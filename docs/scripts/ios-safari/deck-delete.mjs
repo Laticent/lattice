@@ -20,6 +20,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { WIPE_STORAGE } from './wipe-storage.mjs';
 
 /** Page-side helpers, prepended to every script this probe runs in the page. Plain browser JS. */
 const PAGE = String.raw`
@@ -42,15 +43,86 @@ const trash = (name) => [...document.querySelectorAll('button[aria-label="Delete
 const deletedList = () => document.querySelector('[aria-label="Deleted items"]');
 const row = (name) => [...(deletedList()?.querySelectorAll('li') ?? [])].find((li) => li.textContent.includes(name));
 const said = (text) => document.body.innerText.includes(text);
+const newPage = !window.__touches;
+if (newPage) {
+	const seen = window.__touches = [];
+	const name = (el) => { const b = el?.closest?.('button,[role=menuitem],[data-demo],[role=dialog]') ?? el; return (b?.getAttribute?.('aria-label') ?? b?.textContent?.trim().slice(0, 30) ?? '') || b?.nodeName; };
+	addEventListener('pointerdown', (e) => seen.push({ down: performance.now(), on: name(e.target) }), true);
+	for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { const last = seen.at(-1); if (last) last.up ??= performance.now(); }, true);
+	addEventListener('click', (e) => { const last = seen.at(-1); if (last) last.click = name(e.target); }, true);
+}
 `;
 
 // Step 0's scripts, run in the page: wipe the site's storage; log every pointer, touch, mouse and click event with its target,
 // and per frame the menu's box, the trash, the Deleted item's top and whether the vault's code has loaded; find the trash; read
 // what the tap did.
-const WIPE = 'async () => { localStorage.clear(); sessionStorage.clear(); for (const d of (await indexedDB.databases?.()) ?? []) if (d.name) indexedDB.deleteDatabase(d.name); try { const root = await navigator.storage.getDirectory(); for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true }); } catch {} for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k); return {}; }';
-const LOG_TAPS = 'async () => { await until("the switcher", () => switcher(), 150000); window.__tapLog = []; const t0 = performance.now(); const name = (el) => { if (!el || !el.closest) return String(el); const b = el.closest("button,[role=menuitem],[data-demo]"); return (el.tagName + " " + (b ? (b.getAttribute("aria-label") || b.getAttribute("data-demo") || b.textContent.trim().slice(0, 30)) : "")).slice(0, 70); }; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchstart","touchend","touchcancel","mousedown","mouseup","click","scroll"]) window.addEventListener(t, (e) => { if (t === "pointermove" && window.__tapLog.filter((l) => l.includes("pointermove")).length > 20) return; window.__tapLog.push(Math.round(performance.now() - t0) + " " + t + (e.pointerType ? "/" + e.pointerType + " " + Math.round(e.width ?? 0) + "x" + Math.round(e.height ?? 0) : "") + " @" + Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1) + "," + Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1) + " " + name(e.target)); }, true); const vault = () => performance.getEntriesByType("resource").some((r) => /deck-vault\./.test(r.name)) ? "vault-code" : "no-vault-code"; let last = ""; const frame = () => { const m = [...document.querySelectorAll("[role=menu]")].find(live); if (m) { const tr = trash("Q3 Board Review"); const del = item("Deleted"); const line = "menu " + Math.round(m.getBoundingClientRect().top) + "+" + Math.round(m.getBoundingClientRect().height) + " scroll " + Math.round(m.scrollTop) + (tr ? " trash " + JSON.stringify(center(tr)) : " no-trash") + (del ? " deleted-top " + Math.round(del.getBoundingClientRect().top) : "") + " rows " + [...document.querySelectorAll("[role=menu] button[aria-label]")].filter((b) => b.getAttribute("aria-label").startsWith("Delete ")).length + " " + vault(); if (line !== last) { window.__tapLog.push(Math.round(performance.now() - t0) + " frame " + line); last = line; } } if (performance.now() - t0 < 60000 && window.__tapLog.length < 400) requestAnimationFrame(frame); }; requestAnimationFrame(frame); return {}; }';
+const WIPE = `async () => { await ${WIPE_STORAGE}(); for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k); return {}; }`;
+const LOG_TAPS = 'async () => { await until("the switcher", () => switcher(), 150000); window.__tapLog = []; window.__deletedNotice = false; const t0 = performance.now(); let up = false; const notice = () => { const now = [...document.querySelectorAll("[data-sonner-toast]")].some((n) => n.innerText.includes("Deleted “Q3 Board Review”") && live(n) && n.checkVisibility({ opacityProperty: true, visibilityProperty: true })); if (now !== up) { up = now; if (now) window.__deletedNotice = true; window.__tapLog.push(Math.round(performance.now() - t0) + (now ? " notice shown" : " notice gone")); } requestAnimationFrame(notice); }; requestAnimationFrame(notice); const name = (el) => { if (!el || !el.closest) return String(el); const b = el.closest("button,[role=menuitem],[data-demo]"); return (el.tagName + " " + (b ? (b.getAttribute("aria-label") || b.getAttribute("data-demo") || b.textContent.trim().slice(0, 30)) : "")).slice(0, 70); }; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchstart","touchend","touchcancel","mousedown","mouseup","click","scroll"]) window.addEventListener(t, (e) => { if (t === "pointermove" && window.__tapLog.filter((l) => l.includes("pointermove")).length > 20) return; window.__tapLog.push(Math.round(performance.now() - t0) + " " + t + (e.pointerType ? "/" + e.pointerType + " " + Math.round(e.width ?? 0) + "x" + Math.round(e.height ?? 0) : "") + " @" + Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1) + "," + Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1) + " " + name(e.target)); }, true); const vault = () => performance.getEntriesByType("resource").some((r) => /deck-vault\./.test(r.name)) ? "vault-code" : "no-vault-code"; let last = ""; const frame = () => { const m = [...document.querySelectorAll("[role=menu]")].find(live); if (m) { const tr = trash("Q3 Board Review"); const del = item("Deleted"); const line = "menu " + Math.round(m.getBoundingClientRect().top) + "+" + Math.round(m.getBoundingClientRect().height) + " scroll " + Math.round(m.scrollTop) + (tr ? " trash " + JSON.stringify(center(tr)) : " no-trash") + (del ? " deleted-top " + Math.round(del.getBoundingClientRect().top) : "") + " rows " + [...document.querySelectorAll("[role=menu] button[aria-label]")].filter((b) => b.getAttribute("aria-label").startsWith("Delete ")).length + " " + vault(); if (line !== last) { window.__tapLog.push(Math.round(performance.now() - t0) + " frame " + line); last = line; } } if (performance.now() - t0 < 60000 && window.__tapLog.length < 400) requestAnimationFrame(frame); }; requestAnimationFrame(frame); return {}; }';
 const Q3_TRASH = 'async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }';
-const TAP_RESULT = 'async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }';
+const TAP_RESULT = 'async () => { await sleep(2500); await until("the notice", () => window.__deletedNotice, 10000).catch(() => {}); return { deleted: window.__deletedNotice, deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }';
+
+/** Run in the page after a tap: what the page heard of it within 15 s. `reloaded`: the tap's point was read in a page that is gone. */
+const HEARD = String.raw`async (click) => {
+	if (newPage) return { reloaded: true };
+	const next = () => window.__touches.find((x) => !x.used);
+	const t = (await until('the touch to end', () => (next()?.up ? next() : null), 15000).catch(() => null)) ?? next();
+	if (!t) return { lost: true };
+	t.used = true;
+	if (!t.up) return { open: true };
+	if (click) await until('its click', () => t.click, 1000).catch(() => {});
+	return { held: Math.round(t.up - t.down), on: t.on, click: t.click };
+}`;
+
+/** A touch held longer than this with no click counts as a long press. In the Simulator a touch of 1,148 ms still sent its click
+ *  and one of 2,312 ms did not, so a shorter one with no click is the Studio's to explain. */
+const LONG_PRESS_MS = 1200;
+
+/** The Simulator did not give the Studio a tap to answer, so the step says nothing about the Studio. */
+class NotTested extends Error {}
+
+/**
+ * Send one tap, and read what the page heard. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down
+ * for seconds, which Safari can read as a long press (#4715). Neither is a tap a person made, so the step is NOT TESTED: no pass,
+ * no fail and no second try. A short touch that reached the page counts, whatever the Studio did with it, and a page that
+ * reloaded on the tap is a failure. `click` is false for the deck switcher, whose menu opens on the touch itself. A
+ * tap that lands on another item counts too: a menu that moves under the finger is the fault the first visit is here to catch.
+ */
+async function deliver(send, page, note, what, click = true) {
+	await send();
+	const r = await page(HEARD, click);
+	if (r?.error) throw new Error(r.error);
+	if (r.reloaded) throw new Error(`the page reloaded on the tap on ${what}`);
+	if (r.lost) throw new NotTested(`the tap on ${what} never reached the page`);
+	if (r.open) throw new NotTested(`the tap on ${what} reached the page but its touch never ended`);
+	note(`the tap on ${what} landed on "${r.on}", was held ${r.held} ms${click ? (r.click ? `, and its click came on "${r.click}"` : ', and no click came') : ''}`);
+	if (click && !r.click && r.held > LONG_PRESS_MS) throw new NotTested(`the tap on ${what} was held ${r.held} ms and sent no click, as a long press does`);
+}
+
+/** Run in the page before a tap that may fail: keeps what the tap did, because a notice leaves the screen after 6 s and a wait
+ *  that times out sees only the end. Records each touch and click with its target, every notice, each change of the row's
+ *  Restore button, and each console error. */
+const RECORD = String.raw`async (name) => {
+	const t0 = performance.now();
+	const out = [];
+	const add = (line) => { if (out.length < 80) out.push(Math.round(performance.now() - t0) + ' ' + line); };
+	const what = (el) => { const b = el?.closest?.('button,[role=menuitem],li'); return el?.tagName + ' ' + (b?.getAttribute('aria-label') ?? b?.textContent.trim().slice(0, 40) ?? ''); };
+	const types = ['pointerdown', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'click'];
+	const heard = (e) => add(e.type + ' ' + what(e.target));
+	for (const t of types) window.addEventListener(t, heard, true);
+	const error = console.error;
+	console.error = (...a) => { add('console.error ' + a.map((x) => (x instanceof Error ? x.name + ' ' + (x.code ?? '') + ' ' + x.message : String(x))).join(' ').slice(0, 300)); error.apply(console, a); };
+	let last = '';
+	const look = () => {
+		const r = row(name);
+		const now = JSON.stringify({ row: r ? (r.dataset.staged === undefined ? 'in the Trash' : 'in its Undo window') : 'gone', button: r?.querySelector('[data-control=restore]')?.textContent, wait: r?.dataset.lockWait, notices: [...document.querySelectorAll('[data-sonner-toast]')].map((n) => n.textContent.trim().slice(0, 120)) });
+		if (now !== last) add(now);
+		last = now;
+	};
+	look();
+	const timer = setInterval(look, 50);
+	window.__stopRecord = () => { clearInterval(timer); console.error = error; for (const t of types) window.removeEventListener(t, heard, true); return out; };
+	return {};
+}`;
 
 /** One touch at (x, y), `finger` px wide when it is not 0; a driver that refuses a touch's size still gets the tap, as a point. */
 async function touchAt(wd, id, { x, y }, finger, refused) {
@@ -65,36 +137,49 @@ async function touchAt(wd, id, { x, y }, finger, refused) {
  * fresh storage: a point tap; a finger-sized touch; a finger-sized touch the moment the switcher shows, before the first load ends.
  */
 async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
+	const wipe = async () => {
+		const r = await page(WIPE);
+		if (r?.error) throw new Error(`the storage was not wiped: ${r.error}`);
+	};
 	const runs = [];
 	for (const [label, finger, early] of [['point tap', 0, false], ['finger tap', 40, false], ['finger tap during the first load', 40, true]]) {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await page(WIPE);
+		await wipe();
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 		await page(LOG_TAPS);
 		if (!early) await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
 		note(`first visit (${label}): tapping the switcher, then the trash at once`);
 		const refused = (why) => note(`${label}: the driver refused a ${finger} px touch (${why}); tapping a point`);
-		await touchAt(wd, id, await page('async () => center(switcher())'), finger, refused);
-		const quick = await page(Q3_TRASH);
-		if (quick?.error) throw new Error(quick.error);
-		await touchAt(wd, id, quick, finger, refused);
+		let quick;
+		let notTested;
+		try {
+			const at = await page('async () => center(switcher())');
+			await deliver(() => touchAt(wd, id, at, finger, refused), page, note, 'the deck switcher', false);
+			quick = await page(Q3_TRASH);
+			if (quick?.error) throw new Error(quick.error);
+			await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review');
+		} catch (e) {
+			if (!(e instanceof NotTested)) throw e;
+			notTested = e.message;
+		}
 		const r = await page(TAP_RESULT);
 		for (const l of r?.log ?? []) note(`${label}: ${l}`);
 		await shot(`first-tap-${runs.length + 1}`);
-		runs.push({ label, tappedAt: quick, deleted: r?.deleted, deletedTab: r?.deletedTab });
+		runs.push({ label, tappedAt: quick, deleted: r?.deleted, deletedTab: r?.deletedTab, ...(notTested ? { notTested } : {}) });
 		note(`first visit (${label}): ${JSON.stringify(runs.at(-1))}`);
 		await closeSheet();
 	}
 	// The rest of the probe starts from the seeded settings, with Q3 Board Review back. Wiped off the Studio, so the last
 	// pass's purge, still in its Undo window, cannot write Q3 back into the Trash after the wipe.
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-	await page(WIPE);
+	await wipe();
 	return runs;
 }
 
 export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	const steps = [];
 	const timeline = [];
+	const untested = [];
 	const t0 = Date.now();
 	const note = (s) => timeline.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
 	const step = (name, pass, detail = '') => {
@@ -108,7 +193,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			script: `${PAGE}\nconst done = arguments[arguments.length - 1];\n(${body})(...Array.from(arguments).slice(0, -1)).then(done, (e) => done({ error: String(e) }));`,
 			args,
 		});
-	const tap = (point) => touchAt(wd, id, point, 0, () => {});
+	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, note, point.what, point.what !== 'the deck switcher');
 	const shot = async (name) => {
 		try {
 			fs.writeFileSync(path.join(OUT, `deck-delete-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
@@ -116,12 +201,23 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			note(`no screenshot ${name} (${e.message})`);
 		}
 	};
-	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once its box
-	 *  holds still for 100 ms: a menu or sheet still sliding in would take the tap where the element was a moment ago. */
+	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once nothing
+	 *  around it is animating and a touch at its center would land on it. A menu still opening, or a sheet still closing over
+	 *  it, would take the tap instead. */
 	const at = async (what, pick, ms = 20000) => {
-		const r = await page(`async (ms, what) => { const el = await until(what, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms, what);
+		const r = await page(`async (ms, what) => {
+			const settled = (el) => { for (let e = el; e; e = e.parentElement) if (e.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity)) return false; return true; };
+			return await until(what, () => {
+				const el = ${pick};
+				if (!el || !live(el)) return null;
+				el.scrollIntoView({ block: 'nearest' });
+				if (!settled(el)) return null;
+				const c = center(el);
+				return el.contains(document.elementFromPoint(c.x, c.y)) ? c : null;
+			}, ms);
+		}`, ms, what);
 		if (r?.error) throw new Error(r.error);
-		return r;
+		return { ...r, what };
 	};
 	const wait = async (what, test, ms = 20000) => {
 		const r = await page(`async (ms, what) => { await until(what, () => ${test}, ms); return { ok: true }; }`, ms, what);
@@ -135,7 +231,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	// Escape on the focused element, which is where Radix's menu hears it; the step fails if the menu stays open, so the next
 	// tap on the switcher never closes a menu instead of opening one.
 	const closeMenu = async () => {
-		const r = await page('async () => { if (menuOpen()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the deck menu to close", () => !menuOpen(), 5000); return { ok: true }; }');
+		const r = await page('async () => { if (menuOpen()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the deck menu to close", () => !menuOpen(), 20000).catch((e) => { throw new Error(e.message + ", now " + [...document.querySelectorAll("[role=menu]")].map((m) => m.dataset.state)); }); return { ok: true }; }');
 		if (!r?.ok) throw new Error(r?.error ?? 'the deck menu stayed open');
 	};
 	/** What is on screen, for the timeline when a step fails. */
@@ -151,11 +247,31 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	};
 	const closeSheet = () => page('async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the sheet to close", () => !deletedList(), 5000).catch(() => {}); return {}; }');
 
+	const firstVisits = async () => {
+		const runs = await replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet });
+		const heard = runs.filter((r) => !r.notTested);
+		untested.push(...runs.filter((r) => r.notTested).map((r) => `first visit, ${r.label}: ${r.notTested}`));
+		if (heard.length) step(`the first tap on a first visit deletes the deck, ${heard.length} of 3 ways tested (owner, 2026-12-22)`, heard.every((r) => r.deleted && !r.deletedTab), JSON.stringify(runs));
+	};
+	/** Tap Restore on Q3 Board Review and wait for its notice, with a record of what the page saw, kept when a step throws. */
+	const restore = async (label, ms, meanwhile = async () => {}) => {
+		await page(RECORD, 'Q3 Board Review');
+		let point;
+		try {
+			point = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
+			await tap(point);
+			await meanwhile();
+			return await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', ms);
+		} finally {
+			const seen = await page('async () => ({ lines: window.__stopRecord?.() ?? ["the page reloaded, so its record is gone"] })');
+			for (const l of seen.lines ?? []) note(`${label}, ${point ? `tapped at ${point.x},${point.y}` : 'never tapped'}: ${l}`);
+		}
+	};
+
 	let ua = '';
 	let width = 0;
 	try {
-		const firstRuns = await replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet });
-		step('the first tap on a first visit deletes the deck, three ways (owner, 2026-12-22)', firstRuns.every((r) => r.deleted && !r.deletedTab), JSON.stringify(firstRuns));
+		await firstVisits();
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
@@ -189,8 +305,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 
 		// 4. Restore finishes.
 		const tr = Date.now();
-		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
-		const restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
+		const restored = await restore('Restore', 20000);
 		step('Restore finishes', restored === true, restored === true ? `${Date.now() - tr} ms` : restored);
 		await closeSheet();
 		await openSwitcher();
@@ -226,16 +341,15 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		const stillHeld = held.held?.includes('feybon-vault:shared');
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
-		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
-		if (stillHeld) {
+		const after = await restore('Restore, second tab', 30000, async () => {
+			if (!stillHeld) return;
 			const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
 			await shot('waiting');
 			step('the row says it waits on another tab', says === true, says === true ? '' : says);
 			await wd('POST', `/session/${id}/window`, { handle: front });
 			await page('async () => { await sleep(4000); return {}; }');
 			await wd('POST', `/session/${id}/window`, { handle: second.handle });
-		}
-		const after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
+		});
 		step('Restore finishes once the other tab is opened', after === true, after === true ? '' : after);
 		await closeSheet();
 
@@ -245,11 +359,13 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		await wd('POST', `/session/${id}/window`, { handle: front });
 		const seen = await page('async () => { const out = []; for (let i = 0; i < 20; i++) { const q = await navigator.locks.query(); out.push(q.held.filter((l) => /^feybon-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode).join(",") || "-"); await sleep(1000); } return out; }');
 		step('library locks seen held after a background edit, by second', true, JSON.stringify(seen));
-		return { ok: true, ua, width, steps, timeline };
+		return { ok: !untested.length, untested, ua, width, steps, timeline };
 	} catch (e) {
 		note(`failed: ${e.message ?? e}; on screen ${JSON.stringify(await scene().catch(() => null))}`);
 		await shot('failed');
-		return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+		if (!(e instanceof NotTested)) return { ok: false, error: String(e.message ?? e), untested, ua, width, steps, timeline };
+		untested.push(`${e.message}, so the steps after it did not run`);
+		return { ok: false, untested, ua, width, steps, timeline };
 	} finally {
 		for (const t of timeline) console.log(`  ${t}`);
 	}

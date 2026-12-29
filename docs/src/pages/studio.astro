@@ -585,7 +585,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<ColorSchemeSeed />
 		{/* Before any module preload: a page served from a stale cache after a deploy names
 		    chunks that no longer exist, and the island would never mount. */}
-		<StaleDeployRecovery island="StudioIsland" />
+		<StaleDeployRecovery island="StudioIsland" waitForStart />
 		<ResourceHints />
 		<script is:inline set:html={FIRST_VISIT_SEED}></script>
 		{/* The font preloads are NOT here any more: `font-display: optional` made them decide

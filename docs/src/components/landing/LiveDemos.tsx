@@ -2,19 +2,21 @@ import * as React from 'react';
 import { decide, readSignals } from '@/lib/prefetch-engine';
 import { whenIdle } from '@/lib/when-idle';
 import type { CloseScreensData } from './CloseScreens';
-import type { VenueDemoData } from './VenueDemo';
+import type { HomeDemoData } from './HomeDemo';
 
-// The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
-// ceiling (check-route-budget.mjs), and the demo's body (three slides and the verdicts) costs
-// more than it should load up front. So this module is all the page loads first: it waits until
-// the demo is within about a screen (1000px) of the viewport, then imports the body with a dynamic
-// import(), which the budget rightly does not count as eager.
+// The thin, EAGER half of the home page's below-the-fold demos: the venue scene's, and the Thursday
+// scene's slide in three layouts. The home page sits under an eager-JS ceiling
+// (check-route-budget.mjs), and a demo's body (its slides, the venue scene's verdicts) costs
+// more than it should load up front. So this module is all the page loads first: it waits until a
+// demo is within about a screen (1000px) of the viewport, then imports the bodies with a dynamic
+// import(), which the budget rightly does not count as eager. Both demos share that one import
+// (HomeDemo.tsx), and the island's data says which body to draw.
 //
 // The island mounts `client:only` (index.astro): server-rendered, the body's markup would cost
 // the page HTML for content a visitor only sees after scrolling. Until the body paints, a sized
 // placeholder holds its space, so the page below does not jump when it arrives.
 
-const VenueDemo = React.lazy(() => import('./VenueDemo'));
+const HomeDemo = React.lazy(() => import('./HomeDemo'));
 const CloseScreens = React.lazy(() => import('./CloseScreens'));
 
 /** True once `ref` comes within `margin` of the viewport (and stays true). */
@@ -63,10 +65,11 @@ function Deferred({ label, children }: { label: string; children: React.ReactNod
 	);
 }
 
-export function VenueDemoLive({ data }: { data: VenueDemoData }) {
+/** One deferred demo (index.astro mounts it twice): its loader until it nears the viewport, then its body. */
+export function DemoLive({ data }: { data: HomeDemoData }) {
 	return (
-		<Deferred label="Loading the venue demo">
-			<VenueDemo data={data} />
+		<Deferred label={data.loading}>
+			<HomeDemo data={data} />
 		</Deferred>
 	);
 }

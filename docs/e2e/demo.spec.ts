@@ -191,3 +191,22 @@ test('a tour puts the visitor’s layout back when it ends', async ({ page }) =>
 	await expect(coach).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByText(`Slide 3 / ${DECKS[0].slides.length}`)).toBeVisible();
 });
+
+// Settings are shared by every tab. A tour puts the visitor's layout back when it ends; the editor did not move, so it must
+// not write this tab's editor over one picked in another tab meanwhile.
+test('ending a tour keeps the editor chosen in another tab', async ({ page }) => {
+	await gotoStudio(page);
+	const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').editMode);
+	await startTour(page);
+	await expect(page.locator(STAGE)).toBeVisible();
+	const other = await page.evaluate(() => {
+		const settings = JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}');
+		const pick = document.querySelector('.cs-host .ProseMirror') ? 'source' : 'compose';
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ ...settings, editMode: pick }));
+		return pick;
+	});
+	await page.keyboard.press('Escape');
+	await expect(page.locator(STAGE)).toHaveCount(0);
+	await expectNotice(page, 'yours to edit');
+	expect(await saved()).toBe(other);
+});

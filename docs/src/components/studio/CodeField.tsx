@@ -10,6 +10,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { completionKeys } from '@/playground/completion-keys.js';
 import { cssTokenCompletion } from './css-token-complete';
+import { tapKeepsCaret } from './editor-tap-caret';
 import { codeFieldTheme, studioHighlight } from './editor-theme';
 
 // A small, single-purpose CodeMirror 6 field — syntax highlighting + line numbers
@@ -117,6 +118,8 @@ export function CodeField({
 						syntaxHighlighting(studioHighlight),
 						codeFieldTheme,
 						EditorView.lineWrapping,
+						// A tap that focuses the field keeps its caret on a busy phone (#4744).
+						tapKeepsCaret(),
 						EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
 						EditorState.readOnly.of(readOnly),
 						EditorView.editable.of(!readOnly),

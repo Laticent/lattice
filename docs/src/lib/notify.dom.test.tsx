@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { act } from 'react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -329,5 +329,121 @@ describe('the message kernel, against real Sonner', () => {
 		await tick(50);
 		expect(pills()).toHaveLength(1);
 		expect(pills().join('|')).toContain('Set pace to deliberate.');
+	});
+
+	// #4757. On a page that keeps freezing, the fade-in never starts: Sonner's pill stays at opacity 0 while its timer
+	// runs, and it leaves unseen. Held at 0 here by a style the test owns; e2e/notices-render.spec.ts freezes a real page.
+	describe('a notice nobody can see yet', () => {
+		let veil: HTMLStyleElement;
+		beforeEach(() => {
+			veil = document.createElement('style');
+			veil.textContent = '[data-sonner-toast] { opacity: 0 !important; }';
+			document.head.append(veil);
+		});
+		afterEach(() => veil.remove());
+		const live = () => Array.from(document.querySelectorAll('[data-sonner-toast]:not([data-removed="true"])')).map((p) => p.textContent ?? '').join('|');
+
+		it.each([
+			['a status notice', 2600, () => notify('Slow news.')],
+			['an action notice', 6000, () => void notifyAction('Slow news.', { label: 'Undo', onClick: () => {} })],
+		])('%s keeps its whole time until it shows', async (_, dwell, raise) => {
+			render(<Toaster />);
+			act(raise);
+			await tick(20_000);
+			expect(live(), 'still up: not seen yet').toContain('Slow news.');
+			veil.remove();
+			await tick(dwell - 100);
+			expect(live(), 'its time began when it showed').toContain('Slow news.');
+			await tick(400);
+			expect(live(), 'and it ends').not.toContain('Slow news.');
+		});
+
+		// Sonner holds a pill for a pointer that enters the toasts or moves on them; the raise that gives a pill its time drops
+		// that hold, so the wait must know of it, and of nothing more. `:hover` is stubbed true throughout, as WebKit leaves it.
+		it.each([
+			['a pointer that enters', true, (pill: Element) => pill.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }))],
+			['a pointer that moves', true, (pill: Element) => pill.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))],
+			['a mouseover from another part of the toasts', false, (pill: Element) => pill.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: pill.parentElement }))],
+			['a hover left behind by a tap', false, () => {}],
+		])('%s holds it: %s', async (_, holds, point) => {
+			render(<Toaster />);
+			act(() => notify('Slow news.'));
+			await tick(50);
+			const pill = document.querySelector('[data-sonner-toast]') as HTMLElement;
+			const list = pill.parentElement as HTMLElement;
+			const matches = list.matches.bind(list);
+			Object.defineProperty(list, 'matches', { value: (selector: string) => selector === ':hover' || matches(selector) });
+			act(() => void point(pill));
+			veil.remove();
+			await tick(9000);
+			expect(live().includes('Slow news.')).toBe(holds);
+		});
+	});
+
+	// What waits for an Undo's end (a delete's purge) runs on the notice's own clock, so a late notice is a late purge.
+	describe('onLapse', () => {
+		const raise = (onLapse: () => void) => act(() => void notifyAction('Deleted “Q3”.', { label: 'Undo', onClick: () => {}, onLapse }));
+		const veil = document.createElement('style');
+		veil.textContent = '[data-sonner-toast] { opacity: 0 !important; }';
+		afterEach(() => veil.remove());
+
+		it('waits for a notice nobody has seen, then runs once, after its time and the grace', async () => {
+			document.head.append(veil);
+			const lapsed = vi.fn();
+			render(<Toaster />);
+			raise(lapsed);
+			await tick(20_000);
+			expect(lapsed).not.toHaveBeenCalled();
+			veil.remove();
+			await tick(6900);
+			expect(lapsed).not.toHaveBeenCalled();
+			await tick(300);
+			expect(lapsed).toHaveBeenCalledTimes(1);
+			await tick(20_000);
+			expect(lapsed).toHaveBeenCalledTimes(1);
+		});
+
+		it('never runs once the button was pressed', async () => {
+			const lapsed = vi.fn();
+			render(<Toaster />);
+			raise(lapsed);
+			await tick(50);
+			act(() => (document.querySelector('[data-button]') as HTMLButtonElement).click());
+			await tick(20_000);
+			expect(lapsed).not.toHaveBeenCalled();
+		});
+
+		it('waits while a pointer holds the notice open', async () => {
+			const lapsed = vi.fn();
+			render(<Toaster />);
+			raise(lapsed);
+			await tick(50);
+			const list = document.querySelector('[data-sonner-toaster]') as HTMLElement;
+			act(() => void fireEvent.mouseMove(list));
+			await tick(20_000);
+			expect(pills().join('|'), 'held open').toContain('Deleted “Q3”.');
+			expect(lapsed, 'Undo still works').not.toHaveBeenCalled();
+			act(() => void fireEvent.mouseLeave(list));
+			await tick(8500);
+			expect(lapsed).toHaveBeenCalledTimes(1);
+		});
+
+		it('runs with no Toaster on the page, where no notice ever shows', async () => {
+			const lapsed = vi.fn();
+			raise(lapsed);
+			await tick(10_000);
+			expect(lapsed).toHaveBeenCalledTimes(1);
+		});
+
+		it('still runs when another notice took its place before it showed', async () => {
+			document.head.append(veil);
+			const first = vi.fn();
+			render(<Toaster />);
+			raise(first);
+			await tick(50);
+			act(() => void notifyAction('Pagination off', { label: 'Undo', onClick: () => {} }));
+			await tick(7100);
+			expect(first).toHaveBeenCalledTimes(1);
+		});
 	});
 });

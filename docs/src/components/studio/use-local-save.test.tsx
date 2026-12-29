@@ -28,7 +28,7 @@ vi.mock('./studio-store', async (importOriginal) => ({
 import { FLUSH_EVENT } from './studio-store';
 import { useLocalSave } from './use-local-save';
 
-type Props = { deckId: string; source: string };
+type Props = { deckId: string; source: string; awaitingText?: boolean };
 
 function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string }; outlined?: string } = {}) {
 	const sourceRef = { current: first.source };
@@ -44,7 +44,7 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 		hub: { get: () => ({ line: '' }), outline: () => (opts.outlined === undefined ? null : buildDeckIndex(opts.outlined)) } as never,
 		writesStopped: () => !!opts.stopped,
 	};
-	const view = renderHook(({ deckId, source }: Props) => useLocalSave(deckId, source, inputs), {
+	const view = renderHook(({ deckId, source, awaitingText }: Props) => useLocalSave(deckId, source, { ...inputs, awaitingText }), {
 		initialProps: first,
 		wrapper: opts.strict ? React.StrictMode : undefined,
 	});
@@ -82,6 +82,20 @@ describe('useLocalSave', () => {
 		act(() => result.current.flushActiveDeck());
 		act(() => void vi.advanceTimersByTime(1000));
 		expect(saved()).toEqual([]);
+	});
+
+	it('writes nothing when a deck that waited for its text gets it: that text is what it opened with (#4725)', () => {
+		const { rerender, result, sourceRef } = setup({ deckId: 'd1', source: '', awaitingText: true });
+		act(() => result.current.flushActiveDeck());
+		sourceRef.current = '# A';
+		rerender({ deckId: 'd1', source: '# A', awaitingText: false });
+		act(() => void vi.advanceTimersByTime(1000));
+		act(() => result.current.flushActiveDeck());
+		expect(saved()).toEqual([]);
+		sourceRef.current = '# AB';
+		rerender({ deckId: 'd1', source: '# AB', awaitingText: false });
+		act(() => void vi.advanceTimersByTime(1000));
+		expect(saved()).toEqual(['d1:# AB']);
 	});
 
 	it('writes nothing for an unedited deck under StrictMode replay', () => {

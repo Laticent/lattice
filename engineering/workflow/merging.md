@@ -246,6 +246,13 @@
   after the owner tested the PR themselves, the question is asked right away at the card's current
   level with no regrade round (`"reask": "owner-tested"`); after "raise it", once the session reports it
   could not raise (`"reask": "raise-failed"`). `tools/merge-question.mjs` keeps the one-re-ask record.
+- **A HIGH card can go into 1.0.0, and the owner still picks each one** (owner, 2026-12-28, command center
+  events `d5159342`: "i think if something is high and we have confidence it should merge?" and `a5de4473`:
+  "HIGH can merge, I still pick (Recommended)"). The card names what limits it, and the owner accepts that
+  limit by picking the PR. This replaces the bar of 2026-12-27 that let speed work into 1.0.0 only at VERY
+  HIGH. **It is not permission to merge**: no HIGH card merges without the owner's word for it, `afk` still
+  merges only VERY HIGH cards, and a session still raises what it can before it asks
+  (`engineering/workflow/pre-merge-card.md` §The raise loop).
 - **One merge dialog per check-in, at most every 3 hours** (owner, 2026-12-06, Workflow 1.0; a Monte Carlo
   on 30 days of real PRs, on the Workflow 1.0 plan page and not in this repository, estimated 24 taps a day
   falling to 15, the 90th-percentile wait still under today's). A `card ready` line opens no dialog: the
