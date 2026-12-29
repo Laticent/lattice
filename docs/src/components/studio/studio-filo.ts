@@ -58,6 +58,20 @@ const BROAD = new Set(['ai', 'import', 'restore', 'gap']);
 
 export type CommitOutcome = 'same' | 'committed' | 'synced' | 'history';
 
+/** The editor's own account of the change, when it says precisely how `h` becomes `source`. */
+function exactEdits(h: History, source: string, { edits, origin }: StampedIntent): readonly Edit[] | undefined {
+	// An outside change not yet recorded: the edits were made on that text, and `commit` records it before it takes `next`.
+	if (!edits?.length || BROAD.has(origin) || h.state().stale) return undefined;
+	// A whole-document replace (a lint fix rewrites the deck) says nothing precise: the trimmed
+	// replace `next` makes is narrower.
+	if (edits.length === 1 && edits[0].from === 0 && edits[0].to === h.text.length) return undefined;
+	try {
+		return applyPatch(h.text, patchOf(h.text, edits)) === source ? edits : undefined;
+	} catch {
+		return undefined; // edits against a different text (out of range, overlapping)
+	}
+}
+
 /**
  * Bring `h` up to `source`. With an intent that produced exactly this text, the change is one
  * commit labeled by it; without one, the change bypassed the commit path, so it is reported as an
@@ -65,7 +79,12 @@ export type CommitOutcome = 'same' | 'committed' | 'synced' | 'history';
  * (§3.2 rule 4). A history intent is Filo's own move landing: Filo already holds the text.
  */
 export function commitSource(h: History, source: string, intent: StampedIntent | null): CommitOutcome {
-	if (source === h.text) return 'same';
+	if (source === h.text) {
+		// Back at the text Filo holds: an outside change noted before this one is over. Left standing, the next commit would
+		// step back to it first, and the edits of the next keystroke would not fit (#4693).
+		h.sync(source);
+		return 'same';
+	}
 	if (!intent || intent.text !== source || intent.kind === 'load') {
 		h.sync(source);
 		return 'synced';
@@ -76,17 +95,7 @@ export function commitSource(h: History, source: string, intent: StampedIntent |
 		h.sync(source);
 		return 'synced';
 	}
-	let edits: readonly Edit[] | undefined;
-	// A whole-document replace (a lint fix rewrites the deck) says nothing precise: the trimmed
-	// replace `next` makes is narrower.
-	const whole = intent.edits?.length === 1 && intent.edits[0].from === 0 && intent.edits[0].to === h.text.length;
-	if (intent.edits?.length && !whole && !BROAD.has(intent.origin)) {
-		try {
-			if (applyPatch(h.text, patchOf(h.text, intent.edits)) === source) edits = intent.edits;
-		} catch {
-			// Edits against a different text (out of range, overlapping): fall back to `next`.
-		}
-	}
+	const edits = exactEdits(h, source, intent);
 	const r = h.commit({
 		base: h.head,
 		...(edits ? { edits } : { next: source }),

@@ -54,6 +54,28 @@ describe('commitSource — one commit per source change', () => {
 		expect(h.undo()?.text).toBe('ab');
 	});
 
+	it('an outside change that is taken back before it was recorded is forgotten: the next keystroke lands on the text on screen', () => {
+		// A deck reopened before its last save landed: its stored history already ends at the newer text, so the older one is
+		// noted as an outside change, and then the newer text arrives (#4693).
+		const h = new History('d', 'first, before', { now: () => 0 });
+		h.sync('first');
+		expect(commitSource(h, 'first, before', null)).toBe('same');
+		expect(h.state().stale).toBe(false);
+		const typed = 'first, before, after';
+		expect(commitSource(h, typed, intent(typed, { edits: [{ from: 13, to: 13, insert: ', after' }] }))).toBe('committed');
+		expect(h.text).toBe(typed);
+		expect(h.undo()?.text).toBe('first, before');
+	});
+
+	it('edits made on an outside change not recorded yet never meet the text under it', () => {
+		// Typed on 'abcd', which Filo has only noted. The same edits also fit 'abcdef' and give the text on screen there.
+		const h = new History('d', 'abcdef');
+		h.sync('abcd');
+		expect(commitSource(h, 'abcde', intent('abcde', { edits: [{ from: 5, to: 6, insert: '' }] }))).toBe('committed');
+		expect(h.text).toBe('abcde');
+		expect(h.undo()?.text).toBe('abcd');
+	});
+
 	it('a history intent is Filo’s own move landing: nothing is recorded', () => {
 		const h = new History('d', 'a');
 		commitSource(h, 'ab', intent('ab'));

@@ -912,8 +912,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// The undo history takes the edit NOW, with the editor's exact account of it. Left to the commit
 			// effect, two edits a transition merges into one render (a paste, then typing elsewhere) would reach
 			// Filo as one change and undo as one step.
-			filoCommitRef.current(text);
+			// After the text is on its way to the save: an error in the history must cost an undo step, never the typing.
 			React.startTransition(() => setSourceRaw(text));
+			filoCommitRef.current(text);
 		},
 		[stampIntent],
 	);
