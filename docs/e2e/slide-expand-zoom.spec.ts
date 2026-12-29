@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { drawnContrast } from './drawn-pixels';
+import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
 
 // ZOOM IN THE HOME PAGE'S EXPAND VIEW (#3765).
 //
@@ -137,7 +138,8 @@ for (const [scene, id, slide] of [
 		const retry = box.getByRole('button', { name: 'Retry' });
 		await retry.scrollIntoViewIfNeeded();
 		await (hasTouch ? retry.tap() : retry.click());
-		await expect(box.locator('iframe.live').contentFrame().getByRole('heading', { name: slide })).toBeVisible();
+		// The press loads the engine and draws: a first paint, so it gets that budget.
+		await expect(box.locator('iframe.live').contentFrame().getByRole('heading', { name: slide })).toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
 		await expect(retry).toHaveCount(0);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		// With the slide drawn, the layer is back and a press on the slide opens the view.

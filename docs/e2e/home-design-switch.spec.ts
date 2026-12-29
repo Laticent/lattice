@@ -6,6 +6,7 @@ import { drawnPixels } from './drawn-pixels';
 import { routeHolds } from './route-hold';
 import { headerReady } from './site-header';
 import { watchStillness } from './stillness';
+import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
 
 // ONE SLIDE, THREE LAYOUTS (#4224): the home page's Thursday scene.
 //
@@ -474,12 +475,15 @@ test('@parity axe finds nothing in the scene, in light and dark', async ({ page 
 });
 
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the baked file the three layouts draw live, and the switch and the expand button work', async ({ page, hasTouch }) => {
+	// Two live draws: the scene's slides, then the dialog's. The first also loads the engine, so it gets a first paint's
+	// budget and not the 15 s of an assertion: real WebKit took up to 19 s, four at a time.
+	test.setTimeout(2 * FIRST_PAINT_TIMEOUT);
 	const press = pressWith(hasTouch);
 	// The file the page's slides come from does not load: the page draws each slide with the engine instead.
 	await page.route(/\/home-bake\/bake\.json$/, (route) => route.abort());
 	await page.goto('/');
 	const { frame, stage, group } = await toScene(page);
-	await expect(frame).toHaveAttribute('data-ready', '');
+	await expect(frame).toHaveAttribute('data-ready', '', { timeout: FIRST_PAINT_TIMEOUT });
 	await expect(stage.locator('iframe[data-baked]')).toHaveCount(0);
 	// Each layer holds a live frame with its own layout of the one slide.
 	for (const [id, layout] of [
