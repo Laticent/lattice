@@ -87,10 +87,21 @@ describe('what a page notes', () => {
 		const early = earlyTyped('p', { local: s });
 		const a = early.note('d', T, `${T}- a\n`) as Early;
 		const b = early.note('d', '# Another text\n', '# Another text\n- b\n') as Early;
-		early.took('d', new Set([a]));
+		early.took('d', new Set([a]), () => true);
 		expect(entry(s)?.list).toEqual([b]);
-		early.took('d', new Set([b]));
+		early.took('d', new Set([b]), () => true);
 		expect(s.m.size).toBe(0);
+	});
+	it('still says how the text it ends on is made once the doc has it, unless it went in as plain text', () => {
+		const next = `${T}- a\n`;
+		const says = (asSteps: boolean) => {
+			const early = earlyTyped('p', { local: store() });
+			early.know('d', T, on(docOf(T)));
+			const a = early.note('d', T, next) as Early;
+			early.took('d', new Set([a]), () => asSteps);
+			return [early.borrowed('d', next) === a, early.note('d', next, `${next}- b\n`)?.runs.length];
+		};
+		expect([says(true), says(false)]).toEqual([[true, 2], [false, 1]]);
 	});
 	it('with the storage full, takes the place of the cache, then goes to this tab’s own storage', () => {
 		const local = store(400);

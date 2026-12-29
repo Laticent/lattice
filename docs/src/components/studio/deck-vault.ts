@@ -275,7 +275,7 @@ export class DeckVault {
 			this.waiting.delete(id);
 			if (!keepEarly) this.early.delete(id);
 			this.records?.keep(id, null);
-			if (open?.took) this.records?.early.took(id, open.took);
+			if (open?.took) this.records?.early.took(id, open.took, (e) => this.went.get(e) === 'steps');
 		} else if (open?.own.length) this.waiting.set(id, { own: open.own, text: docText(open.doc), base: open.base });
 		this.opened.delete(id);
 		this.docs.delete(id);
@@ -604,7 +604,7 @@ export class DeckVault {
 		if (rest.length) open.sent = { from: sumOf(open.base), sum: sumOf(docText(open.doc)) };
 		const kept = this.records?.keep(id, rest.length ? { update: mergeUpdates(rest), ...open.sent } : null);
 		if (!kept || !open.took?.size) return; // no room: the entry it was typed into stays
-		this.records?.early.took(id, open.took);
+		this.records?.early.took(id, open.took, (e) => this.went.get(e) === 'steps');
 		open.took = undefined;
 	}
 

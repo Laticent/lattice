@@ -114,10 +114,13 @@ export function earlyTyped(page: string, stores: Stores) {
 			write(page, deck, t.list, sumOf(next));
 			return early;
 		},
-		/** The doc has these, and the page's record of it holds them: they need no steps. */
-		took(deck: string, took: Set<Early>): void {
+		/** The doc has these, and the page's record of it holds them: they need no steps. `asSteps`: put in as steps, so they
+		 *  still say how the text they end on is made, for the next edit and the startup copy. */
+		took(deck: string, took: Set<Early>, asSteps: (e: Early) => boolean): void {
 			const t = typed.get(deck);
 			if (!t) return;
+			const last = t.list[t.list.length - 1];
+			if (took.has(last) && 'head' in last.on && asSteps(last)) known.set(deck, { text: t.text, early: last });
 			t.list = t.list.filter((e) => !took.has(e));
 			if (t.list.length) write(page, deck, t.list, sumOf(t.text));
 			else drop(deck);
