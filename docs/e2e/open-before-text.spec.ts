@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab } from './studio-fixture';
+import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab, SHARE_EXPORTS } from './studio-fixture';
 import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -184,7 +184,6 @@ test('Export as PDF asked for while the deck opens leaves the next Share on its 
 	await release(page);
 	await expect(page.locator('[data-deck-wait]')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
-	await expect(page.getByRole('dialog')).toBeVisible();
-	await expect(page.getByRole('dialog').getByRole('button', { name: /PDF/ }).first()).toBeVisible();
-	await expect(page.locator('[data-demo="pdf-download"]')).toHaveCount(0);
+	// Clicked, not only seen: the sheet draws the same menu while it loads, and then moves to the step it was asked for.
+	await page.getByRole('dialog').getByRole('button', { name: SHARE_EXPORTS.markdown.row }).click({ trial: true });
 });
