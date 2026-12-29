@@ -245,14 +245,18 @@ const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
 /**
  * Call `then` on the first frame where the pill `id` stands at full opacity (trap 4), or once `waiting()` is false: it
  * was closed or replaced. With no Toaster on the page there is no pill to wait for, so 60 frames without one end the
- * wait too. Frames, not milliseconds: a frozen page draws none, and none are counted against it.
+ * wait too, and `then` hears `false`. Frames, not milliseconds: a frozen page draws none, and none are counted against it.
+ *
+ * A pointer already resting on the toasts keeps it waiting. Raising the pill again makes Sonner forget the hover
+ * (`toasts.length <= 1` sets `expanded` false) until the pointer next moves, so its time would run out under a still
+ * pointer. Its time starts when the pointer leaves.
  */
-function onceShown(id: string, waiting: () => boolean, then: () => void): void {
+function onceShown(id: string, waiting: () => boolean, then: (drawn: boolean) => void): void {
 	let missing = 0;
 	const look = () => {
 		const pill = document.querySelector(`[data-testid="${id}"]`);
-		const shown = pill ? Number(getComputedStyle(pill).opacity || 1) > 0.99 : ++missing > 60;
-		if (shown || !waiting()) then();
+		const shown = pill ? Number(getComputedStyle(pill).opacity || 1) > 0.99 && !pill.parentElement?.matches(':hover') : ++missing > 60;
+		if (shown || !waiting()) then(!!pill);
 		else requestAnimationFrame(look);
 	};
 	requestAnimationFrame(look);
@@ -341,10 +345,10 @@ function raiseSlot(
 	if (dwell === Number.POSITIVE_INFINITY) return id;
 	// Trap 4. `up` is judged by id too: a re-raise (trap 3) keeps the raise number, and its own wait takes over.
 	const up = () => slot.live && slot.id === id && slot.raise === token;
-	onceShown(id, up, () => {
+	onceShown(id, up, (drawn) => {
 		if (up()) draw(dwell);
 		else if (slot.live && slot.raise === token) return;
-		if (onLapse) lapseAfter(dwell, () => actionLive(token), onLapse);
+		if (onLapse) lapseAfter(dwell, () => drawn && actionLive(token), onLapse);
 	});
 	return id;
 }

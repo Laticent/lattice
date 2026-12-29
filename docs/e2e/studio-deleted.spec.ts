@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
+import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
 import { vaultRecords } from './vault-index';
 
@@ -567,5 +568,30 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await page.unroute(/\/_astro\/deck-vault\.[^/]+\.js$/);
 		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
 		await expect(deletedRow(page, 'Q3 Board Review')).toBeVisible();
+	});
+});
+
+// #4757: a delete is final only once its notice's time is over, and that time starts when the notice can be seen. The deck's
+// half is in notices-render.spec.ts; this is the Library's. The notice is held unseen by a style for 20 s.
+test.describe('with notices drawn', () => {
+	test.use({ storageState: RENDER_NOTICES });
+
+	test('a Library delete whose notice shows late can still be undone', async ({ page }) => {
+		test.setTimeout(PHOTO_TEST_BUDGET);
+		await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
+		await step('open the Studio', () => gotoStudio(page));
+		await step('open the Library', () => openLibraryImages(page));
+		await step('add a photo', () => addPhoto(page, 'late-notice-photo'));
+		const card = page.locator('[data-media-card="late-notice-photo"]');
+		await expect(card).toHaveCount(1);
+		const veil = await page.addStyleTag({ content: '[data-sonner-toast] { opacity: 0 !important; }' });
+		await card.getByRole('button', { name: 'Delete late-notice-photo' }).click();
+		await expect(card).toHaveCount(0);
+		await page.clock.runFor(20_000);
+		await veil.evaluate((el) => (el as HTMLElement).remove());
+		await page.locator('[data-sonner-toast]').filter({ hasText: 'Deleted late-notice-photo.' }).getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(card, 'Undo brought the photo back').toHaveCount(1);
+		await page.clock.runFor(10_000);
+		await expect(card, 'and it stays').toHaveCount(1);
 	});
 });

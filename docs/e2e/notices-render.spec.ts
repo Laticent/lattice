@@ -193,3 +193,31 @@ test('@smoke a deck delete whose notice shows late can still be undone', async (
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-studio-staged-deletes'))).toBeNull();
 	await expect(deckSwitcher(page)).toContainText('Q3 Board Review');
 });
+
+// Sonner holds a notice open under the pointer, but forgets the hover when the only notice up is raised again, which is how
+// a notice gets its time (#4757). The pointer here is parked before the notice comes and never moves, so nothing reminds it.
+test('@smoke a pointer already resting where a notice appears holds it open', async ({ page }) => {
+	await page.clock.install();
+	await gotoStudio(page);
+	const raise = (message: string) =>
+		page.evaluate((m) => void window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: m, opts: { label: 'Undo', onClick: () => {} } } })), message);
+	// The first notice only shows where they stand.
+	await raise('Notice one');
+	const one = pill(page, 'Notice one');
+	await expect(one).toHaveCSS('opacity', '1');
+	const box = await one.boundingBox();
+	if (!box) throw new Error('the notice has no box');
+	await page.clock.runFor(8_000);
+	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+
+	await page.mouse.move(box.x + 30, box.y + box.height / 2);
+	await raise('Notice two');
+	const two = pill(page, 'Notice two');
+	await expect(two).toHaveCSS('opacity', '1');
+	await page.clock.runFor(15_000);
+	await expect(two, 'held open by the still pointer').toBeVisible();
+	await page.mouse.move(5, 5);
+	await expect.poll(() => two.evaluate((el) => el.matches(':hover'))).toBe(false);
+	await page.clock.runFor(8_000);
+	await expect(two, 'and it leaves once the pointer has').toHaveCount(0);
+});

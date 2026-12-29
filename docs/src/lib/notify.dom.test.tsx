@@ -407,6 +407,13 @@ describe('the message kernel, against real Sonner', () => {
 			expect(lapsed).toHaveBeenCalledTimes(1);
 		});
 
+		it('runs with no Toaster on the page, where no notice ever shows', async () => {
+			const lapsed = vi.fn();
+			raise(lapsed);
+			await tick(10_000);
+			expect(lapsed).toHaveBeenCalledTimes(1);
+		});
+
 		it('still runs when another notice took its place before it showed', async () => {
 			document.head.append(veil);
 			const first = vi.fn();
