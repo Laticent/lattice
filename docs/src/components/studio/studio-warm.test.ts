@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe('startStudioWarmUp', () => {
-	it('warms the clip notice, Hide/Show, backup, Compose, Present, the reading view, the deck’s chart kernels and a Library restore; not Foundry for a browser that never opened it', () => {
+	it('warms the clip notice, Hide/Show, Compose, Present, the reading view, the deck’s chart kernels, backup and restore; not Foundry for a browser that never opened it', () => {
 		expect(queueFor({})).toHaveLength(8);
 	});
 
@@ -54,7 +54,7 @@ describe('startStudioWarmUp', () => {
 		recordEngineUrl('/playground/v/abc/feybon-playground.js');
 		const queue = queueFor({ source: 'Euler: $e^{i\\pi}+1=0$' });
 		expect(queue).toHaveLength(9);
-		await queue[7].load();
+		await queue[6].load();
 		// The library's script, read from the plugin table, beside the engine.
 		const script = STUDIO_ASSETS.find((a) => a.script)?.script;
 		expect(fetch).toHaveBeenCalledWith(`/playground/v/abc/${script}`);
@@ -69,7 +69,7 @@ describe('startStudioWarmUp', () => {
 		vi.stubGlobal('fetch', fetch);
 		const queue = queueFor({ diagramRuntimeUrl: '/playground/v/abc/feybon-runtime.js' });
 		expect(queue).toHaveLength(9);
-		await queue[7].load();
+		await queue[6].load();
 		expect(fetch).toHaveBeenCalledWith('/playground/v/abc/mermaid.min.js');
 	});
 
@@ -88,7 +88,7 @@ describe('startStudioWarmUp', () => {
 			show = r;
 		});
 		const queue = queueFor({ source, firstSlide });
-		const loading = queue[6].load();
+		const loading = queue[5].load();
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(charts.ensureCharts).not.toHaveBeenCalled();
 		show();
@@ -98,6 +98,18 @@ describe('startStudioWarmUp', () => {
 		expect(charts.ensureCalloutLayer).toHaveBeenCalledWith(true);
 		// The deck has no CSS of its own, so the positional rewrite is not needed (lib/core/positional-gate.js).
 		expect(charts.ensurePositional).toHaveBeenCalledWith(false);
+	});
+
+	it('fetches the backup files last, after the theme and every font', async () => {
+		const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response(''));
+		vi.stubGlobal('fetch', fetch);
+		const queue = queueFor({ source: '$x$', foundryUsed: true, themeBase: '/playground/v/last/palettes/' });
+		await queue[queue.length - 3].load();
+		expect(fetch).toHaveBeenLastCalledWith(expect.stringContaining(`${WARM_FONT_FILES[WARM_FONT_FILES.length - 1]}.woff2`), expect.anything());
+		await queue[queue.length - 2].load();
+		expect(fetch.mock.calls.some(([url]) => url.includes('workspace-backup-warm'))).toBe(true);
+		await queue[queue.length - 1].load();
+		expect(fetch.mock.calls.some(([url]) => url.includes('workspace-restore-warm'))).toBe(true);
 	});
 
 	it('under Save-Data keeps only the clip notice, Hide/Show and backup, plus Foundry for a browser that asked for it', () => {
@@ -170,11 +182,11 @@ describe('startStudioWarmUp — fonts', () => {
 		expect(new Set(WARM_FONT_FILES).size).toBe(WARM_FONT_FILES.length);
 	});
 
-	it('appends one step per font, after every other warm-up, fetching the frame\'s own URL at low priority', async () => {
+	it('appends one step per font, after the surfaces, fetching the frame\'s own URL at low priority', async () => {
 		const fetch = fetchStub();
 		const queue = queueFor({ themeBase: '/playground/v/f1/palettes/' });
 		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);
-		await queue[10].load();
+		await queue[8].load();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		expect(fetch.mock.calls[0][0]).toBe(`/playground/v/f1/palettes/fonts/${WARM_FONT_FILES[0]}.woff2`);
 		expect(fetch.mock.calls[0][1]).toMatchObject({ priority: 'low' });
@@ -187,7 +199,7 @@ describe('startStudioWarmUp — fonts', () => {
 			show = r;
 		});
 		const queue = queueFor({ themeBase: '/playground/v/f2/palettes/', firstSlide });
-		const loading = Promise.all(queue.slice(10).map((w) => w.load()));
+		const loading = Promise.all(queue.slice(8, -2).map((w) => w.load()));
 		// Drain the microtasks the loaders queued: none may reach fetch while the slide is still pending.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(fetch).not.toHaveBeenCalled();
@@ -218,7 +230,7 @@ describe('startStudioWarmUp — fonts', () => {
 			quiet,
 			lite: () => false,
 		});
-		const loading = queue[10].load();
+		const loading = queue[8].load();
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(quiet).toHaveBeenCalledTimes(1);
 		expect(fetch).not.toHaveBeenCalled();
@@ -237,7 +249,7 @@ describe('startStudioWarmUp — fonts', () => {
 				show = r;
 			});
 			const queue = queueFor({ themeBase: '/playground/v/s1/palettes/', firstSlide });
-			const loading = queue[9].load();
+			const loading = queue[7].load();
 			for (let i = 0; i < 10; i++) await Promise.resolve();
 			expect(fetch).not.toHaveBeenCalled();
 			show();
@@ -252,13 +264,13 @@ describe('startStudioWarmUp — fonts', () => {
 		}
 	});
 
-	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
+	it('queues the theme step after the surfaces and before the fonts, since it waits for a quiet moment', async () => {
 		const fetch = fetchStub();
 		recordEngineUrl('/playground/v/s2/feybon-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/palettes/', source: '$x$', foundryUsed: true });
-		// clip, hide, the shells, backup, compose, present, read, the chart kernels, the plugin library, the Library restore, Foundry, then the theme, then one step per font.
+		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, one step per font, then backup and restore.
 		expect(queue).toHaveLength(12 + WARM_FONT_FILES.length);
-		await queue[11].load();
+		await queue[9].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/palettes/${PREPARED_THEME_FILE}`);
 	});
 

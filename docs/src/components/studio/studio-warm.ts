@@ -260,13 +260,16 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : []), restoreLibraryWarm];
+		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
+	// Last, so nothing the warm-up already stored for offline use arrives later. Ahead of Present, on slow 4G, a connection
+	// that dropped in the first half minute lost Present, where it worked before (#4718).
+	const backup = saveData ? [backupWarm] : [backupWarm, restoreLibraryWarm];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, backupWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts, ...backup]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

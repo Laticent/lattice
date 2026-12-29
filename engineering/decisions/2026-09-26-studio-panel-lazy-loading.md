@@ -471,6 +471,11 @@ names, but WebKit never asks again for one that another module imports. Warmed b
 backup of a Library until a reload, where a page that warms nothing works. A failed `fetch` leaves nothing behind. The file
 names come from the module's own built file (`warmFilesOf` in `studio-warm.ts`), because only the build knows them.
 
+It comes last in the queue, after the theme and the fonts, so nothing the warm-up already stored arrives later. An earlier
+cut ran it before Compose and Present: on slow 4G (1.6 Mbps) Present's files were then complete 1 to 4 s later than on
+`main`, and a connection that dropped in that gap lost Present offline. The price is that a first backup is ready for
+offline use later: the fonts wait for a pause in the typing, and on slow 4G they take until about 50 s after the page opens.
+
 | Part | Fetched in the background | Warmed for |
 |---|---|---|
 | A backup (your Library packed in it), and restoring decks from it | 47 KB gzip in 12 files | everyone, Save-Data and LITE included |

@@ -556,7 +556,7 @@ const backupAfterCut = async ({ browser }: { browser: Browser }) => {
 			cut++;
 			return route.abort();
 		});
-		// The Library restore warms after the backup and after Compose, Present and the reading view, so the backup's turn is over.
+		// The Library restore warms after the backup, so the backup's turn is over.
 		const later = page.waitForRequest(/\/_astro\/packages-core\.generated\./, { timeout: 60_000 });
 		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
