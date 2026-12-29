@@ -22,9 +22,12 @@ function withPreloads(html) {
 	return html.replace('</head>', `${MARKER}${files.map((f) => `<link rel="modulepreload" href="/${f}">`).join('')}</head>`);
 }
 
+/** In-page, before any other script: what Astro said when it gave up on an island, kept where STATE can read it. */
+const RECORD = `<script>addEventListener('astro:hydration-error', (e) => { document.documentElement.dataset.startError = String(e.detail?.error?.message ?? e.detail?.error).slice(0, 200); });</script>`;
+
 /** In-page: where this start stands. An island Astro has not started still carries `ssr`. */
 const STATE = `const el = [...document.querySelectorAll('astro-island[component-url]')].find((e) => e.getAttribute('component-url').includes('/StudioIsland.'));
-return { started: !!el && !el.hasAttribute('ssr'), wait: document.documentElement.getAttribute('data-start-wait'), w: innerWidth, h: innerHeight, ua: navigator.userAgent };`;
+return { started: !!el && !el.hasAttribute('ssr'), wait: document.documentElement.getAttribute('data-start-wait'), error: document.documentElement.dataset.startError ?? null, ready: document.readyState, files: performance.getEntriesByType('resource').length, w: innerWidth, h: innerHeight, ua: navigator.userAgent };`;
 
 /**
  * @param {(method: string, url: string, body?: unknown) => Promise<any>} wd run.mjs's WebDriver call
@@ -34,11 +37,26 @@ return { started: !!el && !el.hasAttribute('ssr'), wait: document.documentElemen
 export async function runStartLateProbe(wd, id, base, { turn, shot, page = (html) => html }) {
 	const steps = [];
 	let last = {};
+	/** How the last wait went: its length, and how often the page answered. A stalled Mac and a dead page look alike without it. */
+	let asked = '';
 	const until = async (want, ms) => {
-		const deadline = Date.now() + ms;
+		const from = Date.now();
+		const deadline = from + ms;
+		let answers = 0;
+		let lost = 0;
 		do {
 			// A page that is just leaving aborts the script: ask the next one.
-			last = await wd('POST', `/session/${id}/execute/sync`, { script: STATE, args: [] }).catch(() => last);
+			last = await wd('POST', `/session/${id}/execute/sync`, { script: STATE, args: [] }).then(
+				(state) => {
+					answers++;
+					return state;
+				},
+				() => {
+					lost++;
+					return last;
+				},
+			);
+			asked = `${Math.round((Date.now() - from) / 1000)} s, ${answers} answers, ${lost} lost`;
 			if (want(last)) return true;
 			await new Promise((r) => setTimeout(r, 250));
 		} while (Date.now() < deadline);
@@ -56,10 +74,12 @@ export async function runStartLateProbe(wd, id, base, { turn, shot, page = (html
 			page: (html, req) => {
 				// The page asks for itself with `fetch` too: only a navigation is a load.
 				if (req.headers['sec-fetch-mode'] !== 'cors') state.loads++;
-				return page(withPreloads(html));
+				return page(withPreloads(html)).replace('<head>', `<head>${RECORD}`);
 			},
 		});
-		const step = (what, pass) => steps.push({ name: `${name}: ${what}`, pass, detail: `${last.w}x${last.h}, wait ${last.wait ?? 'none'}, ${state.loads} page load(s), ${state.refused} refused, ${state.served} served` });
+		const step = (what, pass) => steps.push({ name: `${name}: ${what}`, pass, detail: `${last.w}x${last.h}, wait ${last.wait ?? 'none'}, ${state.loads} page load(s), ${state.refused} refused, ${state.served} served${pass ? '' : `; ${why()}`}` });
+		/** For a step that failed: what the page and the proxy saw. Other files that did not come back 200 are in `seen`. */
+		const why = () => `${asked}; page ${last.ready}, ${last.files} files, island error: ${last.error ?? 'none'}; bad files: ${proxy.state.seen.filter((l) => l.startsWith('/_astro/') && !/StudioIsland\S* 404$/.test(l)).join(', ') || 'none'}`;
 		last = {};
 		try {
 			await wd('POST', `/session/${id}/url`, { url: `${proxy.origin}/studio/` });

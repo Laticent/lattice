@@ -1251,8 +1251,8 @@ async function turnSimulatorSideways(id) {
 		try {
 			osa(lines);
 		} catch (e) {
-			notes.push(`${by}: ${String(e.stderr || e.message || e).trim().slice(0, 160)}`);
-			continue;
+			// Judge the page all the same: on a slow Mac the command can time out after it has turned the phone (run 52475494502).
+			notes.push(`${by}: ${String(e.stderr || '').trim().slice(0, 160) || String(e.message || e).slice(0, 160)}`);
 		}
 		if (await settled()) return { by, notes };
 		notes.push(`${by}: ran, the page stayed upright`);
