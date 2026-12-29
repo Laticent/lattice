@@ -67,6 +67,17 @@ describe('captureSlot asks once more whether the reader is scrolling, after its 
 		expect(shoot).toHaveBeenCalledTimes(1);
 		expect(got).toBe(null); // the stood-in camera throws, which a capture answers with null
 	});
+	it('empties each picture early, except in WebKit, where that frees nothing sooner', async () => {
+		const early = async () => {
+			await captureSlot(slot(), () => true, () => true);
+			return (shoot.mock.lastCall?.[1] as { freeEarly?: boolean }).freeEarly;
+		};
+		const vendor = vi.spyOn(navigator, 'vendor', 'get').mockReturnValue('Google Inc.');
+		expect(await early()).toBe(true);
+		vendor.mockReturnValue('Apple Computer, Inc.');
+		expect(await early()).toBe(false);
+		vendor.mockRestore();
+	});
 });
 
 // A poster stays on screen once it exists (StudioMap.tsx), so it is drawn in the slide's own faces, never a fallback:
