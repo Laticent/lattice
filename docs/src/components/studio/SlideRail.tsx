@@ -18,7 +18,7 @@ import * as React from 'react';
 import { SlideMenuButton, type StripActions, type StripSlide, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, partTexts, type UnitId, unitText, unitTexts } from '@/lib/fuoco/outline';
+import { flatPart, partTexts, type UnitId, unitTexts } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
@@ -65,15 +65,17 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	const pills = React.useMemo(() => {
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
-		const titles = titleLabels(partTexts(index));
-		const hides = hiddenBlocks(unitTexts(index));
+		// Asked with these same strings: a second cut of a photo slide is compared letter by letter.
+		const parts = partTexts(index);
+		const units = unitTexts(index);
+		const titles = titleLabels(parts);
+		const hides = hiddenBlocks(units);
 		for (const c of view) {
 			const ch = index.units[c];
 			if (!ch) continue;
 			for (let k = 0; k < ch.parts.length; k++) {
 				n++;
-				const text = partText(index, c, k);
-				const forms = titles(text);
+				const forms = titles(parts[flatPart(index, c, k)]);
 				const title = forms.text;
 				const cls = deckClasses[flatPart(index, c, k)] ?? '';
 				const label = readLabels ? title || `Slide ${n}` : cls;
@@ -81,7 +83,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).
-				const hidden = hides(unitText(index, c));
+				const hidden = hides(units[c]);
 				const name = `Slide ${n}${hidden ? ', hidden' : ''}`;
 				const aria = readLabels ? `${name}${title ? ` — ${title}` : ''}` : `${name} — ${cls}`;
 				// The title's marks, drawn by TitleRuns; the label and aria strings keep the plain words.

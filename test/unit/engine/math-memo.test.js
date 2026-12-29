@@ -10,6 +10,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const v8 = require('node:v8');
+const vm = require('node:vm');
 
 const mathMod = require('../../../lib/plugins/math/math.render.js');
 const { _resetMathMemo, _mathMemoStats } = mathMod;
@@ -88,4 +90,20 @@ test('the memo is bounded by bytes and evicts oldest-first', () => {
   for (let i = 0; i < 60; i++) renderTex(`${big} + ${i}`, true);
   const { bytes } = _mathMemoStats();
   assert.ok(bytes <= 512 * 1024, `memo must stay within its byte cap, got ${bytes}`);
+});
+
+test('30 letters typed in a formula keep no past version of the markdown it was cut from', () => {
+  // A cut string keeps the whole text behind it alive in V8, so the memo kept one markdown source per letter (#4687).
+  v8.setFlagsFromString('--expose-gc');
+  const gc = vm.runInNewContext('gc');
+  const held = () => { gc(); return process.memoryUsage().heapUsed / 1e6; };
+  const PHOTO = 'A'.repeat(900_000);
+  const typed = (k) => Buffer.from(`$a + b + c + d + e + f + ${k}$ ![](data:image/jpeg;base64,${PHOTO})`).toString().split('$')[1];
+  _resetMathMemo();
+  renderTex(typed(99), false);
+  const base = held();
+  for (let k = 0; k < 30; k++) renderTex(typed(k), false);
+  const copies = (held() - base) / 0.9;
+  assert.equal(_mathMemoStats().entries, 31, 'every version is still remembered');
+  assert.ok(copies < 3, `${copies.toFixed(1)} whole sources still reachable after 30 letters`);
 });

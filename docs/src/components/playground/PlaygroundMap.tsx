@@ -89,14 +89,9 @@ export default function PlaygroundMap({ hub, rendered, getIndex, geom, walkPage,
 	const flat = useFocus(hub, (f) => f.flat);
 	const count = ix ? ix.byFlat.length : 0;
 	const outline = deck;
-	const textOf = React.useCallback(
-		(i: number) => {
-			const at = outline ? partOfFlat(outline, i) : null;
-			return outline && at ? partText(outline, at.unit, at.part) : '';
-		},
-		[outline],
-	);
-	const sketch = React.useMemo(() => sketches(outline ? partTexts(outline) : []), [outline]);
+	const parts = React.useMemo(() => (outline ? partTexts(outline) : []), [outline]);
+	const textOf = React.useCallback((i: number) => parts[i] ?? '', [parts]);
+	const sketch = React.useMemo(() => sketches(parts), [parts]);
 	const wire = React.useCallback((i: number) => sketch(textOf(i)), [sketch, textOf]);
 	const label = React.useCallback(
 		(i: number) => {

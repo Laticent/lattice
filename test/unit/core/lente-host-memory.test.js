@@ -77,4 +77,15 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
     }
     assert.equal(deckSourceStats.settingsParses - parses, 0, 'a key in the photo slide parsed its settings');
   });
+
+  it('24 pauses in typing on a photo slide, each saved from a new Doc, keep no past copy of it', () => {
+    // Before the fix: 48 photo-sized texts (the memo key and the photo's address, for each version), about 24 MB here.
+    const photo = `data:image/png;base64,${'A'.repeat(500_000)}`;
+    const read = (k) => openDeck(`# Trip ${'x'.repeat(k)}\n\n![](${photo})\n`).facts().units[0].facts.words;
+    for (let k = 30; k < 40; k++) read(k); // past the six decks the slide-boundary parse keeps by design
+    const base = live();
+    for (let k = 0; k < 24; k++) read(k);
+    const grown = live() - base;
+    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+  });
 });
