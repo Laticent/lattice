@@ -215,6 +215,8 @@ const TYPING_SHOW_MS = 4000;
 const TYPING_POST_MS = 2000;
 /** sessionStorage: a member's lines still waiting for the host, sealed, so a reload keeps them. */
 const PENDING_KEY = 'feybon-live-pending';
+/** The room this window is a guest of, for `reloadedFrom`. */
+const SEAT_KEY = 'feybon-live-seat';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
  *  keeps both (checker round 3, finding 4). */
 const awayKey = (m: { name: string; color: LiveColor }) => `${m.color}|${m.name}`;
@@ -344,6 +346,15 @@ const holdHostLock = (room: string) => holdLock(`feybon-live-host:${room}`);
  *  as an edit of its own, so every line came back twice for everyone (#4701). Its name is not the host's: a guest who
  *  takes over holds both, and a host may open their own link. A reload may ask before the old page has let go, so wait. */
 const holdGuestLock = (room: string) => holdLock(`feybon-live-guest:${room}`, 2000);
+/** Whether this page is a reload of a window that was a guest of `room`. A duplicated tab copies the note, but is no reload. */
+function reloadedFrom(room: string): boolean {
+	const [nav] = performance.getEntriesByType?.('navigation') ?? [];
+	try {
+		return (nav as PerformanceNavigationTiming | undefined)?.type === 'reload' && sessionStorage.getItem(SEAT_KEY) === room;
+	} catch {
+		return false;
+	}
+}
 function holdLock(name: string, waitMs = 0): Promise<(() => void) | null> {
 	const locks = (typeof navigator !== 'undefined' ? navigator.locks : undefined) as LockManager | undefined;
 	if (!locks) return Promise.resolve(() => {});
@@ -1037,20 +1048,41 @@ export class LiveController {
 			this.host.rerender();
 			return;
 		}
-		// Asked for together: a reload is busy starting up, and each answer waited for on its own waits that out again.
-		const [freeGuest, token, waiting] = await Promise.all([holdGuestLock(parts.room), unseal(readLinks()[parts.room]?.token).catch(() => null), readWaiting(parts.room)]);
-		if (!freeGuest) {
-			clearJoinIntent();
-			this.host.notify('This live session is already open in another tab.');
-			return;
-		}
+		await this.joinRoom(parts, !fresh && reloadedFrom(parts.room));
+	}
+
+	/** Join as a guest, from this browser's one seat. `back`: this window reloaded out of that seat, so it goes back in at once,
+	 *  as WebKit can take seconds to answer while a page starts, and it leaves if another window got the seat meanwhile. */
+	private async joinRoom(parts: NonNullable<ReturnType<typeof parseFragment>>, back: boolean): Promise<void> {
+		const seat = holdGuestLock(parts.room);
+		const freeGuest = back ? () => void seat.then((free) => free?.()) : await seat;
+		if (!freeGuest) return this.openElsewhere();
+		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
+		const waiting = await readWaiting(parts.room);
 		if (this.rt) return freeGuest();
 		this.lobbyOpen = true;
 		const minTerm = readLinks()[parts.room]?.minTerm;
-		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token: token ?? undefined, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
+		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
 		this.holdSeat(freeGuest);
+		try {
+			sessionStorage.setItem(SEAT_KEY, parts.room);
+		} catch {}
+		const r = this.rt;
+		if (back)
+			void seat.then((free) => {
+				if (free || this.rt !== r) return;
+				this.teardown('leave');
+				this.openElsewhere();
+			});
 		// Lines that were waiting when this tab reloaded go out on admission (catchUp).
 		this.pending = waiting;
+		this.host.rerender();
+	}
+
+	/** Another window of this browser has the guest seat. */
+	private openElsewhere() {
+		clearJoinIntent();
+		this.host.notify('This live session is already open in another tab.');
 		this.host.rerender();
 	}
 

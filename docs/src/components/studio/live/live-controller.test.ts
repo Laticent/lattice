@@ -986,18 +986,65 @@ describe('one guest window per browser (#4701)', () => {
 		await backIn(h, reloaded);
 	});
 
-	// Each answer waited for on its own costs a starting browser another wait: 1 second in WebKit under load (#4701).
-	it('a reloaded window has its join token open by the time it gets the seat', async () => {
+	/** Reload `g`'s window: the page starts again with this tab's own saved join, and `type` is what the browser calls it. */
+	const reload = (type: string) => {
+		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as unknown as PerformanceEntry]);
+		const sh = shell();
+		const c = new Made(sh.host, deps('Amina-deck'));
+		void c.resume();
+		return { c, notes: sh.notes };
+	};
+	/** `g`'s page is gone, and the browser has not freed its lock yet. Returns the freeing. */
+	const pageGone = async (h: Ctl, g: Ctl) => {
+		const [name] = [...held].filter((n) => n.startsWith('feybon-live-guest:'));
+		g.dispose();
+		await until(() => seats() === 0, h);
+		held.add(name);
+		return () => {
+			held.delete(name);
+			for (const next of line.splice(0)) next();
+		};
+	};
+	const joinSaved = () => until(() => !!sessionStorage.getItem('feybon-live-join') && !!localStorage.getItem('feybon-live-links'));
+
+	it('a reloaded guest is back in before the browser answers for the lock, and then holds it', async () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');
-		await until(() => !!Object.values(JSON.parse(localStorage.getItem('feybon-live-links') ?? '{}') as Record<string, { token?: string }>)[0]?.token, h, g);
-		const opened = vi.spyOn(crypto.subtle, 'decrypt');
-		const reloaded = openLink(h);
-		await until(() => line.length === 1, h, g);
-		expect(opened).toHaveBeenCalled();
-		g.dispose();
-		await reloaded.opened;
-		await until(() => reloaded.c.view().status === 'live', h, reloaded.c);
+		await joinSaved();
+		const free = await pageGone(h, g);
+		const { c, notes } = reload('reload');
+		await until(() => c.view().status === 'live' && line.length === 1, h, c);
+		free();
+		await until(() => line.length === 0 && seats() === 1, h, c);
+		c.actions.leave();
+		await until(() => seats() === 0, h, c);
+		expect(notes).not.toContain(OPEN);
+	});
+
+	it('a reloaded guest leaves when another window has the seat', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await joinSaved();
+		await pageGone(h, g);
+		const { c, notes } = reload('reload');
+		await until(() => c.view().status === 'live' && line.length === 1, h, c);
+		await waitOver();
+		await until(() => c.view().status !== 'live', h, c);
+		expect(notes).toContain(OPEN);
+	});
+
+	it('a duplicated tab, which copies the saved join, waits for the lock and is refused', async () => {
+		const { h } = await hostSession();
+		await guestOf(h, 'Amina');
+		await joinSaved();
+		const joins = net.joins;
+		const { c, notes } = reload('navigate');
+		await until(() => line.length === 1, h);
+		await waitOver();
+		await until(() => notes.length > 0, h);
+		expect(notes).toEqual([OPEN]);
+		expect(c.lobby()).toBeNull();
+		expect(net.joins).toBe(joins);
 	});
 
 	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
@@ -1016,17 +1063,31 @@ describe('one guest window per browser (#4701)', () => {
 		await backIn(h, reloaded);
 	});
 
-	it('a session started here while the link still waits for the other window wins: no lobby over it, and no seat kept', async () => {
-		const { h } = await hostSession();
+	/** The link waits for the first window here, and meanwhile this one starts a session of its own. */
+	const startsWhileWaiting = async (h: Ctl) => {
 		const first = await inLobby(h);
 		const second = openLink(h);
 		await until(() => line.length === 1, h);
 		second.c.actions.start('Ben');
 		await until(() => second.c.view().status === 'live', second.c);
+		return { first, second };
+	};
+
+	it('a session started here while the link still waits for the other window wins: no lobby over it, and no seat kept', async () => {
+		const { h } = await hostSession();
+		const { first, second } = await startsWhileWaiting(h);
 		first.c.lobbyActions.cancel();
 		await second.opened;
 		expect(second.c.lobby()).toBeNull();
 		await until(() => seats() === 0, second.c);
+	});
+
+	it('a session started here while the link still waits stays up when the link is then refused', async () => {
+		const { h } = await hostSession();
+		const { second } = await startsWhileWaiting(h);
+		await waitOver();
+		await second.opened;
+		expect(second.c.view().status).toBe('live');
 	});
 
 	it.each([
