@@ -927,8 +927,10 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await guest.keyboard.press('Home');
 		await paste(guest, { 'text/plain': PANES });
 		await expect(rail(host, 3)).toBeVisible();
-		await toSourceIfCompose(guest);
-		await typeAfter(guest, '## Panes', ' COPY');
+		await guest.locator('.cs-host .cs-slide').nth(1).locator('h2').first().click();
+		await editorFocusSettled(guest);
+		await pressSettled(guest, 'End');
+		await guest.keyboard.insertText(' COPY');
 		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes COPY');
 		await list.click();
 		await bothHold(pair, (s) => s.includes('Panes COPY') && onlyOn('## Panes\n', '@meta{pane=list}')(s), 'the pick landed on the copy');
