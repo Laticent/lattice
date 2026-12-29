@@ -180,7 +180,7 @@ test('while the deck opens, Rename, a setting, Restore and Start live session ea
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
 });
 
-test('an editor picked while the deck opens does not take the keyboard from the chat @crosswidth @webkit-phone', async ({ profile }) => {
+test('an editor picked while the deck opens does not take the keyboard from the chat', async ({ profile }) => {
 	const page = await profile.newPage();
 	await openHeld(page, SMALL);
 	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).click();

@@ -148,6 +148,25 @@ export async function resume(page: Page) {
 	await closeLibrary(page);
 }
 
+/** The paths this browser has written down as synced (`feybon-sync`, drive-sync/store.ts). Read only: it never makes the database. */
+export const syncedFiles = (page: Page) =>
+	page.evaluate(async () => {
+		const db: IDBDatabase | null = await new Promise((res, rej) => {
+			const r = indexedDB.open('feybon-sync');
+			r.onupgradeneeded = () => r.transaction?.abort();
+			r.onsuccess = () => res(r.result);
+			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));
+		});
+		if (!db) return [];
+		const states = await new Promise<{ files: Record<string, unknown> }[]>((res, rej) => {
+			const q = db.transaction('state').objectStore('state').getAll();
+			q.onsuccess = () => res(q.result);
+			q.onerror = () => rej(q.error);
+		});
+		db.close();
+		return states.flatMap((s) => Object.keys(s.files));
+	});
+
 /** Connect Drive in the Library; sync starts in this tab. */
 export async function connect(page: Page, shot = false) {
 	await openLibrary(page);

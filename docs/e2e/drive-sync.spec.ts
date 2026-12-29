@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, chip, closeLibrary, connect, deckText, mdText as driveText, ID, livePair, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, chip, closeLibrary, connect, deckText, mdText as driveText, ID, livePair, openLibrary, resume, secondDevice, seedDeck, stubGoogle, syncedFiles, test, type } from './drive-fixture';
 import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
 import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
+import { liveVaultRecord } from './vault-index';
 import { heldOpen, release, reopenWithoutCopy } from './vault-profile';
 
 // DRIVE SYNC ON THE REAL STUDIO (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §10's proof):
@@ -245,6 +246,9 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await a.evaluate(() => window.dispatchEvent(new Event('focus')));
 		const dialog = a.locator('[data-outside-review]');
 		await expect(dialog).toBeVisible(CADENCE);
+		// This browser has noted the question as its own upload. A reload before that brings an answered question back: a sync
+		// bug of its own (followups.d/4779-p1-answered-drive-review-returns.md), not what this test is about.
+		await expect.poll(() => syncedFiles(a), CADENCE).toContain(`.feybon/reviews/${ID}.json`);
 		// Whether the question was ever on screen while the deck had no text to apply its answer to.
 		await a.addInitScript(() => {
 			new MutationObserver(() => {
@@ -261,6 +265,16 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await expect(dialog).toHaveCount(0);
 		await expect.poll(() => deckText(a)).not.toContain('changed in Drive');
 		expect(await deckText(a)).toContain('- first line');
+		// Kept: the answer goes up to Drive, once sync is resumed after the reload, and the next visit opens on it without asking again.
+		await resume(a);
+		await expect.poll(mdText, CADENCE).not.toContain('changed in Drive');
+		await expect.poll(() => drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed).length, CADENCE).toBe(0);
+		expect(mdText()).toContain('- first line');
+		expect(await liveVaultRecord(a, `.feybon/reviews/${ID}.json`)).toBeUndefined();
+		await reloadAsNewTab(a, ID);
+		await expect.poll(() => deckText(a), { timeout: 30_000 }).toContain('- first line');
+		expect(await deckText(a)).not.toContain('changed in Drive');
+		await expect(dialog).toHaveCount(0);
 		expect(drive.transportErrors).toEqual([]);
 	});
 

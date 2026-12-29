@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 import { addPhoto, openLibraryImages } from './library-fixture';
-import { CHROME, closeSheets, deckSwitcher, expectNotice, isPhone, livePreview, openHistory, railButtons, setEditorContent } from './studio-fixture';
+import { closeSheets, deckSwitcher, expectNotice, isPhone, livePreview, openHistory, railButtons, setEditorContent } from './studio-fixture';
 import { activeId, deckEditorText, edit, newDeck, openVaultStudio, saved, showEditor, test } from './vault-profile';
 
 // EVERY VIEW IS LIVE (#4264). Once a view is open in tab A, an edit made in tab B shows in it, with no reload and no
