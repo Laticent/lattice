@@ -19,6 +19,8 @@ function withPreloads(html: string): string {
 	const links = resolveTransitiveDeps(graph, entry).jsChunks.map((f: string) => `<link rel="modulepreload" href="/${f}">`);
 	return html.replace('</head>', `${MARKER}${links.join('')}</head>`);
 }
+/** The page without its preload links, which a production build has in its file. */
+const withoutPreloads = (html: string) => html.replace(/<link rel="modulepreload"[^>]*>/g, '');
 const PAGE = withPreloads(readFileSync(join(DIST, 'studio/index.html'), 'utf8'));
 const MAIN = /component-url="(\/_astro\/StudioIsland\.[^"]+)"/.exec(PAGE)?.[1] ?? '';
 const NAMED = [...PAGE.matchAll(/<link rel="modulepreload" href="(\/_astro\/[^"]+)"/g)].map((m) => m[1]);
@@ -247,7 +249,7 @@ ${at}
 		test.setTimeout(180_000);
 		// A file held in memory would start the page without asking the worker. So the server lets nothing be kept, and WebKit,
 		// which keeps preloaded files all the same, gets the page without preload links.
-		const site = await publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? html : PAGE) });
+		const site = await publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
 		try {
 			await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 			await workerInControl(page);
