@@ -1060,7 +1060,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('says it is connecting while the browser is asked for the seat, and a taken seat takes that down', async () => {
-		const { h, second } = await twoWindows();
+		const { second } = await twoWindows();
 		expect(second.c.lobby()?.stage).toBe('connecting');
 		await waitOver();
 		await second.opened;
@@ -1091,7 +1091,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('Cancel while the browser is asked says nothing when the seat turns out to be taken', async () => {
-		const { h, second } = await twoWindows();
+		const { second } = await twoWindows();
 		second.c.lobbyActions.cancel();
 		await waitOver();
 		await second.opened;
