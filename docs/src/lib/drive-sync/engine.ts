@@ -739,21 +739,10 @@ export class SyncEngine {
 					continue;
 				}
 				if (cur && known && cur.sha256 !== known.local) continue; // changed here since the last sync: ours goes up, Drive keeps the old revision
-				const size = Number(f.size ?? 0);
-				if (size > this.bigBytes && !it.path.startsWith('.feybon/')) {
-					state.remote[it.path] = { id: it.id, sha: remoteSha, bytes: size };
-					arrived.push(it.path);
-					continue;
-				}
-				const bytes = await this.api.download(it.id);
-				if (!cur && !known && REVIEW_RE.test(it.path) && (await this.answeredHere(it.path, bytes))) {
-					// The tab closed after this record went up and before that was saved, so its removal here never reached Drive.
-					state.files[it.path] = { id: it.id, remote: remoteSha, local: '', created: f.createdTime ?? '' };
+				if (!(await this.takeFile(state, it.path, f, !cur && !known))) {
 					again(it.path);
 					continue;
 				}
-				const e = await this.d.vault.write(it.path, bytes);
-				state.files[it.path] = { id: it.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
 				if (deck) touched.add(deck);
 				else arrived.push(it.path);
 			}
@@ -769,6 +758,22 @@ export class SyncEngine {
 			this.applying = false;
 		}
 		if (arrived.length) await this.d.library?.arrived(arrived);
+	}
+
+	/** Bring one Drive file into the vault; a big one is only noted, and fetched when it is used. False for a review answered
+	 *  here: it stays out, and its removal goes up again (the tab closed before the sync saved that the record had gone up). */
+	private async takeFile(state: SyncState, path: string, f: DriveFile, isNew: boolean): Promise<boolean> {
+		const remote = f.sha256Checksum ?? '';
+		const size = Number(f.size ?? 0);
+		if (size > this.bigBytes && !path.startsWith('.feybon/')) {
+			state.remote[path] = { id: f.id, sha: remote, bytes: size };
+			return true;
+		}
+		const bytes = await this.api.download(f.id);
+		const answered = isNew && REVIEW_RE.test(path) && (await this.answeredHere(path, bytes));
+		const local = answered ? '' : (await this.d.vault.write(path, bytes)).sha256;
+		state.files[path] = { id: f.id, remote, local, created: f.createdTime ?? '' };
+		return !answered;
 	}
 
 	/** This device asked the review at `path` and has removed it since: it was answered. Another device's question is not ours to close. */
