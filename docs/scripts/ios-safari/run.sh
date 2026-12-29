@@ -24,7 +24,7 @@
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
 # and captures the device screen (office-capture.mjs). PROBE=narrated-export exports a 30-slide deck as a narrated Webpage
 # three times on the loaded runner, against a fake voice in the page, never OpenRouter (narrated-export-probe.js, PR 4085;
-# run through the warm harness, not a registered suite). PROBE=email-form sends the home page's email form with a touch on an
+# run through the warm harness, not a registered suite). PROBE=email-form presses the home page's email form on an
 # iPhone, under main's policy and under this build's, to a stand-in this script puts behind buttondown.com, so nothing reaches
 # the real list (email-form.mjs, #4751; the warm harness too). Run from the repo root after `npm ci` and `npm run build` (the
 # platform-suites job does both).
@@ -157,9 +157,6 @@ start_driver() {
 bounded() { local secs=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV or die "exec: $!"' "$secs" "$@"; }
 # The most a Safari launch may take before the device counts as stuck (seconds); see the launch below.
 LAUNCH_LIMIT=${LAUNCH_LIMIT:-480}
-# The server runs in a subshell (`(cd docs && node …) &`), so `$server` is the subshell: kill its children too, or the
-# Node server outlives the job and holds the port for the next one.
-trap 'pkill -P "$server" 2>/dev/null; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true; email_form_off' EXIT
 # The email form probe's stand-in: buttondown.com is this Mac for as long as the job runs, on both address families, and
 # never after it (a warm runner goes on to other jobs). email-form.mjs checks the name from Safari before it types.
 EMAIL_FORM_TAG='# feybon-email-form-probe'
@@ -170,6 +167,10 @@ email_form_off() {
   sudo killall -HUP mDNSResponder || true
   rm -rf "${EMAIL_FORM_CERT_DIR:-}"
 }
+# The server runs in a subshell (`(cd docs && node …) &`), so `$server` is the subshell: kill its children too, or the
+# Node server outlives the job and holds the port for the next one.
+# `set -e` holds inside the trap too: a server that already died leaves pkill nothing to find, and without its `|| true` the rest never ran.
+trap 'email_form_off; pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true' EXIT
 if [ "$PROBE" = email-form ]; then
   EMAIL_FORM_CERT_DIR=$(mktemp -d)
   export EMAIL_FORM_CERT_DIR

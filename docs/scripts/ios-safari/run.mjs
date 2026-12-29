@@ -805,8 +805,8 @@ async function runPlayerChartsProbe(id) {
 }
 
 /**
- * The email form probe (PROBE=email-form, #4751, email-form.mjs): the home page's form, sent by a touch, against a stand-in
- * that run.sh puts behind the real name. The taps carry no hold, as above.
+ * The email form probe (PROBE=email-form, #4751, email-form.mjs): the home page's form, sent by a real press, against a stand-in
+ * that run.sh puts behind the real name.
  */
 async function runEmailFormProbe(id) {
 	return runEmailForm({
@@ -821,7 +821,12 @@ async function runEmailFormProbe(id) {
 			if (r?.error) throw new Error(`${expr}: ${r.error}`);
 			return r?.value;
 		},
-		tap: (x, y) => touchAt(id, { x, y }),
+		presses: [
+			{ by: 'an element click', press: () => probeDriver(id, EMAIL_FORM_PAGE).elementClick('feybonEmail.button()') },
+			// Twice: the driver can also lose the first touches of a session (engineering/gotchas/studio-playground.md).
+			{ by: 'a touch', top: true, press: (at) => touchAt(id, at) },
+			{ by: 'a second touch', top: true, press: (at) => touchAt(id, at) },
+		],
 		here: () => wd('GET', `/session/${id}/window`),
 		tabs: () => wd('GET', `/session/${id}/window/handles`),
 		use: (handle) => wd('POST', `/session/${id}/window`, { handle }),

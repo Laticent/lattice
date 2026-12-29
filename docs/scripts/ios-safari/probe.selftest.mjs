@@ -218,7 +218,11 @@ if (process.env.PROBE === 'email-form') {
 		port,
 		go: (url) => page.goto(url),
 		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
-		tap: (x, y) => page.touchscreen.tap(x, y),
+		// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
+		presses: [
+			{ by: 'a touch', press: (at) => (process.env.EMAIL_FORM_LOSE_FIRST === '1' ? undefined : page.touchscreen.tap(at.x, at.y)) },
+			{ by: 'a touch', top: true, press: (at) => page.touchscreen.tap(at.x, at.y) },
+		],
 		here: () => page,
 		tabs: () => context.pages(),
 		use: (tab) => { page = tab; },

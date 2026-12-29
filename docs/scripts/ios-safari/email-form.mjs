@@ -1,5 +1,5 @@
 /**
- * The email form probe (PROBE=email-form, #4751): the home page's form, sent by a real touch in Mobile Safari, under the
+ * The email form probe (PROBE=email-form, #4751): the home page's form, sent by a real press in Mobile Safari, under the
  * page's own security policy. The iPhone alone; run through the warm harness, not a registered suite.
  *
  * NOTHING REACHES THE REAL LIST. Safari posts to the real address, https://buttondown.com, but run.sh points that name at
@@ -13,8 +13,15 @@
  * Both run upright and, in the simulator, sideways.
  *
  * One sequence, two drivers, as in player-charts.mjs: run.mjs (Mobile Safari) and probe.selftest.mjs (Chromium, which maps
- * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, tap(x, y), here(), tabs(), use(tab), close(),
+ * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, presses, here(), tabs(), use(tab), close(),
  * url(), title(), and turn(), which resolves to '' when it could not turn the screen, or null when there is no such verb.
+ *
+ * PRESSING THE BUTTON. `presses` is a list of { by, top, press(point) }, tried in order, and the next one is used only when
+ * the page heard NO click from the last. safaridriver loses presses: it takes the page's scroll off every touch, so a touch on
+ * this form, at the foot of a long page, never arrived (harness run 52443986728; engineering/gotchas/studio-playground.md). A
+ * press that was heard is never sent again, so a form that ignores its click still fails. `top` first moves the form to the
+ * top of the page by hiding everything around it, so there is no scroll to lose, and Safari's first-run tip, which covers half
+ * the button on a phone turned sideways, is clear of it; the form and the policy stay as they are.
  */
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -33,13 +40,19 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 export const PAGE = `const feybonEmail = {
 	arm() {
 		if (window.__email) return true;
-		window.__email = { refused: [], clicks: 0, down: 0, hold: null };
+		window.__email = { refused: [], clicks: 0, touches: [] };
 		document.addEventListener('securitypolicyviolation', (e) => window.__email.refused.push(e.effectiveDirective + ' ' + e.blockedURI));
 		const button = document.querySelector('#bd-email').form.querySelector('button[type=submit]');
 		button.addEventListener('click', () => window.__email.clicks++);
-		document.addEventListener('touchstart', (e) => { window.__email.down = e.timeStamp; }, { capture: true, passive: true });
-		document.addEventListener('touchend', (e) => { window.__email.hold = Math.round(e.timeStamp - window.__email.down); }, { capture: true, passive: true });
+		document.addEventListener('touchstart', (e) => window.__email.touches.push(Math.round(e.touches[0].clientX) + ',' + Math.round(e.touches[0].clientY)), { capture: true, passive: true });
 		document.querySelector('#bd-email').value = '${ADDRESS}';
+		return true;
+	},
+	button: () => document.querySelector('#bd-email').form.querySelector('button[type=submit]'),
+	top() {
+		for (let el = document.querySelector('#bd-email').form; el !== document.body; el = el.parentElement)
+			for (const other of el.parentElement.children) if (other !== el) other.style.setProperty('display', 'none', 'important');
+		scrollTo(0, 0);
 		return true;
 	},
 	point: () => new Promise((resolve) => {
@@ -59,7 +72,7 @@ export const PAGE = `const feybonEmail = {
 			last = key;
 			const under = document.elementFromPoint(x, y);
 			const hit = !!under && button.contains(under);
-			if ((loaded && still >= 5 && held >= 1000 && hit) || performance.now() - t0 > 60000) resolve({ x, y, loaded, held, hit, width: innerWidth, height: innerHeight, ua: navigator.userAgent });
+			if ((loaded && still >= 5 && held >= 1000 && hit) || performance.now() - t0 > 60000) resolve({ x, y, scroll: Math.round(scrollY), loaded, held, hit, width: innerWidth, height: innerHeight, ua: navigator.userAgent });
 			else requestAnimationFrame(look);
 		};
 		look();
@@ -125,7 +138,7 @@ async function until(test, ms) {
 	}
 }
 
-export async function runEmailForm({ go, call, tap, here, tabs, use, close, url, title, turn, shot, dist, certDir, port = 443 }) {
+export async function runEmailForm({ go, call, presses, here, tabs, use, close, url, title, turn, shot, dist, certDir, port = 443 }) {
 	const steps = [];
 	const step = (name, pass, detail = '') => { steps.push({ name, pass: !!pass, detail: String(detail) }); return !!pass; };
 	let page = {};
@@ -145,15 +158,19 @@ export async function runEmailForm({ go, call, tap, here, tabs, use, close, url,
 	const send = async (at) => {
 		await go(at.url);
 		await call('feybonEmail.arm()');
-		for (let n = 1; n <= 2; n++) {
+		const tried = [];
+		let seen;
+		for (const { by, top, press } of presses) {
+			if (top) await call('feybonEmail.top()');
 			page = await call('feybonEmail.point()');
-			if (!page.hit || !page.loaded) return { ...(await call('feybonEmail.seen()')), tapped: false };
-			await tap(page.x, page.y);
-			const seen = await until(async () => { const s = await call('feybonEmail.seen()'); return (s.clicks || s.refused.length) && s; }, 5000);
-			// A slow simulator can stretch a tap into a long press, which clicks nothing (tap-guard.mjs). Only that is sent again.
-			const last = seen || (await call('feybonEmail.seen()'));
-			if (seen || !(last.hold >= 500) || n === 2) return { ...last, tapped: true };
+			if (!page.hit || !page.loaded) return { ...(await call('feybonEmail.seen()')), how: `the button was never ready: ${JSON.stringify(page)}` };
+			const before = (await call('feybonEmail.seen()')).touches.length;
+			await press(page);
+			seen = (await until(async () => { const s = await call('feybonEmail.seen()'); return s.clicks && s; }, 5000)) || (await call('feybonEmail.seen()'));
+			tried.push(`${by} at ${page.x},${page.y} on ${page.width}x${page.height}, scrolled ${page.scroll}: ${seen.clicks ? 'heard' : 'NOT heard'}, touches ${seen.touches.slice(before).join(' ') || 'none'}`);
+			if (seen.clicks) break;
 		}
+		return { ...seen, how: tried.join('; then ') };
 	};
 	const both = async (way) => {
 		const home = await here();
@@ -161,7 +178,7 @@ export async function runEmailForm({ go, call, tap, here, tabs, use, close, url,
 		let n = list.posts.length;
 		let seen = await send(control);
 		step(`${way}: the control page has main's policy`, seen.policy === MAIN, seen.policy);
-		step(`${way}: main's policy: the tap presses the button`, seen.clicks === 1, `${seen.clicks} clicks at ${page.x},${page.y} on ${page.width}x${page.height}, hold ${seen.hold} ms, scene ${page.loaded ? 'loaded' : 'NOT loaded'}, still for ${page.held} ms`);
+		step(`${way}: main's policy: one press reaches the button`, seen.clicks === 1, `${seen.clicks} clicks: ${seen.how}`);
 		seen = (await until(async () => { const s = await call('feybonEmail.seen()'); return s.refused.length && s; }, 5000)) || seen;
 		step(`${way}: main's policy: the browser refuses the form`, seen.refused.some((r) => r.startsWith('form-action https://buttondown.com')), seen.refused.join(' | ') || 'no refusal reported');
 		step(`${way}: main's policy: nothing is sent`, list.posts.length === n, `${list.posts.length - n} posts`);
@@ -172,7 +189,7 @@ export async function runEmailForm({ go, call, tap, here, tabs, use, close, url,
 		n = list.posts.length;
 		seen = await send(built);
 		step(`${way}: the built page has this branch's policy`, seen.policy === FIXED, seen.policy);
-		step(`${way}: the tap presses the button`, seen.clicks === 1, `${seen.clicks} clicks at ${page.x},${page.y} on ${page.width}x${page.height}, hold ${seen.hold} ms, scene ${page.loaded ? 'loaded' : 'NOT loaded'}, still for ${page.held} ms`);
+		step(`${way}: one press reaches the button`, seen.clicks === 1, `${seen.clicks} clicks: ${seen.how}`);
 		await until(() => list.posts.length > n, 15000);
 		const opened = (await until(async () => { const t = (await tabs()).filter((x) => x !== home); return t.length && t; }, 10000)) || [];
 		step(`${way}: a new tab opens`, opened.length === 1, `${opened.length} new tabs`);
