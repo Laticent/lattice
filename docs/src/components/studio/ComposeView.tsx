@@ -52,7 +52,7 @@ import { pastEndRoom } from '@/lib/quick-scroll';
 import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
+import { type Anchor, holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
 import { titleFallback, titleGuess } from '../../../../lib/authoring/title-guess.mjs';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
@@ -3243,6 +3243,9 @@ function personAtTab(): boolean {
 /** What a change Compose emits says about itself. */
 export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; /** The slide it put in, took out or moved. */ known?: Known };
 
+/** The place `revealSlide` puts a slide at: its top 8px under the pane's. */
+const framedAt = (slide: Node | null): Anchor | undefined => (slide instanceof Element ? { el: slide, offset: 8 } : undefined);
+
 export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
@@ -3792,8 +3795,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
 			// Where this puts the slide, for a collapsed pane, which cannot scroll until it is shown.
-			const el = v.nodeDOM(pos) as Element | null;
-			const place = el ? { el, offset: 8 } : undefined;
+			const place = framedAt(v.nodeDOM(pos));
 			// An undo already put the caret where its change was; when that is inside this slide, leave it.
 			if (opts?.keepCaret && v.state.selection.$head.depth >= 1 && v.state.selection.$head.index(0) === index) {
 				lastSlideRef.current = index;
