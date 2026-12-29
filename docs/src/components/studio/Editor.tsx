@@ -604,6 +604,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const collabRef = React.useRef(collab);
 	collabRef.current = collab;
 	const collabKey = collab?.key ?? null;
+	/** The deck whose view had the keyboard when it was taken down. */
+	const rebuiltFocusRef = React.useRef<unknown>(null);
 	const onChangeRef = React.useRef(onChange);
 	onChangeRef.current = onChange;
 	// The text the value-sync last pushed IN. Its own transaction must not echo that same text back
@@ -1405,7 +1407,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 			// Taking the keyboard, or carrying a line or an offset: put the caret where it belongs even on the slide the view
 			// opened on (slide 1), whose offset 0 is inside the front-matter fence (the trio's checker). Otherwise a view on the
 			// focused slide stays put, as before.
-			const take = !!focusOnMountRef.current?.();
+			const take = !!focusOnMountRef.current?.() || rebuiltFocusRef.current === docKey;
+			rebuiltFocusRef.current = null;
 			if (f && f.unitIndex >= 0) revealFocus(view, f, !take && !f.line && f.head === null);
 			if (take) view.focus();
 		} catch {
@@ -1414,6 +1417,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 		return () => {
 			stopReading?.();
 			const v = viewRef.current;
+			// Built again for the same deck (a live session starts it afresh): the author keeps typing where they were.
+			rebuiltFocusRef.current = v?.hasFocus ? docKey : null;
 			v?.destroy();
 			viewRef.current = null;
 			// This editor's lint answers die with it. Withdraw them, so a consumer holding a

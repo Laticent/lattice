@@ -1,6 +1,6 @@
 import type { Extension } from '@codemirror/state';
-import { keymap } from '@codemirror/view';
-import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
+import { EditorView, keymap } from '@codemirror/view';
+import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction } from '@/lib/notify';
@@ -46,6 +46,8 @@ import { rebase } from './text-rebase';
 declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build: a write the session was not told about fails the test there. */
 const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
+/** A Source editor that lost its link: the deck its typing is kept in, and the text kept there last. */
+type Dead = { view: EditorView; copy?: string; text?: string; rebuilding?: boolean };
 /** For the end-to-end tests: `window.__feybonFailDraw = 'typing'` makes that redraw fail once, as React does under load. */
 function failDraw(at: string): void {
 	const w = window as unknown as { __feybonFailDraw?: string };
@@ -603,12 +605,10 @@ export class LiveController {
 	private carry: TextCarry | null = null;
 	/** The shared deck's text on screen. */
 	private screen: string;
-	/** A Studio write (`push`) is going into the shared text now: the change is not the Source editor's own. */
-	private pushing = false;
-	/** Goes up when the Source editor has to be built again from the shared text (`keepMine`). */
+	/** Goes up when the Source editor has to be built again from the shared text (`checkLink`). */
 	private rebuilt = 0;
-	/** The copy `keepMine` made last. */
-	private kept: { id: string; at: number } | null = null;
+	/** The Source editor that lost its link to the session, until another one is on screen. */
+	private dead: Dead | null = null;
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
@@ -1122,7 +1122,7 @@ export class LiveController {
 		// The binding brings its own undo manager, scoped to THIS browser's changes, in place of
 		// CodeMirror's history (which would put everyone's edits on your undo stack).
 		const um = new Y.UndoManager(ytext);
-		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap)];
+		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u.view))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
 		// The link is this page's address WITHOUT its query: a query can carry anything the host's
@@ -1304,7 +1304,8 @@ export class LiveController {
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : this.pushing ? 'studio' : 'editor');
+			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
+			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
 			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
 			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
@@ -1378,6 +1379,7 @@ export class LiveController {
 		else if (linger) setTimeout(() => r.session.leave(), 300);
 		else r.session.leave();
 		for (const d of r.disposers) d();
+		this.dropRedraw();
 		r.aw.destroy();
 		this.endCall();
 		this.rt = null;
@@ -1472,6 +1474,7 @@ export class LiveController {
 		// host reseals at once on every removal, so that blob never holds a revoked token for long).
 		this.writeHostSave(r);
 		r.session.leave();
+		this.dropRedraw();
 		for (const d of r.disposers) d();
 		if (this.ticker) clearInterval(this.ticker);
 	}
@@ -1840,8 +1843,13 @@ export class LiveController {
 		// made before the shell knew it was bound (typing while the session starts), or a writer that does not call it.
 		if (r && this.bound && deps.source === this.screen && !this.carry?.viewOf(deps.source)) {
 			if (E2E_HOOKS && this.settled) console.error('[live] the Studio drew a text no writer put into the session');
-			if (this.carry?.unseen && s?.me?.role !== 'view') this.keepMine(deps.source);
-			else this.write(this.carry?.screen ?? '', deps.source, 'late');
+			const mine = !this.carry?.unseen && this.write(this.carry?.screen ?? '', deps.source, 'late');
+			// Not put in. The Studio can hold newer typing than it drew. An editor that lost its link keeps its own (`checkLink`).
+			if (!mine && !this.dead && s?.me?.role !== 'view') {
+				const held = this.host.currentSource?.() ?? deps.source;
+				this.keepMine(this.carry?.viewOf(held) ? deps.source : held);
+				this.rebuilt++;
+			}
 			const cur = r.ytext.toString();
 			if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
 		} else this.settled = this.bound;
@@ -2083,6 +2091,12 @@ export class LiveController {
 		}
 	}
 
+	private dropRedraw(): void {
+		if (this.redrawTimer) clearTimeout(this.redrawTimer);
+		this.redrawTimer = null;
+		this.dead = null;
+	}
+
 	/** Show the Studio the shared text, until it takes it. Not compared with `currentSource`: the shell's ref moves before React throws. */
 	private redraw(wait = 50): void {
 		if (this.redrawTimer) return;
@@ -2091,26 +2105,54 @@ export class LiveController {
 			const r = this.rt;
 			if (!r) return;
 			try {
-				if (this.bound) this.host.setSource(r.ytext.toString());
+				if (this.bound && this.boundDeck === this.deps.deckId) this.host.setSource(r.ytext.toString());
 				this.host.rerender();
-			} catch {
-				this.redraw(Math.min(wait * 2, 1000));
+			} catch (e) {
+				console.error('[live] a redraw failed again', e);
+				// Seven tries take about six seconds. The next change starts over.
+				if (wait <= 1600) this.redraw(Math.max(50, wait * 2));
+				else this.host.notify('The Studio can’t keep up. Reload this page.');
 			}
 		}, wait);
 	}
 
-	/** `text` is this person's, and a co-editor's change is missing from it or not: no telling, so writing it could delete
-	 *  that change. It becomes a deck of its own, and the Source editor starts again from the shared text. */
-	private keepMine(text: string): void {
-		// Letters typed before the editor is built again come here too: they belong in the same copy.
-		const now = Date.now();
-		const again = this.kept && now - this.kept.at < 5000 ? this.kept.id : undefined;
-		const id = this.host.keepCopy?.(text, again);
-		this.kept = id ? { id, at: now } : null;
-		if (again) return;
-		this.rebuilt++;
-		this.host.notify('You were cut off. Your typing is in a copy of this deck.');
-		this.host.rerender();
+	/** `text` is this person's, and it may lack a co-editor's change, so written over the shared text it could delete that.
+	 *  It is kept as a deck of its own. `into`: the copy it already has. Undefined when it could not be saved. */
+	private keepMine(text: string, into?: string): string | undefined {
+		const id = this.host.keepCopy?.(text, into);
+		if (!into || !id) this.host.notify(id ? 'You were cut off. Your typing is in a copy of this deck.' : 'You were cut off. Copy your text now: it could not be saved.');
+		return id;
+	}
+
+	/**
+	 * After every update of a Source editor: is the plugin that ties it to the shared text still on? CodeMirror switches a plugin
+	 * off for good at its first error, and says so only in the console. The editor is then built again from the shared
+	 * text. What it holds that the session does not is kept first, and kept again while it is still on screen.
+	 */
+	private checkLink(view: EditorView): void {
+		if (view.plugin(ySync)) {
+			if (this.dead && this.dead.view !== view) this.dead = null;
+			return;
+		}
+		const r = this.rt;
+		if (!r || !this.bound || r.session.getState().me?.role === 'view') return;
+		if (this.dead?.view !== view) this.dead = { view };
+		const dead = this.dead as Dead;
+		const text = view.state.doc.toString();
+		if (text !== r.ytext.toString() && text !== dead.text) {
+			const id = this.keepMine(text, dead.copy);
+			if (!id) return; // the only place this text is left is that editor
+			dead.copy = id;
+			dead.text = text;
+		}
+		if (dead.rebuilding) return;
+		dead.rebuilding = true;
+		// Not from inside the editor's update.
+		setTimeout(() => {
+			if (this.rt !== r || this.dead !== dead) return;
+			this.rebuilt++;
+			this.redraw(0);
+		}, 0);
 	}
 
 	private push(r: Runtime, edit: { from: number; to: number; insert: string }, next: string): void {
@@ -2118,15 +2160,10 @@ export class LiveController {
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
-		this.pushing = true;
-		try {
-			r.doc.transact(() => {
-				if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
-				if (edit.insert) r.ytext.insert(edit.from, edit.insert);
-			});
-		} finally {
-			this.pushing = false;
-		}
+		r.doc.transact(() => {
+			if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
+			if (edit.insert) r.ytext.insert(edit.from, edit.insert);
+		});
 		if (isolate) r.um.stopCapturing();
 	}
 

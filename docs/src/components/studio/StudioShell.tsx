@@ -5325,9 +5325,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		keepCopy: (text, deckId) => {
 			const named = retitleSource(text, `${titleFromSource(text)} (my copy)`) ?? text;
 			const id = deckId ?? createDeck(titleFromSource(named), named).id;
-			if (deckId) saveSource(deckId, named);
+			const saved = saveSource(id, named); // `createDeck` doesn't say
+			if (!saved && !deckId) deleteDeckStore(id);
 			setDecks(loadDeckList());
-			return id;
+			return saved ? id : undefined;
 		},
 		openSharedDeck: ({ deckId, title, source: shared }) => {
 			flushActiveDeck();

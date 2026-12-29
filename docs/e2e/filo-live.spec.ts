@@ -468,6 +468,32 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect(host.locator('.cm-line', { hasText: 'Body three.' })).toContainText(`${lower}?`);
 	});
 
+	// The same fault with nothing to catch it, so CodeMirror does switch the plugin off: the editor starts again from the
+	// session by itself, the person goes on typing, and nobody's letters go. What only that editor had is in a copy.
+	test('a Source editor cut off from the session starts again, and nobody loses a letter', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		for (const [page, line] of [[host, 'Body two.'], [guest, 'Body three.']] as const) {
+			await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+			await page.locator('.cm-line', { hasText: line }).click();
+			await page.keyboard.press('End');
+		}
+		await host.locator('.cm-editor').evaluate((el) => el.setAttribute('data-first', ''));
+		await host.evaluate(() => {
+			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = 'link';
+		});
+		await Promise.all([host.keyboard.type(upper, { delay: 40 }), guest.keyboard.type(lower, { delay: 40 })]);
+		await bothHold(pair, (s) => s.includes(`Body three.${lower}`), "the guest's letters went");
+		await expect(host.locator('.cm-editor[data-first]'), 'the editor was never built again').toHaveCount(0);
+		await host.keyboard.type('!');
+		await bothHold(pair, (s) => /Body two\.A.*!/.test(s), 'the host could not type on');
+		// Every letter the host typed is in the deck or, typed while cut off, in the copy.
+		const decks = await host.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k) ?? '').join('\n'));
+		const lines = `${await sourceOf(host)}\n${decks}`.match(/Body two\.[A-Z!]*/g) ?? [];
+		expect([...upper].filter((c) => !lines.some((l) => l.includes(c))), JSON.stringify(lines)).toEqual([]);
+	});
+
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
