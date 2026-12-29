@@ -88,7 +88,7 @@ const PAUSE_LEAD = 5000;
  *  (`step`). Locally on webkit-phone at 4 workers it took 42 to 49 s: about 104 s on CI's slowest measured runner (1.3x
  *  local, then 1.64x), so 120 s. */
 const TWO_TAB_TEST_BUDGET = 120_000;
-/** A photo's delete purges ACTION_DURATION + 1 s after it (Library.tsx `deleteFromShelf`): one second past that. */
+/** A photo's delete purges ACTION_DURATION + LAPSE_GRACE after it (Library.tsx `deleteFromShelf`): one second past that. */
 const UNDO_WINDOW_PAST = 8000;
 
 /** One named step with its own hang deadline (F4): a step that stalls fails here, by name, not at the test's total. */

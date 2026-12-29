@@ -78,7 +78,13 @@
 //    `raiseSlot` carries the mechanism and the fix (close judged by id, the rewrite raised
 //    again on a fresh one).
 //
-// Raising twice in ONE tick is a fourth thing, and it is not a bug to fix here: it is
+// 4. THE TIME NOBODY SAW. Sonner starts a pill's timer when it is added, but the pill starts transparent and fades in.
+//    On a page that keeps freezing (a slow first visit), the fade never starts while the timer runs on, so the pill left
+//    unseen (#4757: 4 of 240 deletes under load, each with frames drawn). So a timed notice goes up with no end, and
+//    `onceShown` gives it its time on the first frame where it stands at full opacity. A rewrite of a pill already up
+//    gets its time a frame later. What waits for the notice's end (a delete's purge) goes through `onLapse`, on the same clock.
+//
+// Raising twice in ONE tick is a fifth thing, and it is not a bug to fix here: it is
 // what sharing a pill MEANS. The second message destroys the first. Compose one
 // message instead — the Library's import funnel learned this by telling a reader a
 // corrupt file was empty.
@@ -193,7 +199,16 @@ export type ActionOptions = NotifyOptions & {
 	/** The button's label — "Undo", "Reload". One word or two. */
 	label: string;
 	onClick: () => void;
+	/**
+	 * What the button could still have stopped: a delete's purge. Runs once, `LAPSE_GRACE` after the notice's time ends
+	 * (so an Undo tapped as it leaves still counts), and never once the button was pressed. It waits while the pill is
+	 * still up (a pointer resting on it holds it open). A notice replaced before it showed starts its time then.
+	 */
+	onLapse?: () => void;
 };
+
+/** How long after its time an action notice's `onLapse` runs. */
+export const LAPSE_GRACE = 1000;
 
 /** A sticky's button is optional: its close X is always there (it never leaves on its own), so it carries a button
  *  only when the button DOES something ("Reload"), never a no-op "OK" beside the X (owner, 2026-12-07). */
@@ -203,7 +218,7 @@ export type StickyOptions = NotifyOptions & { label?: string; onClick?: () => vo
  *  its own notice early (the Studio's Undo withdraws when the source moves under it). */
 export type NoticeHandle = string | number;
 
-type Wire = (closed: () => void) => Record<string, unknown>;
+type Wire = (closed: () => void) => { action?: { label: string; onClick: (e?: unknown) => void }; onLapse?: () => void };
 /** `last` is the newest raise's arguments, kept so a raise that landed on a dying pill can be
  *  raised again on a fresh id (trap 3 in `raiseSlot`). */
 type Slot = { id: string; live: boolean; seq: number; raise: number; clicked?: number; last?: { message: string; fields: Record<string, unknown>; wire?: Wire } };
@@ -226,6 +241,31 @@ const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
 	action: { id: '', live: false, seq: 0, raise: 0 },
 	sticky: { id: '', live: false, seq: 0, raise: 0 },
 };
+
+/**
+ * Call `then` on the first frame where the pill `id` stands at full opacity (trap 4), or once `waiting()` is false: it
+ * was closed or replaced. With no Toaster on the page there is no pill to wait for, so 60 frames without one end the
+ * wait too. Frames, not milliseconds: a frozen page draws none, and none are counted against it.
+ */
+function onceShown(id: string, waiting: () => boolean, then: () => void): void {
+	let missing = 0;
+	const look = () => {
+		const pill = document.querySelector(`[data-testid="${id}"]`);
+		const shown = pill ? Number(getComputedStyle(pill).opacity || 1) > 0.99 : ++missing > 60;
+		if (shown || !waiting()) then();
+		else requestAnimationFrame(look);
+	};
+	requestAnimationFrame(look);
+}
+
+/** Run `onLapse` once `ms` and the grace have passed and the pill is no longer up. */
+function lapseAfter(ms: number, up: () => boolean, onLapse: () => void): void {
+	const due = () => {
+		if (up()) setTimeout(due, LAPSE_GRACE);
+		else onLapse();
+	};
+	setTimeout(due, ms + LAPSE_GRACE);
+}
 
 /**
  * Raise one kind's pill, replacing whatever that kind was showing.
@@ -279,9 +319,8 @@ function raiseSlot(
 	};
 	// After a re-raise the dying pill and the fresh one both carry this raise's button for 200 ms, so a
 	// caller's action runs at most once per raise, whichever of the two is clicked.
-	const wired = wire?.(closed);
-	const action = wired?.action as { onClick?: (e?: unknown) => void } | undefined;
-	if (action?.onClick) {
+	const { action, onLapse } = wire?.(closed) ?? {};
+	if (action) {
 		const run = action.onClick;
 		action.onClick = (e?: unknown) => {
 			if (slot.clicked === token) return;
@@ -295,8 +334,19 @@ function raiseSlot(
 	// tracking its own pill — which is finding #1 below, re-introduced for all three
 	// kinds by a one-line edit nothing would catch.
 	// The type picks Sonner's icon, and only its typed raisers set it: a bare `toast()` resets the type to undefined.
-	(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, ...(wired ?? {}), id: slot.id, onAutoClose: closed, onDismiss: closed });
-	return slot.id;
+	const draw = (duration: number) =>
+		(fields.type === 'error' ? toast.error : toast.info)(message, { ...fields, action, duration, id, testId: id, onAutoClose: closed, onDismiss: closed });
+	const dwell = fields.duration as number;
+	draw(Number.POSITIVE_INFINITY);
+	if (dwell === Number.POSITIVE_INFINITY) return id;
+	// Trap 4. `up` is judged by id too: a re-raise (trap 3) keeps the raise number, and its own wait takes over.
+	const up = () => slot.live && slot.id === id && slot.raise === token;
+	onceShown(id, up, () => {
+		if (up()) draw(dwell);
+		else if (slot.live && slot.raise === token) return;
+		if (onLapse) lapseAfter(dwell, () => actionLive(token), onLapse);
+	});
+	return id;
 }
 
 /** Sonner's toast type for a notice: it picks the icon. */
@@ -319,7 +369,9 @@ function recordSlot(log: NoticeRecord[], kind: keyof typeof NOTICE_ID_PREFIX, me
 		closeRecord(id);
 		if (slot.id === id) slot.live = false;
 	};
-	const action = wire?.(done).action as { label: string; onClick: () => void } | undefined;
+	const { action, onLapse } = wire?.(done) ?? {};
+	// No pill, so no fade to wait for and no dwell: its lapse is timed from the raise.
+	if (onLapse) setTimeout(onLapse, (fields.duration as number) + LAPSE_GRACE);
 	const actions = action ? [action.label] : [];
 	// The close X is a button too (a sticky's), recorded as "Close".
 	if (fields.closeButton) actions.push('Close');
@@ -364,15 +416,19 @@ export function notify(message: string, opts: NotifyOptions = {}): void {
  * `action: undefined`, so nothing in the app had ever mounted an action button.
  */
 export function notifyAction(message: string, opts: ActionOptions): NoticeHandle {
+	const { onLapse } = opts;
+	let pressed = false;
 	return raiseSlot(
 		'action',
 		message,
 		// No close X: an action notice leaves on its own, and its one button is the reason it is up.
 		{ duration: opts.duration ?? ACTION_DURATION, description: opts.description, type: toastType(opts), closeButton: false },
 		(closed) => ({
+			onLapse: onLapse && (() => void (pressed || onLapse())),
 			action: {
 				label: opts.label,
 				onClick: () => {
+					pressed = true;
 					opts.onClick();
 					closed();
 				},

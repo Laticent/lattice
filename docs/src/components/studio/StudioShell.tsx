@@ -56,7 +56,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromLayouts, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, LAPSE_GRACE, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { followReader, type ReadingLayout } from '@/lib/reading-follow';
@@ -3959,20 +3959,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!stageDeckDelete(id)) return;
 		const at = stagedAt(id);
 		afterDeckGone(id);
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck. It ends only
+		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as it leaves still finds the deck. It ends only
 		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer. It also
 		// waits for the vault's first read: before it, the shelf cannot tell that a built-in's text belongs in the Trash, and
 		// the purge would end it for good (an iPhone's slow first visit, #4457). The stage stays listed in Deleted meanwhile.
 		// A read that fails purges nothing, as at boot: the stage stays, and the next boot's purge ends it.
-		const purge = window.setTimeout(() => {
+		const purge = () =>
 			void decksReady()
 				.then(() => purgeStagedDeck(id, at))
 				.catch(() => {});
-		}, ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
+			onLapse: purge,
 			onClick: () => {
-				window.clearTimeout(purge);
 				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
 				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
 					notify('That deck was already deleted.', { tone: 'error' });
@@ -5573,21 +5572,25 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	filoDropRef.current = filoDropDeck;
 	// A deck delete whose Undo window closed with the tab (`stageDeckDelete`) finishes here, once the shelf is read.
 	// An entry staged inside the last window is skipped (another tab may still offer its Undo); the second pass, once that
-	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted.
+	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted. That pass
+	// takes only what was staged before this boot: a delete made since has its own notice, which may still be up (#4757).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per boot; `purgeStagedDeck` reads refs.
 	React.useEffect(() => {
-		const window_ = ACTION_DURATION + 1000;
+		const window_ = ACTION_DURATION + LAPSE_GRACE;
+		const booted = Date.now();
+		// Read at each use, not once per pass: the shelf's first read can take longer than the window.
+		const minAge = () => Math.max(window_, Date.now() - booted);
 		const purgeStaged = () => {
 			void decksReady()
 				.then(() => {
-					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+					for (const id of stagedDeckDeletes(minAge())) purgeStagedDeck(id);
 					// Decks whose file left the desktop folder a week ago and never came back: their history ends now.
 					purgeAwayDecks();
 				})
 				.catch(() => {});
 			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
 			import('./library-staged-delete')
-				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(window_) : 0))
+				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(minAge()) : 0))
 				.then((n) => { if (n) refreshAssets(); })
 				.catch(() => {});
 		};
