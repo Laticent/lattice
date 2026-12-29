@@ -12,7 +12,7 @@ const FILE = `${ORIGIN}/_astro/StudioIsland.abc123.js`;
 const ENGINE = `${ORIGIN}/playground/v/0123abcd/esm/engine.js`;
 
 /** The worker with `stored` in its cache. `ask` returns the answer to one page request. */
-function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone from the server' | 'offline') {
+function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone from the server' | 'offline' | 'silent') {
 	const held = new Map(stored.map((url) => [url, { ok: true, from: 'cache', url }]));
 	const puts: string[] = [];
 	const urlOf = (r: string | { url: string }) => (typeof r === 'string' ? r : r.url);
@@ -20,6 +20,7 @@ function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone 
 	const caches = { open: async () => cache, keys: async () => ['feybon-v1-assets'], match: cache.match };
 	const fetch = async (r: { url: string }) => {
 		if (network === 'offline') throw new TypeError('offline');
+		if (network === 'silent') return new Promise<never>(() => {});
 		const headers = new Headers({ 'content-type': network === 'up' ? 'text/javascript' : 'text/html' });
 		const answer = { ok: network !== 'gone from the server', from: 'network', url: urlOf(r), headers, clone: () => answer };
 		return answer;
@@ -73,6 +74,11 @@ describe("sw.js: the engine's second try", () => {
 
 	it('is answered with a copy an older worker stored under the retry address, when that is the only one', async () => {
 		expect(await worker([`${ENGINE}?retry=1`], 'offline').ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'cache', url: `${ENGINE}?retry=1` });
+	});
+
+	it('is answered with that copy at once, so a network that never answers cannot hold it back', async () => {
+		// If the worker waited for the network, this would never settle, and the test would time out.
+		expect(await worker([`${ENGINE}?retry=1`], 'silent').ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'cache', url: `${ENGINE}?retry=1` });
 	});
 
 	it('is answered with the stored copy when the server no longer has the file', async () => {
