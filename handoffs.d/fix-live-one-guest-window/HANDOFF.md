@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: live-one-guest-window
 state: working
-updated: 2026-12-29T05:25:29Z
+updated: 2026-12-29T05:41:02Z
 budget: 1 agent run (Opus), shared with
 goal: A second window of a guest's browser no longer doubles every line
 waits_on: none
