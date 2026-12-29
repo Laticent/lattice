@@ -21,6 +21,8 @@ import path from 'node:path';
 import { reachableAddress } from './engine-retry.mjs';
 
 export const TYPED = 'Hi';
+/** What the Studio says while a deck opens: the sideways run taps these words, so it cannot tap another page. */
+export const OPENING = 'Opening your deck…';
 /** Every run: the page (`key`), how the phone is held, whether iOS must show its keyboard, and what is tapped. */
 export const RUNS = [
 	{ key: 'in-tap', turn: 'upright', control: true, wants: true, says: 'a plain field focused inside the tap raises the keyboard' },
@@ -299,7 +301,7 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 			let row = { key: run.key, turn: run.turn, turned: false, tapped: false, keyboard: false, typed: false };
 			let got = {};
 			if (ready.hit) {
-				const [label, item] = run.control ? ['ND control', ''] : run.wants ? ['ND switcher', 'New deck'] : ['', ''];
+				const [label, item] = run.control ? ['ND control', ''] : run.wants ? ['ND switcher', 'New deck'] : [OPENING, ''];
 				const ui = await tapWithXctest({ udid: UDID, label, item, turn: run.turn, out: path.join(OUT, `keyboard-${name}.txt`), shot: path.join(OUT, `keyboard-${name}.png`) });
 				got = readReport(ui.report);
 				const seen = (await reported(proxy.at, (s) => s.taps >= (item ? 2 : 1), 3000)).hit;
@@ -314,18 +316,18 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 		}
 	};
 	// A COLD SIMULATOR MISSES ITS FIRST TAP (run 52479041560: XCTest reported it, the page never saw it). So one tap is thrown
-	// away first, and the control that shows this Simulator can raise a keyboard gets three tries, each logged. A Studio
-	// case gets one: trying it again would hide the failure this probe looks for (HARD RULE #33).
+	// away first. A tap the page never saw is made again, up to three tries, each logged: nothing was judged yet. A tap the
+	// page saw is never made again, whatever came of it: that would hide the failure this probe looks for (HARD RULE #33).
+	const TRIES = 3;
 	const warm = await once(RUNS[0], 'warm-up');
 	console.log(`${LABEL}: warm-up tap, thrown away: ${warm.detail}`);
 	for (const run of RUNS) {
 		const name = `${run.turn}-${run.key}`;
-		const tries = run.control && run.wants ? 3 : 1;
 		let last;
-		for (let n = 1; n <= tries; n++) {
-			last = await once(run, tries > 1 ? `${name}-try${n}` : name);
-			if (tries > 1) console.log(`${LABEL}: control, ${run.turn}, try ${n} of ${tries}: ${last.detail}`);
-			if (!whyWrong(run, last.row)) break;
+		for (let n = 1; n <= TRIES; n++) {
+			last = await once(run, `${name}-try${n}`);
+			console.log(`${LABEL}: ${name}, try ${n} of ${TRIES}: ${last.detail}`);
+			if (last.row.tapped) break;
 		}
 		rows.push(last.row);
 		width ||= Number(String(last.state.view).split('x')[0]) || 0;

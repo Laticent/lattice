@@ -1,7 +1,7 @@
 import XCTest
 
-// One real tap in Safari, then whether iOS put its keyboard on the screen (new-deck-keyboard.mjs, #4742). ND_LABEL is the
-// button to tap (empty: the middle of the page); ND_ITEM, when set, is the menu item to tap next. ND_TURN is `upright` or `sideways`. ND_TYPE is typed
+// One real tap in Safari, then whether iOS put its keyboard on the screen (new-deck-keyboard.mjs, #4742). ND_LABEL is
+// the button or the text to tap; ND_ITEM, when set, is the menu item to tap next. ND_TURN is `upright` or `sideways`. ND_TYPE is typed
 // through the keyboard once it is up. Each result is an `ND key=value` line in ND_OUT, a host path the Simulator can write.
 final class NewDeckKeyboard: XCTestCase {
     let env = ProcessInfo.processInfo.environment
@@ -55,17 +55,15 @@ final class NewDeckKeyboard: XCTestCase {
             try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shot))
         }
         if up { safari.typeText(env["ND_TYPE"] ?? "") }
+        // Leave the phone upright: a page opened while it is sideways stayed behind the tab in front (run 52492040344).
+        XCUIDevice.shared.orientation = .portrait
         report("done=true")
     }
 
     // A menu item can reach the accessibility tree as a button, a menu item or plain text, so any kind of element counts.
     func tap(_ safari: XCUIApplication, _ label: String) -> Bool {
-        if label.isEmpty {
-            safari.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            return true
-        }
         let el = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-        guard el.waitForExistence(timeout: 30) else {
+        guard el.waitForExistence(timeout: 30) && el.isHittable else {
             report("missing=\(label)")
             return false
         }

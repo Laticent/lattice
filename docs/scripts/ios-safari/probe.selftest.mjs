@@ -817,7 +817,7 @@ if (process.env.PROBE === 'gallery-memory') {
 if (process.env.PROBE === 'new-deck-keyboard') {
 	// Everything of new-deck-keyboard.mjs but the UI test: the proxy, the pages and what they report. WebKit on Linux has no
 	// on-screen keyboard, so this reads what the keyboard follows on iOS: whether the focus landed inside the tap.
-	const { RUNS, TYPED, readyToTap, reported, startCaseProxy } = await import('./new-deck-keyboard.mjs');
+	const { OPENING, RUNS, TYPED, readyToTap, reported, startCaseProxy } = await import('./new-deck-keyboard.mjs');
 	for (const run of RUNS) {
 		const context = await browser.newContext(devices[run.turn === 'sideways' ? 'iPhone 15 Pro landscape' : 'iPhone 15 Pro']);
 		const page = await context.newPage();
@@ -838,8 +838,7 @@ if (process.env.PROBE === 'new-deck-keyboard') {
 			step('the focus landed inside the tap', /^compose@(pointerup|touchend|mouseup|click)$/.test(got.state?.focus?.find((f) => f.startsWith('compose@')) ?? ''));
 		} else if (ready.hit) {
 			step('the page offers no New deck', !ready.state.switcher);
-			const { width, height } = page.viewportSize();
-			await page.touchscreen.tap(width / 2, height / 2);
+			await page.getByText(OPENING, { exact: true }).tap();
 			step('the page has nothing to type into', (await page.locator('[contenteditable="true"], textarea, input').filter({ visible: true }).count()) === 0);
 		}
 		if (ready.hit && (run.wants || run.control)) {
