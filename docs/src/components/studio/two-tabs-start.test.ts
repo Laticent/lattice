@@ -2,6 +2,7 @@
 // Two tabs opened on one saved deck, typed in before each has read the vault or before its editor listens for the other
 // (#4618). Each tab runs its own copy of the store and the shell's own listener (deck-shelf-shell `startShelf`) over one
 // storage, one vault and one set of Web Locks, as two browser tabs do. Its editor keeps its own text.
+import { createHash } from 'node:crypto';
 import 'fake-indexeddb/auto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,6 +14,9 @@ import { dropCheckpoints } from './checkpoint-store';
 import { DeckVault } from './deck-vault';
 
 const mem = installMemoryStorage();
+// Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `tick` below counts turns.
+const { randomUUID, getRandomValues } = { randomUUID: crypto.randomUUID.bind(crypto), getRandomValues: crypto.getRandomValues.bind(crypto) };
+vi.stubGlobal('crypto', { randomUUID, getRandomValues, subtle: { digest: async (_: string, b: Uint8Array) => new Uint8Array(createHash('sha256').update(b).digest()).buffer } });
 const ID = 'deck-a';
 const START = '# Alpha\n\n## S1\n\nx\n\n## S2\n\ny\n';
 
@@ -830,4 +834,26 @@ it("an open tab that saved, then heard another's line: a third tab closes mid-sa
 	await tick(400); await idle(a);
 	expect(await vaultNow()).toContain('from C');
 	expect(a.src()).toContain('from C');
+});
+
+it('a line heard from another tab, a line typed on it and cut off, saved by the next page and deleted there: it stays gone', async () => {
+	const [one, two] = [await openEd('1'), await openEd('2')];
+	one.attach(); two.attach();
+	await Promise.all([one.store.decksReady(), two.store.decksReady()]);
+	await tick(200);
+	one.type('from A'); one.save();
+	await vi.waitFor(() => expect(two.src()).toContain('from A'));
+	await tick(200);
+	two.stall('wait');
+	two.type('cut off'); two.save();
+	await two.close(); await one.close(); eds = [];
+	const next = await openEd('1');
+	next.attach();
+	await next.store.decksReady(); await settle();
+	expect(next.src()).toContain('cut off');
+	next.edit('cut off', null); next.save();
+	await settle();
+	expect(next.src()).not.toContain('cut off');
+	await next.close(); eds = [];
+	expect(await reopened()).not.toContain('cut off');
 });

@@ -110,8 +110,7 @@ slot (`{ id, text, v: 1, early? }` since 2026-12-29; see the next section). `wri
 - **A deck in both roles** (the usual case) also goes in the tab's slot when it is 64 KB or less (`TAB_SLOT_EAGER_MAX`),
   or when the shared write was refused. A bigger one goes in the shared slot alone, and the tab's slot is cleared.
 - **When another tab moves the last-used key off this tab's deck,** this tab hears it (the `storage` event,
-  `heardActive`) and copies its open deck's text from memory into its own slot, with the base it last put in the shared
-  slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
+  `heardActive`) and copies its open deck's text from memory into its own slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
   only a change of deck counts.
 - **Any other deck** is not cached. So a tab that hears another tab's save no longer moves the shared slot onto its
   own deck. The pre-paint read (`studio.astro`) and `seedBoot` take the tab's slot first and
@@ -126,7 +125,8 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
   flight stays the first tab's (next section).
 - **A tab iOS Safari restores** has no sessionStorage, so neither its own deck record nor its slot survives. Its address
   does: since 2026-12-20 the tab's deck rides in `/studio/?deck=<id>`, and boot reads it first
-  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save Safari's kill cut off is still lost.
+  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save
+  Safari's kill cut off is in that page's record in localStorage.
 - **Cost, and why the size split.** A sessionStorage write of a big deck is slow on Chromium. Measured in the sandbox's
   Chromium (median of 40, a fresh value each time): about 0.1 ms at 20 KB, 0.4 ms at 100 KB, and 6 to 12 ms at 400 KB,
   against 0.5 ms for localStorage at 400 KB. Writing both slots on every save would add that to each autosave pause on a
@@ -171,7 +171,9 @@ saved that tab's text as its own edit.
 
 A page saves its own record. Another page takes it in only once the page that wrote it has closed: each page holds the
 Web Lock `feybon-tab-<page>` from its first use of the store, and an open tab waits on that lock to pick up what a
-closing tab leaves. A record goes once the vault has it, and after 7 days if it fits nothing. With localStorage full, the
+closing tab leaves. A record goes at the first landing 10
+seconds or more after a page saw its owner closed, once the vault has it; until then it can be put in again and changes
+nothing. One that fits nothing goes after 7 days. With localStorage full, the
 startup copy makes room, then the tab's own sessionStorage takes the record.
 
 **A startup copy is shown, never saved again.** It carries how its text was made (`early`) when that is known. A page that
@@ -179,7 +181,17 @@ shows another tab's unsaved line uses this for two things:
 - It ignores a file that lacks the line, because that file is older than the screen.
 - An edit there, such as deleting the line, goes in as steps on that exact state, so it reaches the other tab's letters.
 
-Copies from before (`base`, no `v`) and the old `feybon-studio-unsaved` entries become records once, on the first start.
+**An edit names the state it was typed on, never only the text.** Two states can read the same: a line deleted and put
+back has new letters. A page that does not know the state names the text, and the first page to put the edit in works the
+state out: deck.md if it still is that text, else the deck's first version. The record then names that state. A state that
+already has the edit's own letters is never the one: another tab took the edit in and its line was deleted since.
+
+**Copies an older version left** (`base`, no `v`, and `feybon-studio-unsaved`) have only text, so they cannot be put in
+twice safely. The first landing asks each one once: it goes in if the deck still is the text it was typed on, in deck.md
+or in the doc files, and it is removed either way.
+
+**Going back to an older version** hides what is only in a record: that version does not read them. On the next start of
+this version the line is there again, unless its record stopped fitting and 7 days have gone by.
 
 **What stays:** two tabs that type at the same spot at the same moment keep both lines, in either order. In a browser
 without Web Locks every page looks closed, so a record can be taken in early.

@@ -510,11 +510,11 @@ function dropSource(id: string, files = true, keep?: KeepText): void {
 // `saveSource` REFUSES it, before anything is queued. A save that fires before hydration therefore never reaches
 // the vault and can never write a short or canonical text over the real deck.
 
-/** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
+/** The text of the deck LAST USED in any tab (`BootSlot`), for studio.astro's pre-paint shell and the first slide.
  *  A cache, one slot per origin: what a NEW tab boots on. A reload boots on the tab's own deck, from `TAB_BOOT_SRC_SS`. */
 export const BOOT_SRC_LS = 'feybon-studio-boot-src';
 /** THIS TAB's open deck's text, the same shape, in sessionStorage beside `TAB_SS`: a reload of a tab whose deck is not
- *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
+ *  the last used paints its own text and ratio at once. One slot per tab, so it is
  *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
 export const TAB_BOOT_SRC_SS = 'feybon-studio-tab-boot-src';
 /** `v: 1`: the text is only shown. What of it is not saved yet is in the page's records (typed-early.ts, typed-records.ts), and
@@ -646,13 +646,13 @@ const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'va
  *  A slow first read (an iPhone's first visit took over 35 s in the iOS Simulator, #4457) must not hide a delete. */
 const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
-/** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 /** Say that this page is open, by a lock with its name, until it closes: while it holds, no other page takes in what this one
  *  has waiting. From the page's first use of the store, so before anything is typed. */
 function holdPageLock(): void {
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
 	void locks?.request?.(TAB_LOCK + early.page, () => new Promise<void>(() => {})).catch(() => {});
 }
+/** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;

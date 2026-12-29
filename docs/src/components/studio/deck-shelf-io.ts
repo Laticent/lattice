@@ -176,8 +176,8 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 	mine.done = queue(
 		id,
 		async (dv) => {
-			// A landing waits for the shelf to read the vault, so a save the last session could not finish (the boot cache's
-			// text) is known first and goes in ahead of what was typed since (the red team's finding 2).
+			// A landing waits for the shelf to read the vault, so the entries closed pages left are known first and go in ahead of
+			// what was typed since (the red team's finding 2).
 			await shelfOf().decksReady().catch(() => {});
 			if (waiting.get(id) === mine) waiting.delete(id);
 			later.delete(mine);
@@ -467,7 +467,7 @@ function inFlight(id: string): boolean {
 const OLDER = Symbol('older than the screen');
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
-	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
+	shelfOf().seedBoot(); // the startup copy is on the shelf first; one an older version left goes into a record there
 	const dv = await shelfEngine();
 	shelfOf().setVault(dv ? 'yes' : 'no');
 	if (!dv) return;
@@ -556,7 +556,6 @@ export async function hydrate(): Promise<void> {
 		shelfOf().saveIndex(index);
 		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
 	}
-	shelfOf().seedBoot(); // an older version's startup copies go into records here, before this version writes over them
 	await takeOldKept();
 	const recorded = new Set(dv.recordDecks());
 	await shelfHold();

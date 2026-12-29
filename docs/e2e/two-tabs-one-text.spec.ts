@@ -16,8 +16,9 @@ test.beforeEach(async ({ profile }, info) => {
 	test.skip(!ENGINES.includes(info.project.name), 'one project per engine');
 	await pinFullTier(profile);
 	await profile.addInitScript(() => {
-		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean };
+		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean; __waits?: boolean };
 		w.__hold = () => {
+			w.__waits = false;
 			w.__held = new Promise<void>((go) => {
 				w.__letGo = () => {
 					w.__held = null;
@@ -34,7 +35,10 @@ test.beforeEach(async ({ profile }, info) => {
 		if (request) {
 			Object.defineProperty(locks, 'request', {
 				value: async (name: string, ...rest: unknown[]) => {
-					while (w.__held && name.startsWith('feybon-vault')) await w.__held;
+					while (w.__held && name.startsWith('feybon-vault')) {
+						w.__waits = true;
+						await w.__held;
+					}
 					const work = rest.pop() as (lock: unknown) => unknown;
 					return request(name, ...rest, async (lock: unknown) => {
 						if (lock && w.__paused && name.startsWith('feybon-deck-doc:')) {
@@ -68,10 +72,16 @@ const handedOver = (page: Page, line: string) =>
 			{ timeout: 30_000, message: `"${line}" was handed over to be saved` },
 		)
 		.toBe(true);
-/** Type `line` at the end of the deck, and wait until the tab saves it. */
+/** Type `line` at the end of the deck, and wait until the tab saves it. In a held tab, that save must really stand still. */
 async function typed(page: Page, line: string): Promise<void> {
 	await appendLine(page, `\n- ${line}\n`);
 	await handedOver(page, line);
+	const heldBack = () =>
+		page.evaluate(() => {
+			const w = window as unknown as { __held?: object | null; __waits?: boolean };
+			return !w.__held || w.__waits === true;
+		});
+	await expect.poll(heldBack, { message: `the save of "${line}" is held` }).toBe(true);
 }
 async function tab(profile: BrowserContext): Promise<Page> {
 	const page = await profile.newPage();

@@ -190,8 +190,6 @@ export class DeckVault {
 	private readonly went = new WeakMap<Early, 'steps' | 'text'>();
 	/** First versions made here (`firstOf`), by deck and text. */
 	private readonly firsts = new Map<string, { doc: DeckDoc; head: Uint8Array }>();
-	/** The state each step of another page's record was put on, by its key and place: a later look at it uses the same one. */
-	private readonly stood = new Map<string, Uint8Array>();
 	private readonly slotOverride: number | null | undefined;
 
 	constructor(deps: DeckVaultDeps) {
@@ -418,13 +416,11 @@ export class DeckVault {
 		const updates: Uint8Array[] = [];
 		const named = [...steps];
 		for (const [i, { on, runs, from }] of steps.entries()) {
-			const at = `${r.key} ${i}`;
 			// With no state named, a deck.md that still is the text they were typed on says it, else the deck's first version.
 			const same = stamped && 'text' in on && on.text === stamped.text && typedOn(stamped.head, runs);
-			const head = 'head' in on ? unb64(on.head) : (this.stood.get(at) ?? (same ? stamped.head : this.headOn(id, open.doc, on)));
+			const head = 'head' in on ? unb64(on.head) : same ? stamped.head : this.headOn(id, open.doc, on);
 			const u = head && playSteps(open.doc, head, runs);
 			if (!u) continue;
-			this.stood.set(at, head);
 			updates.push(u);
 			if ('text' in on) named[i] = { on: { head: b64(head) }, runs, from };
 		}

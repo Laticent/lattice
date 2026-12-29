@@ -660,3 +660,45 @@ it('an entry of a deck that is not here goes after its 7 days, and not before', 
 	await start();
 	expect([...mem.keys()].filter((k) => k.includes('deck-gone'))).toEqual(['feybon-studio-early-abd-deck-gone']);
 });
+
+it.each(['text', 'old version’s copy'])('a closed page typed on a text with no known state; saved by the next, deleted there, reopened: stays gone (%s)', async (how) => {
+	const T1 = `${T}- a0\n`;
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, T1);
+	const b = await other('bbb', 9, () => true);
+	if (how === 'text') b.dv.edit('deck-a', { base: T1, next: `${T1}- b1\n` });
+	else earlyTyped('zzz', { local: localStorage }).keepOld('deck-a', sumOf(T1), `${T1}- b1\n`);
+	b.close();
+	const c = await other('ccc', 10, () => false);
+	await c.dv.land('deck-a');
+	expect(await text()).toBe(`${T1}- b1\n`);
+	await c.dv.save('deck-a', `${T1}- b1\n`, T1);
+	expect(await text()).toBe(T1);
+	c.close();
+	const d = await other('ddd', 11, () => false);
+	await d.dv.land('deck-a');
+	expect(await text()).toBe(T1);
+});
+
+it('a closed page’s two edits, one on a text that is nowhere: the other goes in, and the entry stays until its 7 days', async () => {
+	const key = 'feybon-studio-early-abc-deck-a';
+	const entry = (at: number) =>
+		JSON.stringify({
+			v: 1,
+			at,
+			sum: '',
+			list: [
+				{ on: { text: T }, runs: [{ by: 2 ** 33, steps: [[T.length, 0, '- fits\n']] }], from: '' },
+				{ on: { text: 'gone\n' }, runs: [{ by: 2 ** 34, steps: [[0, 0, '- fits nowhere\n']] }], from: '' },
+			],
+		});
+	mem.set(key, entry(Date.now()));
+	const a = await other('aaa', 8, () => false);
+	await a.dv.land('deck-a');
+	expect(await text()).toBe(`${T}- fits\n`);
+	expect(mem.get(key)).toContain('fits nowhere');
+	mem.set(key, (mem.get(key) as string).replace(/"at":\d+/, '"at":1'));
+	await a.dv.land('deck-a');
+	expect(mem.get(key)).toBeUndefined();
+	expect(await text()).toBe(`${T}- fits\n`);
+});
