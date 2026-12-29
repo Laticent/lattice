@@ -966,6 +966,11 @@ export class LiveController {
 		return this.resuming;
 	}
 
+	/** Held, and in no other session: a link pasted meanwhile may have joined one. */
+	private heldNow(): boolean {
+		return this.resumeHeld && !this.rt;
+	}
+
 	private resumeHeldHost(): void {
 		if (!this.resumeHeld || this.deps.awaitingText) return;
 		this.resumeHeld = false;
@@ -1987,7 +1992,7 @@ export class LiveController {
 	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
 	 *  browser's OK box, and calls `leaveNow` on a yes. */
 	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
-		if (this.resumeHeld) return END_QUESTION;
+		if (this.heldNow()) return END_QUESTION;
 		const s = this.rt?.session.getState();
 		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
@@ -1999,7 +2004,7 @@ export class LiveController {
 	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
 	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
 	leaveNow(): void {
-		if (this.resumeHeld) {
+		if (this.heldNow()) {
 			this.resumeHeld = false;
 			clearHostSave();
 			this.host.notify(ENDED);

@@ -1573,6 +1573,22 @@ describe('LiveController: the session look', () => {
 		expect(reloaded.collab()?.seed()).toBe('# Q3 Board Review\n');
 	});
 
+	it('a reloaded host whose deck still waits, joined to another session meanwhile, is asked to leave that one', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		const link = (h.view().link ?? '').split('#live=')[1];
+		const held = new Made(shell().host, deps('host-deck', { source: '', awaitingText: true }));
+		await held.resume();
+		location.hash = `#live=${link}`;
+		takeLiveIntent();
+		await held.resume();
+		await until(() => held.lobby()?.stage === 'ready', h, held);
+		expect(held.leaveQuestion(), 'the held session is not the one on screen').toBeNull();
+		held.dispose();
+		h.dispose();
+	});
+
 	it('a reloaded host whose deck still waits is asked before leaving it, and leaving ends the session', async () => {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
