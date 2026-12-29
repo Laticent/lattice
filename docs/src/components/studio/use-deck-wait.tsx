@@ -57,6 +57,8 @@ export function useDeckWait(deckId: string, deckIdRef: { readonly current: strin
 		here: (yes: boolean) => !waiting && yes,
 		/** `node`, or `instead` while the deck waits: a count or a caption of nothing says nothing. */
 		opened: (node: React.ReactNode, instead: React.ReactNode = null) => (waiting ? instead : node),
+		/** What the slide counter says while there is no slide to count. */
+		state: failed ? 'Not open' : 'Opening…',
 		/** What stands where the editor will be. */
 		editorStandIn: (skeleton: React.ReactNode) =>
 			failed ? <p className="p-5 text-[13px] text-muted-foreground">Nothing to edit: this deck's text could not be read.</p> : skeleton,

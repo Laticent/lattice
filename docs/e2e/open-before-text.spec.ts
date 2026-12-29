@@ -134,6 +134,8 @@ test('a deck this browser cannot read says so and is left alone @crosswidth @web
 	await reopenWithoutCopy(page, 'unreadable');
 	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
 	await expect(page.getByText("This deck didn't open")).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByText('Opening…')).toHaveCount(0);
+	await expect(page.getByText('Not open', { exact: true })).toHaveCount(1);
 	expect(await tryTyping(page, 'Markdown source')).toBe(false);
 	// Another deck cannot be read either: the pick says so, and the page still answers.
 	await deckSwitcher(page).click();

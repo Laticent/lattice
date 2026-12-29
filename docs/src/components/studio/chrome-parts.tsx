@@ -610,7 +610,7 @@ export function ComposeSkeleton({ className, quiet, blank }: { className?: strin
  *  read. Neither says "empty": the deck is not, and nothing may be typed over it (#4725). */
 export function DeckWait({ failed }: { failed: boolean }) {
 	return (
-		<div role="status" data-deck-wait={failed ? 'failed' : 'loading'} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border bg-[var(--bg)] p-4 text-center text-[13px] text-[var(--text-body)]">
+		<div role="status" data-deck-wait={failed ? 'failed' : 'loading'} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border bg-[var(--bg)] p-4 text-center text-[13px] text-[var(--text-body)]">
 			<span className="font-serif text-[17px] font-semibold text-[var(--text-heading)]">{failed ? "This deck didn't open" : 'Opening your deck…'}</span>
 			{failed && (
 				<>

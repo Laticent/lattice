@@ -8776,7 +8776,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    pre-paint skeleton (chrome-parts.tsx `SlideNavigator`). The map toggle lives HERE,
 				    not at the end of the slide strip, so the strip gives its whole width to the slides;
 				    the Read stop hides this bar, so there the strip keeps the toggle (below). */}
-				<SlideNavigator counter={wait.opened(<SlideCount n={viewFlat + 1} total={viewFlatTotal} />, <span>Opening…</span>)} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
+				<SlideNavigator counter={wait.opened(<SlideCount n={viewFlat + 1} total={viewFlatTotal} />, <span>{wait.state}</span>)} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
 				{splitUsable && (
 					<Tip label="Collapse preview"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
 				)}
