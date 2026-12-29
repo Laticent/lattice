@@ -497,6 +497,7 @@ describe('a live fetcher', () => {
 		const themes = createThemeFetcher(base, { live: true });
 		await themes.ensure('indaco', 'light');
 		requested = [];
+		themes.prefetchLive('indaco', 'light', true);
 		await themes.ensure('indaco', 'light', true);
 		expect(registered.get('feybon:packed-panes')).toBe(`${registered.get('feybon:packed')}.twins{}`);
 		// Asked again: nothing is made or registered again, so the engine keeps the sheets it composed.

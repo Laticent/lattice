@@ -188,6 +188,9 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 
 	const packedName = (panes: boolean) => (panes ? PACKED_PANE_BASE : PACKED_BASE);
 
+	/** Is the pane base made from the plain one? Yes once this page asked for the plain one, unless it has the shipped file already. */
+	const madeFromPlain = (panes: boolean) => panes && PACKED_BASE in fetched && !(PACKED_PANE_BASE in fetched);
+
 	/**
 	 * Register the packed base a live render composes from. A page that holds the plain one makes the pane one from it, rule for
 	 * rule (css.js `addPaneTwins`): no download, so a first pane never waits for the network and draws offline, or after a deploy
@@ -202,8 +205,9 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 			if (!holds(PG, name)) addBase(PG, name, css);
 		};
 		const twins = PG.addPaneTwins;
-		const fromPlain = () => (panes && twins && PG.hasTheme(PACKED_BASE) ? fetched[PACKED_BASE]?.then((plain) => register(twins(plain))) : undefined);
-		return (name in fetched ? undefined : fromPlain()) ?? fetchTheme(name).then(register, () => fromPlain() ?? ensureFullBase());
+		const fromPlain = () => (panes && twins ? fetched[PACKED_BASE]?.then((plain) => register(twins(plain))) : undefined);
+		const load = () => fetchTheme(name).then(register, () => (fromPlain() ?? Promise.reject()).catch(ensureFullBase));
+		return (madeFromPlain(panes) ? fromPlain()?.catch(load) : undefined) ?? load();
 	}
 
 	/** Register the plain packed base beside the pane one that is drawing a deck without panes (live-panes.ts). Nothing waits on
@@ -362,7 +366,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	/** Start the fetches a live `ensure` will wait on, without the engine; `base` is the packed base's when the page started it already.
 	 *  A failure is the render's to report. */
 	function prefetchLive(palette: string, mode: 'light' | 'dark', panes = false, base?: Promise<string | null>): void {
-		void fetchTheme(packedName(panes), base).catch(() => {});
+		if (!madeFromPlain(panes)) void fetchTheme(packedName(panes), base).catch(() => {});
 		for (const name of [palette, ...(mode === 'dark' ? [`${palette}-dark`] : [])]) void fetchTheme(name).catch(() => {});
 	}
 
