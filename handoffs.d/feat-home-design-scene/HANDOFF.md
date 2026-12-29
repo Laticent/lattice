@@ -13,6 +13,7 @@ tags:
   - task-next:S2 look page, then CI
 line: home-page-4224
 state: working
+checkpoint: 75% (picard)
 updated: 2026-12-29T01:08:36Z
 budget: 3 agent runs (Opus) of about 10 for the whole line; continue the same two, never start new ones
 goal: "slice 2 of #4224: one slide in three layouts"
