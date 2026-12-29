@@ -356,4 +356,8 @@ export class TextCarry {
 		const view = this.viewOf(text);
 		if (view) this.views.set(who, { view: view.copy(), until: Number.POSITIVE_INFINITY });
 	}
+
+	unpin(who: string): void {
+		this.views.delete(who);
+	}
 }

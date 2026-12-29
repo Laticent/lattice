@@ -1239,7 +1239,7 @@ describe('what you share (2026-10-12)', () => {
 		async function editing() {
 			const t = await keepingCopies();
 			const { copies } = t;
-			const view = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }) });
+			const view = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
 			const type = (text: string, from = 0) => view.dispatch({ changes: { from, insert: text } });
 			/** An error inside the editor's own update, as React's was (#4759). */
 			const cut = () => {
@@ -1300,6 +1300,15 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.y.toString()).toBe(`wx${before}`);
 			expect(t.copies).toEqual([]);
 			t.view.destroy();
+		});
+
+		it('no longer holds back the text of another pane once the cut-off editor is off the page', async () => {
+			const t = await editing();
+			t.cut();
+			t.view.destroy(); // the person goes to Compose before a new Source editor is up
+			t.feed(t.y.toString());
+			t.feed(`late ${t.y.toString()}`); // drawn there before that pane knew of the session
+			expect(t.y.toString()).toMatch(/^late x/);
 		});
 
 		it('keeps what is typed in words someone else deleted in one copy, and their deletion stays', async () => {

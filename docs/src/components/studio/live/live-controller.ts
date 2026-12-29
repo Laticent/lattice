@@ -2114,7 +2114,8 @@ export class LiveController {
 		// The Studio can hold newer typing than it drew.
 		const held = () => this.host.currentSource?.() ?? drawn;
 		// An editor that lost its link has put its text in, or kept it (`checkLink`): put in here too, its letters would double.
-		if (!this.dead && (carry?.unseen || !this.write(carry?.screen ?? '', drawn, 'late')) && r.session.getState().me?.role !== 'view') {
+		// Off the page, it draws no more: another one may never come (the person went to Compose).
+		if (!this.dead?.view.dom.isConnected && (carry?.unseen || !this.write(carry?.screen ?? '', drawn, 'late')) && r.session.getState().me?.role !== 'view') {
 			const now = held();
 			this.keepMine(carry?.viewOf(now) ? drawn : now);
 			this.rebuilt++;
@@ -2222,7 +2223,10 @@ export class LiveController {
 	private checkLink(u: ViewUpdate): void {
 		const { view } = u;
 		if (view.plugin(ySync)) {
-			if (this.dead && this.dead.view !== view) this.dead = null;
+			if (this.dead && this.dead.view !== view) {
+				this.dead = null;
+				this.carry?.unpin('cut');
+			}
 			return;
 		}
 		const r = this.rt;
