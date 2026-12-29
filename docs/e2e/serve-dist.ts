@@ -96,6 +96,23 @@ export async function workerInControl(page: Page): Promise<void> {
 	await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
 
+/** Wait until the worker has stopped storing files: it writes each one after the page already has it, and a cut before
+ *  the last write leaves that file out. */
+export async function workerStoreSettled(page: Page): Promise<void> {
+	let last = -1;
+	await expect
+		.poll(async () => {
+			const n = await page.evaluate(async () => {
+				const kept = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).length));
+				return kept.reduce((a, b) => a + b, 0);
+			});
+			const settled = n === last;
+			last = n;
+			return settled;
+		}, { intervals: [1000], timeout: 60_000 })
+		.toBe(true);
+}
+
 /** Cut the network for real: no server at all. */
 export async function cutNetwork(server: Server): Promise<void> {
 	server.closeAllConnections();
