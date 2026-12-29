@@ -43,6 +43,12 @@ const trash = (name) => [...document.querySelectorAll('button[aria-label="Delete
 const deletedList = () => document.querySelector('[aria-label="Deleted items"]');
 const row = (name) => [...(deletedList()?.querySelectorAll('li') ?? [])].find((li) => li.textContent.includes(name));
 const said = (text) => document.body.innerText.includes(text);
+if (!window.__touches) {
+	const seen = window.__touches = [];
+	addEventListener('pointerdown', () => seen.push({ down: performance.now() }), true);
+	for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { const last = seen.at(-1); if (last) last.up ??= performance.now(); }, true);
+	addEventListener('click', () => { const last = seen.at(-1); if (last) last.click = true; }, true);
+}
 `;
 
 // Step 0's scripts, run in the page: wipe the site's storage; log every pointer, touch, mouse and click event with its target,
@@ -52,6 +58,29 @@ const WIPE = `async () => { await ${WIPE_STORAGE}(); for (const k of (await cach
 const LOG_TAPS = 'async () => { await until("the switcher", () => switcher(), 150000); window.__tapLog = []; const t0 = performance.now(); const name = (el) => { if (!el || !el.closest) return String(el); const b = el.closest("button,[role=menuitem],[data-demo]"); return (el.tagName + " " + (b ? (b.getAttribute("aria-label") || b.getAttribute("data-demo") || b.textContent.trim().slice(0, 30)) : "")).slice(0, 70); }; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchstart","touchend","touchcancel","mousedown","mouseup","click","scroll"]) window.addEventListener(t, (e) => { if (t === "pointermove" && window.__tapLog.filter((l) => l.includes("pointermove")).length > 20) return; window.__tapLog.push(Math.round(performance.now() - t0) + " " + t + (e.pointerType ? "/" + e.pointerType + " " + Math.round(e.width ?? 0) + "x" + Math.round(e.height ?? 0) : "") + " @" + Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1) + "," + Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1) + " " + name(e.target)); }, true); const vault = () => performance.getEntriesByType("resource").some((r) => /deck-vault\./.test(r.name)) ? "vault-code" : "no-vault-code"; let last = ""; const frame = () => { const m = [...document.querySelectorAll("[role=menu]")].find(live); if (m) { const tr = trash("Q3 Board Review"); const del = item("Deleted"); const line = "menu " + Math.round(m.getBoundingClientRect().top) + "+" + Math.round(m.getBoundingClientRect().height) + " scroll " + Math.round(m.scrollTop) + (tr ? " trash " + JSON.stringify(center(tr)) : " no-trash") + (del ? " deleted-top " + Math.round(del.getBoundingClientRect().top) : "") + " rows " + [...document.querySelectorAll("[role=menu] button[aria-label]")].filter((b) => b.getAttribute("aria-label").startsWith("Delete ")).length + " " + vault(); if (line !== last) { window.__tapLog.push(Math.round(performance.now() - t0) + " frame " + line); last = line; } } if (performance.now() - t0 < 60000 && window.__tapLog.length < 400) requestAnimationFrame(frame); }; requestAnimationFrame(frame); return {}; }';
 const Q3_TRASH = 'async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }';
 const TAP_RESULT = 'async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }';
+
+/** Run in the page after a tap: what the page heard of it. No touch within 15 s is a lost tap. */
+const HEARD = 'async (click) => { const t = await until("the touch", () => window.__touches.find((x) => !x.used && x.up), 15000).catch(() => null); if (!t) return { lost: true }; t.used = true; if (click) await until("its click", () => t.click, 1000).catch(() => {}); return { held: Math.round(t.up - t.down), click: !!t.click }; }';
+
+/** Safari reads a touch held this long as a long press, and sends no click for it. */
+const LONG_PRESS_MS = 500;
+
+/**
+ * Send a tap until the page hears it as one. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down for
+ * seconds, which is a long press (#4715): neither says anything about the Studio, so both are sent again, and logged. A short touch
+ * that reached the page is never sent again, whatever the Studio did with it. `click` is false for the deck switcher, whose
+ * menu opens on the touch itself.
+ */
+async function deliver(send, page, note, what, click = true) {
+	for (let i = 1; i <= 3; i++) {
+		await send();
+		const r = await page(HEARD, click);
+		if (r?.error) throw new Error(r.error);
+		if (!r.lost && (!click || r.click || r.held < LONG_PRESS_MS)) return;
+		note(`SIMULATOR: the tap on ${what} ${r.lost ? 'never reached the page' : `was held ${r.held} ms, a long press`} (try ${i} of 3)`);
+	}
+	throw new Error(`the Simulator did not deliver a tap on ${what} in 3 tries (#4715); this says nothing about the Studio`);
+}
 
 /** Run in the page before a tap that may fail: keeps what the tap did, because a notice leaves the screen after 6 s and a wait
  *  that times out sees only the end. Records each touch and click with its target, every notice, each change of the row's
@@ -105,10 +134,11 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 		if (!early) await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
 		note(`first visit (${label}): tapping the switcher, then the trash at once`);
 		const refused = (why) => note(`${label}: the driver refused a ${finger} px touch (${why}); tapping a point`);
-		await touchAt(wd, id, await page('async () => center(switcher())'), finger, refused);
+		const at = await page('async () => center(switcher())');
+		await deliver(() => touchAt(wd, id, at, finger, refused), page, note, 'the deck switcher', false);
 		const quick = await page(Q3_TRASH);
 		if (quick?.error) throw new Error(quick.error);
-		await touchAt(wd, id, quick, finger, refused);
+		await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review');
 		const r = await page(TAP_RESULT);
 		for (const l of r?.log ?? []) note(`${label}: ${l}`);
 		await shot(`first-tap-${runs.length + 1}`);
@@ -139,7 +169,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			script: `${PAGE}\nconst done = arguments[arguments.length - 1];\n(${body})(...Array.from(arguments).slice(0, -1)).then(done, (e) => done({ error: String(e) }));`,
 			args,
 		});
-	const tap = (point) => touchAt(wd, id, point, 0, () => {});
+	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, note, point.what, point.what !== 'the deck switcher');
 	const shot = async (name) => {
 		try {
 			fs.writeFileSync(path.join(OUT, `deck-delete-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
@@ -152,7 +182,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	const at = async (what, pick, ms = 20000) => {
 		const r = await page(`async (ms, what) => { const el = await until(what, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms, what);
 		if (r?.error) throw new Error(r.error);
-		return r;
+		return { ...r, what };
 	};
 	const wait = async (what, test, ms = 20000) => {
 		const r = await page(`async (ms, what) => { await until(what, () => ${test}, ms); return { ok: true }; }`, ms, what);
