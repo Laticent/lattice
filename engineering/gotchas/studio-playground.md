@@ -2357,6 +2357,9 @@ never turn "passed in headless" into "works on iOS."
   miss the first tap, so the probe throws one away, and a later tap can go missing too (run 52522087272: XCTest
   reported it, the page recorded no `pointerup` or `click`); and a page opened while the phone is sideways can stay behind the tab
   in front (run 52492040344), so each case ends upright and counts only a tap its own page reported.
+  XCTest's own app, a black screen under the status bar, can also stay in front of Safari for a whole run: every tap
+  lands on it while XCTest reports each one as made (run 52592965453). The test now asks for Safari twice and reports
+  `front=`; when no warm-up tap arrives, the probe restarts the Simulator once, then stops with one NOT TESTED line.
   Keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does.
 
 ## A click on a row near the end of a long Studio select chooses nothing, on Gecko

@@ -305,6 +305,19 @@ export function keyboardVerdict(rows) {
 	return wrong.length ? { ok: false, error: wrong.map(verdictLine).join('; ') } : { ok: true };
 }
 
+/**
+ * A tap that is thrown away, before anything is judged: a cold Simulator misses its first one (run 52479041560), so it gets
+ * two. When neither reaches the page the Simulator is restarted, once, and two more are made. False when none arrived: then no
+ * case can be tapped, and running them all only spends half an hour on NOT TESTED (run 52592965453).
+ */
+export async function warmUp(tap, restart) {
+	for (const again of [false, true]) {
+		if (again) await restart();
+		for (let n = 1; n <= 2; n++) if ((await tap(`warm-up${again ? '-restarted' : ''}-${n}`)).row.taps > 0) return true;
+	}
+	return false;
+}
+
 /** Run the one UI test against what Safari shows; its report is a file, because xcodebuild may not echo its prints. */
 function tapWithXctest({ udid, label, item, turn, out, shot }) {
 	fs.rmSync(out, { force: true });
@@ -334,7 +347,7 @@ export function readReport(text) {
 }
 
 /** Every run on the booted iPhone. The WebDriver session ends first: Safari takes no real touch while one is open. */
-export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, openUrl }) {
+export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, openUrl, restart }) {
 	if (!process.env.LT_XCTESTRUN) throw new Error('PROBE=new-deck-keyboard needs LT_XCTESTRUN (run.sh builds it from xcui/)');
 	const ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] });
 	await wd('DELETE', `/session/${id}`, undefined, { timeoutMs: 30000 }).catch(() => {});
@@ -364,12 +377,19 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 			proxy.close();
 		}
 	};
-	// A COLD SIMULATOR MISSES ITS FIRST TAP (run 52479041560: XCTest reported it, the page never saw it). So one tap is thrown
-	// away first. A ready page that never saw a tap gets another, up to three tries, each logged: nothing was judged yet. Once
-	// a page has seen one, or never got ready, the case is not run again, whatever came of it: that would hide the failure this probe looks for (HARD RULE #33).
+	const warm = await warmUp(async (name) => {
+		const got = await once(RUNS[0], name);
+		console.log(`${LABEL}: ${name}, thrown away: ${got.detail}`);
+		return got;
+	}, () => {
+		console.log(`${LABEL}: no tap reached the page: restarting the Simulator once`);
+		restart();
+	});
+	if (!warm) return { ok: false, untested: ['no tap reached Safari, before or after a restart of the Simulator, so no case was run'], steps, rows, width, ua };
+	// A ready page that never saw a tap gets another, up to three tries, each logged: nothing was judged yet. Once a page has
+	// seen one, or never got ready, the case is not run again, whatever came of it: that would hide the failure this probe
+	// looks for (HARD RULE #33).
 	const TRIES = 3;
-	const warm = await once(RUNS[0], 'warm-up');
-	console.log(`${LABEL}: warm-up tap, thrown away: ${warm.detail}`);
 	for (const run of RUNS) {
 		const name = `${run.turn}-${run.key}`;
 		let last;

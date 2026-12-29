@@ -113,3 +113,16 @@ test('the probe script goes first in the Studio page, and a page without a head 
 	assert.equal(withPageScript('<!doctype html><head lang="en"><script src="a.js"></script></head>'), '<!doctype html><head lang="en"><script src="/__nd.js"></script><script src="a.js"></script></head>');
 	assert.throws(() => withPageScript('<p>gone</p>'), /no <head>/);
 });
+
+test('a warm-up tap that never lands restarts the Simulator once, then gives up', async () => {
+	const { warmUp } = await load();
+	const run = async (taps) => {
+		const said = [];
+		const got = await warmUp(async (name) => (said.push(name), { row: { taps: taps.shift() } }), async () => said.push('restart'));
+		return [got, said];
+	};
+	assert.deepEqual(await run([1]), [true, ['warm-up-1']]);
+	assert.deepEqual(await run([0, 1]), [true, ['warm-up-1', 'warm-up-2']], 'a cold Simulator misses its first tap: no restart for that');
+	assert.deepEqual(await run([0, 0, 1]), [true, ['warm-up-1', 'warm-up-2', 'restart', 'warm-up-restarted-1']]);
+	assert.deepEqual(await run([0, 0, 0, 0]), [false, ['warm-up-1', 'warm-up-2', 'restart', 'warm-up-restarted-1', 'warm-up-restarted-2']]);
+});

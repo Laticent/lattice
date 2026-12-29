@@ -22,7 +22,10 @@ final class NewDeckKeyboard: XCTestCase {
     func testNewDeckKeyboard() throws {
         continueAfterFailure = true
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        // XCTest's own app, a black screen, can stay in front of Safari, and then every tap lands on it (run 52592965453).
         safari.activate()
+        if !safari.wait(for: .runningForeground, timeout: 15) { safari.activate() }
+        report("front=\(safari.wait(for: .runningForeground, timeout: 15))")
         // Safari's own first-run tip can sit over the page.
         for name in ["Close", "Dismiss"] {
             let close = safari.buttons[name].firstMatch
