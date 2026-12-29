@@ -357,7 +357,7 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 					customers, and churn is now the largest drag.
 				</p>
 			</figure>
-			<LiveFrame className="ds-frame" title="After · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
+			<LiveFrame className="ds-frame" title="After" titleRest=" · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
 				<div className="ds-stage">
 					<div className="ds-still" role="img" aria-label="After: the same numbers as one waterfall slide">
 						<WaterfallSlide />

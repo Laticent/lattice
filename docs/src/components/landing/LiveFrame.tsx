@@ -20,6 +20,7 @@ import type * as React from 'react';
 
 export function LiveFrame({
 	title,
+	titleRest = '',
 	meta,
 	tools,
 	expandId,
@@ -30,6 +31,8 @@ export function LiveFrame({
 	onMouseLeave,
 }: {
 	title: React.ReactNode;
+	/** The end of the title, which a frame may drop where its caption bar is narrow. It stays in the button's name. */
+	titleRest?: string;
 	meta?: React.ReactNode;
 	/** A control for the caption bar. */
 	tools?: React.ReactNode;
@@ -48,10 +51,13 @@ export function LiveFrame({
 			onMouseLeave={onMouseLeave}
 		>
 			<figcaption className="live-frame-bar">
-				<span className="live-frame-title">{title}</span>
+				<span className="live-frame-title">
+					{title}
+					{titleRest ? <span className="live-frame-rest">{titleRest}</span> : null}
+				</span>
 				{meta ? <span className="live-frame-meta">{meta}</span> : null}
 				{tools ? <span className="live-frame-tools">{tools}</span> : null}
-				<button type="button" className="live-frame-expand" data-expand={expandId} aria-label={typeof title === 'string' ? `Expand the slide: ${title}` : 'Expand the slide'}>
+				<button type="button" className="live-frame-expand" data-expand={expandId} aria-label={typeof title === 'string' ? `Expand the slide: ${title}${titleRest}` : 'Expand the slide'}>
 					<span aria-hidden="true" className="ico ico-maximize" />
 				</button>
 			</figcaption>

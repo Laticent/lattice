@@ -681,11 +681,21 @@ html[data-device-tier='lite'] *::after {
  * nothing moves when they show, and the frame never offers a control that would do nothing. */
 .ds-frame:not([data-ready]) :is(.live-frame-tools, .live-frame-expand) { visibility: hidden; }
 .ds-frame:not([data-ready]) .live-frame-zoom { display: none; }
-/* Too narrow for one row (a phone): the switch takes the row under the title, at full width. */
+/* A narrow frame (a phone) keeps one row, so the page grows no taller: the caption drops its end, the pills are drawn
+ * smaller, and Expand is its icon alone. What a finger presses stays 44 px each way: the input fills its label. */
 @container (max-width: 479px) {
-	.ds-frame .live-frame-bar { flex-wrap: wrap; row-gap: 4px; padding-bottom: 8px; }
-	.ds-frame .live-frame-tools { order: 1; flex: 0 0 100%; padding-right: 8px; }
-	.ds-pick, .ds-opt { flex: 1; }
+	.ds-frame .live-frame-bar { gap: 6px; padding: 0 2px 0 14px; }
+	.ds-frame .live-frame-title { flex: 1 0 auto; }
+	.live-frame-rest { display: none; }
+	.ds-pick { gap: 4px; }
+	.ds-opt { min-width: 44px; min-height: 44px; align-items: center; }
+	.ds-frame .ds-opt span { min-height: 34px; padding: 4px 9px; }
+	.ds-frame .live-frame-expand { display: grid; width: 44px; height: 44px; padding: 0; }
+	.ds-frame .live-frame-expand::before { content: none; }
+}
+@container (max-width: 299px) {
+	.ds-frame .live-frame-bar { gap: 4px; padding-left: 10px; }
+	.ds-frame .ds-opt span { padding: 4px 6px; }
 }
 .ds-stage { position: relative; aspect-ratio: 16 / 9; }
 .ds-layer { position: absolute; inset: 0; opacity: 0; }
@@ -702,7 +712,7 @@ html[data-device-tier='lite'] *::after {
 .ds-frame:not([data-ready]) :is(.ds-layer, .ds-stage [aria-busy]) { visibility: hidden; }
 /* A slide's own frame turns itself visible before the slide is in, so its layer is see-through until then. */
 .ds-frame:not([data-ready]) .ds-layer { opacity: 0; }
-/* With JavaScript off the switch will never show, so it leaves no empty row under the title. */
+/* With JavaScript off the switch will never show, so its place in the row goes too. */
 @media (scripting: none) {
 	.ds-frame .live-frame-tools { display: none; }
 }

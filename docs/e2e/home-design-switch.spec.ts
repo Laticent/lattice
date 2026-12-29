@@ -36,11 +36,11 @@ import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
 //      come, the frame keeps the page's own drawing and offers nothing to press. A page printed before
 //      a reader reaches the scene has it too. (A slide that cannot be drawn, and its Retry button, in
 //      the venue scene: slide-expand-zoom.spec.ts.)
-//  12. In a 320 px window no label is cut and the frame stays inside the page.
+//  12. On a phone, down to a 320 px window, the caption, the three choices and the Expand icon share one row, so the
+//      page grows no taller. No label is cut, a finger has 44 px each way, and the icon keeps its spoken name.
 //  13. The slide keeps the line it draws around itself, bottom edge included.
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts). On a
-// touch project every press below is a tap, the radios are 44px tall, and at 390 they take their
-// own row under the frame's title. All but the axe and palette-contrast tests also run in real
+// touch project every press below is a tap, the radios are 44px tall. All but the axe and palette-contrast tests also run in real
 // WebKit (an iPhone and an iPad profile) and in Gecko, and @crosswidth keeps those on `desktop` and
 // adds the 390px mouse project. The first test, the switch by pointer and by keyboard, is the one that
 // runs on every pull request (@smoke): a merge publishes the home page before the nightly run sees it.
@@ -349,6 +349,8 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	expect(await page.evaluate(() => (window as unknown as { dsSeen: string[] }).dsSeen)).toEqual(['design-waterfall', 'design-waterfall design-bars design-table']);
 
 	// A change of layout: no control in the scene moves, and no size changes.
+	// In view first: a press scrolls to a control that is off screen, and the watcher would read that scroll as a move.
+	await group.scrollIntoViewIfNeeded();
 	const still = await watchStillness(page, '.st-scene:has(.ds-frame)');
 	for (const [label, id] of [LAYOUTS[1], LAYOUTS[2], LAYOUTS[0]]) {
 		await choose(press, group, label);
@@ -625,25 +627,38 @@ test('@parity a page printed before a reader scrolls to the scene has the drawin
 	holds.releaseAll();
 });
 
-test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet in a 320 px window no label of the switch is cut and the frame stays inside the page', async ({ page }) => {
+test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet on a phone, down to 320 px wide, the caption bar is one row with nothing cut', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 720 });
 	const { frame, group } = await openScene(page);
-	const fit = await group.locator('label span').evaluateAll((labels) => labels.map((l) => [l.textContent, l.scrollWidth <= l.clientWidth, l.scrollHeight <= l.clientHeight]));
-	expect(fit).toEqual(LAYOUTS.map(([label]) => [label, true, true]));
-	// The frame inside the page, and each thing in its caption bar inside the bar: a choice that sticks out
-	// of the frame can still be inside the page.
-	const edges = await frame.evaluate((f) => {
-		const within = (el: Element, left: number, right: number) => {
-			const r = el.getBoundingClientRect();
-			return r.left >= left && r.right <= right;
-		};
-		const bar = (f.querySelector('.live-frame-bar') as Element).getBoundingClientRect();
-		return [within(f, 0, document.documentElement.clientWidth), ...[...f.querySelectorAll('.ds-opt, .live-frame-expand, .live-frame-title')].map((el) => within(el, bar.left, bar.right))];
-	});
-	expect(edges).toEqual([true, true, true, true, true, true]);
-	// The three choices share one row, under the title.
-	const tops = await group.locator('label').evaluateAll((labels) => labels.map((l) => Math.round(l.getBoundingClientRect().top)));
-	expect(new Set(tops).size).toBe(1);
+	for (const width of [320, 360, 390, 402]) {
+		await page.setViewportSize({ width, height: 720 });
+		const fit = await group.locator('label span').evaluateAll((labels) => labels.map((l) => [l.textContent, l.scrollWidth <= l.clientWidth, l.scrollHeight <= l.clientHeight]));
+		expect(fit, `${width} px`).toEqual(LAYOUTS.map(([label]) => [label, true, true]));
+		// The frame inside the page, and each thing in its caption bar inside the bar, in one row, over nothing else: a
+		// choice that sticks out of the frame can still be inside the page.
+		const bar = await frame.evaluate((f) => {
+			const box = (el: Element) => el.getBoundingClientRect();
+			const outer = box(f.querySelector('.live-frame-bar') as Element);
+			const parts = [...f.querySelectorAll('.live-frame-title, .ds-opt, .live-frame-expand')];
+			const at = parts.map(box);
+			const title = parts[0] as HTMLElement;
+			return {
+				inside: box(f).left >= 0 && box(f).right <= document.documentElement.clientWidth && at.every((r) => r.left >= outer.left && r.right <= outer.right),
+				inOrder: at.every((r, i) => i === 0 || r.left >= at[i - 1].right),
+				titleWhole: title.scrollWidth <= title.clientWidth,
+				height: outer.height,
+				presses: parts.slice(1).map((el) => box(el.querySelector('input') ?? el)).map((r) => Math.min(r.width, r.height)),
+			};
+		});
+		expect(bar, `${width} px`).toMatchObject({ inside: true, inOrder: true, titleWhole: true });
+		// One 44 px row and its border. Two rows are over 90.
+		expect(bar.height, `${width} px`).toBeLessThanOrEqual(46);
+		expect(bar.presses).toHaveLength(4);
+		for (const px of bar.presses) expect(px, `${width} px`).toBeGreaterThanOrEqual(44);
+		// The caption is cut to its first word by design. The icon's name is not.
+		await expect(frame.locator('.live-frame-rest')).toBeHidden();
+		await expect(frame.getByRole('button', { name: 'Expand the slide: After · one slide' })).toBeVisible();
+	}
 });
 
 test.describe('at 820 px wide, with two device pixels to each CSS pixel', () => {
@@ -679,7 +694,7 @@ test.describe('with JavaScript off', () => {
 		await showsDrawing(page);
 		await expect(frame.locator('.live-frame-expand')).toBeHidden();
 		await expect(frame.locator('.live-frame-zoom')).toBeHidden();
-		// The switch is gone, space and all: on a phone it leaves no empty row under the title.
+		// The switch is gone, space and all.
 		await expect(frame.locator('.live-frame-tools')).toHaveCSS('display', 'none');
 	});
 });

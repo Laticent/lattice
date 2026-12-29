@@ -707,15 +707,16 @@ switch between them. The scene's time, headline, sentence and link do not change
 - **No startup script added.** Both deferred demos load one lazy chunk (`HomeDemo.tsx`) through the eager half
   the page already had (`LiveDemos.tsx`). The home page's startup script is 13 bytes smaller gzipped (157,377 to
   157,364) and the other four budgeted routes keep their size to the byte, so §13's check 5 holds.
-- **What it costs.** #4224 asked for no added height on the phone. This misses that. On a 390 px phone the
-  switch takes its own row under the frame's title, and the page is 5,186 px tall, 64 px more than before
-  (5,122 px); with a mouse at that width it is 41 px more (5,100 to 5,141). At 820 px on a touch screen it is
-  13 px more (4,846 to 4,859) and at 1440 px 4 px more (4,243 to 4,247). §13's limit is 9,300 px. The home
+- **What it costs.** #4224 asked for no added height on the phone. The scene is 5 px taller there, at every width
+  from 320 to 402 px (802 to 807 px at 390 px, in Chromium and WebKit), 13 px on an 820 px touch screen and 4 px at
+  1440 px. A first build gave the switch its own row under the frame's title on a phone, which cost 64 px. The owner
+  picked one row instead (2026-12-29, "one row!", command center event `eb94912b-5e56-8c00-8a37-a91eadeacd9c`): the
+  caption reads "After", the choices are drawn 34 px high inside a 44 px press, and Expand is its icon. The home
   page's HTML grows about 1,600 bytes (78,382 to about 80,000, under its 85,141 ceiling). The file of baked slides goes from
   44,211 bytes gzipped with six slides to about 29,700 with nine, because the slides now share one copy of the
   texture definitions, and it has a ceiling (`2026-12-05-home-bake.md` §2, steps 7 and 8). The docs build bakes
   63 captures where it baked 42, about a minute more.
-- **The owner picked it.** Shown today's scene beside this one, and told about the 64 px and the small chart, the
+- **The owner picked it.** Shown today's scene beside this one, and told about the 64 px of that build and the small chart, the
   owner wrote "i like the new look" (2026-12-29, command center event
   `9901c2ba-1f39-8f64-b33d-814aa3f26805`). A bigger chart was offered and not picked (`followups.d/`).
 - **The old drawing stays underneath.** The scene used to be plain HTML, which cannot fail to load. That drawing
