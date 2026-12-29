@@ -59,9 +59,10 @@ const PAGE_SCRIPT = String.raw`(() => {
 	}
 	// Where each focus lands: inside one of the tap's own events, or later.
 	let during = null;
-	let taps = 0;
+	// A tap on the resting slide area can reach the page as a click alone, and one in a menu as a pointerup alone.
+	const taps = { pointerup: 0, click: 0 };
 	const focus = [];
-	addEventListener('pointerup', () => { taps++; }, true);
+	for (const type of Object.keys(taps)) addEventListener(type, () => { taps[type]++; }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });
@@ -90,7 +91,7 @@ const PAGE_SCRIPT = String.raw`(() => {
 			inCompose: !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'),
 			text: editor ? editor.textContent.slice(0, 80) : '',
 			focus: focus.slice(-12),
-			taps,
+			taps: Math.max(taps.pointerup, taps.click),
 			view: innerWidth + 'x' + innerHeight,
 			visible: Math.round(visualViewport ? visualViewport.height : innerHeight),
 		});
