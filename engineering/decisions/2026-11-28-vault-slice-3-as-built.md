@@ -104,7 +104,7 @@ snapped, and an edit whose save the reload cut off was lost: the vault never got
 (`followups.d/4344-p1`, now deleted).
 
 Each tab now also caches its own deck in sessionStorage, `feybon-studio-tab-boot-src`, in the same shape as the shared
-slot (`{ id, text, base }`). `writeBootCache(id)` decides by role and size:
+slot (`{ id, text, v: 1, early? }` since 2026-12-29; see the next section). `writeBootCache(id)` decides by role and size:
 - **The deck last used** goes in the shared slot, as before.
 - **This tab's deck, when another tab's deck is the last used,** goes in the tab's slot.
 - **A deck in both roles** (the usual case) also goes in the tab's slot when it is 64 KB or less (`TAB_SLOT_EAGER_MAX`),
@@ -114,7 +114,7 @@ slot (`{ id, text, base }`). `writeBootCache(id)` decides by role and size:
   slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
   only a change of deck counts.
 - **Any other deck** is not cached. So a tab that hears another tab's save no longer moves the shared slot onto its
-  own deck. The pre-paint read (`studio.astro`), `seedBoot` and the replay in `hydrate` take the tab's slot first and
+  own deck. The pre-paint read (`studio.astro`) and `seedBoot` take the tab's slot first and
 the shared slot after. For a deck both slots hold, the tab's slot wins, because that text was typed in this tab.
 
 - **Bounded.** One slot per tab, at most 512 KB like the shared one. It lives in the tab's own sessionStorage, not the
@@ -122,9 +122,8 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
 - **Deleted decks.** A purge or clear-all drops the slot in the tab that deletes. Another tab's slot for a deleted deck
   is never read: a slot seeds the shelf only for a deck the index marks as a vault deck, and the pre-paint reads it only
   for a deck the index lists. The tab's next deck switch overwrites it.
-- **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. If a save is in flight when the tab
-  is duplicated, the copy can replay the same edit onto the same base. A new tab opening the deck last used through the
-  shared slot has the same race on main, so this adds a trigger, not a new kind of defect.
+- **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. The copy is only shown: the save in
+  flight stays the first tab's (next section).
 - **A tab iOS Safari restores** has no sessionStorage, so neither its own deck record nor its slot survives. Its address
   does: since 2026-12-20 the tab's deck rides in `/studio/?deck=<id>`, and boot reads it first
   (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save Safari's kill cut off is still lost.
@@ -143,7 +142,7 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
   the other tabs have open, so the bound could evict a live tab's unsaved text. The per-tab slot needs no eviction.
 
 Held by `docs/e2e/boot-cache-per-tab.spec.ts` on Chromium, WebKit and Gecko. Tab C holds the vault's lock, so tab A's
-save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, the replayed save
+save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, its save
 lands. A second arm types while A's deck is still the last used, then C switches and A reloads. Both arms are red on
 the old build. A third, Chromium only, models a discarded tab. CDP freezes tab A mid-save,
 A's sessionStorage is copied at that moment, and a fresh page restored with it boots after C's switch. It must show
@@ -154,6 +153,39 @@ dispatches the hide first: headless Chromium keeps every page visible, so `visib
 Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap,
 deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
+
+### What a page typed, until the vault has it (2026-12-29)
+
+Two tabs on one deck lost or doubled lines when a save was slow or a tab closed in the middle of one (#4617, #4618,
+#4660, #4661, #4728). There were two causes. A new page took a closed tab's slot, and with it its Yjs client id, so two
+different edits got the same item numbers and Yjs dropped one. And a page that started from another tab's startup copy
+saved that tab's text as its own edit.
+
+**Each opening of a deck has its own random client id.** The slot still names the pending file, not the writer.
+
+**What a page typed is written to localStorage in the save's own turn**, under the page's name (new on every load):
+- `feybon-studio-typed-<page>-<deck>`: the Yjs updates the vault does not have yet.
+- `feybon-studio-early-<page>-<deck>`: what was typed before the deck's Yjs doc was open here, as whole-line text steps
+  on a named state. `playSteps` gives the letters ids from the record, so whoever puts the steps in, and however often,
+  makes the same letters. This half is in the Studio's first load, so it has no Yjs (1.3 KB).
+
+A page saves its own record. Another page takes it in only once the page that wrote it has closed: each page holds the
+Web Lock `feybon-tab-<page>` from its first use of the store, and an open tab waits on that lock to pick up what a
+closing tab leaves. A record goes once the vault has it, and after 7 days if it fits nothing. With localStorage full, the
+startup copy makes room, then the tab's own sessionStorage takes the record.
+
+**A startup copy is shown, never saved again.** It carries how its text was made (`early`) when that is known. A page that
+shows another tab's unsaved line uses this for two things:
+- It ignores a file that lacks the line, because that file is older than the screen.
+- An edit there, such as deleting the line, goes in as steps on that exact state, so it reaches the other tab's letters.
+
+Copies from before (`base`, no `v`) and the old `feybon-studio-unsaved` entries become records once, on the first start.
+
+**What stays:** two tabs that type at the same spot at the same moment keep both lines, in either order. In a browser
+without Web Locks every page looks closed, so a record can be taken in early.
+
+Held by `two-tabs-start.test.ts`, `deck-vault-beside.test.ts` and `deck-vault-tabs.test.ts` (random orders of up to three
+tabs), and by `docs/e2e/two-tabs-one-text.spec.ts` in Chromium, WebKit and Firefox.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
@@ -232,9 +264,8 @@ hand back over the other's attempt: that tab's crash goes uncounted, once. No da
   text.
 - **No base for a new deck.** Its first update holds the whole text. Compaction, and the lease that elects who
   compacts, stay in slice 6. Until then a deck's update files grow by at most one a minute of editing.
-- **A boot cache newer than the vault** means a save the tab could not finish. The cache records which vault text it
-  came from: when the vault still holds that text, the cached text is saved again; otherwise another tab saved later,
-  and the vault wins.
+- **A boot cache newer than the vault** means a save the tab could not finish. The cache is only shown. The edit itself is
+  in that page's own record, and any page can put it in (see "What a page typed, until the vault has it").
 - **Outside-edit adoption runs only on open** (a deck.md that differs from the doc and from its stamp). Walking Drive
   revisions is slice 6's work.
 
