@@ -205,9 +205,13 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 			if (!holds(PG, name)) addBase(PG, name, css);
 		};
 		const twins = PG.addPaneTwins;
-		const fromPlain = () => (panes && twins ? fetched[PACKED_BASE]?.then((plain) => register(twins(plain))) : undefined);
+		// Asked before the work, not only before the registration: calls that wait together make it once.
+		const fromPlain = () => (panes && twins ? fetched[PACKED_BASE]?.then((plain) => (holds(PG, name) ? undefined : register(twins(plain)))) : undefined);
 		const load = () => fetchTheme(name).then(register, () => (fromPlain() ?? Promise.reject()).catch(ensureFullBase));
-		return (madeFromPlain(panes) ? fromPlain()?.catch(load) : undefined) ?? load();
+		const plain = fromPlain();
+		if (!plain) return load();
+		// Both asked for: the first to arrive serves, so neither can hold the slide up by never answering.
+		return (name in fetched ? Promise.any([fetchTheme(name).then(register), plain]) : plain).catch(load);
 	}
 
 	/** Register the plain packed base beside the pane one that is drawing a deck without panes (live-panes.ts). Nothing waits on

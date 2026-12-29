@@ -511,6 +511,24 @@ describe('a live fetcher', () => {
 		expect(registered.get('feybon:packed-panes')).toContain('KaTeX_Main');
 	});
 
+	it('makes the pane base once for calls that wait together', async () => {
+		const addPaneTwins = vi.fn((css: string) => css);
+		Object.assign(window.FeybonPlayground as object, { addPaneTwins });
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensureBase();
+		await Promise.all([themes.ensureBase(true), themes.ensureBase(true), themes.ensureBase(true)]);
+		expect(addPaneTwins).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not wait for a pane file that never answers once the plain base is here', async () => {
+		Object.assign(window.FeybonPlayground as object, { addPaneTwins: (css: string) => `${css}.twins{}` });
+		const themes = createThemeFetcher(base, { live: true });
+		themes.prefetchLive('indaco', 'light', true, new Promise(() => {}));
+		await themes.ensureBase();
+		await themes.ensureBase(true);
+		expect(registered.get('feybon:packed-panes')).toContain('.twins{}');
+	});
+
 	it('makes the pane base from the plain one after an earlier download of it failed for good', async () => {
 		Object.assign(window.FeybonPlayground as object, { addPaneTwins: (css: string) => `${css}.twins{}` });
 		missing.add('feybon.packed-panes.css');
