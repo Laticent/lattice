@@ -1,3 +1,8 @@
+STATUS 2026-12-29 03:25Z (newest first)
+- #4641 now belongs to James Tiberius Kirk (session_015KSkL7PR3LMxu5oCZ3BNgc), baton taken 03:08Z. That session made the one try at idea A
+  and records that it failed. Its living comment (8160347322) and HANDOFF.md on the PR branch are the current notes. John Luke Picard's session
+  does nothing more on #4641; its 3 January reminder is canceled.
+
 STATUS 2026-12-28 23:20Z (newest first)
 - #4700 is DONE: merged as 6e149f101, live, checked on feybon.studio (4700-live/before.txt and after.txt), cards posted, #4696 and #4703 closed.
 - Next: the reset, 3 January 12:00Z. Then one try at idea A for #4641, only if 1.0.0 is still open (see the block below). After 1.0.0: #4693, then #4697.
