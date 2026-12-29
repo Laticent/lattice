@@ -39,7 +39,7 @@ const url = (p) => joinBase(base, p);
 const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 const pageTitle = 'Slides you can sign off once — Feybon vs. AI slide makers and PowerPoint';
 const pageDescription =
-	'Why a serious deck shouldn’t be a gamble, and making one shouldn’t need a designer — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
+	'Why a serious deck shouldn’t be a gamble, and you shouldn’t have to redesign it every time — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
 
 // Palette list = the distinct names baked into the generated token CSS — one
 // source of truth, same as the landing topbar selector.
@@ -138,9 +138,9 @@ const ROWS = [
 		marks: ['yes', 'part', 'part', 'part', 'part'],
 	},
 	{
-		axis: 'Boardroom polish with no design work',
+		axis: 'Boardroom polish from the first slide',
 		why: 'Looks finished before you touch it — down to the finish layer.',
-		marks: ['yes', 'part', 'part', 'no', 'yes'],
+		marks: ['yes', 'yes', 'part', 'part', 'yes'],
 	},
 	{
 		axis: 'Deck review built in',
@@ -337,8 +337,11 @@ const ROADMAP = [
 						The case for a repeatable deck
 					</p>
 					<h1 class="m-0 mb-5 t-display text-[clamp(34px,5.2vw,60px)] font-bold leading-[1.04] tracking-[-0.02em] text-[var(--text-heading)]">
-						A serious deck shouldn’t be a gamble. Making one shouldn’t need a designer.
+						A serious deck shouldn’t be a gamble. Design your look once, and every new deck can start from it.
 					</h1>
+					<p class="m-0 mb-4 text-[clamp(17px,2vw,20px)] font-semibold leading-[1.5] text-[var(--text-heading)]">
+						Start from a theme we ship, or make your own in the Foundry: colors, layouts, finishes and motion.
+					</p>
 					<p class="m-0 mb-4 text-[clamp(17px,2vw,20px)] leading-[1.5] text-foreground">
 						Other tools make you choose — fast or trustworthy, easy or on brand, beautiful or yours to keep.
 						Feybon is the argument that you shouldn’t have to. You write the words and keep the plain-text file; a design system does the design;
@@ -692,7 +695,7 @@ const ROADMAP = [
 							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and it is built to hold its layout across modern browsers.</li>
 							<li><strong>Agent authoring.</strong> A machine catalog and a shared linter give an LLM rails, so it composes valid, on-brand decks.</li>
 							<li><strong>The Studio.</strong> The whole loop in a browser tab — write in Compose or in Markdown, edit live with your team, comment, get coached, apply fixes from chat, present, export — nothing to install.</li>
-							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, glows — applied with one line and tuned visually in Foundry, the Studio’s finish designer.</li>
+							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, glows — applied with one line. Make your own in the Foundry, where you also make palettes, layouts and motion.</li>
 						</ul>
 					</div>
 				</div>
