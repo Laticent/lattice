@@ -234,6 +234,7 @@ test.describe('with the service worker', () => {
 let answered = 0;
 self.addEventListener('message', (event) => { failing = event.data.fail ?? failing; event.ports[0].postMessage(answered); });
 ${at}
+	if (event.request.mode === 'navigate' && event.request.url.includes('__fresh=')) failing = '';
 	if (failing && new URL(event.request.url).pathname === failing) {
 		if (event.request.destination === 'script') return event.respondWith(Response.error());
 		answered++;
@@ -262,6 +263,36 @@ ${at}
 			await page.clock.fastForward(60_000);
 			await waitIs(page, 'stopped');
 			expect(loads.n).toBe(0);
+		} finally {
+			stop(site.server);
+		}
+	});
+
+	// The server answers the page's last check, and the connection drops before the reload that follows.
+	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page', async ({ page, browserName }) => {
+		test.setTimeout(180_000);
+		const site = await publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+		let armed = false;
+		let dropped = 0;
+		site.server.prependListener('request', (req) => {
+			// A page load asks for HTML; the check before it is a fetch, which does not.
+			if (armed && (dropped || (req.url?.includes('__fresh=') && req.headers.accept?.includes('text/html')))) {
+				dropped++;
+				req.socket.destroy();
+			}
+		});
+		try {
+			await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+			await workerInControl(page);
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await waitForStudioPaint(page);
+			await workerStoreSettled(page);
+			await askWorker<number>(page, { fail: MAIN });
+			armed = true;
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await expect.poll(() => dropped, { timeout: 30_000 }).toBeGreaterThan(0);
+			await waitForStudioPaint(page);
+			expect(page.url()).not.toContain('__fresh');
 		} finally {
 			stop(site.server);
 		}

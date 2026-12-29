@@ -1563,6 +1563,8 @@ never turn "passed in headless" into "works on iOS."
   Astro's one second try also came too early. On the Studio (`waitForStart`) the same script then
   asks for every startup file the page names, every 3 s for up to a minute, and replaces the page
   once when all are there. `<html data-start-wait>` reads `waiting`, then `stopped` if it gave up.
+  If the connection drops at that moment, the service worker answers the page load with the stored
+  page (`public/sw.js`); it never answers the check before it.
   Not covered: a request that hangs with no answer, and the Playground.
 - **Not fixed** — the window itself. Keeping the previous deploy's `/_astro/` files would
   close it for every page and every lazy chunk; that is the retention option in
