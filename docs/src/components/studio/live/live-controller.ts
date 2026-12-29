@@ -1531,6 +1531,7 @@ export class LiveController {
 
 	dispose(): void {
 		this.wake.keep(false);
+		this.asking = false;
 		const r = this.rt;
 		if (!r) return;
 		// An unload does not wait for WebCrypto, so write the save NOW from the last sealed blob (the

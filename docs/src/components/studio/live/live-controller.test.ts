@@ -1078,6 +1078,19 @@ describe('one guest window per browser (#4701)', () => {
 		expect(net.joins).toBe(joins);
 	});
 
+	it('a Studio that closes while the browser is asked does not join afterwards, and keeps no seat', async () => {
+		const { h } = await hostSession();
+		const first = await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		const joins = net.joins;
+		second.c.dispose();
+		first.c.lobbyActions.cancel();
+		await second.opened;
+		await until(() => seats() === 0, h);
+		expect(net.joins).toBe(joins);
+	});
+
 	it('Cancel while the browser is asked says nothing when the seat turns out to be taken', async () => {
 		const { h } = await hostSession();
 		await inLobby(h);
