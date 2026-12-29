@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import { createDeckFacts } from '../../../lib/core/deck-facts.mjs';
+import { createDeckFacts, factsStats, recordsFor } from '../../../lib/core/deck-facts.mjs';
 import { deckSourceStats, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
@@ -86,6 +86,20 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
     const base = live();
     for (let k = 0; k < 24; k++) read(k);
     const grown = live() - base;
+    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+  });
+
+  it('24 pauses on a deck of phone photos read only the slide typed in, and keep no past copy of it', () => {
+    // The Studio's save reads each pause's deck as a new Doc (docs/src/components/studio/deck-facts-store.ts). Two faults to
+    // hold off: photo slides never remembered, so 3 slides read at each pause, and every version kept, 2.5 MB each.
+    const photo = (n) => `![](data:image/png;base64,${String(n).repeat(2_500_000)})`;
+    const saved = (k) => recordsFor(openDeck(`# Trip ${'x'.repeat(k)}\n\n${photo(1)}\n\n---\n\n# Two\n\n${photo(2)}\n\n---\n\n# Three\n\n${photo(3)}\n`));
+    for (let k = 30; k < 40; k++) saved(k); // past the six decks the slide-boundary parse keeps by design
+    const reads = factsStats.reads;
+    const base = live();
+    for (let k = 0; k < 24; k++) saved(k);
+    const grown = live() - base;
+    assert.equal(factsStats.reads - reads, 24, 'a pause read a photo slide no one had typed in');
     assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
   });
 });
