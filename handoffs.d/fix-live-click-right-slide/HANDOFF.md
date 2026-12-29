@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: live-right-slide
 state: working
-updated: 2026-12-29T06:17:28Z
+updated: 2026-12-29T07:16:26Z
 budget: 1 agent run (Opus)
 goal: A pick in a live session lands on the right slide
 waits_on: none
