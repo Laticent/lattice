@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
+import { askWorker as ask, cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
 import { waitForStudioPaint } from './studio-fixture';
 
 // A browser can drop a file it was loading (seen in Chromium, 2026-12-28: three startup files ended in net::ERR_ABORTED on
@@ -27,13 +27,7 @@ ${at}
 };
 
 /** Send the edited worker a message and return what it has done so far. */
-function askWorker(page: Page, message: { drop?: string }): Promise<{ armed: string; drops: number; secondTries: number; modules: number }> {
-	return page.evaluate((data) => new Promise((resolve) => {
-		const { port1, port2 } = new MessageChannel();
-		port1.onmessage = (event) => resolve(event.data);
-		navigator.serviceWorker.controller?.postMessage(data, [port2]);
-	}), message);
-}
+const askWorker = (page: Page, message: { drop?: string }) => ask<{ armed: string; drops: number; secondTries: number; modules: number }>(page, message);
 
 const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);

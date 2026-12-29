@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import { join } from 'node:path';
 import { expect, type Page, type PlaywrightTestArgs, type PlaywrightWorkerArgs, type PlaywrightWorkerOptions, type TestInfo, test } from '@playwright/test';
 import { ENTRIES, findEntryChunk, MARKER, resolveTransitiveDeps } from '../scripts/inject-modulepreload.mjs';
-import { cutNetwork, DIST, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
+import { askWorker, cutNetwork, DIST, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
 import { waitForStudioPaint } from './studio-fixture';
 
 // For some seconds after a publish the host can serve the NEW page while one of its scripts is still a 404 (#4651: 404s from
@@ -240,12 +240,6 @@ ${at}
 	}`,
 		);
 	};
-	const askWorker = (page: Page, message: { fail?: string }): Promise<number> =>
-		page.evaluate((data) => new Promise((resolve) => {
-			const { port1, port2 } = new MessageChannel();
-			port1.onmessage = (event) => resolve(event.data);
-			navigator.serviceWorker.controller?.postMessage(data, [port2]);
-		}), message);
 
 	inEveryBrowser('with the server off, a page the worker answers is not reloaded', async ({ page, browserName }) => {
 		test.setTimeout(180_000);
@@ -258,13 +252,13 @@ ${at}
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await waitForStudioPaint(page);
 			await workerStoreSettled(page);
-			await askWorker(page, { fail: MAIN });
+			await askWorker<number>(page, { fail: MAIN });
 			await cutNetwork(site.server);
 			await page.clock.install();
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			const loads = loadsOf(page);
 			await waitIs(page, 'waiting');
-			await expect.poll(() => askWorker(page, {}), { timeout: 30_000 }).toBeGreaterThan(0);
+			await expect.poll(() => askWorker<number>(page, {}), { timeout: 30_000 }).toBeGreaterThan(0);
 			await page.clock.fastForward(60_000);
 			await waitIs(page, 'stopped');
 			expect(loads.n).toBe(0);

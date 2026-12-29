@@ -125,6 +125,15 @@ export async function workerStoreSettled(page: Page): Promise<void> {
 		.toBe(true);
 }
 
+/** Send a worker that a test edited a message, and return its answer. */
+export function askWorker<T>(page: Page, message: Record<string, string>): Promise<T> {
+	return page.evaluate((data) => new Promise((resolve) => {
+		const { port1, port2 } = new MessageChannel();
+		port1.onmessage = (event) => resolve(event.data);
+		navigator.serviceWorker.controller?.postMessage(data, [port2]);
+	}), message) as Promise<T>;
+}
+
 /** Cut the network for real: no server at all. */
 export async function cutNetwork(server: Server): Promise<void> {
 	server.closeAllConnections();

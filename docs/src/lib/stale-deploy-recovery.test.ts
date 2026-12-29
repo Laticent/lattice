@@ -4,6 +4,15 @@ import { FRESH_PARAM, installStaleDeployRecovery } from './stale-deploy-recovery
 const ORIGIN = 'https://feybon.com';
 const STALE_CHUNK = '/_astro/StudioIsland.OLDHASH1.js';
 
+/** `blocked`: a browser that refuses storage throws on a read. */
+const fakeStorage = (store: Map<string, string>, blocked?: boolean) => ({
+	getItem: (k: string) => {
+		if (blocked) throw new Error('SecurityError');
+		return store.get(k) ?? null;
+	},
+	setItem: (k: string, v: string) => store.set(k, v),
+});
+
 function fakeWindow(
 	opts: { href?: string; hydrated?: boolean; freshHtml?: string; online?: boolean; lastSwap?: number; noStorage?: boolean; redirected?: boolean } = {},
 ) {
@@ -34,13 +43,7 @@ function fakeWindow(
 		location: { href: opts.href ?? `${ORIGIN}/studio/`, origin: ORIGIN, replace: vi.fn() },
 		history: { state: null, replaceState: vi.fn() },
 		navigator: { onLine: opts.online ?? true },
-		sessionStorage: {
-			getItem: (k: string) => {
-				if (opts.noStorage) throw new Error('SecurityError');
-				return store.get(k) ?? null;
-			},
-			setItem: (k: string, v: string) => store.set(k, v),
-		},
+		sessionStorage: fakeStorage(store, opts.noStorage),
 		fetch,
 		addEventListener: (type: string, fn: (ev: unknown) => void, capture: boolean) => {
 			if (type === 'error' && capture) onError = fn;
@@ -301,13 +304,7 @@ describe('waitForStart', () => {
 			},
 			location: { href: `${ORIGIN}/studio/?new=1#s2`, origin: ORIGIN, replace },
 			navigator: { onLine: opts.online ?? true },
-			sessionStorage: {
-				getItem: (k: string) => {
-					if (opts.noStorage) throw new Error('SecurityError');
-					return store.get(k) ?? null;
-				},
-				setItem: (k: string, v: string) => store.set(k, v),
-			},
+			sessionStorage: fakeStorage(store, opts.noStorage),
 			setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
 			fetch,
 			addEventListener: (type: string, fn: (ev: unknown) => void) => (listeners[type] = fn),
