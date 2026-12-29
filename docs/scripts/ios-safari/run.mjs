@@ -1217,8 +1217,10 @@ async function runGalleryMemoryProbe(id) {
  * turned to landscape" by name rather than judging an upright screen as a sideways one.
  */
 async function turnSimulatorSideways(id) {
+	let size = '';
 	const sideways = async () => {
 		const [w, h] = (await wd('POST', `/session/${id}/execute/sync`, { script: 'return [innerWidth, innerHeight];', args: [] })) || [0, 0];
+		size = `${w}x${h}`;
 		return w > h;
 	};
 	const settled = async () => {
@@ -1249,7 +1251,7 @@ async function turnSimulatorSideways(id) {
 			continue;
 		}
 		if (await settled()) return { by, notes };
-		notes.push(`${by}: ran, the page stayed upright`);
+		notes.push(`${by}: ran, the page stayed upright (${size})`);
 	}
 	return { by: '', notes };
 }

@@ -368,12 +368,12 @@ for family in $families; do
     else
       rc=4
     fi
-    [ "$rc" = 0 ] || why='the sideways session did not start'
+    [ "$rc" = 0 ] || why='no session for the sideways half (the upright half passed)'
   fi
   if [ "$rc" != 0 ]; then
     status=1
     case "$rc" in 3|4|5) ;; *) probe_failed=1 ;; esac
-    case "$rc" in 3|4|5) echo "$family: $why, so no probe ran: the simulator or safaridriver failed, not the probe" >&2 ;; esac
+    case "$rc" in 3|4|5) echo "$family: $why, so that probe did not run: the simulator or safaridriver failed, not the probe" >&2 ;; esac
     xcrun simctl list devices booted || true
     for domain in com.apple.webinspectord com.apple.mobilesafari; do
       echo "--- $domain"; xcrun simctl spawn "$udid" defaults read "$domain" || true

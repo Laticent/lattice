@@ -11,7 +11,7 @@
  *   - the CONTROL has `main`'s policy (`form-action 'self'`): Safari must report the refusal, and nothing may arrive;
  *   - the page as built: exactly one POST arrives with the address, a new tab opens, and the home page stays put.
  * `way` says how the phone is held, upright or sideways. Each has a session of its own, and sideways turns the phone before
- * any page is loaded: turned in the middle of a session, Safari got stuck on its old page (see `arrive`).
+ * the form is touched or a tab opens: turned after that, Safari got stuck on its old page in two runs (see `arrive`).
  *
  * One sequence, two drivers, as in player-charts.mjs: run.mjs (Mobile Safari) and probe.selftest.mjs (Chromium, which maps
  * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, presses, here(), tabs(), use(tab), open(),
@@ -178,7 +178,7 @@ export async function runEmailForm({ way = 'upright', go, call, presses, here, t
 			// A page that is still changing can refuse the question: that is a no, not an error.
 			if (await until(() => there().catch(() => false), 20000)) return `shown after load ${n}${n === 3 ? ', in a fresh tab' : ''}${missed.length ? `; before that, ${missed.join('; ')}` : ''}`;
 			const read = async (what) => { try { return await what(); } catch (e) { return `unreadable: ${String(e.message || e).slice(0, 80)}`; } };
-			missed.push(`load ${n} showed "${String(await read(title)).slice(0, 50)}" at ${await read(url)}, ${await read(() => call('document.visibilityState'))}, ${await read(async () => (await tabs()).length)} tabs`);
+			missed.push(`load ${n} showed "${String(await read(title)).slice(0, 60)}" at ${await read(url)}, ${await read(() => call('document.visibilityState'))}, ${await read(async () => (await tabs()).length)} tabs`);
 			await read(async () => shot?.(`email-form-${way}-missed-${n}`));
 		}
 		return '';
@@ -253,6 +253,8 @@ export async function runEmailForm({ way = 'upright', go, call, presses, here, t
 		built = await site(dist, FIXED);
 		servers.push(control, built);
 		if (way === 'sideways') {
+			// A page to turn: the turn is judged by the page's own width, which Safari's start page may not report.
+			await go(built.url);
 			const by = await turn();
 			if (!step('the screen is turned sideways', by, by)) return done();
 		}
