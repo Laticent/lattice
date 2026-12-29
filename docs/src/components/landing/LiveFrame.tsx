@@ -14,10 +14,15 @@ import type * as React from 'react';
 // The icon is the shared CSS mask set (`.ico`, Lucide's maximize-2), drawn once in landing.css
 // rather than an inline SVG in every frame. No hooks, so it renders in a server component and in an island alike. Plain
 // classes in landing.css, since the frame repeats and the home page's HTML has a ceiling.
+//
+// `tools` puts a control in the caption bar, before the expand button (the Thursday scene's layout
+// switch). A narrow frame keeps them in one row: `titleRest` goes and Expand is its icon (landing.css).
 
 export function LiveFrame({
 	title,
+	titleRest = '',
 	meta,
+	tools,
 	expandId,
 	children,
 	className,
@@ -26,7 +31,11 @@ export function LiveFrame({
 	onMouseLeave,
 }: {
 	title: React.ReactNode;
+	/** The end of the title, which a frame may drop where its caption bar is narrow. It stays in the button's name. */
+	titleRest?: string;
 	meta?: React.ReactNode;
+	/** A control for the caption bar. */
+	tools?: React.ReactNode;
 	expandId: string;
 	children: React.ReactNode;
 	className?: string;
@@ -42,9 +51,13 @@ export function LiveFrame({
 			onMouseLeave={onMouseLeave}
 		>
 			<figcaption className="live-frame-bar">
-				<span className="live-frame-title">{title}</span>
+				<span className="live-frame-title">
+					{title}
+					{titleRest ? <span className="live-frame-rest">{titleRest}</span> : null}
+				</span>
 				{meta ? <span className="live-frame-meta">{meta}</span> : null}
-				<button type="button" className="live-frame-expand" data-expand={expandId} aria-label={typeof title === 'string' ? `Expand the slide: ${title}` : 'Expand the slide'}>
+				{tools ? <span className="live-frame-tools">{tools}</span> : null}
+				<button type="button" className="live-frame-expand" data-expand={expandId} aria-label={typeof title === 'string' ? `Expand the slide: ${title}${titleRest}` : 'Expand the slide'}>
 					<span aria-hidden="true" className="ico ico-maximize" />
 				</button>
 			</figcaption>

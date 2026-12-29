@@ -795,6 +795,14 @@
 	height: 13px;
 	color: var(--text-muted);
 }
+/* In high contrast an icon keeps a forced color only when its color is inherited (`.ico`,
+ * landing.css), so the two that set their own give it up there. */
+@media (forced-colors: active) {
+	.cat-trait .ico,
+	.cat-deeper .ico {
+		color: inherit;
+	}
+}
 .cat-pager {
 	display: grid;
 	width: 100%;
