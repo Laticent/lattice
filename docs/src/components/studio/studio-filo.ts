@@ -12,6 +12,7 @@
 // no-op can never label a later change: it matches only its own text.
 
 import { applyPatch, type Edit, type History, patchOf } from '@/lib/filo';
+import type { Known } from './live/text-carry';
 
 /** What a writer says about the change it is making. */
 export interface SourceIntent {
@@ -28,6 +29,8 @@ export interface SourceIntent {
 	readonly kind?: 'load' | 'history';
 	/** The text the change was made on. A live session needs it to place the change (live-controller.ts `write`). */
 	readonly on?: string;
+	/** What the writer knows of the slides it put in, took out or moved, for a live session (live/text-carry.ts). */
+	readonly known?: Known;
 }
 /** The intent of a text made beforehand. */
 export type TextIntent = SourceIntent & ({ readonly kind: 'load' } | { readonly on: string });

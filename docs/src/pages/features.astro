@@ -80,7 +80,7 @@ const CATALOG = [
 		rows: [
 			['Compose', 'Write the deck like a memo: a headline and its points, one slide at a time. Pick each slide’s layout from a menu, then refine it with Chat and check it with Coach. No boxes to nudge.'],
 			['Preview', 'Every slide renders as you type, in your palette. Present mode, the deck library and the finish designer sit one click away.'],
-			['Coach', 'A deterministic reviewer that checks and scores every slide. It works offline and spends no tokens.'],
+			['Coach', 'A rule-based reviewer that checks and scores every slide. It works offline and spends no tokens.'],
 			['Chat', 'Drafts slides, tightens wording and turns numbers into a chart. In Review mode each change waits for your Apply.'],
 			['Source', 'The same deck as Markdown text. Compose and Source are two views of one deck.'],
 			['Nothing to install', 'Opens in a browser tab with no Feybon account. Your decks stay in that browser, on that device.'],
@@ -105,7 +105,7 @@ const CATALOG = [
 		rows: [
 			[`${editorialPalettes.length} palettes, light + dark`, 'Every editorial palette pairs a dark variant. Switch the whole deck in one line.'],
 			['Palette-blind layouts', 'Layouts never name a color — they read var(--token). Restyle a deck by editing one line.'],
-			['WCAG AA in every palette', 'Every palette’s text colors meet AA on the slide and on cards, light and dark, checked on every change. Shipped decks are held to a list of known misses that only shrinks.'],
+			['WCAG AA in every palette', 'Every palette’s text colors meet AA on the slide and on cards, in every light and dark version we ship, checked on every change. Shipped decks are held to a list of known misses that only shrinks.'],
 			[`${cbSafePalettes.length} color-blind-safe palettes`, `Beyond the ${editorialPalettes.length} editorial palettes: deuteranopia-, protanopia-, tritanopia-, and achromatopsia-safe palettes, selectable in the picker.`],
 			['12-token type scale', 'A fixed --fs-* scale. No t-shirt sizes, no per-slide drift.'],
 			['23 treatments', '12 tint and 11 mark peripheral accents (washes, geometric marks) plus a reset, composable on any layout.'],
@@ -127,8 +127,8 @@ const CATALOG = [
 			['Open plain-text source', 'Under the hood, every deck is stored as readable Markdown you own. Edit it in Source view or any editor, with no proprietary lock-in.'],
 			['git-diffable', 'A deck is a text file. Revisions read like code review — line by line.'],
 			['Command line & CI', 'One command renders a deck from a terminal or a build; the output extension picks the format.'],
-			['Built-in linter', 'One deterministic checker runs in the editor, the CLI, and the browser, with stable rule IDs and a published diagnostic spec.'],
-			['Regression-tested', 'Every layout carries a semantic-invariant baseline that gates each release.'],
+			['Built-in linter', 'One rule-based checker runs in the editor, the CLI, and the browser, with stable rule IDs and a published diagnostic spec.'],
+			['Regression-tested', 'Every layout is rendered and checked before a change merges: its parts are there, nothing overflows, headings are readable.'],
 		],
 	},
 	{
@@ -139,14 +139,14 @@ const CATALOG = [
 			['Describe it', 'Describe a palette, layout, finish or drawing in words. The model proposes; Feybon\'s own checks (AA contrast, scoped CSS) decide what lands.'],
 			['Bring your own model', 'Drive 500+ models through OpenRouter on your own account. The key stays in this browser; a failed request says why (out of credits, rate-limited, key revoked). Default: Claude Sonnet.'],
 			['Cloud read-aloud', 'Narrate a deck in a hosted voice on the same key, or on-device with no key at all.'],
-			['Cost controls', 'Deterministic-first checks, prompt caching, a session budget cap, and live spend + balance on screen.'],
+			['Cost controls', 'Free rule-based checks first, prompt caching, a session budget cap, and live spend + balance on screen.'],
 		],
 	},
 	{
 		cat: 'Ownership',
 		rows: [
 			['Open source (AGPL-3.0)', 'Free to use and fork. Ship or serve a modified engine and those changes stay open. No seat fees.'],
-			['Offline & private', 'A build step on your machine. No account with us, no cookies, and no Feybon server that keeps your files. Apart from a page count, what leaves your device goes only where you send it: the AI features send your deck text to OpenRouter on your own key.'],
+			['Offline & private', 'A build step on your machine. No account with us, no cookies, and no Feybon server that keeps your files. Apart from a page count, what leaves your device goes only where you send it: the AI features send your deck text to the AI provider you connect, on your own key.'],
 			['No lock-in', 'The source is Markdown you own. Export a Marp bundle any time you want to leave.'],
 		],
 	},
@@ -315,6 +315,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Feybon
 					<a href={url('features/')}>Features</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('privacy/')}>Privacy</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed</span>

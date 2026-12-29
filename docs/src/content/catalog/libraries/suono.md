@@ -2,7 +2,7 @@
 kind: library
 name: Suono
 order: 1
-promise: Play a list of audio clips smoothly, on time, on every device.
+promise: Play audio clips in order and on time, with iPhone and Safari fixes built in.
 intro: Give Suono a list of things to play and a function that returns their audio. It plays them back to back with natural pauses, asks for the next clip's audio while the current one plays, and tells you the moment each one starts, so captions can follow the voice.
 group: Sound and timing
 inFeybon: Plays the Studio's read-aloud, lessons and call audio.

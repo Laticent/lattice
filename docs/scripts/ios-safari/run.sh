@@ -235,6 +235,8 @@ fi
 # Its Studio taps half (LT_STUDIO=taps, #4533) also runs on the iPad: Present's one-tap open on a tablet.
 [ "$PROBE" = link-tap ] && families='iPhone'
 [ "$PROBE" = link-tap ] && [ "${LT_STUDIO:-}" = taps ] && families='iPad iPhone'
+# The start-after-a-publish probe (start-late.mjs, #4651) turns a phone sideways: the iPhone alone, through the warm harness.
+[ "$PROBE" = start-late ] && families='iPhone'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run
@@ -377,10 +379,24 @@ for family in $families; do
     [ "$rc" = 3 ] || break
     why='no session'
   done
+  # The email form probe's sideways half: the same device, with a Safari and a session of its own. Turned in the middle of
+  # the upright session, Safari kept its old page through every load (harness runs 52450474587 and 52465003943).
+  if [ "$PROBE" = email-form ] && [ "$rc" = 0 ]; then
+    bounded 10 xcrun simctl terminate "$udid" com.apple.mobilesafari || true
+    sleep 2
+    bounded "$LAUNCH_LIMIT" xcrun simctl launch "$udid" com.apple.mobilesafari || true
+    sleep 18
+    if start_driver; then
+      EMAIL_FORM_WAY=sideways PROBE="$PROBE" SIM_UDID="$udid" SIM_LABEL="$family-sideways" ARTIFACT_DIR="$OUT" STUDIO_URL="http://localhost:$PORT" node docs/scripts/ios-safari/run.mjs || rc=$?
+    else
+      rc=4
+    fi
+    [ "$rc" = 0 ] || why='no session for the sideways half (the upright half passed)'
+  fi
   if [ "$rc" != 0 ]; then
     status=1
     case "$rc" in 3|4|5) ;; *) probe_failed=1 ;; esac
-    case "$rc" in 3|4|5) echo "$family: $why, so no probe ran: the simulator or safaridriver failed, not the probe" >&2 ;; esac
+    case "$rc" in 3|4|5) echo "$family: $why, so that probe did not run: the simulator or safaridriver failed, not the probe" >&2 ;; esac
     xcrun simctl list devices booted || true
     for domain in com.apple.webinspectord com.apple.mobilesafari; do
       echo "--- $domain"; xcrun simctl spawn "$udid" defaults read "$domain" || true

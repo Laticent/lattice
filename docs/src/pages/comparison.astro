@@ -37,9 +37,9 @@ const url = (p) => joinBase(base, p);
 // Absent when the build has no `site`, in which case the og:url tag and the record's url
 // are simply omitted rather than guessed.
 const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
-const pageTitle = 'The case for a deterministic deck — Feybon vs. the alternatives';
+const pageTitle = 'Slides you can sign off once — Feybon vs. AI slide makers and PowerPoint';
 const pageDescription =
-	'Why a serious deck shouldn’t be a gamble, and making one shouldn’t need a designer — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
+	'Why a serious deck shouldn’t be a gamble, and you shouldn’t have to redesign it every time — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
 
 // Palette list = the distinct names baked into the generated token CSS — one
 // source of truth, same as the landing topbar selector.
@@ -58,12 +58,12 @@ const SOURCE_DOC = `${GITHUB_URL}/blob/main/engineering/decisions/2026-06-14-com
 // ── What we commit to (the policy section) ──────────────────────────────────
 const COMMITMENTS = [
 	{
-		head: 'Deterministic by contract',
-		body: 'The same Markdown and the same theme render the same pixels — on your laptop, a colleague’s machine, a build server — this year, next year. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign it off once, and that’s what ships — not a fresh render that drifted overnight.',
+		head: 'Repeatable by design',
+		body: 'Same deck, same version of Feybon, same slides: on your laptop, on a colleague’s machine, on a build server. Engineers call this deterministic. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign off the PDF once, and that’s what ships — not a fresh render that drifted overnight.',
 	},
 	{
 		head: 'The AI writes; the engine renders',
-		body: 'A model can draft the words; it never touches the pixels. Probabilistic reasoning upstream, reproducible output down — the way regulated work keeps its reasoning layer and its record layer apart. AI generators fuse content, facts, and design into one roll of the dice and get each one only mostly right.',
+		body: 'A model can draft the words and suggest a look. Then the engine draws every slide, with no model running. Probabilistic reasoning upstream, reproducible output down — the way regulated work keeps its reasoning layer and its record layer apart. AI generators fuse content, facts, and design into one roll of the dice and get each one only mostly right.',
 	},
 	{
 		head: 'Your model, your account, your spend',
@@ -84,25 +84,36 @@ const FAMILIES = [
 		name: 'AI generators',
 		tools: 'Gamma · Beautiful.ai · Decktopus · Presentations.ai · Plus AI · (Tome, RIP)',
 		win: 'They are fast to a first draft, and the category is real money — Gamma alone reached a $2.1B valuation and roughly 70 million users. A prompt becomes a presentable draft in about a minute, and it looks modern out of the box. Nothing kills a blank page quicker. For a throwaway internal deck, grab one.',
-		fall: 'The draft is the easy part. Regenerate one slide and the layout reshuffles. Exports break: Gamma flattens its PowerPoint to uneditable images and swaps your fonts for Calibri. Every deck drifts toward the same house style, and the numbers arrive with no sources.',
+		fall: 'The draft is the easy part. Regenerate a slide and you get a different slide, and you have to check every number yourself.',
+		sources: [
+			{ label: 'Gamma’s valuation and users, November 2025', href: 'https://www.unite.ai/gamma-secures-68-million-series-b-at-2-1-billion-valuation/' },
+		],
 	},
 	{
 		name: 'Office suites + AI',
 		tools: 'PowerPoint + Copilot · Google Slides + Gemini · Apple Keynote',
 		win: 'These own the boardroom today. PowerPoint is the universal format, Google runs the best live co-editing on the market, and everyone already knows how to drive all three. That reach is a real moat, and it isn’t going anywhere.',
-		fall: 'The file is a binary blob or a cloud object, so you can’t reliably compare two versions — you get final_v3_FINAL.pptx instead. Fonts fall back and layouts reflow on the next machine, so “looks right here” means nothing. The brand guide sits in a folder nobody enforces. And Copilot guesses like the rest — even bundled into Office, it’s paid for by an estimated 3% of seats.',
+		fall: 'The file is a binary blob or a cloud object, so you can’t compare two versions line by line — you get final_v3_FINAL.pptx instead. Fonts fall back and layouts reflow on the next machine, so “looks right here” means nothing. The brand guide sits in a folder nobody enforces. And Copilot guesses like the rest, and most business users still don’t have a paid Copilot seat: more than 30 million in July 2026, against more than 450 million.',
+		sources: [
+			{ label: 'Copilot seats, July 2026', href: 'https://www.fool.com/earnings/call-transcripts/2026/08/07/microsoft-msft-q4-2026-earnings-call-transcript/' },
+			{ label: 'Microsoft 365 business seats, January 2026', href: 'https://www.fool.com/earnings/call-transcripts/2026/01/28/microsoft-msft-q2-2026-earnings-call-transcript/' },
+		],
 	},
 	{
 		name: 'Code engines',
 		tools: 'Marp · reveal.js · Slidev · Beamer · Quarto · Spectacle',
 		win: 'Our own family. Free, open source, plain text, versionable. If you live in a terminal, these are the lock-in-free choice, and Slidev is the sharpest of the lot.',
-		fall: 'None of them ships a design system. You get a handful of themes and raw CSS, then you build every layout yourself — and boardroom polish takes real design work most people can’t spare. Several use a browser-print PDF path, so the output changes machine to machine. They’re for developers; we’re for anyone who has to make the deck — the Studio runs the whole loop, write to present, in a browser tab.',
+		fall: 'They give you themes and a few basic layouts; the design system is yours to build — and boardroom polish takes real design work most people can’t spare. Several use a browser-print PDF path, so the output can change from machine to machine. They’re for developers; we’re for anyone who has to make the deck — the Studio runs the whole loop, write to present, in a browser tab.',
 	},
 	{
 		name: 'Design & collab tools',
 		tools: 'Pitch · Canva · Figma Slides',
 		win: 'Strong on design, strong on collaboration. A marketing team that wants beautiful slides and live multiplayer editing gets both here. Figma’s design control and Canva’s template range are the real thing.',
-		fall: 'The deck lives in someone else’s cloud as a proprietary object. You can’t rebuild it from text, and you steer the brand through a GUI kit instead of a system. Canva output reads as “a Canva template.” Figma Slides still ships PPTX export bugs. And a tool in someone else’s cloud follows its owner’s priorities, not yours — Pitch pulled back sharply in 2024.',
+		fall: 'The deck lives in someone else’s cloud as a proprietary object. You can’t rebuild it from text, and you steer the brand through a GUI kit instead of a system. Canva output reads as “a Canva template.” Figma Slides turns gradients into flat colors and code into pictures when it exports to PowerPoint. And a tool in someone else’s cloud follows its owner’s priorities, not yours — Pitch pulled back sharply in 2024.',
+		sources: [
+			{ label: 'Figma’s export guide', href: 'https://help.figma.com/hc/en-us/articles/24848334599447-Export-from-Figma-Slides' },
+			{ label: 'Pitch, January 2024', href: 'https://finance.yahoo.com/news/german-startup-pitch-switches-ceo-163155489.html' },
+		],
 	},
 ];
 
@@ -112,8 +123,8 @@ const FAMILIES = [
 const COLS = ['Feybon', 'AI generators', 'Office + AI', 'Code engines', 'Design / collab'];
 const ROWS = [
 	{
-		axis: 'Deterministic, reproducible output',
-		why: 'Same input → identical pixels, every time.',
+		axis: 'Repeatable results',
+		why: 'Same deck, same version, same slides.',
 		marks: ['yes', 'no', 'part', 'part', 'no'],
 	},
 	{
@@ -122,12 +133,12 @@ const ROWS = [
 		marks: ['yes', 'no', 'part', 'yes', 'part'],
 	},
 	{
-		axis: 'Brand enforced by the theme itself',
-		why: 'Tokens own the pixels; nobody can drift off-brand.',
+		axis: 'Brand built into the theme',
+		why: 'Every layout takes its colors and fonts from your theme. Going off brand takes a deliberate override.',
 		marks: ['yes', 'part', 'part', 'part', 'part'],
 	},
 	{
-		axis: 'Boardroom polish with no design work',
+		axis: 'Boardroom polish from the first slide',
 		why: 'Looks finished before you touch it — down to the finish layer.',
 		marks: ['yes', 'part', 'part', 'no', 'yes'],
 	},
@@ -138,8 +149,8 @@ const ROWS = [
 	},
 	{
 		axis: 'Export fidelity across formats',
-		why: 'It looks the same on every machine you send it to.',
-		marks: ['yes', 'no', 'part', 'part', 'part'],
+		why: 'A PDF looks the same on every machine you send it to.',
+		marks: ['yes', 'part', 'part', 'part', 'part'],
 	},
 	{
 		axis: 'Real-time co-editing',
@@ -225,7 +236,7 @@ const WEAKNESSES = [
 	},
 	{
 		head: 'Editable PowerPoint keeps charts as pictures',
-		body: 'The plain PowerPoint export is pictures of the slides, identical to the PDF. Ask for editable text and every paragraph becomes a real text box in the deck’s font, but charts, diagrams and equations stay pictures. And Google Slides and LibreOffice ignore the fonts the file carries, so there the layout holds only where the deck’s fonts are installed.',
+		body: 'The plain PowerPoint export is pictures of the same slides you see in the PDF. Ask for editable text and every paragraph becomes a real text box in the deck’s font, but charts, diagrams and equations stay pictures. And Google Slides and LibreOffice ignore the fonts the file carries, so there the layout holds only where the deck’s fonts are installed.',
 	},
 	{
 		head: 'No slide transitions',
@@ -237,7 +248,7 @@ const WEAKNESSES = [
 const ROADMAP = [
 	{
 		head: 'Feybon Studio Desktop',
-		body: 'A native app wraps the same engine, for people who want the determinism and skip the terminal entirely.',
+		body: 'A native app wraps the same engine, for people who want the same repeatable slides and would rather skip the terminal.',
 		accent: false,
 	},
 	{
@@ -247,7 +258,7 @@ const ROADMAP = [
 	},
 	{
 		head: 'More, held until it’s ready',
-		body: 'We’re building more on this engine, and we’d rather ship it than tease it. Whatever comes next clears the same bar as everything above — deterministic, yours, on brand.',
+		body: 'We’re building more on this engine, and we’d rather ship it than tease it. Whatever comes next clears the same bar as everything above — repeatable, yours, on brand.',
 		accent: true,
 	},
 ];
@@ -323,13 +334,16 @@ const ROADMAP = [
 			<section class="py-[clamp(48px,7vw,96px)] pb-[clamp(32px,4vw,56px)]">
 				<div class="wrap max-w-[54rem]">
 					<p class="m-0 mb-4 font-mono text-[12px] font-medium uppercase tracking-[0.16em] text-primary">
-						The case for a deterministic deck
+						The case for a repeatable deck
 					</p>
 					<h1 class="m-0 mb-5 t-display text-[clamp(34px,5.2vw,60px)] font-bold leading-[1.04] tracking-[-0.02em] text-[var(--text-heading)]">
-						A serious deck shouldn’t be a gamble. Making one shouldn’t need a designer.
+						A serious deck shouldn’t be a gamble. Design your look once, and every new deck can start from it.
 					</h1>
+					<p class="m-0 mb-4 pt-4 text-[clamp(17px,2vw,20px)] font-semibold leading-[1.5] text-[var(--text-heading)]">
+						Start from a theme we ship, or make your own in the Foundry: colors, finishes and motion.
+					</p>
 					<p class="m-0 mb-4 text-[clamp(17px,2vw,20px)] leading-[1.5] text-foreground">
-						Every other tool makes you choose — fast or trustworthy, easy or on brand, beautiful or yours to keep.
+						Other tools make you choose — fast or trustworthy, easy or on brand, beautiful or yours to keep.
 						Feybon is the argument that you shouldn’t have to. You write the words and keep the plain-text file; a design system does the design;
 						and the render you approve is the render that opens in the room.
 					</p>
@@ -363,9 +377,9 @@ const ROADMAP = [
 						eyebrow="The problem"
 						title="Three decades of tools copied PowerPoint’s blank canvas — and its blank check."
 					>
-						A slide tool hands you an empty rectangle and no guardrails. Nothing stops the drift, enforces the brand,
-						or catches the contrast that fails and the chart that’s unreadable in gray. The burden of consistency falls
-						on you, slide after slide, the night before the meeting — and you can’t even tell what changed between two
+						A slide tool hands you an empty rectangle and lets the brand drift. At best, it warns you about contrast
+						after you’ve drawn the slide. The burden of consistency falls
+						on you, slide after slide, the night before the meeting — and you can’t see, line by line, what changed between two
 						versions. So we all sit through decks that are worse than they needed to be, not because the author had
 						nothing to say, but because the tool fought them the whole way.
 					</SectionHead>
@@ -389,7 +403,7 @@ const ROADMAP = [
 							<p class="m-0 text-[15.5px] leading-[1.6] text-foreground">
 								What separates a professional deck from an amateur one usually isn’t budget or talent — it’s consistency
 								that holds from the first slide to the last. The moment it breaks, the reader stops trusting the argument. A design system keeps
-								it for you, so the trust is never yours to lose.
+								it for you, so you don’t lose a reader to a stray font or an off-brand color.
 							</p>
 						</div>
 					</div>
@@ -405,9 +419,9 @@ const ROADMAP = [
 					>
 						Most of what goes wrong in a deck is mechanical — contrast, spacing, alignment, a color that’s the only
 						signal a color-blind reader can’t see. None of it is a matter of judgment, and none of it should cost you
-						any. Feybon clears all of it off your desk automatically, so the only thing left in front of you is the
+						any. Feybon sets it all by rule and flags a slide that holds too much, so you can spend your time on the
 						thinking: whether the claim is true, whether the slide earns its place, whether the argument lands. The
-						machine owns what’s correct; you own what’s good.
+						system handles the design. You make the case.
 					</SectionHead>
 					<div class="grid grid-cols-1 gap-[18px] lg:grid-cols-3">
 						<div class="flex flex-col rounded-xl border border-border bg-card p-[26px] shadow-sm">
@@ -477,8 +491,7 @@ const ROADMAP = [
 						<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Their clock</h3>
 							<p class="m-0 text-[15px] leading-[1.6] text-foreground">
-								You fact-check the numbers the model invented. You strip the sameness so it doesn’t read as a template.
-								You fix the export that came back with the wrong fonts. You force the whole thing back onto the brand.
+								You fact-check the numbers the model invented. You strip the sameness so it doesn’t read as a template. You force the whole thing back onto the brand.
 								The draft arrived in a minute; the deck you can send is hours away — and the same hours come due on the
 								next deck, and the one after that.
 							</p>
@@ -487,14 +500,15 @@ const ROADMAP = [
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-primary">Ours</h3>
 							<p class="m-0 text-[15px] leading-[1.6] text-foreground">
 								Feybon front-loads the cost once. You learn the layouts and you write the words — and after that, every
-								render is final: on brand, correct, identical each time. No re-brand, no broken PPTX, no fact-checking the
-								layout, not on this deck and not on the next fifty. Their draft is fast and the fixing never ends; ours
+								render comes out finished: on brand, neatly laid out, and the same slides each time in the same version. No
+								re-branding, no nudging boxes into place. If a slide has too much text, Feybon flags it before you send it, on
+								this deck and the next fifty. Their draft is fast and the fixing starts over with every deck; ours
 								starts slower and the finish comes free.
 							</p>
 						</div>
 					</div>
 					<p class="mt-8 max-w-[46ch] t-display text-[clamp(22px,2.6vw,30px)] font-bold leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
-						The artsy deck wins the demo. The deterministic deck wins the boardroom.
+						The artsy deck wins the demo. The repeatable deck wins the boardroom.
 					</p>
 				</div>
 			</section>
@@ -504,9 +518,9 @@ const ROADMAP = [
 				<div class="wrap">
 					<SectionHead
 						eyebrow="What we commit to"
-						title="Four promises the render path keeps."
+						title="Four promises you can check."
 					>
-						Four guarantees the whole engine is built to hold. Everything else on this page follows from them.
+						Each one is in the code or the license. Everything else on this page follows from them.
 					</SectionHead>
 					<div class="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
 						{COMMITMENTS.map((c, i) => (
@@ -548,6 +562,14 @@ const ROADMAP = [
 								<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
 									<span class="font-semibold text-[var(--text-heading)]">Where it falls short. </span>{f.fall}
 								</p>
+								{f.sources && (
+									<p class="m-0 mt-3 text-[13px] leading-[1.5] text-muted-foreground">
+										Sources:{' '}
+										{f.sources.map((src, i) => (
+											<>{i > 0 && ', '}<a class="font-semibold text-primary hover:underline" href={src.href} rel="nofollow noopener" target="_blank">{src.label}</a></>
+										))}
+									</p>
+								)}
 							</div>
 						))}
 					</div>
@@ -562,7 +584,7 @@ const ROADMAP = [
 						title="The capabilities that decide a high-stakes deck."
 					>
 						We score capability, not feature count. Feybon loses rows here. It trades crowd-scale co-editing and a
-						free-form canvas for reproducible output, enforced brand, and a file you own. That trade is the whole
+						free-form canvas for reproducible output, a brand that holds by default, and a file you own. That trade is the whole
 						pitch — and it’s the right one exactly when the deck matters.
 					</SectionHead>
 					<div class="relative">
@@ -643,7 +665,7 @@ const ROADMAP = [
 						))}
 					</div>
 					<p class="mt-6 max-w-[62ch] text-[14px] leading-[1.6] text-muted-foreground">
-						If the receipts land, the proof is one click away — write a slide and watch it render, no sign-up.
+						If the receipts land, the proof is one click away — write a slide and watch it render, no sign-up.{' '}
 						<a href={STUDIO_URL} class="font-semibold text-primary hover:underline">Open the Studio</a>
 						— or keep reading: our own weaknesses are further down.
 					</p>
@@ -659,8 +681,8 @@ const ROADMAP = [
 					>
 						No. We did start from Marp’s one good idea — write the deck in Markdown, render it through headless
 						Chromium to PDF — building on its engine early, then replacing it with our own. Plain text buys
-						a deck you can track and compare, true of every code engine; determinism is rarer — several print through
-						the browser and drift from machine to machine. And Marp itself stays deliberately skinny: no component
+						a deck you can track and compare, true of every code engine; repeatable slides are rarer — several print through
+						the browser and can drift from machine to machine. And Marp itself stays deliberately skinny: no component
 						system, no design tokens, no layout primitives — a few generic themes and raw CSS, by design. Fair for a
 						framework; it just isn’t a design system. Feybon brings the rest:
 					</SectionHead>
@@ -669,11 +691,11 @@ const ROADMAP = [
 						<ul class="m-0 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.55] text-foreground lg:columns-2 lg:gap-10 [&>li]:break-inside-avoid">
 							<li><strong>{layoutCount} layouts</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
 							<li>A <strong>design-token system</strong> and <strong>14 editorial palettes + 4 color-blind-safe</strong>. Layouts never name a color.</li>
-							<li><strong>Boardroom-grade defaults</strong> and WCAG-AA contrast in every palette, light and dark.</li>
-							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and layout holds across browsers.</li>
+							<li><strong>Boardroom-grade defaults</strong> and text colors that meet WCAG AA in every palette.</li>
+							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and it is built to hold its layout across modern browsers.</li>
 							<li><strong>Agent authoring.</strong> A machine catalog and a shared linter give an LLM rails, so it composes valid, on-brand decks.</li>
 							<li><strong>The Studio.</strong> The whole loop in a browser tab — write in Compose or in Markdown, edit live with your team, comment, get coached, apply fixes from chat, present, export — nothing to install.</li>
-							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, glows — applied with one line and tuned visually in Foundry, the Studio’s finish designer.</li>
+							<li><strong>A finish layer.</strong> Premium surface treatments — marks, washes, glows — applied with one line. Make your own in the Foundry, where you also make palettes and motion.</li>
 						</ul>
 					</div>
 				</div>
@@ -699,8 +721,8 @@ const ROADMAP = [
 								Gemini, DeepSeek, Llama, and the free tiers — and switch whenever you want.
 							</p>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
-								We build and test Feybon on <strong>Claude</strong>, because we think it’s the best, and we default to
-								<strong>Sonnet</strong> for the best work per dollar. Changing it is one dropdown.
+								We build and test Feybon on <strong>Claude</strong>, because we think it’s the best, and we default
+								to <strong>Sonnet</strong> for the best work per dollar. Changing it is one dropdown.
 							</p>
 						</div>
 						<div class="flex flex-col rounded-xl border border-border bg-card p-[26px] shadow-sm">
@@ -708,8 +730,8 @@ const ROADMAP = [
 								The meter stays in your hand
 							</h3>
 							<p class="m-0 mb-3 text-[14.5px] leading-[1.6] text-foreground">
-								We use AI too, and we know how fast the meter runs. So the Coach finds and fixes most issues with
-								<strong>no model call at all</strong>; when the AI does write, Feybon <strong>caches the
+								We use AI too, and we know how fast the meter runs. So the Coach finds issues, and fixes many,
+								with <strong>no model call at all</strong>; when the AI does write, Feybon <strong>caches the
 								instructions</strong> and sends a <strong>compact catalog</strong> instead of a wall of docs.
 							</p>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
@@ -722,8 +744,7 @@ const ROADMAP = [
 					<p class="mt-6 max-w-[68ch] text-[14px] leading-[1.6] text-muted-foreground">
 						Today you connect your own OpenRouter account in one click — your key, your credits, your spend — or run a
 						model on your own device, free and private, with no account at all.
-						<span class="font-semibold text-[var(--text-heading)]">Next:</span> bring your own provider key, so you can
-						point Feybon straight at Anthropic or OpenAI and cut out the middle layer entirely.
+						Or paste a key from Anthropic, OpenAI or Google and pay them directly.
 					</p>
 				</div>
 			</section>
@@ -754,9 +775,9 @@ const ROADMAP = [
 				<div class="wrap">
 					<SectionHead
 						eyebrow="Where Feybon is going"
-						title="The deterministic core is the floor, not the ceiling."
+						title="Repeatable slides are the floor, not the ceiling."
 					>
-						Everything above ships today. Every roadmap item runs on the same engine, with the same guarantees,
+						Everything above ships today. Every roadmap item runs on the same engine, with the same promises,
 						and adds reach without giving any of it up.
 					</SectionHead>
 					<div class="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
@@ -833,6 +854,7 @@ const ROADMAP = [
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('privacy/')}>Privacy</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed</span>

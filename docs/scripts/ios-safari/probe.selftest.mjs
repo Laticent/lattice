@@ -26,15 +26,18 @@
  *   PROBE=new-deck-keyboard node scripts/ios-safari/probe.selftest.mjs   # its pages and proxy: New deck focuses Compose in the tap (no keyboard here)
  *   PROBE=gallery-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Add slide reopens rewrite no kept frame
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
+ *   ONLY=compose-probe.js FAIL_ARM=keep-decks node scripts/ios-safari/probe.selftest.mjs   # a reset that leaves decks behind: the probe must FAIL on the wrong deck
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
  *   PROBE=reload-tap node scripts/ios-safari/probe.selftest.mjs   # engine-retry's Reload press: a long hold reads as a long press, a tap as a click
  *   PROBE=boot-report node scripts/ios-safari/probe.selftest.mjs   # feybonBootReport names a held Studio island as unhydrated
  */
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { devices, webkit } from '@playwright/test';
+import { WIPE_STORAGE } from './wipe-storage.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared editor helper (show-editor.js, `feybonShowDeckEditor`, #2911), sent ahead of every Studio probe as run.mjs sends it.
@@ -209,33 +212,59 @@ if (process.env.PROBE === 'email-form') {
 	const { PAGE, makeCertificate, runEmailForm } = await import('./email-form.mjs');
 	const certDir = fs.mkdtempSync(path.join(os.tmpdir(), 'email-form-'));
 	makeCertificate(certDir);
-	const port = 8443;
-	const chrome = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-proxy-server', `--host-resolver-rules=MAP buttondown.com:443 127.0.0.1:${port}`] });
-	const context = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
-	let page = await context.newPage();
-	const result = await runEmailForm({
-		dist: path.resolve(here, '..', '..', 'dist'),
-		certDir,
-		port,
-		go: (url) => page.goto(url),
-		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
-		// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
-		presses: [
-			{ by: 'a touch', press: (at) => (process.env.EMAIL_FORM_LOSE_FIRST === '1' ? undefined : page.touchscreen.tap(at.x, at.y)) },
-			{ by: 'a touch', top: true, press: (at) => page.touchscreen.tap(at.x, at.y) },
-		],
-		here: () => page,
-		tabs: () => context.pages(),
-		use: (tab) => { page = tab; },
-		close: () => page.close(),
-		url: () => page.url(),
-		title: () => page.title(),
-		turn: async () => {
-			await page.setViewportSize({ width: 844, height: 390 });
-			return 'the viewport size';
-		},
+	// A free port, so two self-tests can run side by side. Chromium has to know it before the stand-in listens.
+	const port = await new Promise((ok) => {
+		const probe = net.createServer().listen(0, '127.0.0.1', () => {
+			const free = probe.address().port;
+			probe.close(() => ok(free));
+		});
 	});
-	report('iPhone-sized Chromium', 'email-form.mjs', result);
+	const chrome = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-proxy-server', `--host-resolver-rules=MAP buttondown.com:443 127.0.0.1:${port}`] });
+	// A session for each way, as run.sh does. EMAIL_FORM_WAY runs one of them.
+	for (const way of process.env.EMAIL_FORM_WAY ? [process.env.EMAIL_FORM_WAY] : ['upright', 'sideways']) {
+		const context = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
+		const first = await context.newPage();
+		let page = first;
+		let loads = 0;
+		const result = await runEmailForm({
+			way,
+			dist: path.resolve(here, '..', '..', 'dist'),
+			certDir,
+			port,
+			// What safaridriver did after a turn, replayed. EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load;
+			// EMAIL_FORM_STUCK_FROM=n leaves the first tab on it from then on, so only a fresh tab gets the page;
+			// EMAIL_FORM_STALE_FROM=n leaves every tab: the probe must then stop without pressing anything more.
+			go: (url) => {
+				const from = (name) => loads >= Number(process.env[name] || Infinity);
+				loads++;
+				if (loads === Number(process.env.EMAIL_FORM_STALE_AT) || from('EMAIL_FORM_STALE_FROM') || (page === first && from('EMAIL_FORM_STUCK_FROM'))) return undefined;
+				return page.goto(url);
+			},
+			call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
+			// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
+			presses: [
+				{ by: 'a touch', press: (at) => (process.env.EMAIL_FORM_LOSE_FIRST === '1' ? undefined : page.touchscreen.tap(at.x, at.y)) },
+				{ by: 'a touch', top: true, press: (at) => page.touchscreen.tap(at.x, at.y) },
+			],
+			here: () => page,
+			tabs: () => context.pages(),
+			use: (tab) => { page = tab; },
+			// The size belongs to a tab here, not to the device. EMAIL_FORM_UPRIGHT_TAB=1 leaves it upright: the probe must say so.
+			open: async () => {
+				const tab = await context.newPage();
+				if (process.env.EMAIL_FORM_UPRIGHT_TAB !== '1') await tab.setViewportSize(page.viewportSize());
+				return tab;
+			},
+			url: () => page.url(),
+			title: () => page.title(),
+			turn: async () => {
+				await page.setViewportSize({ width: 844, height: 390 });
+				return 'the viewport size';
+			},
+		});
+		report(`iPhone-sized Chromium, ${way}`, 'email-form.mjs', result);
+		await context.close();
+	}
 	fs.rmSync(certDir, { recursive: true, force: true });
 	await chrome.close();
 	process.exit(failed ? 1 : 0);
@@ -1003,6 +1032,27 @@ async function tapRunner(page, fn, touch) {
 		await page.evaluate((v) => window.__feybonTapDone(v), verdict);
 	}
 }
+/**
+ * What comes before the first-visit probe in Mobile Safari, where every probe shares one session: a page that typed a deck,
+ * then run.mjs's own reset. `FAIL_ARM=keep-decks` clears localStorage only, as run.mjs once did, and the probe must FAIL
+ * saying which deck it opened (#4726).
+ */
+async function firstVisitAfterAnother(page) {
+	await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+	await inject(page, SEED);
+	await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
+	await inject(page, withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8')));
+	await page.evaluate(async () => {
+		const k = journeysKit({ steps: [] }); // journeys-probe.js, injected above
+		await globalThis.feybonShowDeckEditor();
+		const el = document.querySelector('.cm-content');
+		const { view } = el.cmTile ?? el.cmView;
+		view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '# Typed by an earlier probe\n\n---\n\n## Its second slide\n\n- One\n' }, userEvent: 'input.paste' });
+		await k.saved('the deck the earlier probe typed');
+	});
+	await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+	await page.evaluate(process.env.FAIL_ARM === 'keep-decks' ? 'localStorage.clear()' : `${WIPE_STORAGE}()`);
+}
 // HOLD=<regex> answers no request whose URL matches, for the whole run: the failing arm for a probe's stall report
 // (followups.d/3368-p1). `HOLD='/_astro/image-size-memo\.' ONLY=panes-probe.js SHAPES=iPad-Safari-width` must FAIL with
 // the panes probe naming that step (`render gate image chunks`, and `image-size-memo not listed` under `after load`). The service worker is blocked while a hold is on,
@@ -1020,6 +1070,7 @@ for (const { label, options } of only(shapes, 'SHAPES', 'label')) {
 		const page = await context.newPage();
 		if (HOLD) await page.route(HOLD, () => {});
 		if (!probe.fresh) await page.addInitScript(SEED);
+		else if (!HOLD) await firstVisitAfterAnother(page);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, probe.source);
 		const result = probe.taps ? await tapRunner(page, probe.fn, !!options.hasTouch) : await page.evaluate((fn) => globalThis[fn](), probe.fn);
