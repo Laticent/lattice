@@ -44,7 +44,6 @@ import { listShippedScenes, type ShippedScene, shippedDrawing } from './shipped-
 import { askToKeepStorage } from './storage-durability';
 import { loadDeckList, loadSource, saveCheckpointDurably, saveSource } from './studio-store';
 import { listStudioThemes, type StudioTheme } from './theme-library';
-import { noteSurfaceFailure } from './use-slide-map';
 
 // The detail dialog (and the shadcn parts only it uses) loads the first time a photo is opened, not with the Library: most visits never open one.
 // Backup and restore (design §7) loads the first time it is opened, for the same reason.
@@ -259,7 +258,7 @@ function DeletedButton({ onOpen }: { onOpen?: () => void }) {
 	);
 }
 
-export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditLayout, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
+export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditLayout, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onError, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	/** Desktop-Craft: render as a docked left column (plain div, no Sheet portal). Compact: omit →
@@ -303,6 +302,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	onOpenDeck?: (file: File) => void;
 	/** Open the version-history sheet on its Deleted tab: photos and decks in the vault's Trash. */
 	onOpenDeleted?: () => void;
+	/** A dialog here could not load, or crashed: the shell says so. A prop, because importing the shell's helper splits a startup file. */
+	onError: (err: Error, name: string) => void;
 	onChanged: () => void;
 	/** Replace the open deck's markdown (the shell owns it live). Used when a photo's decks are rewritten to its new name. */
 	/** Rewrite the open deck from its text at that moment: `edit` gets the shell's latest source. */
@@ -331,8 +332,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		setBackupOpen(false);
 		setBackupWanted(false);
 		setBackupBusy(null);
-		noteSurfaceFailure(err, 'Backup and restore');
-	}, []);
+		onError(err, 'Backup and restore');
+	}, [onError]);
 	// The kept files that are decks, listed under Decks rather than Files (library-decks.ts). Set in the same render as `docs`.
 	const [deckIds, setDeckIds] = React.useState<Set<string>>(() => new Set());
 	const [media, setMedia] = React.useState<MediaRecord[]>([]);
