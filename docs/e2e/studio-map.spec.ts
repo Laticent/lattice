@@ -218,6 +218,26 @@ test('the arrow keys walk the rail slide by slide and keyboard focus stays on it
 	await label(page, `Slide ${total} / ${total}`);
 });
 
+// An arrow at the deck's end moves nothing, and used to stay pending: the next change of the map then took the focus from the editor.
+test('an arrow at the deck’s end does not pull the focus out of the editor later', async ({ page }) => {
+	await gotoStudio(page);
+	const total = await pillsBefore(page);
+	await mapOn(page);
+	await page.locator(`${RAIL} button[aria-current="true"]`).focus();
+	await page.keyboard.press('End');
+	await label(page, `Slide ${total} / ${total}`);
+	await expect(page.locator(`${RAIL} button[aria-current="true"]`)).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await page.locator('.cm-content').first().click();
+	await page.keyboard.press('ControlOrMeta+Home');
+	await label(page, `Slide 1 / ${total}`);
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('\n\n---\n\n# Typed after the arrow', { delay: 40 });
+	await label(page, `Slide ${total + 1} / ${total + 1}`);
+	await expect(page.locator('.cm-content').first()).toBeFocused();
+	await expect(page.locator('.cm-content').first()).toContainText('# Typed after the arrow');
+});
+
 /**
  * Wait until the pool has framed every live tile inside its observer's band, so the count read next is the map's whole
  * first fill and not part of it.

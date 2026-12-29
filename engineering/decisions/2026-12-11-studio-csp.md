@@ -91,21 +91,20 @@ A face that will not subset fails that face alone: the worker answers `failed`, 
 an `error` and every later face would have lost its subset (found by the slice's checker, pinned by
 `font-subset-pool.test.ts`).
 
-### 3.1 Function plots: the capture and Print frames open in a capture shell
+### 3.1 Function plots: the capture frame opens in a capture shell
 
 The raise loop found a second evaluation the census missed, because it lives in a static asset, not a chunk:
 function-plot (`function-plot.js`, staged beside the runtime) compiles each formula with `new Function`. The live
 preview draws figures in the sandboxed draw host, whose own policy grants `'unsafe-eval'` to the plugin that declares it
-(`lib/packages/draw-frame-core.mjs`). The Studio's export capture frame (PDF, PNG, PPTX, Webpage, and the Read pane's
-article, `deck-export.js` `createCaptureFrame`) and its vector Print frame (`PrintOptionsPanel.tsx`) draw in-page, as the
-CLI does, and as `srcdoc` they inherited the page's refusal: every function plot settled `error` and exported, read and
+(`lib/packages/draw-frame-core.mjs`). The Studio's export capture frame (PDF, PNG, PPTX, Webpage, the Print PDF, and
+the Read pane's article, `deck-export.js` `createCaptureFrame`) draws in-page, as the CLI does, and as `srcdoc` it inherited the page's refusal: every function plot settled `error` and exported, read and
 printed as its source (`e2e/studio-function-plot.spec.ts`, measured red on the branch and green with the page's policy
 removed).
 
-Both frames now load a capture shell (`lib/export/capture-frame-shell.mjs`, `feybon-capture-frame.html`) and the page
-writes the document into it (`docs/src/lib/capture-shell-open.js`), as the player prune does (§2). The written document
+The frame now loads a capture shell (`lib/export/capture-frame-shell.mjs`, `feybon-capture-frame.html`) and the page
+writes the document into it (`docs/src/lib/capture-shell-open.js`), as the player prune does (§2), one slide per task. The written document
 runs under the shell's policy and its own (`lib/core/subresource-csp.mjs`, which already allows `'unsafe-eval'` for
-function-plot). The shell's policy is stricter than what these frames ran under before the Studio had a policy at all:
+function-plot). The shell's policy is stricter than what this frame ran under before the Studio had a policy at all:
 scripts from the site only, no inline script (the capture document has none: `buildSrcdoc` writes every script as `src`,
 pinned by `test/unit/export/capture-frame-shell.test.js`), nothing beyond the site, `data:` and `blob:`, and no frame.
 `'unsafe-eval'` lets a script that already runs evaluate a string. The strings evaluated here are function-plot's
@@ -215,7 +214,7 @@ picture from another site is IMPORTED once through a sealed frame.
   e2e build adds it (`sync:playground -- --allow-http`; `FEYBON_E2E_HTTP_FETCH=1` from a shell still works), for its
   plain-http stand-in sites.
 
-`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage
+`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; only the home page's email form uses it (#4751). **As built in storage
 slice 5 (#4035):** the Drive sign-in's Google host did not need it. The sign-in code names `accounts.google.com`, so
 `ORIGIN_DIRECTIVES` gives `/studio/` `script-src https://accounts.google.com` and nothing else. `www.googleapis.com` is
 link-only on the page (it appears there only in the `drive.file` scope name); the Drive calls run in the token worker,

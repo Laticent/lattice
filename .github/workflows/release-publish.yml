@@ -9,8 +9,8 @@ name: Release (publish)
 # never reaches main. Tagging after the merge is also what makes the tags
 # honest — they name a tree the required `ci` check passed on.
 #
-# What publishes: tools/release-packages.js PUBLISH_SET (the engine and thirteen
-# libraries). `changeset publish` publishes them in dependency order, the engine
+# What publishes: tools/release-packages.js PUBLISH_SET (the engine, thirteen
+# libraries and the unscoped `feybon` and `faybon` names). `changeset publish` publishes them in dependency order, the engine
 # last. Tags: `<name>@<version>` per package (Changesets' own shape) plus
 # `v<version>` for the engine, which names its GitHub Release.
 #
@@ -37,6 +37,12 @@ concurrency:
 permissions:
   contents: write # push the tag, create the GitHub Release
   id-token: write # trusted publishing (npm trades this job's OIDC token for a publish token) and provenance
+
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
 
 jobs:
   publish:

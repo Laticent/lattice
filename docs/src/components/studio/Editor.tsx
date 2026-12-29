@@ -25,10 +25,12 @@ import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './de
 import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
+import { tapKeepsCaret } from './editor-tap-caret';
 import { editorTheme, studioHighlight } from './editor-theme';
 import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
+import { rewriteLines } from './live/rewrite-lines';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
 import { loadTitleWriter } from './title-writer';
@@ -200,8 +202,9 @@ const noLeadingBom = EditorState.transactionFilter.of((tr) => {
 	return [tr, { changes: { from: 0, to: 1 }, sequential: true }];
 });
 
-/** What a superseded lint pass returns: it never settles, so CodeMirror never dispatches it (see `buildLint`). */
-const NEVER_LINT: Promise<Diagnostic[]> = new Promise(() => {});
+/** What a superseded lint pass returns: it never settles, so CodeMirror never dispatches it (see `buildLint`). A NEW promise
+ *  each time: CodeMirror waits on it holding the editor state it linted, and one shared promise kept all of those (#4609). */
+const neverLint = (): Promise<Diagnostic[]> => new Promise(() => {});
 
 function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Array<{ autofixable?: boolean }>) => void) {
 	return linter((view): Diagnostic[] => {
@@ -686,6 +689,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		return studioVocabSets(lintVocab, { names: extraLayoutNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
+	/** The changes that make the document `text`: in a live session only the lines that differ, so a co-editor's letters on
+	 *  their way here keep their place. */
+	const rewrite = React.useCallback((v: EditorView, text: string) => (collabRef.current ? rewriteLines(docString(v.state.doc), text) : { from: 0, to: v.state.doc.length, insert: text }), []);
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
 	// fix in one undoable edit. One run at a time: a second press while the passes run would start a second run on the
 	// same text, and its result would then read as stale against the first run's write.
@@ -710,7 +716,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			// Stale also when this view was torn down meanwhile (Compose or another deck unmounts it): a destroyed
 			// view keeps its old text and takes a dispatch silently, so the fixes would be announced and never written.
 			const stale = viewRef.current !== v || docString(v.state.doc) !== cur;
-			if (!stale && res.text !== cur) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: res.text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
+			if (!stale && res.text !== cur) v.dispatch({ changes: rewrite(v, res.text), annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			// Say what it did, naming each fix the driver refused (a refused fix keeps its underline).
 			// The wording loads here, after the click: the Studio's first paint is at its route-budget
 			// ceiling (docs/route-budget.json, eagerJsGz), and a static import put it there.
@@ -719,7 +725,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			fixAllRunningRef.current = false;
 			delete document.documentElement.dataset.fixAllRunning;
 		});
-	}, []);
+	}, [rewrite]);
 
 	// The completion + lint extensions live in Compartments so they can be RECONFIGURED
 	// in place when their vocabulary changes (e.g. you save a finish mid-session) —
@@ -811,7 +817,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					// it ran before the slide on a phone (Studio performance audit, PR #2868). Later passes find it cached.
 					if (!lintCoreNow()) await firstSlideShown;
 					const core = lintCoreNow() || (await loadLintCore());
-					if (stale()) return NEVER_LINT;
+					if (stale()) return neverLint();
 					if (!core) {
 						reportLint(view, null); // the kernel never arrived — no answer, which is not "clean"
 						return [];
@@ -838,7 +844,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					}
 					// A newer pass replaced this one, or the text moved on while it ran: its answer is for a stale
 					// text, and CodeMirror runs a pass for the new one.
-					if (stale() || 'superseded' in off || view.state.doc !== asked.doc) return NEVER_LINT;
+					if (stale() || 'superseded' in off || view.state.doc !== asked.doc) return neverLint();
 					try {
 						if ('threw' in off) throw new Error(off.threw);
 						findings = 'fallback' in off ? core.lintTextWith(doc, vocabSets) : off.findings;
@@ -857,7 +863,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 							// A whole-deck fix (the notes migration) loads first; a keystroke typed meanwhile wins, and the fix is dropped.
 							const doc = v.state.doc;
 							void core.applyFixWhenReady(docString(doc), f, vocabSets).then((out: string | null) => {
-								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: rewrite(v, out), annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
 							});
 						},
 						// Done on a `title-missing` card: the confirmed title into the slide's or pane's record, one undo step. The
@@ -868,7 +874,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 							const doc = v.state.doc;
 							void loadTitleWriter().then((w) => {
 								const out = w ? w.applyTitle(docString(doc), f, title, { specs: core.PANE_SPEC }) : null;
-								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: rewrite(v, out), annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
 							});
 						},
 						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
@@ -911,7 +917,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					if (thin.length || photoWanted) {
 						// A chunk that will not load (offline after a deploy) must not take the editor's diagnostics with it.
 						const fix = await import('./thin-card-fix').catch(() => null);
-						if (stale()) return NEVER_LINT;
+						if (stale()) return neverLint();
 						if (fix) {
 							const text = docString(view.state.doc);
 							fix.attachInkFixes(
@@ -1070,7 +1076,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 				known.size && !known.has(name) ? full.replace(name, suggestFor(name, known)) : full,
 			);
 			if (text !== docString(v.state.doc)) {
-				v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
+				v.dispatch({ changes: rewrite(v, text), annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			}
 			return Promise.resolve();
 		},
@@ -1273,6 +1279,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 						payloadFold(),
 						// A large typed insertion (an IME commit, a drop, dictation) is applied as one transaction, as a paste is.
 						largeInsert(),
+						// A tap that focuses the editor keeps its caret on a busy phone (#4744).
+						tapKeepsCaret(),
 						EditorView.contentAttributes.of({ 'aria-label': 'Deck source' }),
 						// FORMAT ON LEAVING THE EDITOR, for the blocks that ask (`@code{format}`, or the
 						// deck's `code: format`). The Studio autosaves on every keystroke, so leaving the

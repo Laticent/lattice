@@ -66,51 +66,70 @@ const signature = (entries: Iterable<[string, TermEntry]>) =>
 
 export function TermsEditor({
 	terms,
+	deck,
 	onChange,
 	lang,
 }: {
 	terms: ReadonlyMap<string, TermRecord>;
-	/** Commit the whole registry (writes `terms:`). On blur / add / remove. */
-	onChange: (entries: [string, TermEntry][]) => void;
+	/** The deck `terms` was read from. */
+	deck: string;
+	/** Commit the whole registry (writes `terms:`). On blur / add / remove. `on` is the deck the rows came from: in a live
+	 *  session a co-editor's term can be in the newest one and not in the rows. Returns the deck with the rows in it. */
+	onChange: (entries: [string, TermEntry][], on: string) => string;
 	/** The deck's `lang:` — so ▶ speaks with the deck's say-as rules. */
 	lang?: string;
 }) {
 	const [rows, setRows] = React.useState<Row[]>(() => toRows(terms));
+	const rowsRef = React.useRef(rows);
+	rowsRef.current = rows;
+	// The rows as the deck has them. A row that is not one of these holds words not saved yet.
+	const saved = React.useRef(rows);
 	const [playing, setPlaying] = React.useState<string | null>(null);
 	const [note, setNote] = React.useState<string | null>(null);
 	// Re-seed on a CONTENT change (deck switch, an AI edit) — keyed on the content, not the Map
 	// identity, so our own commit (the same content coming back) never fights typing.
 	const sig = signature(terms);
 	const lastSig = React.useRef(sig);
+	// The deck these rows came from. It moves with the rows: a press can land after a co-editor's term is in `terms` and
+	// before its row is here, and those rows still belong to the deck before.
+	const from = React.useRef(deck);
+	const [seed, setSeed] = React.useState(deck);
+	React.useLayoutEffect(() => {
+		from.current = seed;
+	}, [seed]);
 	React.useEffect(() => {
-		if (sig !== lastSig.current) {
-			lastSig.current = sig;
-			setRows(toRows(terms));
+		if (sig === lastSig.current) {
+			from.current = deck;
+			return;
 		}
-	}, [sig, terms]);
+		lastSig.current = sig;
+		// A row with words not saved yet stays, over the deck's row for the same term.
+		const unsaved = rowsRef.current.filter((r) => !saved.current.includes(r));
+		const termOf = (r: Row) => (saved.current.find((s) => s.id === r.id) ?? r).term;
+		const fresh = toRows(terms).map((f) => ({ ...f, id: unsaved.find((r) => termOf(r) === f.term)?.id ?? f.id }));
+		const byId = new Map([...fresh, ...unsaved].map((r) => [r.id, r]));
+		saved.current = fresh;
+		setRows([...byId.values()]);
+		setSeed(deck);
+	}, [sig, terms, deck]);
 
 	const commit = (next: Row[]) => {
 		const entries = termsFromRows(next);
 		const nextSig = signature(entries);
+		saved.current = next.filter((r) => termsFromRows([r]).length);
 		// A row still being filled in (no field yet) changes nothing on disk, so it writes nothing.
 		if (nextSig === lastSig.current) return;
 		lastSig.current = nextSig;
-		onChange(entries);
+		from.current = onChange(entries, from.current);
 	};
 
 	const update = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-	const updateAndCommit = (id: string, patch: Partial<Row>) =>
-		setRows((rs) => {
-			const next = rs.map((r) => (r.id === id ? { ...r, ...patch } : r));
-			commit(next);
-			return next;
-		});
-	const remove = (id: string) =>
-		setRows((rs) => {
-			const next = rs.filter((r) => r.id !== id);
-			commit(next);
-			return next;
-		});
+	const setAndCommit = (next: Row[]) => {
+		setRows(next);
+		commit(next);
+	};
+	const updateAndCommit = (id: string, patch: Partial<Row>) => setAndCommit(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+	const remove = (id: string) => setAndCommit(rows.filter((r) => r.id !== id));
 	const add = () => setRows((rs) => [...rs, { id: `t${ROW_SEQ++}`, term: '', pronounce: '', expansion: '', definition: '', silent: false }]);
 	const commitCurrent = () => commit(rows);
 	const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {

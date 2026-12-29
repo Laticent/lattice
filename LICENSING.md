@@ -52,6 +52,8 @@ under the [GNU Affero General Public License, version 3 only](LICENSE). That inc
 
 - the engine: `lib/`, `palettes/`, the CLI (`feybon.js`), and the npm package `@laticent/feybon`
   (`packages/feybon/`);
+- the unscoped npm packages `feybon` (`packages/feybon-alias/`) and `faybon`
+  (`packages/faybon-alias/`), which run the engine's CLI;
 - the plugins in `lib/plugins/`;
 - Feybon Studio, the docs site and the Playground (`docs/`, outside the library folders above);
 - `@laticent/calco` (`docs/src/lib/calco/`) and `@laticent/trama` (`docs/src/lib/trama/`): editable

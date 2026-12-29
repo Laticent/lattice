@@ -6,8 +6,8 @@
 # hash, and must keep revalidating.
 # Without this the previews send max-age=0, and every mark, theme and module revalidates per request.
 #
-# Every other file falls back to Cloudflare's default: max-age=0 on HTML (right: a page must pick up a
-# deploy) and `max-age=14400, must-revalidate` on everything else. Two kinds of file need better than that
+# Every other file gets `max-age=0, must-revalidate` (read from feybon.studio on 2026-12-27; a day earlier files other than
+# pages got `max-age=14400`). That is right for a page, which must pick up a deploy. Two kinds of file need their own rule
 # (engineering/decisions/2026-12-26-studio-on-cloudflare-speed.md):
 #   - Astro's build output, `/_astro/*`: every file name carries a hash of its content, so a changed
 #     file ships under a new name. Cache it for good, as the playground folders below.

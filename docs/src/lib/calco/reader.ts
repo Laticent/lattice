@@ -115,7 +115,16 @@ export interface ReadOptions {
 	 * named and missing, is an error, never a quiet fallback.
 	 */
 	css?: string;
+	/**
+	 * The name of a page global that holds a function from an SVG element to its matrix on screen (`CalcoSvgMatrix`). Safari
+	 * leaves the CSS transforms of the HTML around an `<svg>` out of `getScreenCTM()`, so an SVG picture in a scaled box
+	 * needs one there. Absent: the browser's own `getScreenCTM()`.
+	 */
+	svgMatrix?: string;
 }
+
+/** What `ReadOptions.svgMatrix` names: an SVG element's user units to screen px, or null where it has no matrix. */
+export type CalcoSvgMatrix = (el: SVGGraphicsElement) => { a: number; b: number; c: number; d: number; e: number; f: number } | null;
 
 /** The CSS reader a host installs for Calco (@laticent/segno-languages/css): each `url(…)` in a CSS text, decoded. */
 export interface CalcoCssReader {
@@ -186,6 +195,12 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			cssReader = found;
 		}
 		return cssReader.cssUrls(v);
+	};
+	const matrixOf: CalcoSvgMatrix = (el) => {
+		if (!options?.svgMatrix) return el.getScreenCTM?.() ?? null;
+		const found = (globalThis as unknown as Record<string, CalcoSvgMatrix | undefined>)[options.svgMatrix];
+		if (typeof found !== 'function') throw new Error(`readSlide: the page has no ${options.svgMatrix} to place an SVG with`);
+		return found(el);
 	};
 	// Loops, not `Math.min(...xs)`: a spread of more than about 120,000 values overflows the call stack.
 	const minOf = (xs: number[]) => xs.reduce((m, v) => (v < m ? v : m), Number.POSITIVE_INFINITY);
@@ -407,6 +422,9 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	// The chips whose words were ALL placed as text: only those leave the picture (decided in the shapes pass).
 	let chipEls = new Set<Element>();
 	const range = doc.createRange();
+	// The boxes of a range that hold ink. In Safari on an iPhone a word that follows a line break has an empty box first, at the end of
+	// the line above: read as the word's own, it dropped the word from the file (#4698).
+	const inkBoxes = (of: Range) => Array.from(of.getClientRects()).filter((q) => q.width > 0 && q.height > 0);
 	const sectionRect = { left: origin.left, top: origin.top, right: origin.right, bottom: origin.bottom };
 	type Clip = { left: number; top: number; right: number; bottom: number };
 	const intersect = (a: Clip, b: Clip): Clip | null => {
@@ -565,10 +583,9 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		while ((m = re.exec(value))) {
 			range.setStart(node, m.index);
 			range.setEnd(node, m.index + m[0].length);
-			const rects = range.getClientRects();
+			const rects = inkBoxes(range);
 			if (!rects.length) continue;
 			const r = rects[0];
-			if (!(r.width > 0 && r.height > 0)) continue;
 			// A word broken across two lines (overflow-wrap, hyphenation) cannot be one run in a
 			// box whose lines are fixed: the paragraph stays in the picture.
 			for (let k = 1; k < rects.length; k++) if (Math.abs(rects[k].top - r.top) > r.height / 2) unplaceable.add(block);
@@ -2313,7 +2330,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 				const fillP = paint(cs.fill), strokeP = paint(cs.stroke);
 				if (fillP === null || strokeP === null) return null;
 				const fill = fillP === 'none' ? 'none' : fillP.color, stroke = strokeP === 'none' ? 'none' : strokeP.color;
-				const M = (el as SVGGraphicsElement).getScreenCTM?.();
+				const M = matrixOf(el as SVGGraphicsElement);
 				if (!M) return null;
 				const T = [M.a / scale, M.b / scale, M.c / scale, M.d / scale, (M.e - origin.left) / scale - box.x, (M.f - origin.top) / scale - box.y];
 				const attrs: string[] = [`fill="${esc(fill)}"`, `stroke="${esc(stroke)}"`];
@@ -3057,7 +3074,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		for (const wd of kept) {
 			probe.setStart(wd.node, wd.start);
 			probe.setEnd(wd.node, wd.end);
-			const r = probe.getClientRects()[0];
+			const r = inkBoxes(probe)[0];
 			if (!r || Math.abs((r.left - now.left) / k - wd.x) > 0.5 || Math.abs((r.top - now.top) / k - wd.y) > 0.5) {
 				undo();
 				return false;

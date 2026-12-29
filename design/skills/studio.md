@@ -86,7 +86,7 @@ Studio remembers which one the author picked.
 
 | Rail | Hint | Use it to |
 |---|---|---|
-| Coach | "Coach — deterministic deck assessment & fixes" | See the deck's grade and every lint and review finding, with fixes. |
+| Coach | "Coach — rule-based deck check & fixes" | See the deck's grade and every lint and review finding, with fixes. |
 | Chat | "Chat — AI conversation about your deck" | Talk about the deck; ask for edits. |
 | Live | "Live — edit together: invite, people, session chat" | Edit with other people. |
 | Library | "Library — saved palettes, layouts & finishes" | Reuse saved parts and photos. |

@@ -17,7 +17,9 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   `schedule` trigger; its header says how to undo that. Dispatch with `gh workflow run platform-suites.yml -f suites=export-confine`,
   or empty for all. One scheduled caller: `devices-weekly.yml` dispatches the weekly device pass (the core journeys
   in Windows Edge and on iPhone Safari) every Tuesday (studio-watch, 2026-12-14). A suite is **never a card-grade requirement**: `npm run evidence` lists the suites a diff reaches as an
-  `optional` row, and without a green dispatched run a claim about a real macOS, Windows or iOS device stays UNVERIFIED (#23).
+  `optional` row, and without a green dispatched run a claim about a real macOS, Windows or iPad device stays UNVERIFIED (#23).
+  The one exception is the iPhone Simulator (owner, 2026-12-27): a clean run of the `ios-safari-*-iphone` suites in CI, with an artifact from it, lifts a Studio UI
+  card to VERY HIGH, and the card still lists the real iPhone as UNVERIFIED (`engineering/workflow/pre-merge-card.md` §The raise loop).
   The planner's pull-request rule is kept for that row and for the undo: a PR selects the suites whose `paths` match its diff
   (and all of them if the registry, planner or workflow changed), except a suite marked `"on_pull_request": false`. The iOS
   Simulator suites carry it (2026-10-29, `decisions/2026-10-29-ci-job-tiers.md`): 30-minute macOS jobs, often red on the
@@ -31,16 +33,22 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   `engineering/decisions/2026-10-18-platform-suites.md`.
 - **Iterate on one with the warm harness** instead of dispatching again per round. A dispatch pays about 17 minutes
   before its first test on an iOS suite (queue wait, install, build, docs build); the harness pays that once. Open the PR,
-  then dispatch `platform-suites.yml` on your branch with `harness=<PR number>` (and `harness_os=windows-2025` for
-  Windows). When it replies **harness ready** on the PR, post commands as PR comments:
+  then ask the command center (or your desk, which asks it) for a harness run: one line naming the PR, the branch and
+  `harness=<PR number>` (and `harness_os=windows-2025` for Windows), sent only when you can post commands at once (it
+  stops after 15 idle minutes). **A session never
+  dispatches a harness run itself.** The job's `concurrency` block (`group: platform-harness-<os>`,
+  `cancel-in-progress: false`) keeps one running and one waiting job per OS, and a new dispatch replaces the waiting one,
+  so sessions that dispatch on their own cancel each other. The command center keeps one queue per OS and dispatches
+  `platform-suites.yml` on the branch only once the previous run for that OS has left the waiting slot (it is in
+  progress). When the harness replies **harness ready** on the PR, post commands as PR comments:
   `/harness suite <name> [KEY=value ...]`, `/harness sh` with a `bash` fenced block, `/harness rerun`,
   `/harness watch on|off`, `/harness status`, `/harness stop`; add `--no-build` to skip a rebuild. Each push to the branch
   is synced before the next job (a change to the iOS probes, `followups.d/` or `changelog.d/` alone skips the rebuild;
   anything else rebuilds), and with watch on (the default) a push re-runs the last job by itself, once. So after a push, either let that re-run be the round or post `/harness watch off` first: a command posted after the push runs as well, and the two queue one behind the other, each on the commit synced when it starts (#4085 lost a round to it: the re-run of a push ran on that push's commit after a newer push had landed). Results come back
-  as PR comments. Only comments by the person who dispatched the run are executed, and never one that was edited: post a fresh comment instead of fixing a typo in place (the harness replies when it refuses an edited command). A suite's own inline variables (e.g.
+  as PR comments. Only comments by the login that dispatched the run are executed (every session posts as the owner's account, so yours run when the command center dispatched), and never one that was edited: post a fresh comment instead of fixing a typo in place (the harness replies when it refuses an edited command). A suite's own inline variables (e.g.
   `DEVICES=iPhone` in its `run`) cannot be overridden; write the command out with `/harness sh`. It stops 90 minutes
   after it started (a running job is killed then), after 15 idle minutes, or on `/harness stop` once the current job ends;
-  one harness runs at a time per OS (one macOS and one Windows may run together). When both serve the same PR, each runs every command and each reply starts with its OS; add `--on=macos-26` or `--on=windows-2025` to the first line to send a command to one. A second dispatch for the same OS waits, and a third replaces the waiting second without a word, so after dispatching, wait on the run's status (`tools/wait-for.sh`), not only on the ready comment. A reply names the commit it ran on, and the build's commit too when they differ (after `--no-build`); a job that moves HEAD or edits a tracked file is reported and undone before the next one. Logs and `platform-suite-artifacts/` upload
+  one harness runs at a time per OS (one macOS and one Windows may run together). When both serve the same PR, each runs every command and each reply starts with its OS; add `--on=macos-26` or `--on=windows-2025` to the first line to send a command to one. A second dispatch for the same OS waits, and a third replaces the waiting second without a word: that is why the command center dispatches the next run only once the waiting one is in progress, and waits on the run's status (`tools/wait-for.sh`), not only on the ready comment. A reply names the commit it ran on, and the build's commit too when they differ (after `--no-build`); a job that moves HEAD or edits a tracked file is reported and undone before the next one. Logs and `platform-suite-artifacts/` upload
   as `harness-<os>` when it ends. Evidence for the card is still a real suite run: once the harness has it green, link that
   harness run (its reply comment and artifact) or dispatch the suite once more. Contract and threat model:
   `engineering/decisions/2026-11-17-platform-harness.md`; the loop is `tools/platform-harness.js`.

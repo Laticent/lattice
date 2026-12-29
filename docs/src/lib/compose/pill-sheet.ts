@@ -1,15 +1,18 @@
 // THE PILL SHEET — what lets Compose draw a pill the way the slide draws it.
 //
-// Compose lives in the Studio page, and the page does not carry the deck's CSS: the engine's pill
-// rules and the theme's tokens live in the PREVIEW frame's stylesheet. To show the real pill in
-// the text instead of its grammar (owner, 2026-10-13), this module copies out of that frame, at
-// runtime, exactly two things, so there is no second copy of the pill's look to drift:
+// Compose lives in the Studio page, and the page does not carry the deck's CSS. To show the real pill in
+// the text instead of its grammar (owner, 2026-10-13), this module puts together exactly two things, so
+// there is no second copy of the pill's look to drift:
 //
-//   1. every rule whose selector names `.fey-pill`, `.fey-spark`, `.fey-avatar`, `.fey-icon`, `.fey-media` or a video part (`.video-embed`, `-poster`, `-play`, `-provider`, `-aside`)
-//      (shape geometry, sizes, the icon slot, a spark's frame, marks and dots, an avatar's tile, an icon's frame, a video's
-//      poster, frame, finish, tone and play badge), and
+//   1. every rule that styles a pill, spark, avatar, icon, picture or video (shape geometry, sizes, the icon slot, a
+//      spark's frame, marks and dots, an avatar's tile, an icon's frame, a video's poster, frame, finish, tone and play
+//      badge). The engine's come from its own stylesheet at BUILD time, with the kernels that draw the objects
+//      (tools/inline-object-css.js); the deck's own `style:` is read from the PREVIEW frame. The frame's engine sheet,
+//      which also holds the palette, is read only for a saved theme that styles one of these objects itself: walking its
+//      6,450 rules held a phone's main thread for about 0.4 s, and no built-in palette has such a rule
+//      (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md); and
 //   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-pale`,
-//      `--text-body`, ...), taken from the first slide's computed style.
+//      `--text-body`, ...), taken from the first slide's computed style in the preview frame.
 //
 // Both go into ONE constructable stylesheet adopted by the document. The rules sit inside
 // `@scope (.cs-pill-scope)` and the tokens on `.cs-pill-scope` itself, so nothing here can restyle
@@ -19,17 +22,43 @@
 // `@scope`) `pillSheetReady()` is false and Compose keeps showing the grammar with the tag button,
 // which is the pill editor's first form. A missing sheet degrades the picture, never the editor.
 
-import { PENDING_ATTR } from './pill-context';
+import { CONTEXT_PROPS, PENDING_ATTR } from './pill-context';
 
 export const PILL_SCOPE = 'cs-pill-scope';
 
 const VAR = /var\(\s*(--[\w-]+)/g;
 
-/** The class names whose rules Compose copies: the inline objects it draws. */
-const OBJECT_CLASSES = ['fey-pill', 'fey-spark', 'fey-avatar', 'fey-icon', 'fey-media', 'video-embed', 'video-poster', 'video-play', 'video-provider', 'video-aside'];
+/** The engine's own CSS for the inline objects, taken from its stylesheet at build time (tools/inline-object-css.js). */
+export interface ObjectCss {
+	/** The class names of the objects: a rule whose selector holds one is an object rule. */
+	readonly names: readonly string[];
+	/** The engine's object rules, each with its `@media`-style wrappers. */
+	readonly rules: readonly string[];
+	/** The layouts whose CSS colors a pill from where it sits (`collectContextClasses`). */
+	readonly contextClasses: readonly string[];
+}
 
-/** The rules of `sheets` that style a pill, spark, avatar or icon, as CSS text, with their `@media`-style wrappers kept. */
-export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
+/** The preview frame's element for the composed engine sheet, and its id while a new one replaces it
+ *  (single-slide-render.ts `styleMarkup`, `swapSharedSheet`). */
+const ENGINE_SHEET_ID = 'feybon-sheet';
+const OUTGOING_SHEET_ID = 'feybon-sheet-outgoing';
+
+/** The id of the element a sheet came from. */
+function idOf(sheet: CSSStyleSheet): string | undefined {
+	return (sheet.ownerNode as Element | null)?.id;
+}
+
+/** Is this sheet in? A browser may list a `<link>` before it has loaded; reading its rules then throws. */
+function isLoaded(sheet: CSSStyleSheet | undefined): boolean {
+	try {
+		return !!sheet && sheet.cssRules.length > 0;
+	} catch {
+		return false;
+	}
+}
+
+/** The rules of `sheets` that style one of `names`, as CSS text, with their `@media`-style wrappers kept. */
+export function collectPillRules(sheets: Iterable<CSSStyleSheet>, names: readonly string[]): string[] {
 	const out: string[] = [];
 	for (const sheet of sheets) {
 		let rules: CSSRuleList;
@@ -38,29 +67,29 @@ export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
 		} catch {
 			continue; // a cross-origin sheet: not ours to read
 		}
-		collectFrom(rules, out);
+		collectFrom(rules, names, out);
 	}
 	return out;
 }
 
-function collectFrom(rules: CSSRuleList, out: string[]): void {
+function collectFrom(rules: CSSRuleList, names: readonly string[], out: string[]): void {
 	for (const rule of Array.from(rules)) {
 		// Duck-typed: the preview frame is another realm, so `instanceof CSSStyleRule` is false for its rules.
 		if ('selectorText' in rule) {
-			if (OBJECT_CLASSES.some((c) => (rule as CSSStyleRule).selectorText.includes(c))) out.push(rule.cssText);
+			if (names.some((c) => (rule as CSSStyleRule).selectorText.includes(c))) out.push(rule.cssText);
 			continue;
 		}
 		const inner = (rule as CSSGroupingRule).cssRules;
 		const text = rule.cssText;
 		if (!inner || !/^@(media|supports|container)\b/.test(text)) continue;
 		const nested: string[] = [];
-		collectFrom(inner, nested);
+		collectFrom(inner, names, nested);
 		if (nested.length) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
 	}
 }
 
 /** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
-const CONTEXT_PROP = /--fey-pill-(?:bg|edge|ink)\s*:/;
+const CONTEXT_PROP = new RegExp(`(?:${CONTEXT_PROPS.join('|')})\\s*:`);
 
 /**
  * The classes of the layouts that color a pill from its CONTEXT: every `section.<class>` in a rule that sets a pill
@@ -91,7 +120,6 @@ export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<stri
 	}
 	return out;
 }
-
 
 /** The neutral filled chip such a pill wears meanwhile: the deck's own tokens, so it reads as a chip in every theme. */
 export const PENDING_RULE = `.fey-pill[data-shape][${PENDING_ATTR}]{--fey-pill-bg:var(--bg-alt);--fey-pill-edge:var(--border);--fey-pill-ink:var(--text-body)}`;
@@ -141,12 +169,24 @@ export function pillSheetReady(): boolean {
 	return adopted !== null;
 }
 
+/** What styles the inline objects in this deck: the rules, and the layouts that color a pill from its context. */
+function objectStyling(engine: ObjectCss, themeCss: string, sheets: readonly CSSStyleSheet[]): { rules: string[]; classes: Set<string> } {
+	// The theme's rules are composed into the engine sheet, so one that styles an object is read from there, engine and all.
+	const inTheme = [...engine.names, ...CONTEXT_PROPS].some((n) => themeCss.includes(n));
+	const known = inTheme ? { rules: [], contextClasses: [] } : engine;
+	const added = sheets.filter((s) => idOf(s) !== OUTGOING_SHEET_ID && (inTheme || idOf(s) !== ENGINE_SHEET_ID));
+	return {
+		rules: [...known.rules, ...collectPillRules(added, engine.names), PENDING_RULE],
+		classes: new Set([...known.contextClasses, ...collectContextClasses(added)]),
+	};
+}
+
 /**
  * Rebuild the sheet from the preview frame if what it was built from has changed. Cheap when it
  * has not (a few reads), so callers can ask often. Returns whether the sheet is ready, and calls
- * `onChange` only when a new sheet was adopted.
+ * `onChange` only when a new sheet was adopted. `themeCss` is the deck's saved theme, or '' for a built-in palette.
  */
-export function syncPillSheet(onChange?: () => void): boolean {
+export function syncPillSheet(engine: ObjectCss, themeCss: string, onChange?: () => void): boolean {
 	try {
 		if (typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in document)) return false;
 		const frame = liveFrame();
@@ -161,10 +201,9 @@ export function syncPillSheet(onChange?: () => void): boolean {
 		// still parsing its <head> (single-slide-render.ts `srcdoc`).
 		if (doc.readyState === 'loading') return adopted !== null;
 		const sheets = Array.from(doc.styleSheets);
-		const rules = collectPillRules(sheets);
-		if (!rules.length) return adopted !== null;
-		rules.push(PENDING_RULE);
-		const classes = collectContextClasses(sheets);
+		// While the engine sheet loads, the tokens below would be empty or the last palette's. ComposeView asks again.
+		if (!isLoaded(sheets.find((s) => idOf(s) === ENGINE_SHEET_ID))) return adopted !== null;
+		const { rules, classes } = objectStyling(engine, themeCss, sheets);
 		const cs = win.getComputedStyle(section);
 		const tokens: Record<string, string> = {};
 		for (const name of tokenNames(rules)) {

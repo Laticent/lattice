@@ -1,4 +1,5 @@
-// HOW CLOSE IS CLOSE ENOUGH, for the home bake's pixel gate (bake-home-slides.mjs, step 5;
+// HOW CLOSE IS CLOSE ENOUGH, for the pixel gates of the home bake and the Studio's first slide
+// (bake-studio-first-slide.mjs). It was set for the home bake (bake-home-slides.mjs, step 5;
 // engineering/decisions/2026-12-05-home-bake.md §2, step 6). The gate compares each kept slide, drawn as the page draws it,
 // against the live capture. It asked for every pixel to match, and on a macOS runner one pixel of close-0 in cuoio
 // dark did not (platform-suites run 47698423450), while Linux matched all 42 pairs: text antialiasing differs by

@@ -1003,8 +1003,11 @@ function isWaitTimeout(e: unknown): e is Error {
 }
 
 /** Reload `page` as a new tab whose last used deck is `deckId`: no deck of its own in sessionStorage (open-deck-per-tab),
- *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it. */
+ *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it.
+ *  It waits for `load` first (#4657): `gotoStudio` returns at the first slide, which can paint before `load`, and the
+ *  `pageshow` after `load` points the address back at the open deck, so a seed before it reloads into that deck. */
 export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> {
+	await page.waitForLoadState('load');
 	await page.evaluate((id) => {
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 		sessionStorage.removeItem('feybon-studio-tab-deck');
@@ -1846,4 +1849,40 @@ export async function acceptCompletion(page: Page) {
  *  Rename and the deck list live in its menu. Find it here, never by its name: the count's wording changes. */
 export function deckSwitcher(page: Page) {
 	return page.locator('header [data-demo="deck-switcher"]').filter({ visible: true }).first();
+}
+
+// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
+// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
+// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
+export async function recordFocus(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const w = window as unknown as { __during?: string | null; __focus?: string[] };
+		w.__during = null;
+		w.__focus = [];
+		for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchend', 'click']) {
+			window.addEventListener(type, () => { w.__during = type; }, true);
+			window.addEventListener(type, () => { w.__during = null; });
+		}
+		document.addEventListener('focusin', (e) => {
+			const t = e.target as HTMLElement;
+			w.__focus?.push(`${t.closest('#studio-pane-editor .ProseMirror') ? 'compose' : t.tagName.toLowerCase()}@${w.__during ?? 'later'}`);
+		}, true);
+	});
+}
+export const clearFocusLog = (page: Page) => page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
+/** Compose's line took the focus inside the New deck tap, and nothing took it away afterwards. */
+export async function expectComposeFocusedInTap(page: Page): Promise<void> {
+	const focus = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus);
+	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror')), { message: 'something took the focus from Compose after the tap' }).toBe(true);
+}
+
+/** Tap New deck in the deck menu, on a phone: the tap itself puts the focus in Compose's line. */
+export async function tapNewDeck(page: Page): Promise<void> {
+	await recordFocus(page);
+	await deckSwitcher(page).click();
+	await clearFocusLog(page);
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	await expectComposeFocusedInTap(page);
 }

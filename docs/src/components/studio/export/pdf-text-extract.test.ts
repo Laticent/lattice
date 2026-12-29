@@ -105,6 +105,17 @@ describe('collectSlideTextRuns', () => {
 		expect(runs[0].y).toBeLessThan((LINE * 1 + SIZE * 1.2) / BOX_H);
 	});
 
+	it('keeps a word whose first fragment is empty, as Safari on an iPhone reports after a line break', () => {
+		const section = slide('<pre data-line="1">one\ntwo</pre>');
+		const drawn = Range.prototype.getClientRects;
+		Range.prototype.getClientRects = function stub(this: Range) {
+			return [rect(300, 0, 0, SIZE * 1.2), drawn.call(this)[0]] as unknown as DOMRectList;
+		};
+		const runs = collectSlideTextRuns(section);
+		expect(runs.map((r) => r.t)).toEqual(['one', 'two']);
+		expect(runs[1].x).toBeCloseTo((4 * CHAR) / BOX_W, 5);
+	});
+
 	it('undoes the capture frame’s FIT scale', () => {
 		const plain = collectSlideTextRuns(slide('<p data-line="2">Scaled copy</p>', 1));
 		const scaled = collectSlideTextRuns(slide('<p data-line="2">Scaled copy</p>', 2.5));

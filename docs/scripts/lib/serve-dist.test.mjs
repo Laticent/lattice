@@ -59,4 +59,24 @@ describe('serveDist', () => {
 		expect(bad.status).toBe(400);
 		expect((await fetch(`${origin}/chunk.js`)).status).toBe(200);
 	});
+
+	it('lets `first` set a header on a file, or answer in its place', async () => {
+		const edited = serveDist(dir, 0, {
+			first: (req, res) => {
+				res.setHeader('cache-control', 'no-cache');
+				if (req.url !== '/late.js') return false;
+				res.writeHead(404).end('not yet');
+				return true;
+			},
+		});
+		await new Promise((resolve) => edited.once('listening', resolve));
+		try {
+			const at = `http://127.0.0.1:${edited.address().port}`;
+			const file = await fetch(`${at}/chunk.js`);
+			expect([file.status, file.headers.get('cache-control'), await file.text()]).toEqual([200, 'no-cache', 'export const a = 1;\n']);
+			expect(await (await fetch(`${at}/late.js`)).text()).toBe('not yet');
+		} finally {
+			edited.close();
+		}
+	});
 });

@@ -2,8 +2,8 @@
 // The runtime tier: a fully fake window (jsdom's navigator.hardwareConcurrency would report the RUNNER's
 // cores, HARD RULE #32 F8), a fake store, a fixed clock, and a probe the test resolves by hand.
 
-import { describe, expect, it } from 'vitest';
-import { CONTINUE_KEY, CPU_KEY, CPU_MAX_AGE_MS, continueAnyway, decide, OVERRIDE_KEY, probeAllowed, probeWhileVisible, readCachedCpu, setTierOverride, startDeviceTier, TIER_KEY, type TierDeps, type VisibilityDoc, writeCachedCpu } from './device-tier';
+import { describe, expect, it, vi } from 'vitest';
+import { browserTierDeps, CONTINUE_KEY, CPU_KEY, CPU_MAX_AGE_MS, continueAnyway, decide, OVERRIDE_KEY, probeAllowed, probeWhileVisible, readCachedCpu, setTierOverride, startDeviceTier, TIER_KEY, type TierDeps, type VisibilityDoc, writeCachedCpu } from './device-tier';
 
 const NOON = Date.UTC(2026, 10, 13, 12, 0, 0);
 
@@ -463,5 +463,40 @@ describe('probeAllowed', () => {
 		expect(probeAllowed({ connection: { saveData: true } })).toBe(false);
 		expect(probeAllowed({ connection: { saveData: false } })).toBe(true);
 		expect(probeAllowed({})).toBe(true);
+	});
+});
+
+describe('a run that a first visit’s glows wait on (device-gate.ts)', () => {
+	it('has its GPU rank while the CPU probe is still held back', async () => {
+		const { win, attrs } = fakeWin();
+		const probe = manualProbe();
+		let rank: (tier: number | null) => void = () => {};
+		const run = startDeviceTier(deps({ win, probe: probe.probe, gpu: () => new Promise((r) => (rank = r)) }));
+		rank(1);
+		await run.ranked;
+		expect(attrs['data-device-tier']).toBe('lite');
+		probe.settle(null);
+		await run.settled;
+	});
+
+	it('starts no CPU probe before `probeAfter`', async () => {
+		const { win } = fakeWin();
+		const started = vi.fn();
+		vi.stubGlobal('Worker', function Worker() {
+			started();
+			throw new Error('no worker here');
+		});
+		Object.assign(win.document, { hidden: false, addEventListener: () => {}, removeEventListener: () => {} });
+		try {
+			let release = () => {};
+			const probed = browserTierDeps(win, () => new Promise<void>((r) => (release = r))).probe();
+			await Promise.resolve();
+			expect(started).not.toHaveBeenCalled();
+			release();
+			await expect(probed).resolves.toBeNull();
+			expect(started).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });

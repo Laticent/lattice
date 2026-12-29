@@ -73,7 +73,7 @@ describe('Compose takes in an outside change inside the commit that brings it (f
 	});
 });
 
-// THE STUDIO TAKES COMPOSE'S TYPING AS A TRANSITION (StudioShell.tsx setSourceFromCompose), so `source` can trail the editor:
+// THE STUDIO TAKES COMPOSE'S TYPING AS A TRANSITION (StudioShell.tsx takeTyping), so `source` can trail the editor:
 // the author typed A then B, and a render carrying A commits after the editor already shows B. `latestValue` is the shell's
 // newest text, as it is for the Markdown editor (editor-value-echo.test.tsx).
 describe('Compose while `source` trails its typing', () => {

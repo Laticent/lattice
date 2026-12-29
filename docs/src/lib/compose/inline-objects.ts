@@ -28,7 +28,7 @@ import { deckSchema } from './deck-doc';
 import { closeFiloGroup, isFiloHistory } from './filo-history';
 import { isObjectSource } from './inline-object';
 import { takePendingSelection } from './pending-selection';
-import { PILL_SCOPE } from './pill-sheet';
+import { type ObjectCss, PILL_SCOPE } from './pill-sheet';
 import type { PluginKindEntry } from './plugin-kind-entries';
 
 export type { PluginKindEntry };
@@ -124,6 +124,8 @@ export interface SparkEdit {
 
 /** The kernels the editor reads, as lib/authoring/inline-editors.js exports them. */
 export interface InlineKernels {
+	/** The engine's CSS for these objects, which the build puts beside them (tools/build-playground.js). */
+	readonly objectCss: ObjectCss;
 	spark: {
 		read(text: string): SparkFields | null;
 		edit(text: string, edit: SparkEdit): string | null;

@@ -13,6 +13,9 @@ summary: >
 
 # Bundle legibility and slimming: validated findings and plan (2026-11-19)
 
+> **Since 2026-12-27 (#4586)** neither `dist/feybon-runtime.js` nor `dist/feybon.js` carries a source map, so the map
+> sizes below describe the bundles before that change.
+>
 > **PROVISIONAL — do not cite these numbers.** They were taken in a chat sandbox where `npm ci` could not run
 > (the npm registry was unreachable), with missing packages stubbed. That breaks the rule at the top of CLAUDE.md
 > ("we develop Feybon, we never consume it"). They are kept only to show where to look; Phase 0 re-takes every one on
@@ -74,6 +77,7 @@ screen, print and dark, as `tools/style-loader-gate.mjs` and `tools/style-needs-
 |---|---|---|---|---|
 | 1.1 | Strip prose comments from `dist/feybon.css` and `dist/styles/`; keep the banner, the `@theme`/`@size` comment, the `/* === source === */` markers and the `FEYBON-LAYERS-INERT` note. Apply per piece so the module join contract holds. Optional: it trades the reading copy's rationale for bytes no shipped surface fetches (G2) | `tools/build-css.js` (`finish`), reuse `lib/core/css-comments.mjs` | `css:check`, `css-modules.test.js`, `build-css.test.js`, `style-needs-common.test.js`, HARD RULE #26 gate, `check:render` | `feybon.css` about 1.3 MB; `feybon-min.css` changes only as G2 states |
 | 1.2 | Runtime source map to a sidecar: `sourcemap: 'linked'` → `dist/feybon-runtime.js.map`, already shipped, since `files` includes `dist/` | `tools/build-runtime.js` | `runtime:check`, the marp-kit test and the hydrate tests (`test/unit/plugins/hydrate-host.test.js`, `fence-hydrate-resolve.test.js`) and G3 | `feybon-runtime.js` about 3.05 MB; DevTools resolves sources from the VS Code preview |
+| 1.2, as shipped (2026-12-27, #4586) | No map at all, for `dist/feybon-runtime.js` and `dist/feybon.js` both. A sidecar in `dist/` would still be in the npm download, and one left out of the package would leave a `sourceMappingURL` that names a missing file. Both bundles stay readable, and default stack traces are unchanged. Replaces the sidecar plan above and guard G3 | `tools/build-runtime.js`, `tools/build-cli.js`, `tools/build-marp-kit.js` | `test/integration/export/installed-package.test.js` (no inline map, size cap) | the tarball is 10.8 MB smaller |
 | 1.3 | Docs: `design/design-system.md` §10 and `tools/build-dist-readme.js` describe the readable twins and the report | as named | rule 6 | changelog fragment in `changelog.d/` |
 
 ### Phase 2 — Remove what is proven dead
@@ -136,7 +140,7 @@ that cites it; the evidence is in PR #3313's body.
   its own commit, and show the four-comment diff for export sign-off (Quality Bar). Stripping `dist/styles/` changes
   every module hash, so regenerate `tools/style-needs-common.json` in the same commit and record any membership change.
   The cheaper byte win: point `README.md`'s embed section at the `-min` files, which every shipped surface already uses.
-- **G3 (1.2).** With `sourcemap: 'linked'`, `runtime:check` builds to a temp name, so the JS ends in a
+- **G3 (1.2).** Superseded 2026-12-27: no map ships, so nothing below applies (see row 1.2, as shipped). With `sourcemap: 'linked'`, `runtime:check` builds to a temp name, so the JS ends in a
   `sourceMappingURL` that never matches. Normalize that line, diff the `.map` too, and delete the temp `.map`. The Marp
   kit strips any trailing `sourceMappingURL` (not only `data:` URLs), and the kit test asserts none remains.
 - **G4 (2.1, 2.4).** A rule is deletable only when no manifest variant, `.docs.md` modifier, lint vocabulary entry,

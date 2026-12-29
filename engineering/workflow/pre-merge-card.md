@@ -77,12 +77,23 @@ them before the code (§Proof plan first), so by the time the card is posted the
 no session can reach. If
 nothing would raise it, say so; `very high` with no raise-path is a legitimate answer.
 
+**Say up front what gets worse than `main`** (owner, 2026-12-28, command center event `9fe63399`: "we can't
+introduce defects while fixing defects"). When a change makes any case worse than `main`, even a rare one
+and even if the change is better overall, `pick.why` starts with "worse than main:" and names it in a few
+words, so it is in the card's first lines. If there are several, `pick.why` gives the count and a list right
+under the card names each one. This means a defect; a speed trade-off goes in `proof.gaps`.
+HARD RULE #18 still binds the session: fix it, or shrink the change, before you ask. Only the owner can
+accept what is left, **case by case**: asked for a standing rule that such a change can't ship, they
+answered "this should be on a case by case basis right?" (event `fa2f2276`). Such a card is `low` (a known
+defect ships deliberately, above), so `afk` never merges it.
+
 **The ceiling: below VERY HIGH, say why it stops there.** A card below
 `very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
 it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
 model is numbers and model words (`device: iPhone 15`, `device: iPad Pro`). A Mac or Windows PC is no
-such class, since CI runs both; emulation, a headless browser and the sandbox are not devices (#23); anything else is a step a session should take
+such class, since CI runs both; emulation, a headless browser, the iPhone Simulator and the sandbox are not devices (#23),
+though a clean Simulator run in CI lifts a Studio UI card to VERY HIGH (§The raise loop). Anything else is a step a session should take
 in the raise loop. The merge question shows the ceiling, so the owner can merge below VERY HIGH
 knowing why it stops there (`engineering/workflow/merging.md` §Merging). A `very high` card has no
 ceiling.
@@ -91,6 +102,51 @@ ceiling.
 is not evidence; the artifact is. Inflating a level to look diligent destroys the
 only thing the card is for — and the failure mode to watch is the drift where
 everything becomes `high` because the work felt thorough.
+
+### The browser table — one row per browser, one column per claim
+
+A card that says only "e2e green" does not say which browser ran. Three performance cards named no
+browser at all, and WebKit on Linux passed a two-tab bug that the iPhone Simulator caught. So a card
+for any change a browser runs (the Studio, Studio Desktop, the site, the player, an export started
+from the browser) carries a browser table (owner, 2026-12-28, relayed by the command center: "yes,
+add the browser table to every card").
+
+- **Rows**, always these four, in this order: Chromium, Firefox, WebKit (Linux, Playwright), iPhone
+  Simulator.
+- **Columns**: one per proof plan claim a browser runs. A claim no browser runs (a unit rule, a doc)
+  gets no column.
+- **Cells**: `pass <run link>` or `fail <run link>`, where the link is the `https://` page of that run
+  (a CI run, a PR comment with the artifact), or `unverified: <why>`. Never a bare "pass". Write
+  them in lower case, and keep spaces, `|` and parentheses out of the link.
+- **The real iPhone has no row.** It stays UNVERIFIED in `not run` (#23). A clean iPhone Simulator
+  cell can still lift a Studio UI card to `VERY HIGH` (owner, 2026-12-27; §The raise loop); an
+  UNVERIFIED Simulator cell on that card holds it at `HIGH`, except for the two kinds of claim below.
+- **Exception 1: a claim no phone can reach** (owner, 2026-12-28, command center event `e7819835`: "Phone
+  claims only (Recommended)"). `VERY HIGH` needs a clean Simulator run, upright and sideways, of
+  everything the change does on phones. A claim that does not apply to a phone gets
+  `unverified: desktop only, <why a phone cannot reach it>` in the iPhone Simulator row and does not
+  hold the card at `HIGH`.
+- **Exception 2: how fast it is** (owner, 2026-12-28, command center event `7306f2e5`: "Should a
+  speed claim the Simulator can't time keep a change at HIGH?" "No (Recommended)"). The Simulator
+  runs on a shared Mac whose load keeps changing: it shows that something works, not how fast. So
+  the cell of a speed claim says `unverified: a shared Mac cannot time it; measured on Linux with an
+  emulated phone, not an iPhone`, the claim's proof links that measurement, and the cell does not hold
+  the card at `HIGH`. The clean run, upright and sideways, of everything the change does on a phone is
+  still needed, also when speed is the only phone claim. This loosens the rule: an untimed speed claim
+  used to hold the card.
+- **No browser, one line.** Engine-only, docs-only and tooling changes write
+  `browsers: "no browser surface: <why>"` instead of the table.
+
+In the card YAML it is the `browsers` field (`engineering/card-examples/pre-merge.yml` shows both
+forms). `npm run card` (`tools/lib/browser-table.js`) prints one `browsers` line under PROOF, the
+tally, and the table under the fence, where its run links can be clicked. It refuses a card with no
+`browsers` field, a cell in none of the three shapes, a row without all four browsers, a column the
+PR body's proof plan lacks, and "no browser surface" when the kinds from git include `studio ui`,
+`docs site`, `export` or `desktop`. Player and runtime code under `lib/runtime` and `lib/core` reads
+as `engine`, so the tool cannot tell it from engine-only work: a change the player runs carries the
+table all the same, and the grader holds the card to it. A PR opened before 2026-12-29 gets a
+warning, not a refusal; a `--body` run has no PR date, so there the table is required. The grader
+reads the table with the other artifacts: a cell's link is the artifact the Evidence axis asks for.
 
 ### Proof plan first — set the bar before the build
 
@@ -186,7 +242,7 @@ first grade, because they are what this kind's raise rounds found.
 | chart / diagram | 43, 2% | unit: the kernel's tests; browser: the data-viz gallery, light and dark, at 1440, 820 and 390; review: one checker reads the diff before the first grade; person: the owner's look at the render pairs | HIGH | open the render pairs, reply "ok N" or "bad N: what you saw" | a screen reader on the exported chart; the gallery on an iPhone; flaky golden pixels |
 | engine | 86, 8% | unit: the kernel's tests; browser: the PR render slice and golden regress; browser: the Studio preview in WebKit and Gecko; review: one checker reads the diff before the first grade | VERY HIGH | none | that the change reaches every render path (HARD RULE #1); typing and IME on a phone if it touches the runtime; a bench run if it touches a hot path (#19) |
 | desktop | 5, 0% | unit: the desktop tests; macos: build and launch the app on the runner; windows: build and launch the app on the runner; person: one real sign-in, save and print in the built app | HIGH | open the built app, sign in, save, print, reply "ok N" or "bad N: what you saw" | both OS builds green before the first grade; the sign-in callback |
-| studio ui | 278, 6% | unit: the UI component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; iphone: the flow on a real iPhone, upright and sideways | HIGH | open the Studio on an iPhone, run the flow the claim names, reply "ok N" or "bad N: what you saw" | the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
+| studio ui | 278, 6% | unit: the UI component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; live: the flow on the iPhone Simulator in CI, upright and sideways, clean, with an artifact from that run | VERY HIGH | none | the real iPhone, which stays UNVERIFIED on the card; the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
 | docs site | 21, 10% | browser: `npm run look` at 1440, 820 and 390; browser: e2e at the three widths; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit's same-tab reload; legal or licensing text, which a person approves |
 | lint / authoring | 6, 33% | unit: the rule's tests through `lint-core.js`, with a failing arm; live: the rule on a real deck; review: one checker reads the diff before the first grade | VERY HIGH | none | the message in a real web session |
 | ci | 87, 7% | live: the job on this PR (add `ci:run`); review: one checker reads the diff before the first grade; post-merge: the first run on `main` or the scheduled run | HIGH | open the named run after merge, check it is green, reply "ok N" or "bad N: what you saw" | a dispatch or scratch-branch run before merge; the Dependabot and after-deploy paths |
@@ -217,10 +273,30 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    2026-11-27: off the merge path, nightly paused, because they were too flaky to run
    unattended). The checker does not hold the grade below `VERY HIGH` for a suite that did
    not run, and the loop does not dispatch one to raise the card. A claim about a real
-   macOS, Windows or iOS device stays **UNVERIFIED** (#23) unless a dispatched suite went
-   green, and the card says so under `left behind`. If you do dispatch one and it needs more
-   than one round, use the **warm harness** rather than re-dispatching: it builds once and
-   takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
+   macOS, Windows or iPad device stays **UNVERIFIED** (#23) unless a dispatched suite went
+   green, and the card says so under `left behind`. A real iPhone claim stays UNVERIFIED
+   even after a green Simulator run.
+   **One exception: the iPhone Simulator lifts a Studio UI card to `VERY HIGH`** (owner,
+   2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
+   the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
+   Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact
+   from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
+   run goes through the command center (below); a full suite dispatch has its own concurrency
+   group and cancels nobody.
+   Without that run a card with a phone claim stops at `HIGH` (§The browser table, which names two
+   exceptions). Even with it, the card lists the real iPhone as **UNVERIFIED** in `not run` (#23
+   stands): the Simulator lifts the grade, not the claim.
+   **Never dispatch a harness run yourself: ask the command center for it.** The harness job
+   keeps one running and one waiting job per OS (`concurrency: group: platform-harness-<os>`,
+   `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
+   replaces the waiting one, so two sessions that dispatch on their own cancel each other.
+   Send the command center one line naming the PR, the branch and the `harness` input (and
+   `harness_os` for Windows), and send it only when you can post `/harness` commands at once:
+   the harness stops after 15 idle minutes. The command center keeps one queue per OS and
+   dispatches each run only once the previous run for that OS has left the waiting slot (it
+   is in progress). A suite that needs more than one round uses that **warm harness**
+   rather than another dispatch: it builds once and takes `/harness` commands from the PR
+   (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
 3. **If it is below the plan's ceiling, do the `raise it` line**: drive the surface, add the
    test, fix the gap. Add the gap to the plan as a new row. Then grade again.
@@ -282,7 +358,9 @@ that is the agent's job (#23). The exceptions are:
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`. When the owner can reach it, on their own iPhone or iPad, the proof
   plan names it before the code and the first card carries the steps under YOUR STEPS
-  (§Proof plan first); the owner answers them with the merge question.
+  (§Proof plan first); the owner answers them with the merge question. A Studio UI claim
+  about the iPhone is not one of these: its surface is `live`, the iPhone Simulator in CI,
+  and the real iPhone goes in `not run` with no owner steps (owner, 2026-12-27; §The raise loop).
 
 The first two fill the card's `see:` block: `session` (the session's link) and `renders` (that PR
 comment). `npm run card` refuses a look ask without it (`engineering/workflow/communication.md`
@@ -400,6 +478,9 @@ PROOF
   claim <n>
     <one per proof plan claim the
     session proved: the artifact>
+  browsers
+    <the tally, from the table; or
+    "no browser surface: <why>">
 
 RISK
   if wrong
@@ -413,3 +494,12 @@ RISK
 GROWTH — vs main, from git
   <filled in by npm run card>
 ```
+
+**Browsers**, one column per claim:
+
+| Browser | Claim 1 |
+|---|---|
+| Chromium | [pass](<run link>) |
+| Firefox | [pass](<run link>) |
+| WebKit (Linux, Playwright) | [pass](<run link>) |
+| iPhone Simulator | UNVERIFIED: <why> |

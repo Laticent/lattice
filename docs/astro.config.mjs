@@ -253,7 +253,7 @@ export default defineConfig({
 			},
 			logo: { src: './public/favicon.svg', alt: 'Feybon' },
 			description:
-				'A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, WCAG AA throughout.',
+				'A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, and text colors that meet WCAG AA in every palette.',
 			customCss: ['./src/styles/feybon.css'],
 			// Code blocks (Expressive Code). The frame/chrome already tracks the
 			// palette because `useStarlightUiThemeColors` binds it to --sl-color-*

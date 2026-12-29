@@ -12,6 +12,7 @@
 // no-op can never label a later change: it matches only its own text.
 
 import { applyPatch, type Edit, type History, patchOf } from '@/lib/filo';
+import type { Known } from './live/text-carry';
 
 /** What a writer says about the change it is making. */
 export interface SourceIntent {
@@ -26,6 +27,21 @@ export interface SourceIntent {
 	readonly after?: number;
 	/** `load` switches documents (never a commit); `history` is Filo's own undo landing. */
 	readonly kind?: 'load' | 'history';
+	/** The text the change was made on. A live session needs it to place the change (live-controller.ts `write`). */
+	readonly on?: string;
+	/** What the writer knows of the slides it put in, took out or moved, for a live session (live/text-carry.ts). */
+	readonly known?: Known;
+}
+/** The intent of a text made beforehand. */
+export type TextIntent = SourceIntent & ({ readonly kind: 'load' } | { readonly on: string });
+/**
+ * The Studio's one way to replace the deck's text. An updater runs on the newest text. A text made beforehand has to name
+ * the text it was made on (`on`), or this does not compile: a co-editor's change can have arrived in between, and a write
+ * that hides which text it saw would take that change out without a word.
+ */
+export interface SetSource {
+	(update: (newest: string) => string, intent: SourceIntent): string;
+	(text: string, intent: TextIntent): string;
 }
 
 /** A stamped intent: the text it produced and when it was stamped. */
@@ -34,7 +50,7 @@ export interface StampedIntent extends SourceIntent {
 	readonly seq: number;
 }
 
-export const LOAD: SourceIntent = { label: 'Open deck', origin: 'load', kind: 'load' };
+export const LOAD: SourceIntent & { readonly kind: 'load' } = { label: 'Open deck', origin: 'load', kind: 'load' };
 
 /** Origins that rewrite much of the deck. Their changes go in as one trimmed replace, never a
  *  diff (§4.3); any precise edits they carry are ignored. */

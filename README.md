@@ -1,19 +1,19 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/feybon-lockup-dark.svg">
-    <img alt="Feybon" src="docs/public/feybon-lockup.svg" width="440">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup-dark.svg">
+    <img alt="Feybon" src="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup.svg" width="440">
   </picture>
 </p>
 
 # Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](https://github.com/Laticent/feybon/blob/main/LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
 
 **Feybon** ([feybon.com](https://feybon.com/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/feybon`; the command is `feybon`.
 
 Write a deck like a memo, and Feybon designs every slide. Decks come out boardroom-ready, as PDF,
-PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
+PowerPoint, HTML, ODP or PNG sets. Share one palette, and every deck your team sends matches.
 
 **Start in [Feybon Studio](https://feybon.studio/).** It runs in your browser, with no
 Feybon account and nothing to install. You write in **Compose**, like a document, and pick each slide's
@@ -56,7 +56,7 @@ and what the name means — is at
 > [theming](https://feybon.com/guides/themes/) guides, and the interactive
 > [layout reference](https://feybon.com/components/)
 > (every layout, themable in any palette). Built from `docs/`; see
-> [`docs/README.md`](docs/README.md).
+> [`docs/README.md`](https://github.com/Laticent/feybon/blob/main/docs/README.md).
 
 ## What you get from the command line
 
@@ -66,7 +66,8 @@ and what the name means — is at
   as inline SVG. Code blocks syntax-highlight. Slides are 1280×720.
 - **More than slides.** Each is one flag or command; the
   [command-line guide](https://feybon.com/guides/cli/) has the details.
-  - `--player` writes one HTML file that plays the deck anywhere, with an optional voice-over.
+  - `--player` writes one HTML file that plays the deck offline in any modern browser, with
+    an optional voice-over and nothing to install.
   - `--read` writes the deck as a web article instead of a slide stack.
   - A `.feybon` output is a project file the Studio opens, and the CLI renders it like a `.md`.
   - `feybon video` renders a narrated MP4 with captions, using an on-device voice.
@@ -88,10 +89,10 @@ and what the name means — is at
   [layout reference](https://feybon.com/components/).
 - **More than seventy layouts.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
-  Each layout has an authoring contract documented in [design/skill.md](design/skill.md).
+  Each layout has an authoring contract documented in [design/skill.md](https://github.com/Laticent/feybon/blob/main/design/skill.md).
 - **Mermaid integration.** All 25 renderable Mermaid diagram types are
   themed to match the deck. Per-diagram CSS overrides for the nine that
-  ignore `themeVariables`. Documented in [design/theming.md](design/theming.md).
+  ignore `themeVariables`. Documented in [design/theming.md](https://github.com/Laticent/feybon/blob/main/design/theming.md).
 
 ## Install
 
@@ -115,17 +116,20 @@ engine renders every first-party path.
 
 ## Use as a package
 
-Distributed as `@laticent/feybon` (npm publishing is pending — see
-[RELEASE.md](RELEASE.md)). The bundled `feybon` bin renders through the owned
+Distributed on npm as `@laticent/feybon` (how a release ships:
+[RELEASE.md](https://github.com/Laticent/feybon/blob/main/RELEASE.md)). The bundled `feybon` bin renders through the owned
 engine — there is no Marp dependency or Marp render path:
 
 ```sh
 npm install @laticent/feybon
 
 # Render a deck. Inside your project, npx runs the local install; outside a
-# project, it fetches the package (once published). Either way it resolves
-# the engine and every theme relative to the package.
+# project, it fetches the package. Either way it resolves the engine and
+# every theme relative to the package.
 npx @laticent/feybon deck.md deck.pdf
+
+# The unscoped `feybon` package runs the same CLI, at the same version.
+npx feybon deck.md deck.pdf
 ```
 
 Tab completion for bash, zsh, fish and PowerShell is one line, for example
@@ -133,7 +137,7 @@ Tab completion for bash, zsh, fish and PowerShell is one line, for example
 lists the line for each shell.
 
 Need a portable bundle for someone who renders with Marp? The docs-site
-**Studio**'s **Export to Marp** (also available via `npm run export:marp`)
+**Studio**'s **Export to Marp** (or `npm run export:marp` in a clone of this repository)
 produces a self-contained `.zip`. That bundle
 is the only Marp interop surface; Feybon itself never renders through Marp.
 
@@ -143,9 +147,9 @@ The package also exposes these named entry points:
 |---|---|---|
 | `@laticent/feybon/default` | `dist/feybon-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a palette set. Not a slide renderer on its own (see the note below) |
 | `@laticent/feybon/default/min` | `dist/feybon-default-min.css` | minified zero-config default, for production or a CDN |
-| `@laticent/feybon` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/feybon'` names each export, and `require('@laticent/feybon')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
+| `@laticent/feybon` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/feybon'` names each export, and `require('@laticent/feybon')` returns the same engine object in Node 22.17+. Known limits: [Use the engine from code](https://feybon.com/getting-started/#use-the-engine-from-code) |
 | `@laticent/feybon/runtime` | `dist/feybon-runtime.js` | the preview / web-export runtime transforms |
-| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
+| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in. **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/feybon-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
 | `@laticent/feybon/css` | `dist/feybon.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
 | `@laticent/feybon/css/min` | `dist/feybon-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
@@ -160,8 +164,9 @@ The package also exposes these named entry points:
 The `-min` variants are byte-for-byte render-faithful to their unminified
 siblings — the CSS minifier preserves Marp's directive comments, so a
 minified bundle still registers as a palette. Pick the unminified files for
-debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
-the `-min` files for production / CDN delivery.
+debugging (the CLI and runtime keep their function names and a comment naming
+each source file; the CSS keeps its comments) and the `-min` files for
+production / CDN delivery.
 
 **The default palette is cuoio** (warm leather/cream). In a deck,
 `palette: cuoio` selects it; with no palette chosen, decks render against the
@@ -220,9 +225,9 @@ feybon deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image sli
 feybon deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
 ```
 
-PPTX, ODP and PNG rasterize from the same headless-Chromium render as the PDF, so
-every format is pixel-identical. Rendering needs Chromium — set `CHROME_PATH`
-if no system Chrome is found.
+By default, PPTX, ODP and PNG are pictures of the slides, taken from the same
+headless-Chromium layout the PDF is made from. Rendering needs Chromium — set
+`CHROME_PATH` if no system Chrome is found.
 
 The recognized extensions are `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` (an image set) and
 `.html`; anything else is a usage error rather than a silent PDF under the wrong
@@ -267,18 +272,21 @@ feybon deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Fey
 ```
 
 `--raster` trades selectable text for maximum viewer compatibility — every page
-is a single full-bleed 2× JPEG (speaker notes, `--present`, and
-`--embed-source` still apply). `--embed-source` attaches the deck's Markdown
-source as a PDF embedded file, so anyone holding the PDF can recover and
-re-render the deck (note: that ships your source, speaker notes included, inside
-the artifact). By default the exporter also **rasterizes SVG images**
+is a single full-bleed JPEG, 2× for an HD deck and 1× for a 4K one (speaker
+notes, `--present`, and `--embed-source` still apply). `--embed-source`
+attaches the deck's Markdown source as a PDF embedded file, so anyone holding
+the PDF can recover and re-render the deck (note: that ships your source,
+speaker notes included, inside the artifact). By default the exporter also
+**rasterizes SVG images**
 (a placed photo `photo.svg`, inline `![](photo.svg)`) into the otherwise-vector PDF,
 because iOS's built-in PDF viewer mishandles the vector constructs Chromium
 prints for them; `--keep-vector-images` opts back into vectors. Inline SVG —
-Mermaid diagrams, charts, logo marks — always stays vector.
+Mermaid diagrams, charts, logo marks — is drawn as vector shapes; a shape the
+writer cannot draw exactly, such as a line with an arrowhead or a masked shape,
+stays in the slide's photo.
 
 The PDF is written by **the same code as the Studio's Export to PDF**
-(`lib/core/pdf-compose`): each slide's background — finish, boxes, anything
+(`lib/core/pdf-compose`): each slide's background — box fills and anything
 the writer does not draw — is one photo, and the words, charts, images and
 links go on top as real text, vector shapes, original images and clickable
 links, tagged for screen readers. It opens several times faster in iOS
@@ -307,13 +315,14 @@ npx @laticent/feybon deck.md deck.pptx   # PowerPoint (image slides)
 npx @laticent/feybon deck.md deck.png    # → deck.001.png, deck.002.png, …
 ```
 
-PNG slides rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
-sharp on retina displays and projectors. PDF is vector throughout (text,
-SVG-rendered Mermaid, code highlighting); the 2× scale only affects the raster
-(PNG/PPTX) paths.
+PNG and PowerPoint slides rasterize at 2× the slide dimensions at HD (2560×1440
+from 1280×720) and at 1× at 4K — sharp on retina displays and projectors. In the
+PDF, text, Mermaid diagrams and code are normally drawn as real text and vector
+shapes; box fills and whatever else the writer cannot draw exactly, such as a
+line with an arrowhead, sit in a picture behind them.
 
 The full pipeline (Mermaid pre-rendering, image conversion, PPTX
-assembly) lives in [engineering/pipeline.md](engineering/pipeline.md).
+assembly) lives in [engineering/pipeline.md](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md).
 
 ## Use a different palette
 
@@ -342,7 +351,7 @@ npx @laticent/feybon deck.md out.pdf <palette-name>
 The third positional argument names a file in `palettes/`. The default is
 `indaco`. To author a new palette, copy `palettes/indaco/indaco.css`, change its
 `@theme` directive to your name, and edit the tokens. See
-[design/theming.md](design/theming.md) for the variable contract and the per-diagram
+[design/theming.md](https://github.com/Laticent/feybon/blob/main/design/theming.md) for the variable contract and the per-diagram
 Mermaid override surface.
 
 ## Embed in a browser
@@ -370,8 +379,8 @@ placed after the runtime arrives too late. Omitting `feybon-dagre-min.js` is the
 quiet one: a state chart still draws, but one that BRANCHES falls back to the
 reading-order grid a chain uses, drawing each branch as a skip — which looks like a
 deliberate layout rather than a missing asset.
-The runtime says so on the console. Decks exported by Feybon (`--format marp`, the
-marp kit) carry all three automatically.
+The runtime says so on the console. The Studio's Export to Marp and
+the Marp kit carry all three automatically.
 
 Both engines are vendored, not fetched: this snippet used to point Mermaid at
 jsdelivr, which is the CDN dependency
@@ -438,12 +447,12 @@ indexed elsewhere; follow the pointers.
   by `npm install`; not committed): every folder, code part, plugin and workspace library, one
   line each.
 - **Which doc covers what** → the "Read the canonical doc before working in its
-  area" table in [`CLAUDE.md`](CLAUDE.md).
+  area" table in [`CLAUDE.md`](https://github.com/Laticent/feybon/blob/main/CLAUDE.md).
 - **Every script/tool that exists** → `grep -rni <term> dist/engineering/capabilities/`
   (`dist/engineering/capabilities.md` lists its pages; generated from `package.json` + `tools/` by `npm install`; not committed).
 - **The layout/palette/token catalog** → `dist/docs/layouts.pick.md` (pick a
   layout), `dist/docs/layouts.json` (the full machine record) and
-  [`design/design-system.md`](design/design-system.md). `dist/` is generated —
+  [`design/design-system.md`](https://github.com/Laticent/feybon/blob/main/design/design-system.md). `dist/` is generated —
   `npm install` builds it; without a clone, the same catalogs plus the authoring
   primer are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`.
 
@@ -492,13 +501,13 @@ Feybon follows semantic versioning with one explicit contract: **layouts
 and palette tokens are stable.** A breaking change to either is a major
 version bump. New layouts and new palettes are additive minor versions.
 Mermaid CSS overrides are internal and may change in patch versions.
-See [CHANGELOG.md](CHANGELOG.md) for the per-version detail.
+See [CHANGELOG.md](https://github.com/Laticent/feybon/blob/main/CHANGELOG.md) for the per-version detail.
 
 ## License
 
 The engine is licensed under the GNU Affero General Public License v3.0
-(`AGPL-3.0-only`); see [LICENSE](LICENSE). Most of its libraries are licensed under
-Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](LICENSING.md)
+(`AGPL-3.0-only`); see [LICENSE](https://github.com/Laticent/feybon/blob/main/LICENSE). Most of its libraries are licensed under
+Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](https://github.com/Laticent/feybon/blob/main/LICENSING.md)
 says which part is which.
 Copyright © 2025–2026 Sharmarke Aden, doing business as Laticent.
 
@@ -510,7 +519,7 @@ exception.
 
 An HTML export is different: Feybon embeds the engine and palette CSS in it, and
 a fluid HTML export also inlines the runtime JavaScript. The [Feybon Output
-Exception](LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
+Exception](https://github.com/Laticent/feybon/blob/main/LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
 that deck, under terms of your choice: the AGPL does not extend to the deck as a
 whole, and you need not offer the assets' source. The same holds for an HTML
 deck that Marp CLI or Marp for VS Code renders from the Marp kit or an
@@ -535,4 +544,4 @@ same license. To embed Feybon in a closed-source product under different
 terms, contact Laticent about a commercial license: <sharmarke.aden@gmail.com>.
 
 The "Feybon" and "Laticent" names and logos are trademarks — the licenses
-do not grant them; forks must rename. See [TRADEMARKS.md](TRADEMARKS.md).
+do not grant them; forks must rename. See [TRADEMARKS.md](https://github.com/Laticent/feybon/blob/main/TRADEMARKS.md).

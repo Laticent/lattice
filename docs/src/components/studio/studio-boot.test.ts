@@ -22,6 +22,7 @@ describe('studio-boot', () => {
 	afterEach(() => {
 		delete document.documentElement.dataset.palette;
 		delete document.documentElement.dataset.mode;
+		delete document.documentElement.dataset.late;
 		document.head.innerHTML = '';
 		document.body.innerHTML = '';
 	});
@@ -47,6 +48,15 @@ describe('studio-boot', () => {
 			expect(preparePreviewCss, mode).toHaveBeenCalledTimes(1);
 			expect(fetchTheme, mode).not.toHaveBeenCalled();
 		}
+	});
+
+	it('leaves the engine to the preview when a first visit already shows its slide beside the editor (#4601)', async () => {
+		document.documentElement.dataset.late = '1';
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/","runtimeUrl":"/p/feybon-runtime.js"}');
+		await import('./studio-boot');
+		expect(ensureEngine).not.toHaveBeenCalled();
+		expect(fetchTheme).toHaveBeenCalledWith('feybon');
+		expect(document.head.querySelector('link[rel="prefetch"]')).not.toBeNull();
 	});
 
 	it('warms feybon.css for any other palette', async () => {

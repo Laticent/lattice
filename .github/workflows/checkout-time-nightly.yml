@@ -1,0 +1,175 @@
+name: Checkout time nightly (actions/checkout duration and stalls)
+
+# NIGHTLY, REPORT-ONLY watch on how long our checkouts take. Owner, 2026-12-27 (command center
+# event ef560f2f-0144-4573-a390-cc7870198947, "A plus both extras"): nightly tracking of checkout
+# duration, with a threshold that flags a regression.
+#
+# WHY. A checkout once sat silent for ten minutes and the job cap ejected PRs from the merge queue
+# (engineering/gotchas/ci.md, "A checkout sits in 'Fetching the repository' for ten minutes"). The
+# GIT_HTTP_LOW_SPEED_* abort and the sparse-checkout retry ("A sparse checkout fails …") turn a stall
+# into about 75 s. Nobody reads 75 s in a green job, so this counts them, and notices when checkouts
+# simply get slower (a bigger repository, a job that lost its sparse list).
+#
+# WHAT. tools/checkout-time.mjs reads 150 completed runs spread across the last 24 hours, and the
+# checkout step of every job in them. REGRESSED: p95 over 40 s (twice the healthy 20 s) or more
+# than 3 stalls. A stall is a step whose log shows the abort and a retry, a step over 5 minutes, or a
+# sparse retry that ran. Fewer than 30 steps is no verdict, never clean. The tool's header has the
+# numbers behind each limit.
+#
+# THE SIGNAL is one rolling issue, `[checkout-time] …`, found by its title marker, as in the rest of
+# the nightly alarm family (test/unit/tools/nightly-alarm-contract.test.js). The run stays green on a
+# finding. A clean night COMMENTS and never closes: the limits are committed in the tool, so raising
+# one turns a night green without making a checkout faster, the same shape as a re-bless.
+#
+# COST. One list call per hour of the window (one query stops at 1,000 runs, and a day here is about
+# 1,800), 150 job reads, and a log read only for a suspect step: about 200 calls of the token's
+# hourly budget, about 2 minutes.
+#
+# DRY RUN. Dispatch with `p95` set low (try 5): the tool flags the same day against a tighter limit,
+# the job summary shows the issue it would file, and nothing is filed.
+
+on:
+  schedule:
+    - cron: '13 4 * * *' # daily 04:13 UTC; a non-round minute, as everywhere here
+  workflow_dispatch:
+    inputs:
+      p95:
+        description: 'Dry run: a p95 limit in seconds (try 5). Proves the check flags and shows the issue it would file; files nothing.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read # list runs, read jobs and the logs of suspect steps
+  issues: write # open / append the rolling checkout-time issue
+
+concurrency:
+  group: checkout-time-nightly
+  cancel-in-progress: false
+
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # The tracker and the gh helper it imports, nothing else: no npm ci.
+      - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: tools
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # `if …; then … else CODE=$?`, never a bare pipeline: steps run under `bash -e`. Exit 0 clean,
+      # 1 regressed, 3 unmeasured, 2 the tool failed. Only exit 0 AND `verdict=clean` in the log is
+      # clean, so a run that read nothing can never read as green.
+      - name: Measure checkout time over the last day
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          P95: ${{ inputs.p95 }}
+        run: |
+          set -uo pipefail
+          LOG="$GITHUB_WORKSPACE/checkout-time.log"
+          ARGS=(--repo "$GITHUB_REPOSITORY" --md "$GITHUB_WORKSPACE/checkout-time.md")
+          [ -n "${P95:-}" ] && ARGS+=(--p95 "$P95")
+          if node tools/checkout-time.mjs "${ARGS[@]}" > "$LOG" 2>&1; then CODE=0; else CODE=$?; fi
+          cat "$LOG"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          CHECKED=$(grep -oE '^checked=[0-9]+' "$LOG" | tail -n 1 | cut -d= -f2 || true)
+          echo "checked=${CHECKED:-0}" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" -eq 0 ] && grep -q '^verdict=clean$' "$LOG"; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+            echo "kind=clean" >> "$GITHUB_OUTPUT"
+          elif [ "$CODE" -eq 1 ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "kind=regressed" >> "$GITHUB_OUTPUT"
+          elif [ "$CODE" -eq 3 ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "kind=unmeasured" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "kind=broken" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Job summary
+        if: always()
+        run: |
+          cat "$GITHUB_WORKSPACE/checkout-time.md" >> "$GITHUB_STEP_SUMMARY" || echo '(no report; the tool did not run)' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry-run verdict
+        if: always() && inputs.p95 != ''
+        run: |
+          echo "### Dry run: nothing filed. The report above is what a real night would file." >> "$GITHUB_STEP_SUMMARY"
+          echo "Verdict: ${{ steps.check.outputs.kind }} (expected regressed with a low limit)." >> "$GITHUB_STEP_SUMMARY"
+
+      # `always() &&`: an `if:` with no status function is skipped when an earlier step failed.
+      # `!= 'false'`, so a measuring step that died before writing its output still files.
+      - name: Open / append checkout-time issue
+        if: always() && steps.check.outputs.failed != 'false' && inputs.p95 == '' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          MARKER='[checkout-time]'
+          BODY="$GITHUB_WORKSPACE/checkout-time-body.md"
+          KIND='${{ steps.check.outputs.kind }}'
+          case "$KIND" in
+            regressed)  SUBJECT='checkout steps got slower or stalled more than the limits' ;;
+            unmeasured) SUBJECT='checkout-time read too few steps to give a verdict' ;;
+            *)          SUBJECT="checkout-time could not run (exit ${{ steps.check.outputs.code }})" ;;
+          esac
+          {
+            cat "$GITHUB_WORKSPACE/checkout-time.md" 2>/dev/null || echo "The tool wrote no report (kind \`${KIND:-unknown}\`); see the run log."
+            echo ""
+            echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · commit \`${{ github.sha }}\`._"
+          } > "$BODY"
+          # Find the rolling issue by its title MARKER, client-side (`--search "in:title …"` tokenizes the
+          # brackets away; modulepreload-coverage-nightly.yml has the long form). THE REPORT STEP BELOW
+          # MUST USE THE IDENTICAL LOOKUP.
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title | startswith(\"$MARKER \")) | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          if [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ]; then
+            gh issue edit "$ISSUE" --title "$MARKER $SUBJECT" >/dev/null
+            gh issue comment "$ISSUE" --body-file "$BODY"
+          else
+            gh issue create \
+              --title "$MARKER $SUBJECT" \
+              --label "area:infra" --label "type:infra" \
+              --label "priority:medium" --label "status:backlog" \
+              --body-file "$BODY"
+          fi
+
+      # Comment on a clean night, never close: the limits live in tools/checkout-time.mjs, and raising
+      # one turns a night green without making a checkout faster.
+      - name: Report a clean night on the rolling issue
+        if: always() && steps.check.outcome == 'success' && steps.check.outputs.failed == 'false' && steps.check.outputs.checked != '0' && inputs.p95 == '' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          MARKER='[checkout-time]'
+          # The IDENTICAL lookup the filing step above uses.
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title | startswith(\"$MARKER \")) | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
+          {
+            echo "Measured clean on \`main@${{ github.sha }}\`: ${{ steps.check.outputs.checked }} checkout steps, p95 and stalls within the limits."
+            echo ""
+            echo "**Left open deliberately.** The limits are committed in \`tools/checkout-time.mjs\`, so a green night cannot tell faster checkouts from a raised limit. Check which happened and close by hand."
+            echo ""
+            echo "_Proved by run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
+          } > "$GITHUB_WORKSPACE/stand-down.md"
+          gh issue comment "$ISSUE" --body-file "$GITHUB_WORKSPACE/stand-down.md" || true

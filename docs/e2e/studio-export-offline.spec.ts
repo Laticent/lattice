@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { serveDist } from './serve-dist';
+import { cutNetwork, serveDist, workerInControl } from './serve-dist';
 import { SHARE_EXPORTS, waitForStudioPaint } from './studio-fixture';
 
 // AN OFFLINE EXPORT RENDERS THE SAME AS AN ONLINE ONE, ON FIREFOX TOO.
@@ -136,8 +136,7 @@ test('an offline export renders the same as an online one @gecko', async ({ page
 			} catch {}
 		}, DECK);
 		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.evaluate(() => navigator.serviceWorker.ready);
-		await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+		await workerInControl(page);
 		// The first load ran before the worker claimed the page; this controlled load is the online session.
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
@@ -157,8 +156,7 @@ test('an offline export renders the same as an online one @gecko', async ({ page
 			}, { intervals: [1000], timeout: 30_000 })
 			.toBe(true);
 
-		server.closeAllConnections();
-		await new Promise<void>((resolve) => server.close(() => resolve()));
+		await cutNetwork(server);
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
 

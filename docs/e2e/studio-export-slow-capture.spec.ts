@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import type { Page } from '@playwright/test';
 import { expectNotice, noNotice } from './notices';
-import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
+import { downloadShareExport, expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
 
 // A SLOW CAPTURE DOCUMENT IS WAITED FOR, NEVER EXPORTED EMPTY.
 //
@@ -17,6 +18,17 @@ const DECK = '---\npalette: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n-
 // sometimes landed in time: the intermittency the probe saw. 25 s is past every old wait, and well inside the new budget.
 const HOLD_MS = 25_000;
 
+async function openDeck(page: Page): Promise<void> {
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	await expect.poll(() => persistedSource(page)).toContain('# Second');
+}
+
+// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
+function expectBothPages(file: string): void {
+	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+}
+
 test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(240_000);
 	let held = 0;
@@ -25,16 +37,10 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 		await new Promise((r) => setTimeout(r, HOLD_MS)); // flaky-ok: the hold IS the stimulus (a slow shell), not a wait; the oracle is the download
 		await route.continue();
 	});
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	await expect.poll(() => persistedSource(page)).toContain('# Second');
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const download = page.waitForEvent('download', { timeout: 200_000 });
-	await shareExport(page, 'pdf');
-	const file = await (await download).path();
+	await openDeck(page);
+	const file = await downloadShareExport(page, 'pdf', 'pdf');
 	expect(held, 'the export loaded the capture shell, so the hold applied').toBeGreaterThan(0);
-	// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
-	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+	expectBothPages(file);
 });
 
 // The other arm: a shell that never answers. The export waits its budget (deck-export.js `captureOpenBudget`), then
@@ -53,13 +59,37 @@ test('a PDF export whose capture shell never loads says so and makes no file @cr
 	await page.route('**/feybon-capture-frame.html*', () => { held++; });
 	let downloads = 0;
 	page.on('download', () => { downloads++; });
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	await expect.poll(() => persistedSource(page)).toContain('# Second');
+	await openDeck(page);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await shareExport(page, 'pdf');
 	await expectNotice(page, /The export render did not load/, { timeout: 60_000 });
 	expect(held, 'the export asked for the capture shell').toBeGreaterThan(0);
 	expect(downloads, 'no file was made').toBe(0);
 	expect(await noNotice(page, /Nothing to export yet/), 'not the old message').toBe(true);
+});
+
+// The middle arm: the shell answered and the deck is HALF written. The document goes into the frame a slice at a time
+// (docs/src/lib/capture-shell-open.js), so the frame has a slide root long before it has every slide, and an export
+// that only looked for one after 10 s would photograph a short deck. The writer takes its turns from a MessageChannel; the page's own is
+// wrapped to hold one turn, once, with the first slide in and the second not.
+const SLICE_HOLD_MS = 13_000;
+
+test('a PDF export never captures a deck that is still being written @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+	test.setTimeout(240_000);
+	await page.addInitScript((ms) => {
+		if (window.top !== window) return;
+		const w = window as unknown as { __heldAt?: number };
+		const post = MessagePort.prototype.postMessage;
+		MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+			const send = () => (post as (...a: unknown[]) => void).apply(this, args);
+			const capture = document.querySelector<HTMLIFrameElement>('[data-feybon-export="capture"] iframe')?.contentDocument;
+			if (w.__heldAt !== undefined || capture?.querySelectorAll('.feybon section').length !== 1) return send();
+			w.__heldAt = capture.querySelectorAll('.feybon section').length;
+			setTimeout(send, ms); // flaky-ok: the hold IS the stimulus (a writer stalled past the 10 s first wait); the oracle is the download
+		} as typeof post;
+	}, SLICE_HOLD_MS);
+	await openDeck(page);
+	const file = await downloadShareExport(page, 'pdf', 'pdf');
+	expect(await page.evaluate(() => (window as unknown as { __heldAt?: number }).__heldAt), 'the writer was held with one slide in').toBe(1);
+	expectBothPages(file);
 });
