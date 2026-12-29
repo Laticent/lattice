@@ -1,5 +1,7 @@
 // Everything `workspace-backup.ts` loads along the way, fetched ahead of the click so a first backup or restore works
 // offline (studio-warm.ts, #4712). A new `import()` on either path belongs in one of these lists.
+// Two are left out because every visit loads them anyway: `remote-ref` (single-slide-render.ts) and `media-vault`
+// (deck-shelf-io.ts).
 
 /** Load what a backup, and a restore of decks, ask for. The package writer (`package-zip`) packs the Library, so without
  *  it a backup fails once anything is saved there. The video cleaner belongs here: a restore reads it after it has

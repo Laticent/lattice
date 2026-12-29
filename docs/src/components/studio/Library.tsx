@@ -1,5 +1,6 @@
 import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Trash2, Upload, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PanelDock, PanelEmpty, PanelHeader, PanelSearch, PanelSection, PanelSheet } from '@/components/ui/panel';
@@ -43,6 +44,7 @@ import { listShippedScenes, type ShippedScene, shippedDrawing } from './shipped-
 import { askToKeepStorage } from './storage-durability';
 import { loadDeckList, loadSource, saveCheckpointDurably, saveSource } from './studio-store';
 import { listStudioThemes, type StudioTheme } from './theme-library';
+import { noteSurfaceFailure } from './use-slide-map';
 
 // The detail dialog (and the shadcn parts only it uses) loads the first time a photo is opened, not with the Library: most visits never open one.
 // Backup and restore (design §7) loads the first time it is opened, for the same reason.
@@ -325,6 +327,12 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	}, [backupOpen]);
 	// A pack or a restore in flight holds the dialog open: a restore reloads the page when it is done.
 	const [backupBusy, setBackupBusy] = React.useState<BackupBusy>(null);
+	const onBackupFailed = React.useCallback((err: Error) => {
+		setBackupOpen(false);
+		setBackupWanted(false);
+		setBackupBusy(null);
+		noteSurfaceFailure(err, 'Backup and restore');
+	}, []);
 	// The kept files that are decks, listed under Decks rather than Files (library-decks.ts). Set in the same render as `docs`.
 	const [deckIds, setDeckIds] = React.useState<Set<string>>(() => new Set());
 	const [media, setMedia] = React.useState<MediaRecord[]>([]);
@@ -1590,11 +1598,14 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				onOpenChange={(o) => { if (!o) setHistoryFor(null); }}
 				onRestored={() => { reload(); onChanged(); }}
 			/>
-			{backupWanted && (
-				<React.Suspense fallback={null}>
-					<BackupRestoreDialog open={backupOpen} onOpenChange={setBackupOpen} busy={backupBusy} onBusyChange={setBackupBusy} />
-				</React.Suspense>
-			)}
+			{/* A dialog that cannot load, or crashes, closes and says so: the Library and the Studio stay up (#4746's rule). */}
+			<ErrorBoundary label="Backup and restore" resetKeys={[backupOpen]} fallback={() => null} onError={onBackupFailed}>
+				{backupWanted && (
+					<React.Suspense fallback={null}>
+						<BackupRestoreDialog open={backupOpen} onOpenChange={setBackupOpen} busy={backupBusy} onBusyChange={setBackupBusy} />
+					</React.Suspense>
+				)}
+			</ErrorBoundary>
 			<PhotoFormatDialog
 				files={pendingPhotos}
 				onCancel={() => setPendingPhotos(null)}

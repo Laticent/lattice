@@ -1,4 +1,5 @@
 ---
+"@laticent/feybon": patch
 ---
 
 The Studio can make and restore a backup offline, even if this browser never made one before.
