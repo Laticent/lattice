@@ -92,6 +92,14 @@ async function offersNothing(page: Page) {
 	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
 }
 
+/** The scene reads whole around its stage: its headline, the memo and the frame's caption. */
+async function readsWhole(page: Page) {
+	const { scene, frame } = parts(page);
+	await expect(scene.getByRole('heading', { name: SCENE })).toBeVisible();
+	await expect(scene.getByText('Before · the memo')).toBeVisible();
+	await expect(frame.locator('.live-frame-title')).toHaveText('After · one slide');
+}
+
 /** Hold the demos' script, which brings the scene's island, until the test lets it go. */
 async function holdDemos(page: Page) {
 	const holds = routeHolds();
@@ -541,7 +549,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 		await route.abort();
 	});
 	await page.goto('/');
-	const { scene, frame, stage, group } = await toScene(page);
+	const { frame, stage } = await toScene(page);
 	await holds.held();
 	await page.evaluate(() => document.fonts.ready);
 	const failure = stage.locator('.ds-failed');
@@ -564,9 +572,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	await offersNothing(page);
 	expect(await boxes(page), 'the scene after its script failed').toEqual(waiting);
 	// The scene still reads whole around it.
-	await expect(scene.getByRole('heading', { name: SCENE })).toBeVisible();
-	await expect(scene.getByText('Before · the memo')).toBeVisible();
-	await expect(frame.locator('.live-frame-title')).toHaveText('After · one slide');
+	await readsWhole(page);
 });
 
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader does not arrive the frame says so after a wait, and takes it back if the loader comes', async ({ page }) => {
@@ -645,11 +651,9 @@ test.describe('with JavaScript off', () => {
 
 	test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet the frame says why it is empty, and offers nothing to press', async ({ page }) => {
 		await page.goto('/');
-		const { scene, frame } = parts(page);
-		// The scene still reads whole: its headline, its sentence, the memo and the frame's caption.
-		await expect(scene.getByRole('heading', { name: SCENE })).toBeVisible();
-		await expect(scene.getByText('Before · the memo')).toBeVisible();
-		await expect(frame.locator('.live-frame-title')).toHaveText('After · one slide');
+		const { frame } = parts(page);
+		// The scene still reads whole around the empty stage.
+		await readsWhole(page);
 		// By class, not by text: Playwright's text matching skips everything inside a <noscript>.
 		const lines = frame.locator('.ds-off');
 		await expect(lines.filter({ visible: true })).toHaveCount(1);
