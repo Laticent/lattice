@@ -38,9 +38,7 @@ import type { FocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { deckDerivedFactsFor, type SingleSlideOptions } from '@/playground/single-slide-render';
-import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { slideClass, slideClasses } from '../../lib/deck-lint';
-import { slideMemo } from '../../lib/slide-memo';
+import { hiddenBlocks, slideClass, slideClasses } from '../../lib/deck-lint';
 import { liveColor } from './live/live-model';
 import { type CapturePicture, PooledThumbFace, PreviewPool } from './preview-pool';
 import type { RailPerson } from './SlideRail';
@@ -323,14 +321,13 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	// A hidden slide (`@meta{hide}`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
 	// the editor's order, and Present and every export leave it out (2026-11-06-hidden-slides.md). Cached by text.
 	// Read per `---` block, since hiding belongs to the block, so a heading-split part shares it.
-	const [hiddenFlags] = React.useState(() => slideMemo(slideSourceHidden));
-	const hiddenUnits = React.useMemo(() => {
-		const pass = hiddenFlags.pass();
-		const out = index.units.map((_, u) => pass.get(unitText(index, u)));
+	const hiddenItems = React.useMemo(() => {
+		const pass = hiddenBlocks.pass();
+		const out = items.map((it) => pass.get(unitText(index, it.unit)));
 		pass.done();
 		return out;
-	}, [index, hiddenFlags]);
-	const hiddenAt = React.useCallback((i: number) => (items[i] ? hiddenUnits[items[i].unit] === true : false), [items, hiddenUnits]);
+	}, [items, index]);
+	const hiddenAt = React.useCallback((i: number) => hiddenItems[i] === true, [hiddenItems]);
 	const mark = React.useCallback(
 		(i: number) => {
 			const it = items[i];

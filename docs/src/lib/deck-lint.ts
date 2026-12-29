@@ -158,6 +158,10 @@ function leanSlide(text: string): string {
 // every keystroke. The rail and the map ask about the same deck, so neither drops the other's.
 const leanSlides = slideMemo(leanSlide);
 
+/** Is a `---` block hidden, by its text: one memory for the slide strip and the slide map. Only one of them is on screen at a
+ *  time, over the same slides, so opening the map reads no slide again: about 45 ms for each one with a phone photo. */
+export const hiddenBlocks = slideMemo(slideSourceHidden);
+
 /**
  * `slideClass` for every engine slide of a deck at once, in order: `texts` are the slides' texts (a `---` slide's heading parts
  * each count as one). A slide with no class comment of its own takes the running `<!-- class: … -->` from the slides before it,

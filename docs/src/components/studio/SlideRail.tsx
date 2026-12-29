@@ -22,8 +22,7 @@ import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
-import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { hiddenBlocks, slideClasses, slideTitleForms } from '../../lib/deck-lint';
 import { slideMemo } from '../../lib/slide-memo';
 import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
@@ -31,7 +30,6 @@ import { liftToastsOver } from './toast-lift';
 
 // Labels by slide text, for the slides on show only (lib/slide-memo.ts says why).
 const titleLabels = slideMemo(slideTitleForms);
-const hiddenFlags = slideMemo(slideSourceHidden);
 
 export interface RailPerson {
 	id: string;
@@ -70,7 +68,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
 		const titles = titleLabels.pass();
-		const hides = hiddenFlags.pass();
+		const hides = hiddenBlocks.pass();
 		for (const c of view) {
 			const ch = index.units[c];
 			if (!ch) continue;

@@ -22,6 +22,20 @@ vi.mock('./preview-pool', async () => {
 	};
 });
 
+// How many slide texts were read for a hidden mark: a count of work, never a timing.
+const reads = vi.hoisted(() => ({ hidden: 0 }));
+vi.mock('../../../../lib/diagnostics/slice-equivalence-core.mjs', async (real) => {
+	const m = await real<typeof import('../../../../lib/diagnostics/slice-equivalence-core.mjs')>();
+	return {
+		...m,
+		slideSourceHidden: (text: string) => {
+			reads.hidden++;
+			return m.slideSourceHidden(text);
+		},
+	};
+});
+
+import { SlideRail } from './SlideRail';
 import StudioMap from './StudioMap';
 
 beforeAll(() => {
@@ -74,6 +88,24 @@ describe('StudioMap', () => {
 			['Slide 2, hidden, Two B (content)', true],
 			['Slide 3, Three (title)', false],
 		]);
+	});
+
+	// The map takes the strip's place, and a photo slide costs about 45 ms to read: opening it may not read the deck again.
+	it.each([['the whole deck', undefined], ['a filtered view', [1, 3]]])('reads no slide again when it takes the strip’s place, and none when the strip comes back: %s', (name, view) => {
+		// Its own slide texts, so no other test has had them read already.
+		const deck = DECK.replace('# Four', '<!-- @meta{hide} -->\n\n# Four').replace(/^# .*$/gm, (h) => `${h}, ${name}`);
+		const { hub, index, ui } = setup(view, deck);
+		const strip = () => render(<SlideRail hub={hub} index={index} view={view ?? index.units.map((_, i) => i)} readLabels liveBySlide={new Map()} onPick={() => {}} />);
+		reads.hidden = 0;
+		strip();
+		expect(reads.hidden, 'the strip reads each block it shows').toBe((view ?? index.units).length);
+		cleanup();
+		reads.hidden = 0;
+		render(ui);
+		expect(tiles().filter((t) => t?.includes('hidden'))).toHaveLength(1);
+		cleanup();
+		strip();
+		expect(reads.hidden).toBe(0);
 	});
 
 	it('draws live tiles from the shell look with the part alone as the fallback', async () => {
