@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 97% (picard)
-updated: 2026-12-29T00:15:23Z
+updated: 2026-12-29T01:23:17Z
 budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -149,6 +149,8 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 
 12-29 00:35Z. Perf 5 paused until 01-03 12:00Z. #4731: HIGH, needs one Mac run of PROBE=deck-delete (on the command center's post-reset list). #4744's fix is #4748 at cba8599b, not ready: re-check, other gestures, one iPhone Simulator run, card. New: #4747 (three iPad-run failures not from #4731: a test fault reproduced on Linux, a Studio-or-Simulator fault, the slow Mac) likely blocks the 1.0 gate; proposed owner Perf 5, after #4731 and #4744, before #4736.
 
+12-29 00:45Z. STOPPED on the owner's word until the 01-03 12:00Z reset. Resume with "NEXT SUBTASK" under Next steps.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -186,6 +188,7 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 - 2026-12-28 ~21:16Z, via command center: preview-engine-load-failure:154 [gecko] (possible lost Retry click): "After 1.0 (Recommended)", held. The release desk counts #4726/#4723 (red iOS suites) as 1.0.0 gate items; Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) writes both.
 - 2026-12-28 ~22:43Z, via command center: "at 97% every session should checkpoint. a sessions nearly done and can finish before 100% can keep going and finish up." The usage reset is 2027-01-03 12:00Z.
 - 2026-12-28 ~23:13Z, via command center: #4744 (caret lands at deck start after a tap under load; a real Studio bug, no text lost) "Fix in 1.0", against the desk's after-1.0 recommendation. 1.0.0 waits for it. Owner: Perf 5 (pending its yes), plan and checkpoint first.
+- 2026-12-29 ~00:45Z, via command center: "all should finish up work asap and checkpoint" (usage 98%). Desk stopped; resume after the 2027-01-03 12:00Z reset.
 
 ## Open questions
 None of the desk's own.
