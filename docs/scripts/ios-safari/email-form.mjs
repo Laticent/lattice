@@ -38,6 +38,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 /** The page side: where to tap, once the page has stopped growing under the button, and what the page saw. */
 export const PAGE = `const feybonEmail = {
+	fresh: () => !window.__email && document.readyState === 'complete',
 	arm() {
 		if (window.__email) return true;
 		window.__email = { refused: [], clicks: 0, touches: [] };
@@ -149,14 +150,28 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 	if (!fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes(FIXED)) return done("the built home page does not carry this branch's policy");
 	const list = await standIn(port, certDir);
 	const servers = [list];
+	/**
+	 * Load `address` and wait until `there()` says the browser shows it. After a turn sideways safaridriver answered while
+	 * Safari still showed the page before (harness run 52450474587), so its answer alone proves nothing. Loading a page
+	 * again is harmless: nothing is pressed until it is the right one. Returns whether it arrived.
+	 */
+	const arrive = async (address, there) => {
+		for (let n = 1; n <= 3; n++) {
+			await go(address);
+			// A page that is still changing can refuse the question: that is a no, not an error.
+			if (await until(() => there().catch(() => false), 10000)) return true;
+		}
+		return false;
+	};
 	/** Safari must see the stand-in, by this run's token, or the form is never touched. */
 	const safe = async () => {
-		await go('https://buttondown.com/');
+		await arrive('https://buttondown.com/', async () => (await title()) === list.token);
 		const seen = await title();
 		return step('buttondown.com is the stand-in, not the real site', seen === list.token, seen.slice(0, 60));
 	};
 	const send = async (at) => {
-		await go(at.url);
+		// A fresh copy of the page: the right address, and no trace of an earlier send.
+		if (!(await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()'))))) return { clicks: 0, touches: [], refused: [], policy: '', how: `the page never loaded: ${await url()}` };
 		await call('feybonEmail.arm()');
 		const tried = [];
 		let seen;

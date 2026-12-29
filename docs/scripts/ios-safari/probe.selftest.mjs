@@ -212,11 +212,13 @@ if (process.env.PROBE === 'email-form') {
 	const chrome = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-proxy-server', `--host-resolver-rules=MAP buttondown.com:443 127.0.0.1:${port}`] });
 	const context = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
 	let page = await context.newPage();
+	let loads = 0;
 	const result = await runEmailForm({
 		dist: path.resolve(here, '..', '..', 'dist'),
 		certDir,
 		port,
-		go: (url) => page.goto(url),
+		// EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load, as safaridriver did after a turn.
+		go: (url) => (++loads === Number(process.env.EMAIL_FORM_STALE_AT) ? undefined : page.goto(url)),
 		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
 		// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
 		presses: [
