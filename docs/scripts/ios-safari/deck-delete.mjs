@@ -43,11 +43,13 @@ const trash = (name) => [...document.querySelectorAll('button[aria-label="Delete
 const deletedList = () => document.querySelector('[aria-label="Deleted items"]');
 const row = (name) => [...(deletedList()?.querySelectorAll('li') ?? [])].find((li) => li.textContent.includes(name));
 const said = (text) => document.body.innerText.includes(text);
-if (!window.__touches) {
+const newPage = !window.__touches;
+if (newPage) {
 	const seen = window.__touches = [];
-	addEventListener('pointerdown', () => seen.push({ down: performance.now() }), true);
+	const name = (el) => { const b = el?.closest?.('button,[role=menuitem],[data-demo],[role=dialog]') ?? el; return (b?.getAttribute?.('aria-label') ?? b?.textContent?.trim().slice(0, 30) ?? '') || b?.nodeName; };
+	addEventListener('pointerdown', (e) => seen.push({ down: performance.now(), on: name(e.target) }), true);
 	for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { const last = seen.at(-1); if (last) last.up ??= performance.now(); }, true);
-	addEventListener('click', () => { const last = seen.at(-1); if (last) last.click = true; }, true);
+	addEventListener('click', (e) => { const last = seen.at(-1); if (last) last.click = name(e.target); }, true);
 }
 `;
 
@@ -59,27 +61,42 @@ const LOG_TAPS = 'async () => { await until("the switcher", () => switcher(), 15
 const Q3_TRASH = 'async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }';
 const TAP_RESULT = 'async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }';
 
-/** Run in the page after a tap: what the page heard of it. No touch within 15 s is a lost tap. */
-const HEARD = 'async (click) => { const t = await until("the touch", () => window.__touches.find((x) => !x.used && x.up), 15000).catch(() => null); if (!t) return { lost: true }; t.used = true; if (click) await until("its click", () => t.click, 1000).catch(() => {}); return { held: Math.round(t.up - t.down), click: !!t.click }; }';
+/** Run in the page after a tap: what the page heard of it within 15 s. `reloaded`: the tap's point was read in a page that is gone. */
+const HEARD = String.raw`async (click) => {
+	if (newPage) return { reloaded: true };
+	const next = () => window.__touches.find((x) => !x.used);
+	const t = (await until('the touch to end', () => (next()?.up ? next() : null), 15000).catch(() => null)) ?? next();
+	if (!t) return { lost: true };
+	t.used = true;
+	if (!t.up) return { open: true };
+	if (click) await until('its click', () => t.click, 1000).catch(() => {});
+	return { held: Math.round(t.up - t.down), on: t.on, click: t.click };
+}`;
 
-/** Safari reads a touch held this long as a long press, and sends no click for it. */
-const LONG_PRESS_MS = 500;
+/** A touch held longer than this with no click counts as a long press. In the Simulator a touch of 1,148 ms still sent its click
+ *  and one of 2,312 ms did not, so a shorter one with no click is the Studio's to explain. */
+const LONG_PRESS_MS = 1200;
 
 /** The Simulator did not give the Studio a tap to answer, so the step says nothing about the Studio. */
 class NotTested extends Error {}
 
 /**
  * Send one tap, and read what the page heard. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down
- * for seconds, which Safari reads as a long press (#4715). Neither is a tap a person made, so the step is NOT TESTED: no pass,
- * no fail and no second try. A short touch that reached the page counts, whatever the Studio did with it. `click` is false for
- * the deck switcher, whose menu opens on the touch itself.
+ * for seconds, which Safari can read as a long press (#4715). Neither is a tap a person made, so the step is NOT TESTED: no pass,
+ * no fail and no second try. A short touch that reached the page counts, whatever the Studio did with it, and a page that
+ * reloaded on the tap is a failure. `click` is false for the deck switcher, whose menu opens on the touch itself. `target` is
+ * the label the touch must land on, for a tap sent while the menu may still move.
  */
-async function deliver(send, page, what, click = true) {
+async function deliver(send, page, note, what, click = true, target = null) {
 	await send();
 	const r = await page(HEARD, click);
 	if (r?.error) throw new Error(r.error);
+	if (r.reloaded) throw new Error(`the page reloaded on the tap on ${what}`);
 	if (r.lost) throw new NotTested(`the tap on ${what} never reached the page`);
-	if (click && !r.click && r.held >= LONG_PRESS_MS) throw new NotTested(`the tap on ${what} was held ${r.held} ms, a long press`);
+	if (r.open) throw new NotTested(`the tap on ${what} reached the page but its touch never ended`);
+	note(`the tap on ${what} landed on "${r.on}", was held ${r.held} ms${click ? (r.click ? `, and its click came on "${r.click}"` : ', and no click came') : ''}`);
+	if (target && r.on !== target) throw new NotTested(`the tap on ${what} landed on "${r.on}"`);
+	if (click && !r.click && r.held > LONG_PRESS_MS) throw new NotTested(`the tap on ${what} was held ${r.held} ms and sent no click, as a long press does`);
 }
 
 /** Run in the page before a tap that may fail: keeps what the tap did, because a notice leaves the screen after 6 s and a wait
@@ -138,10 +155,10 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 		let notTested;
 		try {
 			const at = await page('async () => center(switcher())');
-			await deliver(() => touchAt(wd, id, at, finger, refused), page, 'the deck switcher', false);
+			await deliver(() => touchAt(wd, id, at, finger, refused), page, note, 'the deck switcher', false);
 			quick = await page(Q3_TRASH);
 			if (quick?.error) throw new Error(quick.error);
-			await deliver(() => touchAt(wd, id, quick, finger, refused), page, 'the trash of Q3 Board Review');
+			await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review', true, 'Delete Q3 Board Review');
 		} catch (e) {
 			if (!(e instanceof NotTested)) throw e;
 			notTested = e.message;
@@ -177,7 +194,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			script: `${PAGE}\nconst done = arguments[arguments.length - 1];\n(${body})(...Array.from(arguments).slice(0, -1)).then(done, (e) => done({ error: String(e) }));`,
 			args,
 		});
-	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, point.what, point.what !== 'the deck switcher');
+	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, note, point.what, point.what !== 'the deck switcher');
 	const shot = async (name) => {
 		try {
 			fs.writeFileSync(path.join(OUT, `deck-delete-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
@@ -185,10 +202,21 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			note(`no screenshot ${name} (${e.message})`);
 		}
 	};
-	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once its box
-	 *  holds still for 100 ms: a menu or sheet still sliding in would take the tap where the element was a moment ago. */
+	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once nothing
+	 *  around it is animating and a touch at its center would land on it. A menu still opening, or a sheet still closing over
+	 *  it, would take the tap instead. */
 	const at = async (what, pick, ms = 20000) => {
-		const r = await page(`async (ms, what) => { const el = await until(what, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms, what);
+		const r = await page(`async (ms, what) => {
+			const settled = (el) => { for (let e = el; e; e = e.parentElement) if (e.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity)) return false; return true; };
+			return await until(what, () => {
+				const el = ${pick};
+				if (!el || !live(el)) return null;
+				el.scrollIntoView({ block: 'nearest' });
+				if (!settled(el)) return null;
+				const c = center(el);
+				return el.contains(document.elementFromPoint(c.x, c.y)) ? c : null;
+			}, ms);
+		}`, ms, what);
 		if (r?.error) throw new Error(r.error);
 		return { ...r, what };
 	};
@@ -204,7 +232,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	// Escape on the focused element, which is where Radix's menu hears it; the step fails if the menu stays open, so the next
 	// tap on the switcher never closes a menu instead of opening one.
 	const closeMenu = async () => {
-		const r = await page('async () => { if (menuOpen()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the deck menu to close", () => !menuOpen(), 5000); return { ok: true }; }');
+		const r = await page('async () => { if (menuOpen()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the deck menu to close", () => !menuOpen(), 20000).catch((e) => { throw new Error(e.message + ", now " + [...document.querySelectorAll("[role=menu]")].map((m) => m.dataset.state)); }); return { ok: true }; }');
 		if (!r?.ok) throw new Error(r?.error ?? 'the deck menu stayed open');
 	};
 	/** What is on screen, for the timeline when a step fails. */
@@ -262,9 +290,14 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		await page(RECORD, 'Q3 Board Review');
 		const tr = Date.now();
 		const restoreAt = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
-		await tap(restoreAt);
-		const restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
-		for (const l of await page('async () => window.__stopRecord()')) note(`Restore, tapped at ${restoreAt.x},${restoreAt.y}: ${l}`);
+		let restored;
+		try {
+			await tap(restoreAt);
+			restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
+		} finally {
+			const seen = await page('async () => ({ lines: window.__stopRecord?.() ?? ["the page reloaded, so its record is gone"] })');
+			for (const l of seen.lines ?? []) note(`Restore, tapped at ${restoreAt.x},${restoreAt.y}: ${l}`);
+		}
 		step('Restore finishes', restored === true, restored === true ? `${Date.now() - tr} ms` : restored);
 		await closeSheet();
 		await openSwitcher();
@@ -300,6 +333,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		const stillHeld = held.held?.includes('feybon-vault:shared');
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
+		await page(RECORD, 'Q3 Board Review');
 		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
 		if (stillHeld) {
 			const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
@@ -310,6 +344,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			await wd('POST', `/session/${id}/window`, { handle: second.handle });
 		}
 		const after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
+		for (const l of (await page('async () => ({ lines: window.__stopRecord?.() ?? [] })')).lines) note(`Restore: ${l}`);
 		step('Restore finishes once the other tab is opened', after === true, after === true ? '' : after);
 		await closeSheet();
 
@@ -323,7 +358,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	} catch (e) {
 		note(`failed: ${e.message ?? e}; on screen ${JSON.stringify(await scene().catch(() => null))}`);
 		await shot('failed');
-		if (!(e instanceof NotTested)) return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+		if (!(e instanceof NotTested)) return { ok: false, error: String(e.message ?? e), untested, ua, width, steps, timeline };
 		untested.push(`${e.message}, so the steps after it did not run`);
 		return { ok: false, untested, ua, width, steps, timeline };
 	} finally {
