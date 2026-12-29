@@ -85,7 +85,7 @@ the stage.
 
 ## 4. The colors live in one file
 
-Every color in a Feybon deck comes from a palette — one file, a short
+Every color a layout uses comes from a palette — one file, a short
 list of named roles. *Accent. Ink. Surface.* The layouts never name a
 color directly; they ask the palette for the role and render whatever
 it hands back.
@@ -157,8 +157,9 @@ CSS underneath, and you can edit it directly.
 ## 7. The system carries the consistency. You carry the judgment.
 
 Most of what goes wrong in a slide deck is mechanical, and Feybon
-handles all of it. Contrast that meets WCAG AA, on every layout, in
-light and dark — checked automatically, not left to chance. Color never
+handles most of it. Text colors that meet the WCAG AA contrast standard
+in every palette, in every light and dark version we ship, checked on
+every change. Color never
 the only signal: about one man in twelve is color-blind and won't say
 so — the one who can't read your red from your green might be the one
 deciding — so every status carries its shape too, a check or an X that
@@ -170,8 +171,7 @@ The rest is judgment. Whether the claim is true. Whether the slide
 earns its place. Whether the argument lands with this audience, this
 quarter. No system checks those, and Feybon doesn't pretend to. It
 clears the mechanical work off your desk so the only thing in front of
-you is the thinking. The machine owns what's correct; you own what's
-good.
+you is the thinking. The system handles the design. You make the case.
 
 ## 8. Predictability is worth more than it looks
 
@@ -182,7 +182,7 @@ font that renders one way on screen and another on the projector, the
 "final-v7" that looks subtly different from "final-v6" and nobody can
 say why.
 
-Determinism is what lets you trust the artifact. The deck you reviewed
+That is what lets you trust the deck. The deck you reviewed
 and approved is exactly the deck that opens in the room — you can put
 your name on it without re-reading every slide. It's also what makes
 the rest possible: you can't review a moving target, can't diff one,
@@ -200,8 +200,8 @@ no Feybon vocabulary still renders as a clean deck; you add a layout
 name when you want one, one at a time, with no cliff to fall off. From
 there, the tooling does the teaching. Your editor autocompletes the
 layouts. The gallery shows you each one rendered before you pick it. A
-linter flags the handful of real footguns as you type, in the editor
-and in the browser, with the very same checks the engine runs.
+linter flags the handful of real footguns as you type, in the editor,
+in the browser and on the command line, with the very same checks.
 
 And then there's the assistant. Because a Feybon deck is structured
 text under a named system, an AI can read the catalog and map plain

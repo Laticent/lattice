@@ -7315,7 +7315,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 								)),
 							])}
 						</div>
-						<p className="mt-2.5 text-[10.5px] leading-snug text-muted-foreground">Live · deterministic. Both scores measure what was <em>found</em>, not whether the deck is good — nothing here can judge whether your argument or your numbers persuade. Free.</p>
+						<p className="mt-2.5 text-[10.5px] leading-snug text-muted-foreground">Live · rule-based. Both scores measure what was <em>found</em>, not whether the deck is good — nothing here can judge whether your argument or your numbers persuade. Free.</p>
 					</>
 				) : (
 					<p className="text-xs text-muted-foreground">Assessment unavailable right now.</p>
@@ -9950,7 +9950,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
 						<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-						<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
+						<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
 						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
 						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
