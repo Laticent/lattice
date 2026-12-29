@@ -619,8 +619,8 @@ export const HELD_ROUTES = Object.freeze({
 export const PAGE_SOURCES = Object.freeze({
 	// The home page's email form posts to Buttondown (WaitlistForm, src/components/landing/sections.tsx). A form is markup,
 	// which `classify` does not read, so no list named it and the browser refused every sign-up (found live on
-	// 2026-12-29). e2e/home-email-form.spec.ts submits it under the built policy.
-	'index.html': Object.freeze({ 'form-action': Object.freeze(['https://buttondown.com']) }),
+	// 2026-12-29). The full address, so the form can reach our list and no other. e2e/home-email-form.spec.ts submits it.
+	'index.html': Object.freeze({ 'form-action': Object.freeze(['https://buttondown.com/api/emails/embed-subscribe/feybon']) }),
 });
 
 /** The fewest pages that must carry the policy (see the check in `main`). */
