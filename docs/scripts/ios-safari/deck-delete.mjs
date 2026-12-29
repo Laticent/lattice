@@ -53,6 +53,32 @@ const LOG_TAPS = 'async () => { await until("the switcher", () => switcher(), 15
 const Q3_TRASH = 'async () => { const el = await until("the trash of Q3 Board Review", () => { const e = trash("Q3 Board Review"); return e && live(e) ? e : null; }, 20000); return center(el); }';
 const TAP_RESULT = 'async () => { await sleep(2500); return { deleted: said("Deleted “Q3 Board Review”"), deletedTab: !!deletedList(), menu: menuOpen(), log: window.__tapLog.slice(0, 120) }; }';
 
+/** Run in the page before a tap that may fail: keeps what the tap did, because a notice leaves the screen after 6 s and a wait
+ *  that times out sees only the end. Records each touch and click with its target, every notice, each change of the row's
+ *  Restore button, and each console error. */
+const RECORD = String.raw`async (name) => {
+	const t0 = performance.now();
+	const out = [];
+	const add = (line) => { if (out.length < 80) out.push(Math.round(performance.now() - t0) + ' ' + line); };
+	const what = (el) => { const b = el?.closest?.('button,[role=menuitem],li'); return el?.tagName + ' ' + (b?.getAttribute('aria-label') ?? b?.textContent.trim().slice(0, 40) ?? ''); };
+	const types = ['pointerdown', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'click'];
+	const heard = (e) => add(e.type + ' ' + what(e.target));
+	for (const t of types) window.addEventListener(t, heard, true);
+	const error = console.error;
+	console.error = (...a) => { add('console.error ' + a.map((x) => (x instanceof Error ? x.name + ' ' + (x.code ?? '') + ' ' + x.message : String(x))).join(' ').slice(0, 300)); error.apply(console, a); };
+	let last = '';
+	const look = () => {
+		const r = row(name);
+		const now = JSON.stringify({ row: r ? (r.dataset.staged === undefined ? 'in the Trash' : 'in its Undo window') : 'gone', button: r?.querySelector('[data-control=restore]')?.textContent, wait: r?.dataset.lockWait, notices: [...document.querySelectorAll('[data-sonner-toast]')].map((n) => n.textContent.trim().slice(0, 120)) });
+		if (now !== last) add(now);
+		last = now;
+	};
+	look();
+	const timer = setInterval(look, 50);
+	window.__stopRecord = () => { clearInterval(timer); console.error = error; for (const t of types) window.removeEventListener(t, heard, true); return out; };
+	return {};
+}`;
+
 /** One touch at (x, y), `finger` px wide when it is not 0; a driver that refuses a touch's size still gets the tap, as a point. */
 async function touchAt(wd, id, { x, y }, finger, refused) {
 	const send = (extra) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y, ...extra }, { type: 'pointerDown', button: 0, ...extra }, { type: 'pointerUp', button: 0 }] }] });
@@ -193,9 +219,12 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		step('the row stays after the window ends', kept.there);
 
 		// 4. Restore finishes.
+		await page(RECORD, 'Q3 Board Review');
 		const tr = Date.now();
-		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
+		const restoreAt = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
+		await tap(restoreAt);
 		const restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
+		for (const l of await page('async () => window.__stopRecord()')) note(`Restore, tapped at ${restoreAt.x},${restoreAt.y}: ${l}`);
 		step('Restore finishes', restored === true, restored === true ? `${Date.now() - tr} ms` : restored);
 		await closeSheet();
 		await openSwitcher();
