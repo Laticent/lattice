@@ -97,6 +97,15 @@ function step(title: string, body: () => Promise<void>): Promise<void> {
 	return test.step(title, body, { timeout: STEP_DEADLINE });
 }
 
+/** The Library open on its photos, on the page's clock. The clock is installed before the page loads (engineering/testing.md,
+ *  "a first clock call after load") and runs as usual; a test ends a delete's Undo window on purpose, never waits it out. */
+async function openLibraryForPhotos(page: Page): Promise<void> {
+	test.setTimeout(PHOTO_TEST_BUDGET);
+	await page.clock.install();
+	await step('open the Studio', () => gotoStudio(page));
+	await step('open the Library', () => openLibraryImages(page));
+}
+
 const deletedRow = (page: Page, name: string) => page.getByRole('list', { name: 'Deleted items' }).getByRole('listitem').filter({ hasText: name });
 
 async function openDeletedFromSwitcher(page: Page) {
@@ -293,12 +302,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
-		test.setTimeout(PHOTO_TEST_BUDGET);
-		// The page's clock runs as usual, installed before the page loads (engineering/testing.md, "a first clock call after
-		// load"); the delete's Undo window is ended on purpose below, not waited out.
-		await page.clock.install();
-		await step('open the Studio', () => gotoStudio(page));
-		await step('open the Library', () => openLibraryImages(page));
+		await openLibraryForPhotos(page);
 		// Two photos, so the row a restore removes has a neighbor to hand the keyboard to.
 		for (const name of ['trash-test-photo', 'trash-other-photo']) {
 			await step(`add and delete ${name}`, async () => {
@@ -334,10 +338,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('Delete now asks once, then the item is gone for good and cannot come back', async ({ page }) => {
-		test.setTimeout(PHOTO_TEST_BUDGET);
-		await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
-		await step('open the Studio', () => gotoStudio(page));
-		await step('open the Library', () => openLibraryImages(page));
+		await openLibraryForPhotos(page);
 		await step('add and delete the photo, then end its Undo window', async () => {
 			await addPhoto(page, 'trash-gone-photo');
 			const card = page.locator('[data-media-card="trash-gone-photo"]');
@@ -577,10 +578,7 @@ test.describe('with notices drawn', () => {
 	test.use({ storageState: RENDER_NOTICES });
 
 	test('a Library delete whose notice shows late can still be undone', async ({ page }) => {
-		test.setTimeout(PHOTO_TEST_BUDGET);
-		await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
-		await step('open the Studio', () => gotoStudio(page));
-		await step('open the Library', () => openLibraryImages(page));
+		await openLibraryForPhotos(page);
 		await step('add a photo', () => addPhoto(page, 'late-notice-photo'));
 		const card = page.locator('[data-media-card="late-notice-photo"]');
 		await expect(card).toHaveCount(1);
