@@ -175,8 +175,8 @@ good.
 
 ## 8. Predictability is worth more than it looks
 
-The same Markdown produces the same output — on your laptop, on a
-colleague's, in a build server, this year and next. You notice it only
+The same deck, in the same version of Feybon, gives the same slides, on
+your laptop, on a colleague's, on a build server. You notice it only
 when it's gone: the deck that reflows the night before the meeting, the
 font that renders one way on screen and another on the projector, the
 "final-v7" that looks subtly different from "final-v6" and nobody can

@@ -59,7 +59,7 @@ const SOURCE_DOC = `${GITHUB_URL}/blob/main/engineering/decisions/2026-06-14-com
 const COMMITMENTS = [
 	{
 		head: 'Deterministic by contract',
-		body: 'The same Markdown and the same theme render the same pixels — on your laptop, a colleague’s machine, a build server — this year, next year. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign it off once, and that’s what ships — not a fresh render that drifted overnight.',
+		body: 'Same deck, same version of Feybon, same slides: on your laptop, on a colleague’s machine, on a build server. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign it off once, and that’s what ships — not a fresh render that drifted overnight.',
 	},
 	{
 		head: 'The AI writes; the engine renders',
@@ -113,7 +113,7 @@ const COLS = ['Feybon', 'AI generators', 'Office + AI', 'Code engines', 'Design 
 const ROWS = [
 	{
 		axis: 'Deterministic, reproducible output',
-		why: 'Same input → identical pixels, every time.',
+		why: 'Same deck, same version, same slides.',
 		marks: ['yes', 'no', 'part', 'part', 'no'],
 	},
 	{
