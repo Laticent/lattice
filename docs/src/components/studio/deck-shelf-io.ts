@@ -127,10 +127,11 @@ function handIn(dv: DeckVault, id: string): void {
 	for (const x of unsent.get(id) ?? []) dv.edit(id, x);
 	unsent.delete(id);
 }
-/** Whether an edit of `id` from `base` goes into this page's doc at once, and into its record with it. Not when `base` has
- *  another page's lines the doc lacks: deleting one of those needs the steps that made it (`Early`). */
+/** Whether an edit of `id` from `base` goes into this page's doc at once, and into its record with it. Not when the doc shows
+ *  another text and it is known how `base` is made: the doc can lack a closed page's lines that are in `base`, and an edit
+ *  of those needs the letters they are (`Early`). */
 export function takesEdit(id: string, base: string): boolean {
-	if (shelfOf().early().borrowed(id, base) && engine?.textOf(id) !== base) return false;
+	if (engine?.textOf(id) !== base && shelfOf().early().originOf(id, base)) return false;
 	return !!engine && !others.get(id) && !unsent.has(id) && !waiting.get(id)?.edits.length && engine.textOf(id) !== null;
 }
 /** The state `text` is of, when this page's doc has the deck and shows it. */

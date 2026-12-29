@@ -322,6 +322,12 @@ export function headOf(doc: Y.Doc): Uint8Array {
 	return Y.encodeSnapshot(Y.snapshot(doc));
 }
 
+/** Whether `head` already has letters of one of `clients`. */
+export const headHas = (head: Uint8Array, clients: readonly number[]): boolean => {
+	const { sv } = Y.decodeSnapshot(head);
+	return clients.some((c) => sv.has(c));
+};
+
 /** The text the doc had at `head`, or null when the doc does not hold that state. */
 export function textAt(doc: Y.Doc, head: Uint8Array): string | null {
 	const fork = forkAt(doc, head, 1);

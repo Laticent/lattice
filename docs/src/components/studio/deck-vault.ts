@@ -23,7 +23,7 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 import { type Early, stepOf, sumOf } from './typed-early';
@@ -143,6 +143,9 @@ export type DeckWrite = {
 	merged: string;
 };
 
+/** Whether `runs` can have been typed on `head`: not when their letters are in it already. Its text can read as before them
+ *  all the same, once another tab took them in and deleted them. */
+const typedOn = (head: Uint8Array, runs: Early['runs']): boolean => !headHas(head, runs.map((r) => r.by));
 type VaultText = { doc: DeckDoc; text: string; texts: string[] };
 /** Whether `to` is `from` with one stretch put in. */
 function onlyAdds(from: string, to: string): boolean {
@@ -416,9 +419,9 @@ export class DeckVault {
 		const named = [...steps];
 		for (const [i, { on, runs, from }] of steps.entries()) {
 			const at = `${r.key} ${i}`;
-			// With no state named, only a deck.md that still is the text they were typed on will do.
-			const same = stamped && 'text' in on && on.text === stamped.text;
-			const head = this.headOn(id, open.doc, on) ?? this.stood.get(at) ?? (same ? stamped.head : null);
+			// With no state named, a deck.md that still is the text they were typed on says it, else the deck's first version.
+			const same = stamped && 'text' in on && on.text === stamped.text && typedOn(stamped.head, runs);
+			const head = 'head' in on ? unb64(on.head) : (this.stood.get(at) ?? (same ? stamped.head : this.headOn(id, open.doc, on)));
 			const u = head && playSteps(open.doc, head, runs);
 			if (!u) continue;
 			this.stood.set(at, head);
@@ -723,12 +726,12 @@ export class DeckVault {
 		this.early.set(id, first ? [...now, ...early] : [...early, ...now]);
 	}
 	/** Every edit that waited for the doc goes in, oldest first: a later one is typed over the earlier one's text. */
-	private takeEarly(id: string, open: Open): void {
+	private takeEarly(id: string, open: Open, landing = false): void {
 		const early = this.early.get(id) ?? [];
 		this.early.delete(id);
 		const took = new Set<Early>();
 		for (const [i, e] of early.entries()) {
-			const how = e.early && this.takeSteps(id, open, e.early, took);
+			const how = e.early && this.takeSteps(id, open, e.early, took, landing);
 			if (how === 'later') {
 				this.early.set(id, early.slice(i));
 				break;
@@ -742,14 +745,16 @@ export class DeckVault {
 		this.record(id, open);
 	}
 	/** Put an early record's steps into the doc, all at once, as any other page would. `text`: no state to put them on, so each
-	 *  edit is merged as text. `later`: this deck's first version is still to be worked out (`land`). */
-	private takeSteps(id: string, open: Open, early: Early, took: Set<Early>): 'steps' | 'text' | 'later' {
+	 *  edit is merged as text. `later`: a landing has to find that state first. */
+	private takeSteps(id: string, open: Open, early: Early, took: Set<Early>, landing: boolean): 'steps' | 'text' | 'later' {
 		if (took.has(early)) return this.went.get(early) ?? 'text';
 		let how = this.went.get(early);
 		if (how === 'text') return how;
-		if ('text' in early.on && early.on.text && !this.firsts.has(`${id} ${early.on.text}`)) return 'later';
+		if ('text' in early.on && early.on.text && (!landing || !this.firsts.has(`${id} ${early.on.text}`))) return 'later';
 		const head = this.headOn(id, open.doc, early.on);
 		const u = head && playSteps(open.doc, head, early.runs);
+		// The state can be in what a closed page typed: a landing takes that in first.
+		if (!u && !landing && 'head' in early.on) return 'later';
 		how = u ? 'steps' : (how ?? 'text');
 		this.went.set(early, how);
 		if (u && head) early.on = { head: b64(head) }; // named from here on: what is typed next stands on it
@@ -843,10 +848,10 @@ export class DeckVault {
 			for (const { early } of this.early.get(id) ?? []) {
 				if (!early || !('text' in early.on)) continue;
 				await this.firstOf(id, early.on.text);
-				if (!early.on.text || this.headOn(id, open.doc, early.on)) continue;
-				// Typed on a text whose state this page did not know: deck.md may still be that text.
-				const state = await this.headAt(id, early.on.text);
-				if (state) early.on = { head: state };
+				// Typed on a text whose state this page did not know. deck.md can be that text, and says it best: the first version can
+				// have read the same, with letters that are gone since.
+				const state = early.on.text ? await this.headAt(id, early.on.text) : null;
+				if (state && typedOn(unb64(state), early.runs)) early.on = { head: state };
 			}
 			// From here to `takeEarly` nothing is waited for unless a first version is made: an edit typed in between would go in without it.
 			const early = this.early.get(id)?.[0];
@@ -863,7 +868,7 @@ export class DeckVault {
 				open.base = fresh.base;
 				await this.takeRecords(id, open);
 			}
-			this.takeEarly(id, open);
+			this.takeEarly(id, open, true);
 			if (!open.seen.size && !open.own.length) return null; // no such deck, and nothing typed: write nothing
 			this.firsts.clear(); // each holds a whole text
 			const text = await this.landLocked(id, open, mine);
@@ -1112,9 +1117,10 @@ export class DeckVault {
 				this.docs.set(id, Promise.resolve(open));
 				open.ready = true;
 				this.opened.set(id, open);
+				await this.takeRecords(id, open);
 			} else await this.catchUp(id, open, mine);
 			// What was typed before the doc opened, or on files that are gone. Not into strays of a deck with no base: a landing starts it.
-			if (open.seen.size || open.own.length) this.takeEarly(id, open);
+			if (open.seen.size || open.own.length) this.takeEarly(id, open, true);
 			const before = await this.readDeck(id);
 			await this.landLocked(id, open, mine);
 			if (before !== docText(open.doc)) this.emitSynced(id, 'write');

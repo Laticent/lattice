@@ -134,7 +134,7 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 
 
 type Stall = 'wait' | 'fail' | RegExp;
-type Ed = Page & { n: string; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
+type Ed = Page & { n: string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
 let locks: ReturnType<typeof webLocks>;
 let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
 let eds: Ed[]; let run = 0;
@@ -147,7 +147,7 @@ async function laterDeck(): Promise<void> {
 	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
 	await seed.close?.();
 }
-async function openEd(n: string): Promise<Ed> {
+async function openEd(n: string, deck = ID): Promise<Ed> {
 	const page = new EventTarget();
 	pages.add(page);
 	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
@@ -176,7 +176,7 @@ async function openEd(n: string): Promise<Ed> {
 	let source = shown ? store.deckSourceFor({ id: ID } as never) : '';
 	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
 	store.loadBootDeck();
-	store.saveActiveDeck(ID, 0);
+	store.saveActiveDeck(deck, 0);
 	let dirty = false, on = false;
 	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
 	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
@@ -184,7 +184,7 @@ async function openEd(n: string): Promise<Ed> {
 			stalled = how;
 			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
 			return () => { stalled = null; resume(); };
-		}, src: () => source, save, attached: () => on,
+		}, src: () => source, put(text) { source = text; dirty = true; }, save, attached: () => on,
 		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
 		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
 		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, owner: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, bootShown: shown, load: undefined as never }); },
@@ -659,4 +659,175 @@ it('one tab, typed early while storage is full, then with room again: each line 
 	one.type('later');
 	one.save();
 	once(await reopened(), ['early', 'later']);
+});
+
+// ── One tab, reloaded and switched between decks, with an entry of a closed page waiting ──
+const idle = async (e: Ed) => { await e.store.decksReady(); await e.store.deckVaultSettled(); await tick(80); await e.store.deckVaultSettled(); };
+const vaultNow = async () => { const v = await openVault({ ...shared }); const t = (await new DeckVault({ vault: v, slot: 7 }).readDeck(ID)) ?? ''; await v.close?.(); return t; };
+const waitingKeys = () => [...mem.keys()].filter((k) => /^feybon-studio-(typed|early)-/.test(k));
+/** One saved line more, so START is no longer the deck's first version; then a page that comes to the deck from another one, as a switch does. */
+async function evolvedThenSwitchedTo() {
+	await laterDeck();
+	const a = await openEd('1'); await idle(a); a.type('evolved'); a.save(); await idle(a);
+	a.store.saveActiveDeck(LATER, 0); await idle(a); await a.close();
+	const q = await openEd('q', LATER); await idle(q);
+	q.store.saveActiveDeck(ID, 0); await idle(q); await q.close(); eds = [];
+	expect(await vaultNow()).toContain('evolved');
+}
+
+
+it('one tab, any order of typing, restoring, cutting off, switching decks and deleting with Undo: the deck is what was saved last', async () => {
+	const wrong: string[] = [];
+	const from = Number(process.env.SEED_FROM ?? 0);
+	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
+		await freshDeck(); const rnd = random(seed); const turns = random(seed + 0.5); importTurns = () => Math.floor(turns() * 60);
+		await laterDeck();
+		const log: string[] = []; const versions = [START]; let saved = START; let n = 0; let boot = ID;
+		let e = await openEd('1'); let here = true;
+		const say = (x: string) => log.push(x);
+		const allText = async () => { if (!here) { e.store.saveActiveDeck(ID, 0); boot = ID; e.put(e.store.deckSourceFor({ id: ID } as never)); here = true; say('back'); } };
+		for (let step = 0; step < 16; step++) {
+			const roll = rnd();
+			if (roll < 0.25) { if (here) { e.type(`l${n++}`); e.save(); saved = e.src(); versions.push(saved); say('type'); } }
+			else if (roll < 0.35) { const ls = saved.split('\n').filter((l) => /^(l|x|y)/.test(l)); if (here && ls.length) { const l = ls[Math.floor(rnd() * ls.length)]; e.edit(l, null); e.save(); saved = e.src(); versions.push(saved); say(`del ${l}`); } }
+			else if (roll < 0.5) { if (here) { const v = Math.floor(rnd() * versions.length); e.put(versions[v]); e.save(); saved = e.src(); say(`restore v${v}`); } }
+			else if (roll < 0.62) { if (here) { await e.store.decksReady(); e.store.saveActiveDeck(LATER, 0); boot = LATER; here = false; say('away'); } }
+			else if (roll < 0.7) await allText();
+			else if (roll < 0.76) { if (here) { await e.store.decksReady(); e.store.stageDeckDelete(ID); e.store.saveActiveDeck(LATER, 0); await tick(Math.floor(rnd() * 40)); e.store.restoreDeckDelete(ID); e.store.saveActiveDeck(ID, 0); e.put(e.store.deckSourceFor({ id: ID } as never)); say('undo'); } }
+			else if (roll < 0.82) { await idle(e); say('idle'); }
+			else {
+				if (rnd() < 0.5) { e.stall(rnd() < 0.5 ? 'wait' : /head\.json$|Decks/); if (here) { e.type(`l${n++}`); e.save(); saved = e.src(); versions.push(saved); } say('stalled'); await tick(Math.floor(rnd() * 200)); }
+				await e.close(); eds = []; e = await openEd('1', boot); say('reload');
+				if (boot === LATER) { await e.store.decksReady(); await e.store.deckVaultSettled(); here = false; }
+				else { here = true; if (e.src() !== saved) { wrong.push(`seed ${seed} start shows ${JSON.stringify(e.src())} not ${JSON.stringify(saved)}: ${log.join(', ')}`); break; } e.attach(); }
+			}
+			await tick(Math.floor(rnd() * 60));
+		}
+		await idle(e); await e.close(); eds = [];
+		const next = await openEd('1'); await idle(next); await next.close(); eds = [];
+		const got = await vaultNow();
+		if (got !== saved) wrong.push(`seed ${seed}: ${JSON.stringify(got)} not ${JSON.stringify(saved)}: ${log.join(', ')}`);
+	}
+	
+	expect([wrong.length, ...wrong.slice(0, 6)]).toEqual([0]);
+}, 95_000);
+
+it.each([['deleted', null], ['changed', 'x two']] as const)('one tab: a line %s, the page closed mid-save, the next page saves it; later the old line is put back: it stays', async (_, to) => {
+	await evolvedThenSwitchedTo();
+	const p1 = await openEd('1');
+	const before = p1.src();
+	p1.stall('wait'); p1.edit('x', to); p1.save(); await tick(100); await p1.close(); eds = [];
+	const p2 = await openEd('1'); await idle(p2); await p2.close(); eds = [];
+	expect(count(await vaultNow(), 'x'), 'the edit was taken in').toBe(0);
+	const p3 = await openEd('1'); p3.attach(); await idle(p3);
+	p3.put(before); // an earlier version restored
+	p3.save(); await idle(p3);
+	expect(count(await vaultNow(), 'x'), 'put back and saved').toBe(1);
+	p3.type('later'); p3.save(); await idle(p3);
+	once(await reopened(), ['x', 'later']);
+});
+
+/** One tab, come to the deck by a switch and reloaded: a line, then a second one while the first is landing, then closed. */
+async function twoLinesCutOff(): Promise<void> {
+	await evolvedThenSwitchedTo();
+	const p = await openEd('1');
+	p.stall(/head\.json$/); // the first landing is slow
+	p.type('first'); p.save();
+	await expect.poll(async () => (await new DeckVault({ vault: p.handle, slot: 7 }).fullText(ID))?.includes('first')).toBe(true);
+	p.type('second'); p.save(); await tick(100);
+	await p.close(); eds = [];
+}
+it('typed on at once on the next page: every line is there once', async () => {
+	await twoLinesCutOff();
+	const n = await openEd('1'); n.attach();
+	once(n.src(), ['first', 'second']);
+	n.type('third'); n.save();
+	once(await reopened(), ['first', 'second', 'third']);
+});
+it('nothing typed on the next page: both lines are on its screen and in the vault', async () => {
+	await twoLinesCutOff();
+	const n = await openEd('1'); n.attach();
+	once(n.src(), ['first', 'second']);
+	await idle(n);
+	once(await vaultNow(), ['first', 'second']);
+	once(n.src(), ['first', 'second']);
+});
+
+it('one tab: a line landing, a second one saved, the deck deleted and brought back by Undo: the second line never leaves the screen', async () => {
+	const p = await openEd('1'); await idle(p); p.attach();
+	p.type('zero'); p.save(); await idle(p); // the deck's doc is open
+	const go = p.stall(/^Decks\//);
+	p.type('first'); p.save(); await tick(200); // landing, held at deck.md
+	p.type('second'); p.save();
+	p.store.stageDeckDelete(ID); p.store.saveActiveDeck(LATER, 0);
+	p.store.restoreDeckDelete(ID); p.store.saveActiveDeck(ID, 0);
+	p.put(p.store.deckSourceFor({ id: ID } as never));
+	once(p.src(), ['first', 'second']);
+	const seen: string[] = []; p.store.onDeckMerged((e) => seen.push(e.text));
+	go(); await idle(p);
+	expect(seen.filter((t) => !t.includes('second')), 'texts given to the editor without the second line').toEqual([]);
+});
+it('the same, and a version put back at that moment: the deck is that version', async () => {
+	const p = await openEd('1'); await idle(p); p.attach();
+	p.type('zero'); p.save(); await idle(p);
+	const version = p.src();
+	const go = p.stall(/^Decks\//);
+	p.type('first'); p.save(); await tick(200);
+	p.type('second'); p.save();
+	p.store.stageDeckDelete(ID); p.store.saveActiveDeck(LATER, 0);
+	p.store.restoreDeckDelete(ID); p.store.saveActiveDeck(ID, 0);
+	p.put(p.store.deckSourceFor({ id: ID } as never));
+	let restored = false;
+	p.store.onDeckMerged(() => { if (!restored) { restored = true; p.put(version); p.save(); } });
+	go(); await idle(p);
+	if (!restored) { p.put(version); p.save(); await idle(p); }
+	expect(await vaultNow()).toBe(version);
+});
+
+it('a line cut off mid-save, the Studio opened again after eight days and closed before it saved: the next page has the line', async () => {
+	const a = await openEd('1'); await idle(a);
+	a.stall('wait'); a.type('cut off'); a.save(); await tick(100); await a.close(); eds = [];
+	const old = Date.now() - 8 * 24 * 3600e3;
+	const keys = waitingKeys();
+	for (const k of keys) mem.set(k, (mem.get(k) as string).replace(/^1 \d+ /, `1 ${old} `).replace(/"at":\d+/, `"at":${old}`));
+	const p = await openEd('1');
+	expect(p.src()).toContain('cut off');
+	// Its phone is slow: the vault answers nothing more from the moment the record is dropped.
+	const remove = localStorage.removeItem;
+	let hit = false;
+	localStorage.removeItem = (k: string) => { if (keys.includes(k) && !hit) { hit = true; p.stall('wait'); } remove.call(localStorage, k); };
+	void p.store.decksReady().catch(() => {});
+	await tick(400);
+	localStorage.removeItem = remove;
+	
+	await p.close(); eds = [];
+	await laterDeck();
+	const n = await openEd('1'); n.attach(); await idle(n);
+	n.store.saveActiveDeck(LATER, 0); await idle(n); await n.close(); eds = [];
+	once(await vaultNow(), ['cut off']);
+	once(await reopened(), ['cut off']);
+});
+
+it('a 300 KB deck typed in at once and closed mid-save: the next page starts with its text', async () => {
+	await laterDeck();
+	const a = await openEd('1'); await idle(a); a.put(`${a.src()}${'some words on a line\n'.repeat(14_500)}`); a.save(); await idle(a);
+	a.store.saveActiveDeck(LATER, 0); await idle(a); await a.close();
+	const q = await openEd('q', LATER); await idle(q); q.store.saveActiveDeck(ID, 0); await idle(q); await q.close(); eds = [];
+	const p = await openEd('1'); expect(p.store.loadSource(ID)?.length).toBeGreaterThan(280_000);
+	p.stall('wait'); p.type('early'); p.save(); await tick(100); await p.close(); eds = [];
+	const n = await openEd('1');
+	expect(n.store.loadSource(ID) ?? 'nothing to show').toContain('early');
+});
+
+it("an open tab that saved, then heard another's line: a third tab closes mid-save, and its line shows here", async () => {
+	const [a, b, c] = [await openEd('1'), await openEd('2'), await openEd('3')];
+	for (const e of [a, b, c]) { e.attach(); await idle(e); }
+	a.type('from A'); a.save(); await idle(a);
+	b.type('from B'); b.save(); await idle(b);
+	await vi.waitFor(() => expect(a.src()).toContain('from B'));
+	await idle(c);
+	c.stall('wait'); c.type('from C'); c.save(); await tick(100); await b.close(); await c.close(); eds = [a];
+	await tick(400); await idle(a);
+	expect(await vaultNow()).toContain('from C');
+	expect(a.src()).toContain('from C');
 });
