@@ -88,7 +88,7 @@ a layout, and the engine does the rest.
 stop policing every deck individually.
 
 **Architects and SREs** see a deterministic transform: same Markdown
-in, same PDF out. Standard Node.js runtime. Nothing to run in
+and same version in, same slides out. Standard Node.js runtime. Nothing to run in
 production.
 
 **InfoSec, risk, and procurement** see a rendering engine that takes
