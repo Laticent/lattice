@@ -8330,8 +8330,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Two phrasings of the same fact: the sentence where the row can hold it, an
 	// abbreviation where it cannot. The long form is what the live region announces at
 	// every width — see the banner below.
+	const counted = wait.opened(`${slides.length} slides`, 'slides');
 	const scopeLine = panelScope === 'deck'
-		? { full: `Set it once — all ${wait.here(true) ? `${slides.length} ` : ''}slides follow`, short: `All ${wait.here(true) ? `${slides.length} ` : ''}slides` }
+		? { full: `Set it once — all ${counted} follow`, short: `All ${counted}` }
 		: { full: `Slide ${activeFullIndex + 1} — overrides the deck`, short: `Slide ${activeFullIndex + 1} override` };
 	// Is the OPEN scope the one being searched? The banner draws one row for whichever
 	// scope is showing, and the field belongs to that scope alone.
