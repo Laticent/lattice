@@ -18,7 +18,7 @@ test.beforeEach(async ({ profile }, info) => {
 	await profile.addInitScript(() => {
 		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean; __waits?: boolean };
 		w.__hold = () => {
-			w.__waits = false;
+			w.__waits = w.__stopped = false;
 			w.__held = new Promise<void>((go) => {
 				w.__letGo = () => {
 					w.__held = null;
@@ -43,8 +43,8 @@ test.beforeEach(async ({ profile }, info) => {
 					return request(name, ...rest, async (lock: unknown) => {
 						if (lock && w.__paused && name.startsWith('feybon-deck-doc:')) {
 							w.__paused = false;
-							w.__stopped = true;
 							w.__hold();
+							w.__stopped = true;
 							await w.__held;
 						}
 						return work(lock);
@@ -78,8 +78,8 @@ async function typed(page: Page, line: string): Promise<void> {
 	await handedOver(page, line);
 	const heldBack = () =>
 		page.evaluate(() => {
-			const w = window as unknown as { __held?: object | null; __waits?: boolean };
-			return !w.__held || w.__waits === true;
+			const w = window as unknown as { __held?: object | null; __waits?: boolean; __stopped?: boolean };
+			return !w.__held || w.__waits === true || w.__stopped === true; // before it asks for the vault, or inside its save
 		});
 	await expect.poll(heldBack, { message: `the save of "${line}" is held` }).toBe(true);
 }
