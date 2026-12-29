@@ -960,7 +960,10 @@
 .news-notes { display: grid; gap: 24px 48px; align-items: center; }
 @media (min-width: 900px) { .news-notes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .news-notes img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
-.news-list { display: grid; gap: 28px; list-style: none; }
+.cat-section-head .cat-eyebrow { font-size: 12px; }
+.cat-eyebrow time { font-size: 14px; font-family: var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.news-email { padding-block-start: clamp(28px, 4vw, 48px); }
+.news-list { display: grid; gap: 28px; padding: 8px 0 0; list-style: none; }
 .news-list li { display: grid; gap: 4px; }
 .news-list time { font-size: 14px; color: var(--text-muted); }
 .news-list h3 { font-family: var(--font-display); font-size: 20px; line-height: 1.3; }
