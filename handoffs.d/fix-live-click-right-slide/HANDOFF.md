@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: live-right-slide
 state: working
-updated: 2026-12-29T03:34:36Z
+updated: 2026-12-29T03:47:29Z
 budget: 0 agent runs (Opus)
 goal: A pick in a live session lands on the right slide
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: the 1.0.0 gate (#3449)
 ---
 
 ## Where it stands
-Taken over on the owner's word (command center event 1ffb457c-f5de-40fa-a9f5-52da9dd4f85d). The place of each change now comes from the edit itself (d1ccd77). Unit tests pass; no browser run on this head yet. The answer to the owner's idea is on #4735, comment 8173087677.
+Taken over on the owner's word (command center event 1ffb457c-f5de-40fa-a9f5-52da9dd4f85d). The place of each change now comes from the edit itself (d1ccd77). Unit tests pass. Live and clipboard specs: Chromium 40 of 40 (the new copy-above test passed after its own typing step was fixed), Firefox 21 passed and 3 skipped, WebKit running. #4727: baton taken, the old page now lets go of its lock as it is hidden; its reload runs are next. The answer to the owner's idea is on #4735, comment 8173087677.
 
 ## Open questions
 None.
