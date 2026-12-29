@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Entry } from '@/lib/vault';
 import { TYPED_PREFIX } from './deck-shelf-bridge';
 import { DeckVault, deckPath } from './deck-vault';
+import { EARLY_PREFIX, type Early, type EarlyTyped, earlyTyped } from './typed-early';
 import { SETTLE_MS, typedRecords } from './typed-records';
 
 vi.mock('@/lib/vault/path', async (real) => ({ ...(await real<object>()), sha256: async (b: Uint8Array) => createHash('sha256').update(b).digest('hex') }));
@@ -61,7 +62,7 @@ function lockTable() {
 	};
 }
 
-type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; changing?: () => void; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'> };
+type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; changing?: () => void; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'>; early: EarlyTyped };
 
 async function run(seed: number, o: { steps: number; first: boolean; more?: boolean }): Promise<string[]> {
 	const r = random(seed);
@@ -80,6 +81,14 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 	const want = new Map<string, 'in' | 'out' | 'any'>([['x', 'in'], ['y', 'in']]);
 	let [names, lines, seq, revision, clock, noRoom] = [0, 0, 0, 0, 1_000_000, false];
 	const md = () => (files.has(deckPath(ID)) ? new TextDecoder().decode(files.get(deckPath(ID))?.data) : null);
+	/** The state deck.md was written from. */
+	const stamped = () => {
+		const stamp = files.get(`.feybon/decks/${ID}/head.json`);
+		type Stamp = { sha256: string; head: string; prev?: Stamp };
+		const now = stamp && (JSON.parse(new TextDecoder().decode(stamp.data)) as Stamp);
+		const sha = createHash('sha256').update(md() ?? '').digest('hex');
+		return [now, now?.prev].find((h) => h?.sha256 === sha)?.head; // the stamp goes first: a stop between the two leaves deck.md behind
+	};
 	const missing = () => Object.assign(new Error('not found'), { code: 'not-found' });
 
 	const open = () => {
@@ -128,10 +137,10 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			watch: () => () => {},
 		};
 		// Another tab's entry can show late: a read sees either the store or how it was a while ago. A tab always sees its own.
-		const own = `${TYPED_PREFIX}${tab.name}-`;
+		const mine = (k: string) => [TYPED_PREFIX, EARLY_PREFIX].some((p) => k.startsWith(`${p}${tab.name}-`));
 		const seen = () => {
 			const old = past[Math.max(0, past.findLastIndex((x) => x.at <= clock - Math.floor(r() * 1500)))].was;
-			return new Map([...[...old].filter(([k]) => !k.startsWith(own)), ...[...local].filter(([k]) => k.startsWith(own))]);
+			return new Map([...[...old].filter(([k]) => !mine(k)), ...[...local].filter(([k]) => mine(k))]);
 		};
 		let view = local;
 		const storage = {
@@ -150,6 +159,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 				if (local.delete(k)) changed();
 			},
 		};
+		tab.early = earlyTyped(tab.name, { local: storage });
 		vi.stubGlobal('navigator', { locks: locks.forTab(tab) });
 		tab.dv = new DeckVault({
 			vault: vault as never,
@@ -157,10 +167,13 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			now: () => clock,
 			timers: { setTimeout: () => 0, clearTimeout: () => {} },
 			hidden: () => tab.asleep,
-			records: typedRecords({ page: tab.name, pages: async () => new Set(tabs.map((t) => t.name)), storage: storage as never, now: () => clock }),
+			records: typedRecords({ early: tab.early, pages: async () => new Set(tabs.map((t) => t.name)), local: storage as never, now: () => clock }),
 		});
 		vi.unstubAllGlobals();
 		tab.text = tab.base = md() ?? START;
+		// The Studio learns the state of the text it shows, from its startup copy or the stamp.
+		const head = stamped();
+		if (head) tab.early.know(ID, tab.text, { on: { head }, runs: [], from: '' });
 		tabs.push(tab);
 		log(tab.name, 'opens on', JSON.stringify(tab.text));
 		return tab;
@@ -180,7 +193,10 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		log(t.name, 'save', t.dv.textOf(ID) === null ? 'waits' : 'in doc', noRoom ? 'NO ROOM' : '', JSON.stringify(t.text));
 		t.base = t.text;
 		t.handed = new Map(t.unsure);
-		if (t.dv.edit(ID, e) && !noRoom) sure(t, t.text);
+		// In its doc and record, or, before the doc is open, in a record that names the state it was typed on.
+		const taken = t.dv.edit(ID, e);
+		const early = t.early.originOf(ID, t.text);
+		if ((taken || (early && 'head' in early.on)) && !noRoom) sure(t, t.text);
 	};
 	const land = (t: Tab) => {
 		if (t.saving) return;
@@ -239,15 +255,11 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		else if (k < 0.7) {
 			// Another program edited the synced deck.md: sync hands over its text and the state that deck.md was written from.
 			const text = md();
-			const stamp = files.get(`.feybon/decks/${ID}/head.json`);
-			if (text === null || !stamp || !locks.free(DECK_LOCK)) return;
+			if (text === null || !locks.free(DECK_LOCK)) return;
 			const l = `o${lines++}`;
 			log(t.name, 'adopts', l);
 			want.set(l, 'any');
-			type Stamp = { sha256: string; head: string; prev?: Stamp };
-			const now = JSON.parse(new TextDecoder().decode(stamp.data)) as Stamp;
-			const sha = createHash('sha256').update(text).digest('hex');
-			const head = [now, now.prev].find((h) => h?.sha256 === sha)?.head; // the stamp goes first: a stop between the two leaves deck.md behind
+			const head = stamped();
 			if (!head) return;
 			void t.dv.syncAdopt(ID, [{ text: text.replace('## S2\n', `## S2\n${l}\n`), key: l }], head).then(() => want.set(l, 'in'), () => {});
 		} else if (k < 0.9 || !tabs.some((x) => x !== t && x.dv.hasWaiting(ID))) {
@@ -356,7 +368,9 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		else if (w === 'in' && !c && !([...local.values()].length && before(l))) bad.push(`${l} lost`);
 		else if (w === 'out' && c && !before(l)) bad.push(`${l} back`);
 	}
-	if (local.size && !replaced) bad.push(`${local.size} records left`);
+	// Steps typed on a text no state is known for go in only while deck.md still is that text, as on `main`.
+	const stuck = [...local].filter(([k, v]) => !(k.startsWith(EARLY_PREFIX) && JSON.parse(v).list.some((e: Early) => 'text' in e.on)));
+	if (stuck.length && !replaced) bad.push(`${stuck.length} records left`);
 	return bad;
 }
 

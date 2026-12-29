@@ -364,6 +364,27 @@ export function adoptOutside(doc: Y.Doc, head: Uint8Array, outsideText: string, 
 	return { merged: docText(doc), delta };
 }
 
+/** What a page typed before it had the deck's doc (studio/typed-early.ts): whole-line steps, in order, under one client id. */
+export type StepRun = { by: number; steps: readonly (readonly [at: number, out: number, add: string])[] };
+/**
+ * The update `runs` make on the state `head`, or null when `doc` does not hold it. The letters' ids come from the runs alone,
+ * so whoever plays them, and however often, makes the same letters; a run with more steps at its end makes the same ones and
+ * then its new ones.
+ */
+export function playSteps(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[]): Uint8Array | null {
+	const fork = forkAt(doc, head, 1);
+	if (!fork) return null;
+	const sv = Y.encodeStateVector(fork);
+	for (const { by, steps } of runs) {
+		fork.clientID = by;
+		for (const [at, out, add] of steps) {
+			const from = docText(fork);
+			fork.transact(() => applyLineDiff(fork.getText(DECK_TEXT), from, from.slice(0, at) + add + (out < 0 ? '' : from.slice(at + out))));
+		}
+	}
+	return Y.encodeStateAsUpdate(fork, sv);
+}
+
 /**
  * Adopt a run of outside edits in order (sync, §6.4 "A chained base"): each step's diff base is the step before it, on a
  * fork at that step's state, as a synthetic client named by the step's key (the Drive revision). So a second outside edit

@@ -5,6 +5,7 @@ import { openMemoryVault } from '@/lib/vault';
 import { DECK_TEXT, deckDoc, encodeDoc, headOf, pageClient } from '@/lib/vault/deck-doc';
 import { TYPED_PREFIX } from './deck-shelf-bridge';
 import { DeckVault, deckPath } from './deck-vault';
+import { earlyTyped } from './typed-early';
 import { SETTLE_MS, typedRecords } from './typed-records';
 
 /** A localStorage of `room` characters, with real locks out of the way (one tab at a time here). */
@@ -30,35 +31,40 @@ const waiting = (update: Uint8Array) => ({ update, from: '1:a', sum: '2:b' });
 afterEach(() => vi.restoreAllMocks());
 
 describe('a page’s record', () => {
+	it('is read at its newest when this tab’s own storage and the shared one both have it', () => {
+		const [local, session] = [store(), store()];
+		for (const [s, n] of [[local, 1], [session, 2]] as const) typedRecords({ early: earlyTyped('b', { local: s }), pages: async () => new Set(), local: s as never }).keep('d', waiting(bytes(n)));
+		const a = typedRecords({ early: earlyTyped('a', { local }), pages: async () => new Set(), local: local as never, session: session as never });
+		expect(a.others('d').map((r) => r.update)).toEqual([bytes(2)]);
+	});
 	it('gives back every byte, and names its page and deck', () => {
 		const s = store();
-		typedRecords({ page: 'a1', pages: async () => new Set(), storage: s as never }).keep('my-deck', waiting(bytes(100_000)));
-		const [r] = typedRecords({ page: 'b2', pages: async () => new Set(), storage: s as never }).others('my-deck');
+		typedRecords({ early: earlyTyped('a1', { local: s }), pages: async () => new Set(), local: s as never }).keep('my-deck', waiting(bytes(100_000)));
+		const [r] = typedRecords({ early: earlyTyped('b2', { local: s }), pages: async () => new Set(), local: s as never }).others('my-deck');
 		expect(r.page).toBe('a1');
 		expect(r.update).toEqual(bytes(100_000));
 	});
 	it('with no room, frees the cache and tries again; still none, it says so and leaves the older record', () => {
 		const s = store(1_000);
-		const makeRoom = vi.fn(() => s.removeItem('cache'));
-		const mine = typedRecords({ page: 'a1', pages: async () => new Set(), storage: s as never, makeRoom });
+		const mine = typedRecords({ early: earlyTyped('a1', { local: s }), pages: async () => new Set(), local: s as never, spare: 'cache' });
 		s.setItem('cache', 'x'.repeat(900));
 		expect(mine.keep('d', waiting(bytes(300)))).toBe(true);
-		expect(makeRoom).toHaveBeenCalledTimes(1);
+		expect(s.m.has('cache')).toBe(false);
 		expect(mine.keep('d', waiting(bytes(5_000)))).toBe(false);
-		expect(typedRecords({ page: 'b2', pages: async () => new Set(), storage: s as never }).others('d')[0].update).toEqual(bytes(300));
+		expect(typedRecords({ early: earlyTyped('b2', { local: s }), pages: async () => new Set(), local: s as never }).others('d')[0].update).toEqual(bytes(300));
 	});
 	it('leaves alone an entry of a version it does not know', () => {
 		const s = store();
 		s.setItem(`${TYPED_PREFIX}a1-d`, '2 0\nlater');
-		expect(typedRecords({ page: 'b2', pages: async () => new Set(), storage: s as never }).others('d')).toEqual([]);
+		expect(typedRecords({ early: earlyTyped('b2', { local: s }), pages: async () => new Set(), local: s as never }).others('d')).toEqual([]);
 		expect(s.m.size).toBe(1);
 	});
 	it('goes only when its page has been closed for a while and it has not changed since it was taken in', async () => {
 		const s = store();
 		let t = 0;
 		let open = new Set(['a1']);
-		const theirs = typedRecords({ page: 'a1', pages: async () => open, storage: s as never, now: () => t });
-		const mine = typedRecords({ page: 'b2', pages: async () => open, storage: s as never, now: () => t });
+		const theirs = typedRecords({ early: earlyTyped('a1', { local: s }), pages: async () => open, local: s as never, now: () => t });
+		const mine = typedRecords({ early: earlyTyped('b2', { local: s }), pages: async () => open, local: s as never, now: () => t });
 		theirs.keep('d', waiting(bytes(3)));
 		const [r] = mine.others('d');
 		t = SETTLE_MS * 5;

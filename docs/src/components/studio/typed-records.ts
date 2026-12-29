@@ -4,16 +4,20 @@
 // in, any number of times: the same update applied twice changes nothing.
 
 import { TYPED_PREFIX } from './deck-shelf-bridge';
+import { dropText, EARLY_PREFIX, type Early, type EarlyTyped, keepText, type Stores } from './typed-early';
 
 /** The format's version: a page leaves an entry of a version it does not know alone. */
 const VERSION = 1;
 /** Firefox and WebKit show another tab's entry up to 1.5 s late, so what a page reads just after another one closed can
  *  lack its last words. An entry goes only this long after this page first saw its owner closed. */
 export const SETTLE_MS = 10_000;
+/** An entry that fits nowhere (its deck is gone, or has a new history) goes after this long, as the vault's Trash does. */
+export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** `from`: the text the page's waiting edits started on, `sum`: its whole text with them in it, both as `sumOf` gives them. */
 export type Waiting = { update: Uint8Array; from: string; sum: string };
-export type TypedRecord = Waiting & { key: string; page: string; raw: string; at: number };
+/** Another page's entry: its updates, or what it typed before it had the doc (typed-early.ts), as steps. */
+export type TypedRecord = { key: string; page: string; raw: string; at: number; from: string; sum: string } & ({ update: Uint8Array; steps?: undefined } | { update?: undefined; steps: Early[] });
 export type TypedRecords = {
 	/** Keep `w` as all this page has waiting for `deck`; null when nothing waits. False when the browser had no room. */
 	keep(deck: string, w: Waiting | null): boolean;
@@ -25,16 +29,11 @@ export type TypedRecords = {
 	decks(): string[];
 	/** `r` is in the vault: it goes, when its page is closed and it is still what was taken in. */
 	taken(r: TypedRecord): Promise<void>;
+	/** This page's edits that no doc has yet. */
+	early: EarlyTyped;
 	/** `deck` was deleted: every page's entry for it goes. A page that still holds text for it writes its own again. */
 	clear(deck: string): void;
 };
-
-/** A text's length and FNV-1a hash: enough to tell whether two texts of one deck are the same, and quick enough for each save. */
-export function sumOf(text: string): string {
-	let h = 0x811c9dc5;
-	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-	return `${text.length}:${(h >>> 0).toString(36)}`;
-}
 
 // One character per byte: base64 would make a pasted picture a third bigger.
 const toText = (u: Uint8Array) => {
@@ -44,75 +43,84 @@ const toText = (u: Uint8Array) => {
 };
 const toBytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 
+const nameOf = (key: string) => /^feybon-studio-(?:typed|early)-([a-z0-9]+)-(.+)$/.exec(key);
 function parse(key: string, raw: string): TypedRecord | null {
+	const page = nameOf(key)?.[1];
+	if (!page) return null;
+	if (key.startsWith(EARLY_PREFIX)) {
+		try {
+			const { v, at, sum, list } = JSON.parse(raw) as { v: number; at: number; sum: string; list: Early[] };
+			return v === VERSION && Array.isArray(list) && list.length ? { key, page, raw, at, from: list[0].from, sum, steps: list } : null;
+		} catch {
+			return null;
+		}
+	}
 	const cut = raw.indexOf('\n');
 	const [v, at, from = '', sum = ''] = raw.slice(0, cut).split(' ');
-	const m = /^([a-z0-9]+)-/.exec(key.slice(TYPED_PREFIX.length));
-	if (cut < 0 || Number(v) !== VERSION || !m) return null;
-	return { key, page: m[1], raw, at: Number(at), from, sum, update: toBytes(raw.slice(cut + 1)) };
+	if (cut < 0 || Number(v) !== VERSION) return null;
+	return { key, page, raw, at: Number(at), from, sum, update: toBytes(raw.slice(cut + 1)) };
 }
 
 export type TypedRecordsDeps = {
-	/** This page's name, held as a Web Lock for as long as the page lives. Lowercase letters and digits. */
-	page: string;
+	/** This page's own, and its name, held as a Web Lock for as long as the page lives. */
+	early: EarlyTyped;
 	/** The pages open now. */
 	pages: () => Promise<Set<string>>;
-	storage?: Storage;
-	/** Frees a cache when there is no room, so the entry can be tried again. */
-	makeRoom?: () => void;
+	local?: Storage;
+	/** This tab's session storage: a page's entry goes there when `local` is full. */
+	session?: Storage;
+	/** A cache in `local` that may go to make room. */
+	spare?: string;
 	now?: () => number;
 };
 
-export function typedRecords({ page, pages, storage = localStorage, makeRoom, now = Date.now }: TypedRecordsDeps): TypedRecords {
+export function typedRecords({ early, pages, local = localStorage, session, spare, now = Date.now }: TypedRecordsDeps): TypedRecords {
+	const { page } = early;
 	const mine = `${TYPED_PREFIX}${page}-`;
+	const stores: Stores = { local, session, spare };
 	const closedAt = new Map<string, number>();
-	const deckOf = (key: string) => key.slice(key.indexOf('-', TYPED_PREFIX.length) + 1);
-	const keys = () => {
-		const out: string[] = [];
-		for (let i = 0; i < storage.length; i++) {
-			const k = storage.key(i);
-			if (k?.startsWith(TYPED_PREFIX) && !k.startsWith(mine)) out.push(k);
+	const found = (deck?: string) => {
+		const out = new Map<string, string>();
+		for (const s of [local, session]) {
+			// `session` last: an entry is in both when `local` had no room for its newest text.
+			for (let i = 0; s && i < s.length; i++) {
+				const k = s.key(i);
+				const name = k && nameOf(k);
+				if (name && name[1] !== page && (deck === undefined || name[2] === deck)) out.set(k, s.getItem(k) ?? '');
+			}
 		}
-		return out;
+		return [...out];
 	};
-	const others = (deck: string) =>
-		keys()
-			.filter((k) => deckOf(k) === deck)
-			.flatMap((k) => parse(k, storage.getItem(k) ?? '') ?? []);
+	const others = (deck: string) => found(deck).flatMap(([k, raw]) => parse(k, raw) ?? []);
+	const get = (key: string) => session?.getItem(key) ?? local.getItem(key);
 	return {
+		early,
 		others,
 		async closed(deck) {
-			const found = others(deck);
-			if (!found.length) return found;
+			const all = others(deck);
+			if (!all.length) return all;
 			const open = await pages();
-			return found.filter((r) => !open.has(r.page));
+			const gone = all.filter((r) => !open.has(r.page));
+			for (const r of gone) if (now() - r.at > KEEP_MS) dropText(stores, r.key);
+			return gone;
 		},
 		keep(deck, w) {
 			if (!w) {
-				storage.removeItem(mine + deck);
+				dropText(stores, mine + deck);
 				return true;
 			}
-			const raw = `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`;
-			for (const again of [makeRoom, undefined]) {
-				try {
-					storage.setItem(mine + deck, raw);
-					return true;
-				} catch {
-					again?.();
-				}
-			}
-			return false;
+			return keepText(stores, mine + deck, `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`);
 		},
 		clear(deck) {
-			for (const k of [mine + deck, ...keys().filter((x) => deckOf(x) === deck)]) storage.removeItem(k);
+			early.drop(deck);
+			for (const k of [mine + deck, ...found(deck).map(([k]) => k)]) dropText(stores, k);
 		},
-		decks: () => [...new Set(keys().map(deckOf))],
+		decks: () => [...new Set(found().flatMap(([k]) => nameOf(k)?.[2] ?? []))],
 		async taken(r) {
 			if ((await pages()).has(r.page)) return void closedAt.delete(r.page);
 			const since = closedAt.get(r.page) ?? now();
 			closedAt.set(r.page, since);
-			if (now() - since < SETTLE_MS) return;
-			if (storage.getItem(r.key) === r.raw) storage.removeItem(r.key);
+			if (now() - since >= SETTLE_MS && get(r.key) === r.raw) dropText(stores, r.key);
 		},
 	};
 }

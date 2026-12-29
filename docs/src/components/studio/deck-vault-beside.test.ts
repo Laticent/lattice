@@ -11,6 +11,7 @@ import { DeckVault, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
 import { decksReady, deckVaultSettled, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { earlyTyped } from './typed-early';
 import { typedRecords } from './typed-records';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
@@ -76,7 +77,7 @@ async function other(name: string, slot: number, stop: (p: string) => boolean) {
 	void lk.request(`feybon-deck-slot-${slot}`, () => new Promise(() => {}));
 	const v = Object.create(vault, { write: { value: (...a: Parameters<VaultHandle['write']>) => (stop(a[0]) ? new Promise(() => {}) : vault.write(...a)) } });
 	const records = typedRecords({
-		page: name,
+		early: earlyTyped(name, { local: localStorage }),
 		pages: async () =>
 			new Set(
 				[...held]
@@ -269,7 +270,7 @@ it('the history replaced while a page has the deck open', async () => {
 const lines = (t: string, line: string) => t.split('\n').filter((l) => l === line).length;
 const never = () => new Promise(() => {});
 
-it.fails('a deck switch and a reload before the save lands, beside a closed page: the line stays once', async () => {
+it('a deck switch and a reload before the save lands, beside a closed page: the line stays once', async () => {
 	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
 	await deckVaultSettled();
 	const q = await other('qqq', 9, (p) => p.includes('/pending/'));
@@ -292,7 +293,7 @@ it.fails('a deck switch and a reload before the save lands, beside a closed page
 	expect(lines(await text(), '- a1')).toBe(1);
 });
 
-it.fails("a page's first save cut off before its deck was open, beside a closed page's record: both lines stay once", async () => {
+it("a page's first save cut off before its deck was open, beside a closed page's record: both lines stay once", async () => {
 	const q = await other('qqq', 9, (p) => p.includes('/pending/'));
 	void q.dv.save('deck-a', T, `# Q\n${T}`);
 	await turns();
@@ -312,7 +313,7 @@ it.fails("a page's first save cut off before its deck was open, beside a closed 
 	expect([lines(now, '# Q'), lines(now, '- a1')]).toEqual([1, 1]);
 });
 
-it('a record seen late, after a reload replayed the startup copy: the line stays once', async () => {
+it('a record seen late, after a reload showed the startup copy: the line stays once', async () => {
 	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
 	await deckVaultSettled();
 	const real = vault.write.bind(vault);
@@ -515,4 +516,15 @@ it('two pages typed in turn, so each file needs the other: a third page hears bo
 		t += `- ${l}\n`;
 	}
 	expect(await c.dv.hear('deck-a')).toBe(t);
+});
+
+it('a closed page typed a line, then typed another on an older text and took it out again: the first line stays', async () => {
+	const b = await other('bbb', 9, () => false);
+	b.dv.edit('deck-a', { base: T, next: `${T}- b0\n` });
+	b.dv.edit('deck-a', { base: T, next: `${T}- b1\n` });
+	b.dv.edit('deck-a', { base: `${T}- b1\n`, next: T });
+	b.close();
+	const a = await other('aaa', 8, () => false);
+	await a.dv.land('deck-a');
+	expect(await text()).toBe(`${T}- b0\n`);
 });
