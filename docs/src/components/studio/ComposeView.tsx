@@ -3243,7 +3243,7 @@ function personAtTab(): boolean {
 /** What a change Compose emits says about itself. */
 export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; /** The slide it put in, took out or moved. */ known?: Known };
 
-/** The place `revealSlide` puts a slide at: its top 8px under the pane's. */
+/** A slide's top 8px under the pane's: where `revealSlide` puts it, and the place it names in a collapsed pane. */
 const framedAt = (slide: Node | null): Anchor | undefined => (slide instanceof Element ? { el: slide, offset: 8 } : undefined);
 
 export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
@@ -3281,6 +3281,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		let frame = 0;
 		const write = () => {
 			frame = 0;
+			if (!host.clientHeight) return; // collapsed: no height to measure against
 			setRoom();
 			// A new view was framed before this room was there, and could not scroll its slide to the top.
 			const reframe = reframeRef.current;
@@ -3325,7 +3326,15 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (!visibleRef.current && (taken || !last)) return;
 			if (!frame) frame = requestAnimationFrame(write);
 		};
-		const ro = new ResizeObserver(measure);
+		// A collapsed editor shown again: its last measure was of a pane squeezed to a strip on its way out. Measured before this
+		// frame paints, and before the width anchor (its observer comes after this one) scrolls the last slide back to its place.
+		let away = false;
+		const ro = new ResizeObserver(() => {
+			measure();
+			const shown = host.clientHeight > 0;
+			if (shown && away && room >= 0) setRoom();
+			away = !shown;
+		});
 		const mo = new MutationObserver(measure);
 		ro.observe(host);
 		mo.observe(host, { childList: true });
@@ -3794,7 +3803,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (index < 0 || index >= doc.childCount) return;
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
-			// Where this puts the slide, for a collapsed pane, which cannot scroll until it is shown.
+			// For a collapsed pane, which cannot scroll until it is shown. The slide's top, even when the caret is lower.
 			const place = framedAt(v.nodeDOM(pos));
 			// An undo already put the caret where its change was; when that is inside this slide, leave it.
 			if (opts?.keepCaret && v.state.selection.$head.depth >= 1 && v.state.selection.$head.index(0) === index) {
@@ -4666,7 +4675,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				// The reading watch and the width anchor below wait the same way (`afterFirstLayout`).
 				if ((!visible && observed) || (!frame() && observed)) {
 					frameObserver = new ResizeObserver(() => {
-						if (frame()) frameObserver?.disconnect();
+						if (!frame()) return;
+						frameObserver?.disconnect();
+						// This is the place to hold, caret included, over one a reveal named while the pane was hidden.
+						anchorRef.current?.moved();
 					});
 					frameObserver.observe(host);
 				}

@@ -630,7 +630,13 @@ if (process.env.PROBE === 'compose-place') {
 	const { runComposePlaceProbe } = await import('./compose-place.mjs');
 	const upright = devices['iPhone 15 Pro'];
 	const page = await (await browser.newContext(upright)).newPage();
-	const wd = (_method, url, body) => (url.endsWith('/url') ? page.goto(body.url, { waitUntil: 'domcontentloaded' }) : page.evaluate(`(function () { ${body.script} }).apply(null, ${JSON.stringify(body.args)})`));
+	const wd = async (_method, url, body) => {
+		if (url.endsWith('/url')) return page.goto(body.url, { waitUntil: 'domcontentloaded' });
+		await page.evaluate((args) => {
+			window.__probeArgs = args;
+		}, body.args);
+		return page.evaluate(`(function () { ${body.script} }).apply(null, window.__probeArgs)`);
+	};
 	const turn = async (to) => {
 		await page.setViewportSize(to === 'sideways' ? devices['iPhone 15 Pro landscape'].viewport : upright.viewport);
 		return { by: 'the viewport', notes: [] };
