@@ -23,10 +23,10 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, firstVersion, fits, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
-import { type Early, sumOf } from './typed-early';
+import { type Early, stepOf, sumOf } from './typed-early';
 import type { TypedRecord, TypedRecords, Waiting } from './typed-records';
 
 export const DECKS_DIR = 'Decks';
@@ -144,6 +144,12 @@ export type DeckWrite = {
 };
 
 type VaultText = { doc: DeckDoc; text: string; texts: string[] };
+/** Whether `to` is `from` with one stretch put in. */
+function onlyAdds(from: string, to: string): boolean {
+	let a = 0;
+	while (a < from.length && from[a] === to[a]) a++;
+	return to.length > from.length && to.endsWith(from.slice(a));
+}
 /** `update` holds only what the vault's text has already: what to apply after it so the text stays as the vault has it. Never
  *  "delete what `update` added": some of its letters can be the vault's own copy (#4693, the plan's review). */
 function alreadySaved(vault: VaultText, update: Uint8Array): Uint8Array | null {
@@ -360,30 +366,66 @@ export class DeckVault {
 		this.taken.set(id, taken);
 		for (const r of found) {
 			if (taken.get(r.key) === r.raw) continue;
-			const { updates, whole } = r.steps ? this.played(id, open, r, r.steps, stamped) : { updates: fits(open.doc, r.update) ? [r.update] : [], whole: true };
-			if (!updates.length) continue;
-			// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
-			const back = vault && whole && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
-			for (const u of [...updates, back]) {
-				const { delta } = u ? applied(open.doc, u) : { delta: null };
-				if (delta) this.hold(id, open, delta);
+			try {
+				const { updates, whole } = await this.fitted(id, open, r, stamped, !everyPage);
+				if (whole && !updates.length) taken.set(r.key, r.raw);
+				if (!whole) this.records?.expire(r);
+				if (!updates.length) continue;
+				// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
+				const back = vault && whole && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
+				for (const u of [...updates, back]) {
+					const { delta } = u ? applied(open.doc, u) : { delta: null };
+					if (delta) this.hold(id, open, delta);
+				}
+				if (whole) taken.set(r.key, r.raw);
+			} catch (err) {
+				console.warn(`feybon: an entry of another tab cannot be read (${r.key})`, err); // it must not stop this deck's saves
 			}
-			if (whole) taken.set(r.key, r.raw);
 		}
 	}
-	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. */
-	private played(id: string, open: Open, r: TypedRecord, steps: readonly Early[], stamped: { text: string; head: Uint8Array } | null): { updates: Uint8Array[]; whole: boolean } {
+	/** What `r` adds to `open`'s doc. `whole`: that is all of it, so the entry can go once this is saved. */
+	private async fitted(id: string, open: Open, r: TypedRecord, stamped: { text: string; head: Uint8Array } | null, closed: boolean): Promise<{ updates: Uint8Array[]; whole: boolean }> {
+		if (!r.steps) return { updates: fits(open.doc, r.update) ? [r.update] : [], whole: fits(open.doc, r.update) };
+		const [{ on, runs }] = r.steps;
+		return 'sum' in on ? this.fromOld(id, r, on.sum, runs[0].steps[0][2], stamped) : this.played(id, open, r, r.steps, stamped, closed);
+	}
+	/** An older version's copy of `text`, typed on a text that hashes to `base`. It names no letters, so it can be told from what
+	 *  was saved and deleted since only by the texts, and it is asked once: it goes in when the deck still is the text it was
+	 *  typed on, in deck.md or in the doc files, as that version did at its start. */
+	private async fromOld(id: string, r: TypedRecord, base: string, text: string, stamped: { text: string; head: Uint8Array } | null): Promise<{ updates: Uint8Array[]; whole: boolean }> {
+		const settled = { updates: [], whole: true };
+		if (!stamped) return { updates: [], whole: false };
+		// The older page can have stopped after its doc file and before deck.md: the files can hold this copy, a part of it, or
+		// the text it was typed on.
+		const { doc } = await this.loadOpen(id, '');
+		const now = docText(doc);
+		const onNow = sumOf(now) === base;
+		// Its last file can have come after this page opened the deck, in the slot this page writes next: it goes in here too.
+		const files = encodeDoc(doc);
+		if (now === text) return { updates: [files], whole: true };
+		if (!onNow && sumOf(stamped.text) !== base) return settled;
+		const [on, head] = onNow || (now !== stamped.text && onlyAdds(now, text)) ? [now, headOf(doc)] : [stamped.text, stamped.head];
+		const u = playSteps(doc, head, [{ by: clientIdFor(`old:${id}:${r.from}:${r.sum}:${sumOf(on)}`), steps: [stepOf(on, text)] }]);
+		return u ? { updates: [files, u], whole: true } : { updates: [], whole: false };
+	}
+	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. A closed page's
+	 *  record then names that state in place of the text, so it makes the same letters whenever it is played again, also after
+	 *  the deck went back to that text. */
+	private played(id: string, open: Open, r: TypedRecord, steps: readonly Early[], stamped: { text: string; head: Uint8Array } | null, closed: boolean): { updates: Uint8Array[]; whole: boolean } {
 		const updates: Uint8Array[] = [];
-		for (const [i, { on, runs }] of steps.entries()) {
+		const named = [...steps];
+		for (const [i, { on, runs, from }] of steps.entries()) {
 			const at = `${r.key} ${i}`;
-			// With no state named, only a deck.md that still is the text they were typed on will do, as `main` always asked.
-			const same = stamped && ('text' in on ? on.text === stamped.text : 'sum' in on && on.sum === sumOf(stamped.text));
+			// With no state named, only a deck.md that still is the text they were typed on will do.
+			const same = stamped && 'text' in on && on.text === stamped.text;
 			const head = this.headOn(id, open.doc, on) ?? this.stood.get(at) ?? (same ? stamped.head : null);
-			const u = head && playSteps(open.doc, head, runs.map((x) => ({ ...x, by: x.by || clientIdFor(`old:${id}:${r.from}:${r.sum}`) })));
+			const u = head && playSteps(open.doc, head, runs);
 			if (!u) continue;
 			this.stood.set(at, head);
 			updates.push(u);
+			if ('text' in on) named[i] = { on: { head: b64(head) }, runs, from };
 		}
+		if (closed && named.some((s, i) => s !== steps[i])) r.raw = this.records?.restate(r, named) ?? r.raw;
 		return { updates, whole: updates.length === steps.length };
 	}
 	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell. */
@@ -455,6 +497,10 @@ export class DeckVault {
 	/** The decks other pages left something waiting for, or that the page `of` did. */
 	recordDecks(of?: string): string[] {
 		return this.records?.decks(of) ?? [];
+	}
+	/** What waits too long for a deck that is not here goes (typed-records `closed`, KEEP_MS). */
+	async expireRecords(id: string): Promise<void> {
+		for (const r of (await this.records?.closed(id).catch(() => [])) ?? []) this.records?.expire(r);
 	}
 	/** The other pages with something waiting. */
 	recordPages(): Set<string> {
@@ -706,6 +752,7 @@ export class DeckVault {
 		const u = head && playSteps(open.doc, head, early.runs);
 		how = u ? 'steps' : (how ?? 'text');
 		this.went.set(early, how);
+		if (u && head) early.on = { head: b64(head) }; // named from here on: what is typed next stands on it
 		const { delta } = u ? applied(open.doc, u) : { delta: null };
 		if (delta) this.hold(id, open, delta);
 		return how;
@@ -793,7 +840,14 @@ export class DeckVault {
 			// Another program wrote deck.md while the deck was open here: its change goes in before this page writes the file.
 			if (md !== null && head && ![head.sha256, head.prev?.sha256].includes(await shaText(md))) await this.reconcile(id, open, mine);
 			if (typed && md !== null && savedSince([...(head?.texts ?? []), sumOf(md)], typed)) await this.dropSaved(id, open, typed);
-			for (const { early } of this.early.get(id) ?? []) if (early && 'text' in early.on) await this.firstOf(id, early.on.text);
+			for (const { early } of this.early.get(id) ?? []) {
+				if (!early || !('text' in early.on)) continue;
+				await this.firstOf(id, early.on.text);
+				if (!early.on.text || this.headOn(id, open.doc, early.on)) continue;
+				// Typed on a text whose state this page did not know: deck.md may still be that text.
+				const state = await this.headAt(id, early.on.text);
+				if (state) early.on = { head: state };
+			}
 			// From here to `takeEarly` nothing is waited for unless a first version is made: an edit typed in between would go in without it.
 			const early = this.early.get(id)?.[0];
 			const first = early?.base || early?.next;

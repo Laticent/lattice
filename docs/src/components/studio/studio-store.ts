@@ -718,7 +718,9 @@ function writeBootCache(id: string): void {
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
 	const from = text == null ? undefined : originOf(id, text);
 	const slot: BootSlot | null = text == null ? null : { id, text, v: 1, ...(from ? { early: from } : {}) };
-	const raw = slot && JSON.stringify(slot);
+	let raw = slot && JSON.stringify(slot);
+	// How it is made can hold the text a second time: a big deck's copy goes without that.
+	if (raw && raw.length > BOOT_CACHE_MAX && from) raw = JSON.stringify({ ...slot, early: undefined });
 	if (text != null) learnSize(id, text);
 	// Too big, or refused: no cache at all, never a stale one.
 	const inShared = toShared && writeSharedSlot(raw);
@@ -824,8 +826,14 @@ const io = (): Promise<ShelfIo> =>
 	}));
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
+/** The part of it that has not been called: what is typed meanwhile goes after it. */
+const uncalled = new Set<object>();
 function toIo(fn: (m: ShelfIo) => unknown): void {
-	const p = io().then(fn);
+	const call = {};
+	uncalled.add(call);
+	const p = io()
+		.finally(() => uncalled.delete(call))
+		.then(fn);
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
@@ -950,7 +958,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	openedText.delete(id);
 	if (isNew) markVault(id, true);
 	// In this turn, for the page may be stopped after it: into the doc when it is open here, else into this page's record.
-	const io = handing.size ? null : ioMod;
+	const io = uncalled.size ? null : ioMod;
 	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, base, source);
 	if (io) void io.queueSave(id, base, source, kept);
 	else toIo((m) => m.queueSave(id, base, source, kept));
@@ -1022,6 +1030,7 @@ export function resetShelfForTests(): void {
 	shelfBuilt = false;
 	shelfDrops.clear();
 	handing.clear();
+	uncalled.clear();
 	early = newEarly();
 	ioMod?.reset();
 }

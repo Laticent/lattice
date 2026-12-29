@@ -46,6 +46,8 @@ const chains = new Map<string, Promise<void>>();
 const waiting = new Map<string, { edits: Edit[]; done: Promise<boolean> }>();
 /** Each deck's work queued that is not a landing (a delete, an Undo): an edit typed after it goes in after it. */
 const others = new Map<string, number>();
+/** Each deck's landings that have not started: one that ends before them lacks what they carry, so it tells the editor nothing. */
+const coming = new Map<string, Set<object>>();
 /** Edits whose landing never started: the vault did not open. They go in with the next one. */
 const unsent = new Map<string, Edit[]>();
 /** Each deck's text as this tab last saved it. */
@@ -81,6 +83,7 @@ export function reset(): void {
 	waiting.clear();
 	others.clear();
 	unsent.clear();
+	coming.clear();
 	lastSaved.clear();
 	rereading.clear();
 	reads.clear();
@@ -137,7 +140,9 @@ export async function learnState(id: string): Promise<void> {
 	const text = shelfOf().shelf.get(id)?.text;
 	if (text === undefined || shelfOf().early().originOf(id, text)) return;
 	const head = await (await shelfEngine())?.headAt(id, text).catch(() => null);
-	if (head) shelfOf().early().know(id, text, { on: { head }, runs: [], from: '' });
+	if (!head || shelfOf().early().originOf(id, text)) return;
+	shelfOf().early().know(id, text, { on: { head }, runs: [], from: '' });
+	if (shelfOf().shelf.get(id)?.text === text) shelfOf().writeBootCache(id); // the startup copy says so too
 }
 /**
  * Save `source` over `base`. The edit goes into this page's doc and its record at once, in this turn, when the doc is open
@@ -165,6 +170,8 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 	} else if (w) w.edits.push(e);
 	if (w) return w.done;
 	const mine = { edits: now ? [] : [e], done: Promise.resolve(true) };
+	const later = coming.get(id) ?? new Set();
+	coming.set(id, later.add(mine));
 	mine.done = queue(
 		id,
 		async (dv) => {
@@ -172,6 +179,7 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 			// text) is known first and goes in ahead of what was typed since (the red team's finding 2).
 			await shelfOf().decksReady().catch(() => {});
 			if (waiting.get(id) === mine) waiting.delete(id);
+			later.delete(mine);
 			handIn(dv, id);
 			for (const x of mine.edits.splice(0)) dv.edit(id, x);
 			const merged = await dv.land(id);
@@ -180,7 +188,7 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 			if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 			// With a newer save waiting, its landing tells the editor.
 			const shown = shelfOf().shelf.get(id)?.text;
-			if (!waiting.has(id) && shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? source)) heardDeck(id, merged, shown);
+			if (!later.size && shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? source)) heardDeck(id, merged, shown);
 		},
 		true,
 	).then(
@@ -188,6 +196,7 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 		(error) => {
 			// A landing that never started (the vault did not open) leaves the wait here: its edits go in with the next one.
 			if (waiting.get(id) === mine) waiting.delete(id);
+			later.delete(mine);
 			if (mine.edits.length) unsent.set(id, [...(unsent.get(id) ?? []), ...mine.edits.splice(0)]);
 			shelfOf().reportSourceWriteError(id, error);
 			return false;
@@ -205,7 +214,7 @@ function landRecords(dv: DeckVault, id: string): void {
 			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text);
 			if (lines && (await dv.textWith(id, lines)) === null) return; // older than the screen (`onChange`)
 			const shown = shelfOf().shelf.get(id)?.text;
-			if (text !== null && !waiting.has(id) && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
+			if (text !== null && !coming.get(id)?.size && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
 		},
 		true,
 	).catch(() => {}); // the records stay where they are for the next landing
@@ -345,6 +354,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	const active = shelfOf().openDeckId() === id;
 	// Also while the shell is not listening yet: its editor still shows `base`, and it hears this once it does (`onDeckMerged`).
 	shelfOf().shelf.set(id, { text, base: active ? base : text });
+	lastSaved.delete(id); // what is on the screen is no save of this tab's
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().announceDeckList();
 	if (active) {
@@ -569,7 +579,9 @@ export async function hydrate(): Promise<void> {
 		heardDeck(id, text);
 	}
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
-	for (const id of recorded) if (texts.has(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+	for (const id of recorded)
+		if (!texts.has(id)) void dv.expireRecords(id);
+		else if (!shelfOf().hasLegacySource(id)) landRecords(dv, id);
 	awaitPages(dv, dv.recordPages());
 	if (!onEntry && typeof addEventListener === 'function') {
 		onEntry = (e) => {
@@ -580,7 +592,7 @@ export async function hydrate(): Promise<void> {
 	}
 	rewriteBootSlots();
 	const shown = shelfOf().openDeckId();
-	if (shown) void learnState(shown).then(() => shelfOf().writeBootCache(shown));
+	if (shown) void learnState(shown);
 	exposeShelfDrop();
 	live = true;
 	for (const id of heardEarly) onChange(id);

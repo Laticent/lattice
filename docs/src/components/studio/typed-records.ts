@@ -31,6 +31,10 @@ export type TypedRecords = {
 	pages(): Set<string>;
 	/** `r` is in the vault: it goes, when its page is closed and it is still what was taken in. */
 	taken(r: TypedRecord): Promise<void>;
+	/** `r`, of a closed page, does not fit: it goes once it is too old (`KEEP_MS`). */
+	expire(r: TypedRecord): void;
+	/** Say `r`'s steps, of a closed page, in this way from now on. What the entry holds then, or null when there was no room. */
+	restate(r: TypedRecord, steps: readonly Early[]): string | null;
 	/** This page's edits that no doc has yet. */
 	early: EarlyTyped;
 	/** `deck` was deleted: every page's entry for it goes. A page that still holds text for it writes its own again. */
@@ -52,7 +56,7 @@ function parse(key: string, raw: string): TypedRecord | null {
 	if (key.startsWith(EARLY_PREFIX)) {
 		try {
 			const { v, at, sum, list } = JSON.parse(raw) as { v: number; at: number; sum: string; list: Early[] };
-			return v === VERSION && Array.isArray(list) && list.length ? { key, page, raw, at, from: list[0].from, sum, steps: list } : null;
+			return v === VERSION && Array.isArray(list) && list.length && list.every((e) => e?.on && e.runs?.length) ? { key, page, raw, at, from: list[0].from, sum, steps: list } : null;
 		} catch {
 			return null;
 		}
@@ -62,6 +66,9 @@ function parse(key: string, raw: string): TypedRecord | null {
 	if (cut < 0 || Number(v) !== VERSION) return null;
 	return { key, page, raw, at: Number(at), from, sum, update: toBytes(raw.slice(cut + 1)) };
 }
+
+/** An older version's copy: whole when it was made, and asked only once (deck-vault `fromOld`). */
+const isOld = (r: TypedRecord) => !!r.steps && 'sum' in r.steps[0].on;
 
 export type TypedRecordsDeps = {
 	/** This page's own, and its name, held as a Web Lock for as long as the page lives. */
@@ -102,9 +109,7 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 			const all = others(deck);
 			if (!all.length) return all;
 			const open = await pages();
-			const gone = all.filter((r) => !open.has(r.page));
-			for (const r of gone) if (now() - r.at > KEEP_MS) dropText(stores, r.key);
-			return gone;
+			return all.filter((r) => !open.has(r.page));
 		},
 		keep(deck, w) {
 			if (!w) {
@@ -113,6 +118,13 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 			}
 			return keepText(stores, mine + deck, `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`);
 		},
+		expire(r) {
+			if (now() - r.at > KEEP_MS) dropText(stores, r.key);
+		},
+		restate(r, steps) {
+			const raw = JSON.stringify({ v: VERSION, at: r.at, sum: r.sum, list: steps });
+			return keepText(stores, r.key, raw) ? raw : null;
+		},
 		clear(deck) {
 			early.drop(deck);
 			for (const k of [mine + deck, ...found(deck).map(([k]) => k)]) dropText(stores, k);
@@ -120,6 +132,7 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 		pages: () => new Set(found().flatMap(([k]) => nameOf(k)?.[1] ?? [])),
 		decks: (of) => [...new Set(found().flatMap(([k]) => (of === undefined || nameOf(k)?.[1] === of ? (nameOf(k)?.[2] ?? []) : [])))],
 		async taken(r) {
+			if (isOld(r)) return void (get(r.key) === r.raw && dropText(stores, r.key));
 			if ((await pages()).has(r.page)) return void closedAt.delete(r.page);
 			const since = closedAt.get(r.page) ?? now();
 			closedAt.set(r.page, since);

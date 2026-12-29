@@ -6,12 +6,12 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
-import { shelfEngine } from './deck-shelf-io';
+import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
-import { earlyTyped } from './typed-early';
+import { acceptDeckText, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
@@ -265,8 +265,6 @@ it('the history replaced while a page has the deck open', async () => {
 	expect(merged.split('# Alpha').length).toBe(2);
 });
 
-// Found by the second review and still open: #4693 is parked here. Each test states what must hold and fails today, so the fix
-// turns it red until `.fails` goes.
 const lines = (t: string, line: string) => t.split('\n').filter((l) => l === line).length;
 const never = () => new Promise(() => {});
 
@@ -558,4 +556,107 @@ it('a tab that closes mid-save: a tab left open shows its line without an edit o
 	b.close();
 	await vi.waitFor(async () => expect(await text()).toBe(`${T}- b0\n`));
 	expect(loadSource('deck-a')).toBe(`${T}- b0\n`);
+});
+
+// ── What the version before leaves for a page that stopped in a save: the text, and the hash of what it was typed on ──
+const LINE = '- typed last\n';
+const LEFT = {
+	'startup copy': (of = `${T}${LINE}`, on = T) => mem.set('feybon-studio-boot-src', JSON.stringify({ id: 'deck-a', text: of, base: sumOf(on) })),
+	'kept save': (of = `${T}${LINE}`, on = T) => mem.set(UNSAVED_LS, JSON.stringify({ 'deck-a': { text: of, base: sumOf(on), by: 'feybon-tab-gone' } })),
+};
+/** A page saves the line and stops once `files` of its doc file, stamp and deck.md are written; its records go. */
+async function stoppedAfter(files: number) {
+	const real = vault.write.bind(vault);
+	let n = 0;
+	vault.write = ((...a: Parameters<typeof real>) => (n++ < files ? real(...a) : new Promise(() => {}))) as never;
+	saveSource('deck-a', `${T}${LINE}`, { fromShell: true });
+	await turns(400);
+	vault.write = real as never;
+	for (const k of [...mem.keys()]) if (/feybon-studio-(typed|early|boot|unsaved)/.test(k)) mem.delete(k);
+}
+const start = async () => {
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	await turns();
+	acceptDeckText('deck-a', loadSource('deck-a') ?? '');
+};
+const type = async (t: string) => {
+	saveSource('deck-a', t, { fromShell: true });
+	await deckVaultSettled();
+};
+for (const [left, leave] of Object.entries(LEFT)) {
+	it.each([0, 1, 2])(`an older version’s ${left}, its save stopped after %i files: the line is there once`, async (files) => {
+		await stoppedAfter(files);
+		expect(await text()).toBe(T);
+		leave();
+		await start();
+		await type(`${loadSource('deck-a')}- after\n`);
+		expect(await text()).toBe(`${T}${LINE}- after\n`);
+	});
+	it(`an older version’s ${left} with more of a word than its doc file: the word is there once`, async () => {
+		await stoppedAfter(1);
+		leave(`${T}- typed last, and on\n`);
+		await start();
+		expect(await text()).toBe(`${T}- typed last, and on\n`);
+	});
+	it(`an older version’s ${left} typed on a save that got no further than its doc file: both lines are there once`, async () => {
+		await stoppedAfter(1);
+		leave(`${T}${LINE}- and one more\n`, `${T}${LINE}`);
+		await start();
+		expect(await text()).toBe(`${T}${LINE}- and one more\n`);
+	});
+	it(`an older version’s ${left} of a save that had landed: the line, deleted since, stays deleted`, async () => {
+		await stoppedAfter(99);
+		expect(await text()).toBe(`${T}${LINE}`);
+		leave();
+		await start();
+		expect(lines(loadSource('deck-a') ?? '', '- typed last')).toBe(1);
+		expect(
+			[...mem.keys()].filter((k) => k.includes('-early-')),
+			'it is asked once',
+		).toEqual([]);
+		await type(T);
+		await start();
+		await type(T.replace('- one', '- one more'));
+		expect(lines(await text(), '- typed last')).toBe(0);
+	});
+}
+it('an older version’s copy, and its doc file comes after this page opened the deck: the line is there once', async () => {
+	const real = vault.write.bind(vault);
+	let late: Parameters<typeof real> | null = null;
+	vault.write = ((...a: Parameters<typeof real>) => {
+		late ??= a;
+		return never();
+	}) as never;
+	saveSource('deck-a', `${T}${LINE}`, { fromShell: true });
+	await turns(400);
+	vault.write = real as never;
+	for (const k of [...mem.keys()]) if (/feybon-studio-(typed|early|boot|unsaved)/.test(k)) mem.delete(k);
+	LEFT['startup copy']();
+	load();
+	const dv = await shelfEngine();
+	await dv?.hear('deck-a');
+	expect(late?.[0]).toContain('/pending/');
+	await real(...(late as unknown as Parameters<typeof real>));
+	await decksReady();
+	await deckVaultSettled();
+	expect(await text()).toBe(`${T}${LINE}`);
+});
+it.each([
+	['updates cut short', 'typed', '1 1 a b\n\u0001\u0005\u00ff'],
+	['steps on no state', 'early', JSON.stringify({ v: 1, at: 1, sum: '', list: [{ runs: [] }] })],
+	['a state that is no base64', 'early', JSON.stringify({ v: 1, at: 1, sum: '', list: [{ on: { head: '%%' }, runs: [{ by: 5, steps: [[0, 0, 'x\n']] }], from: '' }] })],
+])('an entry that cannot be read (%s) does not stop its deck from saving', async (_what, kind, raw) => {
+	mem.set(`feybon-studio-${kind}-abc-deck-a`, raw);
+	await start();
+	await type(`${T}${LINE}`);
+	expect(await text()).toBe(`${T}${LINE}`);
+});
+it('an entry of a deck that is not here goes after its 7 days, and not before', async () => {
+	const entry = (at: number) => JSON.stringify({ v: 1, at, sum: '', list: [{ on: { text: 'a\n' }, runs: [{ by: 2 ** 33, steps: [[0, 0, 'x\n']] }], from: '' }] });
+	mem.set('feybon-studio-early-abc-deck-gone', entry(1));
+	mem.set('feybon-studio-early-abd-deck-gone', entry(Date.now()));
+	await start();
+	expect([...mem.keys()].filter((k) => k.includes('deck-gone'))).toEqual(['feybon-studio-early-abd-deck-gone']);
 });
