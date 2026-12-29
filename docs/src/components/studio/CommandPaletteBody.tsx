@@ -94,8 +94,8 @@ const TAP_CLICK_MS = 500;
  * THE LIST MUST NOT CHANGE UNDER A PRESS (#4753). A row that joins the list makes cmdk 1.1.1 sort it, and its sort takes
  * EVERY row out of the page and puts it back, in the same order or not. Chromium and WebKit send no `click` to a row
  * that left the page between press and release, so the command never ran and the search stayed open. Rows do join late: a deck whose
- * content matches, once the index answers, and a command that starts to apply. They wait for the release. A command that
- * stops applying waits too, so the click runs the row that was pressed. The search's own text is not held: only a change
+ * content matches, once the index answers, and a command that starts to apply. They wait for the release. A row
+ * that stops applying stays until then too, and its click does nothing (`runNow`). The search's own text is not held: only a change
  * to it during a press still sorts the list.
  */
 function useRowPress() {
@@ -226,6 +226,13 @@ export function CommandPaletteBody({
 	const mkField = (autoFocus?: boolean) => <CommandInput autoFocus={autoFocus} data-focus-ring="container" placeholder="Search or run a command…" />;
 	const field = mkField();
 	const { pressed, onPointerDownCapture } = useRowPress();
+	// A held list still shows a row that stopped applying during the press. Its click does nothing, as if the row had gone.
+	const now = React.useRef({ commands, decks, onCollapseEditor, onCollapsePreview, onExpandPane, onResetSplit });
+	now.current = { commands, decks, onCollapseEditor, onCollapsePreview, onExpandPane, onResetSplit };
+	const runNow = (what: () => (() => void) | undefined) => () => {
+		const fn = what();
+		if (fn) run(fn)();
+	};
 	// THE ACTIONS, LAYOUT, SWITCH DECK AND THEME ROWS NAME THEIR `value` (decisions/2026-11-03-security-findings-spine.md
 	// §The command palette's late row). Without one, cmdk 1.1.1 (`useValue`) takes the first STRING among
 	// `[value, children, ref]`; our children are `[<Icon />, label]`, so it falls back to the row's `textContent`. A row
@@ -239,7 +246,7 @@ export function CommandPaletteBody({
 				<CommandEmpty>No matches.</CommandEmpty>
 				<CommandGroup heading="Actions">
 					{commands.filter((c) => c.group === 'actions').map((c) => (
-						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
+						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={runNow(() => now.current.commands.find((x) => x.id === c.id)?.run)}><c.icon />{c.label}</CommandItem>
 					))}
 				</CommandGroup>
 				{lessons && lessons.length > 0 && onLesson && <LearnGroup lessons={lessons} onLesson={(id) => run(() => onLesson(id))()} />}
@@ -247,18 +254,18 @@ export function CommandPaletteBody({
 					<>
 						<CommandSeparator />
 						<CommandGroup heading="Layout">
-							{onCollapseEditor && <CommandItem value="Collapse editor pane" description="Folds the editor away so the preview takes the full width." onSelect={run(onCollapseEditor)}><PanelLeftClose />Collapse editor pane</CommandItem>}
-							{onCollapsePreview && <CommandItem value="Collapse preview pane" description="Folds the preview away so the editor takes the full width." onSelect={run(onCollapsePreview)}><PanelRightClose />Collapse preview pane</CommandItem>}
-							{onExpandPane && <CommandItem value="Expand collapsed pane" description="Brings the folded pane back beside the other." onSelect={run(onExpandPane)}><PanelLeftOpen />Expand collapsed pane</CommandItem>}
-							{onResetSplit && <CommandItem value="Reset split" description="Puts the editor and preview back to their default widths." onSelect={run(onResetSplit)}><Columns2 />Reset split</CommandItem>}
+							{onCollapseEditor && <CommandItem value="Collapse editor pane" description="Folds the editor away so the preview takes the full width." onSelect={runNow(() => now.current.onCollapseEditor)}><PanelLeftClose />Collapse editor pane</CommandItem>}
+							{onCollapsePreview && <CommandItem value="Collapse preview pane" description="Folds the preview away so the editor takes the full width." onSelect={runNow(() => now.current.onCollapsePreview)}><PanelRightClose />Collapse preview pane</CommandItem>}
+							{onExpandPane && <CommandItem value="Expand collapsed pane" description="Brings the folded pane back beside the other." onSelect={runNow(() => now.current.onExpandPane)}><PanelLeftOpen />Expand collapsed pane</CommandItem>}
+							{onResetSplit && <CommandItem value="Reset split" description="Puts the editor and preview back to their default widths." onSelect={runNow(() => now.current.onResetSplit)}><Columns2 />Reset split</CommandItem>}
 						</CommandGroup>
 					</>
 				)}
 				<CommandSeparator />
 				<CommandGroup heading="Switch deck">
-					<DeckRows decks={decks} deckSearch={deckSearch} pressed={pressed} onPick={(d) => run(() => onPickDeck(d))()} />
+					<DeckRows decks={decks} deckSearch={deckSearch} pressed={pressed} onPick={(d) => runNow(() => (now.current.decks.some((x) => x.id === d.id) ? () => onPickDeck(d) : undefined))()} />
 					{commands.filter((c) => c.group === 'deck').map((c) => (
-						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
+						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={runNow(() => now.current.commands.find((x) => x.id === c.id)?.run)}><c.icon />{c.label}</CommandItem>
 					))}
 				</CommandGroup>
 				<CommandSeparator />

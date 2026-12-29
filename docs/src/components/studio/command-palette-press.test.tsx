@@ -119,6 +119,19 @@ describe('the ⌘K list under a press', () => {
 		expect(arrived()).toBe(false);
 	});
 
+	it('a command that stops applying during the press does not run, and its row leaves after it', async () => {
+		const view = render(palette(BOTH));
+		const pressed = screen.getByRole('option', { name: /^Keyboard late row/ });
+		fireEvent.pointerDown(pressed, { button: 0, pointerType: 'mouse' });
+		view.rerender(palette());
+		expect(late()).toBe(pressed);
+		fireEvent.pointerUp(pressed, { pointerType: 'mouse' });
+		fireEvent.click(pressed);
+		expect(run).not.toHaveBeenCalled();
+		await pass(0);
+		expect(late()).toBeNull();
+	});
+
 	it('the right button holds nothing', async () => {
 		render(palette());
 		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Keyboard' } });
