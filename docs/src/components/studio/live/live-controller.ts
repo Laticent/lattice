@@ -616,6 +616,8 @@ export class LiveController {
 	private rebuilt = 0;
 	/** The Source editor that lost its link to the session, until another one is on screen. */
 	private dead: Dead | null = null;
+	/** What cut-off editors showed since they were: put in or kept already, and a render can still bring it once they are gone. */
+	private readonly cutTexts = new Set<string>();
 	/** Typing that no copy could be saved of, until the person has copied it. */
 	private readonly unsaved: Kept[] = [];
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2115,7 +2117,7 @@ export class LiveController {
 		const held = () => this.host.currentSource?.() ?? drawn;
 		// An editor that lost its link has put its text in, or kept it (`checkLink`): put in here too, its letters would double.
 		// Off the page, it draws no more: another one may never come (the person went to Compose).
-		if (!this.dead?.view.dom.isConnected && (carry?.unseen || !this.write(carry?.screen ?? '', drawn, 'late')) && r.session.getState().me?.role !== 'view') {
+		if (!this.dead?.view.dom.isConnected && !this.cutTexts.has(drawn) && (carry?.unseen || !this.write(carry?.screen ?? '', drawn, 'late')) && r.session.getState().me?.role !== 'view') {
 			const now = held();
 			this.keepMine(carry?.viewOf(now) ? drawn : now);
 			this.rebuilt++;
@@ -2145,6 +2147,7 @@ export class LiveController {
 		if (this.redrawTimer) clearTimeout(this.redrawTimer);
 		this.redrawTimer = null;
 		this.dead = null;
+		this.cutTexts.clear();
 	}
 
 	/** Show the Studio the shared text, until it takes it. Not compared with `currentSource`: the shell's ref moves before React throws. */
@@ -2233,6 +2236,7 @@ export class LiveController {
 		if (!r || !this.bound || r.session.getState().me?.role === 'view') return;
 		const dead = this.dead?.view === view ? this.dead : this.lostLink(u, r);
 		const text = view.state.doc.toString();
+		this.cutTexts.add(text);
 		if (dead.on !== undefined) this.typedCutOff(dead, dead.on, text);
 		if (dead.on === undefined && text !== r.ytext.toString()) dead.kept = this.keepMine(text, dead.kept);
 	}

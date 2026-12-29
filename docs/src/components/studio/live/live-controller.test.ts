@@ -1302,6 +1302,25 @@ describe('what you share (2026-10-12)', () => {
 			t.view.destroy();
 		});
 
+		it.each(['put into the session', 'kept in a copy: the words around it are gone', 'kept in a copy: writing it failed'])('does not put a cut-off editor\'s text in again when it is drawn after that editor is gone: %s', async (how) => {
+			const t = await editing();
+			const kept = how.startsWith('kept');
+			t.cut();
+			if (how.endsWith('failed')) vi.spyOn(t.y.doc as NonNullable<typeof t.y.doc>, 'transact').mockImplementationOnce(() => { throw new Error('forced'); });
+			if (how.endsWith('gone')) t.clash('b');
+			else t.type('b', 1);
+			const [drawn, shared] = [t.view.state.doc.toString(), t.y.toString()];
+			t.view.destroy(); // the new editor takes its place in the render that still brings the old one's text
+			t.feed(drawn);
+			expect(t.y.toString()).toBe(shared);
+			const next = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			next.dispatch({ selection: { anchor: 1 } });
+			t.feed(drawn); // and once more, with the new one up
+			expect(t.y.toString()).toBe(shared);
+			expect(t.copies).toHaveLength(kept ? 1 : 0);
+			next.destroy();
+		});
+
 		it('no longer holds back the text of another pane once the cut-off editor is off the page', async () => {
 			const t = await editing();
 			t.cut();
