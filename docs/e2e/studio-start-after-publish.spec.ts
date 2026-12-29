@@ -242,18 +242,24 @@ ${at}
 		);
 	};
 
+	// A file held in memory would start the page without asking the worker. So the server lets nothing be kept, and WebKit,
+	// which keeps preloaded files all the same, gets the page without preload links.
+	const workerOnlySite = (browserName: string) => publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+	/** A Studio this browser has stored whole, whose main script fails from the next load on. */
+	const storedButFailing = async (page: Page, url: string) => {
+		await page.goto(url, { waitUntil: 'domcontentloaded' });
+		await workerInControl(page);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		await workerStoreSettled(page);
+		await askWorker<number>(page, { fail: MAIN });
+	};
+
 	inEveryBrowser('with the server off, a page the worker answers is not reloaded', async ({ page, browserName }) => {
 		test.setTimeout(180_000);
-		// A file held in memory would start the page without asking the worker. So the server lets nothing be kept, and WebKit,
-		// which keeps preloaded files all the same, gets the page without preload links.
-		const site = await publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+		const site = await workerOnlySite(browserName);
 		try {
-			await page.goto(site.url, { waitUntil: 'domcontentloaded' });
-			await workerInControl(page);
-			await page.reload({ waitUntil: 'domcontentloaded' });
-			await waitForStudioPaint(page);
-			await workerStoreSettled(page);
-			await askWorker<number>(page, { fail: MAIN });
+			await storedButFailing(page, site.url);
 			await cutNetwork(site.server);
 			await page.clock.install();
 			await page.reload({ waitUntil: 'domcontentloaded' });
@@ -271,7 +277,7 @@ ${at}
 	// The server answers the page's last check, and the connection drops before the reload that follows.
 	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page', async ({ page, browserName }) => {
 		test.setTimeout(180_000);
-		const site = await publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+		const site = await workerOnlySite(browserName);
 		let armed = false;
 		let dropped = 0;
 		site.server.prependListener('request', (req) => {
@@ -282,12 +288,7 @@ ${at}
 			}
 		});
 		try {
-			await page.goto(site.url, { waitUntil: 'domcontentloaded' });
-			await workerInControl(page);
-			await page.reload({ waitUntil: 'domcontentloaded' });
-			await waitForStudioPaint(page);
-			await workerStoreSettled(page);
-			await askWorker<number>(page, { fail: MAIN });
+			await storedButFailing(page, site.url);
 			armed = true;
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await expect.poll(() => dropped, { timeout: 30_000 }).toBeGreaterThan(0);
