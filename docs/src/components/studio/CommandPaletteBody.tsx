@@ -85,7 +85,7 @@ export type CommandPaletteProps = {
 	onResetSplit?: () => void;
 };
 
-/** How long after a finger lifts its `click` may still come: iOS waits up to 350 ms for a second tap. */
+/** How long after a finger or a pen lifts its `click` may still come: iOS waits up to 350 ms for a second tap. */
 const TAP_CLICK_MS = 500;
 
 /**
@@ -94,31 +94,39 @@ const TAP_CLICK_MS = 500;
  * THE LIST MUST NOT CHANGE UNDER A PRESS (#4753). A row that joins the list makes cmdk 1.1.1 sort it, and its sort takes
  * EVERY row out of the page and puts it back, in the same order or not. Chromium and WebKit send no `click` to a row
  * that left the page between press and release, so the command never ran and the search stayed open. Rows do join late: a deck whose
- * content matches, once the index answers, and a command that starts to apply. They wait for the release.
+ * content matches, once the index answers, and a command that starts to apply. They wait for the release. A command that
+ * stops applying waits too, so the click runs the row that was pressed. The search's own text is not held: only a change
+ * to it during a press still sorts the list.
  */
 function useRowPress() {
 	const [pressed, setPressed] = React.useState(false);
+	const press = React.useRef<{ pointer?: number; timer?: number }>({});
 	React.useEffect(() => {
 		if (!pressed) return;
-		let t: number | undefined;
 		// A task later at the soonest: React can render between the release and its `click`. A finger's `click` comes in a
 		// task of its own, so that release waits for it, and `TAP_CLICK_MS` ends a tap that never clicks.
 		const end = (e: Event) => {
 			if (e.type === 'blur' && e.target instanceof Node) return; // the search field losing focus to the press itself
-			const tapped = e.type === 'pointerup' && (e as PointerEvent).pointerType === 'touch';
-			window.clearTimeout(t);
-			t = window.setTimeout(() => setPressed(false), tapped ? TAP_CLICK_MS : 0);
+			const { pointerId, pointerType } = e as PointerEvent;
+			if ((e.type === 'pointerup' || e.type === 'pointercancel') && pointerId !== press.current.pointer) return; // another finger
+			const waits = e.type === 'pointerup' && pointerType !== 'mouse';
+			window.clearTimeout(press.current.timer);
+			press.current.timer = window.setTimeout(() => setPressed(false), waits ? TAP_CLICK_MS : 0);
 		};
 		// `contextmenu` and `blur`: a press that ends in either may never send a `pointerup`.
 		const ends = ['pointerup', 'click', 'pointercancel', 'contextmenu', 'blur'] as const;
 		for (const e of ends) window.addEventListener(e, end, true);
 		return () => {
-			window.clearTimeout(t);
+			window.clearTimeout(press.current.timer);
 			for (const e of ends) window.removeEventListener(e, end, true);
 		};
 	}, [pressed]);
 	const onPointerDownCapture = React.useCallback((e: React.PointerEvent) => {
-		if (e.button === 0 && e.target instanceof Element && e.target.closest('[cmdk-item]')) setPressed(true);
+		if (e.button === 0 && e.target instanceof Element && e.target.closest('[cmdk-item]')) {
+			window.clearTimeout(press.current.timer); // the last tap's: it must not end this press
+			press.current.pointer = e.pointerId;
+			setPressed(true);
+		}
 	}, []);
 	return { pressed, onPointerDownCapture };
 }

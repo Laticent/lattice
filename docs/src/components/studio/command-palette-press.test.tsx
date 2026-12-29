@@ -16,9 +16,11 @@ const BOTH = [command('shortcuts', 'Keyboard shortcuts'), command('late', 'Keybo
 // jsdom here has no PointerEvent, so testing-library would send a bare Event with no button.
 class Pointer extends MouseEvent {
 	pointerType: string;
+	pointerId: number;
 	constructor(type: string, init: PointerEventInit = {}) {
 		super(type, init);
 		this.pointerType = init.pointerType ?? '';
+		this.pointerId = init.pointerId ?? 1;
 	}
 }
 
@@ -67,9 +69,9 @@ describe('the ⌘K list under a press', () => {
 		expect(arrived()).toBe(true);
 	});
 
-	it('a finger: still until its click, which comes later than the release', async () => {
-		const pressed = await pressThenArrive('touch');
-		fireEvent.pointerUp(pressed, { pointerType: 'touch' });
+	it.each(['touch', 'pen'])('%s: still until its click, which comes later than the release', async (pointerType) => {
+		const pressed = await pressThenArrive(pointerType);
+		fireEvent.pointerUp(pressed, { pointerType });
 		await pass(350);
 		expect(arrived()).toBe(false);
 		fireEvent.click(pressed);
@@ -84,9 +86,28 @@ describe('the ⌘K list under a press', () => {
 		expect(arrived()).toBe(true);
 	});
 
+	it('a second tap is not ended by the first one', async () => {
+		const pressed = await pressThenArrive('touch');
+		fireEvent.pointerUp(pressed, { pointerType: 'touch' });
+		await pass(300);
+		fireEvent.pointerDown(pressed, { button: 0, pointerType: 'touch', pointerId: 2 });
+		await pass(1000);
+		expect(arrived()).toBe(false);
+		fireEvent.pointerUp(pressed, { pointerType: 'touch', pointerId: 2 });
+		await pass(500);
+		expect(arrived()).toBe(true);
+	});
+
+	it('another finger lifting ends nothing', async () => {
+		await pressThenArrive('touch');
+		fireEvent.pointerUp(document.body, { pointerType: 'touch', pointerId: 2 });
+		await pass(1000);
+		expect(arrived()).toBe(false);
+	});
+
 	it.each(['pointercancel', 'contextmenu', 'blur'])('a press that ends in %s, with no release', async (type) => {
 		await pressThenArrive('mouse');
-		fireEvent(window, new Event(type));
+		fireEvent(window, type === 'pointercancel' ? new Pointer(type) : new Event(type));
 		await pass(0);
 		expect(arrived()).toBe(true);
 	});

@@ -108,3 +108,21 @@ test(`${TAGS} a click runs its command when another command starts to apply betw
 	await page.mouse.up();
 	await expect(searchField(page), 'the lesson started').toHaveCount(0);
 });
+
+test.describe('by touch', () => {
+	test.use({ hasTouch: true });
+	// Chromium only: Playwright can hold a finger down there (CDP), and in no other engine. How WebKit's later click is
+	// waited for is command-palette-press.test.tsx.
+	test('@crosswidth a tap runs its command when a deck match arrives while the finger is down', async ({ page }) => {
+		const row = await searchWithMatchToCome(page);
+		const box = await row.boundingBox();
+		if (!box) throw new Error('the row has no box');
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+		await letAnswersGo(page);
+		await layoutSettled(page);
+		await expect(hit(page), 'the list stands still under a finger').toHaveCount(0);
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+	});
+});
