@@ -14,10 +14,10 @@ tags:
 line: home-page-4224
 state: handed off
 reason: usage
-updated: 2026-12-29T01:20:45Z
+updated: 2026-12-29T01:23:46Z
 budget: 3 agent runs (Opus) of about 10 for the whole line; one checker and one fact-checker are left to run
 goal: "slice 2 of #4224: one slide in three layouts"
-waits_on: the usage reset, 2027-01-03 12:00 UTC; slices 3 to 5 also wait for the plan
+waits_on: the usage reset, 2027-01-03 12:00 UTC
 unblocks: "slices 3 to 5 of #4224"
 shipped: "#4681, slice 1 (edb515d24), checked live"
 read_first: the body of PR 4733, then "How to do each step" below
