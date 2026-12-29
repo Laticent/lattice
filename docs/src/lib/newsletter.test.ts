@@ -31,12 +31,14 @@ describe('the newsletter archive', () => {
 	it('refuses a file whose name carries no date', () => {
 		expect(() => listEmails(folder({ 'desktop.md': '# Desktop\n' }))).toThrow(/desktop\.md is not named/);
 		expect(() => listEmails(folder({ '2027-13-40-desktop.md': '# Desktop\n' }))).toThrow(/is not named/);
+		expect(() => listEmails(folder({ '2027-02-30-desktop.md': '# Desktop\n\nWords.\n' }))).toThrow(/is not named/);
 	});
 
 	it('refuses a file with no summary, a picture we do not hold, or a picture with no words', () => {
 		const one = (body: string) => () => listEmails(folder({ '2027-01-05-a.md': `# A\n\n${body}\n`, 'assets/a.webp': '' }));
 		expect(one('- only a list')).toThrow(/no plain paragraph/);
 		expect(one('Words.\n\n![A](https://example.com/a.webp)')).toThrow(/not a picture in newsletter\/assets/);
+		expect(one('Words.\n\n![A](https://example.com/a.webp "A chart")')).toThrow(/not a picture in newsletter\/assets/);
 		expect(one('Words.\n\n![A](assets/missing.webp)')).toThrow(/not a picture in newsletter\/assets/);
 		expect(one('Words.\n\n![](assets/a.webp)')).toThrow(/no words/);
 		expect(one('Words.\n\n![A](assets/a.webp)')()[0].picture).toEqual({ alt: 'A', file: 'assets/a.webp' });
@@ -49,6 +51,19 @@ describe('the newsletter archive', () => {
 
 describe('an email’s own page', () => {
 	const pictures = emailPictures({ '../../../newsletter/assets/a.webp': { src: '/_astro/a.1.webp', width: 1200, height: 675 } });
+
+	it('refuses a picture from anywhere else, however the email names it', async () => {
+		for (const body of [
+			'![A](https://example.com/a.webp "A chart")',
+			'![A][a]\n\n[a]: https://example.com/a.webp',
+			'<img src="https://example.com/a.webp" alt="A">',
+			"<img alt='A' src='https://example.com/a.webp'>",
+			'<picture><source srcset="https://example.com/a.webp"><img src="/_astro/a.1.webp" alt="A"></picture>',
+		]) {
+			await expect(renderEmail(`Words.\n\n${body}`, pictures), body).rejects.toThrow(/not a picture in newsletter\/assets/);
+		}
+		await expect(renderEmail('Write `<img src="x">` in code.', pictures)).resolves.toBeTruthy();
+	});
 
 	it('shows the site’s copy of its picture, with its size', async () => {
 		const { html } = await renderEmail('Words.\n\n![A chart](assets/a.webp)', pictures);

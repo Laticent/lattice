@@ -13,7 +13,7 @@ const EMAIL_FILE = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 /** The two pages Buttondown sends a reader back to. Set by hand in its settings, so a rename here breaks them. */
 export const NEWS_LANDINGS = Object.freeze({ subscribed: 'news/check-your-inbox/', confirmed: 'news/confirmed/' });
 
-const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+const IMAGE = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)/g;
 const PICTURE_FILE = /^assets\/[\w.-]+\.(?:webp|png|jpe?g|avif)$/;
 
 /** An email's pictures. Each is a file in newsletter/assets/, so the page asks no other site for anything. */
@@ -24,6 +24,9 @@ function readPictures(body, file, dir) {
 		return { alt, file: src };
 	});
 }
+
+/** A day on the calendar: February 30 parses, but as March 2. */
+const isDay = (date) => !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
 
 /**
  * Every email, newest first: { slug, date, title, body, summary, picture }. `picture` is its first one, or undefined.
@@ -36,7 +39,7 @@ export function listEmails(dir = NEWSLETTER_DIR) {
 		.reverse()
 		.map((f) => {
 			const date = f.match(EMAIL_FILE)?.[1];
-			if (!date || Number.isNaN(Date.parse(date))) throw new Error(`newsletter: ${f} is not named YYYY-MM-DD-short-name.md`);
+			if (!date || !isDay(date)) throw new Error(`newsletter: ${f} is not named YYYY-MM-DD-short-name.md`);
 			const email = parseNotes(readFileSync(join(dir, f), 'utf8'));
 			if (!email.summary) throw new Error(`newsletter: ${f} has no plain paragraph for its summary`);
 			return { slug: f.slice(0, -3), date, ...email, picture: readPictures(email.body, f, dir)[0] };
@@ -46,9 +49,12 @@ export function listEmails(dir = NEWSLETTER_DIR) {
 /** The site's copy of each picture, by the name an email gives it: { 'assets/x.webp': { src, width, height } }. Takes a page's glob. */
 export const emailPictures = (files) => Object.fromEntries(Object.entries(files).map(([path, meta]) => [path.replace(/^.*\/newsletter\//, ''), meta]));
 
-/** Render an email for its page, each picture as the site's copy with its size. */
-export const renderEmail = (body, pictures) =>
-	renderCatalogMarkdown(body, {
+/**
+ * Render an email for its page, each picture as the site's copy with its size. Whatever way the email names a picture
+ * (Markdown, a reference, HTML), the finished page may show only our own, so the check reads the page, not the Markdown.
+ */
+export async function renderEmail(body, pictures) {
+	const result = await renderCatalogMarkdown(body, {
 		rehypePlugins: [
 			() => (tree) => {
 				const walk = (node) => {
@@ -60,6 +66,14 @@ export const renderEmail = (body, pictures) =>
 			},
 		],
 	});
+	const ours = new Set(Object.values(pictures).map((p) => p.src));
+	for (const [tag, name] of result.html.matchAll(/<(img|picture|source|video|audio|iframe|embed|object|svg)\b[^>]*>/gi)) {
+		if (name.toLowerCase() !== 'img' || /\ssrcset=/i.test(tag) || !ours.has(tag.match(/\ssrc="([^"]*)"/i)?.[1])) {
+			throw new Error(`newsletter: an email shows ${tag}, which is not a picture in newsletter/assets/ written as ![words](assets/name.webp)`);
+		}
+	}
+	return result;
+}
 
 export const emailPath = (slug) => `news/${slug}/`;
 
