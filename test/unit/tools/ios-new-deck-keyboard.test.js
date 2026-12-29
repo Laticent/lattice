@@ -23,7 +23,7 @@ test('each wrong run gets its own verdict, and says why', async () => {
 	for (const [key, turn, change, says] of [
 		['held', 'upright', { keyboard: false, typed: false }, /^VERDICT FAIL \| upright \| New deck tapped while a deck is opening .*the keyboard did not come up$/],
 		['unreadable', 'upright', { typed: false }, /^VERDICT FAIL .*could not be read .*its text did not reach the page$/],
-		['held', 'upright', { tapped: false, keyboard: false }, /^VERDICT NOT TESTED .*the tap was not made$/],
+		['held', 'upright', { tapped: false, keyboard: false }, /^VERDICT NOT TESTED .*the page never saw it$/],
 		['held', 'sideways', { keyboard: true }, /^VERDICT FAIL \| sideways .*the keyboard came up$/],
 		['held', 'sideways', { turned: false }, /^VERDICT NOT TESTED .*did not turn$/],
 		['held', 'sideways', { newDeck: true }, /^VERDICT FAIL .*offers New deck/],

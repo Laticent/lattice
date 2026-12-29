@@ -838,12 +838,16 @@ if (process.env.PROBE === 'new-deck-keyboard') {
 			step('the focus landed inside the tap', /^compose@(pointerup|touchend|mouseup|click)$/.test(got.state?.focus?.find((f) => f.startsWith('compose@')) ?? ''));
 		} else if (ready.hit) {
 			step('the page offers no New deck', !ready.state.switcher);
+			const { width, height } = page.viewportSize();
+			await page.touchscreen.tap(width / 2, height / 2);
 			step('the page has nothing to type into', (await page.locator('[contenteditable="true"], textarea, input').filter({ visible: true }).count()) === 0);
 		}
 		if (ready.hit && (run.wants || run.control)) {
 			await page.keyboard.type(TYPED);
 			step('the page sees what is typed', (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 10000)).hit);
 		}
+		// The runner takes a tap the page never saw as one that was not made.
+		if (ready.hit) step('the page counts the taps', (await reported(proxy.at, (s) => s.taps >= (run.wants && !run.control ? 2 : 1), 3000)).hit);
 		const bad = steps.find((s) => !s.pass);
 		report(`iPhone, ${run.turn}`, run.key, { ok: !bad, error: bad?.name, width: page.viewportSize().width, steps });
 		proxy.close();

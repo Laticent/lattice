@@ -59,7 +59,9 @@ const PAGE_SCRIPT = String.raw`(() => {
 	}
 	// Where each focus lands: inside one of the tap's own events, or later.
 	let during = null;
+	let taps = 0;
 	const focus = [];
+	addEventListener('pointerup', () => { taps++; }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });
@@ -88,6 +90,7 @@ const PAGE_SCRIPT = String.raw`(() => {
 			inCompose: !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'),
 			text: editor ? editor.textContent.slice(0, 80) : '',
 			focus: focus.slice(-12),
+			taps,
 			view: innerWidth + 'x' + innerHeight,
 			visible: Math.round(visualViewport ? visualViewport.height : innerHeight),
 		});
@@ -113,8 +116,10 @@ location.replace('/studio/');
 const controlPage = (key) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>control</title>
 <button style="font-size:24px;padding:24px" aria-label="ND control">Focus the field</button><p><input id="f" style="font-size:24px" aria-label="ND field"></p><script>
 const f = document.getElementById('f');
+let taps = 0;
+addEventListener('pointerup', () => { taps++; }, true);
 document.querySelector('button').addEventListener('click', () => ${key === 'in-tap' ? 'f.focus()' : 'setTimeout(() => f.focus(), 2000)'});
-setInterval(() => fetch('/__nd-state', { method: 'POST', body: JSON.stringify({ waiting: true, switcher: true, compose: 'loaded', focused: document.activeElement === f, text: f.value, view: innerWidth + 'x' + innerHeight, visible: Math.round(visualViewport.height) }) }), 250);
+setInterval(() => fetch('/__nd-state', { method: 'POST', body: JSON.stringify({ waiting: true, switcher: true, compose: 'loaded', taps, focused: document.activeElement === f, text: f.value, view: innerWidth + 'x' + innerHeight, visible: Math.round(visualViewport.height) }) }), 250);
 </script>`;
 
 /** The Studio's page with the probe's script first in its head. Same origin, so the page's own CSP allows it. */
@@ -214,7 +219,7 @@ export async function readyToTap(at, { wants, control }) {
 export function whyWrong(run, got) {
 	if (!got) return 'it did not run';
 	if (!got.turned) return 'the Simulator did not turn';
-	if (!got.tapped) return 'the tap was not made';
+	if (!got.tapped) return 'the tap was not made, or the page never saw it';
 	if (got.keyboard !== run.wants) return got.keyboard ? 'the keyboard came up' : 'the keyboard did not come up';
 	if (run.wants && !got.typed) return 'the keyboard came up and its text did not reach the page';
 	if (run.turn === 'sideways' && !run.control && got.newDeck) return 'the page offers New deck, so this run no longer describes it';
@@ -284,30 +289,46 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 	const rows = [];
 	const steps = [];
 	let width = 0;
-	for (const run of RUNS) {
+	/** One page, one tap. `row` is what the verdict reads; a tap the page never saw was not made, whatever XCTest says. */
+	const once = async (run, name) => {
 		const proxy = await startCaseProxy(BASE, run.key);
 		try {
 			openUrl(proxy.start);
 			const ready = await readyToTap(proxy.at, run);
-			const name = `${run.turn}-${run.key}`;
 			let row = { key: run.key, turn: run.turn, turned: false, tapped: false, keyboard: false, typed: false };
 			let got = {};
 			if (ready.hit) {
 				const [label, item] = run.control ? ['ND control', ''] : run.wants ? ['ND switcher', 'New deck'] : ['', ''];
 				const ui = await tapWithXctest({ udid: UDID, label, item, turn: run.turn, out: path.join(OUT, `keyboard-${name}.txt`), shot: path.join(OUT, `keyboard-${name}.png`) });
 				got = readReport(ui.report);
+				const seen = (await reported(proxy.at, (s) => s.taps >= (item ? 2 : 1), 3000)).hit;
 				const typed = got.keyboard === 'true' && (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 15000)).hit;
-				row = { ...row, turned: got.turned === 'true', tapped: got.tapped === 'true', keyboard: got.keyboard === 'true', typed, newDeck: proxy.at.state?.switcher };
+				row = { ...row, turned: got.turned === 'true', tapped: got.tapped === 'true' && seen, keyboard: got.keyboard === 'true', typed, newDeck: proxy.at.state?.switcher };
 				if (got.done !== 'true') console.log(`${LABEL}: ${name}: the UI test did not finish; xcodebuild said: ${ui.said.split('\n').filter((l) => /error|fail|Test Case/i.test(l)).slice(-10).join(' / ')}`);
 			}
-			rows.push(row);
-			const s = proxy.at.state ?? {};
-			width ||= Number(String(s.view).split('x')[0]) || 0;
-			const why = whyWrong(run, row);
-			steps.push({ name: `${run.turn}, ${run.control ? 'control: ' : ''}${run.says}`, pass: !why, detail: `${ready.hit ? why || 'right' : 'the page never got ready for the tap'}; page ${JSON.stringify(s)}; device ${JSON.stringify(got)}` });
+			const state = proxy.at.state ?? {};
+			return { row, state, detail: `${ready.hit ? whyWrong(run, row) || 'right' : 'the page never got ready for the tap'}; page ${JSON.stringify(state)}; device ${JSON.stringify(got)}` };
 		} finally {
 			proxy.close();
 		}
+	};
+	// A COLD SIMULATOR MISSES ITS FIRST TAP (run 52479041560: XCTest reported it, the page never saw it). So one tap is thrown
+	// away first, and the control that shows this Simulator can raise a keyboard gets three tries, each logged. A Studio
+	// case gets one: trying it again would hide the failure this probe looks for (HARD RULE #33).
+	const warm = await once(RUNS[0], 'warm-up');
+	console.log(`${LABEL}: warm-up tap, thrown away: ${warm.detail}`);
+	for (const run of RUNS) {
+		const name = `${run.turn}-${run.key}`;
+		const tries = run.control && run.wants ? 3 : 1;
+		let last;
+		for (let n = 1; n <= tries; n++) {
+			last = await once(run, tries > 1 ? `${name}-try${n}` : name);
+			if (tries > 1) console.log(`${LABEL}: control, ${run.turn}, try ${n} of ${tries}: ${last.detail}`);
+			if (!whyWrong(run, last.row)) break;
+		}
+		rows.push(last.row);
+		width ||= Number(String(last.state.view).split('x')[0]) || 0;
+		steps.push({ name: `${run.turn}, ${run.control ? 'control: ' : ''}${run.says}`, pass: !whyWrong(run, last.row), detail: last.detail });
 	}
 	for (const v of verdicts(rows)) console.log(verdictLine(v));
 	return { ...keyboardVerdict(rows), steps, rows, width, ua };

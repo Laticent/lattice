@@ -2344,9 +2344,9 @@ never turn "passed in headless" into "works on iOS."
   keyboard only for a real gesture, so this runner cannot show any layout that depends on the keyboard being up.
 - **Fix** — do not spend another harness round on WebDriver taps (that probe is in #3484's history, `ef8c977` to
   `a3df11e`). `PROBE=new-deck-keyboard` (`docs/scripts/ios-safari/new-deck-keyboard.mjs`) taps with XCTest instead: its
-  touches are real gestures, and it reads the keyboard on the device, with a plain field as its control. It has not run
-  on a Mac yet, so until its PR links a clean run, verify keyboard layouts on a real iPhone (the PR preview link works;
-  the owner's screenshots closed #3484). Keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under
+  touches are real gestures, and it reads the keyboard on the device, with a plain field as its control. The keyboard
+  came up for those taps on `macos-26` (run 52479041560, iOS 26.5, iPhone, upright and sideways). A cold Simulator can
+  miss the first tap, so the probe throws one away. Keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under
   Playwright with the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does.
 
 ## A click on a row near the end of a long Studio select chooses nothing, on Gecko
