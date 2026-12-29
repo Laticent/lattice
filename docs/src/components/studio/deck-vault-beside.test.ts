@@ -10,7 +10,7 @@ import { shelfEngine } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { decksReady, deckVaultSettled, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
 import { earlyTyped } from './typed-early';
 import { typedRecords } from './typed-records';
 
@@ -527,4 +527,23 @@ it('a closed page typed a line, then typed another on an older text and took it 
 	const a = await other('aaa', 8, () => false);
 	await a.dv.land('deck-a');
 	expect(await text()).toBe(`${T}- b0\n`);
+});
+
+it('a tab that closes mid-save: a tab left open shows its line without an edit or a reload', async () => {
+	const page = new EventTarget();
+	for (const m of ['addEventListener', 'removeEventListener', 'dispatchEvent'] as const) vi.stubGlobal(m, page[m].bind(page));
+	closeTab(me);
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	const b = await other('bbb', 9, () => true);
+	b.dv.edit('deck-a', { base: T, next: `${T}- b0\n` });
+	void b.dv.land('deck-a');
+	const key = [...mem.keys()].find((k) => k.includes('-bbb-')) as string;
+	dispatchEvent(Object.assign(new Event('storage'), { key, newValue: mem.get(key) }));
+	await turns();
+	expect(await text(), 'an open tab saves its own').toBe(T);
+	b.close();
+	await vi.waitFor(async () => expect(await text()).toBe(`${T}- b0\n`));
+	expect(loadSource('deck-a')).toBe(`${T}- b0\n`);
 });

@@ -4,9 +4,10 @@
 
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change } from '@/lib/vault';
-import { shelfOf } from './deck-shelf-bridge';
+import { shelfOf, TYPED_PREFIX } from './deck-shelf-bridge';
 import type { DeckVault, Edit } from './deck-vault';
 import { DECKS } from './decks';
+import { EARLY_PREFIX } from './typed-early';
 
 /** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
  *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
@@ -87,6 +88,9 @@ export function reset(): void {
 	warnedLost.clear();
 	noFile.clear();
 	pageLock = false;
+	awaited.clear();
+	if (onEntry) globalThis.removeEventListener?.('storage', onEntry);
+	onEntry = null;
 	undone.clear();
 	stopWatch?.();
 	stopWatch = null;
@@ -213,6 +217,26 @@ function landRecords(dv: DeckVault, id: string): void {
 		},
 		true,
 	).catch(() => {}); // the records stay where they are for the next landing
+}
+/** Pages with something waiting that were open when last seen. */
+const awaited = new Set<string>();
+let onEntry: ((e: StorageEvent) => void) | null = null;
+/** Take in what a page leaves behind when it closes, without a reload or an edit here: its lock is free then. A page that had
+ *  closed before its entry could be seen here gives its lock at once. */
+function awaitPages(dv: DeckVault, pages: Iterable<string>): void {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	if (!locks?.request) return;
+	for (const page of pages) {
+		if (awaited.has(page)) continue;
+		awaited.add(page);
+		void locks
+			.request(TAB_LOCK + page, { mode: 'shared' }, () => {})
+			.then(() => {
+				awaited.delete(page);
+				for (const id of dv.recordDecks(page)) if (shelfOf().shelf.has(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+			})
+			.catch(() => {});
+	}
 }
 /** `keep`: the text of a deck with no vault file of its own, written first so the remove sends it to the Trash
  *  (studio-store `purgeDeckDelete`). `typed`: the text is the deck's own (its key or shelf), not a canonical stand-in.
@@ -540,6 +564,14 @@ export async function hydrate(): Promise<void> {
 	}
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
 	for (const id of recorded) if (texts.has(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+	awaitPages(dv, dv.recordPages());
+	if (!onEntry && typeof addEventListener === 'function') {
+		onEntry = (e) => {
+			const prefix = e.newValue && [TYPED_PREFIX, EARLY_PREFIX].find((p) => e.key?.startsWith(p));
+			if (prefix) awaitPages(dv, [(e.key as string).slice(prefix.length).split('-')[0]]);
+		};
+		addEventListener('storage', onEntry);
+	}
 	rewriteBootSlots();
 	const shown = shelfOf().openDeckId();
 	if (shown) void learnState(shown).then(() => shelfOf().writeBootCache(shown));

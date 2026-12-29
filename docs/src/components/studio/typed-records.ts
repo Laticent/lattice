@@ -25,8 +25,10 @@ export type TypedRecords = {
 	others(deck: string): TypedRecord[];
 	/** What closed pages have waiting for `deck`. An open page saves its own. */
 	closed(deck: string): Promise<TypedRecord[]>;
-	/** The decks other pages have something waiting for. */
-	decks(): string[];
+	/** The decks other pages have something waiting for, or that the page `of` has. */
+	decks(of?: string): string[];
+	/** Those pages. */
+	pages(): Set<string>;
 	/** `r` is in the vault: it goes, when its page is closed and it is still what was taken in. */
 	taken(r: TypedRecord): Promise<void>;
 	/** This page's edits that no doc has yet. */
@@ -115,7 +117,8 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 			early.drop(deck);
 			for (const k of [mine + deck, ...found(deck).map(([k]) => k)]) dropText(stores, k);
 		},
-		decks: () => [...new Set(found().flatMap(([k]) => nameOf(k)?.[2] ?? []))],
+		pages: () => new Set(found().flatMap(([k]) => nameOf(k)?.[1] ?? [])),
+		decks: (of) => [...new Set(found().flatMap(([k]) => (of === undefined || nameOf(k)?.[1] === of ? (nameOf(k)?.[2] ?? []) : [])))],
 		async taken(r) {
 			if ((await pages()).has(r.page)) return void closedAt.delete(r.page);
 			const since = closedAt.get(r.page) ?? now();

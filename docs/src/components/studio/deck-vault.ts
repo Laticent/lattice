@@ -443,9 +443,13 @@ export class DeckVault {
 		for (const r of this.records?.others(id) ?? []) if (this.taken.get(id)?.get(r.key) === r.raw) await this.records?.taken(r).catch(() => {});
 	}
 
-	/** The decks other pages left something waiting for. */
-	recordDecks(): string[] {
-		return this.records?.decks() ?? [];
+	/** The decks other pages left something waiting for, or that the page `of` did. */
+	recordDecks(of?: string): string[] {
+		return this.records?.decks(of) ?? [];
+	}
+	/** The other pages with something waiting. */
+	recordPages(): Set<string> {
+		return this.records?.pages() ?? new Set();
 	}
 
 	/** The deck's doc from its files. Each opening gets its own client id: the files may lack edits this page made, and one id
