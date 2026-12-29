@@ -182,6 +182,6 @@ describe('SetSource: a write says which text it was made on', () => {
 	it('no control goes past it: outside the commit path, only Compose puts a text in, through the same share step', () => {
 		const shell = readFileSync(join(__dirname, 'StudioShell.tsx'), 'utf8');
 		const rest = shell.slice(shell.indexOf('filo:commit-path end'));
-		expect(rest.match(/\blandSource\(.{0,30}/g)).toEqual([expect.stringContaining("landSource(share(src, on, 'compose')")]);
+		expect(rest.match(/\blandSource\(.{0,30}/g)).toEqual([expect.stringContaining("landSource(share(src, on, 'compose',")]);
 	});
 });
