@@ -556,6 +556,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 /** What a host is asked before the session ends, with nobody else in it or before it has resumed. */
 const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
 const ENDED = 'Live session ended. The deck stays as it is.';
+const LEAVE_FIRST = 'Leave this live session before joining another.';
 
 export class LiveController {
 	private rt: Runtime | null = null;
@@ -952,8 +953,11 @@ export class LiveController {
 	resume(): Promise<void> {
 		// Bound while its deck waits for its text, the Studio's empty stand-in would go into the session as this host's own
 		// change and wipe it for everyone.
-		if (this.deps.awaitingText && !hasFreshJoin() && readHostSave()?.deckId === this.deps.deckId) {
+		if (this.deps.awaitingText && (this.resumeHeld || (!hasFreshJoin() && readHostSave()?.deckId === this.deps.deckId))) {
 			this.resumeHeld = true;
+			// A link pasted meanwhile is refused, as in a session that is back: joining would drop this host's own.
+			if (takeFreshJoin()) this.host.notify(LEAVE_FIRST);
+			scrubLiveFragment();
 			return Promise.resolve();
 		}
 		this.resuming ??= (async () => {
@@ -964,11 +968,6 @@ export class LiveController {
 			this.resuming = null;
 		});
 		return this.resuming;
-	}
-
-	/** Held, and in no other session: a link pasted meanwhile may have joined one. */
-	private heldNow(): boolean {
-		return this.resumeHeld && !this.rt;
 	}
 
 	private resumeHeldHost(): void {
@@ -984,7 +983,7 @@ export class LiveController {
 		// load before this point leaves it there, so a reload still works — inversion round 2, item 1).
 		scrubLiveFragment();
 		if (this.rt) {
-			if (fresh) this.host.notify('Leave this live session before joining another.');
+			if (fresh) this.host.notify(LEAVE_FIRST);
 			return;
 		}
 		const hosting = readHostSave();
@@ -1992,7 +1991,7 @@ export class LiveController {
 	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
 	 *  browser's OK box, and calls `leaveNow` on a yes. */
 	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
-		if (this.heldNow()) return END_QUESTION;
+		if (this.resumeHeld) return END_QUESTION;
 		const s = this.rt?.session.getState();
 		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
@@ -2004,7 +2003,7 @@ export class LiveController {
 	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
 	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
 	leaveNow(): void {
-		if (this.heldNow()) {
+		if (this.resumeHeld) {
 			this.resumeHeld = false;
 			clearHostSave();
 			this.host.notify(ENDED);

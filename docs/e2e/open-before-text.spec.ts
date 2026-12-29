@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, reloadAsNewTab } from './studio-fixture';
+import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab } from './studio-fixture';
 import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -158,4 +158,33 @@ test('a version cannot be saved of a deck that has not opened yet', async ({ pro
 	await release(page);
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	expect(await checkpointLabels(page)).toEqual([]);
+});
+
+test('an editor picked while the deck opens does not take the keyboard from the chat', async ({ profile }) => {
+	const page = await profile.newPage();
+	await openHeld(page, SMALL);
+	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).click();
+	await openChat(page);
+	const chat = page.getByRole('textbox', { name: 'Message Mastro' });
+	await chat.click();
+	await page.keyboard.type('hel');
+	await release(page);
+	await expect(page.locator('#studio-pane-editor [contenteditable="true"]')).toContainText('keep me');
+	await page.keyboard.type('lo');
+	await expect(chat).toBeFocused();
+	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
+});
+
+test('Export as PDF asked for while the deck opens leaves the next Share on its menu', async ({ profile }) => {
+	const page = await profile.newPage();
+	await openHeld(page, SMALL);
+	await page.keyboard.press('ControlOrMeta+k');
+	await page.getByRole('option', { name: 'Export as PDF…', exact: true }).click();
+	await expectNotice(page, 'This deck has not opened yet.');
+	await release(page);
+	await expect(page.locator('[data-deck-wait]')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.getByRole('dialog').getByRole('button', { name: /PDF/ }).first()).toBeVisible();
+	await expect(page.locator('[data-demo="pdf-download"]')).toHaveCount(0);
 });

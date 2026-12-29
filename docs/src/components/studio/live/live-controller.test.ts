@@ -1573,20 +1573,25 @@ describe('LiveController: the session look', () => {
 		expect(reloaded.collab()?.seed()).toBe('# Q3 Board Review\n');
 	});
 
-	it('a reloaded host whose deck still waits, joined to another session meanwhile, is asked to leave that one', async () => {
+	it('a link pasted while a reloaded host waits for its deck is refused, and the session comes back', async () => {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
 		await (h as any).saveHost();
 		const link = (h.view().link ?? '').split('#live=')[1];
-		const held = new Made(shell().host, deps('host-deck', { source: '', awaitingText: true }));
+		h.dispose();
+		const sh = shell();
+		const held = new Made(sh.host, deps('host-deck', { source: '', awaitingText: true }));
 		await held.resume();
 		location.hash = `#live=${link}`;
 		takeLiveIntent();
 		await held.resume();
-		await until(() => held.lobby()?.stage === 'ready', h, held);
-		expect(held.leaveQuestion(), 'the held session is not the one on screen').toBeNull();
+		expect(sh.notes).toContain('Leave this live session before joining another.');
+		expect(held.lobby(), 'no lobby of the other session').toBeNull();
+		expect(location.hash).toBe('');
+		expect(held.leaveQuestion()?.verb).toBe('End session');
+		held.update(deps('host-deck'));
+		await until(() => held.view().status === 'live', held);
 		held.dispose();
-		h.dispose();
 	});
 
 	it('a reloaded host whose deck still waits is asked before leaving it, and leaving ends the session', async () => {

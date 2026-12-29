@@ -1302,11 +1302,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// always with a real keyboard (a fine pointer that hovers), and on a phone only when they switch straight from the other
 	// editor. Arriving from the preview on a phone, it shows a drawn caret instead of throwing the keyboard up. Read once by
 	// the arriving editor (`takeArriveFocus`).
-	const arriveFocusRef = React.useRef(false);
+	const arriveFocusRef = React.useRef<boolean | Element>(false);
 	const takeArriveFocus = React.useCallback(() => {
 		const f = arriveFocusRef.current;
 		arriveFocusRef.current = false;
-		return f;
+		// Asked for while the deck waited for its text: what the author has gone to since (the chat) keeps the keyboard.
+		return f instanceof Element ? f === document.activeElement || nothingFocused() : f;
 	}, []);
 	// THE CARET'S COLUMN, carried across a switch and a reload (owner, iPhone, 2026-11-11): the line alone put the caret
 	// at the line's start. Read from the editor the author is leaving, in the plain form both editors share
@@ -1332,7 +1333,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			return;
 		}
 		carriedColRef.current = caretColumnNowRef.current();
-		arriveFocusRef.current = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
+		const focus = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
+		arriveFocusRef.current = (focus && textAwaited(deckIdRef.current) && document.activeElement) || focus;
 		setEditModeState(m);
 		saveSettings({ editMode: m });
 		// The editor that reported a selection is about to unmount; the one arriving reports its own.
@@ -9393,10 +9395,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			label: 'Export as PDF…',
 			icon: FileDown,
 			keywords: ['pdf', 'download', 'save', 'print'],
-			run: () => {
+			run: whenOpen(() => {
 				setShareStart('pdf');
 				openShare();
-			},
+			}),
 		},
 		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => { revealCraftDock(); setLensesOpen(true); } },
 		...(insertLayouts.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
@@ -10392,7 +10394,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, and a floating door
 			    with no strip under it; on a phone, also the keyboard (--kb, ui/sonner.tsx). A phone's offset clears the home indicator when nothing
 			    lifts it; a lift already does. */}
-			{driveOn && (
+			{/* Its answers are applied to the deck's text, so it asks once that is here. */}
+			{wait.here(driveOn) && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>
