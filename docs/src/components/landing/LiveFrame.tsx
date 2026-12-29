@@ -16,7 +16,7 @@ import type * as React from 'react';
 // classes in landing.css, since the frame repeats and the home page's HTML has a ceiling.
 //
 // `tools` puts a control in the caption bar, before the expand button (the Thursday scene's layout
-// switch). When the frame is too narrow for one row, the control takes the row below (landing.css).
+// switch). A narrow frame keeps them in one row: `titleRest` goes and Expand is its icon (landing.css).
 
 export function LiveFrame({
 	title,

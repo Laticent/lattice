@@ -385,7 +385,7 @@ iframe.live {
 
 @media (prefers-reduced-motion: no-preference) {
 	.live-host:not(.is-live)::after,
-		.studio-preview-host:not(.is-live)::after,
+	.studio-preview-host:not(.is-live)::after,
 	.pg-preview-wrap:not(.is-live)::after {
 		animation: lx-skeleton-pulse 1.4s ease-in-out infinite;
 	}

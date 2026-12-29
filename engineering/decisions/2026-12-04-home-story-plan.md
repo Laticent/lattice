@@ -705,8 +705,8 @@ switch between them. The scene's time, headline, sentence and link do not change
   (`ui/radio-group`). It worked, and it cost every page: the bundler moved code the pages already loaded into new
   startup files, 195 to 785 more bytes gzipped on each of the five budgeted routes, the Studio's among them.
 - **No startup script added.** Both deferred demos load one lazy chunk (`HomeDemo.tsx`) through the eager half
-  the page already had (`LiveDemos.tsx`). The home page's startup script is 13 bytes smaller gzipped (157,377 to
-  157,364) and the other four budgeted routes keep their size to the byte, so §13's check 5 holds.
+  the page already had (`LiveDemos.tsx`). The home page's startup script is 15 bytes smaller gzipped (157,377 to
+  157,362) and the other four budgeted routes keep their size to the byte, so §13's check 5 holds.
 - **What it costs.** #4224 asked for no added height on the phone. The scene is 5 px taller there, at every width
   from 320 to 402 px (802 to 807 px at 390 px, in Chromium and WebKit), 13 px on an 820 px touch screen and 4 px at
   1440 px. A first build gave the switch its own row under the frame's title on a phone, which cost 64 px. The owner
