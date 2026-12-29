@@ -147,6 +147,8 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 
 12-29 00:16Z, 97% checkpoint (second ask). #4740 merged at 5690165 (fixes #4723, the iPhone journeys suite). #4731 (fixes #4726) waits on its iPad run 52406841391, then its card. #4744 (fix in 1.0): Perf 5, plan in the issue, step 1 started. The desk stops new work here and only relays until the 01-03 12:00Z reset.
 
+12-29 00:35Z. Perf 5 paused until 01-03 12:00Z. #4731: HIGH, needs one Mac run of PROBE=deck-delete (on the command center's post-reset list). #4744's fix is #4748 at cba8599b, not ready: re-check, other gestures, one iPhone Simulator run, card. New: #4747 (three iPad-run failures not from #4731: a test fault reproduced on Linux, a Studio-or-Simulator fault, the slow Mac) likely blocks the 1.0 gate; proposed owner Perf 5, after #4731 and #4744, before #4736.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
