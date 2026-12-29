@@ -838,7 +838,9 @@ if (process.env.PROBE === 'new-deck-keyboard') {
 			step('the focus landed inside the tap', /^compose@(pointerup|touchend|mouseup|click)$/.test(got.state?.focus?.find((f) => f.startsWith('compose@')) ?? ''));
 		} else if (ready.hit) {
 			step('the page offers no New deck', !ready.state.switcher);
-			await page.getByText(OPENING, { exact: true }).tap();
+			// At the words, as a finger lands: they pass their touches to the pane behind them, so an element tap is refused.
+			const at = await page.getByText(OPENING, { exact: true }).boundingBox();
+			await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
 			step('the page has nothing to type into', (await page.locator('[contenteditable="true"], textarea, input').filter({ visible: true }).count()) === 0);
 		}
 		if (ready.hit && (run.wants || run.control)) {

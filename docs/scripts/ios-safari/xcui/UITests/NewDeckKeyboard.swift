@@ -63,7 +63,8 @@ final class NewDeckKeyboard: XCTestCase {
     // A menu item can reach the accessibility tree as a button, a menu item or plain text, so any kind of element counts.
     func tap(_ safari: XCUIApplication, _ label: String) -> Bool {
         let el = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-        guard el.waitForExistence(timeout: 30) && el.isHittable else {
+        // On the screen is enough, not `isHittable`: the waiting slide's words pass their touches to the pane behind them.
+        guard el.waitForExistence(timeout: 30), safari.windows.firstMatch.frame.intersects(el.frame) else {
             report("missing=\(label)")
             return false
         }
