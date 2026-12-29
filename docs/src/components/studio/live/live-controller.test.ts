@@ -988,7 +988,7 @@ describe('one guest window per browser (#4701)', () => {
 
 	/** Reload `g`'s window: the page starts again with this tab's own saved join, and `type` is what the browser calls it. */
 	const reload = (type: string) => {
-		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as unknown as PerformanceEntry]);
+		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as PerformanceNavigationTiming]);
 		const sh = shell();
 		const c = new Made(sh.host, deps('Amina-deck'));
 		void c.resume();
