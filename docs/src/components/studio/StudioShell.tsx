@@ -5332,7 +5332,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const id = deckId ?? createDeck(titleFromSource(named), named).id;
 			const saved = saveSource(id, named); // `createDeck` doesn't say
 			if (!saved && !deckId) deleteDeckStore(id);
-			setDecks(loadDeckList());
+			setTimeout(() => setDecks(loadDeckList()), 0); // called from inside the editor's update, where React can already be at its limit
 			return saved ? id : undefined;
 		},
 		openSharedDeck: ({ deckId, title, source: shared }) => {

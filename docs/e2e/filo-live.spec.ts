@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { CHROME, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -497,6 +497,29 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		const decks = await host.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k) ?? '').join('\n'));
 		const lines = `${await sourceOf(host)}\n${decks}`.match(/Body two\.[A-Z!]*/g) ?? [];
 		expect([...upper].filter((c) => !lines.some((l) => l.includes(c))), JSON.stringify(lines)).toEqual([]);
+	});
+
+	// What was typed between the cut and the new editor: put in by hand here, in one task, so it is there on any machine.
+	test('what only the cut-off editor held is a deck of its own, there after a reload', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await caretInSource(host, 'Body two.');
+		await host.evaluate(async () => {
+			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = 'link';
+			for (const c of 'QRS') {
+				document.execCommand('insertText', false, c);
+				for (let i = 0; i < 5; i++) await Promise.resolve(); // the editor reads each letter; the new editor waits for a task of its own
+			}
+		});
+		await expectNotice(host, /It’s in a copy/);
+		await caretInSource(guest, 'Body three.');
+		await guest.keyboard.type('T');
+		await bothHold(pair, (s) => s.includes('Body two.Q') && s.includes('Body three.T'), 'the session did not go on');
+		await host.reload();
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
+		await expect.poll(() => sourceOf(host), { message: 'the copy lacks what was typed' }).toContain('Body two.QRS');
 	});
 
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its

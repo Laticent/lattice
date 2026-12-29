@@ -3,7 +3,7 @@ import { EditorView, keymap } from '@codemirror/view';
 import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { notify, notifyAction } from '@/lib/notify';
+import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
@@ -46,8 +46,10 @@ import { rebase } from './text-rebase';
 declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build: a write the session was not told about fails the test there. */
 const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
-/** A Source editor that lost its link: the deck its typing is kept in, and the text kept there last. */
-type Dead = { view: EditorView; copy?: string; text?: string; rebuilding?: boolean };
+/** Typing that did not reach the session, and the deck it is kept in. No deck: it could not be saved. */
+type Kept = { text: string; id?: string };
+/** A Source editor that lost its link. */
+type Dead = { view: EditorView; kept?: Kept; rebuilding?: boolean };
 /** For the end-to-end tests: `window.__feybonFailDraw = 'typing'` makes that redraw fail once, as React does under load. */
 function failDraw(at: string): void {
 	const w = window as unknown as { __feybonFailDraw?: string };
@@ -558,6 +560,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		keys: (s) => shell.current.keys(s),
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
+		notifySticky: (m, o) => notifySticky(m, o),
 		rerender,
 	};
 	return new LiveController(host, shell.current);
@@ -609,6 +612,8 @@ export class LiveController {
 	private rebuilt = 0;
 	/** The Source editor that lost its link to the session, until another one is on screen. */
 	private dead: Dead | null = null;
+	/** Typing that no copy could be saved of, until the person has copied it. */
+	private readonly unsaved: Kept[] = [];
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
@@ -2037,7 +2042,7 @@ export class LiveController {
 		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
 		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
 		if (!placed) {
-			this.host.notify(CLASH);
+			if (who !== 'late') this.host.notify(CLASH); // that text is kept in a copy, which says so itself
 			return false;
 		}
 		if (placed.edits.length) this.push(r, placed.edits, next);
@@ -2107,6 +2112,7 @@ export class LiveController {
 			if (!r) return;
 			try {
 				if (this.bound && this.boundDeck === this.deps.deckId) this.host.setSource(r.ytext.toString());
+				this.onAwareness(); // the one that failed may have been presence
 				this.host.rerender();
 			} catch (e) {
 				console.error('[live] a redraw failed again', e);
@@ -2117,12 +2123,47 @@ export class LiveController {
 		}, wait);
 	}
 
-	/** `text` is this person's, and it may lack a co-editor's change, so written over the shared text it could delete that.
-	 *  It is kept as a deck of its own. `into`: the copy it already has. Undefined when it could not be saved. */
-	private keepMine(text: string, into?: string): string | undefined {
-		const id = this.host.keepCopy?.(text, into);
-		if (!into || !id) this.host.notify(id ? 'You were cut off. Your typing is in a copy of this deck.' : 'You were cut off. Copy your text now: it could not be saved.');
-		return id;
+	/**
+	 * `text` is this person's, and it may lack a co-editor's change, so written over the shared text it could delete that. It
+	 * is kept as a deck of its own: `kept` once more, when that text went on. When it can't be saved, it stays in memory
+	 * behind a notice that waits, with a button that copies it.
+	 */
+	private keepMine(text: string, kept?: Kept): Kept {
+		const mine = kept ?? { text };
+		const save = !kept || kept.id !== undefined;
+		if (kept?.text === text) return mine;
+		mine.text = text;
+		if (save) {
+			try {
+				mine.id = this.host.keepCopy?.(text, mine.id);
+			} catch (e) {
+				console.error('[live] keeping a copy failed', e);
+				mine.id = undefined;
+			}
+			// Not from inside the editor's update: a notice draws.
+			if (mine.id === undefined) {
+				this.unsaved.push(mine);
+				setTimeout(() => this.offerUnsaved(), 0);
+			} else if (!kept) setTimeout(() => this.host.notify('Your typing didn’t reach the session. It’s in a copy.'), 0);
+		}
+		return mine;
+	}
+
+	private offerUnsaved(): void {
+		this.host.notifySticky?.('Your typing didn’t reach the session. Copy it now.', {
+			label: 'Copy my text',
+			onClick: () => {
+				const mine = this.unsaved.splice(0);
+				const text = mine.map((k) => k.text).join('\n\n');
+				navigator.clipboard.writeText(text).then(
+					() => this.host.notify('Copied. Paste it somewhere safe.'),
+					() => {
+						this.unsaved.unshift(...mine);
+						this.offerUnsaved();
+					},
+				);
+			},
+		});
 	}
 
 	/**
@@ -2139,21 +2180,17 @@ export class LiveController {
 		if (!r || !this.bound || r.session.getState().me?.role === 'view') return;
 		if (this.dead?.view !== view) this.dead = { view };
 		const dead = this.dead as Dead;
-		const text = view.state.doc.toString();
-		if (text !== r.ytext.toString() && text !== dead.text) {
-			const id = this.keepMine(text, dead.copy);
-			if (!id) return; // the only place this text is left is that editor
-			dead.copy = id;
-			dead.text = text;
+		if (!dead.rebuilding) {
+			dead.rebuilding = true;
+			// Not from inside the editor's update.
+			setTimeout(() => {
+				if (this.rt !== r || this.dead !== dead) return;
+				this.rebuilt++;
+				this.redraw(0);
+			}, 0);
 		}
-		if (dead.rebuilding) return;
-		dead.rebuilding = true;
-		// Not from inside the editor's update.
-		setTimeout(() => {
-			if (this.rt !== r || this.dead !== dead) return;
-			this.rebuilt++;
-			this.redraw(0);
-		}, 0);
+		const text = view.state.doc.toString();
+		if (text !== r.ytext.toString()) dead.kept = this.keepMine(text, dead.kept);
 	}
 
 	private push(r: Runtime, edits: readonly Span[], next: string): void {

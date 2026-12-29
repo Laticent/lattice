@@ -1166,7 +1166,7 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.studio()).toBe(theirs);
 			expect(t.copies).toEqual([{ id: undefined, text: mine }]);
 			expect(t.h.collab()?.key).not.toBe(was);
-			expect(t.notes.at(-1)).toMatch(/copy of this deck/);
+			await until(() => /in a copy/.test(t.notes.at(-1) ?? ''), t.h);
 		});
 
 		it("the newest typing goes into the copy, not only what was drawn", async () => {
@@ -1186,13 +1186,29 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.copies.map((c) => c.text)).toEqual(['# Mine\n']);
 		});
 
-		it('says so when the copy could not be saved', async () => {
+		it('when no copy can be saved, a notice that stays holds the text, and its button copies it', async () => {
 			const t = await cutOff();
+			const offers: { label: string; onClick: () => void }[] = [];
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
-			((t.h as any).host as LiveHost).keepCopy = () => undefined;
-			t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
-			t.feed('mine\n');
-			expect(t.notes.at(-1)).toMatch(/could not be saved/);
+			const shell = (t.h as any).host as LiveHost;
+			shell.keepCopy = () => undefined;
+			shell.notifySticky = (_m, o) => offers.push(o);
+			const copied: string[] = [];
+			let refuse = true;
+			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });
+			try {
+				t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
+				t.feed('mine\n');
+				await until(() => offers.length === 1, t.h);
+				offers[0].onClick(); // the browser says no: it is offered again
+				await until(() => offers.length === 2, t.h);
+				refuse = false;
+				offers[1].onClick();
+				await until(() => copied.length > 0, t.h);
+				expect(copied).toEqual(['mine\n']);
+			} finally {
+				vi.unstubAllGlobals();
+			}
 		});
 
 		it.each(['a click', 'an undo'])('%s does not count as proof that the editor has the shared text; its own typing does', async (what) => {
@@ -1258,7 +1274,30 @@ describe('what you share (2026-10-12)', () => {
 			await until(() => t.key() !== was, t.h);
 			expect(t.y.toString()).toContain('THEIRS');
 			expect(t.copies.map((c) => [c.id, c.text.slice(0, 3)])).toEqual([[undefined, 'bx#'], ['copy', 'abx']]);
-			expect(t.notes.filter((n) => /copy of this deck/.test(n))).toHaveLength(1);
+			expect(t.notes.filter((n) => /in a copy/.test(n))).toHaveLength(1);
+			t.view.destroy();
+		});
+
+		it.each(['fails', 'throws'])('is still built again when keeping the copy %s, which is tried once, not at every letter', async (how) => {
+			const t = await editing();
+			const offers: string[] = [];
+			let tries = 0;
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			const shell = (t.h as any).host as LiveHost;
+			shell.keepCopy = () => {
+				tries++;
+				if (how === 'throws') throw new Error('Maximum update depth exceeded');
+				return undefined;
+			};
+			shell.notifySticky = (m) => offers.push(m);
+			const was = t.key();
+			t.cut();
+			for (const c of 'cba') t.type(c);
+			await until(() => t.key() !== was && offers.length > 0, t.h);
+			expect(tries).toBe(1);
+			expect(offers).toHaveLength(1);
+			// biome-ignore lint/suspicious/noExplicitAny: what the notice's button copies.
+			expect(((t.h as any).unsaved as { text: string }[]).map((k) => k.text.slice(0, 4))).toEqual(['abcx']);
 			t.view.destroy();
 		});
 	});
