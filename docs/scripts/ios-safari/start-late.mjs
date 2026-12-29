@@ -46,27 +46,33 @@ export async function runStartLateProbe(wd, id, base, { turn, shot, page = (html
 	};
 	const visit = async (held, late) => {
 		const name = `${held}, ${late ? 'main script late' : 'normal start'}`;
-		const state = { late, refused: 0, loads: 0 };
+		const state = { late, refused: 0, served: 0, loads: 0 };
 		const proxy = await startFaultProxy(base, 'drop', {
-			lacks: (url) => state.late && /^\/_astro\/StudioIsland\.[^/]+\.js/.test(url) && ++state.refused > 0,
+			lacks: (url) => {
+				if (!/^\/_astro\/StudioIsland\.[^/]+\.js/.test(url)) return false;
+				state[state.late ? 'refused' : 'served']++;
+				return state.late;
+			},
 			page: (html, req) => {
 				// The page asks for itself with `fetch` too: only a navigation is a load.
 				if (req.headers['sec-fetch-mode'] !== 'cors') state.loads++;
 				return page(withPreloads(html));
 			},
 		});
-		const step = (what, pass) => steps.push({ name: `${name}: ${what}`, pass, detail: `${last.w}x${last.h}, wait ${last.wait ?? 'none'}, ${state.loads} page load(s), ${state.refused} refused` });
+		const step = (what, pass) => steps.push({ name: `${name}: ${what}`, pass, detail: `${last.w}x${last.h}, wait ${last.wait ?? 'none'}, ${state.loads} page load(s), ${state.refused} refused, ${state.served} served` });
 		last = {};
 		try {
 			await wd('POST', `/session/${id}/url`, { url: `${proxy.origin}/studio/` });
 			if (late) {
 				const waits = await until((s) => s.wait === 'waiting', 60000);
 				step('the page waits for its script', waits && !last.started && state.refused > 0 && state.loads === 1);
-				await shot(`${held}-waiting`);
+				// At once, before anything slow: the page asks for a minute, and a screenshot here took longer than that on the Mac.
 				state.late = false;
 			}
-			const started = await until((s) => s.started, 150000);
+			const started = await until((s) => s.started || (s.wait === 'stopped' && !state.served), 150000);
 			await shot(`${held}-${late ? 'late' : 'normal'}-started`);
+			// The page gave up before the script was there to have, so this visit says nothing about the page.
+			if (last.wait === 'stopped' && !state.served) return step('NOT TESTED: the Mac was too slow to bring the script back in time', false);
 			step(late ? 'the Studio starts by itself after one reload' : 'the Studio starts without a reload', started && last.wait === null && state.loads === (late ? 2 : 1));
 			step(`the screen is ${held}`, held === 'sideways' ? last.w > last.h : last.w < last.h);
 		} finally {
