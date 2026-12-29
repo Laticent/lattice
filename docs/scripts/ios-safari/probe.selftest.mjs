@@ -19,6 +19,7 @@
  *   PROBE=present-landscape [SHAPES=<label,…>] [NO_TURN=1] node scripts/ios-safari/probe.selftest.mjs   # the 4K photo deck presented sideways: canvas, captions
  *   PROBE=empty-deck [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # empty the deck, tap the start grid's canvas, read the caret
  *   PROBE=icon-grid [SHOTS=<dir>] node scripts/ios-safari/probe.selftest.mjs   # the icon grid on a phone: insert from Source, copy from Preview
+ *   PROBE=email-form node scripts/ios-safari/probe.selftest.mjs      # the home page's email form, sent to a stand-in under both policies
  *   PROBE=player-charts node scripts/ios-safari/probe.selftest.mjs   # chart cards in an exported player, opened and closed by taps
  *   PROBE=logo-wall node scripts/ios-safari/probe.selftest.mjs   # a logo wall's first paint: never the unpacked grid
  *   PROBE=menu-open node scripts/ios-safari/probe.selftest.mjs   # the ☰ menu opened at first render shows Library and stays open
@@ -59,7 +60,8 @@ const shapes = [
 	{ label: 'iPhone-sized', options: { ...devices['iPhone 15 Pro'] } },
 ];
 let failed = 0;
-const browser = await webkit.launch();
+// The email form probe runs in Chromium instead (its block says why).
+const browser = process.env.PROBE === 'email-form' ? null : await webkit.launch();
 // A probe reaches the page the way run.mjs sends it to Mobile Safari: as WebDriver execute-script does, through the
 // automation channel, which the page's CSP does not govern. An inline `addScriptTag` is a page script, and the e2e build's
 // strict CSP (scripts/csp.mjs --self-origin, since #4140) refused every one, so every arm threw before its probe ran. The
@@ -197,6 +199,40 @@ if (process.env.PROBE === 'chat-storage') {
 		await context.close();
 	}
 	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'email-form') {
+	// The email form probe (email-form.mjs), the sequence run.mjs runs in Mobile Safari, in CHROMIUM: only it can point a name
+	// at this machine with a flag. No proxy, so nothing can leave for the real site. Needs a built docs/dist.
+	const { chromium } = await import('@playwright/test');
+	const { PAGE, makeCertificate, runEmailForm } = await import('./email-form.mjs');
+	const certDir = fs.mkdtempSync(path.join(os.tmpdir(), 'email-form-'));
+	makeCertificate(certDir);
+	const port = 8443;
+	const chrome = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-proxy-server', `--host-resolver-rules=MAP buttondown.com:443 127.0.0.1:${port}`] });
+	const context = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
+	let page = await context.newPage();
+	const result = await runEmailForm({
+		dist: path.resolve(here, '..', '..', 'dist'),
+		certDir,
+		port,
+		go: (url) => page.goto(url),
+		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
+		tap: (x, y) => page.touchscreen.tap(x, y),
+		here: () => page,
+		tabs: () => context.pages(),
+		use: (tab) => { page = tab; },
+		close: () => page.close(),
+		url: () => page.url(),
+		title: () => page.title(),
+		turn: async () => {
+			await page.setViewportSize({ width: 844, height: 390 });
+			return 'the viewport size';
+		},
+	});
+	report('iPhone-sized Chromium', 'email-form.mjs', result);
+	fs.rmSync(certDir, { recursive: true, force: true });
+	await chrome.close();
 	process.exit(failed ? 1 : 0);
 }
 if (process.env.PROBE === 'player-charts') {
