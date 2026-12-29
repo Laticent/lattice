@@ -155,6 +155,7 @@ import { afterLeaveAsk, type LeaveAsk } from './live/leave-ask';
 import { liveColor } from './live/live-model';
 import { liveSourceBridge } from './live/live-source-bridge';
 import { type Click, type LiveCollab, type LiveLook, type LiveRecords, NO_RECORDS, type Placer } from './live/live-store';
+import type { Known } from './live/text-carry';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
 import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logoWordOptions, logoWordsOf, parseLogoWords, splitLogoLine } from './logo-words';
@@ -600,7 +601,7 @@ function applyProposals(text: string, proposed: { key: string; st: ProposedFix }
 }
 
 /** A slide op on `text`, on the slide `now` says it was aimed at. */
-type DeckOp = (text: string, now: Placer) => { source: string; active: number } | null;
+type DeckOp = (text: string, now: Placer) => { source: string; active: number; moved?: number[] } | null;
 
 /** This browser's own look: what a deck that names no theme is drawn in. */
 interface SiteLook {
@@ -839,11 +840,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [shared]);
 	/** Put a change into the live session, if there is one: `next`, made on the text `on`. Returns the text the Studio then
 	 *  holds: the shared one with the change in it, or unchanged when it was refused. */
-	const share = React.useCallback((next: string, on: string, who?: 'compose') => {
+	const share = React.useCallback((next: string, on: string, who?: 'compose', known?: Known) => {
 		const live = shared();
 		if (!live) return next;
 		// Refused: Compose goes back to the deck once its own change is done.
-		if (!live.write(on, next, who) && who) queueMicrotask(() => composeRef.current?.applyHistory(sourceRef.current));
+		if (!live.write(on, next, who, known) && who) queueMicrotask(() => composeRef.current?.applyHistory(sourceRef.current));
 		return sourceRef.current;
 	}, [shared]);
 	/** The Studio holds `text` from now on. With no `intent` it is not this author's change (a collaborator's edit in a live
@@ -866,7 +867,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// An updater runs on the LATEST text, never on a `source` a pending transition has not caught up with:
 			// React would commit `updater(stale)` first, a text the author never saw, and then rebase.
 			let text = typeof next === 'function' ? next(sourceRef.current) : next;
-			if (intent.kind !== 'load') text = share(text, intent.on ?? sourceRef.current);
+			if (intent.kind !== 'load') text = share(text, intent.on ?? sourceRef.current, undefined, intent.known);
 			landSource(text, intent);
 			return text;
 		},
@@ -4163,7 +4164,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
 			// Compose keeps no undo of its own; its typing coalesces like the editor's.
-			landSource(share(src, on, 'compose'), { label: meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), origin: meta?.origin ?? 'compose' });
+			landSource(share(src, on, 'compose', meta?.known), { label: meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), origin: meta?.origin ?? 'compose' });
 			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
 			if (meta?.undo) showUndo(meta.undo);
 		},
@@ -6441,10 +6442,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	function applyDeckOp(op: DeckOp, o: { grab?: boolean; label: string; note?: string; say?: (at: number, of: number) => string }): boolean {
 		const was = sourceRef.current;
 		let active = 0;
+		let moved: number[] | undefined;
 		let text = click((s, now) => {
 			const r = op(s, now);
 			if (!r) return null;
-			active = r.active;
+			({ active, moved } = r);
 			return r.source;
 		}, true);
 		if (text === null) return false;
@@ -6453,7 +6455,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// typing window (a double tap on Duplicate) would join into one, and one Undo would take back both.
 			closeGroupRef.current();
 			structuralRef.current = text;
-			text = setSource(text, { label: o.label, origin: 'rail', on: was });
+			text = setSource(text, { label: o.label, origin: 'rail', on: was, known: { slide: active, moved } });
 			if (text === was) return false;
 			if (o.note) sayOnStrip(o.note, text);
 			if (o.say) say(o.say(flatOfSlide(text, { unit: active, part: 0 }) + 1, renderedCount(text)));

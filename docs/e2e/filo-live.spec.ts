@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { savedDeck } from './compose-insert';
+import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
 import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
@@ -897,14 +897,20 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	};
 	const deckWith = (...slides: string[]) => ['# Live deck\n\nBody one.', ...slides, '# Last\n\nBody last.'].join('\n\n---\n\n');
 
-	test('a pick in an open pane gallery stays on its slide when a co-editor copies it and edits the original', async ({ browser }, info) => {
-		const PANES = '<!-- @meta{layout=columns} -->\n\n## Panes\n\n### Left\n\n- A point\n\n### Right\n\n- Another point';
+	const PANES = '<!-- @meta{layout=columns} -->\n\n## Panes\n\n### Left\n\n- A point\n\n### Right\n\n- Another point';
+	/** Two people, the host with the gallery open on the right pane of slide 2. `list`: the pick. */
+	const withGallery = async (browser: Browser, info: TestInfo) => {
 		const pair = await liveSession(await sessionBrowser(browser), info, { deck: deckWith(PANES) });
 		const { host, guest } = pair;
 		await openCompose(host);
 		await host.getByRole('button', { name: /^Right pane holds content/ }).click();
 		const list = host.getByRole('dialog', { name: 'Right pane: what it holds' }).getByRole('button', { name: /^Use list in the right pane/ });
 		await list.waitFor();
+		return { pair, host, guest, list };
+	};
+
+	test('a pick in an open pane gallery stays on its slide when a co-editor copies it and edits the original', async ({ browser }, info) => {
+		const { pair, host, guest, list } = await withGallery(browser, info);
 		await toSourceIfCompose(guest);
 		await duplicate(guest, 1);
 		await expect(rail(host, 3)).toBeVisible();
@@ -912,6 +918,20 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes THEIRS');
 		await list.click();
 		await bothHold(pair, onlyOn('Panes THEIRS', '@meta{pane=list}'), 'the pick landed on the copy');
+	});
+
+	test('a pick in an open pane gallery stays on its slide when a co-editor pastes a copy above it and edits the copy', async ({ browser }, info) => {
+		const { pair, host, guest, list } = await withGallery(browser, info);
+		await openCompose(guest);
+		await guest.locator('.cs-host .cs-slide').nth(1).locator('h2').first().click();
+		await guest.keyboard.press('Home');
+		await paste(guest, { 'text/plain': PANES });
+		await expect(rail(host, 3)).toBeVisible();
+		await toSourceIfCompose(guest);
+		await typeAfter(guest, '## Panes', ' COPY');
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes COPY');
+		await list.click();
+		await bothHold(pair, (s) => s.includes('Panes COPY') && onlyOn('## Panes\n', '@meta{pane=list}')(s), 'the pick landed on the copy');
 	});
 
 	test('an open layout menu stays on its slide when another reads the same and two changes are drawn at once', async ({ browser }, info) => {

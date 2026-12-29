@@ -23,7 +23,7 @@ import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, t
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { TextCarry } from './text-carry';
+import { type Known, type Span, TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
@@ -2000,21 +2000,22 @@ export class LiveController {
 	/**
 	 * A Studio write: `next`, made on the text `on`. It goes into the shared text now, at the place `on` had for it, and the
 	 * Studio takes the shared text back (`mirror`). False when it was not put in: this person only views, the shared deck is
-	 * still landing here, or someone changed the same words. `who` names a writer that then shows `next` itself.
+	 * still landing here, or someone changed the same words. `who` names a writer that then shows `next` itself. `known`:
+	 * the slide it put in, took out or moved.
 	 */
-	private write(on: string, next: string, who = ''): boolean {
+	private write(on: string, next: string, who = '', known?: Known): boolean {
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
 		const view = this.carry.viewOf(on);
 		// From before the session, or older than anything on screen: the words around the change say where it goes.
 		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
-		const placed = this.landing ? null : (view?.place(next, !who) ?? (edit && { edit, after: null }));
+		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
 		if (!placed) {
 			this.host.notify(CLASH);
 			return false;
 		}
-		if (placed.edit) this.push(r, placed.edit, next);
+		if (placed.edits.length) this.push(r, placed.edits, next);
 		if (placed.after) this.carry.wrote(who, placed.after);
 		return true;
 	}
@@ -2049,14 +2050,16 @@ export class LiveController {
 		return at ?? -1;
 	}
 
-	private push(r: Runtime, edit: { from: number; to: number; insert: string }, next: string): void {
+	private push(r: Runtime, edits: readonly Span[], next: string): void {
 		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
 		r.doc.transact(() => {
-			if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
-			if (edit.insert) r.ytext.insert(edit.from, edit.insert);
+			for (const { from, to, insert } of edits) {
+				if (to > from) r.ytext.delete(from, to - from);
+				if (insert) r.ytext.insert(from, insert);
+			}
 		});
 		if (isolate) r.um.stopCapturing();
 	}
@@ -2065,7 +2068,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who) => this.write(on, next, who), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

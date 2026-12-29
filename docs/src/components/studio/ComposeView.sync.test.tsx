@@ -478,7 +478,7 @@ describe('Compose delete takes a slide’s notes with it', () => {
 		expect(first.querySelector('[aria-label="Confirm delete slide"]')).toBeNull();
 		const last = out.at(-1);
 		expect(last?.src).not.toContain('# One');
-		expect(last?.meta).toEqual({ close: true, label: 'Delete slide', undo: 'Deleted “One”.' });
+		expect(last?.meta).toEqual({ close: true, label: 'Delete slide', undo: 'Deleted “One”.', known: { slide: 0 } });
 	});
 	it('asks first while others are in a Live session, as the slide strip does', () => {
 		const deck = ['# One\n\nbody one', '# Two\n\nbody two'].join('\n\n---\n\n');

@@ -1,15 +1,20 @@
 // The shared text's latest changes, so an edit made on an older text reaches the newest one BY POSITION. Searching for the
 // words around it (text-rebase.ts) can find the wrong place, or none.
 
-import { doubtHeld, followHeld } from '@/lib/compose/held-slide';
-import { type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
+import { followHeld } from '@/lib/compose/held-slide';
+import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { unsliced } from '@/lib/filo/patch';
 import type { FocusHub } from '@/lib/fuoco/hub';
+import type { Outline } from '@/lib/fuoco/outline';
 
 /** One replacement: `insert` in place of the characters from `from` to `to`. */
 export type Span = { from: number; to: number; insert: string };
 /** A Yjs text delta: the exact change from one shared text to the next. */
 export type Delta = readonly { retain?: number; insert?: unknown; delete?: number }[];
+
+/** What a writer knows of its own change: `slide`, put in or taken out, or moved to there, and `moved`, the new number of each
+ *  slide it had (-1: gone), as a slide op gives it (deck-ops.ts `DeckOpResult`). */
+export type Known = { slide: number; moved?: readonly number[] };
 
 /** Steps a view keeps: about an hour of steady typing beside an open menu. */
 const MAX_STEPS = 20_000;
@@ -56,24 +61,42 @@ function lineStart(long: string, p: number, size: number): number {
 	return start === 0 || long[start - 1] === '\n' ? start : p;
 }
 
+/** `p`, or the start of slide `slide` of `long` when the same change can be read from there too: of two slides that read the
+ *  same, the text alone can't say which one is new or gone, and the writer can. */
+function slideStart(long: string, p: number, size: number, slide: number): number {
+	const at = buildDeckIndex(long).units[slide]?.start ?? p;
+	return at < p && long.slice(at, p) === long.slice(at + size, p + size) ? at : p;
+}
+
 /**
  * The one span where `a` and `b` differ, or null when they are equal. Whole lines put in or taken out are read as starting
  * at a line start, and whole slides at their separator, where the author put them. A character stored as two halves (an emoji) is never cut.
+ * `slide`: the slide put in, as its number in `b`, or the one taken out, as its number in `a`.
  */
-export function editOf(a: string, b: string): Span | null {
+export function editOf(a: string, b: string, slide = -1): Span | null {
 	if (a === b) return null;
 	const min = Math.min(a.length, b.length);
 	let p = sharedStart(a, b, min);
 	let s = sharedEnd(a, b, min - p);
 	if (p + s === min) {
 		// Nothing was replaced, only put in or taken out.
-		const start = lineStart(a.length > b.length ? a : b, p, Math.abs(a.length - b.length));
+		const [long, size] = [a.length > b.length ? a : b, Math.abs(a.length - b.length)];
+		const start = lineStart(long, slide < 0 ? p : slideStart(long, p, size, slide), size);
 		s += p - start;
 		p = start;
 	}
 	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
 	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;
 	return { from: p, to: a.length - s, insert: unsliced(b.slice(p, b.length - s)) }; // the shared text keeps it all session
+}
+
+/** `text` without its slide `i`, for a move: null when no two slides of it read the same, as then the texts say enough. */
+function without(text: string, i: number): string | null {
+	const { units } = buildDeckIndex(text);
+	const words = units.map((u) => text.slice(u.start, u.end).trim());
+	if (!units[i] || new Set(words).size === words.length) return null;
+	const [from, to] = i + 1 < units.length ? [units[i].start, units[i + 1].start] : [(units[i - 1]?.start ?? 0) + (words[i - 1]?.length ?? 0), units[i].start + words[i].length];
+	return text.slice(0, from) + text.slice(to);
 }
 
 /** A delta as single insertions and deletions, each placed in the text the ones before it left. */
@@ -140,10 +163,11 @@ export class View {
 	}
 
 	/** `next`, made on this view's text, as an edit of the newest text, and the view its writer then has. Null: they clash.
-	 *  `strict`, for blocks of text rather than typing: so does a write beside words someone removed, or over only some of them. */
-	place(next: string, strict = false): { edit: Span | null; after: View } | null {
+	 *  `strict`, for blocks of text rather than typing: so does a write beside words someone removed, or over only some of them.
+	 *  `slide`: as in `editOf`. */
+	place(next: string, strict = false, slide?: number): { edit: Span | null; after: View } | null {
 		if (!this.steps) return null;
-		const mine = editOf(this.text, next);
+		const mine = editOf(this.text, next, slide);
 		if (!mine) return { edit: null, after: this };
 		let edit = mine;
 		const rest: Span[] = [];
@@ -158,6 +182,19 @@ export class View {
 			if (mine.insert || (left > 0 && left < mine.to - mine.from)) return null;
 		}
 		return { edit, after: new View(next, rest) };
+	}
+
+	/** `place`, for a writer that knows which slide it put in, took out or moved: a move is those two, one after the other. */
+	placeKnown(next: string, strict: boolean, known?: Known): { edits: Span[]; after: View } | null {
+		// An op on a slide of a `split: headings` deck can cut slides first: its numbers are then of another text.
+		const moved = known?.moved?.length === buildDeckIndex(this.text).units.length ? known.moved : undefined;
+		const gone = moved?.indexOf(-1) ?? -1;
+		const slide = gone < 0 ? known?.slide : gone;
+		const from = moved && known && gone < 0 ? moved.indexOf(known.slide) : -1;
+		const between = from >= 0 && from !== known?.slide ? without(this.text, from) : null;
+		const out = between === null ? { edit: null, after: this as View } : this.place(between, strict, from);
+		const put = out?.after.place(next, strict, slide);
+		return out && put ? { edits: [out.edit, put.edit].filter((e) => e !== null), after: put.after } : null;
 	}
 
 	/** Whether the characters on both sides of `e` are still in the newest text. */
@@ -245,39 +282,42 @@ export class TextCarry {
 		for (const { view } of this.views.values()) if (view.text === text) return view;
 	}
 
-	/** The change up to which the slide index was given each text (`catchUp`), or -1 when its text was not a shared one. */
+	/** How many changes the slides a menu is open on were taken through (`catchUp`), or -1 when the last text was not a shared one. */
 	private caught = 0;
 
-	/** The shared texts after `from` up to `to`, oldest first. After the last `from`: a slide deleted and put back keeps its id.
-	 *  `one`: each is one change on from the one before, and none went by unseen. */
-	between(from: string, to: string): { texts: string[]; one: boolean } {
+	/** The shared texts after `from` up to `to`, oldest first, each with how many changes made it (-1: not a shared one). After
+	 *  the last `from`: a slide deleted and put back keeps its id. */
+	between(from: string, to: string): { text: string; at: number }[] {
 		const texts = [...this.log.map((x) => x.text), this.newest];
-		const at = this.caught - this.count + this.log.length;
+		const first = this.count - this.log.length;
 		const last = texts.lastIndexOf(from);
-		// Where `from` was reached: at the last text given, or, for this browser's own edit, where it was shared.
-		const seen = texts[at] === from ? at : texts.indexOf(from);
-		if (from === to) return { texts: [to], one: last === seen };
-		const end = texts.indexOf(to, last + 1);
-		if (last < 0 || end < 0 || end - last > MAX_TEXTS) return { texts: [to], one: false };
-		const all = texts.slice(last + 1, end);
-		const kept = unswallowed(from, all, to);
-		return { texts: [...kept, to], one: last === seen && kept.length === all.length };
+		const end = from === to ? last : texts.indexOf(to, last + 1);
+		if (end < 0) return [{ text: to, at: -1 }];
+		const all = last < 0 || end - last > MAX_TEXTS ? [] : texts.slice(last + 1, end);
+		const kept = new Set(unswallowed(from, all, to));
+		return [...all.flatMap((text, i) => (kept.has(text) ? [{ text, at: first + last + 1 + i }] : [])), { text: to, at: first + end }];
+	}
+
+	/** The slides a menu is open on, taken on to `deck`, the text after `at` changes. */
+	private lead(deck: Outline | null, at: number): void {
+		const first = this.count - this.log.length;
+		const known = at >= 0 && this.caught >= first && at >= this.caught;
+		const was = this.caught === this.count ? this.newest : this.log[this.caught - first]?.text;
+		followHeld(deck, known ? { was, steps: this.log.slice(this.caught - first, at - first).flatMap((x) => x.steps), many: at - this.caught > 1 } : null);
+		this.caught = at;
 	}
 
 	/** Gives the slide index, and the slides a menu is open on, each shared text up to `to`, so a slide is followed through
 	 *  every change: over several at once, two slides that read the same can be taken for each other (#4735). */
 	catchUp(hub: FocusHub, to: string): void {
 		const from = hub.outline()?.source ?? '';
-		const { texts, one } = this.between(from, to);
 		// The index can already hold an edit this browser made itself, which the slides were not taken through yet.
-		if (one) followHeld(hub.outline());
-		else doubtHeld();
-		for (const text of texts) {
+		const own = this.log.findIndex((x, i) => x.text === from && this.count - this.log.length + i > this.caught);
+		if (own >= 0) this.lead(hub.outline(), this.count - this.log.length + own);
+		for (const { text, at } of this.between(from, to)) {
 			hub.update(text, { by: 'shell', duringRender: true });
-			followHeld(hub.outline());
+			this.lead(hub.outline(), at);
 		}
-		const at = [...this.log.map((x) => x.text), this.newest].lastIndexOf(to);
-		this.caught = at < 0 ? -1 : this.count - this.log.length + at;
 	}
 
 	/** `who` shows `view` until its write, the newest change, is drawn. */

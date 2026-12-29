@@ -37,6 +37,7 @@ import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
+import { slideChange } from '@/lib/compose/slide-change';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
@@ -62,6 +63,7 @@ import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
+import type { Known } from './live/text-carry';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
 import type { BeginPanelSession, PanelEditSession } from './panel-session';
@@ -3239,7 +3241,7 @@ function personAtTab(): boolean {
 }
 
 /** What a change Compose emits says about itself. */
-export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string };
+export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; /** The slide it put in, took out or moved. */ known?: Known };
 
 export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
@@ -3948,9 +3950,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	const panelOpenRef = React.useRef<{ label: string } | null>(null);
 	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
 	 *  its label and toast words), or nothing for ordinary typing. */
-	const emitMeta = (tr: Transaction): ComposeChangeMeta | undefined => {
+	const emitMeta = (tr: Transaction, known?: Known): ComposeChangeMeta | undefined => {
 		const open = panelOpenRef.current;
 		if (open) return { label: open.label, origin: 'panel' };
+		if (known) return { ...emitMeta(tr), known };
 		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
 	};
 	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
@@ -4509,7 +4512,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 							const on = lastEmittedRef.current;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr), on);
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr, slideChange(prevDoc, next.doc)), on);
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.
