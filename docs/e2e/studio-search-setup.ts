@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { motionSettled } from './barriers';
 import { gotoStudio, typeDeck } from './studio-fixture';
 
 // The Studio's ⌘K search, open on a query, over a deck this file sets.
@@ -11,6 +12,8 @@ export async function openSearchOn(page: Page, deck: string, query: string): Pro
 	await typeDeck(page, deck);
 	await page.keyboard.press('ControlOrMeta+k');
 	await searchField(page).fill(query);
+	// On a phone the search is a sheet that slides in. A press made before it stops is released beside the row.
+	await motionSettled(page, '[role="dialog"]');
 }
 
 // An inline card title (`- **Title.** body`, HARD RULE #5): lint-core's card rule carries a machine fix, and nothing
