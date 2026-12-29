@@ -13,7 +13,7 @@ tags:
   - pr:4641
 line: release-1-0
 state: working
-updated: 2026-12-29T03:13:53Z
+updated: 2026-12-29T03:17:50Z
 budget: 0 agent runs (Opus)
 goal: a clear yes or no on
 waits_on: the owner's answer on two tabs in 1.0.0
@@ -39,7 +39,7 @@ Leave two tabs as today in 1.0.0 and do #4693 right after, or hold 1.0.0 for #46
 2. **P2 · Repair two tabs in #4693**
    - why: it gives each page load its own id, which way A lacked
    - where: #4693, steps 3 to 5 of its plan
-   - done when: the known-fault test in two-tabs-start.test.ts expects the line once and passes
+   - done when: the known-fault test finds the line once
    - evidence: the seeds and sets in the rule on #4728, beside main
    - verify: tier 1 checker, because it is storage code
 
