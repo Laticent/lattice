@@ -217,6 +217,7 @@ import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-l
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
+import { twoTabFix } from './two-tab-fix';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
 import { useLocalSave } from './use-local-save';
@@ -6807,7 +6808,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				deckId: () => deckIdRef.current,
 				owner: () => sourceOwnerRef.current,
 				source: () => sourceRef.current,
-				setSource: (t, intent) => shelfHooks.current.setSource(t, intent),
+				// Shown at once: a key pressed before a later render would be typed on the old text, and save over the merge (#4618).
+				setSource: (t, intent) => (twoTabFix ? flushSync(() => shelfHooks.current.setSource(t, intent)) : shelfHooks.current.setSource(t, intent)),
 				cancelAutosave,
 				flush: () => shelfHooks.current.flushActiveDeck(),
 				cleared: writesStopped,

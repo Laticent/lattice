@@ -155,6 +155,53 @@ Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slo
 deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
 
+### Two tabs opening one deck (2026-12-27, #4618)
+
+Opening a saved deck in two tabs and typing at once doubled or lost text. The causes were in how a tab starts, not in the
+merge or the save engine.
+
+**On for computers only.** `two-tab-fix.ts` turns it on for Windows and for any device that reports no touch points. iPhone,
+iPad, Android, and Linux or ChromeOS with a touch screen keep the old way of saving, faults included, until the full repair
+(#4693) replaces both. Fixed where it is on:
+
+1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
+   save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
+   A save also reaches its queue in the turn it is made (`toIo`). It used to go through an `import()` each time, which took
+   50 ms in a trace even with the module loaded, and in that gap every "is a save on its way" check missed it. Starting each
+   save from the tab's save before it was tried instead and dropped: it lost an edit made outside the editor.
+   The replay also asks this tab's own record (`fromSum`) what its text was built on. It used to read the shared startup
+   cache again, which another tab may have rewritten about its own text; this tab's older text then replaced that tab's line.
+   The cache still has a say: if it names another base by then, the save landed while this tab was reading its other decks,
+   and nothing is replayed (found by the review).
+2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
+   The base now stays the text the editor shows. `onDeckMerged` tells a late listener what it missed, and `deckSourceFor`
+   moves the base whenever the editor loads a deck from the shelf.
+3. **Saved again after a failure.** A save that failed after its edit reached the doc left the older base in `failedBase`,
+   so the next save added the edit again. Found by the review; one tab was enough. After an Undo of a delete the doc is
+   read from the files again, without that edit, so `bringBackDeck` starts the next save from the files.
+4. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
+   typed on the old text and saved over it. The shell now shows it in the same step (`flushSync`).
+
+`two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening, with
+that loading gap at random lengths. It also checks that no save starts from a text whose edits the deck does not hold.
+
+Two more are fixed by the same changes: a save cut off between its update file and `deck.md` no longer goes in twice after a
+reload, and an edit whose save failed is kept through a switch to another deck and a reload.
+
+**What remains, with the fix on.**
+- **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still
+  double, or a line that tab had just changed or deleted can come back (#4661). Holding its save until the first one landed
+  was built and dropped: it lost that tab's own line when the tab closed while it waited.
+- **Three tabs: one closes as its line reaches the files, an older one saves, one opens (#4728).** The line goes in twice.
+  The old code does this too, but in some timings it loses the line instead, and in some it is right where this is wrong.
+  `two-tabs-start.test.ts` records it as a known fault.
+- **A full disk or a failed save.** Fewer orders go wrong than before, but about 20 of 2,500 random ones go wrong every
+  time only with the fix on.
+- **A deck not yet in the vault.** Every tab writes the whole deck to one localStorage key, so the last tab to save wins.
+  Two fixes were built and dropped, each worse than before in some order. Merging into the key read "not seen there yet" as
+  "deleted there", and removed a line. Combining each tab's remembered texts after the move read "deleted there" as "not
+  seen there yet", and brought deleted lines back. The text alone cannot tell the two apart; a fix has to record more.
+
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
 Before `decksReady()` has read the vault, a vault deck the boot cache does not cover reads as null. **`saveSource`

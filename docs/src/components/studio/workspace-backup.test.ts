@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createDeck, deckWebOrigins, exportStudioState, importStudioState, lastBackupAt, loadChat, loadCheckpoints, loadDeckList, loadInstructions, loadSettings, loadSource, markBackupTaken, saveChat, saveCheckpoint, saveInstructions, saveSettings, saveSource, setDeckWebOrigins, shouldNudgeBackup } from './studio-store';
+import { createDeck, deckWebOrigins, lastBackupAt, loadChat, loadCheckpoints, loadDeckList, loadInstructions, loadSettings, loadSource, markBackupTaken, saveChat, saveCheckpoint, saveInstructions, saveSettings, saveSource, setDeckWebOrigins, shouldNudgeBackup } from './studio-store';
 import { malformedWorkspaceState, packWorkspace, restoreWorkspace, WORKSPACE_FORMAT, WORKSPACE_ZIP_NAME } from './workspace-backup';
+import { exportStudioState, importStudioState } from './workspace-state';
 
 // jsdom has no IndexedDB, so the Library shelves read as empty — these tests
 // cover the Studio-store half (decks/checkpoints/chats/settings) and the zip

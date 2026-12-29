@@ -14,9 +14,10 @@ import { installNodeEngine } from '../../test/node-engine';
 import { listStudioComponents, saveStudioComponent } from './component-library';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { pinStudioVault } from './media-vault';
-import { exportStudioState, importStudioState, loadDeckList, loadSource, resetShelfForTests, saveSource } from './studio-store';
+import { loadDeckList, loadSource, resetShelfForTests, saveSource } from './studio-store';
 import { listStudioThemes, saveStudioTheme } from './theme-library';
 import { packWorkspace, restoreWorkspace } from './workspace-backup';
+import { exportStudioState, importStudioState } from './workspace-state';
 
 const T0 = 1_750_000_000_000;
 const theme = (name: string, extra = '') => `/* @theme ${name} */\n@import 'feybon';\n:root { --accent: #2f6feb; }\n${extra}`;

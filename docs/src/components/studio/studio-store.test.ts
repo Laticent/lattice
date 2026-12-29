@@ -12,10 +12,8 @@ import {
 	deckMetaFor,
 	deckSourceFor,
 	deleteDeck,
-	exportStudioState,
 	hasStoredPosture,
 	headingText,
-	importStudioState,
 	loadActiveDeck,
 	loadBootCaret,
 	loadBootDeck,
@@ -52,6 +50,7 @@ import {
 	titleFromSource,
 	truncateCodePoints,
 } from './studio-store';
+import { exportStudioState, importStudioState } from './workspace-state';
 
 afterEach(() => {
 	localStorage.clear();

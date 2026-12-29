@@ -14,10 +14,10 @@ import type { ChatMessage } from './studio-store';
 
 type Engine = typeof import('./chat-engine');
 
-import { CHAT_DOC_PREFIX, CHAT_PREFIX, type ChatStoreError, NOT_A_THREAD } from './chat-limits';
+import { CHAT_CAP, CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, type ChatStoreError, NOT_A_THREAD } from './chat-limits';
 
 export type { ChatStoreError };
-export { CHAT_DOC_PREFIX, CHAT_PREFIX, NOT_A_THREAD };
+export { CHAT_CAP, CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, NOT_A_THREAD };
 
 let engine: Engine | null = null;
 let loadingEngine: Promise<Engine> | null = null;

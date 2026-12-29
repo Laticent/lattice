@@ -8,6 +8,7 @@
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
 import type { LOAD, TextIntent } from './studio-filo';
 import { acceptDeckText, decksReady, loadSource, onDeckMerged } from './studio-store';
+import { twoTabFix } from './two-tab-fix';
 
 export type ShelfShell = {
 	/** The open deck's id, and the deck the shown source belongs to. */
@@ -44,7 +45,8 @@ export function startShelf(s: ShelfShell): () => void {
 	else setTimeout(start, 0);
 	const stop = onDeckMerged(({ deckId, from, text }) => {
 		if (deckId !== s.deckId() || s.cleared()) return;
-		if (s.source() === from) {
+		if (twoTabFix && s.source() === text) acceptDeckText(deckId, text);
+		else if (s.source() === from) {
 			s.cancelAutosave();
 			s.setSource(text, { label: 'Changes from another tab', origin: 'sync', on: from });
 			acceptDeckText(deckId, text);

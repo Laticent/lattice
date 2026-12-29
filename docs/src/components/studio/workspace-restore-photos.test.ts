@@ -39,9 +39,10 @@ import { createAgentAssets } from './agent-assets-browser';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { LIBRARY_SCOPE, listMedia, type NewMedia, saveMedia, setMediaCaption } from './media-store';
 import { pinStudioVault, studioVault } from './media-vault';
-import { exportStudioState, importStudioState, loadCheckpoints, loadDeckList, loadSource, resetShelfForTests, saveCheckpoint, saveSource } from './studio-store';
+import { loadCheckpoints, loadDeckList, loadSource, resetShelfForTests, saveCheckpoint, saveSource } from './studio-store';
 import { png } from './test-images';
 import { packWorkspace, restoreWorkspace } from './workspace-backup';
+import { exportStudioState, importStudioState } from './workspace-state';
 
 const T0 = 1_750_000_000_000;
 const X = png(1); // device A's photo
