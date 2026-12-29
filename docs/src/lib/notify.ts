@@ -247,18 +247,35 @@ const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
  * was closed or replaced. With no Toaster on the page there is no pill to wait for, so 60 frames without one end the
  * wait too, and `then` hears `false`. Frames, not milliseconds: a frozen page draws none, and none are counted against it.
  *
- * A pointer already resting on the toasts keeps it waiting. Raising the pill again makes Sonner forget the hover
- * (`toasts.length <= 1` sets `expanded` false) until the pointer next moves, so its time would run out under a still
- * pointer. Its time starts when the pointer leaves.
+ * It also waits while Sonner holds the pill for a pointer, because raising it again makes Sonner forget the hold
+ * (`toasts.length <= 1` sets `expanded` false) and its time would run out under that pointer. Sonner's hold starts at a
+ * mouse event on the toasts and ends when a raise or a removal leaves one pill, so this follows the same two rules. `:hover` alone is wrong: WebKit keeps it
+ * after a tap, and the next notice would then stay up until a tap elsewhere.
  */
 function onceShown(id: string, waiting: () => boolean, then: (drawn: boolean) => void): void {
 	let missing = 0;
+	let held = false;
+	let pills = 0;
+	const over = (e: Event) => {
+		held ||= !!(e.target as Element).closest?.('[data-sonner-toaster]');
+	};
+	const listen = (add: boolean) => {
+		for (const type of ['mouseover', 'mousemove']) document[add ? 'addEventListener' : 'removeEventListener'](type, over, true);
+	};
 	const look = () => {
 		const pill = document.querySelector(`[data-testid="${id}"]`);
-		const shown = pill ? Number(getComputedStyle(pill).opacity || 1) > 0.99 && !pill.parentElement?.matches(':hover') : ++missing > 60;
-		if (shown || !waiting()) then(!!pill);
-		else requestAnimationFrame(look);
+		const list = pill?.parentElement;
+		if (list && list.childElementCount !== pills) {
+			// The first look only counts: the pointer's event can come before it.
+			if (pills && list.childElementCount < 2) held = false;
+			pills = list.childElementCount;
+		}
+		const shown = pill ? Number(getComputedStyle(pill).opacity || 1) > 0.99 && !(held && list?.matches(':hover')) : ++missing > 60;
+		if (!shown && waiting()) return void requestAnimationFrame(look);
+		listen(false);
+		then(!!pill);
 	};
+	listen(true);
 	requestAnimationFrame(look);
 }
 

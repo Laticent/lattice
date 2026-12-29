@@ -194,15 +194,23 @@ test('@smoke a deck delete whose notice shows late can still be undone', async (
 	await expect(deckSwitcher(page)).toContainText('Q3 Board Review');
 });
 
+/** Raise an action notice from outside the bundle. Its Undo raises `followUp`, as a Studio Undo that comes too late does. */
+const raise = (page: import('@playwright/test').Page, message: string, followUp?: string) =>
+	page.evaluate(
+		([first, next]) => {
+			const say = (m: string, onClick: () => void) => void window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: m, opts: { label: 'Undo', onClick } } }));
+			say(first as string, () => next && say(next, () => {}));
+		},
+		[message, followUp],
+	);
+
 // Sonner holds a notice open under the pointer, but forgets the hover when the only notice up is raised again, which is how
 // a notice gets its time (#4757). The pointer here is parked before the notice comes and never moves, so nothing reminds it.
 test('@smoke a pointer already resting where a notice appears holds it open', async ({ page }) => {
 	await page.clock.install();
 	await gotoStudio(page);
-	const raise = (message: string) =>
-		page.evaluate((m) => void window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: m, opts: { label: 'Undo', onClick: () => {} } } })), message);
 	// The first notice only shows where they stand.
-	await raise('Notice one');
+	await raise(page, 'Notice one');
 	const one = pill(page, 'Notice one');
 	await expect(one).toHaveCSS('opacity', '1');
 	const box = await one.boundingBox();
@@ -211,7 +219,7 @@ test('@smoke a pointer already resting where a notice appears holds it open', as
 	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
 
 	await page.mouse.move(box.x + 30, box.y + box.height / 2);
-	await raise('Notice two');
+	await raise(page, 'Notice two');
 	const two = pill(page, 'Notice two');
 	await expect(two).toHaveCSS('opacity', '1');
 	await page.clock.runFor(15_000);
@@ -220,4 +228,19 @@ test('@smoke a pointer already resting where a notice appears holds it open', as
 	await expect.poll(() => two.evaluate((el) => el.matches(':hover'))).toBe(false);
 	await page.clock.runFor(8_000);
 	await expect(two, 'and it leaves once the pointer has').toHaveCount(0);
+});
+
+// WebKit keeps `:hover` on a notice after a tap, with no pointer there, and a mouse stays where it clicked. Neither may hold
+// the notice that comes next: a person who pressed Undo has not pointed at it (#4757).
+test('@smoke @webkit-phone @crosswidth the notice an Undo raises leaves on its own', async ({ page, hasTouch }) => {
+	await page.clock.install();
+	await gotoStudio(page);
+	await raise(page, 'Notice one', 'Too late to undo');
+	const undo = pill(page, 'Notice one').getByRole('button', { name: 'Undo', exact: true });
+	await expect(pill(page, 'Notice one')).toHaveCSS('opacity', '1');
+	await (hasTouch ? undo.tap() : undo.click());
+	const next = pill(page, 'Too late to undo');
+	await expect(next).toHaveCSS('opacity', '1');
+	await page.clock.runFor(9_000);
+	await expect(next, 'gone once its dwell ends, with nothing touched since').toHaveCount(0);
 });
