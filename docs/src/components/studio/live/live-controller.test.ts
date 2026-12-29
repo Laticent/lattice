@@ -945,6 +945,14 @@ describe('one guest window per browser (#4701)', () => {
 		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
 		return w;
 	};
+	/** The first window waits in the lobby, and the browser is asked for a second one. */
+	const twoWindows = async () => {
+		const { h } = await hostSession();
+		const first = await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		return { h, first, second };
+	};
 	const backIn = async (h: Ctl, w: ReturnType<typeof openLink>) => {
 		await w.opened;
 		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
@@ -1052,10 +1060,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('says it is connecting while the browser is asked for the seat, and a taken seat takes that down', async () => {
-		const { h } = await hostSession();
-		await inLobby(h);
-		const second = openLink(h);
-		await until(() => line.length === 1, h);
+		const { h, second } = await twoWindows();
 		expect(second.c.lobby()?.stage).toBe('connecting');
 		await waitOver();
 		await second.opened;
@@ -1063,10 +1068,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('Cancel while the browser is asked ends it: no message, no connection, and no seat kept', async () => {
-		const { h } = await hostSession();
-		const first = await inLobby(h);
-		const second = openLink(h);
-		await until(() => line.length === 1, h);
+		const { h, first, second } = await twoWindows();
 		const joins = net.joins;
 		second.c.lobbyActions.cancel();
 		expect(second.c.lobby()).toBeNull();
@@ -1079,10 +1081,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('a Studio that closes while the browser is asked does not join afterwards, and keeps no seat', async () => {
-		const { h } = await hostSession();
-		const first = await inLobby(h);
-		const second = openLink(h);
-		await until(() => line.length === 1, h);
+		const { h, first, second } = await twoWindows();
 		const joins = net.joins;
 		second.c.dispose();
 		first.c.lobbyActions.cancel();
@@ -1092,10 +1091,7 @@ describe('one guest window per browser (#4701)', () => {
 	});
 
 	it('Cancel while the browser is asked says nothing when the seat turns out to be taken', async () => {
-		const { h } = await hostSession();
-		await inLobby(h);
-		const second = openLink(h);
-		await until(() => line.length === 1, h);
+		const { h, second } = await twoWindows();
 		second.c.lobbyActions.cancel();
 		await waitOver();
 		await second.opened;
