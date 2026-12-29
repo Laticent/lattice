@@ -38,6 +38,7 @@ import { runEngineRetryProbe } from './engine-retry.mjs';
 import { SLIDES, seedScript, TAPS, verdict } from './focus-sync-deck.mjs';
 import { PLAYER_CHARTS_SOURCE, runPlayerCharts } from './player-charts.mjs';
 import { inEditorOf, LONG_PRESS_MS, pressMovedOut, pressSelected, pressSelectedWord, tapClicked, tapHold, tapLag, tapVerdict } from './tap-guard.mjs';
+import { WIPE_STORAGE } from './wipe-storage.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WD = process.env.WEBDRIVER_URL || 'http://localhost:4444';
@@ -177,7 +178,7 @@ try {
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
 	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'email-form' ? await runEmailFormProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
-	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
+	console.log(`${LABEL}: ${result.ok ? 'PASS' : !result.error && result.untested?.length ? `NOT TESTED, neither pass nor fail (${result.untested.join('; ')})` : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
 	fs.writeFileSync(path.join(OUT, `${PROBE}-${LABEL}.json`), `${JSON.stringify(result, null, 2)}\n`);
 	ok = !!result.ok;
@@ -529,11 +530,10 @@ function overBudget(hold) {
  */
 async function composeProbePage(id) {
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-	// A FIRST VISIT, as the probe says: no settings AND no stored deck. It used to clear only the settings and open whatever deck
-	// the probe before it had saved, so a panes probe that timed out left it studio-probe.js's one-slide deck and a different
-	// probe (iPad run 44850293408, F7 in flaky-tests.md). probe.selftest.mjs gives each probe a fresh context, so it already
-	// ran this probe on the first-visit deck.
-	await wd('POST', `/session/${id}/execute/sync`, { script: "try { for (const k of Object.keys(localStorage)) if (k.startsWith('feybon-studio-')) localStorage.removeItem(k); } catch {}", args: [] });
+	// A FIRST VISIT, as the probe says: no settings AND no stored deck, in localStorage or in a database. Clearing less twice
+	// handed it the deck an earlier probe had typed (iPad run 44850293408, F7 in flaky-tests.md; #4726).
+	const wiped = await wd('POST', `/session/${id}/execute/async`, { script: `const done = arguments[arguments.length - 1];\n${WIPE_STORAGE}().then(done, (e) => done({ error: String(e) }));`, args: [] });
+	if (wiped.error) return { ok: false, steps: [], error: `no first visit: ${wiped.error}` };
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 	const probe = withEditorHelper(fs.readFileSync(path.join(here, 'compose-probe.js'), 'utf8'));
 	await wd('POST', `/session/${id}/execute/sync`, {
