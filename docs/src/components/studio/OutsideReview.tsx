@@ -18,7 +18,7 @@ import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { appendCheckpoint, type Checkpoint } from './checkpoint-store';
 import { applyChoices, type Choice, type ReviewRecord, type ReviewRow, reviewPath, reviewRows } from './outside-review';
-import type { SourceIntent } from './studio-filo';
+import type { SourceIntent, TextIntent } from './studio-filo';
 import { loadCheckpoints, slideCount } from './studio-store';
 
 /** The answer goes in as one undo step under this label. `restore` rewrites much of the deck: one trimmed replace. */
@@ -112,7 +112,7 @@ function savePinnedCheckpoint(deckId: string, source: string, label: string, ts:
 	return appendCheckpoint(deckId, cp);
 }
 
-export default function OutsideReviewHost({ deckId, source, apply }: { deckId: string; source: () => string; apply: (text: string, intent: SourceIntent) => void }) {
+export default function OutsideReviewHost({ deckId, source, apply }: { deckId: string; source: () => string; apply: (text: string, intent: TextIntent) => void }) {
 	const [record, setRecord] = React.useState<ReviewRecord | null>(null);
 	const later = React.useRef<string | null>(null);
 	React.useEffect(() => {
@@ -170,8 +170,9 @@ export default function OutsideReviewHost({ deckId, source, apply }: { deckId: s
 					notify('Another device is answering this review.');
 					return;
 				}
-				const out = applyChoices(source(), record.after, rows, choices);
-				if (out.text !== source()) apply(out.text, REVIEW_INTENT);
+				const on = source();
+				const out = applyChoices(on, record.after, rows, choices);
+				if (out.text !== on) apply(out.text, { ...REVIEW_INTENT, on });
 				if (out.skipped) notify(out.skipped === 1 ? '1 slide changed since; it was left as it is.' : `${out.skipped} slides changed since; left as they are.`);
 				void close();
 			}}

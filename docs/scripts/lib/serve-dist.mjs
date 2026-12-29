@@ -1,5 +1,6 @@
 // A local static server for a built docs `dist/`, for the scripts that drive a headless browser over
-// the built site (check-overflow, check-preview-render, bake-home-slides). One copy, so the
+// the built site (check-overflow, check-preview-render, bake-home-slides,
+// bake-studio-first-slide). One copy, so the
 // path-confinement barrier below is written once.
 //
 // Confine the resolved path to `dist` so a `..` in the request cannot read outside it

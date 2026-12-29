@@ -12,10 +12,6 @@ export const SAVED_SLIDE_MAX = 300_000;
  *  whole preview sheet. Leaving sooner keeps the previous copy, which then matches no slide and is not painted. */
 export const SAVED_SLIDE_QUIET_MS = 1500;
 
-/** The longest the shell holds a painted copy after the live slide starts fading in (StudioShell dismissSsrShell):
- *  the live frame's own fade is 0.2 s, so this only ever bounds a frame that never finishes it. */
-export const SAVED_SLIDE_HOLD_MS = 1000;
-
 /** What is stored. `sig` is `deckSignature` of the deck the copy shows (its text and the site mode). */
 export type SavedSlide = { v: 1; deckId: string; slideIndex: number; sig: string; w: number; h: number; bg: string; html: string };
 
@@ -49,16 +45,17 @@ export function forgetSavedSlide(deckId?: string, storage?: Storage): void {
 
 /** The painted copy, if the shell painted one. */
 export function paintedSavedSlide(): HTMLIFrameElement | null {
-	return document.querySelector<HTMLIFrameElement>('#ssr-slidebox iframe.ssr-saved-slide');
+	return document.querySelector<HTMLIFrameElement>('iframe.ssr-saved-slide');
 }
 
-/** Fade the painted copy out if it was saved from another version of the deck. Returns whether it did. */
-export function dropStaleSavedSlide(sig: string): boolean {
+/** Fade the painted copy out if it shows another version of the deck, or a slide the author has left (`slideIndex`, when the
+ *  app knows which slide it is on). */
+export function dropStaleSavedSlide(sig: string, slideIndex?: number): void {
 	const copy = paintedSavedSlide();
-	if (!copy || copy.dataset.sig === sig) return false;
+	if (!copy || (copy.dataset.sig === sig && copy.dataset.slide === `${slideIndex ?? copy.dataset.slide}`)) return;
 	copy.style.opacity = '0';
-	// Without the copy the shell is the plain placeholder again: back to its own layer (studio.astro), under the app.
+	// Without the copy the shell is the plain placeholder again: back to its own layer (studio.astro), under the app. A copy
+	// still waiting for its fonts reads this too, and stays hidden (saved-slide.ts).
 	document.documentElement.removeAttribute('data-ssr-saved-slide');
 	setTimeout(() => copy.remove(), 220);
-	return true;
 }

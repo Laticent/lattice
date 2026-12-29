@@ -1006,7 +1006,9 @@ export class DeckVault {
 			const updates = await Promise.all(ups.map(async (e) => ({ name: e.path, bytes: await bytesOf(this.vault, e.path) })));
 			// Strays of a deleted deck: as a base they would be an empty deck.
 			if (!bases.length && !(await this.hasFiles(id))) return false;
-			const { base, absorbed } = compactDoc(baseBytes, updates);
+			const out = compactDoc(baseBytes, updates);
+			if (!out) return false;
+			const { base, absorbed } = out;
 			const sha = await sha256(base);
 			const path = `${deckMetaDir(id)}/base-${sha}.yjs`;
 			await this.vault.write(path, base);

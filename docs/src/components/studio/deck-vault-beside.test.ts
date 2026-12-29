@@ -1,6 +1,7 @@
 // @vitest-environment node
 // A page beside others on the real deck store: a deck deleted, made again or given a new history while text typed here or in a
 // closed page still waits (#4617). Each order lost, doubled or brought back text, or hung a new tab, in an earlier build of #4693.
+import { createHash } from 'node:crypto';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
@@ -11,6 +12,9 @@ import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
 import { decksReady, deckVaultSettled, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
 import { typedRecords } from './typed-records';
+
+// Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
+vi.mock('@/lib/vault/path', async (real) => ({ ...(await real<object>()), sha256: async (b: Uint8Array) => createHash('sha256').update(b).digest('hex') }));
 
 const mem = installMemoryStorage();
 const T = '# Alpha\n\n- one\n- two\n';
@@ -58,7 +62,10 @@ const load = () => {
 	resetShelfForTests();
 };
 const text = async (id = 'deck-a') => (await vault.read(deckPath(id))).text();
-const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+/** Let the store work for `n` turns of the event loop. No step of it waits on a clock or the disk, so a count is enough. */
+const turns = async (n = 200) => {
+	for (let i = 0; i < n; i++) await new Promise<void>((r) => setImmediate(r));
+};
 /** Another page: its own engine on the shared vault, locks and localStorage; `stop(path)` hangs a write. */
 async function other(name: string, slot: number, stop: (p: string) => boolean) {
 	const tab = {};
@@ -118,10 +125,10 @@ it('a deck deleted on another device keeps the text typed here while the delete 
 	const dv = (await shelfEngine()) as DeckVault;
 	let go!: () => void;
 	void dv.withDeckLock('deck-a', () => new Promise<void>((r) => (go = r)));
-	await tick();
+	await turns();
 	const rm = dv.syncRemove('deck-a');
 	saveSource('deck-a', `${T}- l1\n- l2\n`, { fromShell: true });
-	await tick();
+	await turns();
 	go();
 	await rm;
 	await deckVaultSettled();
@@ -134,13 +141,13 @@ it('a new tab loads beside a tab paused in a save', async () => {
 	await b.dv.save('deck-a', T, `${T}- b0\n`);
 	b.stop((p) => p.endsWith('.md'));
 	void b.dv.save('deck-a', `${T}- b0\n`, `${T}- b0\n- b1\n`);
-	await tick();
+	await turns();
 	load();
-	const r = await Promise.race([decksReady().then(() => 'ready'), tick(1500).then(() => 'HUNG')]);
+	const r = await Promise.race([decksReady().then(() => 'ready'), turns(5000).then(() => 'HUNG')]);
 	saveSource('deck-b', `${T2}- typed in b\n`);
-	await tick(200);
+	await turns();
 	b.close();
-	await tick(50);
+	await turns();
 	expect(r).toBe('ready');
 });
 
@@ -213,7 +220,7 @@ it("a closed page's text taken in, then the deck deleted and restored", async ()
 		await b.dv.save('deck-a', T, `${T}- b0\n`);
 		b.stop((p) => p.includes('/pending/'));
 		void b.dv.save('deck-a', `${T}- b0\n`, `${T}- b0\n- b1\n`);
-		await tick();
+		await turns();
 		b.close();
 		const d = await other('ddd', 10, () => false);
 		await d.dv.fullText('deck-a'); // takes the record in (the move back, or any catch-up)
@@ -236,7 +243,7 @@ it('a deck deleted and made again from the same first text', async () => {
 	a.close();
 	const b = await other('bbb', 9, (p) => p.includes('/pending/'));
 	void b.dv.save('w', S0, `${S0}- old\n`);
-	await tick();
+	await turns();
 	b.close();
 	const d = await other('ddd', 10, () => false);
 	await d.dv.remove('w');
@@ -257,8 +264,6 @@ it('the history replaced while a page has the deck open', async () => {
 	expect(merged.split('# Alpha').length).toBe(2);
 });
 
-it.todo("a page's cut-off first save, beside a closed page's record (step 3 of #4693: the startup copy names its state)");
-
 // Found by the second review and still open: #4693 is parked here. Each test states what must hold and fails today, so the fix
 // turns it red until `.fails` goes. Two more have no test: a page on an old history can move its edit to a file that fits
 // nowhere and then clear its record (once in 20,000 random orders), and `hear` tests the merged files but applies them in turn.
@@ -270,22 +275,42 @@ it.fails('a deck switch and a reload before the save lands, beside a closed page
 	await deckVaultSettled();
 	const q = await other('qqq', 9, (p) => p.includes('/pending/'));
 	void q.dv.save('deck-a', `${T}- a0\n`, `# Q\n${T}- a0\n`);
-	await tick();
+	await turns();
 	q.close();
 	const real = vault.write.bind(vault);
 	vault.write = never as never;
 	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
-	await tick();
+	await turns();
 	saveActiveDeck('deck-b', 0);
 	saveSource('deck-b', `${T2}- b1\n`, { fromShell: true });
-	await tick();
+	await turns();
 	closeTab(me);
 	vault.write = real;
 	load();
 	await decksReady();
 	await deckVaultSettled();
-	await tick();
+	await turns();
 	expect(lines(await text(), '- a1')).toBe(1);
+});
+
+it.fails("a page's first save cut off before its deck was open, beside a closed page's record: both lines stay once", async () => {
+	const q = await other('qqq', 9, (p) => p.includes('/pending/'));
+	void q.dv.save('deck-a', T, `# Q\n${T}`);
+	await turns();
+	q.close();
+	load(); // the page opens and its first line is typed while the vault does not answer yet
+	const { list } = vault;
+	vault.list = never as never;
+	saveSource('deck-a', `${T}- a1\n`, { fromShell: true });
+	await turns();
+	closeTab(me);
+	vault.list = list;
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	await turns();
+	const now = await text();
+	expect([lines(now, '# Q'), lines(now, '- a1')]).toEqual([1, 1]);
 });
 
 it.fails('a record seen late, after a reload replayed the startup copy: the line stays once', async () => {
@@ -294,7 +319,7 @@ it.fails('a record seen late, after a reload replayed the startup copy: the line
 	const real = vault.write.bind(vault);
 	vault.write = never as never;
 	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
-	await tick();
+	await turns();
 	const late = [...mem.entries()].filter(([k]) => k.includes('typed'));
 	for (const [k] of late) mem.delete(k);
 	closeTab(me);
@@ -305,7 +330,7 @@ it.fails('a record seen late, after a reload replayed the startup copy: the line
 	for (const [k, v] of late) mem.set(k, v);
 	saveSource('deck-a', `${T}- a0\n- a1\n- a2\n`, { fromShell: true });
 	await deckVaultSettled();
-	await tick();
+	await turns();
 	expect(lines(await text(), '- a1')).toBe(1);
 });
 
@@ -327,13 +352,13 @@ it.fails('typing goes on while a delete arrives and a promotion waits, then the 
 	await a.dv.save('deck-a', T, t0);
 	let go!: () => void;
 	void a.dv.withDeckLock('deck-a', () => new Promise<void>((r) => (go = r)));
-	await tick();
+	await turns();
 	const removed = a.dv.syncRemove('deck-a');
-	await tick();
+	await turns();
 	const first = a.dv.save('deck-a', t0, `${t0}- a1\n`);
-	await tick();
+	await turns();
 	void a.dv.promoteAll().catch(() => {});
-	await tick();
+	await turns();
 	const real = vault.remove.bind(vault);
 	let typed: Promise<unknown> | null = null;
 	let pending = 0;
@@ -349,7 +374,7 @@ it.fails('typing goes on while a delete arrives and a promotion waits, then the 
 	go();
 	await removed;
 	await first;
-	await Promise.race([stop, tick(300)]);
+	await Promise.race([stop, turns(2000)]);
 	a.close();
 	vault.remove = real;
 	const b = await other('bbb', 9, () => false);

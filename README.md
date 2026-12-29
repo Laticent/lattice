@@ -221,9 +221,9 @@ feybon deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image sli
 feybon deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
 ```
 
-PPTX, ODP and PNG rasterize from the same headless-Chromium render as the PDF, so
-every format is pixel-identical. Rendering needs Chromium — set `CHROME_PATH`
-if no system Chrome is found.
+By default, PPTX, ODP and PNG are pictures of the slides, taken from the same
+headless-Chromium layout the PDF is made from. Rendering needs Chromium — set
+`CHROME_PATH` if no system Chrome is found.
 
 The recognized extensions are `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` (an image set) and
 `.html`; anything else is a usage error rather than a silent PDF under the wrong
@@ -268,18 +268,21 @@ feybon deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Fey
 ```
 
 `--raster` trades selectable text for maximum viewer compatibility — every page
-is a single full-bleed 2× JPEG (speaker notes, `--present`, and
-`--embed-source` still apply). `--embed-source` attaches the deck's Markdown
-source as a PDF embedded file, so anyone holding the PDF can recover and
-re-render the deck (note: that ships your source, speaker notes included, inside
-the artifact). By default the exporter also **rasterizes SVG images**
+is a single full-bleed JPEG, 2× for an HD deck and 1× for a 4K one (speaker
+notes, `--present`, and `--embed-source` still apply). `--embed-source`
+attaches the deck's Markdown source as a PDF embedded file, so anyone holding
+the PDF can recover and re-render the deck (note: that ships your source,
+speaker notes included, inside the artifact). By default the exporter also
+**rasterizes SVG images**
 (a placed photo `photo.svg`, inline `![](photo.svg)`) into the otherwise-vector PDF,
 because iOS's built-in PDF viewer mishandles the vector constructs Chromium
 prints for them; `--keep-vector-images` opts back into vectors. Inline SVG —
-Mermaid diagrams, charts, logo marks — always stays vector.
+Mermaid diagrams, charts, logo marks — is drawn as vector shapes; a shape the
+writer cannot draw exactly, such as a line with an arrowhead or a masked shape,
+stays in the slide's photo.
 
 The PDF is written by **the same code as the Studio's Export to PDF**
-(`lib/core/pdf-compose`): each slide's background — finish, boxes, anything
+(`lib/core/pdf-compose`): each slide's background — box fills and anything
 the writer does not draw — is one photo, and the words, charts, images and
 links go on top as real text, vector shapes, original images and clickable
 links, tagged for screen readers. It opens several times faster in iOS
@@ -308,10 +311,11 @@ npx @laticent/feybon deck.md deck.pptx   # PowerPoint (image slides)
 npx @laticent/feybon deck.md deck.png    # → deck.001.png, deck.002.png, …
 ```
 
-PNG slides rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
-sharp on retina displays and projectors. PDF is vector throughout (text,
-SVG-rendered Mermaid, code highlighting); the 2× scale only affects the raster
-(PNG/PPTX) paths.
+PNG and PowerPoint slides rasterize at 2× the slide dimensions at HD (2560×1440
+from 1280×720) and at 1× at 4K — sharp on retina displays and projectors. In the
+PDF, text, Mermaid diagrams and code are normally drawn as real text and vector
+shapes; box fills and whatever else the writer cannot draw exactly, such as a
+line with an arrowhead, sit in a picture behind them.
 
 The full pipeline (Mermaid pre-rendering, image conversion, PPTX
 assembly) lives in [engineering/pipeline.md](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md).

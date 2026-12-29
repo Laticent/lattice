@@ -42,7 +42,7 @@ import { expect, test } from './studio-fixture';
 // >= 1280, because the deck meta is `xl`-gated and one arm needs BOTH slots on screen. The
 // phone tier is not sampled here on purpose: the metamorphic sweep this spec came from covers
 // 22 widths from 320 up, and what it finds below 700 is `mobileBarH`'s frozen-constant band
-// offset (#2070), which is not this contract and would fail this spec for the wrong reason.
+// offset (#2070; 0.4px at the default font size until 2026-12-27, larger with a raised minimum font), which is not this contract and would fail this spec for the wrong reason.
 const WIDE = { width: 1440, height: 900 };
 
 type Slot = { key: string; box: [number, number, number, number]; fits: boolean };

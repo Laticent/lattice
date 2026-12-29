@@ -17,7 +17,7 @@
  * Slow tier: one CLI render per deck and one Chromium launch.
  */
 const { test, describe, before, after } = require('node:test');
-const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
+const { CSS_READER, openDeck } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -25,7 +25,6 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const puppeteer = require('puppeteer');
 const { readSlide } = require('@laticent/calco');
-const { trackPageWork } = require('../../helpers/page-settle');
 
 const ROOT = path.join(__dirname, '../../..');
 const BUDGET = path.join(__dirname, 'calco-refusals.budget.json');
@@ -56,13 +55,7 @@ describe('calco refusal budget', () => {
       }
       const html = path.join(tmp, `${deck.replace('@', '-')}.html`);
       execFileSync('node', [path.join(ROOT, 'feybon.js'), md, html], { cwd: ROOT, stdio: 'ignore' });
-      const page = await withCssReader(await browser.newPage());
-      const settled = await trackPageWork(page);
-      await page.setViewport({ width: 1280, height: 720 });
-      await page.goto(`file://${html}`, { waitUntil: 'load' });
-      // Until the fonts have loaded and the page has nothing queued (the overflow watcher's re-measure): the layout read
-      // below is the one the export ships.
-      await settled();
+      const page = await openDeck(browser, html);
       let refused = 0;
       let shapes = 0;
       let pictures = 0;
