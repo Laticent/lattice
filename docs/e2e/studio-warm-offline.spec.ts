@@ -479,25 +479,32 @@ const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveD
 };
 test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline('library', { tier: 'lite' }));
 test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
-// With something saved in the Library a backup also packs it, which takes a file of its own. The items come from a profile
-// that saved them online; this one gets its saved data and none of its stored files, as after an update that renamed them.
+/** A browser with items in its Library. They come from a profile that saved them online; this one gets its saved data and
+ *  none of its stored files, as after an update that renamed them. */
+async function browserWithLibrary(browser: Browser, origin: string, serviceWorkers: 'allow' | 'block'): Promise<Page> {
+	const from = await deviceWithLibrary(browser, origin);
+	const storageState = await from.context().storageState({ indexedDB: true });
+	await from.context().close();
+	// `defaultBrowserType` is a device field, not a context option.
+	const { defaultBrowserType: _engine, ...use } = test.info().project.use as BrowserContextOptions & { defaultBrowserType?: string };
+	return (await browser.newContext({ ...use, serviceWorkers, storageState })).newPage();
+}
+/** The backup, with both Library items packed in it. */
+async function expectLibraryPacked(backup: Buffer): Promise<void> {
+	const library = await JSZip.loadAsync(await (await JSZip.loadAsync(backup)).file('library.zip')!.async('nodebuffer'));
+	expect(Object.keys(library.files).filter((f) => /probe-(content|palette)\/.*\.css$/.test(f))).toHaveLength(2);
+}
+// With something saved in the Library a backup also packs it, which takes a file of its own.
 const backupLibraryOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ browser }: { browser: Browser }) => {
 	test.setTimeout(240_000);
 	const { server, origin } = await serveDist();
 	try {
-		const from = await deviceWithLibrary(browser, origin);
-		const storageState = await from.context().storageState({ indexedDB: true });
-		await from.context().close();
-		// `defaultBrowserType` is a device field, not a context option.
-		const { defaultBrowserType: _engine, ...use } = test.info().project.use as BrowserContextOptions & { defaultBrowserType?: string };
-		const page = await (await browser.newContext({ ...use, serviceWorkers: 'allow', storageState })).newPage();
+		const page = await browserWithLibrary(browser, origin, 'allow');
 		await keepNotices(page);
 		await warmOnline(page, origin, BACKUP_FILES, how);
 		await goOffline(page, server);
 		await openBackup(page);
-		const zip = await JSZip.loadAsync(await makeBackup(page));
-		const library = await JSZip.loadAsync(await zip.file('library.zip')!.async('nodebuffer'));
-		expect(Object.keys(library.files).filter((f) => /probe-(content|palette)\/.*\.css$/.test(f))).toHaveLength(2);
+		await expectLibraryPacked(await makeBackup(page));
 	} finally {
 		server.closeAllConnections();
 		server.close();
@@ -530,3 +537,38 @@ const backupAfterPublish = async ({ page }: { page: Page }) => {
 };
 test('a page left open makes its first backup after a new version replaced its files @gecko', backupAfterPublish);
 test('a page left open makes its first backup after a new version replaced its files (WebKit) @webkit-tablet', backupAfterPublish);
+
+// The download ahead of the click is cut off, and the connection comes back. When a file that another one imports fails,
+// WebKit never asks for it again on that page, so the files are fetched instead of imported (studio-warm.ts › warmFilesOf).
+// `json-guard` is such a file: the package writer imports it. A file that only an `import()` names is asked for again in
+// every browser, and one that a panel imports is lost on `main` too. No service worker: `page.route` does not see a worker's
+// requests in WebKit.
+const backupAfterCut = async ({ browser }: { browser: Browser }) => {
+	test.setTimeout(240_000);
+	const { server, origin } = await serveDist();
+	try {
+		const page = await browserWithLibrary(browser, origin, 'block');
+		await page.addInitScript(() => localStorage.setItem('feybon-device-tier-override', 'full'));
+		let down = true;
+		let cut = 0;
+		await page.route(/\/_astro\/json-guard\.[^/]+\.js/, (route) => {
+			if (!down) return route.continue();
+			cut++;
+			return route.abort();
+		});
+		// The Library restore warms after the backup and after Compose, Present and the reading view, so the backup's turn is over.
+		const later = page.waitForRequest(/\/_astro\/packages-core\.generated\./, { timeout: 60_000 });
+		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		await later;
+		expect(cut).toBeGreaterThan(0);
+		down = false;
+		await openBackup(page);
+		await expectLibraryPacked(await makeBackup(page));
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a backup works once the connection is back, though its download ahead was cut off @gecko', backupAfterCut);
+test('a backup works once the connection is back, though its download ahead was cut off (WebKit) @webkit-tablet', backupAfterCut);

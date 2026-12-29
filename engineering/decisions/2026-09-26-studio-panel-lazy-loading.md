@@ -463,7 +463,13 @@ at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …"
 Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed" or
 "Restore failed", then "Failed to fetch dynamically imported module". From the Library, whose dialog is a file of its own,
 the whole Studio was replaced by the Reload card. A page left open while a new version was published failed the same way. The warm-up
-now fetches that code (`warmBackup` and `warmLibraryRestore` in `workspace-backup-warm.ts`).
+now fetches that code (the lists in `workspace-backup-warm.ts` and `workspace-restore-warm.ts`).
+
+It fetches the files and does not import them, unlike the panels above. Measured on the built site (2026-12-29), with the
+connection cut during the warm-up and back before the click: every browser asks again for a file that only an `import()`
+names, but WebKit never asks again for one that another module imports. Warmed by import, a lost `json-guard` broke the next
+backup of a Library until a reload, where a page that warms nothing works. A failed `fetch` leaves nothing behind. The file
+names come from the module's own built file (`warmFilesOf` in `studio-warm.ts`), because only the build knows them.
 
 | Part | Fetched in the background | Warmed for |
 |---|---|---|
@@ -475,8 +481,8 @@ Save-Data, restoring Library items offline still fails unless that browser has d
 
 Two limits remain on every device. A layout whose sample slide draws a chart needs that chart's kernel, and only the
 kernels the deck on screen names are warmed; without it the restore keeps the decks and names the layout under "Not
-restored". And if the connection drops during the warm-up, the browser remembers the failed load until the page reloads,
-the tradeoff accepted for the panels above. A backup or restore whose own code did not load now says part of the app
+restored". And if the connection drops during the warm-up and stays down, a backup still fails offline; back online it
+works. A file the panels above import as well keeps their accepted tradeoff: in WebKit its loss lasts until a reload. A backup or restore whose own code did not load now says part of the app
 did not load and to reload, in place of the file's address.
 
 `workspace-backup.ts` no longer re-exports `workspace-backup-meta.ts`. With the re-export, the new `import()` split an

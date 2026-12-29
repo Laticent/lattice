@@ -5,7 +5,7 @@ import { STUDIO_ASSETS } from '../../../../lib/plugins/assets.generated.mjs';
 import { recordEngineUrl, resetEngineBase } from '../../lib/engine-base';
 import { PREPARED_THEME_FILE } from '../../lib/theme-font-urls.mjs';
 import { lazyPanel, type Warmable, warmPanels } from './lazy-panel';
-import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
+import { startStudioWarmUp, WARM_FONT_FILES, warmable, warmFilesOf } from './studio-warm';
 
 // The chart loader the warm-up reaches through a dynamic import, as spies (vitest hoists both above the imports).
 const charts = vi.hoisted(() => ({ ensureCharts: vi.fn(async (_kinds: readonly string[]) => {}), ensureCalloutLayer: vi.fn(async (_needed: boolean) => {}), ensurePositional: vi.fn(async (_needed: boolean) => {}) }));
@@ -109,6 +109,44 @@ describe('startStudioWarmUp', () => {
 	it('on a LITE device keeps only the clip notice, Hide/Show, the export shells and backup: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
 		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(4);
 		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/palettes/' }).length).toBeGreaterThan(9);
+	});
+});
+
+// #4712: backup and restore are fetched, not imported, so a download that is cut off leaves nothing behind.
+describe('warmFilesOf', () => {
+	const here = 'https://feybon.test/_astro/workspace-backup-warm.abc123.js';
+	const built = 'const d=["_astro/zip-read.D-_x1.js","_astro/dialog.B2.css"];import{t}from"./preload-helper.C3.js";t(()=>import(`./jszip.min.D4.js`),[0,1]);t(()=>import("./zip-read.D-_x1.js"))';
+	const serve = (answer: (url: string) => Response | Promise<Response>) => {
+		const fetch = vi.fn(async (url: string, _init?: RequestInit) => answer(url));
+		vi.stubGlobal('fetch', fetch);
+		return () => fetch.mock.calls.map(([url]) => url.replace('https://feybon.test/_astro/', ''));
+	};
+	const load = vi.fn(async () => {});
+	afterEach(() => load.mockClear());
+
+	it('fetches each file the built module names once, and runs none', async () => {
+		const asked = serve((url) => new Response(url === here ? built : ''));
+		await warmFilesOf({ here, load });
+		expect(asked()).toEqual(['workspace-backup-warm.abc123.js', 'zip-read.D-_x1.js', 'dialog.B2.css', 'preload-helper.C3.js', 'jszip.min.D4.js']);
+		expect(load).not.toHaveBeenCalled();
+	});
+
+	it('goes on when one file fails', async () => {
+		const asked = serve((url) => (url.includes('zip-read') ? Promise.reject(new TypeError('cut')) : new Response(url === here ? built : '')));
+		await expect(warmFilesOf({ here, load })).resolves.toBeDefined();
+		expect(asked()).toHaveLength(5);
+	});
+
+	it('runs the imports on the dev server, whose module names no built file', async () => {
+		serve(() => new Response('export const load = () => import("/src/components/studio/workspace-backup.ts")'));
+		await warmFilesOf({ here, load });
+		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it('imports nothing when its own file cannot be read', async () => {
+		serve(() => new Response('gone', { status: 404 }));
+		await expect(warmFilesOf({ here, load })).rejects.toThrow('404');
+		expect(load).not.toHaveBeenCalled();
 	});
 });
 

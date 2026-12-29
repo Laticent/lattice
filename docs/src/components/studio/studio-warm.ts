@@ -80,6 +80,21 @@ export function warmable(loader: () => Promise<unknown>): Warmable {
 	};
 }
 
+/**
+ * Fetch every file a module's `import()`s need, without running them. When a file that another one imports fails,
+ * WebKit never asks for it again on that page (measured, #4718), so warming with `import()` could break a click that would
+ * have worked. A failed `fetch` leaves nothing behind.
+ * The names come from the module's own built file, where the bundler writes them: only the build knows them. The dev server
+ * writes none, and there the module's `load` runs instead.
+ */
+export async function warmFilesOf({ here, load }: { here: string; load: () => Promise<unknown> }): Promise<unknown> {
+	const code = await fetch(here).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${here}`))));
+	const files = new Set([...code.matchAll(/["'`](?:\.\/|_astro\/)([\w.-]+\.(?:js|css))["'`]/g)].map((m) => new URL(m[1], here).href));
+	if (!files.size) return load();
+	// Read to the end, or the browser may not keep it. One that fails does not stop the rest.
+	return Promise.all([...files].map((file) => fetch(file, { priority: 'low' }).then((r) => r.blob()).catch(() => {})));
+}
+
 // The venue clip notice (#2410) renders in a Suspense with no error boundary of its own, so a
 // failed load reaches the Studio-wide boundary. It is 1.7KB gz, so it warms even under Save-Data.
 const clipNoticeWarm = warmable(() => import('./ClipNotice'));
@@ -89,11 +104,11 @@ const clipNoticeWarm = warmable(() => import('./ClipNotice'));
 const deckApplyWarm = warmable(() => import('./deck-apply'));
 // Backup and restore load on the click (BackupRestore.tsx), so offline the first of each failed (#4712): about 47 KB gzip.
 // Warmed for everyone, Save-Data and LITE included, because the Settings and Library panels that offer them are, and
-// because offline is when a copy of your decks matters most. The dialog is the Library's door to both.
-const backupWarm = warmable(() => Promise.all([import('./BackupRestoreDialog'), import('./workspace-backup-warm').then((m) => m.warmBackup())]));
+// because offline is when a copy of your decks matters most.
+const backupWarm = warmable(() => import('./workspace-backup-warm').then(warmFilesOf));
 // What a restore adds when the backup holds Library items, about 91 KB gzip more (174 KB on a LITE device), so it follows
 // the surfaces' rule. Without it that restore stops before it writes anything.
-const restoreLibraryWarm = warmable(() => import('./workspace-backup-warm').then((m) => m.warmLibraryRestore()));
+const restoreLibraryWarm = warmable(() => import('./workspace-restore-warm').then(warmFilesOf));
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
