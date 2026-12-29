@@ -247,13 +247,30 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	};
 	const closeSheet = () => page('async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the sheet to close", () => !deletedList(), 5000).catch(() => {}); return {}; }');
 
+	const firstVisits = async () => {
+		const runs = await replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet });
+		const heard = runs.filter((r) => !r.notTested);
+		untested.push(...runs.filter((r) => r.notTested).map((r) => `first visit, ${r.label}: ${r.notTested}`));
+		if (heard.length) step(`the first tap on a first visit deletes the deck, ${heard.length} of 3 ways tested (owner, 2026-12-22)`, heard.every((r) => r.deleted && !r.deletedTab), JSON.stringify(runs));
+	};
+	/** Tap Restore on Q3 Board Review and wait for its notice, with a record of what the page saw, kept when the tap throws. */
+	const restore = async (label, ms, meanwhile = async () => {}) => {
+		await page(RECORD, 'Q3 Board Review');
+		const point = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
+		try {
+			await tap(point);
+			await meanwhile();
+			return await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', ms);
+		} finally {
+			const seen = await page('async () => ({ lines: window.__stopRecord?.() ?? ["the page reloaded, so its record is gone"] })');
+			for (const l of seen.lines ?? []) note(`${label}, tapped at ${point.x},${point.y}: ${l}`);
+		}
+	};
+
 	let ua = '';
 	let width = 0;
 	try {
-		const firstRuns = await replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet });
-		const heard = firstRuns.filter((r) => !r.notTested);
-		untested.push(...firstRuns.filter((r) => r.notTested).map((r) => `first visit, ${r.label}: ${r.notTested}`));
-		if (heard.length) step(`the first tap on a first visit deletes the deck, ${heard.length} of 3 ways tested (owner, 2026-12-22)`, heard.every((r) => r.deleted && !r.deletedTab), JSON.stringify(firstRuns));
+		await firstVisits();
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
@@ -286,17 +303,8 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		step('the row stays after the window ends', kept.there);
 
 		// 4. Restore finishes.
-		await page(RECORD, 'Q3 Board Review');
 		const tr = Date.now();
-		const restoreAt = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
-		let restored;
-		try {
-			await tap(restoreAt);
-			restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
-		} finally {
-			const seen = await page('async () => ({ lines: window.__stopRecord?.() ?? ["the page reloaded, so its record is gone"] })');
-			for (const l of seen.lines ?? []) note(`Restore, tapped at ${restoreAt.x},${restoreAt.y}: ${l}`);
-		}
+		const restored = await restore('Restore', 20000);
 		step('Restore finishes', restored === true, restored === true ? `${Date.now() - tr} ms` : restored);
 		await closeSheet();
 		await openSwitcher();
@@ -332,22 +340,15 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		const stillHeld = held.held?.includes('feybon-vault:shared');
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
-		await page(RECORD, 'Q3 Board Review');
-		let after;
-		try {
-			await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
-			if (stillHeld) {
-				const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
-				await shot('waiting');
-				step('the row says it waits on another tab', says === true, says === true ? '' : says);
-				await wd('POST', `/session/${id}/window`, { handle: front });
-				await page('async () => { await sleep(4000); return {}; }');
-				await wd('POST', `/session/${id}/window`, { handle: second.handle });
-			}
-			after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
-		} finally {
-			for (const l of (await page('async () => ({ lines: window.__stopRecord?.() ?? [] })')).lines ?? []) note(`Restore, second tab: ${l}`);
-		}
+		const after = await restore('Restore, second tab', 30000, async () => {
+			if (!stillHeld) return;
+			const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
+			await shot('waiting');
+			step('the row says it waits on another tab', says === true, says === true ? '' : says);
+			await wd('POST', `/session/${id}/window`, { handle: front });
+			await page('async () => { await sleep(4000); return {}; }');
+			await wd('POST', `/session/${id}/window`, { handle: second.handle });
+		});
 		step('Restore finishes once the other tab is opened', after === true, after === true ? '' : after);
 		await closeSheet();
 
