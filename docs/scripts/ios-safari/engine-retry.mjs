@@ -129,8 +129,11 @@ export async function reachableAddress(hostname, port, { lookup = dns.lookup, co
 	return hostname;
 }
 
-/** A proxy to `target` that cuts engine sub-file requests while `state.fail` is on. Resolves once it listens. */
-export async function startFaultProxy(target, mode = 'drop') {
+/**
+ * A proxy to `target` that cuts engine sub-file requests while `state.fail` is on. Resolves once it listens. `host`, for
+ * start-late.mjs: `lacks(url)` answers a 404 as the live site does, and `page(html, req)` changes the Studio's page.
+ */
+export async function startFaultProxy(target, mode = 'drop', host = {}) {
 	const up = new URL(target);
 	const address = await reachableAddress(up.hostname, Number(up.port) || 80);
 	const state = { fail: false, cut: 0, subFiles: 0, seen: [] };
@@ -158,11 +161,26 @@ export async function startFaultProxy(target, mode = 'drop') {
 				return;
 			}
 		}
+		if (host.lacks?.(String(req.url))) {
+			note(404);
+			res.writeHead(404, { 'cache-control': 'no-store', 'content-type': 'text/plain' });
+			res.end('not found');
+			return;
+		}
 		// `agent: false`: a fresh upstream socket per request. Node 22's global agent pools keep-alive sockets, and on a starved
 		// runner it reused one the docs server had already closed; the server reset engine.js and chunks.json together, before
 		// anything was cut (iPad, run 45453722865). Pooling buys nothing on loopback, and a reset it causes is not the fault.
-		const fwd = http.request({ hostname: address, port: up.port, path: req.url, method: req.method, headers: { ...req.headers, host: up.host }, agent: false }, (r) => {
+		const fwd = http.request({ hostname: address, port: up.port, path: req.url, method: req.method, headers: { ...req.headers, host: up.host, ...(host.page && { 'accept-encoding': 'identity' }) }, agent: false }, (r) => {
 			note(r.statusCode || 502);
+			if (host.page && r.statusCode === 200 && new URL(String(req.url), target).pathname === '/studio/') {
+				const parts = [];
+				r.on('data', (part) => parts.push(part));
+				r.on('end', () => {
+					res.writeHead(200, { 'cache-control': r.headers['cache-control'] || 'no-cache', 'content-type': 'text/html; charset=utf-8' });
+					res.end(host.page(Buffer.concat(parts).toString('utf8'), req));
+				});
+				return;
+			}
 			res.writeHead(r.statusCode || 502, r.headers);
 			r.pipe(res);
 		});

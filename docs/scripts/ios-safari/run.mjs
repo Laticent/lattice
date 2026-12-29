@@ -36,6 +36,7 @@ import { runDeckDeleteProbe } from './deck-delete.mjs';
 import { runEngineRetryProbe } from './engine-retry.mjs';
 import { SLIDES, seedScript, TAPS, verdict } from './focus-sync-deck.mjs';
 import { PLAYER_CHARTS_SOURCE, runPlayerCharts } from './player-charts.mjs';
+import { runStartLateProbe } from './start-late.mjs';
 import { inEditorOf, LONG_PRESS_MS, pressMovedOut, pressSelected, pressSelectedWord, tapClicked, tapHold, tapLag, tapVerdict } from './tap-guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -220,6 +221,11 @@ async function studioPage(id, file, fn, { seed = true } = {}) {
  * one they took the job to 27.6 minutes of its 30.
  */
 async function runStudioProbe(id) {
+	// The start after a publish (start-late.mjs, #4651): PROBE=start-late, by hand on the warm harness.
+	if (PROBE === 'start-late') {
+		const shot = async (name) => fs.writeFileSync(path.join(OUT, `${PROBE}-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
+		return runStartLateProbe(wd, id, BASE, { turn: () => turnSimulatorSideways(id), shot });
+	}
 	// A probe that fails gets its own screenshot NOW, before the next probe loads a fresh page over it: the session's one
 	// screenshot is taken at the end, and on 2026-11-15 (run 43712612297) it showed the Compose probe's page, three probes
 	// after the panes probe that failed.

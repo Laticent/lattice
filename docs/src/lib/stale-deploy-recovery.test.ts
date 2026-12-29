@@ -284,8 +284,8 @@ describe('waitForStart', () => {
 	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string } = {}) {
 		const store = new Map<string, string>();
 		const missing = new Set(opts.missing ?? []);
-		const site = { html: opts.html === undefined ? `<astro-island component-url="${MAIN}">` : opts.html };
-		const island = { getAttribute: (n: string) => (n === 'renderer-url' ? FILES[1] : MAIN), hasAttribute: () => true };
+		const site = { main: MAIN, html: opts.html === undefined ? `<astro-island component-url="${MAIN}">` : opts.html };
+		const island = { getAttribute: (n: string) => (n === 'renderer-url' ? FILES[1] : site.main), hasAttribute: () => true };
 		const fetch = vi.fn((url: string, _init?: RequestInit) => {
 			if (url.includes(FRESH_PARAM)) return site.html === null ? Promise.reject(new TypeError('no network')) : Promise.resolve({ ok: true, redirected: false, text: () => Promise.resolve(site.html) });
 			return Promise.resolve({ ok: !missing.has(url), blob: () => Promise.resolve({}), headers: new Headers({ 'content-type': opts.type ?? 'text/javascript' }) });
@@ -316,7 +316,7 @@ describe('waitForStart', () => {
 		const fail = (message = NOT_LOADED, target: unknown = island) => listeners['astro:hydration-error']?.({ target, detail: { error: new TypeError(message) } });
 		const times = (file: string) => fetch.mock.calls.filter(([u]) => u === file).length;
 		const states = () => setAttribute.mock.calls.filter(([n]) => n === 'data-start-wait').map(([, v]) => v);
-		return { install, fail, fetch, times, replace, missing, site, states, listeners };
+		return { win: win as unknown as Window & { __feybonStaleDeploy?: (markers: string[]) => Promise<boolean> }, install, fail, fetch, times, replace, missing, site, states, listeners };
 	}
 
 	beforeEach(() => {
@@ -339,6 +339,43 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 		expect(f.replace.mock.calls[0][0]).toMatch(/^\/studio\/\?new=1&__fresh=\d+#s2$/);
 		await vi.advanceTimersByTimeAsync(120_000);
+		expect(f.replace).toHaveBeenCalledOnce();
+		// The page it had was the right one: no second fetch of it, which would only delay the move.
+		expect(f.fetch.mock.calls.some(([, init]) => init?.cache === 'reload')).toBe(false);
+	});
+
+	it('does not move to a page of another build while its own files are here', async () => {
+		const f = failedStart({ html: '<astro-island component-url="/_astro/StudioIsland.OTHER.js">' });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(9500);
+		expect(f.replace).not.toHaveBeenCalled();
+		f.site.html = `<astro-island component-url="${MAIN}">`;
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('waits again when the next page in the tab is another build', async () => {
+		const f = failedStart();
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(100);
+		expect(f.replace).toHaveBeenCalledOnce();
+		f.site.main = '/_astro/StudioIsland.OTHER.js';
+		f.site.html = `<astro-island component-url="${f.site.main}">`;
+		f.install(); // the next page, same tab
+		f.fail();
+		await vi.advanceTimersByTimeAsync(100);
+		expect(f.replace).toHaveBeenCalledTimes(2);
+	});
+
+	it('leaves once when two checks both find a reason to', async () => {
+		const f = failedStart();
+		f.install();
+		f.fail();
+		const lazy = f.win.__feybonStaleDeploy?.(['/playground/v/OLD/']);
+		await vi.advanceTimersByTimeAsync(100);
+		expect(await lazy).toBe(true);
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 

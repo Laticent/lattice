@@ -171,6 +171,8 @@ inEveryBrowser('a release that never starts reloads once, not for ever', async (
 		await expect.poll(() => failures, { timeout: 30_000 }).toBe(2);
 		expect(loads.n).toBe(2);
 		await expect(page.locator('html')).not.toHaveAttribute('data-start-wait');
+		// The check above waits, and a third page would pass it too.
+		expect([loads.n, failures]).toEqual([2, 2]);
 	} finally {
 		stop(site.server);
 	}

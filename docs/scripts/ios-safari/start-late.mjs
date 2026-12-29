@@ -1,0 +1,84 @@
+// The start-after-a-publish probe (#4651), in real Mobile Safari: PROBE=start-late, the iPhone, by hand through the warm
+// harness (`/harness sh`). For some seconds after a publish the host can serve the new page while its main script is still a
+// 404. The page then waits for its files and loads itself once more (src/lib/stale-deploy-recovery.js, WHEN THE START
+// FAILED). docs/e2e/studio-start-after-publish.spec.ts proves the cases in three browsers; this says a phone does the same.
+//
+// Four first visits: a normal start and a late one, upright and then sideways. Each has a proxy, so an origin, of its own
+// (engine-retry.mjs `startFaultProxy`): no storage, cache or worker from the visit before. Every wait is for a state of the
+// page, never a duration.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ENTRIES, findEntryChunk, MARKER, resolveTransitiveDeps } from '../inject-modulepreload.mjs';
+import { startFaultProxy } from './engine-retry.mjs';
+
+const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist');
+
+/** The page with the preload links production has. The e2e build this suite serves leaves them out. */
+function withPreloads(html) {
+	if (html.includes(MARKER)) return html;
+	const graph = JSON.parse(readFileSync(path.join(DIST, 'chunk-graph.json'), 'utf8'));
+	const files = resolveTransitiveDeps(graph, findEntryChunk(graph, ENTRIES[0].sourceSuffix)).jsChunks;
+	return html.replace('</head>', `${MARKER}${files.map((f) => `<link rel="modulepreload" href="/${f}">`).join('')}</head>`);
+}
+
+/** In-page: where this start stands. An island Astro has not started still carries `ssr`. */
+const STATE = `const el = [...document.querySelectorAll('astro-island[component-url]')].find((e) => e.getAttribute('component-url').includes('/StudioIsland.'));
+return { started: !!el && !el.hasAttribute('ssr'), wait: document.documentElement.getAttribute('data-start-wait'), w: innerWidth, h: innerHeight, ua: navigator.userAgent };`;
+
+/**
+ * @param {(method: string, url: string, body?: unknown) => Promise<any>} wd run.mjs's WebDriver call
+ * @param {{ turn: () => Promise<{ by: string, notes: string[] }>, shot: (name: string) => Promise<void>, page?: (html: string) => string }} at
+ *   `page` changes the served page, for a run that must fail (the page without the wait).
+ */
+export async function runStartLateProbe(wd, id, base, { turn, shot, page = (html) => html }) {
+	const steps = [];
+	let last = {};
+	const until = async (want, ms) => {
+		const deadline = Date.now() + ms;
+		do {
+			// A page that is just leaving aborts the script: ask the next one.
+			last = await wd('POST', `/session/${id}/execute/sync`, { script: STATE, args: [] }).catch(() => last);
+			if (want(last)) return true;
+			await new Promise((r) => setTimeout(r, 250));
+		} while (Date.now() < deadline);
+		return false;
+	};
+	const visit = async (held, late) => {
+		const name = `${held}, ${late ? 'main script late' : 'normal start'}`;
+		const state = { late, refused: 0, loads: 0 };
+		const proxy = await startFaultProxy(base, 'drop', {
+			lacks: (url) => state.late && /^\/_astro\/StudioIsland\.[^/]+\.js/.test(url) && ++state.refused > 0,
+			page: (html, req) => {
+				// The page asks for itself with `fetch` too: only a navigation is a load.
+				if (req.headers['sec-fetch-mode'] !== 'cors') state.loads++;
+				return page(withPreloads(html));
+			},
+		});
+		const step = (what, pass) => steps.push({ name: `${name}: ${what}`, pass, detail: `${last.w}x${last.h}, wait ${last.wait ?? 'none'}, ${state.loads} page load(s), ${state.refused} refused` });
+		last = {};
+		try {
+			await wd('POST', `/session/${id}/url`, { url: `${proxy.origin}/studio/` });
+			if (late) {
+				const waits = await until((s) => s.wait === 'waiting', 60000);
+				step('the page waits for its script', waits && !last.started && state.refused > 0 && state.loads === 1);
+				await shot(`${held}-waiting`);
+				state.late = false;
+			}
+			const started = await until((s) => s.started, 150000);
+			await shot(`${held}-${late ? 'late' : 'normal'}-started`);
+			step(late ? 'the Studio starts by itself after one reload' : 'the Studio starts without a reload', started && last.wait === null && state.loads === (late ? 2 : 1));
+			step(`the screen is ${held}`, held === 'sideways' ? last.w > last.h : last.w < last.h);
+		} finally {
+			proxy.close();
+		}
+	};
+	await visit('upright', false);
+	await visit('upright', true);
+	const turned = await turn();
+	steps.push({ name: 'the phone is turned sideways', pass: !!turned.by, detail: [turned.by, ...turned.notes].filter(Boolean).join('; ') });
+	await visit('sideways', false);
+	await visit('sideways', true);
+	const failed = steps.filter((s) => !s.pass);
+	return { ok: !failed.length, error: failed.map((s) => s.name).join('; ') || undefined, steps, ua: last.ua, width: last.w };
+}
