@@ -869,7 +869,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// each half — the split is what this asserts, not just that a number rendered.
 		expect(await screen.findByText('Structure')).toBeInTheDocument();
 		expect(await screen.findByText('Brevity')).toBeInTheDocument();
-		expect(screen.getByText(/deterministic/i)).toBeInTheDocument();
+		expect(screen.getByText(/live · rule-based/i)).toBeInTheDocument();
 		// The profile the Style half was judged against is NAMED on the panel, and can be
 		// changed there — an inferred profile must never be applied silently.
 		expect(await screen.findByLabelText(/Deck profile/i)).toBeInTheDocument();
