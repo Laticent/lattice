@@ -151,6 +151,8 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 
 12-29 00:45Z. STOPPED on the owner's word until the 01-03 12:00Z reset. Resume with "NEXT SUBTASK" under Next steps.
 
+12-29 03:32Z. Added for after the reset: payload-elision.oracle.test.ts is now 2x (20 s limit under load; 9.5 s alone), so it's a line, not a witness. The command center is now Kirk (see Owner's word).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -189,6 +191,7 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 - 2026-12-28 ~22:43Z, via command center: "at 97% every session should checkpoint. a sessions nearly done and can finish before 100% can keep going and finish up." The usage reset is 2027-01-03 12:00Z.
 - 2026-12-28 ~23:13Z, via command center: #4744 (caret lands at deck start after a tap under load; a real Studio bug, no text lost) "Fix in 1.0", against the desk's after-1.0 recommendation. 1.0.0 waits for it. Owner: Perf 5 (pending its yes), plan and checkpoint first.
 - 2026-12-29 ~00:45Z, via command center: "all should finish up work asap and checkpoint" (usage 98%). Desk stopped; resume after the 2027-01-03 12:00Z reset.
+- 2026-12-29 ~02:45Z, via command center: "Kirk takes over, I stand down". The command center is now Kirk's session (its id is to be posted on #4749, "Command center handoff: Picard → Kirk"); Picard's command center session_01DPMMjHboqSrg81guj7AHeg has stood down. Until Kirk's id is on #4749, post desk relays, Mac-run requests and 🧱 lines as comments on #4749.
 
 ## Open questions
 None of the desk's own.
