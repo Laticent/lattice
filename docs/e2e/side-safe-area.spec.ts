@@ -7,7 +7,7 @@ import { controlReady } from './studio-fixture';
 // that the cutout can cover. The page's side padding was a flat 24 px, and the cutout hid the start of the home page's
 // email form (iPhone Simulator, harness run 52488531793 on #4755). `.wrap` (styles/landing.css), the site header and its
 // menu now keep clear of it. Only Chromium can set the insets from a test, over CDP, so the checks of the cutout run there
-// alone. The last two, a finger's tap on the menu, run in WebKit at an iPhone's size.
+// alone. The last two, a finger's tap on the menu, run in WebKit at an iPhone's size, with no insets.
 
 const INSET = 59;
 
@@ -93,26 +93,41 @@ test('@smoke the site menu keeps its links and Close button clear of the cutout 
 	expect(covered, 'the menu: under the cutout').toEqual([]);
 });
 
-// The menu's width and edge carry the side room, so a finger must still open it and shut it, held either way. One tap each,
-// never a second try. The page counts the touches, so a click that stood in for one fails here.
+/** One tap on Menu and one on Close, never a second try. The page counts the touches: a click that stood in for one fails. */
+async function tapMenuOpenAndShut(page: Page) {
+	await page.evaluate(() => {
+		addEventListener('touchstart', () => document.documentElement.setAttribute('data-touches', String(Number(document.documentElement.getAttribute('data-touches') ?? 0) + 1)), true);
+	});
+	const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+	await controlReady(trigger);
+	await trigger.tap();
+	const menu = page.getByRole('dialog', { name: 'Feybon' });
+	await expect(menu).toBeVisible();
+	await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+	const close = menu.getByRole('button', { name: 'Close' });
+	const right = await close.evaluate((el) => innerWidth - el.getBoundingClientRect().right);
+	await close.tap();
+	await expect(menu).toHaveCount(0);
+	await expect(page.locator('html'), 'both were touches').toHaveAttribute('data-touches', '2');
+	return right;
+}
+
+test.describe('with a touch screen', () => {
+	test.use({ hasTouch: true });
+	test('@smoke a tap opens the site menu and a tap on Close shuts it, with the cutout beside it', async ({ page }) => {
+		await openSideways(page, '/');
+		expect(await tapMenuOpenAndShut(page), 'Close sits clear of the cutout').toBeGreaterThanOrEqual(INSET);
+	});
+});
+
+// The same two taps in WebKit, at an iPhone's size. It cannot set the insets, so this is the menu with no side room.
 for (const [held, size] of [
 	['upright', { width: 393, height: 659 }],
 	['sideways', { width: 852, height: 393 }],
 ] as const) {
 	test(`@phone-smoke @webkit-phone a tap opens the site menu and a tap on Close shuts it, held ${held}`, async ({ page }) => {
 		await page.setViewportSize(size);
-		await page.addInitScript(() => {
-			addEventListener('touchstart', () => document.documentElement.setAttribute('data-touches', String(Number(document.documentElement.getAttribute('data-touches') ?? 0) + 1)), true);
-		});
 		await page.goto('/');
-		const trigger = page.getByRole('button', { name: 'Menu', exact: true });
-		await controlReady(trigger);
-		await trigger.tap();
-		const menu = page.getByRole('dialog', { name: 'Feybon' });
-		await expect(menu).toBeVisible();
-		await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-		await menu.getByRole('button', { name: 'Close' }).tap();
-		await expect(menu).toHaveCount(0);
-		await expect(page.locator('html'), 'both were touches').toHaveAttribute('data-touches', '2');
+		await tapMenuOpenAndShut(page);
 	});
 }

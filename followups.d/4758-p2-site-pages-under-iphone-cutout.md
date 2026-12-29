@@ -1,12 +1,12 @@
 ---
-origin: 4755
+origin: 4758
 priority: P2
 recorded: 2026-12-29
 area: website
 severity: medium
 deferred: off-path — the home page fix changes the shared page padding; these pages set their own edges
 swimlane: engineering/jank.md
-source: https://github.com/Laticent/feybon/pull/4755
+source: https://github.com/Laticent/feybon/pull/4758
 ---
 
 # On an iPhone held sideways, the cutout still covers the edge of the catalog, the library demos and three prototype pages
