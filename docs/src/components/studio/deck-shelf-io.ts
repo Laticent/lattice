@@ -348,7 +348,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	const e = shelfOf().shelf.get(id);
 	if (e?.text === text) return;
 	// No entry: a deck this tab opened before anything saved it, so its editor shows the text it opened (#4603). With
-	// neither, this tab never showed the deck's own text (a stand-in, or a deck not open), and the new text is the base.
+	// neither, this tab never showed the deck's own text (it still waits for it, or the deck is not open), and the new text is the base.
 	const base = from ?? e?.base ?? shelfOf().openedText.get(id) ?? text;
 	shelfOf().openedText.delete(id); // the shelf entry set below names the base from here on
 	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
@@ -549,7 +549,6 @@ export async function hydrate(): Promise<void> {
 		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
 			delete e.vault;
 			changed = true;
-			shelfOf().openedUnsaved(e);
 		}
 	}
 	if (changed) {

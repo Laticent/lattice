@@ -1,0 +1,3 @@
+studio: +450
+playground: +415
+A notice's time starts once it can be seen (#4757): `lib/notify.ts` watches a new notice each frame until it stands at full opacity, then gives it its time, and runs a delete's purge on the same clock (`onLapse`). Every page that raises notices loads that file at startup, so it cannot wait. It also listens for the pointer Sonner is holding a notice for. The Studio's boot pass adds 33 bytes. Given back first: the two deletes dropped their own timers. CI measured 303 and 269 at 431e4194; the pointer tracking adds about 135 more, measured on a local build and rounded up. Every other route +0.

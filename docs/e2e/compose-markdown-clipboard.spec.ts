@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
-import { openDeckInCompose, savedDeck } from './compose-insert';
+import { openDeckInCompose, paste, savedDeck } from './compose-insert';
 import { expect, expectNotice, test } from './studio-fixture';
 
 // COMPOSE'S CLIPBOARD SPEAKS MARKDOWN (engineering/decisions/2026-11-15-compose-markdown-clipboard.md).
@@ -20,26 +20,6 @@ async function caretAfter(page: Page, text: string): Promise<void> {
 	const target = page.locator('.cs-host .ProseMirror').getByText(text, { exact: true }).first();
 	await target.click();
 	await page.keyboard.press('End');
-}
-
-/**
- * Paste `data` at the focused editor, as the browser does for ⌘V. Chromium and WebKit take a synthetic paste
- * carrying a DataTransfer; Firefox drops the `clipboardData` a page passes to the constructor (measured: the event
- * arrives with an empty one), so there it goes through the real system clipboard and a real keypress, which only
- * carries `text/plain` — enough for every Firefox case here.
- */
-async function paste(page: Page, data: Record<string, string>): Promise<void> {
-	if (page.context().browser()?.browserType().name() === 'firefox') {
-		await page.evaluate((t) => navigator.clipboard.writeText(t), data['text/plain']);
-		await page.keyboard.press('ControlOrMeta+v');
-		return;
-	}
-	await page.evaluate((d) => {
-		const dt = new DataTransfer();
-		for (const [type, value] of Object.entries(d)) dt.setData(type, value);
-		const el = document.activeElement as HTMLElement;
-		el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-	}, data);
 }
 
 /** Fire a copy at the focused editor and return what it put on the clipboard. */

@@ -29,7 +29,12 @@ const tip = (page: import('@playwright/test').Page) => page.locator('[data-smoke
 
 /** A phone opens on Preview with no editor on screen, so it presents the sample deck; wider, the two-slide deck. */
 const phone = (page: import('@playwright/test').Page) => (page.viewportSize()?.width ?? 1440) < 600;
-const presentButton = (page: import('@playwright/test').Page) => page.locator('button:visible', { hasText: /^Present$/ }).first();
+// By role, so never the copy of it in the stand-in the page shows while the app loads: that one is inert and hidden from
+// assistive technology, yet `:visible` matches it.
+const presentButton = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Present', exact: true }).first();
+/** The app has taken over from the stand-in. On a first visit the stand-in carries the slide, and it leaves only after the
+ *  live slide has held still for a few animation frames, so a clock stopped before then keeps it on the page for good. */
+const appTookOver = (page: import('@playwright/test').Page) => expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 
 async function present(page: import('@playwright/test').Page) {
 	await gotoStudio(page);
@@ -47,6 +52,7 @@ test.describe('with notices drawn', () => {
 		await page.clock.install();
 		await gotoStudio(page);
 		if (!phone(page)) await setEditorContent(page, deck);
+		await appTookOver(page);
 		// Stop the page clock BEFORE Present opens, so the dwell is virtual time from the cue's first frame: the same on
 		// a loaded runner as on an idle one (#32). pauseFrames re-aims a pause the runner was too slow for.
 		await pauseFrames(page);

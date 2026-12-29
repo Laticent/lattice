@@ -176,8 +176,7 @@ async function openEd(n: string, deck = ID): Promise<Ed> {
 	});
 	own.pinStudioVault(vault as never);
 	const { store } = own;
-	const shown = store.loadSource(ID) != null;
-	let source = shown ? store.deckSourceFor({ id: ID } as never) : '';
+	let source = deck === ID ? store.sourceToOpen({ id: ID, slides: [] } as never) : '';
 	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
 	store.loadBootDeck();
 	store.saveActiveDeck(deck, 0);
@@ -191,7 +190,7 @@ async function openEd(n: string, deck = ID): Promise<Ed> {
 		}, src: () => source, put(text) { source = text; dirty = true; }, save, attached: () => on,
 		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
 		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
-		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, owner: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, bootShown: shown, load: undefined as never }); },
+		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, openAwaited: (id) => { if (store.textAwaited(id) && store.deckLoaded(id)) { source = store.deckSourceFor({ id, slides: [] } as never); dirty = false; } } }); },
 	};
 	eds.push(ed);
 	return ed;

@@ -74,7 +74,7 @@ What you want is a friendly, consistent portrait that's clearly a stand-in — a
 
 ## The idea
 
-- **The name picks the face.** `` `!{Ada Okafor}` `` turns the name into a set of traits — skin, hair, eyes, glasses and so on — the same way every time. So Ada looks the same in today's PDF, next month's export and a colleague's copy.
+- **The name picks the face.** `` `!{Ada Okafor}` `` turns the name into a set of traits — skin, hair, eyes, glasses and so on — the same way every time. So, in the same version of Feybon, Ada looks the same in every export and in a colleague's copy.
 - **Pin what matters.** Write a trait and it wins: `` `!{Ada Okafor, hair=coily, glasses=round}` ``. Everything you don't write is still chosen by the name, so pinning one trait doesn't reshuffle the rest.
 - **Sixteen traits.** Skin, hair, hair color, face, eyes, eye color, brows, nose, mouth, beard, glasses, earrings, clothing style and its color, and opt-in head coverings, such as a hijab or a turban, with their color.
 - **People keep their colors.** Skin, hair and clothes stay the same in every palette, the way a photo does. Only the tile behind takes the deck's palette.
