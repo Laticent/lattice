@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { YSyncConfig } from 'y-codemirror.next';
+import { YSyncConfig, ySync } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
@@ -1135,20 +1135,21 @@ describe('what you share (2026-10-12)', () => {
 		hostShell.rerender = () => {};
 	});
 
-	describe('a text no writer sent, from an editor that has lost its link', () => {
-		async function cutOff() {
-			const t = await typingHost();
-			const copies: { id?: string; text: string }[] = [];
-			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
-			((t.h as any).host as LiveHost).keepCopy = (text, id) => {
-				copies.push({ id, text });
-				return 'copy';
-			};
-			return { ...t, copies };
-		}
+	/** A typing host, and the copies its shell was asked to keep. */
+	async function keepingCopies() {
+		const t = await typingHost();
+		const copies: { id?: string; text: string }[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		((t.h as any).host as LiveHost).keepCopy = (text, id) => {
+			copies.push({ id, text });
+			return 'copy';
+		};
+		return { ...t, copies };
+	}
 
+	describe('a text no writer sent, from an editor that has lost its link', () => {
 		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			t.feed('# Q3 Board\n');
 			expect(t.y.toString()).toBe('# Q3 Board\n');
 			expect(t.copies).toEqual([]);
@@ -1156,7 +1157,7 @@ describe('what you share (2026-10-12)', () => {
 
 		// #4759: this text went over the shared one and deleted every letter the co-editor had typed since.
 		it("with a co-editor's change on screen: theirs stays, mine is kept in a copy, and the editor starts again", async () => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			const was = t.h.collab()?.key;
 			const mine = `mine ${t.studio()}`;
 			const theirs = t.peer((y) => y.insert(y.length, 'THEIRS\n'));
@@ -1170,7 +1171,7 @@ describe('what you share (2026-10-12)', () => {
 		});
 
 		it("the newest typing goes into the copy, not only what was drawn", async () => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			((t.h as any).host as LiveHost).setSource('mine, and more\n');
@@ -1179,7 +1180,7 @@ describe('what you share (2026-10-12)', () => {
 		});
 
 		it('refused because someone changed the same words: kept in a copy too', async () => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			const theirs = t.peer((y) => y.insert(6, 'THEIRS'));
 			t.feed('# Mine\n'); // written on the text before theirs, which is not drawn yet
 			expect(t.y.toString()).toBe(theirs);
@@ -1187,7 +1188,7 @@ describe('what you share (2026-10-12)', () => {
 		});
 
 		it('when no copy can be saved, a notice that stays holds the text, and its button copies it', async () => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			const offers: { label: string; onClick: () => void }[] = [];
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			const shell = (t.h as any).host as LiveHost;
@@ -1202,17 +1203,21 @@ describe('what you share (2026-10-12)', () => {
 				await until(() => offers.length === 1, t.h);
 				offers[0].onClick(); // the browser says no: it is offered again
 				await until(() => offers.length === 2, t.h);
+				await vi.advanceTimersByTimeAsync(60_000); // another notice may have taken its place
+				expect(offers).toHaveLength(3);
 				refuse = false;
-				offers[1].onClick();
+				offers[2].onClick();
 				await until(() => copied.length > 0, t.h);
 				expect(copied).toEqual(['mine\n']);
+				await vi.advanceTimersByTimeAsync(120_000);
+				expect(offers).toHaveLength(3); // copied: not offered again
 			} finally {
 				vi.unstubAllGlobals();
 			}
 		});
 
 		it.each(['a click', 'an undo'])('%s does not count as proof that the editor has the shared text; its own typing does', async (what) => {
-			const t = await cutOff();
+			const t = await keepingCopies();
 			if (what === 'an undo') {
 				t.click((s) => `first ${s}`);
 				t.feed(t.studio());
@@ -1232,15 +1237,10 @@ describe('what you share (2026-10-12)', () => {
 
 	describe('a Source editor whose link to the session is switched off', () => {
 		async function editing() {
-			const t = await typingHost();
-			const copies: { id?: string; text: string }[] = [];
-			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
-			((t.h as any).host as LiveHost).keepCopy = (text, id) => {
-				copies.push({ id, text });
-				return 'copy';
-			};
+			const t = await keepingCopies();
+			const { copies } = t;
 			const view = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }) });
-			const type = (text: string) => view.dispatch({ changes: { from: 0, insert: text } });
+			const type = (text: string, from = 0) => view.dispatch({ changes: { from, insert: text } });
 			/** An error inside the editor's own update, as React's was (#4759). */
 			const cut = () => {
 				const fail = () => {
@@ -1250,7 +1250,12 @@ describe('what you share (2026-10-12)', () => {
 				t.y.observe(fail);
 				type('x');
 			};
-			return { ...t, copies, view, type, cut, key: () => t.h.collab()?.key };
+			/** Someone deletes the words the cut-off editor then types in: that typing has no place in the session. */
+			const clash = (text: string) => {
+				t.peer((y) => y.delete(0, 6));
+				type(text, 3);
+			};
+			return { ...t, copies, view, type, cut, clash, key: () => t.h.collab()?.key };
 		}
 
 		it('is built again at once, and no copy is made when the session has all of it', async () => {
@@ -1263,17 +1268,51 @@ describe('what you share (2026-10-12)', () => {
 			t.view.destroy();
 		});
 
-		it("keeps what is typed before that in one copy, and the co-editor's words stay", async () => {
+		it.each(['nobody else types', 'a co-editor types elsewhere'])('puts what is typed before that into the session, once: %s', async (how) => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			t.cut();
+			t.type('b');
+			if (how !== 'nobody else types') t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+			t.feed(t.view.state.doc.toString()); // the Studio draws the old editor's text, which lacks their words
+			t.type('a');
+			t.type('!', 4);
+			t.feed(t.view.state.doc.toString());
+			await until(() => t.key() !== was, t.h);
+			const want = `abx${before[0]}!${before.slice(1)}`;
+			expect(t.y.toString()).toBe(how === 'nobody else types' ? want : `${want}THEIRS\n`);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it('puts in the change that never reached the session because the link broke first', async () => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
+			(t.view.plugin(ySync) as any).update = () => {
+				throw new Error('Maximum update depth exceeded');
+			};
+			t.type('x');
+			t.type('w');
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toBe(`wx${before}`);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it('keeps what is typed in words someone else deleted in one copy, and their deletion stays', async () => {
 			const t = await editing();
 			const was = t.key();
 			t.cut();
-			t.type('b');
-			t.peer((y) => y.insert(y.length, 'THEIRS\n'));
-			t.type('a');
+			t.clash('b');
+			const shared = t.y.toString();
+			t.type('a', 3);
 			t.feed(t.view.state.doc.toString());
 			await until(() => t.key() !== was, t.h);
-			expect(t.y.toString()).toContain('THEIRS');
-			expect(t.copies.map((c) => [c.id, c.text.slice(0, 3)])).toEqual([[undefined, 'bx#'], ['copy', 'abx']]);
+			expect(t.y.toString()).toBe(shared);
+			expect(t.copies.map((c) => [c.id, c.text.slice(3, 5)])).toEqual([[undefined, expect.stringMatching(/^b/)], ['copy', 'ab']]);
 			expect(t.notes.filter((n) => /in a copy/.test(n))).toHaveLength(1);
 			t.view.destroy();
 		});
@@ -1292,12 +1331,13 @@ describe('what you share (2026-10-12)', () => {
 			shell.notifySticky = (m) => offers.push(m);
 			const was = t.key();
 			t.cut();
-			for (const c of 'cba') t.type(c);
+			t.clash('c');
+			for (const c of 'ba') t.type(c, 3);
 			await until(() => t.key() !== was && offers.length > 0, t.h);
 			expect(tries).toBe(1);
 			expect(offers).toHaveLength(1);
 			// biome-ignore lint/suspicious/noExplicitAny: what the notice's button copies.
-			expect(((t.h as any).unsaved as { text: string }[]).map((k) => k.text.slice(0, 4))).toEqual(['abcx']);
+			expect(((t.h as any).unsaved as { text: string }[]).map((k) => k.text.slice(3, 6))).toEqual(['abc']);
 			t.view.destroy();
 		});
 	});
