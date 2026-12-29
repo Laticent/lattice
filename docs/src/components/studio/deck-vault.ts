@@ -386,6 +386,15 @@ export class DeckVault {
 		}
 		return { updates, whole: updates.length === steps.length };
 	}
+	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell. */
+	async textWith(id: string, early: Early): Promise<string | null | undefined> {
+		if ('text' in early.on) await this.firstOf(id, early.on.text);
+		const { doc } = await this.loadOpen(id, '');
+		const head = this.headOn(id, doc, early.on);
+		const u = head && playSteps(doc, head, early.runs);
+		if (!u) return undefined;
+		return applied(doc, u).delta ? null : docText(doc);
+	}
 	/** The state steps were typed on, when `doc` can tell: the one they name, or the deck's first version from their text. */
 	private headOn(id: string, doc: DeckDoc, on: Early['on']): Uint8Array | null {
 		if ('head' in on) return unb64(on.head);

@@ -124,8 +124,10 @@ function handIn(dv: DeckVault, id: string): void {
 	for (const x of unsent.get(id) ?? []) dv.edit(id, x);
 	unsent.delete(id);
 }
-/** Whether an edit of `id` goes into this page's doc at once, and into its record with it. */
-export function takesEdit(id: string): boolean {
+/** Whether an edit of `id` from `base` goes into this page's doc at once, and into its record with it. Not when `base` has
+ *  another page's lines the doc lacks: deleting one of those needs the steps that made it (`Early`). */
+export function takesEdit(id: string, base: string): boolean {
+	if (shelfOf().early().borrowed(id, base) && engine?.textOf(id) !== base) return false;
 	return !!engine && !others.get(id) && !unsent.has(id) && !waiting.get(id)?.edits.length && engine.textOf(id) !== null;
 }
 /** The state `text` is of, when this page's doc has the deck and shows it. */
@@ -200,6 +202,8 @@ function landRecords(dv: DeckVault, id: string): void {
 		id,
 		async () => {
 			const text = await dv.land(id);
+			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text);
+			if (lines && (await dv.textWith(id, lines)) === null) return; // older than the screen (`onChange`)
 			const shown = shelfOf().shelf.get(id)?.text;
 			if (text !== null && !waiting.has(id) && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
 		},
@@ -449,6 +453,7 @@ function inFlight(id: string): boolean {
 	return chains.has(id) || shelfOf().isKeeping(id);
 }
 
+const OLDER = Symbol('older than the screen');
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -480,9 +485,12 @@ export async function hydrate(): Promise<void> {
 			// which gives it an index entry.
 			else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
 		};
-		void dv
-			.hear(id)
+		// This page can show lines another page is still saving. Files without them are older than the screen: their save, or
+		// the record they are in, comes as another change.
+		const borrowed = shelfOf().early().borrowed(id, seen);
+		void (borrowed ? dv.textWith(id, borrowed).then((t) => (t === undefined ? dv.hear(id) : (t ?? OLDER))) : dv.hear(id))
 			.then((t) => {
+				if (t === OLDER) return void settleRead(id, n, false);
 				const gate = readGate(id, t);
 				if (gate) return gate.then(() => land(t));
 				land(t);
@@ -548,6 +556,12 @@ export async function hydrate(): Promise<void> {
 		if (chains.has(id)) continue;
 		// The text shown may be one another page could not save: the landing below puts it in the vault, and shows the result.
 		if (recorded.has(id) && shelfOf().shelf.has(id)) continue;
+		// Read before the lines it lacks were saved, perhaps: looked at again below.
+		const shown = shelfOf().shelf.get(id)?.text;
+		if (shown !== text && shelfOf().early().borrowed(id, shown)) {
+			heardEarly.add(id);
+			continue;
+		}
 		heardDeck(id, text);
 	}
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.

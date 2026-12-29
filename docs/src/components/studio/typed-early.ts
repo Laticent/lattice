@@ -90,6 +90,11 @@ export function earlyTyped(page: string, stores: Stores) {
 			const k = known.get(deck);
 			return k?.text === text ? k.early : undefined;
 		},
+		/** How to make `text`, when it was shown before its last lines were saved: another page's steps are in it. */
+		borrowed(deck: string, text: string | undefined): Early | undefined {
+			const k = known.get(deck);
+			return k?.text === text && k?.early.runs.length ? k.early : undefined;
+		},
 		/** An edit of `deck` from `base` to `next` that no doc takes yet: keep it. Every edit of one run gives the same object
 		 *  back, which holds them all. */
 		note(deck: string, base: string, next: string): Early | undefined {

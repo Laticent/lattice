@@ -510,6 +510,21 @@ it("a tab that just opened types before its vault code loads, and another tab sa
 	once(await reopened(), ['from the new tab', 'from the open tab']);
 });
 
+it.each([true, false])("a tab opened on a line another tab is still saving deletes that line: it stays gone (its editor listens before the delete: %s)", async (listens) => {
+	const { one, two, release } = await borrowed();
+	if (listens) two.attach();
+	await two.store.decksReady();
+	await tick(200);
+	expect(two.src(), 'the older file does not take the line off the screen').toContain('from A');
+	two.edit('from A', null);
+	two.attach();
+	two.save();
+	await tick(200);
+	release();
+	expect(count(await reopened(), 'from A')).toBe(0);
+	expect(one.src()).not.toContain('from A');
+});
+
 it('both tabs close, the first before its save lands: the next page has both lines', async () => {
 	const { one, two } = await borrowed();
 	two.type('from B');

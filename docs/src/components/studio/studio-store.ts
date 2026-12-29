@@ -951,7 +951,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	if (isNew) markVault(id, true);
 	// In this turn, for the page may be stopped after it: into the doc when it is open here, else into this page's record.
 	const io = handing.size ? null : ioMod;
-	const kept = io?.takesEdit(id) ? undefined : early.note(id, base, source);
+	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, base, source);
 	if (io) void io.queueSave(id, base, source, kept);
 	else toIo((m) => m.queueSave(id, base, source, kept));
 	writeBootCache(id);
