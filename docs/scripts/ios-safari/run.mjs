@@ -33,6 +33,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { runDeckDeleteProbe } from './deck-delete.mjs';
+import { PAGE as EMAIL_FORM_PAGE, runEmailForm } from './email-form.mjs';
 import { runEngineRetryProbe } from './engine-retry.mjs';
 import { SLIDES, seedScript, TAPS, verdict } from './focus-sync-deck.mjs';
 import { PLAYER_CHARTS_SOURCE, runPlayerCharts } from './player-charts.mjs';
@@ -175,7 +176,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : PROBE === 'start-late' ? await startLateProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'email-form' ? await runEmailFormProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : PROBE === 'start-late' ? await startLateProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -806,6 +807,44 @@ async function runPlayerChartsProbe(id) {
 				actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: x1, y: y1 }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: x2, y: y2 }, { type: 'pointerUp', button: 0 }] }],
 			});
 			await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+		},
+	});
+}
+
+/**
+ * The email form probe (PROBE=email-form, #4751, email-form.mjs): the home page's form, sent by a real press, against a stand-in
+ * that run.sh puts behind the real name.
+ */
+async function runEmailFormProbe(id) {
+	return runEmailForm({
+		dist: path.join(ROOT, 'docs', 'dist'),
+		certDir: process.env.EMAIL_FORM_CERT_DIR,
+		go: (url) => wd('POST', `/session/${id}/url`, { url }),
+		call: async (expr) => {
+			const r = await wd('POST', `/session/${id}/execute/async`, {
+				args: [],
+				script: `${EMAIL_FORM_PAGE}\nconst done = arguments[arguments.length - 1];\nPromise.resolve().then(() => ${expr}).then((value) => done({ value }), (e) => done({ error: String(e) }));`,
+			});
+			if (r?.error) throw new Error(`${expr}: ${r.error}`);
+			return r?.value;
+		},
+		presses: [
+			{ by: 'an element click', press: () => probeDriver(id, EMAIL_FORM_PAGE).elementClick('feybonEmail.button()') },
+			// Twice: the driver can also lose the first touches of a session (engineering/gotchas/studio-playground.md).
+			{ by: 'a touch', top: true, press: (at) => touchAt(id, at) },
+			{ by: 'a second touch', top: true, press: (at) => touchAt(id, at) },
+		],
+		here: () => wd('GET', `/session/${id}/window`),
+		tabs: () => wd('GET', `/session/${id}/window/handles`),
+		use: (handle) => wd('POST', `/session/${id}/window`, { handle }),
+		close: () => wd('DELETE', `/session/${id}/window`),
+		url: () => wd('GET', `/session/${id}/url`),
+		title: () => wd('GET', `/session/${id}/title`),
+		shot: deviceShot,
+		turn: async () => {
+			const { by, notes } = await turnSimulatorSideways(id);
+			if (!by) console.log(`${LABEL}: the simulator did not turn: ${notes.join(' | ')}`);
+			return by;
 		},
 	});
 }
