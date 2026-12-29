@@ -2,6 +2,7 @@ import { useCommandState } from 'cmdk';
 import { Columns2, FileText, GraduationCap, Palette, PanelLeftClose, PanelLeftOpen, PanelRightClose, Search } from 'lucide-react';
 import * as React from 'react';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command';
+import { Frozen } from '@/components/ui/keep-mounted';
 import { PanelDock, PanelHeader, PanelSheet, useKeyboardInset } from '@/components/ui/panel';
 import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,44 @@ export type CommandPaletteProps = {
 	onExpandPane?: () => void;
 	onResetSplit?: () => void;
 };
+
+/** How long after a finger lifts its `click` may still come: iOS waits up to 350 ms for a second tap. */
+const TAP_CLICK_MS = 500;
+
+/**
+ * True from the press on a row until its click has been delivered.
+ *
+ * THE LIST MUST NOT CHANGE UNDER A PRESS (#4753). A row that joins the list makes cmdk 1.1.1 sort it, and its sort takes
+ * EVERY row out of the page and puts it back, in the same order or not. Chromium and WebKit send no `click` to a row
+ * that left the page between press and release, so the command never ran and the search stayed open. Rows do join late: a deck whose
+ * content matches, once the index answers, and a command that starts to apply. They wait for the release.
+ */
+function useRowPress() {
+	const [pressed, setPressed] = React.useState(false);
+	React.useEffect(() => {
+		if (!pressed) return;
+		let t: number | undefined;
+		// A task later at the soonest: React can render between the release and its `click`. A finger's `click` comes in a
+		// task of its own, so that release waits for it, and `TAP_CLICK_MS` ends a tap that never clicks.
+		const end = (e: Event) => {
+			if (e.type === 'blur' && e.target instanceof Node) return; // the search field losing focus to the press itself
+			const tapped = e.type === 'pointerup' && (e as PointerEvent).pointerType === 'touch';
+			window.clearTimeout(t);
+			t = window.setTimeout(() => setPressed(false), tapped ? TAP_CLICK_MS : 0);
+		};
+		// `contextmenu` and `blur`: a press that ends in either may never send a `pointerup`.
+		const ends = ['pointerup', 'click', 'pointercancel', 'contextmenu', 'blur'] as const;
+		for (const e of ends) window.addEventListener(e, end, true);
+		return () => {
+			window.clearTimeout(t);
+			for (const e of ends) window.removeEventListener(e, end, true);
+		};
+	}, [pressed]);
+	const onPointerDownCapture = React.useCallback((e: React.PointerEvent) => {
+		if (e.button === 0 && e.target instanceof Element && e.target.closest('[cmdk-item]')) setPressed(true);
+	}, []);
+	return { pressed, onPointerDownCapture };
+}
 
 export function CommandPaletteBody({
 	open, onOpenChange, onRun, commands, lessons, onLesson, decks, deckSearch, palettes, onPickDeck, onPalette,
@@ -178,6 +217,7 @@ export function CommandPaletteBody({
 	// sheet would raise the keyboard before the sheet finished animating in.
 	const mkField = (autoFocus?: boolean) => <CommandInput autoFocus={autoFocus} data-focus-ring="container" placeholder="Search or run a command…" />;
 	const field = mkField();
+	const { pressed, onPointerDownCapture } = useRowPress();
 	// THE ACTIONS, LAYOUT, SWITCH DECK AND THEME ROWS NAME THEIR `value` (decisions/2026-11-03-security-findings-spine.md
 	// §The command palette's late row). Without one, cmdk 1.1.1 (`useValue`) takes the first STRING among
 	// `[value, children, ref]`; our children are `[<Icon />, label]`, so it falls back to the row's `textContent`. A row
@@ -186,8 +226,8 @@ export function CommandPaletteBody({
 	// once lint has counted a fixable issue, often after ⌘K opened, and never showed. Each `value` is the text cmdk read
 	// before, so scoring and `data-value` are unchanged. `studio-palette-late-row.spec.ts` pins it.
 	const list = (
-		<>
-			<CommandList>
+		<Frozen active={!pressed}>
+			<CommandList onPointerDownCapture={onPointerDownCapture}>
 				<CommandEmpty>No matches.</CommandEmpty>
 				<CommandGroup heading="Actions">
 					{commands.filter((c) => c.group === 'actions').map((c) => (
@@ -208,7 +248,7 @@ export function CommandPaletteBody({
 				)}
 				<CommandSeparator />
 				<CommandGroup heading="Switch deck">
-					<DeckRows decks={decks} deckSearch={deckSearch} onPick={(d) => run(() => onPickDeck(d))()} />
+					<DeckRows decks={decks} deckSearch={deckSearch} pressed={pressed} onPick={(d) => run(() => onPickDeck(d))()} />
 					{commands.filter((c) => c.group === 'deck').map((c) => (
 						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
 					))}
@@ -220,7 +260,7 @@ export function CommandPaletteBody({
 					))}
 				</CommandGroup>
 			</CommandList>
-		</>
+		</Frozen>
 	);
 
 	// INLINE (desktop): the header's own combobox. Closed it is the pill; open it is the
@@ -544,9 +584,12 @@ export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
  * types the moment ⌘K opens). Mounting registers it, so cmdk filters again.
  * The last hits stay up until the next answer lands, so a row does not blink out between keystrokes.
  */
-function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; onPick: (d: StudioDeck) => void }) {
+function DeckRows({ decks, deckSearch, pressed, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; pressed: boolean; onPick: (d: StudioDeck) => void }) {
 	const search = useCommandState((st) => st.search);
-	const [found, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
+	const [answer, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
+	// An answer that lands during a press shows after it (`useRowPress`).
+	const [found, show] = React.useState(answer);
+	if (!pressed && found !== answer) show(answer);
 	React.useEffect(() => {
 		const q = search.trim();
 		// Below two letters the index answers nothing; ⌘K's own filter matches titles from the first letter.

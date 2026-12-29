@@ -2474,3 +2474,21 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by** — any new code that toggles `collapsible` on a `ResizablePanel`, or a library upgrade.
 - **Removable when** — the library keeps a panel registered across a `collapsible` change; re-test both specs on the
   upgrade.
+
+## A click on a row in a cmdk list does nothing, now and then, and the list stays open
+
+**Symptom.** The press and the release both land on the row, but its `onSelect` never runs. Under load it looked like a flaky
+test: "Slide settings did not open in 15 s" (#4753). 282 opens on a loaded machine did not bring it back.
+
+**Cause.** A row joined the list between the press and the release. cmdk 1.1.1 then sorts, and its sort takes **every** row
+out of the page and puts it back (`appendChild`), even when the order is the same. Chromium and WebKit send no `click` to a
+row that left the page after the press. Firefox does.
+
+**Fix.** A list whose rows can arrive late stands still while a row is pressed: `useRowPress` in
+`docs/src/components/studio/CommandPaletteBody.tsx`. Its press ends a task after `click`, not at `pointerup`: React can
+render between the two, and a finger's `click` comes later still. Listen for `blur` on the window only, because the press
+itself takes focus from the search field.
+
+**Not affected.** A list with `shouldFilter={false}` never sorts.
+
+**How to test it.** Hold what makes the row arrive, press, let it go, release: `docs/e2e/studio-palette-press.spec.ts`.
