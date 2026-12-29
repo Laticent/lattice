@@ -25,6 +25,14 @@ test('the search for addresses skips a face whose data is inline, and reads ever
   assert.equal(addressableCss([inline, remote, inline, escaped, rule].join('')), [remote, escaped, rule].join(''));
 });
 
+test("sheetToRead leaves the page's sheet whole and reads a slide's own sheet without its inline faces", async () => {
+  const { addressableCss, sheetToRead } = await import('../../../lib/core/slide-camera.mjs');
+  const css = '@font-face{font-family:Outfit;src:url(data:font/woff2;base64,d09G)}section{background:url(https://x.test/a.png)}';
+  assert.equal(sheetToRead(css, null), css, "the page's sheet is not copied");
+  assert.equal(sheetToRead(css, css), addressableCss(css));
+  assert.notEqual(sheetToRead(css, css), css);
+});
+
 test('withoutFontFaces drops every rule of the named family and keeps the rest', async () => {
   const { withoutFontFaces } = await import('../../../lib/core/slide-camera.mjs');
   const emoji = "@font-face{font-family:'Noto Color Emoji';src:url(https://x.test/e0.woff2) format('woff2');unicode-range:U+1f680}";
