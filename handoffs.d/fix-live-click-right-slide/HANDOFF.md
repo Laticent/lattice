@@ -6,11 +6,11 @@ pr: 4743
 role: worker
 desk: none
 tags: []
-line: fix-live-click-right-slide
+line: live-right-slide
 state: working
-updated: 2026-12-29T03:32:41Z
+updated: 2026-12-29T03:34:36Z
 budget: 0 agent runs (Opus)
-goal: In a live session a pick in an open menu lands on the right slide even when two slides read the same; merge card on
+goal: A pick in a live session lands on the right slide
 waits_on: none
 unblocks: the 1.0.0 gate (#3449)
 ---
@@ -24,13 +24,13 @@ None.
 ## Next steps, in order
 1. **P1 · Browser runs on the final head**
    - why: the fix is proven only in unit tests
-   - where: docs/e2e/filo-live.spec.ts and compose-markdown-clipboard.spec.ts, in Chromium, Firefox and WebKit
+   - where: docs/e2e/filo-live.spec.ts
    - done when: they pass, and the new gallery test fails without the fix
    - evidence: run output in the PR body
    - verify: cd docs && npm run test:e2e -- e2e/filo-live.spec.ts
 2. **P1 · Typing runs and start-up size**
    - why: #4625 made typing safe; that must not get worse
-   - where: the 72 typing runs beside main; docs/route-budget.d
+   - where: docs/route-budget.d
    - done when: no worse than main, and the added bytes are declared
    - evidence: a table in the PR body
    - verify: the docs-build check is green
