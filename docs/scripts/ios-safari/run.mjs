@@ -810,6 +810,7 @@ async function runPlayerChartsProbe(id) {
  */
 async function runEmailFormProbe(id) {
 	return runEmailForm({
+		way: process.env.EMAIL_FORM_WAY,
 		dist: path.join(ROOT, 'docs', 'dist'),
 		certDir: process.env.EMAIL_FORM_CERT_DIR,
 		go: (url) => wd('POST', `/session/${id}/url`, { url }),
@@ -830,7 +831,7 @@ async function runEmailFormProbe(id) {
 		here: () => wd('GET', `/session/${id}/window`),
 		tabs: () => wd('GET', `/session/${id}/window/handles`),
 		use: (handle) => wd('POST', `/session/${id}/window`, { handle }),
-		close: () => wd('DELETE', `/session/${id}/window`),
+		open: async () => (await wd('POST', `/session/${id}/window/new`, { type: 'tab' })).handle,
 		url: () => wd('GET', `/session/${id}/url`),
 		title: () => wd('GET', `/session/${id}/title`),
 		shot: deviceShot,
@@ -1216,8 +1217,10 @@ async function runGalleryMemoryProbe(id) {
  * turned to landscape" by name rather than judging an upright screen as a sideways one.
  */
 async function turnSimulatorSideways(id) {
+	let size = '';
 	const sideways = async () => {
 		const [w, h] = (await wd('POST', `/session/${id}/execute/sync`, { script: 'return [innerWidth, innerHeight];', args: [] })) || [0, 0];
+		size = `${w}x${h}`;
 		return w > h;
 	};
 	const settled = async () => {
@@ -1248,7 +1251,7 @@ async function turnSimulatorSideways(id) {
 			continue;
 		}
 		if (await settled()) return { by, notes };
-		notes.push(`${by}: ran, the page stayed upright`);
+		notes.push(`${by}: ran, the page stayed upright (${size})`);
 	}
 	return { by: '', notes };
 }

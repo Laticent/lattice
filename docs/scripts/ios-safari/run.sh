@@ -356,10 +356,24 @@ for family in $families; do
     [ "$rc" = 3 ] || break
     why='no session'
   done
+  # The email form probe's sideways half: the same device, with a Safari and a session of its own. Turned in the middle of
+  # the upright session, Safari kept its old page through every load (harness runs 52450474587 and 52465003943).
+  if [ "$PROBE" = email-form ] && [ "$rc" = 0 ]; then
+    bounded 10 xcrun simctl terminate "$udid" com.apple.mobilesafari || true
+    sleep 2
+    bounded "$LAUNCH_LIMIT" xcrun simctl launch "$udid" com.apple.mobilesafari || true
+    sleep 18
+    if start_driver; then
+      EMAIL_FORM_WAY=sideways PROBE="$PROBE" SIM_UDID="$udid" SIM_LABEL="$family-sideways" ARTIFACT_DIR="$OUT" STUDIO_URL="http://localhost:$PORT" node docs/scripts/ios-safari/run.mjs || rc=$?
+    else
+      rc=4
+    fi
+    [ "$rc" = 0 ] || why='no session for the sideways half (the upright half passed)'
+  fi
   if [ "$rc" != 0 ]; then
     status=1
     case "$rc" in 3|4|5) ;; *) probe_failed=1 ;; esac
-    case "$rc" in 3|4|5) echo "$family: $why, so no probe ran: the simulator or safaridriver failed, not the probe" >&2 ;; esac
+    case "$rc" in 3|4|5) echo "$family: $why, so that probe did not run: the simulator or safaridriver failed, not the probe" >&2 ;; esac
     xcrun simctl list devices booted || true
     for domain in com.apple.webinspectord com.apple.mobilesafari; do
       echo "--- $domain"; xcrun simctl spawn "$udid" defaults read "$domain" || true
