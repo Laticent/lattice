@@ -842,13 +842,19 @@ if (process.env.PROBE === 'new-deck-keyboard') {
 			const at = await page.getByText(OPENING, { exact: true }).boundingBox();
 			await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
 			step('the page has nothing to type into', (await page.locator('[contenteditable="true"], textarea, input').filter({ visible: true }).count()) === 0);
+			// The runner reads the page after the phone is upright again, where the switcher is back.
+			await reported(proxy.at, () => proxy.at.taps > 0, 3000);
+			const { width, height } = page.viewportSize();
+			await page.setViewportSize({ width: height, height: width });
+			step('upright again, the page offers New deck', (await reported(proxy.at, (s) => s.switcher, 10000)).hit);
+			step('and at the tap it offered none', proxy.at.tapped?.switcher === false);
 		}
 		if (ready.hit && (run.wants || run.control)) {
 			await page.keyboard.type(TYPED);
 			step('the page sees what is typed', (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 10000)).hit);
 		}
 		// The runner takes a tap the page never saw as one that was not made.
-		if (ready.hit) step('the page counts the taps', (await reported(proxy.at, (s) => s.taps >= (run.wants && !run.control ? 2 : 1), 3000)).hit);
+		if (ready.hit) step('the page counts the taps', (await reported(proxy.at, () => proxy.at.taps >= (run.wants && !run.control ? 2 : 1), 3000)).hit);
 		const bad = steps.find((s) => !s.pass);
 		report(`iPhone, ${run.turn}`, run.key, { ok: !bad, error: bad?.name, width: page.viewportSize().width, steps });
 		proxy.close();

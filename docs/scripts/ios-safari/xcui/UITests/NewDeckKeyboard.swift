@@ -1,8 +1,9 @@
 import XCTest
 
 // One real tap in Safari, then whether iOS put its keyboard on the screen (new-deck-keyboard.mjs, #4742). ND_LABEL is
-// the button or the text to tap; ND_ITEM, when set, is the menu item to tap next. ND_TURN is `upright` or `sideways`. ND_TYPE is typed
-// through the keyboard once it is up. Each result is an `ND key=value` line in ND_OUT, a host path the Simulator can write.
+// the button or the text to tap; ND_ITEM, when set, is the menu item to tap next. ND_TURN is `upright` or `sideways`.
+// ND_TYPE is typed through the keyboard once it is up. Each result is an `ND key=value` line in ND_OUT, a host path the
+// Simulator can write.
 final class NewDeckKeyboard: XCTestCase {
     let env = ProcessInfo.processInfo.environment
 
@@ -37,6 +38,11 @@ final class NewDeckKeyboard: XCTestCase {
         let didTurn = XCTWaiter.wait(for: [turn], timeout: 20) == .completed
         report("turned=\(didTurn)")
 
+        // A keyboard left up by the case before would pass for this one's.
+        let keyboard = safari.keyboards.firstMatch
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !keyboard.exists }, object: nil)
+        report("before=\(XCTWaiter.wait(for: [gone], timeout: 5) != .completed)")
+
         let label = env["ND_LABEL"] ?? ""
         let item = env["ND_ITEM"] ?? ""
         var tapped = tap(safari, label)
@@ -44,7 +50,6 @@ final class NewDeckKeyboard: XCTestCase {
         report("tapped=\(tapped)")
 
         // Long enough for a focus two seconds after the tap, so the second control can show a keyboard if iOS gives one.
-        let keyboard = safari.keyboards.firstMatch
         let up = keyboard.waitForExistence(timeout: 12)
         report("keyboard=\(up)")
         if up {

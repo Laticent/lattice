@@ -64,7 +64,8 @@ const PAGE_SCRIPT = String.raw`(() => {
 	// A tap on the resting slide area can reach the page as a click alone, and one in a menu as a pointerup alone.
 	const taps = { pointerup: 0, click: 0 };
 	const focus = [];
-	for (const type of Object.keys(taps)) addEventListener(type, () => { taps[type]++; }, true);
+	// Told at once, so a page that breaks on the tap has still reported it.
+	for (const type of Object.keys(taps)) addEventListener(type, () => { taps[type]++; tick(); }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });
@@ -133,6 +134,17 @@ export function withPageScript(html) {
 	return `${html.slice(0, end)}<script src="/__nd.js"></script>${html.slice(end)}`;
 }
 
+/** Take in one report from the page. The tap count is the highest ever heard, so a page that reloads cannot take a tap back,
+ *  and `tapped` is the page as it was at its first tap: the phone turns upright again before the runner reads it. */
+export function heard(at, state) {
+	at.state = state;
+	at.taps = Math.max(at.taps ?? 0, state.taps ?? 0);
+	if (state.taps > 0) at.tapped ??= state;
+}
+
+/** Whether a try may be made again: the page was ready and the phone turned, and no tap has ever reached the page. */
+export const mayTapAgain = (row) => row.ready && row.turned && row.taps === 0;
+
 /** One case's origin: the served site, with the probe's pages and script on it. `state` is the page's last report. */
 export async function startCaseProxy(target, key) {
 	const up = new URL(target);
@@ -150,7 +162,7 @@ export async function startCaseProxy(target, key) {
 			req.on('data', (b) => (body += b));
 			req.on('end', () => {
 				try {
-					at.state = JSON.parse(body);
+					heard(at, JSON.parse(body));
 				} catch {}
 				send(res, 'text/plain', 'ok');
 			});
@@ -214,15 +226,25 @@ export async function readyToTap(at, { wants, control }) {
 	return { hit: true, state: at.state };
 }
 
+/** Why a run says nothing about the Studio, or '' when its tap was made on a page that was ready for it. */
+function whyNotRun(got) {
+	if (!got) return 'it did not run';
+	if (!got.ready) return 'the page never got ready for the tap';
+	if (!got.turned) return 'the Simulator did not turn';
+	if (!got.clear) return 'a keyboard was up before the tap';
+	if (!got.tapped) return 'the tap was not made, or the page never saw it';
+	return '';
+}
+
 /**
  * Why one run is wrong, or '' when it is right.
  * @param {{ wants: boolean, control?: boolean, turn: string }} run
- * @param {{ turned: boolean, tapped: boolean, keyboard: boolean, typed: boolean, newDeck?: boolean } | undefined} got
+ * @param {{ ready: boolean, turned: boolean, clear: boolean, tapped: boolean, focused?: boolean, keyboard: boolean, typed: boolean, newDeck?: boolean } | undefined} got
  */
 export function whyWrong(run, got) {
-	if (!got) return 'it did not run';
-	if (!got.turned) return 'the Simulator did not turn';
-	if (!got.tapped) return 'the tap was not made, or the page never saw it';
+	const missed = whyNotRun(got);
+	if (missed) return missed;
+	if (run.control && !got.focused) return 'the field never took the focus';
 	if (got.keyboard !== run.wants) return got.keyboard ? 'the keyboard came up' : 'the keyboard did not come up';
 	if (run.wants && !got.typed) return 'the keyboard came up and its text did not reach the page';
 	if (run.turn === 'sideways' && !run.control && got.newDeck) return 'the page offers New deck, so this run no longer describes it';
@@ -232,24 +254,24 @@ export function whyWrong(run, got) {
 /**
  * One verdict per run, pure so the unit suite covers it. NOT TESTED is never a pass: the run did not happen, or a control
  * held the same way is wrong, so what the Studio did there proves nothing.
- * @param {Array<{ key: string, turn: string, turned: boolean, tapped: boolean, keyboard: boolean, typed: boolean, newDeck?: boolean }>} rows
- * @returns {Array<{ run: typeof RUNS[number], verdict: 'PASS' | 'FAIL' | 'NOT TESTED', why: string }>}
+ * @param {Array<{ key: string, turn: string, ready: boolean, turned: boolean, clear: boolean, tapped: boolean, focused?: boolean, keyboard: boolean, typed: boolean, newDeck?: boolean, tries?: number }>} rows
+ * @returns {Array<{ run: typeof RUNS[number], verdict: 'PASS' | 'FAIL' | 'NOT TESTED', why: string, tries: number }>}
  */
 export function verdicts(rows) {
 	const read = RUNS.map((run) => {
 		const got = rows.find((r) => r.key === run.key && r.turn === run.turn);
 		const why = whyWrong(run, got);
-		return { run, why, ran: !!(got?.turned && got.tapped) };
+		return { run, why, tries: got?.tries ?? 1, ran: !whyNotRun(got) };
 	});
-	return read.map(({ run, why, ran }) => {
+	return read.map(({ run, why, tries, ran }) => {
 		const control = read.find((r) => r.run.control && r.run.turn === run.turn && r.why);
-		if (control) return { run, verdict: 'NOT TESTED', why: run.control && why ? why : `the control "${control.run.says}" is wrong: ${control.why}` };
-		return { run, verdict: !why ? 'PASS' : ran ? 'FAIL' : 'NOT TESTED', why };
+		if (control) return { run, tries, verdict: 'NOT TESTED', why: run.control && why ? why : `the control "${control.run.says}" is wrong: ${control.why}` };
+		return { run, tries, verdict: !why ? 'PASS' : ran ? 'FAIL' : 'NOT TESTED', why };
 	});
 }
 
-/** One line per run, for the log. */
-export const verdictLine = ({ run, verdict, why }) => `VERDICT ${verdict} | ${run.turn} | ${run.control ? 'control: ' : ''}${run.says}${why ? ` | ${why}` : ''}`;
+/** One line per run, for the log. It says when the tap had to be made again. */
+export const verdictLine = ({ run, verdict, why, tries }) => `VERDICT ${verdict} | ${run.turn} | ${run.control ? 'control: ' : ''}${run.says}${tries > 1 ? ` | try ${tries}` : ''}${why ? ` | ${why}` : ''}`;
 
 export function keyboardVerdict(rows) {
 	const wrong = verdicts(rows).filter((v) => v.verdict !== 'PASS');
@@ -298,26 +320,26 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 		try {
 			openUrl(proxy.start);
 			const ready = await readyToTap(proxy.at, run);
-			let row = { key: run.key, turn: run.turn, turned: false, tapped: false, keyboard: false, typed: false };
+			let row = { key: run.key, turn: run.turn, ready: ready.hit, turned: false, clear: false, taps: 0, tapped: false, keyboard: false, typed: false };
 			let got = {};
 			if (ready.hit) {
 				const [label, item] = run.control ? ['ND control', ''] : run.wants ? ['ND switcher', 'New deck'] : [OPENING, ''];
 				const ui = await tapWithXctest({ udid: UDID, label, item, turn: run.turn, out: path.join(OUT, `keyboard-${name}.txt`), shot: path.join(OUT, `keyboard-${name}.png`) });
 				got = readReport(ui.report);
-				const seen = (await reported(proxy.at, (s) => s.taps >= (item ? 2 : 1), 3000)).hit;
+				const seen = (await reported(proxy.at, () => proxy.at.taps >= (item ? 2 : 1), 3000)).hit;
 				const typed = got.keyboard === 'true' && (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 15000)).hit;
-				row = { ...row, turned: got.turned === 'true', tapped: got.tapped === 'true' && seen, keyboard: got.keyboard === 'true', typed, newDeck: proxy.at.state?.switcher };
+				row = { ...row, turned: got.turned === 'true', clear: got.before === 'false', taps: proxy.at.taps, focused: proxy.at.state?.focused, tapped: got.tapped === 'true' && seen, keyboard: got.keyboard === 'true', typed, newDeck: proxy.at.tapped?.switcher };
 				if (got.done !== 'true') console.log(`${LABEL}: ${name}: the UI test did not finish; xcodebuild said: ${ui.said.split('\n').filter((l) => /error|fail|Test Case/i.test(l)).slice(-10).join(' / ')}`);
 			}
 			const state = proxy.at.state ?? {};
-			return { row, state, detail: `${ready.hit ? whyWrong(run, row) || 'right' : 'the page never got ready for the tap'}; page ${JSON.stringify(state)}; device ${JSON.stringify(got)}` };
+			return { row, state, detail: `${whyWrong(run, row) || 'right'}; page ${JSON.stringify(state)}; device ${JSON.stringify(got)}` };
 		} finally {
 			proxy.close();
 		}
 	};
 	// A COLD SIMULATOR MISSES ITS FIRST TAP (run 52479041560: XCTest reported it, the page never saw it). So one tap is thrown
-	// away first. A tap the page never saw is made again, up to three tries, each logged: nothing was judged yet. A tap the
-	// page saw is never made again, whatever came of it: that would hide the failure this probe looks for (HARD RULE #33).
+	// away first. A ready page that never saw a tap gets another, up to three tries, each logged: nothing was judged yet. Once
+	// a page has seen one, or never got ready, the case is not run again, whatever came of it: that would hide the failure this probe looks for (HARD RULE #33).
 	const TRIES = 3;
 	const warm = await once(RUNS[0], 'warm-up');
 	console.log(`${LABEL}: warm-up tap, thrown away: ${warm.detail}`);
@@ -327,7 +349,8 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 		for (let n = 1; n <= TRIES; n++) {
 			last = await once(run, `${name}-try${n}`);
 			console.log(`${LABEL}: ${name}, try ${n} of ${TRIES}: ${last.detail}`);
-			if (last.row.tapped) break;
+			last.row.tries = n;
+			if (!mayTapAgain(last.row)) break;
 		}
 		rows.push(last.row);
 		width ||= Number(String(last.state.view).split('x')[0]) || 0;
