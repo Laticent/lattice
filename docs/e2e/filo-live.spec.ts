@@ -15,7 +15,8 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -1119,6 +1120,44 @@ async function openLivePanel(page: Page): Promise<void> {
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a host reload ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	// A host's deck without a start copy waits for the vault (#4725). Back in the session before its text, the host's empty
+	// editor went into the shared deck as the host's own change, and wiped it for everyone.
+	test('a host whose deck is still opening after a reload does not wipe the shared deck', async ({ browser }, info) => {
+		type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role !== 'host') return;
+			await ctx.addInitScript(() => {
+				if (location.protocol === 'about:' || !sessionStorage.getItem('no-copy')) return;
+				localStorage.removeItem('feybon-studio-boot-src');
+				sessionStorage.removeItem('feybon-studio-tab-boot-src');
+				(window as unknown as Hooks).__feybonShelfHold = true;
+			});
+		});
+		const { host, guest } = pair;
+		// The deck moves into the vault, as every author's is; the suite keeps decks out of it otherwise.
+		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
+		await host.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
+		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(async () => Object.keys(await storedDecks(host)).length, { message: 'witness: the vault holds the deck', timeout: 30_000 }).toBeGreaterThan(0);
+		await expect.poll(() => host.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length), { timeout: 60_000 }).toBe(0);
+
+		await host.evaluate(() => sessionStorage.setItem('no-copy', '1'));
+		await host.reload();
+		await expect.poll(() => host.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+		await expect(host.locator('[data-deck-wait="loading"]')).toBeVisible({ timeout: 30_000 });
+		await toSourceIfCompose(guest);
+		await appendToEditor(guest, '\n\nWritten while the host was away.');
+		await host.evaluate(() => (window as unknown as Hooks).__feybonShelfRelease());
+
+		const pill = host.locator('[data-live-pill] button').first();
+		await expect.poll(() => pill.getAttribute('aria-label'), { message: 'the guest is back in the reloaded session', timeout: 60_000 }).toContain('Guest');
+		await toSourceIfCompose(host);
+		const whole = (t: string | null) => !!t && t.includes('Body one.') && t.includes('Body three.') && t.includes('Written while the host was away.');
+		await expect.poll(async () => whole(await deckEditorText(host)), { message: 'the host shows the whole shared deck', timeout: 30_000 }).toBe(true);
+		expect(whole(await deckEditorText(guest)), 'the guest still has the whole deck').toBe(true);
+	});
 
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {
 		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {

@@ -82,7 +82,7 @@ class Made extends LiveController {
 	}
 }
 
-const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], ...over });
+const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], awaitingText: false, ...over });
 const shell = () => {
 	const notes: string[] = [];
 	const host: LiveHost = { setSource: () => {}, goToSlide: () => {}, openSharedDeck: () => 'shared-deck', notify: (m) => notes.push(m), notifyAction: (m) => notes.push(m), rerender: () => {}, keys: keyEntries };
@@ -1546,6 +1546,58 @@ describe('LiveController: the session look', () => {
 		await eventually(() => reloaded.view().people.some((p) => p.name === 'Amina') || reloaded.view().waiting.length > 0, reloaded, g);
 		expect(reloaded.view().waiting, 'Amina walked back in, without knocking').toHaveLength(0);
 		expect(reloaded.view().people.some((p) => p.name === 'Amina')).toBe(true);
+	});
+
+	it('a host that reloads while its deck still waits for its text keeps the shared text, and is back once the text is here', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const waiting = deps('host-deck', { source: '', awaitingText: true });
+		const reloaded = new Made(shell().host, waiting);
+		await reloaded.resume();
+		reloaded.update(waiting);
+		expect(reloaded.view().status, 'not back with an empty deck').not.toBe('live');
+		reloaded.update(deps('host-deck'));
+		await until(() => reloaded.view().status === 'live', reloaded);
+		reloaded.update(deps('host-deck'));
+		expect(reloaded.collab()?.seed()).toBe('# Q3 Board Review\n');
+	});
+
+	it('a link pasted while a reloaded host waits for its deck is refused, and the session comes back', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		const link = (h.view().link ?? '').split('#live=')[1];
+		h.dispose();
+		const sh = shell();
+		const held = new Made(sh.host, deps('host-deck', { source: '', awaitingText: true }));
+		await held.resume();
+		location.hash = `#live=${link}`;
+		takeLiveIntent();
+		await held.resume();
+		expect(sh.notes).toContain('You still host a session here. Open the link in a new tab.');
+		expect(held.lobby(), 'no lobby of the other session').toBeNull();
+		expect(location.hash).toBe('');
+		expect(held.leaveQuestion()?.verb).toBe('End session');
+		held.update(deps('host-deck'));
+		await until(() => held.view().status === 'live', held);
+		held.dispose();
+	});
+
+	it('a reloaded host whose deck still waits is asked before leaving it, and leaving ends the session', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const sh = shell();
+		const reloaded = new Made(sh.host, deps('host-deck', { source: '', awaitingText: true }));
+		await reloaded.resume();
+		expect(reloaded.leaveQuestion()?.verb).toBe('End session');
+		reloaded.leaveNow();
+		expect(sh.notes).toContain('Live session ended. The deck stays as it is.');
+		expect(reloaded.leaveQuestion()).toBeNull();
+		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
 	});
 
 	it('a host that reloads keeps the look it froze, not its palette now', async () => {

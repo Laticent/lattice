@@ -14,6 +14,7 @@
 import { BookOpen, ChevronLeft, ChevronRight, FileBox, FileSliders, FileText, GalleryVerticalEnd, Gauge, Layers, PencilLine, Settings as SettingsCog, SlidersHorizontal, Sparkles, UsersRound } from 'lucide-react';
 import type * as React from 'react';
 import { Fragment } from 'react';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tip } from '@/components/ui/tooltip';
 import { joinBase } from '@/lib/base-url.mjs';
@@ -601,6 +602,25 @@ export function ComposeSkeleton({ className, quiet, blank }: { className?: strin
 			{quiet ? null : (<span className="sr-only" role="status">
 				Loading Compose…
 			</span>)}
+		</div>
+	);
+}
+
+/** In place of the slide while the open deck has no text: it is on its way from this browser's storage, or it could not be
+ *  read. Neither says "empty": the deck is not, and nothing may be typed over it (#4725). */
+export function DeckWait({ failed }: { failed: boolean }) {
+	return (
+		<div role="status" data-deck-wait={failed ? 'failed' : 'loading'} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border bg-[var(--bg)] p-4 text-center text-[13px] text-[var(--text-body)]">
+			<span className="font-serif text-[17px] font-semibold text-[var(--text-heading)]">{failed ? "This deck didn't open" : 'Opening your deck…'}</span>
+			{failed && (
+				<>
+					<span>Its text could not be read from this browser. Nothing in it was changed.</span>
+					{/* The preview box around this takes no clicks (it is a swipe surface); the button takes them back. */}
+					<Button size="sm" variant="outline" className="pointer-events-auto mt-2" onClick={() => window.location.reload()}>
+						Reload to try again
+					</Button>
+				</>
+			)}
 		</div>
 	);
 }
