@@ -41,14 +41,19 @@ people read. It sets no cookie and stores nothing in your browser.
 
 ## The email list
 
-The form at the foot of the [feybon.com](https://feybon.com/) home page offers one thing: an email when
-Feybon Studio Desktop ships.
+The form at the foot of the [feybon.com](https://feybon.com/) home page is for news about Feybon: releases
+and new features. Feybon Studio Desktop comes first.
 
 - **What it sends:** the email address you type and a marker that says it came from a form on a website.
   Nothing about your decks. It goes when you send the form, not while you type.
 - **Who gets it:** [Buttondown](https://buttondown.com), the service that keeps our email list. Your
   browser sends the form straight there and opens Buttondown's page in a new tab. As with any site you
   open, Buttondown also sees your IP address, your browser's version and that you came from feybon.com.
+- **What happens next:** Buttondown emails you to confirm the address.
+- **What our emails may record:** Buttondown can record that you opened an email and which links you
+  clicked, each tied to your address. Both are off until the owner of a list turns them on
+  ([opens](https://docs.buttondown.com/open-tracking), [clicks](https://docs.buttondown.com/click-tracking)),
+  so assume they may be on.
 - **What this site keeps:** nothing. No Feybon server receives the address, and the page does not save it.
 
 Buttondown handles the address under its own [privacy policy](https://buttondown.com/legal/privacy).
