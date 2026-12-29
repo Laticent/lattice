@@ -338,6 +338,9 @@ describe('the policy', () => {
 		const p = policyFor(page(''), allow);
 		expect(p).toContain(`img-src 'self' ${OWN} data: blob: https:`);
 		expect(p).toContain(`media-src 'self' ${OWN} data: blob:;`);
+		// A form may post to our own origin only, unless the page names another.
+		expect(p).toMatch(/form-action 'self'$/);
+		expect(policyFor(page(''), withPageSources({}, { 'form-action': ['https://a.example'] }))).toMatch(/form-action 'self' https:\/\/a\.example$/);
 		// The site's own origins still read back from img-src (ownOriginsIn), extra sources and all.
 		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(OWN.split(' '));
 	});
