@@ -67,6 +67,62 @@ test('Shift+F10 opens the menu from the keyboard, and Escape hands focus back to
 	await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-unit'))).toBe('1');
 });
 
+// THE FOCUS COMES BACK AFTER AN ACTION TOO, not only after Escape. Duplicate and Delete move the current slide, so the ⋯ the menu
+// hangs from is unmounted before the menu lets go of the focus; it used to end on the page body, and the next key did nothing.
+const focusedSlide = (page: import('@playwright/test').Page, strip: string) =>
+	page.evaluate((s) => {
+		const a = document.activeElement;
+		return a?.closest('[data-strip]')?.getAttribute('data-strip') === s && a.getAttribute('aria-current') === 'true' ? a.getAttribute('data-unit') : `outside: ${a?.tagName}`;
+	}, strip);
+for (const [strip, by] of [['pills', 'Enter on the ⋯'], ['map', 'Shift+F10']] as const)
+	test(`${strip}: an action chosen by keyboard (${by}) leaves the focus on the current slide @crosswidth @webkit-tablet @gecko`, async ({ page, isMobile }) => {
+		test.skip(isMobile, 'a keyboard arm; the wide projects cover it');
+		if (strip === 'map') await page.getByRole('button', { name: 'Slide map' }).first().click();
+		const box = page.locator(`[data-strip="${strip}"]`);
+		// Reach slide 2 with the arrows, which keep the focus in the strip. Enter on a slide would send it to the editor a moment
+		// later, and under load that landed after the ⋯ had been focused (1 of 30 runs).
+		await box.locator('button[data-unit="3"]').focus();
+		for (const n of [3, 2]) {
+			await page.keyboard.press('ArrowLeft');
+			await expect(counter(page)).toHaveText(`Slide ${n} / 4`);
+			await expect.poll(() => focusedSlide(page, strip)).toBe(String(n - 1));
+		}
+		const pick = async (from: number, id: string) => {
+			if (by === 'Shift+F10') await page.keyboard.press('Shift+F10');
+			else {
+				await box.locator('li', { has: page.locator(`button[data-unit="${from}"]`) }).getByRole('button', { name: 'Slide actions' }).focus();
+				await page.keyboard.press('Enter');
+			}
+			await expect(item(page, 'new-after')).toBeFocused();
+			await item(page, id).focus();
+			await page.keyboard.press('Enter');
+			await expect(menu(page)).toBeHidden();
+		};
+		await pick(1, 'duplicate');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Bravo Charlie Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('2');
+		await pick(2, 'move-after');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Charlie Bravo Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('3');
+		await pick(3, 'delete');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Charlie Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('3');
+		// The strip answers the next key: the focus is really there.
+		await page.keyboard.press('ArrowLeft');
+		await expect(counter(page)).toHaveText('Slide 3 / 4');
+		// New slide opens the gallery, which takes the keyboard: typed over the hand-back's last try (400 ms), every letter lands there.
+		await pick(2, 'new-after');
+		const search = page.getByRole('dialog').getByPlaceholder(/Search/).filter({ visible: true });
+		// A phone's width leaves the search alone until it is tapped (SlidePicker.tsx `compact`), so no keyboard covers the grid.
+		if ((page.viewportSize()?.width ?? 0) < 640) {
+			await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
+			await search.click();
+		}
+		await expect(search).toBeFocused();
+		await page.keyboard.type('compare', { delay: 100 });
+		await expect(search).toHaveValue('compare');
+	});
+
 test('the slide map carries the same menu', async ({ page, isMobile }) => {
 	test.skip(isMobile, 'the map toggle lives in the desktop preview bar');
 	await page.getByRole('button', { name: 'Slide map' }).first().click();
@@ -92,6 +148,31 @@ test('the palette has every action of the menu (New slide after is its “New sl
 	}
 	await page.getByRole('option', { name: 'Delete slide' }).click();
 	await expect.poll(() => order(page)).toBe('Alpha Charlie Delta');
+});
+
+// The menu focuses its first item a frame after it opens. On a busy page that frame came after the first arrow and took the focus
+// back, so Enter ran the first item. The frame is held here until the arrow has landed.
+test('an arrow pressed before the menu has settled is not undone', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a keyboard arm; the desktop project covers it');
+	await railButtons(page).nth(1).focus();
+	await page.evaluate(() => {
+		const w = window as unknown as { __held: FrameRequestCallback[]; __raf: typeof requestAnimationFrame };
+		w.__held = [];
+		w.__raf = window.requestAnimationFrame;
+		window.requestAnimationFrame = (cb) => (String(cb).includes('data-strip-menu-content') ? w.__held.push(cb) : w.__raf.call(window, cb));
+	});
+	await page.keyboard.press('Shift+F10');
+	await expect(menu(page)).toBeVisible();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __held: unknown[] }).__held.length)).toBe(1);
+	// The focus starts on the first item or on the menu itself, so arrow down until Duplicate has it.
+	const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-strip-action') ?? 'the menu');
+	for (let was = await focused(); was !== 'duplicate'; was = await focused()) {
+		expect(was).not.toBe('delete');
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(focused).not.toBe(was);
+	}
+	await page.evaluate(() => (window as unknown as { __held: FrameRequestCallback[] }).__held[0](performance.now()));
+	await expect(item(page, 'duplicate')).toBeFocused();
 });
 
 test('no menu at the Read stop', async ({ page, isMobile }) => {

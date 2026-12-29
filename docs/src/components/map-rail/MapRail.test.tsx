@@ -295,6 +295,23 @@ describe('MapRail', () => {
 		expect(document.activeElement?.getAttribute('data-unit')).toBe('199');
 	});
 
+	/** The rail with `ArrowDown` just pressed on its current tile, and a way to give it new props. */
+	const downOn = (count: number, focus: number) => {
+		const p = props({ count, focus });
+		const { rerender } = render(<MapRail {...p} />);
+		const tile = screen.getByRole('button', { name: `Slide ${focus + 1}` });
+		tile.focus();
+		fireEvent.keyDown(tile, { key: 'ArrowDown' });
+		return (next: Partial<typeof p>) => rerender(<MapRail {...p} {...next} />);
+	};
+
+	it('a new layout between the key and its step does not leave the focus on the old tile', () => {
+		const update = downOn(7, 5);
+		update({ count: 20 });
+		update({ count: 20, focus: 6 });
+		expect(document.activeElement?.getAttribute('data-unit')).toBe('6');
+	});
+
 	it('a key that moves nothing cannot take keyboard focus later', () => {
 		vi.useFakeTimers();
 		try {
@@ -311,6 +328,16 @@ describe('MapRail', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it('a key that moves nothing does not take the focus from a field the person clicked right after', () => {
+		const update = downOn(5, 4);
+		const field = document.createElement('textarea');
+		document.body.appendChild(field);
+		field.focus();
+		update({ focus: 1 });
+		expect(document.activeElement).toBe(field);
+		field.remove();
 	});
 
 	it('has exactly one tab stop among its tiles: the focused one', () => {

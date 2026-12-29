@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { notify, notifyAction } from '@/lib/notify';
+import { notify } from '@/lib/notify';
 import { guardHandOff } from '../../../../../lib/core/link-open.mjs';
 import type { LiveController } from './live-controller';
 import { IDLE_VIEW, type LiveActions, type LobbyActions } from './live-model';
-import { hasLiveFragment, type LiveCollab, type LiveDeps, type LiveHost, takeLiveIntent } from './live-store';
+import { hasLiveFragment, type LiveCollab, type LiveDeps, type LiveShell, takeLiveIntent } from './live-store';
 
 // The always-loaded half of the Studio's live session. It does almost nothing on its own: it takes a
 // `#live=` link into memory (on load, or pasted into an open tab), and it loads the session code (live-controller.ts, with
@@ -14,8 +14,6 @@ import { hasLiveFragment, type LiveCollab, type LiveDeps, type LiveHost, takeLiv
 
 export type { LiveCollab } from './live-store';
 export { storedLiveName } from './live-store';
-
-type ShellCallbacks = Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
 
 const NOOP = () => {};
 
@@ -46,7 +44,7 @@ function holdFeed(ctl: LiveController, d: LiveDeps): boolean {
 	return true;
 }
 
-export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
+export function useLiveSession(deps: LiveShell) {
 	const depsRef = React.useRef(deps);
 	depsRef.current = deps;
 	const [ctl, setCtl] = React.useState<LiveController | null>(null);
@@ -59,26 +57,8 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 		// peer library joins (it leaves the room on `beforeunload`). Pinned here, on the only path that loads it, so the
 		// order never rests on where the bundler puts link-press.ts (lib/core/link-open.mjs `guardHandOff`).
 		guardHandOff(window);
-		loading.current = import('./live-controller').then(({ LiveController: C }) => {
-			const host: LiveHost = {
-				setSource: (s) => depsRef.current.setSource(s),
-				currentSource: () => depsRef.current.currentSource?.() ?? depsRef.current.source,
-				goToSlide: (i) => depsRef.current.goToSlide(i),
-				openSharedDeck: (o) => depsRef.current.openSharedDeck(o),
-				followDoing: (d) => depsRef.current.followDoing?.(d),
-				canFollowDoing: () => depsRef.current.canFollowDoing?.() ?? false,
-				actionBusy: () => depsRef.current.actionBusy?.() ?? false,
-				openRoomPresent: () => depsRef.current.openRoomPresent?.(),
-				closeRoomPresent: () => depsRef.current.closeRoomPresent?.(),
-				startTour: (id) => depsRef.current.startTour?.(id),
-				applyComments: (deck, set, del, me) => depsRef.current.applyComments?.(deck, set, del, me),
-				structural: (s) => depsRef.current.structural?.(s) ?? false,
-				notify: (m) => notify(m),
-				notifyAction: (m, o) => notifyAction(m, o),
-				rerender,
-			};
-			const { source, deckId, deckTitle, slideCount, theme, mode, activeSlide, records, siteTheme, panel, view, presenting, asking, comments } = depsRef.current;
-			const c = new C(host, { source, deckId, deckTitle, slideCount, theme, mode, activeSlide, records, siteTheme, panel, view, presenting, asking, comments });
+		loading.current = import('./live-controller').then((m) => {
+			const c = m.openController(depsRef, rerender);
 			setCtl(c);
 			return c;
 		});
@@ -107,31 +87,30 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 	}, [ensure]);
 	React.useEffect(() => () => ctl?.dispose(), [ctl]);
 
+	// What is on screen, told before any press can land on it.
+	React.useLayoutEffect(() => ctl?.drawn(deps.source));
 	// Feed the controller this render's Studio state (it diffs against the last one).
 	React.useEffect(() => {
-		const d: LiveDeps = { source: deps.source, deckId: deps.deckId, deckTitle: deps.deckTitle, slideCount: deps.slideCount, theme: deps.theme, mode: deps.mode, activeSlide: deps.activeSlide, records: deps.records, siteTheme: deps.siteTheme, panel: deps.panel, view: deps.view, presenting: deps.presenting, asking: deps.asking, comments: deps.comments };
-		if (E2E_HOOKS && ctl && holdFeed(ctl, d)) return;
-		ctl?.update(d);
+		if (E2E_HOOKS && ctl && holdFeed(ctl, deps)) return;
+		ctl?.update(deps);
 	});
 
-	// Hosting others: ask before the tab goes.
-	// The tab is going away: unmount effects do not run on a real unload, so save here.
+	// The tab is going away. Unmount effects do not run on a real unload, so save on `pagehide`; and when hosting others,
+	// ask before the tab goes.
 	React.useEffect(() => {
 		if (!ctl) return;
-		const h = () => ctl.flushSave();
-		window.addEventListener('pagehide', h);
-		return () => window.removeEventListener('pagehide', h);
-	}, [ctl]);
-
-	React.useEffect(() => {
-		if (!ctl) return;
-		const h = (e: BeforeUnloadEvent) => {
+		const save = () => ctl.flushSave();
+		const ask = (e: BeforeUnloadEvent) => {
 			if (!ctl.shouldWarnOnUnload()) return;
 			e.preventDefault();
 			e.returnValue = '';
 		};
-		window.addEventListener('beforeunload', h);
-		return () => window.removeEventListener('beforeunload', h);
+		window.addEventListener('pagehide', save);
+		window.addEventListener('beforeunload', ask);
+		return () => {
+			window.removeEventListener('pagehide', save);
+			window.removeEventListener('beforeunload', ask);
+		};
 	}, [ctl]);
 
 	const actions: LiveActions = ctl?.actions ?? {
@@ -179,9 +158,8 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 		goToSlide: (i) => depsRef.current.goToSlide(i),
 	};
 	const lobbyActions: LobbyActions = ctl?.lobbyActions ?? { setName: NOOP, knock: NOOP, cancel: NOOP, retry: NOOP };
-	const noteEditorWrite = React.useCallback((next: string) => ctl?.noteEditorWrite(next), [ctl]);
 	const leaveQuestion = React.useCallback(() => ctl?.leaveQuestion() ?? null, [ctl]);
 	const leaveNow = React.useCallback(() => ctl?.leaveNow(), [ctl]);
 	const collab: LiveCollab | null = ctl?.collab() ?? null;
-	return { pointers: ctl?.pointerSource ?? null, view: ctl?.view() ?? IDLE_VIEW, actions, lobby: ctl?.lobby() ?? null, lobbyActions, now: ctl?.now ?? Date.now(), collab, noteEditorWrite, leaveQuestion, leaveNow };
+	return { pointers: ctl?.pointerSource ?? null, view: ctl?.view() ?? IDLE_VIEW, actions, lobby: ctl?.lobby() ?? null, lobbyActions, now: ctl?.now ?? Date.now(), collab, leaveQuestion, leaveNow };
 }

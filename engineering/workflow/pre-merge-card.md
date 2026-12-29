@@ -77,6 +77,16 @@ them before the code (§Proof plan first), so by the time the card is posted the
 no session can reach. If
 nothing would raise it, say so; `very high` with no raise-path is a legitimate answer.
 
+**Say up front what gets worse than `main`** (owner, 2026-12-28, command center event `9fe63399`: "we can't
+introduce defects while fixing defects"). When a change makes any case worse than `main`, even a rare one
+and even if the change is better overall, `pick.why` starts with "worse than main:" and names it in a few
+words, so it is in the card's first lines. If there are several, `pick.why` gives the count and a list right
+under the card names each one. This means a defect; a speed trade-off goes in `proof.gaps`.
+HARD RULE #18 still binds the session: fix it, or shrink the change, before you ask. Only the owner can
+accept what is left, **case by case**: asked for a standing rule that such a change can't ship, they
+answered "this should be on a case by case basis right?" (event `fa2f2276`). Such a card is `low` (a known
+defect ships deliberately, above), so `afk` never merges it.
+
 **The ceiling: below VERY HIGH, say why it stops there.** A card below
 `very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
@@ -92,6 +102,51 @@ ceiling.
 is not evidence; the artifact is. Inflating a level to look diligent destroys the
 only thing the card is for — and the failure mode to watch is the drift where
 everything becomes `high` because the work felt thorough.
+
+### The browser table — one row per browser, one column per claim
+
+A card that says only "e2e green" does not say which browser ran. Three performance cards named no
+browser at all, and WebKit on Linux passed a two-tab bug that the iPhone Simulator caught. So a card
+for any change a browser runs (the Studio, Studio Desktop, the site, the player, an export started
+from the browser) carries a browser table (owner, 2026-12-28, relayed by the command center: "yes,
+add the browser table to every card").
+
+- **Rows**, always these four, in this order: Chromium, Firefox, WebKit (Linux, Playwright), iPhone
+  Simulator.
+- **Columns**: one per proof plan claim a browser runs. A claim no browser runs (a unit rule, a doc)
+  gets no column.
+- **Cells**: `pass <run link>` or `fail <run link>`, where the link is the `https://` page of that run
+  (a CI run, a PR comment with the artifact), or `unverified: <why>`. Never a bare "pass". Write
+  them in lower case, and keep spaces, `|` and parentheses out of the link.
+- **The real iPhone has no row.** It stays UNVERIFIED in `not run` (#23). A clean iPhone Simulator
+  cell can still lift a Studio UI card to `VERY HIGH` (owner, 2026-12-27; §The raise loop); an
+  UNVERIFIED Simulator cell on that card holds it at `HIGH`, except for the two kinds of claim below.
+- **Exception 1: a claim no phone can reach** (owner, 2026-12-28, command center event `e7819835`: "Phone
+  claims only (Recommended)"). `VERY HIGH` needs a clean Simulator run, upright and sideways, of
+  everything the change does on phones. A claim that does not apply to a phone gets
+  `unverified: desktop only, <why a phone cannot reach it>` in the iPhone Simulator row and does not
+  hold the card at `HIGH`.
+- **Exception 2: how fast it is** (owner, 2026-12-28, command center event `7306f2e5`: "Should a
+  speed claim the Simulator can't time keep a change at HIGH?" "No (Recommended)"). The Simulator
+  runs on a shared Mac whose load keeps changing: it shows that something works, not how fast. So
+  the cell of a speed claim says `unverified: a shared Mac cannot time it; measured on Linux with an
+  emulated phone, not an iPhone`, the claim's proof links that measurement, and the cell does not hold
+  the card at `HIGH`. The clean run, upright and sideways, of everything the change does on a phone is
+  still needed, also when speed is the only phone claim. This loosens the rule: an untimed speed claim
+  used to hold the card.
+- **No browser, one line.** Engine-only, docs-only and tooling changes write
+  `browsers: "no browser surface: <why>"` instead of the table.
+
+In the card YAML it is the `browsers` field (`engineering/card-examples/pre-merge.yml` shows both
+forms). `npm run card` (`tools/lib/browser-table.js`) prints one `browsers` line under PROOF, the
+tally, and the table under the fence, where its run links can be clicked. It refuses a card with no
+`browsers` field, a cell in none of the three shapes, a row without all four browsers, a column the
+PR body's proof plan lacks, and "no browser surface" when the kinds from git include `studio ui`,
+`docs site`, `export` or `desktop`. Player and runtime code under `lib/runtime` and `lib/core` reads
+as `engine`, so the tool cannot tell it from engine-only work: a change the player runs carries the
+table all the same, and the grader holds the card to it. A PR opened before 2026-12-29 gets a
+warning, not a refusal; a `--body` run has no PR date, so there the table is required. The grader
+reads the table with the other artifacts: a cell's link is the artifact the Evidence axis asks for.
 
 ### Proof plan first — set the bar before the build
 
@@ -228,9 +283,9 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
    run goes through the command center (below); a full suite dispatch has its own concurrency
    group and cancels nobody.
-   Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
-   **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
-   claim.
+   Without that run a card with a phone claim stops at `HIGH` (§The browser table, which names two
+   exceptions). Even with it, the card lists the real iPhone as **UNVERIFIED** in `not run` (#23
+   stands): the Simulator lifts the grade, not the claim.
    **Never dispatch a harness run yourself: ask the command center for it.** The harness job
    keeps one running and one waiting job per OS (`concurrency: group: platform-harness-<os>`,
    `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
@@ -423,6 +478,9 @@ PROOF
   claim <n>
     <one per proof plan claim the
     session proved: the artifact>
+  browsers
+    <the tally, from the table; or
+    "no browser surface: <why>">
 
 RISK
   if wrong
@@ -436,3 +494,12 @@ RISK
 GROWTH — vs main, from git
   <filled in by npm run card>
 ```
+
+**Browsers**, one column per claim:
+
+| Browser | Claim 1 |
+|---|---|
+| Chromium | [pass](<run link>) |
+| Firefox | [pass](<run link>) |
+| WebKit (Linux, Playwright) | [pass](<run link>) |
+| iPhone Simulator | UNVERIFIED: <why> |

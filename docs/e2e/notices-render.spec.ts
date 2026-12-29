@@ -84,7 +84,10 @@ test('@smoke an action notice leaves on its own after its dwell', async ({ page 
 	const action = pill(page, 'Pagination off');
 	// Raising the toast takes a timer, so the clock steps a frame at a time until it shows: its dwell began in the last step.
 	await stepFramesUntil(page, () => action.isVisible(), 120);
-	await expect(action).toBeVisible();
+	// The dwell starts on the first frame at full opacity (#4757). The fade is CSS, on real time, so it is waited out while
+	// the page's clock stands still; then a few frames start the dwell.
+	await expect(action).toHaveCSS('opacity', '1');
+	await page.clock.runFor(100);
 	await page.clock.runFor(5_500);
 	await expect(action, 'still up before its dwell ends').toBeVisible();
 	await page.clock.runFor(1_000);
@@ -111,4 +114,134 @@ test('@smoke @webkit-phone an action notice takes a tap over an open modal sheet
 	else await save.click();
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __pressed: number }).__pressed)).toBe(1);
 	await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+// #4757: on a slow first visit the page freezes for seconds, the toast's fade-in waits, and its time ran out unseen. The
+// freeze here is forced: the main thread is held for 7 s, longer than the 6 s dwell, from the moment the toast is added.
+// Only a lower bound is asserted, so a slow runner cannot fail it: a late timer keeps the toast up longer, never shorter.
+test('@smoke @webkit-phone @crosswidth a notice raised into a frozen page still stands its full time once it can be seen', async ({ page }) => {
+	await gotoStudio(page);
+	const stood = await page.evaluate(
+		() =>
+			new Promise<number>((resolve) => {
+				const pill = () => [...document.querySelectorAll<HTMLElement>('[data-sonner-toast]')].find((t) => t.textContent?.includes('Frozen notice'));
+				let seenAt = 0;
+				let gone = false;
+				const watch = new MutationObserver(() => {
+					const el = pill();
+					if (!el) return;
+					watch.disconnect();
+					const end = performance.now() + 7000;
+					while (performance.now() < end);
+					new MutationObserver(() => {
+						if (gone || el.dataset.removed !== 'true') return;
+						gone = true;
+						resolve(seenAt ? performance.now() - seenAt : 0);
+					}).observe(el, { attributes: true });
+					const look = () => {
+						if (gone || seenAt) return;
+						if (Number(getComputedStyle(el).opacity) > 0.99) seenAt = performance.now();
+						else requestAnimationFrame(look);
+					};
+					requestAnimationFrame(look);
+				});
+				watch.observe(document.body, { childList: true, subtree: true });
+				window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: 'Frozen notice', opts: { label: 'Undo', onClick: () => {} } } }));
+			}),
+	);
+	// 6 s is `ACTION_DURATION` (lib/notify.ts); 100 ms covers the two watchers seeing the same frame in either order.
+	expect(stood, 'ms from the first frame that showed the notice to the start of its close').toBeGreaterThan(5900);
+});
+
+// #4757, the deck's half: the final delete follows the notice's time, so an Undo that shows late still works. The notice is
+// held unseen by a style for 20 s of the page's clock, and the Studio's second boot pass, which ends the deletes an earlier
+// page left behind, is held back (by its 7.5 s delay) and run inside that wait, where a slow boot puts it.
+test('@smoke a deck delete whose notice shows late can still be undone', async ({ page }) => {
+	await page.clock.install();
+	await page.addInitScript(() => {
+		const w = window as unknown as { __bootPass?: () => void };
+		const real = window.setTimeout;
+		window.setTimeout = ((fn: () => void, delay?: number, ...args: unknown[]) => {
+			if (delay !== 7500) return real(fn, delay, ...args);
+			w.__bootPass = fn;
+			return 0;
+		}) as typeof window.setTimeout;
+	});
+	await gotoStudio(page);
+	const veil = await page.addStyleTag({ content: '[data-sonner-toast] { opacity: 0 !important; }' });
+	await deckSwitcher(page).click();
+	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' });
+	await row.hover();
+	await row.getByRole('button', { name: 'Delete Q3 Board Review' }).click();
+	await expect(row).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await page.clock.runFor(20_000);
+	const ran = await page.evaluate(() => {
+		const pass = (window as unknown as { __bootPass?: () => void }).__bootPass;
+		pass?.();
+		return !!pass;
+	});
+	expect(ran, 'the held boot pass ran').toBe(true);
+	await page.clock.runFor(100);
+	await veil.evaluate((el) => (el as HTMLElement).remove());
+	const undo = pill(page, 'Deleted “Q3 Board Review”.').getByRole('button', { name: 'Undo', exact: true });
+	await undo.click();
+	await expect(deckSwitcher(page)).toContainText('Q3 Board Review');
+	// Undone for good: past the time the delete would have ended, the deck is still in the list.
+	await page.clock.runFor(10_000);
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-studio-staged-deletes'))).toBeNull();
+	await expect(deckSwitcher(page)).toContainText('Q3 Board Review');
+});
+
+/** Raise an action notice from outside the bundle. Its Undo raises `followUp`, as a Studio Undo that comes too late does. */
+const raise = (page: import('@playwright/test').Page, message: string, followUp?: string) =>
+	page.evaluate(
+		([first, next]) => {
+			const say = (m: string, onClick: () => void) => void window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: m, opts: { label: 'Undo', onClick } } }));
+			say(first as string, () => next && say(next, () => {}));
+		},
+		[message, followUp],
+	);
+
+// Sonner holds a notice open under the pointer, but forgets the hover when the only notice up is raised again, which is how
+// a notice gets its time (#4757). The pointer here is parked before the notice comes and never moves, so nothing reminds it.
+test('@smoke a pointer already resting where a notice appears holds it open', async ({ page }) => {
+	await page.clock.install();
+	await gotoStudio(page);
+	// The first notice only shows where they stand.
+	await raise(page, 'Notice one');
+	const one = pill(page, 'Notice one');
+	await expect(one).toHaveCSS('opacity', '1');
+	const box = await one.boundingBox();
+	if (!box) throw new Error('the notice has no box');
+	await page.clock.runFor(8_000);
+	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+
+	await page.mouse.move(box.x + 30, box.y + box.height / 2);
+	await raise(page, 'Notice two');
+	const two = pill(page, 'Notice two');
+	await expect(two).toHaveCSS('opacity', '1');
+	await page.clock.runFor(15_000);
+	await expect(two, 'held open by the still pointer').toBeVisible();
+	await page.mouse.move(5, 5);
+	await expect.poll(() => two.evaluate((el) => el.matches(':hover'))).toBe(false);
+	await page.clock.runFor(8_000);
+	await expect(two, 'and it leaves once the pointer has').toHaveCount(0);
+});
+
+// WebKit keeps `:hover` on a notice after a tap, with no pointer there, and a mouse stays where it clicked. Neither may hold
+// the notice that comes next: a person who pressed Undo has not pointed at it (#4757). A mouse in WebKit is left to
+// notify.dom.test.tsx: there Sonner itself sometimes takes the still mouse for a new one, on any build (2 of 40 runs).
+test('@smoke @webkit-phone @crosswidth the notice an Undo raises leaves on its own', async ({ page, hasTouch }) => {
+	await page.clock.install();
+	await gotoStudio(page);
+	await raise(page, 'Notice one', 'Too late to undo');
+	const undo = pill(page, 'Notice one').getByRole('button', { name: 'Undo', exact: true });
+	await expect(pill(page, 'Notice one')).toHaveCSS('opacity', '1');
+	await (hasTouch ? undo.tap() : undo.click());
+	const next = pill(page, 'Too late to undo');
+	await expect(next).toHaveCSS('opacity', '1');
+	await page.clock.runFor(9_000);
+	await expect(next, 'gone once its dwell ends, with nothing touched since').toHaveCount(0);
 });

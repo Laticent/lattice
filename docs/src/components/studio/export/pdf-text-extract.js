@@ -34,6 +34,8 @@
 // when its accessible name lives elsewhere (journey's actor dots, for one), and
 // that label is on the slide in ink.
 
+import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
+
 /** Elements whose text is never slide copy. Matched on `localName` so SVG's own
  *  lowercase `<style>` is caught alongside HTML's. */
 const SKIP_ELEMENTS = new Set(['script', 'style', 'noscript', 'template', 'title', 'head']);
@@ -113,7 +115,7 @@ function intersect(a, b) {
 function measuredFontSize(el, cs, frameScale) {
 	const size = Number.parseFloat(cs.fontSize) || 0;
 	if (!(size > 0) || typeof el.getScreenCTM !== 'function') return size;
-	const m = el.getScreenCTM();
+	const m = screenMatrix(el);
 	if (!m) return size;
 	return (size * Math.hypot(m.a, m.b)) / (frameScale || 1);
 }
@@ -171,8 +173,10 @@ export function collectSlideTextRuns(section) {
 			// compound in a narrow column) has a rect per line, and their union is a box two
 			// lines tall whose baseline sits between them — placing the whole word nowhere.
 			// The first fragment is where the word starts, which is where a reader looks.
-			const rects = typeof range.getClientRects === 'function' ? range.getClientRects() : null;
-			const r = rects && rects.length > 1 ? rects[0] : range.getBoundingClientRect();
+			// Safari on an iPhone puts an empty fragment first for a word that follows a line break (#4698), so the first
+			// one with a size is the word's.
+			const rects = typeof range.getClientRects === 'function' ? Array.from(range.getClientRects()).filter((q) => q.width > 0 && q.height > 0) : [];
+			const r = rects[0] ?? range.getBoundingClientRect();
 			if (!(r.width > 0 && r.height > 0)) continue;
 			if (clip && !intersect(clip, r)) continue;
 			const x = (r.left - frame.left) / scale;

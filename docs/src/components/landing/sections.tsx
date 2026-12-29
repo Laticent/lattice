@@ -3,12 +3,14 @@ import type * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
 import { WaterfallSlide } from './HeroWalkthrough';
+import { LiveFrame } from './LiveFrame';
+import { DESIGN_EXPAND_ID, DESIGN_LAYOUTS } from './room-decks';
 
 // Static marketing sections — rendered to HTML server-side (NO client:
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
 // text-foreground, text-muted-foreground, border, text-primary…), so a palette
-// or light/dark switch on <html> re-themes them for free. The one interactive bit
-// (the venue demo and its expand dialog) is a separate island that DOES hydrate.
+// or light/dark switch on <html> re-themes them for free. The interactive bits
+// (the venue demo, the Thursday scene's slide and the expand dialog) are separate islands that DO hydrate.
 //
 // The page tells one deck's week (engineering/decisions/2026-12-04-home-story-plan.md, round 4):
 // the hero on Wednesday night, three scenes (9:40 PM, 10:20 PM, Thursday 9:02 AM), then the close
@@ -107,19 +109,21 @@ type MiniSlide = {
 	/** The page number, so the row reads as one deck: pages 4 to 7. */
 	page: number;
 	font: string;
-	size: string;
+	/** The title's size in design pixels of a slide drawn 160 wide (`--du`, landing.css). */
+	size: number;
 	align: 'left' | 'center' | 'right';
 	weight: string;
 	upper?: boolean;
-	/** The brand rule: its color, which edge it sits on, and how thick it is. */
-	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; px: number };
+	/** The brand rule: its color, which edge it sits on, and how thick it is (design pixels). */
+	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; size: number };
 	bg: string;
 	/** The color the body marks are drawn in. */
 	ink: string;
 	body: 'chart' | 'list';
 	bodyAlign: 'start' | 'center';
 	logo: Corner;
-	logoPx: number;
+	/** The logo's side, in design pixels. */
+	logoSize: number;
 	pageAt: Corner;
 };
 
@@ -130,65 +134,65 @@ const DRIFTED: MiniSlide[] = [
 		title: 'Q3 revenue',
 		page: 4,
 		font: 'var(--font-display)',
-		size: '15px',
+		size: 14,
 		align: 'left',
 		weight: '700',
-		rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+		rule: { color: 'var(--accent)', edge: 'top', size: 3 },
 		bg: 'var(--bg)',
 		ink: 'var(--accent)',
 		body: 'chart',
 		bodyAlign: 'start',
 		logo: 'tr',
-		logoPx: 9,
+		logoSize: 9,
 		pageAt: 'br',
 	},
 	{
 		title: 'Pipeline update',
 		page: 5,
 		font: 'var(--font-body)',
-		size: '10.5px',
+		size: 11,
 		align: 'center',
 		weight: '600',
 		upper: true,
-		rule: { color: 'var(--cat-2)', edge: 'top', px: 8 },
+		rule: { color: 'var(--cat-2)', edge: 'top', size: 8 },
 		bg: 'var(--bg-alt)',
 		ink: 'var(--cat-2)',
 		body: 'chart',
 		bodyAlign: 'center',
 		logo: 'bl',
-		logoPx: 13,
+		logoSize: 13,
 		pageAt: 'none',
 	},
 	{
 		title: 'Hiring Plan',
 		page: 6,
 		font: 'ui-serif, Georgia, serif',
-		size: '18px',
+		size: 17,
 		align: 'left',
 		weight: '400',
-		rule: { color: 'var(--cat-5)', edge: 'left', px: 5 },
+		rule: { color: 'var(--cat-5)', edge: 'left', size: 5 },
 		bg: 'var(--accent-soft)',
 		ink: 'var(--text-muted)',
 		body: 'list',
 		bodyAlign: 'start',
 		logo: 'tl',
-		logoPx: 7,
+		logoSize: 7,
 		pageAt: 'bl',
 	},
 	{
 		title: 'risks & next steps',
 		page: 7,
 		font: 'ui-monospace, monospace',
-		size: '11.5px',
+		size: 12,
 		align: 'right',
 		weight: '500',
-		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', px: 2 },
+		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', size: 2 },
 		bg: 'var(--bg)',
 		ink: 'color-mix(in srgb, var(--accent) 45%, var(--bg))',
 		body: 'list',
 		bodyAlign: 'center',
 		logo: 'none',
-		logoPx: 0,
+		logoSize: 0,
 		pageAt: 'tr',
 	},
 ];
@@ -196,16 +200,16 @@ const ALIGNED: MiniSlide[] = DRIFTED.map((m, i) => ({
 	...m,
 	title: ['Q3 revenue', 'Pipeline update', 'Hiring plan', 'Risks and next steps'][i],
 	font: 'var(--font-display)',
-	size: '14px',
+	size: 14,
 	align: 'left',
 	weight: '700',
 	upper: false,
-	rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+	rule: { color: 'var(--accent)', edge: 'top', size: 3 },
 	bg: 'var(--bg)',
 	ink: 'var(--accent)',
 	bodyAlign: 'start',
 	logo: 'tr',
-	logoPx: 9,
+	logoSize: 9,
 	pageAt: 'br',
 }));
 
@@ -261,7 +265,7 @@ function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: 
 								aria-hidden="true"
 								className="drift-rule"
 								data-edge={m.rule.edge}
-								style={{ background: m.rule.color, ['--drift-rule' as string]: `${m.rule.px}px` }}
+								style={{ background: m.rule.color, ['--drift-rule' as string]: m.rule.size }}
 							/>
 						)}
 						{m.logo !== 'none' && (
@@ -269,14 +273,14 @@ function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: 
 								aria-hidden="true"
 								className="drift-logo"
 								data-at={m.logo}
-								style={{ ['--drift-logo' as string]: `${m.logoPx}px` }}
+								style={{ ['--drift-logo' as string]: m.logoSize }}
 							/>
 						)}
 						<span
 							className="drift-title"
 							style={{
 								fontFamily: m.font,
-								fontSize: m.size,
+								['--drift-size' as string]: m.size,
 								fontWeight: m.weight,
 								textAlign: m.align,
 								textTransform: m.upper ? 'uppercase' : undefined,
@@ -319,9 +323,30 @@ export function DriftDemo() {
 
 
 // ── Thursday, 9:02 AM: the memo beside the slide it becomes ──────────────────
-// The memo a decision-maker skims past (it was the hero's "before" until #3765), beside the
-// hero's own waterfall at rest: the same six numbers, so the pair is one story, not two.
-export function MemoToSlide() {
+// The memo a decision-maker skims past (it was the hero's "before" until #3765), beside the slide
+// it became: the hero's six numbers, drawn by the engine in three layouts a reader switches between
+// (DesignDemo.tsx, the island passed in as `children`). Change the design, keep the idea (#4224).
+// The whole frame is in the page's HTML, the switch included, so the page holds still when the
+// slides arrive. The switch is three native radios: the keyboard, a tap and a screen reader get the
+// browser's own control, and no script loads for it. The switch, the expand button and the tap layer
+// show once the first slide is in (landing.css `.ds-frame`), so the frame never offers a control that
+// would do nothing. Until then the stage holds the hero's own drawing of the same slide, in the page's
+// HTML: a reader on a slow line, with JavaScript off, on paper, or whose script never arrives still
+// sees the six numbers as one slide (landing.css `.ds-still`).
+function LayoutSwitch() {
+	return (
+		<span role="radiogroup" aria-label="Slide layout" className="ds-pick">
+			{DESIGN_LAYOUTS.map((l, i) => (
+				<label key={l.id} className="ds-opt">
+					<input type="radio" name="ds-layout" value={l.id} defaultChecked={i === 0} />
+					<span>{l.label}</span>
+				</label>
+			))}
+		</span>
+	);
+}
+
+export function MemoToSlide({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="st-pair">
 			<figure className="m-0 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground">
@@ -334,18 +359,14 @@ export function MemoToSlide() {
 					customers, and churn is now the largest drag.
 				</p>
 			</figure>
-			<figure className="wt wt-still m-0" aria-label="After: the same numbers as one waterfall slide">
-				<div className="wt-win" aria-hidden="true">
-					<div className="wt-bar">
-						<b>After · one slide</b>
+			<LiveFrame className="ds-frame" title="After" titleRest=" · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
+				<div className="ds-stage">
+					<div className="ds-still" role="img" aria-label="After: the same numbers as one waterfall slide">
+						<WaterfallSlide />
 					</div>
-					<div className="wt-body">
-						<div className="wt-pv">
-							<WaterfallSlide />
-						</div>
-					</div>
+					{children}
 				</div>
-			</figure>
+			</LiveFrame>
 		</div>
 	);
 }
@@ -406,7 +427,7 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 // ── Footer doors ──────────────────────────────────────────────────────────────
 // What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
 // command line, the comparison, and the agent entry the discovery gate requires on this page,
-// home-agent-entry.mjs), and the Feybon Studio Desktop waitlist.
+// home-agent-entry.mjs), and the email list for release and feature news.
 export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
 		<div className="wrap st-footdoors lx-ui">
@@ -422,19 +443,20 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 					Instructions for your agent
 				</a>
 				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/#vs-marp')}>How Feybon compares</a>
+				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
-			<WaitlistForm />
+			<WaitlistForm url={url} />
 		</div>
 	);
 }
 
-// ── Waitlist form (Feybon Studio Desktop) ───────────────────────────────
+// ── Email list form: releases and features, Studio Desktop first ────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
 // list lives at buttondown.com/feybon; endpoint per docs.buttondown.com.
-export function WaitlistForm() {
+// What it sends is described in privacy.md §The email list: a new field here changes that section too.
+export function WaitlistForm({ url }: { url: (p: string) => string }) {
 	return (
 		<form
 			action="https://buttondown.com/api/emails/embed-subscribe/feybon"
@@ -444,7 +466,8 @@ export function WaitlistForm() {
 			className="st-form"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Get an email when <span className="font-semibold text-[var(--text-heading)]">Feybon Studio Desktop</span> ships.
+				Get an email about new Feybon releases and features, starting with{' '}
+				<span className="whitespace-nowrap font-semibold text-[var(--text-heading)]">Feybon Studio Desktop</span>.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">
@@ -468,6 +491,12 @@ export function WaitlistForm() {
 					Email me
 				</button>
 			</div>
+			<p className="m-0 mt-2 text-[13px] text-muted-foreground">
+				Buttondown keeps our email list.{' '}
+				<a href={url('privacy/#the-email-list')} className="font-semibold text-[var(--accent)]">
+					Where your address goes
+				</a>
+			</p>
 		</form>
 	);
 }

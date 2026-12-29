@@ -75,6 +75,10 @@ export async function type(page: Page, text: string): Promise<void> {
 	await appendToEditor(page, text);
 }
 
+/** The SHA-256 of `text` in hex, as `storedDecks` gives each deck's. */
+export const sha = (page: Page, text: string) =>
+	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
+
 /** Every stored deck, `Decks/<id>.md` → SHA-256 of its text: the vault's deck files (deleted records left out),
  *  and any deck still in its localStorage key, which wins, as `saveSource` writes there first. A Firefox under load
  *  can fail to open the vault ("stopped: no-vault"); the Studio then keeps decks in localStorage, as designed. */

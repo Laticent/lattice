@@ -32,6 +32,11 @@
 // stylesheet-to-stylesheet ordering in the document is preserved exactly and only the
 // script/meta ordering changes — and scripts do not participate in the cascade.
 //
+// A SHEET THAT CANNOT MOVE IS ANNOUNCED. One that stays behind an inline `<style>` is requested only once the parser gets
+// there, and the parser waits for the main sheet first: on /studio/ the 1 KB DeckPreview.css cost a whole extra round trip,
+// 0.09 s of a phone's first paint. So each such sheet gets a `rel="preload"` beside the first one. The link itself stays
+// where it is and still holds the paint, which is the part a preload cannot do.
+//
 // Idempotent: a link already at its floor is left alone, so re-running is a no-op.
 //
 // Usage: node scripts/hoist-stylesheets.mjs (run after `astro build`)
@@ -45,6 +50,20 @@ const DIST = path.join(DOCS, 'dist');
 
 const STYLE_RE = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
 const SHEET_RE = /<link\b[^>]*\brel="stylesheet"[^>]*>/gi;
+
+/** Announce, beside the first stylesheet, each later one that inline content separates from it. */
+function preloadLateSheets(head) {
+	const [first, ...later] = [...head.matchAll(SHEET_RE)];
+	if (!first) return head;
+	const at = first.index + first[0].length;
+	const hrefOf = (link) => /\bhref="([^"]+)"/i.exec(link)?.[1];
+	const late = later.filter((m) => /<(?:script|style)\b/i.test(head.slice(at, m.index))).map((m) => hrefOf(m[0]));
+	const links = [...new Set(late)]
+		.filter((href) => href && href !== hrefOf(first[0]))
+		.map((href) => `<link rel="preload" href="${href}" as="style">`)
+		.filter((link) => !head.includes(link));
+	return head.slice(0, at) + links.join('') + head.slice(at);
+}
 
 /**
  * Hoist every render-blocking stylesheet link in one HTML document's `<head>`.
@@ -92,7 +111,7 @@ export function hoistStylesheets(html) {
 		head = without.slice(0, floor) + sheet.text + without.slice(floor);
 		if (nth === 0) moved = sheet.at - floor;
 	}
-	return { html: head + rest, moved };
+	return { html: preloadLateSheets(head) + rest, moved };
 }
 
 function listHtml(dir, out = []) {

@@ -194,6 +194,10 @@ const LOADING_CLIENT = 0x3fffffff;
  * as made against history this doc lacks (finding 2b-ii). Those are found by adding the files back in rounds until a
  * round makes no progress, and the doc is rebuilt without them. An update applied twice is a no-op.
  *
+ * Two files can each need the other: windows that type in turn write them (#4696), and no round places either. Merged into one
+ * update first, they place. So what the rounds leave is tried merged, less what still does not fit, until it all does. The
+ * rounds come first: where one client wrote two histories, the files they place keep their clocks, and never give way.
+ *
  * When something was set aside, the doc gets a fresh random client id: a set-aside file may hold clocks of the slot's
  * own client, and reusing them for new text would put two items under one id.
  */
@@ -223,6 +227,22 @@ export function loadDoc(clientID: number, base: Uint8Array | null, updates: read
 				}
 			}
 			rest = next;
+		}
+		while (rest.length > 1) {
+			const knot = Y.mergeUpdates(rest.map((u) => u.bytes));
+			const tried = fresh([...good, knot]);
+			if (!hasPending(tried)) {
+				good.push(knot);
+				rest = [];
+				break;
+			}
+			tried.store.pendingStructs = null;
+			tried.store.pendingDs = null;
+			const placed = Y.encodeStateAsUpdate(tried);
+			const fits = rest.filter((u) => !hasPending(fresh([placed, u.bytes])));
+			if (fits.length === rest.length) break; // two histories of one client: set them all aside
+			pending.push(...rest.filter((u) => !fits.includes(u)).map((u) => u.name));
+			rest = fits;
 		}
 		pending.push(...rest.map((u) => u.name));
 		doc = fresh(good);
@@ -331,25 +351,72 @@ export function adoptChain(doc: Y.Doc, head: Uint8Array, steps: readonly { text:
  * Compaction (§6.4, Compaction and files): one base from every base and update file, merged losslessly
  * (`Y.mergeUpdates`, which trims nothing). An update that would sit pending on the merged history (made against a base
  * this device lacks, finding 2b-ii) is left out and keeps its file, so the base is always a whole document.
- * `absorbed` names the update files the base holds; only those may be deleted, and only after the base is read back.
+ * `absorbed` names the update files the base holds, text included; only those may be deleted, and only after the base is
+ * read back. Null when the merge would not load again, or would lose an old base's text: write and delete nothing then.
  */
-export function compactDoc(bases: readonly Uint8Array[], updates: readonly { name: string; bytes: Uint8Array }[]): { base: Uint8Array; absorbed: string[] } {
+export function compactDoc(bases: readonly Uint8Array[], updates: readonly { name: string; bytes: Uint8Array }[]): { base: Uint8Array; absorbed: string[] } | null {
 	const { pending } = loadDoc(LOADING_CLIENT, bases.length ? Y.mergeUpdates([...bases]) : null, updates);
 	const left = new Set(pending);
 	const kept = updates.filter((u) => !left.has(u.name));
-	return { base: Y.mergeUpdates([...bases, ...kept.map((u) => u.bytes)]), absorbed: kept.map((u) => u.name) };
+	const base = Y.mergeUpdates([...bases, ...kept.map((u) => u.bytes)]);
+	const whole = () => {
+		const d = deckDoc(LOADING_CLIENT);
+		Y.applyUpdate(d, base);
+		return d;
+	};
+	let doc = whole();
+	if (hasPending(doc)) return null;
+	// Where one client wrote two histories, a merge keeps one of two texts under the same clock: the other file stays.
+	const has = (u: Uint8Array) => {
+		const before = Y.snapshot(doc);
+		Y.applyUpdate(doc, u);
+		if (!hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc))) return true;
+		doc = whole();
+		return false;
+	};
+	const written = writing(base);
+	if (bases.some((b) => !wroteAll(written, b))) return null; // every old base goes, so the new one must have it all
+	return { base, absorbed: kept.filter((u) => has(u.bytes) && wroteAll(written, u.bytes)).map((u) => u.name) };
 }
 
+/** Each client's writing in an update: its characters at their clocks, and what each run was typed after. */
+function writing(update: Uint8Array): Map<number, { text: string; after: Map<number, string> }> {
+	const out = new Map<number, { text: string; after: Map<number, string> }>();
+	for (const x of Y.decodeUpdate(update).structs) {
+		if (!(x instanceof Y.Item)) continue;
+		const { client, clock } = x.id;
+		const w = out.get(client) ?? { text: '', after: new Map() };
+		w.text = w.text.padEnd(clock, '\0') + (x.content instanceof Y.ContentString ? x.content.str : '\0'.repeat(x.length));
+		w.after.set(clock, x.origin ? `${x.origin.client}:${x.origin.clock}` : '');
+		out.set(client, w);
+	}
+	return out;
+}
+/** `base` has the very characters `update` wrote, in the same places. Equal clocks do not say so: a deck deleted and made
+ *  again starts its clients at 0 again, so two texts can share them, and a merge keeps one (#4703). */
+function wroteAll(base: ReturnType<typeof writing>, update: Uint8Array): boolean {
+	for (const [client, mine] of writing(update)) {
+		const theirs = base.get(client);
+		if (!theirs) return false;
+		const after = (w: typeof mine, c: number) => w.after.get(c) ?? `${client}:${c - 1}`;
+		for (let c = mine.after.keys().next().value ?? 0; c < mine.text.length; c++) {
+			if (mine.text[c] === '\0') continue;
+			if (mine.text[c] !== theirs.text[c] || after(mine, c) !== after(theirs, c)) return false;
+		}
+	}
+	return true;
+}
 /** True when `bases` already hold every struct and every delete of `update`: applying it changes nothing and leaves
  *  nothing pending. Decides whether a doc file another device compacted away may go here too. */
 export function holds(bases: readonly Uint8Array[], update: Uint8Array): boolean {
 	if (!bases.length) return false;
 	const doc = deckDoc(LOADING_CLIENT);
-	Y.applyUpdate(doc, Y.mergeUpdates([...bases]));
+	const base = Y.mergeUpdates([...bases]);
+	Y.applyUpdate(doc, base);
 	if (hasPending(doc)) return false;
 	const before = Y.snapshot(doc);
 	Y.applyUpdate(doc, update);
-	return !hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc));
+	return !hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc)) && wroteAll(writing(base), update);
 }
 
 /** A whole doc as one update (a base file). Lossless: `Y.mergeUpdates` only, nothing trims history (§6.4). */

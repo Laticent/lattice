@@ -346,9 +346,9 @@ visible pair for the deck), how the next kind plugs in (a registry), and how an 
   `data-mode` while its own `color-scheme` stays `light`. With the real mode toggle the preview's pill was
   `rgb(0, 114, 37)` and Compose's was `rgb(210, 220, 189)`. The sheet now copies the preview frame's
   `color-scheme` onto the pill scope, and a test uses the real toggle.
-- **The pill's look** is still borrowed from the preview frame at runtime (`pill-sheet.ts`: the engine's
-  `.fey-pill` rules and the tokens they read, in one `@scope`d stylesheet), so there is no second copy
-  to drift. Until the sheet is ready, an object shows its source in the code face and is still one
+- **The pill's look** is the engine's own (`pill-sheet.ts`, one `@scope`d stylesheet), so there is no second copy
+  to drift. Since 2026-12-27 the build takes the `.fey-pill` rules from the engine's CSS; the tokens and the deck's own
+  `style:` still come from the preview frame (`2026-12-27-studio-phone-ready-freeze.md`). Until the sheet is ready, an object shows its source in the code face and is still one
   tappable thing.
 
 **A second checker pass, on the fixes, found five more:** typing code before a pill threw the caret out

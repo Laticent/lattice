@@ -48,22 +48,39 @@ const READER_ROUTES = ['/'];
 const FRAME = 'iframe.live, iframe[data-baked]';
 const LIVE = 'iframe.live';
 // What a page that WILL show previews carries in its HTML before they mount: the island of each shell that loads
-// them (`VenueDemoLive` and `CloseScreensLive`, both in src/components/landing/LiveDemos.tsx). The island is in the
+// them (`DemoLive` and `CloseScreensLive`, both in src/components/landing/LiveDemos.tsx). The island is in the
 // HTML from the first byte; its frames, baked or live, attach later, after the shell's dynamic import and its render. That render is the slow step under load: in two failing
 // traces the VenueDemo chunk loaded at 0.6-0.7 s and the frames' runtime at 9.7-10.5 s. This used to wait a fixed 8 s
 // for a frame and read "no frame yet" as "no previews here", so 2 runs in 12 under 4 workers and CPU load inspected
 // nothing. An island's absence is a real "none"; its presence means frames are coming, so wait for them.
 // A ROUTE ADDED TO READER_ROUTES whose previews come from another shell needs that shell's island here, or the probe
 // reads its page as "no previews" and skips it.
-const PREVIEW_HOSTS = ['VenueDemoLive', 'CloseScreensLive'].map((x) => `astro-island[component-export="${x}"]`).join(', ');
+const PREVIEW_HOSTS = ['DemoLive', 'CloseScreensLive'].map((x) => `astro-island[component-export="${x}"]`).join(', ');
+
+// Each slide these shells show sits in a host the page marks for the build (`data-bake-id`,
+// docs/scripts/bake-home-slides.mjs), whether its frame is baked or live.
+const SLIDE_HOST = '[data-bake-id]';
 
 /** Wait for previews on this route; false when the page simply has none. */
 async function previewsAppear(page: import('@playwright/test').Page): Promise<boolean> {
-	if ((await page.locator(PREVIEW_HOSTS).count()) === 0) return false;
-	await expect(page.locator(FRAME).first(), 'the page carries a live-preview island, and its frames never attached').toBeAttached({ timeout: 30_000 });
+	const islands = page.locator(PREVIEW_HOSTS);
+	if ((await islands.count()) === 0) return false;
+	// EVERY PREVIEW, NOT THE ONES THAT HAPPEN TO HAVE LOADED. A demo below the fold loads when a reader nears it
+	// (LiveDemos.tsx), and the Thursday scene draws the slide on show before its other two layouts (DesignDemo.tsx).
+	// This probe never scrolled, so it read the frames that had loaded and passed over the rest without a word: six of
+	// the home page's nine once #4224 added three. So bring each island into view, wait for its slide hosts, then for
+	// every host on the page to hold its frame.
+	for (const island of await islands.all()) {
+		// An island has no box of its own (`display: contents`); its parent has.
+		await island.evaluate((el) => (el.parentElement ?? el).scrollIntoView({ block: 'center' }));
+		await expect(island.locator(SLIDE_HOST).first(), 'a preview island never drew its slide hosts').toBeAttached({ timeout: 30_000 });
+	}
+	const unframed = () => page.locator(SLIDE_HOST).evaluateAll((hosts, frame) => hosts.filter((h) => !h.querySelector(frame)).map((h) => h.getAttribute('data-bake-id')), FRAME);
+	await expect.poll(unframed, { timeout: 30_000, message: 'these slide hosts never got a frame' }).toEqual([]);
 	// A frame being attached is not a frame having rendered: the engine renders it a beat later, and under four
-	// workers the control below once found NO frame with a slide yet (measured). Wait for the first one to render.
-	await expect.poll(async () => (await slideFrames(page)).length, { timeout: 30_000, message: 'no preview frame on this page ever rendered a slide' }).toBeGreaterThan(0);
+	// workers the control below once found NO frame with a slide yet (measured). Wait for every host's frame to render.
+	const hosts = await page.locator(SLIDE_HOST).count();
+	await expect.poll(async () => (await slideFrames(page)).length, { timeout: 30_000, message: `not every one of the page's ${hosts} slide hosts rendered a slide` }).toBe(hosts);
 	// Font-gated: the watcher re-measures once webfonts land, so a too-early read can miss a
 	// ring. `markersSettled` waits for that sequence — every frame's own `fonts.ready`, then
 	// the marker set holding still across a frame — instead of guessing an interval that
@@ -92,14 +109,17 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 	const visited: string[] = [];
 
 	for (const route of READER_ROUTES) {
-		// `load`, then the frames' own signals (previewsAppear), never `networkidle`: the landing page's six baked frames
+		// `load`, then the frames' own signals (previewsAppear), never `networkidle`: the landing page's baked frames (nine since #4224)
 		// fetch the same webfonts at once, Chrome answers the repeats from its memory cache, and Playwright's in-flight count
 		// can miss their end, so `networkidle` never came on 7 runs in 12 under load while Chrome reported every frame idle.
 		await page.goto(route, { waitUntil: 'load' });
 		if (!(await previewsAppear(page))) continue;
 		visited.push(route);
 
-		for (const i of await slideFrames(page)) {
+		const frames = await slideFrames(page);
+		// Every slide host the page marks is read: one whose preview had not loaded used to be skipped.
+		expect(frames.length, `${route}: slide hosts that were not read`).toBe(await page.locator(SLIDE_HOST).count());
+		for (const i of frames) {
 			const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
 			inspected += 1;
 			// COUNTED BY WHAT IS PAINTED, not by which elements exist. Every slide
@@ -153,6 +173,7 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 
 	const frames = await slideFrames(page);
 	expect(frames.length, 'no preview frame rendered a slide, so there is nothing to control').toBeGreaterThan(0);
+	expect(frames.length, 'slide hosts that were not controlled').toBe(await page.locator(SLIDE_HOST).count());
 
 	// A baked frame's control ran in the bake, on the live frame it was drawn from: its stamp says so.
 	const baked: number[] = [];

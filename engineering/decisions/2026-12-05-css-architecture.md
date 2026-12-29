@@ -272,6 +272,46 @@ its layout phase still drops 13%, but the ready time does not move. The control 
 `data-viz-gallery` (under 1.5%) and wider on `gallery` (5% on ready, 9% on layout), which still leaves its −27% well
 clear. So slice L is worth it for long decks in the CLI HTML export (§10 item 1), and only there.
 
+**A skip that stays on is the wrong rule (2026-12-27).** Both tables above measure `content-visibility: auto` left on
+every slide for good. Time to ready hid three costs, found on real exports before the slice was built:
+
+- **One long freeze.** The export's overflow check measures every slide in one task, which makes each skipped slide lay
+  out there and then. The gallery's longest freeze at 4× went from 0.5–0.9 s to 3.8 s, and `data-viz-gallery`'s from
+  about 0.75 s to 1.7 s (one round each). That is also why `data-viz-gallery` showed no gain at 4×.
+- **Hidden text read aloud.** Chrome's accessibility tree held text the CSS hides, speaker notes included.
+- **Edge pixels.** 16 of the gallery's 120 slides changed by a few edge pixels, because the property implies
+  `contain: paint`. Two loads of the same page differ on none. The computed-style comparison above could not see this.
+
+So slice L skips far slides **only while the page opens** (`lib/export/offscreen-layout.js`). A slide is laid out when it
+comes near the view, or in a step of about 50 ms once the page is parsed and its fonts are in; the overflow check then reads that one slide; and when the last
+slide is out, the rule and its attributes are removed. The opened page is the page it was. Until its turn, a skipped
+slide is `aria-hidden`: the browser has no styles for it, so a screen reader would hear what the CSS hides. (CSS cannot do
+this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.) **Only Chromium
+skips; Firefox and WebKit open the page as before (2026-12-28).** In WebKit the first slide gained little or nothing, and
+the last one came twice as late. Firefox was slower throughout on the 120-slide gallery: first slide 326 ms against 243,
+last slide 548 against 328, page memory 136 MB against 121 (medians of 15 opens, 7 for memory). The script looks for
+`performance.memory`, which only Chromium has, so a browser with another engine keeps the page it has today. **A phone, or a
+tablet used by touch, keeps it too** (`pointer: coarse`), Android Chrome included, because nobody has seen the skip on a real one.
+
+**The trade: the last slide of a shorter deck comes later on a slow computer, and so does the last slide of any deck opened
+again in the same tab.** On the 41-slide deck opened again, ready is later as well. A step
+runs for 50 ms, or until a tap or key is waiting; with 25 ms the last slide came later still, in all six cases below. Steps of
+100 ms, timed apart, brought it 1–12% sooner than 50, but the 41-slide deck's longest freeze then grew (102 ms, against 79
+and 92). Chrome, medians of 15 opens, `main` / shipped in ms; the last slide reads `main` / 25 ms / shipped. A dash: Chrome
+reported no first paint. A freeze of 0: none reached 50 ms.
+
+| Deck | How it is opened | First slide | Ready | Last slide | Longest freeze |
+|---|---|---|---|---|---|
+| 41 light slides | new tab, CPU slowed 4× | 328 / 280 | 555 / 450 | 555 / 632 / 618 | 64 / 67 |
+| 29 charts | new tab, CPU slowed 4× | 512 / 428 | 2,226 / 1,617 | 2,226 / 2,534 / 2,493 | 465 / 426 |
+| 120 slides | new tab, CPU slowed 4× | 724 / 400 | 5,981 / 1,673 | 5,981 / 6,163 / 5,551 | 750 / 379 |
+| 41 light slides | same tab again, full speed | – / – | 80 / 91 | 80 / 113 / 93 | 0 / 0 |
+| 29 charts | same tab again, full speed | – / 108 | 266 / 194 | 266 / 374 / 340 | 73 / 76 |
+| 120 slides | same tab again, full speed | 428 / 140 | 517 / 287 | 517 / 827 / 750 | 0 / 54 |
+
+An earlier run on a slower moment of the same machine had the last slide 0.5 s later on the 29 charts, and 0.4 s later on the
+120 slides opened again.
+
 ### 2.10 The Studio (measured)
 
 The Studio already mounts only the slides in view (the virtual filmstrip, `docs/src/playground/virtual-window.js`), so
@@ -484,7 +524,7 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S1 | census and selector ranking (§2.7, §2.8) | done | none | none |
 | **S1.5** | the cross-commit gate and the interleaved A/B bench (§5) | both run on a no-op change: 0 differences, gain within noise | none | none: it makes every later claim checkable |
 | S2 | this note through the adversarial trio and the owner | owner confirms §4 and §9 | none | none |
-| L | **layout:** `content-visibility: auto` on slides in the hosts that show many slides at once (CLI HTML, Studio's deck view, the player's scroll view), with print, PDF, fit checks, screenshots and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
+| L | **layout:** the CLI's plain HTML export skips far slides while it opens, then drops the rule (§2.9: a skip that stays on is wrong), with print, PDF, fit checks, screenshots, screen readers and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
 | S2b | **the export's scope prefix** to a `data-fey-top` marker (exact, §2.9), and `::highlight(fey-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
 | S3 | the CSS desk and a `css-architect` roster agent on Opus | desk listed in `engineering/fleet/desks.json` | none | none |
 | S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility palette; A/B within noise or better | every host | none required |

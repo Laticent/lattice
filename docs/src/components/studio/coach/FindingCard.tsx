@@ -14,7 +14,7 @@ import type { Fix } from '../photo-verdict';
 // shell so an open fix SURVIVES a re-lint ("if I'm on Fix, I stay on Fix").
 export type FindingFixState =
 	| { phase: 'working'; step: string }
-	| { phase: 'proposed'; slide?: number; proposedSlice?: string; before: string; after: string; edit: unknown }
+	| { phase: 'proposed'; slide: number; proposedSlice: string; before: string; after: string; edit: unknown }
 	// A drafted fix that could NOT be applied because its slide changed under it (the user
 	// edited it, or a sibling batch-fix rewrote the same slide). It stays visible as a
 	// "re-draft" card rather than vanishing, so the panel still shows what it owes.

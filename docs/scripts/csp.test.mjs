@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
-import { BEACONS, chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { BEACONS, chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PAGE_SOURCES, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
 import { BEACON_SRC, LOADER_TAG, REPORT_ORIGIN } from './web-analytics.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
@@ -338,6 +338,11 @@ describe('the policy', () => {
 		const p = policyFor(page(''), allow);
 		expect(p).toContain(`img-src 'self' ${OWN} data: blob: https:`);
 		expect(p).toContain(`media-src 'self' ${OWN} data: blob:;`);
+		// A form may post to our own origin only, unless the page names another.
+		expect(p).toMatch(/form-action 'self'$/);
+		expect(policyFor(page(''), withPageSources({}, { 'form-action': ['https://a.example'] }))).toMatch(/form-action 'self' https:\/\/a\.example$/);
+		// The home page is the only page allowed to post elsewhere, and only to our own email list.
+		expect(Object.entries(PAGE_SOURCES).filter(([, s]) => s['form-action'])).toEqual([['index.html', { 'form-action': ['https://buttondown.com/api/emails/embed-subscribe/feybon'] }]]);
 		// The site's own origins still read back from img-src (ownOriginsIn), extra sources and all.
 		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(OWN.split(' '));
 	});

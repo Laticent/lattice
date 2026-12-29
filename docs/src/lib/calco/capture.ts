@@ -491,6 +491,8 @@ export interface CaptureOptions {
 	palette?: Partial<Record<string, string>>;
 	/** The name of the page global holding the host's CSS reader, handed to every `readSlide` (ReadOptions.css). */
 	css?: string;
+	/** The name of the page global that places an SVG element on screen, handed to every `readSlide` (ReadOptions.svgMatrix). */
+	svgMatrix?: string;
 }
 
 export interface CapturedSlide extends Slide {
@@ -557,7 +559,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 				const reads = await host.run<boolean>(i, readsPaintBehind);
 				if (reads && options.paintBehind === 'whole') {
 					try {
-						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css, links });
+						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css, svgMatrix: options.svgMatrix, links });
 						const image = new Uint8Array(await shootWhole(i));
 						await addLogo(i, whole);
 						return { image, frames: whole.frames, shapes: whole.shapes, approximated: whole.approximated, look: whole.look, ground: whole.ground };
@@ -590,7 +592,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 				let withSprites = false;
 				try {
 					for (const trySprites of options.sprites !== false && !reads ? [true, false] : [false]) {
-						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true, css: options.css, links });
+						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true, css: options.css, svgMatrix: options.svgMatrix, links });
 						await host.run(i, splitSlide, 'foreground');
 						try {
 							fg = await host.shoot(i, 'foreground');

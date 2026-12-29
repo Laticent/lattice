@@ -72,4 +72,15 @@ describe('hoistStylesheets', () => {
 		const out = hoistStylesheets(page(`<script>x</script>${selfClosing}`));
 		expect(out.html).toBe(page(`${selfClosing}<script>x</script>`));
 	});
+
+	it('announces a sheet an inline style holds back, once, and leaves the sheet where it was', () => {
+		const late = '<link rel="stylesheet" href="/_astro/late.css">';
+		const out = hoistStylesheets(page(`${SHEET}<style>a{}</style>${late}${late}<script>x</script>`)).html;
+		expect(out).toContain(`${SHEET}<link rel="preload" href="/_astro/late.css" as="style"><style>a{}</style>${late}${late}`);
+		expect(hoistStylesheets(out).html).toBe(out);
+	});
+
+	it('announces nothing when the sheets sit together', () => {
+		expect(hoistStylesheets(page(`${SHEET}<link rel="stylesheet" href="/_astro/b.css"><script>x</script>`)).html).not.toContain('rel="preload"');
+	});
 });

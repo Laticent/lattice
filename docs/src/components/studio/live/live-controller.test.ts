@@ -1,10 +1,20 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
+import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
+import { unitText } from '@/lib/fuoco/outline';
+import { termEntries } from '@/lib/resolve-narration';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
 import type { Transport } from '@/lib/tavola/types';
+import { seeded } from '@/test/seeded';
+import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
+import { replaceSlide } from '../deck-ops';
+import { keyEntries } from '../deck-reset';
 import { followBus } from './follow-bus';
-import type { LiveDeps, LiveFinish, LiveHost, LiveTheme } from './live-store';
+import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
 import { NO_RECORDS, takeLiveIntent } from './live-store';
+import { editOf } from './text-carry';
 
 // The Studio's controller over the in-memory network: the real controller, Tavola and Yjs, with
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
@@ -65,12 +75,17 @@ class Made extends LiveController {
 		super(...args);
 		made.push(this);
 	}
+	/** One render of the Studio: on screen, then fed (use-live-session.ts, its two effects). */
+	override update(d: LiveDeps) {
+		this.drawn(d.source);
+		super.update(d);
+	}
 }
 
-const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], ...over });
+const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], awaitingText: false, ...over });
 const shell = () => {
 	const notes: string[] = [];
-	const host: LiveHost = { setSource: () => {}, goToSlide: () => {}, openSharedDeck: () => 'shared-deck', notify: (m) => notes.push(m), notifyAction: (m) => notes.push(m), rerender: () => {} };
+	const host: LiveHost = { setSource: () => {}, goToSlide: () => {}, openSharedDeck: () => 'shared-deck', notify: (m) => notes.push(m), notifyAction: (m) => notes.push(m), rerender: () => {}, keys: keyEntries };
 	return { host, notes };
 };
 // biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime to wait on its session.
@@ -381,9 +396,9 @@ describe('LiveController (second-round trio)', () => {
 		};
 		hostShell.currentSource = () => studio;
 		// The guest's change, then its undo, both before the host's render with the change reaches its controller.
-		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		g.collab()?.write(before, `${before}blip\n`);
 		await until(() => studio.includes('blip'), h, g);
-		g.update(deps('shared-deck', { source: before }));
+		g.collab()?.write(`${before}blip\n`, before);
 		await until(() => shared(h) === before, h, g);
 		await settle(h, g);
 		expect(studio, "the host's Studio was left showing the undone change").toBe(before);
@@ -407,9 +422,9 @@ describe('LiveController (second-round trio)', () => {
 		hostShell.setSource = bridge.setSource;
 		hostShell.currentSource = bridge.currentSource;
 		// The guest's change, then its undo, both mirrored into the host before the host renders.
-		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		g.collab()?.write(before, `${before}blip\n`);
 		await until(() => shared(h).includes('blip'), h, g);
-		g.update(deps('shared-deck', { source: before }));
+		g.collab()?.write(`${before}blip\n`, before);
 		await until(() => shared(h) === before, h, g);
 		await settle(h, g);
 		for (const u of queued.splice(0)) practice = u(practice);
@@ -930,10 +945,478 @@ describe('what you share (2026-10-12)', () => {
 		await until(() => yOf(h).toString().endsWith('peer\n'), h, g);
 		const withPeer = yOf(h).toString();
 		h.update(deps('host-deck', { source: withPeer })); // the shell mirrors the peer's edit
-		h.update(deps('host-deck', { source: `${withPeer}deleted\n` })); // an op
-		h.update(deps('host-deck', { source: withPeer })); // its Undo: the text from before
+		h.collab()?.write(withPeer, `${withPeer}deleted\n`); // an op
+		h.update(deps('host-deck', { source: `${withPeer}deleted\n` }));
+		h.collab()?.write(`${withPeer}deleted\n`, withPeer); // its Undo: the text from before
 		await until(() => yOf(g).toString() === withPeer, h, g);
 		expect(yOf(h).toString()).toBe(withPeer);
+	});
+
+	/** A host whose Studio is kept as the shell keeps it: the newest text in a ref, and renders that reach the session late. */
+	async function typingHost() {
+		const { h, notes } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const { ytext: y, doc, session } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc; session: { getState: () => { me: object } } };
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		let studio = y.toString();
+		hostShell.setSource = (s) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		const feed = (source: string) => h.update(deps('host-deck', { source }));
+		feed(studio);
+		return {
+			h,
+			y,
+			doc,
+			notes,
+			feed,
+			studio: () => studio,
+			/** Text typed in Source: the editor writes the shared text. */
+			type(at: number, text: string) {
+				y.insert(at, text);
+				return y.toString();
+			},
+			/** Text deleted in Source. */
+			erase(at: number, n: number) {
+				y.delete(at, n);
+				return y.toString();
+			},
+			/** A Studio write as the shell makes it: `edit` of the text `on` (the newest one, unless it says). True when it went in. */
+			click(edit: (on: string) => string, on = studio, who?: string) {
+				return !!h.collab()?.write(on, edit(on), who);
+			},
+			/** A click as the shell makes it, aimed at the text `on`. True when it went in, or had nothing to change. */
+			press(make: Click, { on, loose }: { on: string; loose?: boolean }) {
+				const was = studio;
+				const next = h.collab()?.click(make, loose, on);
+				return next != null && (next === was || !!h.collab()?.write(was, next));
+			},
+			/** The co-editor's edit, as their Studio makes it: the one stretch that differs. */
+			peerMakes(edit: (s: string) => string) {
+				const e = editOf(y.toString(), edit(y.toString()));
+				if (e) doc.transact(() => {
+					if (e.to > e.from) y.delete(e.from, e.to - e.from);
+					if (e.insert) y.insert(e.from, e.insert);
+				}, 'peer');
+				return y.toString();
+			},
+			/** The co-editor's edit. */
+			peer(edit: (text: Y.Text) => void) {
+				doc.transact(() => edit(y), 'peer');
+				return y.toString();
+			},
+			viewOnly() {
+				const state = session.getState();
+				session.getState = () => ({ ...state, me: { ...state.me, role: 'view' } });
+			},
+		};
+	}
+
+	it('Source typing whose renders land late reaches the shared text once', async () => {
+		// The render of `ab` is fed after `abc` was typed, and the render of `abc` after `abcd`. The first used to make the
+		// session forget that `abc` was shared, and the second then read as a new edit and typed the `c` again (#4614).
+		const t = await typingHost();
+		t.type(t.y.length, 'a');
+		const ab = t.type(t.y.length, 'b');
+		const abc = t.type(t.y.length, 'c');
+		t.feed(ab);
+		const abcd = t.type(t.y.length, 'd');
+		t.feed(abc);
+		t.feed(abcd);
+		expect(t.y.toString()).toBe(abcd);
+	});
+
+	it('a letter typed and deleted before either has rendered is not typed again by the render of it', async () => {
+		const t = await typingHost();
+		const before = t.studio();
+		const x = t.type(t.y.length, 'x');
+		t.erase(t.y.length - 1, 1);
+		t.feed(before); // another render of the text on screen, which is also the newest text
+		t.feed(x); // late
+		expect(t.y.toString()).toBe(before);
+	});
+
+	it("a click that brings back a text seen before is sent, and its own render, or a co-editor's late one, adds nothing", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		const x = t.peer((y) => y.insert(at, 'x'));
+		const on = t.peer((y) => y.insert(at + 1, 'ON'));
+		t.feed(x); // late
+		t.peer((y) => y.delete(at + 1, 2));
+		t.click(() => on);
+		expect(t.y.toString()).toBe(on);
+		t.feed(x);
+		t.feed(on);
+		expect(t.y.toString()).toBe(on);
+		expect(t.studio()).toBe(on);
+	});
+
+	it("a click made before a co-editor's change has rendered adds only itself (#4630)", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.peer((y) => y.insert(at, 'X'));
+		t.peer((y) => y.delete(at, 1));
+		const y = t.peer((s) => s.insert(at, 'Y'));
+		t.click((s) => `${s.slice(0, at)}W${s.slice(at)}`);
+		const wy = t.studio();
+		t.feed(y); // late
+		t.feed(wy);
+		expect(wy).toContain('WY');
+		expect(t.y.toString()).toBe(wy);
+		expect(t.studio()).toBe(wy);
+	});
+
+	it("a change made on the text on screen keeps a co-editor's words that have not reached it", async () => {
+		const t = await typingHost();
+		const seen = t.studio();
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		expect(t.click((s) => `${s}mine\n`, seen)).toBe(true);
+		expect(t.studio()).toBe(`THEIRS\n${seen}mine\n`);
+	});
+
+	it('a writer that keeps its own words writes on what it shows: the same words sent twice are in the deck once', async () => {
+		const t = await typingHost();
+		const seen = t.studio();
+		const saved = `${seen}mine\n`;
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		t.click(() => saved, seen, 'compose');
+		t.click(() => saved, saved, 'compose');
+		t.click((s) => `${s}more\n`, saved, 'compose');
+		expect(t.studio()).toBe(`THEIRS\n${saved}more\n`);
+	});
+
+	it("a write over words a co-editor just changed is refused, and says so: the co-editor's words stay", async () => {
+		const t = await typingHost();
+		const seen = t.studio();
+		const theirs = t.peer((y) => y.insert(6, 'THEIRS'));
+		expect(t.click(() => '# Mine\n', seen)).toBe(false);
+		expect(t.studio()).toBe(theirs);
+		expect(t.notes.at(-1)).toMatch(/clashed/);
+	});
+
+	it('nothing a view-only member writes is sent', async () => {
+		const t = await typingHost();
+		const before = t.studio();
+		t.viewOnly();
+		expect(t.click((s) => `${s}x`)).toBe(false);
+		t.feed(`${before}y`);
+		expect(t.y.toString()).toBe(before);
+		expect(t.studio()).toBe(before);
+	});
+
+	it('a text the Studio draws that no writer sent is taken as a change to the text it drew before', async () => {
+		const t = await typingHost();
+		const seen = t.studio();
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		t.feed(`${seen}typed while the session started\n`);
+		expect(t.studio()).toBe(`THEIRS\n${seen}typed while the session started\n`);
+	});
+
+	describe('a click made while a co-editor\'s change is not drawn yet', () => {
+		const SEP = '\n\n---\n\n';
+		const slide = (name: string) => `# ${name}\n\nWhat slide ${name} says to everyone.`;
+		const DECK = `---\ntitle: T\nfooter: old\n---\n\n${['One', 'Two', 'Three'].map(slide).join(SEP)}\n`;
+		const two = { unit: 1, part: 0 };
+		async function deckOf(text = DECK) {
+			const t = await typingHost();
+			t.click(() => text);
+			t.feed(t.studio());
+			const on = t.studio();
+			const setting = (make: (s: string) => string, loose = false) => t.press(make, { on, loose });
+			const op = (make: (s: string, now: Placer) => { source: string }) => t.press((s, now) => make(s, now).source, { on, loose: true });
+			const panel = (make: (slide: string) => string) => t.press((s, now) => {
+				const at = now(1);
+				return replaceSlide(s, at, make(unitText(buildDeckIndex(s), at).trim())).source;
+			}, { on });
+			return { ...t, on, setting, op, panel };
+		}
+		const names = (s: string) => [...s.matchAll(/^# (.+)$/gm)].map((m) => m[1]);
+
+		it('does nothing when it is aimed at a slide they deleted', async () => {
+			for (const act of [(s: string, now: Placer) => setHiddenAt(s, now(two), true), (s: string, now: Placer) => duplicateAt(s, now(two)), (s: string, now: Placer) => deleteAt(s, now(two, 'exact'))]) {
+				const t = await deckOf();
+				const theirs = t.peerMakes((s) => deleteAt(s, two).source);
+				expect(t.op(act)).toBe(false);
+				expect(t.studio()).toBe(theirs);
+				expect(t.notes.at(-1)).toMatch(/clashed/);
+			}
+		});
+
+		it('acts on the slide it was aimed at when they moved it', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => moveAt(s, two, 1).source);
+			expect(t.op((s, now) => deleteAt(s, now(two, 'exact')))).toBe(true);
+			expect(t.studio()).toBe(DECK.replace(`${slide('Two')}${SEP}`, ''));
+		});
+
+		it('keeps to the slide a menu or a panel field was opened on, after their changes are drawn', async () => {
+			const t = await deckOf();
+			t.h.collab()?.pin(t.on);
+			for (const name of ['New', 'Newer']) {
+				t.peerMakes((s) => addAfterAt(s, { unit: 0, part: 0 }, slide(name)).source);
+				t.feed(t.studio());
+			}
+			const drawn = t.studio();
+			expect(t.press((s, now) => setHiddenAt(s, now({ ...two, on: t.on }), true).source, { on: drawn, loose: true }), 'the menu').toBe(true);
+			expect(t.studio()).toBe(setHiddenAt(drawn, { unit: 3, part: 0 }, true).source);
+			expect(t.panel(() => slide('Second')), 'a field').toBe(false);
+			expect(t.press((s, now) => replaceSlide(s, now(1), `${unitText(buildDeckIndex(s), now(1)).trim()}\n\nmine`).source, { on: t.on }), 'a field, over their hide').toBe(true);
+			expect(names(t.studio())).toEqual(['One', 'Newer', 'New', 'Two', 'Three']);
+			expect(t.studio()).toMatch(/slide Two says to everyone\.\n\nmine/);
+		});
+
+		it('deletes the slide an open menu names with the words they added since, once those are on screen', async () => {
+			const t = await deckOf();
+			t.h.collab()?.pin(t.on);
+			const drawn = t.peerMakes((s) => s.replace('slide Two says', 'slide Two now says'));
+			t.feed(drawn);
+			const unseen = t.peerMakes((s) => s.replace('now says', 'now also says'));
+			const press = () => t.press((s, now) => deleteAt(s, now({ ...two, on: t.on }, 'exact')).source, { on: drawn, loose: true });
+			expect(press(), 'words not on screen').toBe(false);
+			expect(t.studio()).toBe(unseen);
+			t.peerMakes(() => drawn);
+			expect(press()).toBe(true);
+			expect(names(t.studio())).toEqual(['One', 'Three']);
+		});
+
+		it('puts a whole-deck write (a restore, a chat edit) on a slide they just moved', async () => {
+			const t = await deckOf();
+			const theirs = t.peerMakes((s) => moveAt(s, two, 1).source);
+			expect(t.click((s) => s.replace('slide Two says', 'slide Two now says'), t.on)).toBe(true);
+			expect(t.studio()).toBe(theirs.replace('slide Two says', 'slide Two now says'));
+		});
+
+		it('edits the first slide, also from the side panel', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => s.replace('slide Three says', 'slide Three THEIRS says'));
+			expect(t.press((s, now) => replaceSlide(s, now(0), slide('First')).source, { on: t.on })).toBe(true);
+			expect(names(t.studio())).toEqual(['First', 'Two', 'Three']);
+			expect(t.studio()).toContain('THEIRS');
+		});
+
+		it('deletes no words they just typed on the slide, and hides it with them', async () => {
+			const t = await deckOf();
+			const theirs = t.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(t.op((s, now) => deleteAt(s, now(two, 'exact')))).toBe(false);
+			expect(t.studio()).toBe(theirs);
+			expect(t.op((s, now) => setHiddenAt(s, now(two), true))).toBe(true);
+			expect(t.studio()).toBe(setHiddenAt(theirs, two, true).source);
+		});
+
+		it('knows a slide they moved and typed in by its heading, and refuses when a copy could be it', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => moveAt(s, two, 1).source);
+			t.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(t.op((s, now) => setHiddenAt(s, now(two), true))).toBe(true);
+			expect(t.studio()).toMatch(/@meta\{hide\}[^#]*# Two/);
+			const u = await deckOf();
+			u.peerMakes((s) => duplicateAt(s, two).source);
+			u.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(u.op((s, now) => setHiddenAt(s, now(two), true))).toBe(false);
+			const v = await deckOf(DECK.replace(/# (One|Two|Three)/g, '# Agenda'));
+			v.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			v.peerMakes((s) => deleteAt(s, { unit: 0, part: 0 }).source);
+			expect(v.op((s, now) => duplicateAt(s, now({ unit: 0, part: 0 })))).toBe(false);
+		});
+
+		it('drops a dragged slide beside the slide it was dropped on, wherever that is now', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => addAfterAt(s, { unit: 0, part: 0 }, slide('New')).source);
+			expect(t.op(dropAt(t.on, { unit: 0, part: 0 }, 1))).toBe(true);
+			expect(names(t.studio())).toEqual(['New', 'Two', 'One', 'Three']);
+			expect(t.op(dropAt(t.on, { unit: 2, part: 0 }, 1))).toBe(true);
+			expect(names(t.studio())).toEqual(['New', 'Three', 'Two', 'One']);
+		});
+
+		it('overwrites no setting, note or words of theirs that this person has not seen', async () => {
+			const note = (text: string) => (c: string) => `${c.replace(/\n\n<!-- @note.*/, '')}\n\n<!-- @note{${text}} -->`;
+			for (const [theirs, mine] of [
+				[(s: string) => writeFrontMatterLine(s, 'footer', 'THEIRS'), (t) => t.setting((s) => writeFrontMatterLine(s, 'footer', 'mine'))],
+				[(s: string) => replaceSlide(s, 1, note('THEIRS')(slide('Two'))).source, (t) => t.panel(note('mine'))],
+				[(s: string) => s.replace('slide Two says', 'slide Two THEIRS says'), (t) => t.panel(() => '# Two\n\nas it began')],
+			] as [(s: string) => string, (t: Awaited<ReturnType<typeof deckOf>>) => boolean][]) {
+				const t = await deckOf();
+				const kept = t.peerMakes(theirs);
+				expect(mine(t)).toBe(false);
+				expect(t.studio()).toBe(kept);
+			}
+		});
+
+		it('keeps both when they changed another setting, or another word of the same one', async () => {
+			const t = await deckOf(DECK.replace('footer: old', 'finish: wash'));
+			t.peerMakes((s) => writeFrontMatterLine(writeFrontMatterLine(s, 'footer', 'THEIRS'), 'finish', 'linen'));
+			expect(t.setting((s) => writeFrontMatterLine(s, 'header', 'mine'))).toBe(true);
+			expect(t.setting((s) => s.replace(/^(finish: \w+)/m, '$1 strong'))).toBe(true);
+			for (const line of ['footer: THEIRS', 'header: mine', 'finish: linen strong']) expect(t.studio()).toContain(line);
+		});
+
+		it('keeps the terms both added, once each, and refuses two meanings of one term', async () => {
+			const save = (t: Awaited<ReturnType<typeof deckOf>>, entries: [string, { expansion: string }][]) => t.setting((s) => t.h.collab()?.mergeTerms(s, t.on, entries) as string, true);
+			const t = await deckOf();
+			t.peerMakes((s) => setFrontMatterTerms(s, [['NPS', { expansion: 'net promoter score' }], ['ARR', { expansion: 'recurring' }]]));
+			expect(save(t, [['CRO', { expansion: 'chief revenue officer' }], ['ARR', { expansion: 'recurring' }]])).toBe(true);
+			expect(t.studio().match(/^terms:/gm)).toHaveLength(1);
+			expect([...termEntries(t.studio()).keys()]).toEqual(['NPS', 'ARR', 'CRO']);
+			const u = await deckOf();
+			u.peerMakes((s) => setFrontMatterTerms(s, [['CRO', { expansion: 'THEIRS' }]]));
+			expect(save(u, [['CRO', { expansion: 'mine' }]])).toBe(false);
+			expect(u.studio()).toContain('THEIRS');
+		});
+
+		it('makes a change they made first only once', async () => {
+			const t = await deckOf();
+			const more = `${DECK}${SEP}${slide('Four')}\n`;
+			t.peerMakes(() => more);
+			expect(t.click(() => more, t.on)).toBe(true);
+			expect(t.studio()).toBe(more);
+		});
+
+		it('puts no block of text beside words they removed, or over half of what they removed', async () => {
+			const at = DECK.indexOf('# Two');
+			const t = await deckOf();
+			const theirs = t.peer((y) => y.delete(at, 10));
+			expect(t.click((s) => `${s.slice(0, at)}BLOCK\n${s.slice(at)}`, t.on)).toBe(false);
+			expect(t.click((s) => s.slice(0, at + 5) + s.slice(at + 15), t.on)).toBe(false);
+			expect(t.studio()).toBe(theirs);
+		});
+
+		it('over random pairs of slide edits, never touches another slide, and is made unless their change was to that slide', async () => {
+			const rnd = seeded(3);
+			const t = await typingHost();
+			const wrong: string[] = [];
+			let made = 0;
+			for (let run = 0; run < 400; run++) {
+				t.click(() => `${['A', 'B', 'C', 'D', 'E'].map(slide).join(SEP)}\n`);
+				t.feed(t.studio());
+				const on = t.studio();
+				const mine = { unit: rnd(5), part: 0 };
+				const name = 'ABCDE'[mine.unit];
+				const at = { unit: rnd(5), part: 0 };
+				const theirs = rnd(4);
+				t.peerMakes((s) => [addAfterAt(s, at, slide(`N${run}`)), deleteAt(s, at), moveAt(s, at, at.unit === 4 ? -1 : 1), { source: s.replace(`${'ABCDE'[at.unit]} says`, `${'ABCDE'[at.unit]} THEIRS says`) }][theirs].source);
+				const before = names(t.studio());
+				const op = rnd(4);
+				const ok = t.press((s, now) => {
+					const p = now(mine, op === 0 ? 'exact' : undefined);
+					return [deleteAt(s, p), duplicateAt(s, p), moveAt(s, p, p.unit === 4 ? -1 : 1), setHiddenAt(s, p, true)][op].source;
+				}, { on, loose: true });
+				const after = names(t.studio());
+				const others = (list: string[]) => list.filter((x) => x !== name).sort().join();
+				const hit = mine.unit === at.unit;
+				if (others(before) !== others(after) || (theirs === 3 && !t.studio().includes('THEIRS'))) wrong.push(`run ${run}: another slide changed`);
+				if (ok !== !(hit && (theirs === 1 || (theirs === 3 && op === 0)))) wrong.push(`run ${run}: ${ok ? 'made' : 'refused'}`);
+				if (!ok && after.join() !== before.join()) wrong.push(`run ${run}: refused, and changed the deck`);
+				if (ok && op === 3 && !t.studio().slice(t.studio().indexOf('@meta{hide}')).split('---')[0].includes(`# ${name}\n`) && !t.studio().split('---').some((x) => x.includes('@meta{hide}') && x.includes(`# ${name}\n`))) wrong.push(`run ${run}: hid another slide`);
+				made += Number(ok);
+			}
+			expect(wrong).toEqual([]);
+			expect(made, 'witness: most clicks were made').toBeGreaterThan(300);
+		});
+	});
+
+	it("a guest's click before the Studio has drawn the deck it joined is refused", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => !!g.collab(), h, g);
+		const shared = g.collab()?.seed() ?? '';
+		expect(g.collab()?.write(shared, `${shared}mine`)).toBe(false);
+		expect(g.collab()?.click((s) => `${s}mine`, false, shared)).toBe(null);
+		expect(g.collab()?.seed()).toBe(shared);
+		expect(notes.at(-1)).toMatch(/clashed/);
+	});
+
+	it('names a slide on screen by its number in the newest text', async () => {
+		const SEP = '\n\n---\n\n';
+		const t = await typingHost();
+		t.click(() => ['# One\n\n1', '# Two\n\nThe second slide says this much', '![photo](a.png)', '# Four\n\n4'].join(SEP));
+		t.feed(t.studio());
+		const now = (i: number) => t.h.collab()?.slideNow(i);
+		const put = (before: string, text: string) => t.peer((y) => y.insert(y.toString().indexOf(before), text));
+		expect([now(0), now(1), now(2), now(3)]).toEqual([0, 1, 2, 3]);
+		put('# Two', `# New${SEP}`);
+		expect([now(0), now(1), now(2), now(3)], 'a slide added above').toEqual([0, 2, 3, 4]);
+		put('# Two', `above the heading${SEP}`);
+		expect(now(1), 'split above its heading: the half with the heading').toBe(3);
+		put('\n\nThe second', ' and a half');
+		put('Two', 'Number ');
+		expect(now(1), 'its heading edited').toBe(3);
+		t.peer((y) => {
+			const at = y.toString().indexOf('# Number Two and a half');
+			y.delete(at, '# Number Two and a half'.length);
+			y.insert(at, '# Second');
+		});
+		expect(now(1), 'its heading written anew').toBe(3);
+		t.peer((y) => {
+			const at = y.toString().indexOf('# Four');
+			y.delete(at, y.length - at);
+		});
+		expect([now(2), now(3)], 'a slide with no heading, and one deleted').toEqual([4, -1]);
+	});
+
+	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, a click on the text on screen lands once, and a write is sent', async () => {
+		const rnd = seeded(1);
+		const t = await typingHost();
+		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours. Fixed ids: Yjs orders
+		// letters typed at one place by them.
+		const theirs = new Y.Doc();
+		[t.doc.clientID, theirs.clientID] = [1, 2];
+		const yt = theirs.getText('source');
+		const sync = () => {
+			Y.applyUpdate(theirs, Y.encodeStateAsUpdate(t.doc, Y.encodeStateVector(theirs)));
+			Y.applyUpdate(t.doc, Y.encodeStateAsUpdate(theirs, Y.encodeStateVector(t.doc)), 'peer');
+		};
+		const wrong: string[] = [];
+		for (let run = 0; run < 400; run++) {
+			sync();
+			// React commits a render, runs its effects (the feed) a little later, and always before the next render starts. It can
+			// also render the text it already shows, for another reason.
+			let shown = t.studio();
+			let rendering: string | null = null;
+			let committed: string | null = null;
+			const react = () => {
+				if (committed !== null) {
+					// Both people only type, and their editors have written the shared text: a render has nothing to add to it.
+					const before = t.y.toString();
+					t.feed(committed);
+					if (t.y.toString() !== before) wrong.push(`run ${run}: a render changed the shared text`);
+					committed = null;
+				} else if (rendering !== null) {
+					committed = shown = rendering;
+					rendering = null;
+				} else rendering = rnd(4) ? t.studio() : shown;
+			};
+			const seen: string[] = [];
+			for (let i = 0; i < 12; i++) {
+				// Few letters and one place, so the text often comes back to one it has been before.
+				const mine = rnd(3) > 0;
+				const y = mine ? t.y : yt;
+				if (y.length > 4 && !rnd(3)) {
+					if (mine) t.erase(y.length - 1, 1);
+					else yt.delete(yt.length - 1, 1);
+				} else if (mine) t.type(y.length, 'ab'[rnd(2)]);
+				else yt.insert(yt.length, 'ab'[rnd(2)]);
+				if (!rnd(3)) sync();
+				if (!rnd(4)) {
+					// A click acts on what is on screen, which can be behind both people's typing.
+					const mark = String.fromCharCode(0x4e00 + i);
+					const was = t.studio();
+					if (!t.click((on) => `${mark}${on}`, shown) || t.studio().replace(mark, '') !== was || t.studio().indexOf(mark) > was.indexOf('#')) wrong.push(`run ${run}: a click did not land once, where it was made`);
+				}
+				seen.push(t.studio());
+				for (let k = rnd(4); k > 0; k--) react();
+			}
+			sync();
+			if (committed !== null) react();
+			t.feed(t.studio());
+			if (t.y.toString() !== t.studio()) wrong.push(`run ${run}: the Studio and the shared text differ`);
+			// Everything has rendered: a write that brings back any text seen in this run is a real one.
+			const back = seen[rnd(seen.length)];
+			t.click(() => back);
+			if (t.y.toString() !== back) wrong.push(`run ${run}: a write was dropped`);
+		}
+		expect(wrong).toEqual([]);
 	});
 
 	it('turning typing off still protects you from being moved while you type (checker, 2026-10-13)', async () => {
@@ -1063,6 +1546,58 @@ describe('LiveController: the session look', () => {
 		await eventually(() => reloaded.view().people.some((p) => p.name === 'Amina') || reloaded.view().waiting.length > 0, reloaded, g);
 		expect(reloaded.view().waiting, 'Amina walked back in, without knocking').toHaveLength(0);
 		expect(reloaded.view().people.some((p) => p.name === 'Amina')).toBe(true);
+	});
+
+	it('a host that reloads while its deck still waits for its text keeps the shared text, and is back once the text is here', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const waiting = deps('host-deck', { source: '', awaitingText: true });
+		const reloaded = new Made(shell().host, waiting);
+		await reloaded.resume();
+		reloaded.update(waiting);
+		expect(reloaded.view().status, 'not back with an empty deck').not.toBe('live');
+		reloaded.update(deps('host-deck'));
+		await until(() => reloaded.view().status === 'live', reloaded);
+		reloaded.update(deps('host-deck'));
+		expect(reloaded.collab()?.seed()).toBe('# Q3 Board Review\n');
+	});
+
+	it('a link pasted while a reloaded host waits for its deck is refused, and the session comes back', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		const link = (h.view().link ?? '').split('#live=')[1];
+		h.dispose();
+		const sh = shell();
+		const held = new Made(sh.host, deps('host-deck', { source: '', awaitingText: true }));
+		await held.resume();
+		location.hash = `#live=${link}`;
+		takeLiveIntent();
+		await held.resume();
+		expect(sh.notes).toContain('You still host a session here. Open the link in a new tab.');
+		expect(held.lobby(), 'no lobby of the other session').toBeNull();
+		expect(location.hash).toBe('');
+		expect(held.leaveQuestion()?.verb).toBe('End session');
+		held.update(deps('host-deck'));
+		await until(() => held.view().status === 'live', held);
+		held.dispose();
+	});
+
+	it('a reloaded host whose deck still waits is asked before leaving it, and leaving ends the session', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const sh = shell();
+		const reloaded = new Made(sh.host, deps('host-deck', { source: '', awaitingText: true }));
+		await reloaded.resume();
+		expect(reloaded.leaveQuestion()?.verb).toBe('End session');
+		reloaded.leaveNow();
+		expect(sh.notes).toContain('Live session ended. The deck stays as it is.');
+		expect(reloaded.leaveQuestion()).toBeNull();
+		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
 	});
 
 	it('a host that reloads keeps the look it froze, not its palette now', async () => {
