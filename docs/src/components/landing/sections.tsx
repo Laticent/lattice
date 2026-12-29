@@ -431,7 +431,7 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 	);
 }
 
-// ── Waitlist form (Feybon Studio Desktop) ───────────────────────────────
+// ── Email list form: releases and features, Studio Desktop first ────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
