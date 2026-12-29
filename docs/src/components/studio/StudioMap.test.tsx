@@ -53,6 +53,29 @@ describe('StudioMap', () => {
 		expect(tiles()).toEqual(['Slide 1, One', 'Slide 2, Two', 'Slide 3, Two B', 'Slide 4, Three', 'Slide 5, Four']);
 	});
 
+	// Hiding belongs to the `---` block, so each part of a heading-split block wears the mark, on its own tile also under a
+	// filtered view; the caption follows the tile the same way (issue #4687 moved both lookups).
+	it('marks every tile of a hidden block, and captions each tile with its own class, in a filtered view too', () => {
+		const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=quote} -->\n\n# One\n\n---\n\n<!-- @meta{hide} -->\n\n# Two\n\n## Two B\n\n---\n\n<!-- @meta{layout=title} -->\n\n# Three\n';
+		const seen = (view?: number[]) => {
+			render(React.cloneElement(setup(view, deck).ui, { classLabels: true }));
+			const out = [...document.querySelectorAll<HTMLElement>('button[data-unit]')].map((b) => [b.getAttribute('aria-label'), !!b.parentElement?.querySelector('[data-map-hidden]')]);
+			cleanup();
+			return out;
+		};
+		expect(seen()).toEqual([
+			['Slide 1, One (quote)', false],
+			['Slide 2, hidden, Two (content)', true],
+			['Slide 3, hidden, Two B (content)', true],
+			['Slide 4, Three (title)', false],
+		]);
+		expect(seen([1, 2])).toEqual([
+			['Slide 1, hidden, Two (content)', true],
+			['Slide 2, hidden, Two B (content)', true],
+			['Slide 3, Three (title)', false],
+		]);
+	});
+
 	it('draws live tiles from the shell look with the part alone as the fallback', async () => {
 		render(setup().ui);
 		// The map promotes its tiles after mount (MapRail `ramp`), so the face arrives a step later.
