@@ -1021,7 +1021,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   one `Layout` that cover the whole document (`totalObjects` in the thousands). It is worst in Compose, because ProseMirror
   measures the caret at each key and so waits for that layout.
 - **Cause:** a rule such as `:root:has(.x) .y` makes the browser re-check the page root whenever a node `.x` might match
-  comes or goes, and then restyle everything under it. ProseMirror swaps an icon at every letter, so every letter pays. The
+  comes or goes, and then restyle everything under it. ProseMirror swaps an icon at every letter and CodeMirror redraws its line, so every letter pays. The
   rule does not have to match, and the `.x` node does not have to exist. Six of them from #4601 cost 120 ms a letter in
   Chromium with the CPU slowed 4x.
 - **Find it:** trace with `disabled-by-default-devtools.timeline.invalidationTracking` and look for

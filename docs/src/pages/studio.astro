@@ -410,9 +410,8 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    nacre-loader.css draws one over a live slide. The slide is cut short by the bar's height, so the bar in the app below
    shows through and takes the press. CSS alone, because it must end the moment the slide does: an edit, a move to
    another slide or a theme change fades the copy out, and the full card is back. A crashed preview always replaces the shell.
-   THE SHELL HOLDS EACH :has(), NEVER :root. The app follows the shell in the body, so "~ *" reaches it. On :root the same
-   rules made every letter typed in Compose restyle and lay out the whole page (#4601), even once the shell had gone.
-   e2e/typing-page-restyle.spec.ts counts it. */
+   Each :has() hangs on the shell, never on :root, where it makes every typed letter restyle the page (gotchas/css.md). The app
+   follows the shell, so "~ *" reaches it. The bare :root in the first rule only outranks the shell's display:flex. */
 :root #studio-ssr-shell:has(~ * [data-slide-frame] [role=alert]),:root #studio-ssr-shell:not(:has(.ssr-saved-slide[style*="opacity: 1"])):has(~ * [data-slide-frame] .nacre-failed){display:none;}
 #studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
 #studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
