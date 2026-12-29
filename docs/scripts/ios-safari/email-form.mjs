@@ -143,6 +143,7 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 	const steps = [];
 	const step = (name, pass, detail = '') => { steps.push({ name, pass: !!pass, detail: String(detail) }); return !!pass; };
 	let page = {};
+	let home;
 	const done = (error) => {
 		const failed = steps.filter((s) => !s.pass).map((s) => s.name);
 		return { ok: !error && steps.length > 0 && failed.length === 0, error: error || failed.join('; ') || undefined, ua: page.ua, width: page.width, steps };
@@ -151,30 +152,33 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 	const list = await standIn(port, certDir);
 	const servers = [list];
 	/**
-	 * Load `address` and wait until `there()` says the browser shows it. After a turn sideways safaridriver answered while
-	 * Safari still showed the page before (harness run 52450474587), so its answer alone proves nothing. Nothing
-	 * is pressed until the page is the right one. A load that lands later than the wait can still replace the page under the
-	 * probe; the run then fails, and sends nothing extra. Returns whether it arrived.
+	 * Load `address` and wait until `there()` says the browser shows it. After a new tab was closed and the phone turned,
+	 * safaridriver answered while Safari still showed the page before (harness run 52450474587), so its answer alone proves
+	 * nothing. Which of the two caused it is unknown, so each retry also selects the home tab again. Nothing is pressed until
+	 * the page is the right one. A load that lands later than the wait can still replace the page under the probe, and the run
+	 * can then fail. Returns the number of loads it took, or 0 when the page never showed.
 	 */
 	const arrive = async (address, there) => {
 		for (let n = 1; n <= 3; n++) {
+			if (n > 1) await use(home);
 			await go(address);
 			// A page that is still changing can refuse the question: that is a no, not an error.
-			if (await until(() => there().catch(() => false), 20000)) return true;
+			if (await until(() => there().catch(() => false), 20000)) return n;
 		}
-		return false;
+		return 0;
 	};
 	/** Safari must see the stand-in, by this run's token, or the form is never touched. */
 	const safe = async () => {
-		await arrive('https://buttondown.com/', async () => (await title()) === list.token);
+		const loads = await arrive('https://buttondown.com/', async () => (await title()) === list.token);
 		const seen = await title();
-		return step('buttondown.com is the stand-in, not the real site', seen === list.token, seen.slice(0, 60));
+		return step('buttondown.com is the stand-in, not the real site', seen === list.token, `${seen.slice(0, 60)}; ${loads ? `shown after load ${loads}` : 'never shown in 3 loads'}`);
 	};
 	const send = async (at) => {
 		// A fresh copy of the page: the right address, and no trace of an earlier send.
-		if (!(await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()'))))) throw new Error(`the home page never loaded; the browser shows ${await url()}`);
+		const loads = await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()')));
+		if (!loads) throw new Error(`the home page never loaded; the browser shows ${await url()}`);
 		await call('feybonEmail.arm()');
-		const tried = [];
+		const tried = [`page shown after load ${loads}`];
 		let seen;
 		for (const { by, top, press } of presses) {
 			if (top) await call('feybonEmail.top()');
@@ -190,7 +194,7 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 		return { ...seen, how: tried.join('; then ') };
 	};
 	const both = async (way) => {
-		const home = await here();
+		home = await here();
 		if (!(await safe())) return false;
 		let n = list.posts.length;
 		let seen = await send(control);
