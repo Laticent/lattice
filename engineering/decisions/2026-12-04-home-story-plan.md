@@ -689,7 +689,7 @@ switch between them. The scene's time, headline, sentence and link do not change
   after the scroll began; drawn first it is in at 1.2 s, about when the scroll ends (1.1 s). The scene was plain
   HTML before, so the three frames are new work for the page: about 0.9 s more of it at that speed on a quiet
   machine, up to 1.9 s on a busy one. The longest task stays within 10 ms of the longest before, and the time
-  tasks spend past 50 ms grows by 100 to 220 ms.
+  tasks spend past 50 ms grows by 60 to 220 ms.
 - **The switch is the browser's own.** Three native radios under drawn labels, the technique of the hero's pause
   control. The keyboard, a tap and a screen reader get the platform's radio group: one tab stop, arrows move the
   choice (around the ends too in Chromium and Firefox, not in WebKit), and it is announced as one of three. It
