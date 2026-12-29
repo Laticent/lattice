@@ -3,11 +3,11 @@
 // closed page still waits (#4617). Each order lost, doubled or brought back text, or hung a new tab, in an earlier build of #4693.
 import { createHash } from 'node:crypto';
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
 import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
-import { DeckVault, deckPath } from './deck-vault';
+import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
 import { acceptDeckText, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
@@ -358,12 +358,12 @@ it('typing goes on while a delete arrives and a promotion waits, then the page c
 	void a.dv.promoteAll().catch(() => {});
 	await turns();
 	const real = vault.remove.bind(vault);
-	let typed: Promise<unknown> | null = null;
+	let _typed: Promise<unknown> | null = null;
 	let pending = 0;
 	let stopped!: () => void;
 	const stop = new Promise<void>((r) => (stopped = r));
 	vault.remove = (async (...args: Parameters<VaultHandle['remove']>) => {
-		typed ??= a.dv.save('deck-a', `${t0}- a1\n`, `${t0}- a1\n- a2\n`);
+		_typed ??= a.dv.save('deck-a', `${t0}- a1\n`, `${t0}- a1\n- a2\n`);
 		const out = await real(...args);
 		if (!args[0].includes('/pending/') || ++pending < 2) return out;
 		stopped();
@@ -622,9 +622,29 @@ for (const [left, leave] of Object.entries(LEFT)) {
 		expect(lines(await text(), '- typed last')).toBe(0);
 	});
 }
-it('an older version’s copy, and its doc file comes after this page opened the deck: the line is there once', async () => {
+it.each([
+	['typed on what deck.md has', T, '', 'before'],
+	['typed on what deck.md has', T, '', 'once'],
+	['that says it is saved', `${T}${LINE}`, '', 'before'],
+	['that says it is saved', `${T}${LINE}`, '', 'once'],
+	['with a line more', T, '- and one more\n', 'before'],
+	['with a line more', T, '- and one more\n', 'once'],
+])('an older version’s doc file, and its startup copy %s: a line typed next, and every line is there once', async (_what, on, more, when) => {
+	await stoppedAfter(1);
+	LEFT['startup copy'](`${T}${LINE}${more}`, on);
+	load();
+	const shown = loadSource('deck-a') as string;
+	acceptDeckText('deck-a', shown);
+	if (when === 'once') await decksReady();
+	saveSource('deck-a', `${shown}- after\n`, { fromShell: true });
+	await decksReady();
+	await deckVaultSettled();
+	await turns();
+	expect(await text()).toBe(`${T}${LINE}${more}- after\n`);
+});
+it.each(['', '- and one more\n'].flatMap((more) => [1, 2, 3, 4, 5, 6].map((time) => [more, time] as const)))('an older version’s copy (%j more than its doc file, which lands just before this page lists the deck’s files for time %i): every line is there once', async (more, time) => {
 	const real = vault.write.bind(vault);
-	let late: Parameters<typeof real> | null = null;
+	let late: Parameters<typeof real> | undefined;
 	vault.write = ((...a: Parameters<typeof real>) => {
 		late ??= a;
 		return never();
@@ -632,16 +652,26 @@ it('an older version’s copy, and its doc file comes after this page opened the
 	saveSource('deck-a', `${T}${LINE}`, { fromShell: true });
 	await turns(400);
 	vault.write = real as never;
-	for (const k of [...mem.keys()]) if (/feybon-studio-(typed|early|boot|unsaved)/.test(k)) mem.delete(k);
-	LEFT['startup copy']();
-	load();
-	const dv = await shelfEngine();
-	await dv?.hear('deck-a');
 	expect(late?.[0]).toContain('/pending/');
-	await real(...(late as unknown as Parameters<typeof real>));
+	for (const k of [...mem.keys()]) if (/feybon-studio-(typed|early|boot|unsaved)/.test(k)) mem.delete(k);
+	LEFT['startup copy'](`${T}${LINE}${more}`); // it names the text of the last save that had landed
+	const list = vault.list.bind(vault);
+	let n = 0;
+	vault.list = (async (...a: Parameters<typeof list>) => {
+		if (a[0] === deckMetaDir('deck-a') && ++n === time) await real(...(late as Parameters<typeof real>));
+		return list(...a);
+	}) as never;
+	load();
+	const shown = loadSource('deck-a') as string;
+	acceptDeckText('deck-a', shown);
+	saveSource('deck-a', `${shown}- after\n`, { fromShell: true });
 	await decksReady();
 	await deckVaultSettled();
-	expect(await text()).toBe(`${T}${LINE}`);
+	await turns();
+	vault.list = list as never;
+	expect(n).toBeGreaterThanOrEqual(time);
+	// This page writes the same doc file next: what the late one held must be in it.
+	expect(await text()).toBe(`${T}${LINE}${more}- after\n`);
 });
 it.each([
 	['updates cut short', 'typed', '1 1 a b\n\u0001\u0005\u00ff'],
@@ -693,7 +723,11 @@ it('a closed page’s two edits, one on a text that is nowhere: the other goes i
 			],
 		});
 	mem.set(key, entry(Date.now()));
+	vi.useFakeTimers({ toFake: ['Date'] });
+	onTestFinished(() => void vi.useRealTimers());
 	const a = await other('aaa', 8, () => false);
+	await a.dv.land('deck-a');
+	vi.setSystemTime(Date.now() + 11_000);
 	await a.dv.land('deck-a');
 	expect(await text()).toBe(`${T}- fits\n`);
 	expect(mem.get(key)).toContain('fits nowhere');
@@ -701,4 +735,36 @@ it('a closed page’s two edits, one on a text that is nowhere: the other goes i
 	await a.dv.land('deck-a');
 	expect(mem.get(key)).toBeUndefined();
 	expect(await text()).toBe(`${T}- fits\n`);
+});
+
+it('deleted, made again and deleted again: a restore brings back the second deck, with nothing of the first', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	onTestFinished(() => void vi.useRealTimers());
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- first\n`);
+	await a.dv.remove('deck-a');
+	vi.setSystemTime(Date.now() + 60_000);
+	const b = await other('bbb', 9, () => false);
+	await b.dv.save('deck-a', '', '# Second\n');
+	await b.dv.remove('deck-a');
+	vi.setSystemTime(Date.now() + 60_000);
+	await b.dv.restore('deck-a');
+	const c = await other('ccc', 10, () => false);
+	await c.dv.save('deck-a', '# Second\n', '# Second\n- more\n');
+	expect(await text()).toBe('# Second\n- more\n');
+});
+
+it('a deck begun again and stopped before its stamp: a restore of the old one does not mix the two', async () => {
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- first\n`);
+	await a.dv.remove('deck-a');
+	const b = await other('bbb', 9, (p) => p.endsWith('head.json') || p.endsWith('.md'));
+	void b.dv.save('deck-a', '', '# Second\n');
+	await turns();
+	b.close();
+	expect((await vault.list('.feybon/decks/deck-a', { recursive: true })).length).toBeGreaterThan(0);
+	const c = await other('ccc', 10, () => false);
+	await c.dv.restore('deck-a');
+	await c.dv.save('deck-a', `${T}- first\n`, `${T}- first\n- more\n`);
+	expect(await text()).toBe(`${T}- first\n- more\n`);
 });

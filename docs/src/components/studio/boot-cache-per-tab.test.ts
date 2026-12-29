@@ -118,6 +118,13 @@ describe("each tab's own boot text", () => {
 		expect(shared()).toMatchObject({ id: 'deck-a', text: big('a') });
 	});
 
+	it('a 300 KB text pasted before the deck’s doc is open is still in the slot: how it was made would hold it a second time', () => {
+		reload();
+		const pasted = `${deckA}<!-- ${'x'.repeat(300 * 1024)} -->\n`;
+		saveSource('deck-a', pasted, { fromShell: true });
+		expect(shared()).toMatchObject({ id: 'deck-a', text: pasted });
+	});
+
 	it('holds one deck: the slot takes this tab’s deck when another tab switches, and moves when this tab switches', () => {
 		saveSource('deck-a', big('a'), { fromShell: true });
 		otherTabSwitchesToB();
