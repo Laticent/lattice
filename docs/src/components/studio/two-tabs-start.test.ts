@@ -78,7 +78,7 @@ const HERE = import.meta.dirname;
 let importTurns = () => 0;
 let code = '';
 beforeAll(async () => {
-	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell';`;
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { moveDecksIntoVault } from './deck-vault-move'; export { startShelf } from './deck-shelf-shell';`;
 	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
 		name: 'as-on-the-site',
 		setup(b) {
@@ -92,7 +92,7 @@ beforeAll(async () => {
 	}] });
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
-type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
+type Page = { moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault; store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
 /** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
 function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	const own = new Map<string, string>();
@@ -328,6 +328,85 @@ it.each([
 		const deck = await reopened();
 		const bad = Object.values(own).flat().filter((l) => count(deck, l) !== 1).map((l) => `${l}: ${count(deck, l)}`);
 		bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
+		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
+	}
+	expect(wrong).toEqual([]);
+}, 600_000);
+
+/** The deck as a new one is until the vault has been read: in its localStorage key, with nothing in the vault. */
+async function inItsKey(): Promise<void> {
+	await freshDeck();
+	const v = await openVault({ ...shared });
+	for (const e of await v.list('', { recursive: true })) await v.remove(e.path);
+	await v.close?.();
+	mem.clear();
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false }]));
+	mem.set(`feybon-studio-src-${ID}`, JSON.stringify(START));
+}
+it('a deck still in its key, typed in and moved by one tab: the idle tab beside it shows the line', async () => {
+	await inItsKey();
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	b.attach();
+	await b.store.decksReady();
+	await tick(40);
+	a.type('from A');
+	a.save();
+	const write = a.stall(/^Decks\//);
+	const moved = a.moveDecksIntoVault({ pack: async () => new Blob(['z']) });
+	await tick(400);
+	write();
+	const release = a.stall('wait'); // the file is written now, and the key is still there
+	const file = new DeckVault({ vault: b.handle, slot: 8 });
+	while ((await file.readDeck(ID)) === null) await tick(1);
+	await tick(400);
+	expect(mem.has(`feybon-studio-src-${ID}`)).toBe(true);
+	release();
+	await moved;
+	await settle(false);
+	expect(b.src()).toContain('from A');
+});
+it('a deck still in its key, any order of typing, editing, saving, listening and moving it to the vault: each tab’s lines are there once, and every tab shows them', async () => {
+	const wrong: string[] = [];
+	const from = Number(process.env.SEED_FROM ?? 0);
+	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 40); seed++) {
+		await inItsKey();
+		const rnd = random(seed);
+		const turns = random(seed + 0.5);
+		importTurns = () => Math.floor(turns() * 60);
+		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'] };
+		const moves: Promise<unknown>[] = [];
+		const move = (e: Ed) => void moves.push(e.moveDecksIntoVault({ pack: async () => new Blob(['z']) }));
+		await openEd('1');
+		if (rnd() < 0.5) await openEd('2');
+		for (let step = 0; step < 16; step++) {
+			if (eds.length < 2 && rnd() < 0.3) await openEd('2');
+			const e = eds[Math.floor(rnd() * eds.length)];
+			const mine = own[e.n];
+			const roll = rnd();
+			if (roll < 0.3) {
+				mine.push(`line ${step} from ${e.n}`);
+				e.type(mine[mine.length - 1]);
+			} else if (roll < 0.4 && mine.length) {
+				const at = Math.floor(rnd() * mine.length);
+				const to = rnd() < 0.5 ? null : `${mine[at]} again`;
+				e.edit(mine[at], to);
+				mine.splice(at, 1, ...(to === null ? [] : [to]));
+			} else if (roll < 0.7) e.save();
+			else if (roll < 0.85) e.attach();
+			else move(e);
+			await tick(Math.floor(rnd() * 40));
+		}
+		for (const e of eds) {
+			e.save();
+			move(e);
+		}
+		await Promise.all(moves);
+		const tabs = [...eds];
+		const deck = await reopened();
+		const bad = Object.entries(own).flatMap(([n, l]) => l.filter((x) => count(deck, x) !== 1).map((x) => `${n} ${x}: ${count(deck, x)}`));
+		bad.push(...deck.split('\n').filter((l) => /^(x|y|line )/.test(l) && !Object.values(own).flat().includes(l)).map((l) => `${l} came back`));
+		if (mem.has(`feybon-studio-src-${ID}`)) bad.push('still in its key');
+		for (const e of tabs) if (e.src() !== deck) bad.push(`tab ${e.n} shows another text`);
 		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
 	}
 	expect(wrong).toEqual([]);

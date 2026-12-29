@@ -227,6 +227,21 @@ heard merge from it. It does not record the stand-in shown for a saved deck this
 still refuses that save. When the vault turns out to hold no file for a marked deck, the stand-in on screen is the deck's
 text after all, and `hydrate` records it then.
 
+**A new deck still in its key (#4728, 2026-12-29).** Until the vault has been read, a new deck's text is in its localStorage
+key, and every tab that has it open saves there. Five things took another tab's line away in that window, on main too:
+- a save wrote this tab's whole text over the key. It now adds what was typed here to what the key holds (`bothTyped`);
+- the tab that moved the deck into the vault took the key's text as its own without telling its editor
+  (`takeDeckIntoVault`). It now tells it, as for a text heard from the vault;
+- a deck made here never recorded what its editor shows, so its saves had nothing to compare the key with (`createDeck`);
+- a tab read the shared startup copy only at its first save, and took another tab's text there as what its editor showed
+  (`seedBoot`). A tab that has the deck open keeps the text it opened;
+- a tab passed over what the vault said while the key was there, and nothing told it that the key had gone. The `storage`
+  event for the removed key now makes it read the deck.
+
+Held by `two-tabs-start.test.ts` "a deck still in its key, any order": on main, 216 of 300 orders lose or bring back a line.
+When both tabs change the same lines in the key, the other tab's stand and the lines typed here follow them, so a line one
+tab deleted can stay.
+
 ## Storage desk D1: the one backup, refreshed
 
 Slice 2 wrote ONE backup, `.feybon/backups/before-vault.zip`, and it holds the decks as they were when the photos

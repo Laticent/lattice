@@ -35,6 +35,26 @@ export function stepOf(from: string, to: string): Step {
 }
 export const stepped = (text: string, [at, out, add]: Step): string => text.slice(0, at) + add + text.slice(at + out);
 
+/** `theirs` and `mine` were both typed on `base`: one text with every line of both. Where they changed the same lines, theirs
+ *  stand and the lines typed in `mine` follow them. */
+export function bothTyped(base: string, theirs: string, mine: string): string {
+	const [at, out, add] = stepOf(base, theirs);
+	const [a, o, typed] = stepOf(base, mine);
+	const end = at + add.length;
+	if (a >= at + out) return stepped(theirs, [a - out + add.length, o, typed]);
+	if (a + o <= at) return stepped(theirs, [a, o, typed]);
+	const had = base.slice(a, a + o).split('\n');
+	const lines = typed.split('\n').filter((l) => {
+		const i = had.indexOf(l);
+		if (i >= 0) had.splice(i, 1);
+		return i < 0;
+	});
+	const added = lines.join('\n').trimEnd();
+	if (!added.trim()) return theirs;
+	const before = theirs.slice(0, end);
+	return `${before}${before && !before.endsWith('\n') ? '\n' : ''}${added}\n${theirs.slice(end)}`;
+}
+
 export const newPageName = () => `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 
 export type Stores = {

@@ -586,6 +586,9 @@ export async function hydrate(): Promise<void> {
 	if (!onEntry && typeof addEventListener === 'function') {
 		onEntry = (e) => {
 			const prefix = e.newValue && [TYPED_PREFIX, EARLY_PREFIX].find((p) => e.key?.startsWith(p));
+			// Another tab moved a deck into the vault: what this tab ignored while the key was there is read now.
+			const moved = e.newValue === null && e.key?.startsWith(shelfOf().SRC_PREFIX) && e.key.slice(shelfOf().SRC_PREFIX.length);
+			if (moved && shelfOf().isVaultDeck(moved)) readAgain?.(moved);
 			if (prefix) awaitPages(dv, [(e.key as string).slice(prefix.length).split('-')[0]]);
 		};
 		addEventListener('storage', onEntry);
@@ -737,12 +740,17 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	} catch {
 		return false;
 	}
-	shelfOf().shelf.set(id, { text, base: text });
+	// The key may hold what another tab typed over this editor's text: the editor hears it, as from the vault (`heardDeck`).
+	// Taken without a word, the next save here deleted it (#4728).
+	const base = (shelfOf().openDeckId() === id ? shelfOf().openedText.get(id) : undefined) ?? text; // '' is a new deck's text
+	shelfOf().openedText.delete(id);
+	shelfOf().shelf.set(id, { text, base });
 	shelfOf().vaultText.set(id, text);
 	shelfOf().markVault(id, true);
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
 	shelfOf().writeBootCache(id);
+	if (base !== text) for (const fn of shelfOf().mergedListeners) fn({ deckId: id, from: base, text });
 	return true;
 }
 /** Vault decks with their shelf text (the move-back reads these). */

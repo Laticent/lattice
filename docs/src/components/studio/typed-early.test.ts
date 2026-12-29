@@ -1,7 +1,7 @@
 // typed-early.ts: what a page typed before it had the deck's doc, kept as steps on a named state.
 import { describe, expect, it } from 'vitest';
 import { applied, type DeckDoc, docText, headOf, loadDoc, localSave, playSteps } from '@/lib/vault/deck-doc';
-import { EARLY_PREFIX, type Early, earlyTyped, stepOf, stepped, sumOf } from './typed-early';
+import { bothTyped, EARLY_PREFIX, type Early, earlyTyped, stepOf, stepped, sumOf } from './typed-early';
 
 const store = (limit = Number.POSITIVE_INFINITY) => {
 	const m = new Map<string, string>();
@@ -112,5 +112,33 @@ describe('what a page notes', () => {
 		expect([local.m.has('cache'), !!entry(local), session.m.size]).toEqual([false, true, 0]);
 		early.note('d', `${T}- a\n`, `${T}- a\n${'y'.repeat(500)}\n`);
 		expect(entry(session)?.sum).toBe(sumOf(`${T}- a\n${'y'.repeat(500)}\n`));
+	});
+});
+
+describe('bothTyped: one text of two typed on the same one', () => {
+	it.each([
+		['mine first', 'a\nb\n', 'a\nb\nT\n', 'M\na\nb\n', 'M\na\nb\nT\n'],
+		['theirs first', 'a\nb\n', 'T\na\nb\n', 'a\nb\nM\n', 'T\na\nb\nM\n'],
+		['both at the end', 'a\n', 'a\nT\n', 'a\nM\n', 'a\nT\nM\n'],
+		['both at an end with no line break', 'a', 'a\nT', 'a\nM', 'a\nT\nM\n'],
+		['the same line', 'a\nb\n', 'aT\nb\n', 'aM\nb\n', 'aT\naM\nb\n'],
+		['the same line, with a new slide after it', 'a\n---\nb', 'aT\n---\nbT', 'aM\n---\nb\n\n---\n\nM', 'aT\n---\nbT\naM\n\n---\n\nM\n'],
+		['mine only deletes what they changed', 'a\nb\n', 'a\nbT\n', 'a\n', 'a\nbT\n'],
+		['mine is what it was', 'a\n', 'a\nT\n', 'a\n', 'a\nT\n'],
+	])('%s', (_, base, theirs, mine, both) => expect(bothTyped(base, theirs, mine)).toBe(both));
+	it('keeps every line typed on either side, once, wherever they were typed', () => {
+		const at = (n: number, k: number) => (n * 7919 + k * 104729) % 97;
+		for (let n = 0; n < 3000; n++) {
+			const base = Array.from({ length: at(n, 1) % 6 }, (_, i) => `line ${i}`);
+			const edit = (who: string, k: number) => {
+				const out = [...base];
+				for (let i = 0; i < 1 + (at(n, k) % 3); i++) out.splice(at(n, k + i) % (out.length + 1), at(n, k + i + 9) % 4 ? 0 : 1, `${who} ${i}`);
+				return out;
+			};
+			const [t, m] = [edit('theirs', 2), edit('mine', 5)];
+			const got = bothTyped(base.map((l) => `${l}\n`).join(''), t.map((l) => `${l}\n`).join(''), m.map((l) => `${l}\n`).join('')).split('\n');
+			for (const l of [...t, ...m].filter((x) => !x.startsWith('line'))) expect(got.filter((x) => x === l), `order ${n}: ${l}`).toHaveLength(1);
+			expect(new Set(got.filter((x) => x.startsWith('line'))).size).toBe(got.filter((x) => x.startsWith('line')).length);
+		}
 	});
 });

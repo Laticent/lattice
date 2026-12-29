@@ -30,6 +30,7 @@ test.beforeEach(async ({ profile }, info) => {
 			w.__paused = true;
 		};
 		if (sessionStorage.getItem('hold-from-start')) w.__hold();
+		if (sessionStorage.getItem('hold-shelf')) (w as { __feybonShelfHold?: boolean }).__feybonShelfHold = true;
 		const locks = navigator.locks;
 		const request = locks?.request.bind(locks) as ((...a: unknown[]) => Promise<unknown>) | undefined;
 		if (request) {
@@ -83,6 +84,8 @@ async function typed(page: Page, line: string): Promise<void> {
 		});
 	await expect.poll(heldBack, { message: `the save of "${line}" is held` }).toBe(true);
 }
+/** Whether deck `id` is still in its localStorage key: a new deck is, until the vault has been read (`newDeck` accepts it). */
+const inKey = (page: Page, id: string) => page.evaluate((k) => localStorage.getItem(k) !== null, `feybon-studio-src-${id}`);
 async function tab(profile: BrowserContext): Promise<Page> {
 	const page = await profile.newPage();
 	await openVaultStudio(page);
@@ -220,9 +223,29 @@ test(`a deck deleted and brought back while a closed tab's line was still waitin
 	await ends(profile, [b], ['from the closed tab', 'after the Undo', 'first line']);
 });
 
+test(`two tabs type in a new deck before the browser has read its store ${TAGS}`, async ({ profile }) => {
+	const slow = async () => {
+		const page = await tab(profile);
+		await page.evaluate(() => sessionStorage.setItem('hold-shelf', '1'));
+		await page.reload();
+		return page;
+	};
+	const a = await slow();
+	const id = await newDeck(a, 'Two');
+	const b = await slow();
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('first line');
+	await typed(b, 'from tab two');
+	expect(await inKey(a, id), 'the deck is still in its key').toBe(true);
+	await typed(a, 'from tab one'); // typed on the text without tab two's line
+	for (const page of [a, b]) await page.evaluate(() => (window as unknown as { __feybonShelfRelease?: () => void }).__feybonShelfRelease?.());
+	await ends(profile, [a, b], ['from tab one', 'from tab two', 'first line']);
+	expect(await inKey(a, id), 'the deck is in the vault').toBe(false);
+});
+
 test(`the browser's storage is full: a line typed, then a reload before the save lands ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
-	await newDeck(a, 'Full');
+	const id = await newDeck(a, 'Full');
+	await expect.poll(() => inKey(a, id), { timeout: 60_000, message: 'the deck is in the vault' }).toBe(false);
 	await a.evaluate(() => {
 		for (let size = 1 << 20; size >= 1; size >>= 1)
 			for (let i = 0; ; i++) {

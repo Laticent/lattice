@@ -17,7 +17,7 @@ import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
-import { EARLY_PREFIX, type Early, earlyTyped, sumOf as fnv, newPageName } from './typed-early';
+import { bothTyped, EARLY_PREFIX, type Early, earlyTyped, sumOf as fnv, newPageName } from './typed-early';
 
 // Studio persistence — localStorage-backed, Studio-scoped (feybon-studio-*).
 // Three concerns, kept independent so a corrupt value in one never breaks the
@@ -442,7 +442,11 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
 	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
-	const raw = JSON.stringify(source);
+	// Another tab may have saved the deck to this key since this editor's text left it: that tab's lines stay (#4728).
+	const on = opts.fromShell ? openedText.get(id) : undefined;
+	const now = on === undefined ? null : loadSource(id);
+	const text = on === undefined || now === null || now === on ? source : bothTyped(on, now, normalizeSourceText(source));
+	const raw = JSON.stringify(text);
 	let error = writeOrError(SRC_PREFIX + id, raw);
 	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
 	if (error !== null) {
@@ -451,9 +455,10 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Another tab may move this key into the vault: what is typed next here is built on this text, not on the one opened.
-		if (openedText.has(id)) openedText.set(id, source);
+		if (opts.fromShell || openedText.has(id)) openedText.set(id, normalizeSourceText(source)); // as `loadSource` reads the key
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source), opts.pages) });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(text), text === source ? opts.pages : undefined) });
+		if (text !== source && openDeckId() === id) for (const fn of mergedListeners) fn({ deckId: id, from: source, text });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -590,9 +595,9 @@ const shelf = new Map<string, ShelfEntry>();
 /** The text this tab last knew the vault to hold, per deck. */
 const vaultText = new Map<string, string>();
 /** The text this tab's editor derives from, for a deck that had no shelf entry when it opened: a built-in nothing had
- *  saved. `deckSourceFor` records it, and a save to the deck's localStorage key (before the vault is read) moves it on. It
- *  is the base of the first save to the vault here and of the first text heard from another tab; without it, the next save
- *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
+ *  saved, or a deck still in its localStorage key. `deckSourceFor` records it, and a save to that key (before the vault is
+ *  read) moves it on. It is the base of the first save to the vault here and of the first text heard from another tab;
+ *  without it, the next save here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
 /** What this page typed and no doc has yet. A new one for each page. */
@@ -666,7 +671,9 @@ function seedBoot(): void {
 			if (!text.split('\n').every((l) => had.has(l))) early.keepOld(c.id, c.base, text);
 		}
 		if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
-			const text = normalizeSourceText(c.text);
+			// A deck this tab opened from its key: its editor shows that text, and the copy is another tab's by now.
+			const shown = openedText.get(c.id);
+			const text = shown ?? normalizeSourceText(c.text);
 			shelf.set(c.id, { text, base: text });
 			if (c.early && text === c.text) early.know(c.id, text, c.early);
 		}
@@ -808,7 +815,8 @@ export function onDeckMerged(fn: (e: DeckMerged) => void): () => void {
 }
 export function acceptDeckText(id: string, text: string): void {
 	const e = shelf.get(id);
-	if (e && e.text === text) e.base = text;
+	if (e?.text === text) e.base = text;
+	else if (!e && openedText.has(id)) openedText.set(id, text); // still in its key
 }
 
 // The vault side, on first use.
@@ -1182,7 +1190,7 @@ export function deckMetaFor(id: string): string {
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) {
-		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
+		if (openedText.has(deck.id) || hasLegacySource(deck.id)) openedText.set(deck.id, stored); // over what its key holds now
 		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
@@ -1442,6 +1450,7 @@ export function createDeck(title = 'Untitled deck', source?: string, { blank = f
 	index.push({ id, title, builtin: false });
 	saveIndex(index);
 	saveSource(id, body);
+	if (hasLegacySource(id)) openedText.set(id, normalizeSourceText(body)); // the editor shows it next
 	return { id, title: titleFromSource(body, title), slides: splitSlides(stripFrontMatter(body)) };
 }
 

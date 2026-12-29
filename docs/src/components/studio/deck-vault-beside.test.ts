@@ -10,7 +10,7 @@ import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { acceptDeckText, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
 import { earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
@@ -767,4 +767,95 @@ it('a deck begun again and stopped before its stamp: a restore of the old one do
 	await c.dv.restore('deck-a');
 	await c.dv.save('deck-a', `${T}- first\n`, `${T}- first\n- more\n`);
 	expect(await text()).toBe(`${T}- first\n- more\n`);
+});
+
+// ── A new deck whose text is still in its localStorage key: the vault was slow to open, and two tabs have typed in it ──
+/** This tab has deck A open from its key and typed `a1`; another tab then typed `b1` over that, in the same key. */
+async function twoInOneKey(listens = true) {
+	mem.clear();
+	vault = await openMemoryVault();
+	pinStudioVault(vault as never);
+	load();
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: 'deck-a', title: 'A', builtin: false }]));
+	mem.set(SRC_PREFIX + 'deck-a', JSON.stringify(T));
+	saveActiveDeck('deck-a', 0);
+	let shown = deckSourceFor({ id: 'deck-a' } as never);
+	if (listens)
+		onTestFinished(
+			onDeckMerged(({ from, text: t }) => {
+				if (shown !== from) return;
+				shown = t;
+				acceptDeckText('deck-a', t);
+			}),
+		);
+	const type = (t: string) => {
+		shown = t;
+		saveSource('deck-a', t, { fromShell: true });
+	};
+	type(`${T}- a1\n`);
+	mem.set(SRC_PREFIX + 'deck-a', JSON.stringify(`${T}- a1\n- b1\n`));
+	return { shown: () => shown, type };
+}
+it('this tab moves the deck into the vault: it shows the other tab’s line, and its next save keeps it', async () => {
+	const tab = await twoInOneKey();
+	await moveDecksIntoVault({ pack: async () => new Blob(['z']) });
+	expect(tab.shown()).toBe(`${T}- a1\n- b1\n`);
+	tab.type(`${tab.shown()}- a2\n`);
+	await deckVaultSettled();
+	expect(await text()).toBe(`${T}- a1\n- b1\n- a2\n`);
+});
+it('this tab moves the deck, and types on before its editor hears of it: the other tab’s line stays', async () => {
+	const tab = await twoInOneKey(false);
+	await moveDecksIntoVault({ pack: async () => new Blob(['z']) });
+	tab.type(`${T}- a1\n- a2\n`);
+	await deckVaultSettled();
+	expect((await text()).match(/- [ab]\d/g)?.sort()).toEqual(['- a1', '- a2', '- b1']);
+});
+it('typed on in the key before the vault opens: the other tab’s line stays, and this editor shows it', async () => {
+	const tab = await twoInOneKey();
+	tab.type(`${T}- a1\n- a2\n`);
+	expect(tab.shown()).toBe(`${T}- a1\n- b1\n- a2\n`);
+	tab.type(`${tab.shown()}- a3\n`);
+	expect(loadSource('deck-a')).toBe(`${T}- a1\n- b1\n- a2\n- a3\n`);
+});
+it('a new deck made here, before the vault opens: the line another tab types in its key stays', () => {
+	mem.clear();
+	resetShelfForTests();
+	const id = createDeck('New', '# New\n').id;
+	saveActiveDeck(id, 0);
+	mem.set(SRC_PREFIX + id, JSON.stringify('# New\n- b1\n'));
+	saveSource(id, '# New\n- a1\n', { fromShell: true });
+	mem.set(SRC_PREFIX + id, JSON.stringify('# New\n- b1\n- a1\n- b2\n'));
+	saveSource(id, '# New\n- a1\n- a2\n', { fromShell: true });
+	expect(loadSource(id)).toBe('# New\n- b1\n- a1\n- b2\n- a2\n');
+});
+it('one tab, an imported deck with Windows line breaks: its first edit is saved as it is', () => {
+	mem.clear();
+	resetShelfForTests();
+	const id = createDeck('New', '# New\r\n\r\n- one\r\n').id;
+	saveActiveDeck(id, 0);
+	saveSource(id, '# New\n\n- one\n- a1\n', { fromShell: true });
+	expect(loadSource(id)).toBe('# New\n\n- one\n- a1\n');
+});
+it('the same deck, moved into the vault before its first edit: the edit is there once', async () => {
+	mem.clear();
+	resetShelfForTests();
+	const id = createDeck('New', '# New\r\n\r\n- one\r\n').id;
+	saveActiveDeck(id, 0);
+	await moveDecksIntoVault({ pack: async () => new Blob(['z']) });
+	saveSource(id, '# New\n\n- one\n- a1\n', { fromShell: true });
+	await deckVaultSettled();
+	expect(await new DeckVault({ vault, slot: 8 }).readDeck(id)).toBe('# New\n\n- one\n- a1\n');
+});
+it('another tab moves the deck, and this one types on before its editor hears of it: the other tab’s line stays', async () => {
+	const tab = await twoInOneKey(false);
+	await decksReady();
+	const o = await other('ooo', 13, () => false);
+	const both = `${T}- a1\n- b1\n`;
+	await o.dv.moveIn('deck-a', both);
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: 'deck-a', title: 'A', builtin: false, vault: true }]));
+	mem.delete(SRC_PREFIX + 'deck-a');
+	tab.type(`${T}- a1\n- a2\n`);
+	await deckVaultSettled();
+	expect((await text()).match(/- [ab]\d/g)?.sort()).toEqual(['- a1', '- a2', '- b1']);
 });
