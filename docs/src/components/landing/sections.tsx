@@ -426,7 +426,7 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 				<a href={url('getting-started/')}>The command line</a>
 				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
-			<WaitlistForm />
+			<WaitlistForm url={url} />
 		</div>
 	);
 }
@@ -436,7 +436,8 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
 // list lives at buttondown.com/feybon; endpoint per docs.buttondown.com.
-export function WaitlistForm() {
+// What it sends is described in privacy.md §The email list: a new field here changes that section too.
+export function WaitlistForm({ url }: { url: (p: string) => string }) {
 	return (
 		<form
 			action="https://buttondown.com/api/emails/embed-subscribe/feybon"
@@ -470,6 +471,12 @@ export function WaitlistForm() {
 					Email me
 				</button>
 			</div>
+			<p className="m-0 mt-2 text-[13px] text-muted-foreground">
+				Buttondown keeps our email list.{' '}
+				<a href={url('privacy/#the-email-list')} className="font-semibold text-[var(--accent)]">
+					Where your address goes
+				</a>
+			</p>
 		</form>
 	);
 }
