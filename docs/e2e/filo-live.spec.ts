@@ -273,6 +273,17 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
+/** Source open, and the caret at the end of the line that reads `line`. The view can still scroll to the current slide as it
+ *  opens, under a click already aimed: the click counts once the caret is on the line. */
+async function caretInSource(page: Page, line: string): Promise<void> {
+	await toSourceIfCompose(page);
+	await expect(async () => {
+		await page.locator('.cm-line', { hasText: line }).click();
+		await page.keyboard.press('End');
+		await expect(page.locator('.cm-activeLine')).toHaveText(line, { timeout: 1000 });
+	}).toPass({ timeout: 20_000 });
+}
+
 /** Both pages hold `want` (the change crossed the session both ways). */
 async function bothHold(pair: Pair, want: (s: string) => boolean, message: string): Promise<void> {
 	await expect.poll(async () => want(await sourceOf(pair.host)), { message: `host: ${message}`, timeout: 20_000 }).toBe(true);
@@ -449,11 +460,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
-		for (const [page, line] of [[host, 'Body two.'], [guest, 'Body three.']] as const) {
-			await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-			await page.locator('.cm-line', { hasText: line }).click();
-			await page.keyboard.press('End');
-		}
+		await caretInSource(host, 'Body two.');
+		await caretInSource(guest, 'Body three.');
 		await host.evaluate((x) => {
 			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = x;
 		}, at);
@@ -474,11 +482,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
-		for (const [page, line] of [[host, 'Body two.'], [guest, 'Body three.']] as const) {
-			await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-			await page.locator('.cm-line', { hasText: line }).click();
-			await page.keyboard.press('End');
-		}
+		await caretInSource(host, 'Body two.');
+		await caretInSource(guest, 'Body three.');
 		await host.locator('.cm-editor').evaluate((el) => el.setAttribute('data-first', ''));
 		await host.evaluate(() => {
 			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = 'link';
