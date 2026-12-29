@@ -746,6 +746,12 @@ export class SyncEngine {
 					continue;
 				}
 				const bytes = await this.api.download(it.id);
+				if (!cur && !known && REVIEW_RE.test(it.path) && (await this.answeredHere(it.path, bytes))) {
+					// The tab closed after this record went up and before that was saved, so its removal here never reached Drive.
+					state.files[it.path] = { id: it.id, remote: remoteSha, local: '', created: f.createdTime ?? '' };
+					again(it.path);
+					continue;
+				}
 				const e = await this.d.vault.write(it.path, bytes);
 				state.files[it.path] = { id: it.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
 				if (deck) touched.add(deck);
@@ -763,6 +769,18 @@ export class SyncEngine {
 			this.applying = false;
 		}
 		if (arrived.length) await this.d.library?.arrived(arrived);
+	}
+
+	/** This device asked the review at `path` and has removed it since: it was answered. Another device's question is not ours to close. */
+	private async answeredHere(path: string, bytes: Uint8Array): Promise<boolean> {
+		let by: unknown;
+		try {
+			by = (JSON.parse(new TextDecoder().decode(bytes)) as { by?: unknown } | null)?.by;
+		} catch {
+			return false;
+		}
+		if (by !== this.device) return false;
+		return (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted);
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {

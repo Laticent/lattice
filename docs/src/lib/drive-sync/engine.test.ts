@@ -1330,6 +1330,49 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(await b.decks.review('d')).toBeNull();
 		expect(drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed)).toEqual([]);
 	});
+
+	it('an answer stays answered when the tab was closed before the sync noted that the question had gone up', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		const inDrive = () => drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed).length;
+		a.engine.start();
+		await a.decks.save('d', '', lines('# A', '', '---', '', '# B'));
+		await a.decks.promoteAll();
+		await run(clock, a);
+		const { d } = a.engine as unknown as { d: ConstructorParameters<typeof SyncEngine>[0] };
+		const before = await d.store.get(drive.permissionId('me'));
+		if (!before) throw new Error('the first sync saved no state');
+		const outsideEdit = async (from: Dev, text: string) => {
+			const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
+			drive.web().update(md?.id as string, lines('# A', '', '---', '', text));
+			await run(clock, from);
+		};
+		await outsideEdit(a, '# B (typed in Drive)');
+		expect(inDrive(), 'the question is in Drive').toBe(1);
+		// The tab closes with the question uploaded and that upload not saved in the sync state; the next visit answers it.
+		a.engine.stop();
+		await d.store.put(before);
+		await a.decks.closeReview('d');
+		const next = new SyncEngine(d);
+		engines.add(next);
+		next.start();
+		const again = { ...a, engine: next };
+		for (let i = 0; i < 3; i++) await run(clock, again);
+		expect(await a.decks.review('d'), 'A is not asked again').toBeNull();
+		expect(inDrive(), 'the answered question left Drive').toBe(0);
+		// A later outside edit asks a new question, and one another device asks still arrives here, over this device's own answers.
+		await outsideEdit(again, '# B (typed again)');
+		expect((await a.decks.review('d'))?.by).toBe(await a.vault.deviceId());
+		await a.decks.closeReview('d');
+		for (let i = 0; i < 3; i++) await run(clock, again);
+		b.engine.start();
+		for (let i = 0; i < 2; i++) await run(clock, b, again);
+		await outsideEdit(b, '# B (typed for the other device)');
+		for (let i = 0; i < 2; i++) await run(clock, again, b);
+		expect((await a.decks.review('d'))?.by, 'the question B asks is here').toBe(await b.vault.deviceId());
+	});
 });
 
 describe('sync engine: a Library file a photo record still names (the checker on #4162)', () => {
