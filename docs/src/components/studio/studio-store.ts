@@ -9,7 +9,7 @@ import BUILTIN_PAGES from './builtin-pages.json';
 import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
 import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
-import { bindShelf, TYPED_PREFIX } from './deck-shelf-bridge';
+import { bindShelf, TAB_LOCK, TYPED_PREFIX } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -647,9 +647,16 @@ const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'va
 const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
 /** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
+/** Say that this page is open, by a lock with its name, until it closes: while it holds, no other page takes in what this one
+ *  has waiting. From the page's first use of the store, so before anything is typed. */
+function holdPageLock(): void {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	void locks?.request?.(TAB_LOCK + early.page, () => new Promise<void>(() => {})).catch(() => {});
+}
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
+	holdPageLock();
 	// This tab's own slot first: for the deck both slots hold, it is this tab's text, typed here.
 	for (const c of [readTabSlot(), read<BootSlot>(BOOT_SRC_LS)]) {
 		if (c && typeof c.id === 'string' && typeof c.text === 'string' && !c.v && typeof c.base === 'string' && isVaultDeck(c.id)) {
@@ -805,11 +812,16 @@ export function acceptDeckText(id: string, text: string): void {
 // The vault side, on first use.
 type ShelfIo = typeof import('./deck-shelf-io');
 let ioMod: ShelfIo | null = null;
+let ioP: Promise<ShelfIo> | null = null;
+/** One load for every caller, so work handed over while it loads arrives in the order it was made. */
 const io = (): Promise<ShelfIo> =>
-	import('./deck-shelf-io').then((m) => {
+	(ioP ??= import('./deck-shelf-io').then((m) => {
 		ioMod = m;
 		return m;
-	});
+	}).catch((err) => {
+		ioP = null;
+		throw err;
+	}));
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
 function toIo(fn: (m: ShelfIo) => unknown): void {
@@ -1162,6 +1174,7 @@ export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) {
 		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
+		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
 	const entry = loadIndex().find((e) => e.id === deck.id);

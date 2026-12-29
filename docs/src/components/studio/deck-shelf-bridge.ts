@@ -20,6 +20,8 @@ export function shelfOf(): ShelfInternals {
 	return bound;
 }
 
+/** `<prefix><page>`: the Web Lock a page holds while it is open. */
+export const TAB_LOCK = 'feybon-tab-';
 /** `<prefix><page>-<deck id>`: what a page typed and the vault does not hold yet (typed-records.ts). Here, so the Studio's
  *  first load can sweep the entries without loading that module. */
 export const TYPED_PREFIX = 'feybon-studio-typed-';

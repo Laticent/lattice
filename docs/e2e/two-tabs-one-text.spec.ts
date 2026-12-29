@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { deckSwitcher, expectNotice, setEditorContent } from './studio-fixture';
 import { activeId, appendLine, deckEditorText, edit, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
 
 // TWO AND THREE TABS ON ONE DECK (#4617, #4660, #4661, #4728): every typed line ends up in the deck once, and a deleted
@@ -39,13 +40,17 @@ test.beforeEach(async ({ profile }, info) => {
 
 const hold = (page: Page) => page.evaluate(() => (window as unknown as { __hold: () => void }).__hold());
 const letGo = (page: Page) => page.evaluate(() => (window as unknown as { __letGo?: () => void }).__letGo?.());
-/** The tab has given `line` to its save: it is in the browser's storage, or the vault's. */
+/** The tab has given the text with `line` to its save: `saveSource` records the text's length in the same call. */
 const handedOver = (page: Page, line: string) =>
 	expect
-		.poll(() => page.evaluate((l) => [localStorage, sessionStorage].some((s) => (s.getItem('feybon-studio-boot-src') ?? s.getItem('feybon-studio-tab-boot-src') ?? '').includes(l)), line), {
-			timeout: 30_000,
-			message: `"${line}" was handed over to be saved`,
-		})
+		.poll(
+			async () => {
+				const text = (await deckEditorText(page)) ?? '';
+				const length = await page.evaluate((id) => JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[id ?? '']?.[0] as number | undefined, await activeId(page));
+				return text.includes(line) && length === JSON.stringify(text).length;
+			},
+			{ timeout: 30_000, message: `"${line}" was handed over to be saved` },
+		)
 		.toBe(true);
 /** Type `line` at the end of the deck, and wait until the tab saves it. */
 async function typed(page: Page, line: string): Promise<void> {
@@ -167,4 +172,62 @@ test(`a deck nobody saved before, typed in first in two tabs at once (#4660) ${T
 	await letGo(a);
 	await ends(profile, [a, b], ['from tab one', 'from tab two']);
 	expect(((await deckEditorText(b)) ?? '').split('\n').length, 'the shipped text is there once').toBeLessThan(lines + 10);
+});
+
+test(`a deck deleted and brought back while a closed tab's line was still waiting ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Stays');
+	await newDeck(a, 'Doomed');
+	const b = await tab(profile);
+	await hold(a);
+	await typed(a, 'from the closed tab');
+	await a.close();
+	await deckSwitcher(b).click();
+	await b.locator('button[aria-label="Delete Doomed"]').dispatchEvent('click');
+	await expectNotice(b, 'Deleted “Doomed”.');
+	await b.evaluate(() => {
+		const w = window as unknown as { __feybonNotices: { message: string; press?: (label: string) => void }[] };
+		w.__feybonNotices.findLast((n) => n.message === 'Deleted “Doomed”.')?.press?.('Undo');
+	});
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('# Doomed');
+	await typed(b, 'after the Undo');
+	await ends(profile, [b], ['from the closed tab', 'after the Undo', 'first line']);
+});
+
+test(`the browser's storage is full: a line typed, then a reload before the save lands ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Full');
+	await a.evaluate(() => {
+		for (let size = 1 << 20; size >= 1; size >>= 1)
+			for (let i = 0; ; i++) {
+				try {
+					localStorage.setItem(`filler-${size}-${i}`, 'x'.repeat(size));
+				} catch {
+					break;
+				}
+			}
+	});
+	await hold(a);
+	await appendLine(a, '\n- typed with no room\n');
+	await expect
+		.poll(() => a.evaluate(() => [localStorage, sessionStorage].some((s) => Object.keys(s).some((k) => k.startsWith('feybon-studio-') && (s.getItem(k) ?? '').includes('typed with no room')))), { timeout: 30_000 })
+		.toBe(true);
+	await a.reload();
+	await a.evaluate(() => {
+		for (const k of Object.keys(localStorage)) if (k.startsWith('filler-')) localStorage.removeItem(k);
+	});
+	await ends(profile, [a], ['typed with no room', 'first line']);
+});
+
+test(`a deck with a 700 KB picture in its text, closed before the save lands ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Big');
+	await setEditorContent(a, `# Big\n\n- first line\n\n![a](data:image/png;base64,${'iVBORw0KGgoAAAAN'.repeat(45_000)})\n`);
+	await saved(a);
+	const b = await tab(profile);
+	await hold(a);
+	await typed(a, 'from the closed tab');
+	await a.close();
+	await typed(b, 'from tab two');
+	await ends(profile, [b], ['from the closed tab', 'from tab two', 'first line']);
 });

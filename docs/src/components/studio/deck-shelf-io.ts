@@ -4,7 +4,7 @@
 
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change } from '@/lib/vault';
-import { shelfOf, TYPED_PREFIX } from './deck-shelf-bridge';
+import { shelfOf, TAB_LOCK, TYPED_PREFIX } from './deck-shelf-bridge';
 import type { DeckVault, Edit } from './deck-vault';
 import { DECKS } from './decks';
 import { EARLY_PREFIX } from './typed-early';
@@ -30,7 +30,6 @@ export function shelfEngine(): Promise<DeckVault | null> {
 		const [{ studioVault }, { DeckVault: Engine }, { typedRecords }] = await Promise.all([import('./media-vault'), import('./deck-vault'), import('./typed-records')]);
 		const vault = await studioVault();
 		if (!vault) return null;
-		holdPageLock();
 		const pages = async () => new Set([...(await heldLocks())].filter((n) => n.startsWith(TAB_LOCK)).map((n) => n.slice(TAB_LOCK.length)));
 		engine = new Engine({ vault, records: typedRecords({ early: shelfOf().early(), pages, session: typeof sessionStorage === 'undefined' ? undefined : sessionStorage, spare: shelfOf().BOOT_SRC_LS }) });
 		return engine;
@@ -87,7 +86,6 @@ export function reset(): void {
 	reads.clear();
 	warnedLost.clear();
 	noFile.clear();
-	pageLock = false;
 	awaited.clear();
 	if (onEntry) globalThis.removeEventListener?.('storage', onEntry);
 	onEntry = null;
@@ -100,16 +98,6 @@ export function reset(): void {
 /** Where the version before kept saves of decks the person had switched away from, that the vault may not have got:
  *  `{ [id]: { text, base, by } }`, `by` the lock of the tab that kept it. Read once, into this version's records (`hydrate`). */
 export const UNSAVED_LS = 'feybon-studio-unsaved';
-const TAB_LOCK = 'feybon-tab-';
-let pageLock = false;
-/** Say that this page is open, by a lock with its name, until it closes. Without Web Locks every other page reads as closed:
- *  its entries are taken in while it still saves them itself, which adds nothing twice. */
-function holdPageLock(): void {
-	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-	if (pageLock || !locks?.request) return;
-	pageLock = true;
-	void locks.request(TAB_LOCK + shelfOf().early().page, () => new Promise<void>(() => {})).catch(() => {});
-}
 /** The Web Locks held now by any tab of this browser; empty where the browser cannot say. */
 async function heldLocks(): Promise<Set<string>> {
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
