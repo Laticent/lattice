@@ -217,8 +217,9 @@ if (process.env.PROBE === 'email-form') {
 		dist: path.resolve(here, '..', '..', 'dist'),
 		certDir,
 		port,
-		// EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load, as safaridriver did after a turn.
-		go: (url) => (++loads === Number(process.env.EMAIL_FORM_STALE_AT) ? undefined : page.goto(url)),
+		// EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load, as safaridriver did after a turn;
+		// EMAIL_FORM_STALE_FROM=n at that load and every later one: the probe must then stop without pressing anything more.
+		go: (url) => (++loads === Number(process.env.EMAIL_FORM_STALE_AT) || loads >= Number(process.env.EMAIL_FORM_STALE_FROM || Infinity) ? undefined : page.goto(url)),
 		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
 		// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
 		presses: [
