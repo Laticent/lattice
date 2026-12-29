@@ -7,6 +7,7 @@ import { unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
 import type { Transport } from '@/lib/tavola/types';
+import { seeded } from '@/test/seeded';
 import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
@@ -299,16 +300,6 @@ afterEach(() => {
 	location.hash = '';
 	vi.useRealTimers();
 });
-
-/** Whole numbers below `n`, the same ones each run (mulberry32). */
-function seeded(seed: number) {
-	return (n: number) => {
-		seed = (seed + 0x6d2b79f5) | 0;
-		let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-		x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-		return ((x ^ (x >>> 14)) >>> 0) % n;
-	};
-}
 
 describe('LiveController (second-round trio)', () => {
 	it('End reaches the guest: the transport leaves a beat later, and the host gets only its own toast', async () => {
