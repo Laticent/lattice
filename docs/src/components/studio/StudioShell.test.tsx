@@ -9,6 +9,7 @@ import { waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { DECKS, deckSource } from './decks';
+import { markFirstSlideShown } from './first-slide';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
 import { SRC_PREFIX } from './studio-store';
 import { TOURS } from './tours';
@@ -861,6 +862,9 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	it('shows a live, deck-reactive Coach scorecard', async () => {
 		setup();
+		// The Coach reads the deck once the first slide is on screen, and the stubbed preview never says it is. Without this
+		// the test waits for the gate's 6 s backstop: spent by earlier tests in a full run, longer than its waits when run alone.
+		act(() => markFirstSlideShown());
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
 		// The REAL engine scorecard renders TWO grades and its per-dimension read (async
