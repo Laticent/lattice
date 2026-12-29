@@ -64,18 +64,24 @@ const trashedText = async (id: string) => (await vault.readDeleted(deckPath(id))
 /** What a reload does to this tab: the in-memory shelf goes, localStorage and the vault stay. */
 /** Hang the vault's writes that `when` picks (every one by default), as a reload cuts them off. `reached` resolves at the
  *  first hung write; `restore` puts the real write back. */
-function hangWrites(when: (data: unknown) => boolean = () => true): { reached: Promise<void>; restore: () => void } {
+function hangWrites(when: (data: unknown) => boolean = () => true): { began: Promise<void>; reached: Promise<void>; restore: () => void } {
 	const realWrite = vault.write.bind(vault);
 	let hit!: () => void;
 	const reached = new Promise<void>((r) => {
 		hit = r;
 	});
+	let first!: () => void;
+	/** A save has started to write: its text is taken, and a save after it is another one. */
+	const began = new Promise<void>((r) => {
+		first = r;
+	});
 	vault.write = ((p: string, d: never, m: never) => {
+		first();
 		if (!when(d)) return realWrite(p, d, m);
 		hit();
 		return new Promise(() => {});
 	}) as never;
-	return { reached, restore: () => void (vault.write = realWrite) };
+	return { began, reached, restore: () => void (vault.write = realWrite) };
 }
 
 /** Save `source` from the shell while the vault's writes hang, as a reload cuts the save off; the boot cache as it was. */
@@ -1240,14 +1246,19 @@ describe('the boot cache after a cut-off save', () => {
 		const s1 = `${s0}- second\n`;
 		let sawS0 = false;
 		let cut = false;
+		let started!: () => void;
+		const began = new Promise<void>((r) => {
+			started = r;
+		});
 		vault.write = (async (p: string, d: unknown, m: never) => {
+			started();
 			if (cut) return new Promise(() => {});
 			if (sawS0) cut = true; // save 0 lands (deck.md, then its head), and every write after hangs
 			if (p === deckPath('deck-a') && (typeof d === 'string' ? d : await new Response(d as Blob).text()) === s0) sawS0 = true;
 			return realWrite(p, d as never, m);
 		}) as never;
 		saveSource('deck-a', s0, { fromShell: true }); // a debounced save already out
-		await handOff(); // out: started, so the next save queues behind it rather than taking its place
+		await began; // so the next save queues behind it rather than riding with it
 		saveSource('deck-a', s1, { fromShell: true }); // the switch's flush
 		saveActiveDeck('deck-b', 0);
 		await expect.poll(() => cut).toBe(true);
@@ -1566,7 +1577,7 @@ describe('the boot cache after a cut-off save', () => {
 		// The second save's writes hang (the reload cuts it off); the first one's go through.
 		const hung = hangWrites((d) => (typeof d === 'string' ? d : d instanceof Uint8Array ? new TextDecoder().decode(d) : '').includes('second save'));
 		saveSource('deck-a', s1, { fromShell: true });
-		await handOff(); // the first save is out: a save queued before it starts would take its place
+		await hung.began; // a save queued before the first one starts would ride with it
 		saveSource('deck-a', s2, { fromShell: true }); // queued behind the first, before it lands
 		await hung.reached;
 		const cached = mem.get(BOOT_SRC_LS) as string;

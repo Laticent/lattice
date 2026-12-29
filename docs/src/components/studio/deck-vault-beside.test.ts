@@ -265,8 +265,7 @@ it('the history replaced while a page has the deck open', async () => {
 });
 
 // Found by the second review and still open: #4693 is parked here. Each test states what must hold and fails today, so the fix
-// turns it red until `.fails` goes. Two more have no test: a page on an old history can move its edit to a file that fits
-// nowhere and then clear its record (once in 20,000 random orders), and `hear` tests the merged files but applies them in turn.
+// turns it red until `.fails` goes.
 const lines = (t: string, line: string) => t.split('\n').filter((l) => l === line).length;
 const never = () => new Promise(() => {});
 
@@ -313,7 +312,7 @@ it.fails("a page's first save cut off before its deck was open, beside a closed 
 	expect([lines(now, '# Q'), lines(now, '- a1')]).toEqual([1, 1]);
 });
 
-it.fails('a record seen late, after a reload replayed the startup copy: the line stays once', async () => {
+it('a record seen late, after a reload replayed the startup copy: the line stays once', async () => {
 	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
 	await deckVaultSettled();
 	const real = vault.write.bind(vault);
@@ -334,7 +333,7 @@ it.fails('a record seen late, after a reload replayed the startup copy: the line
 	expect(lines(await text(), '- a1')).toBe(1);
 });
 
-it.fails('two pages save the same new line at once (one live session in two tabs): it stays once', async () => {
+it('two pages save the same new line at once (one live session in two tabs): it stays once', async () => {
 	const a = await other('aaa', 8, () => false);
 	const b = await other('bbb', 9, () => false);
 	const both = `${T}- a0\n- b0\n`;
@@ -346,7 +345,7 @@ it.fails('two pages save the same new line at once (one live session in two tabs
 	expect(lines(merged, '- same')).toBe(1);
 });
 
-it.fails('typing goes on while a delete arrives and a promotion waits, then the page closes: nothing typed is lost', async () => {
+it('typing goes on while a delete arrives and a promotion waits, then the page closes: nothing typed is lost', async () => {
 	const a = await other('aaa', 8, () => false);
 	const t0 = `${T}- a0\n`;
 	await a.dv.save('deck-a', T, t0);
@@ -382,7 +381,7 @@ it.fails('typing goes on while a delete arrives and a promotion waits, then the 
 	expect((await b.dv.save('deck-a', t, `# B\n${t}`)).merged).toBe(`# B\n${t0}- a1\n- a2\n`);
 });
 
-it.fails('a save that failed, the deck deleted, made again and restored, then sync (main loses it too): the text is kept', async () => {
+it('a save that failed, the deck deleted, made again and restored, then sync (main loses it too): the text is kept', async () => {
 	const c = await other('ccc', 12, () => false);
 	await c.dv.save('deck-a', T, `${T}- c1\n`);
 	const real = vault.write.bind(vault);
@@ -403,11 +402,117 @@ it.fails('a save that failed, the deck deleted, made again and restored, then sy
 	expect((await e.dv.land('deck-a')) ?? (await text())).toContain('- c2');
 });
 
-it.fails('another program changes deck.md while the deck is open, then a save (main overwrites it too): the change is kept', async () => {
+it('another program changes deck.md while the deck is open, then a save (main overwrites it too): the change is kept', async () => {
 	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
 	await deckVaultSettled();
 	await vault.write(deckPath('deck-a'), `${T}- a0\n- outside\n`);
 	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
 	await deckVaultSettled();
 	expect(await text()).toContain('- outside');
+});
+
+/** Two pages that both show "a0", with the same line typed in the second and not saved. */
+async function sameLine() {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	const t = `${T}- a0\n`;
+	await a.dv.save('deck-a', T, t);
+	await b.dv.land('deck-a');
+	b.dv.edit('deck-a', { base: t, next: `${t}- same\n` });
+	return { a, b, t };
+}
+const failing = (when: (p: string) => boolean) => {
+	const real = vault.write.bind(vault);
+	vault.write = (async (...args: Parameters<VaultHandle['write']>) => {
+		if (when(args[0])) throw new Error('full');
+		return real(...args);
+	}) as never;
+	return () => void (vault.write = real as never);
+};
+
+it('the same line from two tabs, and the vault has moved on when the second one saves: it stays once', async () => {
+	const { a, b, t } = await sameLine();
+	await a.dv.save('deck-a', t, `${t}- same\n`);
+	await a.dv.save('deck-a', `${t}- same\n`, `${t}- same\n- more\n`);
+	await b.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n- more\n`);
+});
+
+it('the same line from two tabs, and the second one closes before it saves: it stays once', async () => {
+	const { a, b, t } = await sameLine();
+	await a.dv.save('deck-a', t, `${t}- same\n`);
+	await a.dv.save('deck-a', `${t}- same\n`, `${t}- same\n- more\n`);
+	b.close();
+	const c = await other('ccc', 10, () => false);
+	await c.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n- more\n`);
+});
+
+it('the other tab typed the same line and took it out again: this one is kept', async () => {
+	const { a, b, t } = await sameLine();
+	await a.dv.save('deck-a', t, `${t}- same\n`);
+	await a.dv.save('deck-a', `${t}- same\n`, t);
+	await b.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n`);
+});
+
+it('deck.md could not be written, another page wrote it, then the first saves again: the line stays', async () => {
+	const { a, b, t } = await sameLine();
+	const works = failing((p) => p.endsWith('.md'));
+	await b.dv.land('deck-a').catch(() => {});
+	works();
+	await a.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n`);
+	await b.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n`);
+});
+
+it('a page closes with its line saved and its record still there: the line stays', async () => {
+	const { b, t } = await sameLine();
+	const left = [...mem.entries()].filter(([k]) => k.includes('typed'));
+	expect(left).toHaveLength(1);
+	await b.dv.land('deck-a');
+	for (const [k, v] of left) mem.set(k, v);
+	b.close();
+	const c = await other('ccc', 10, () => false);
+	await c.dv.land('deck-a');
+	expect(await text()).toBe(`${t}- same\n`);
+});
+
+it('two pages end on the same text by taking out different ones of two equal lines: one is left', async () => {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	const two = '# A\n\n- x\n- x\n- end\n';
+	const one = '# A\n\n- x\n- end\n';
+	await a.dv.save('deck-a', T, two);
+	await b.dv.land('deck-a');
+	b.dv.edit('deck-a', { base: two, next: '# A\n\n- xy\n- x\n- end\n' });
+	b.dv.edit('deck-a', { base: '# A\n\n- xy\n- x\n- end\n', next: one });
+	await a.dv.save('deck-a', two, one);
+	await b.dv.land('deck-a');
+	expect(await text()).toBe(one);
+});
+
+it('the deck gets a new history while an edit here waits to be promoted: the edit is in the deck', async () => {
+	const { a, b, t } = await sameLine();
+	const works = failing((p) => p.endsWith('.md'));
+	await b.dv.land('deck-a').catch(() => {});
+	works();
+	await a.dv.dropHistory('deck-a');
+	await a.dv.save('deck-a', t, `# New\n${t}`);
+	await b.dv.promoteAll();
+	b.close();
+	const c = await other('ccc', 10, () => false);
+	await c.dv.land('deck-a');
+	expect(await text()).toBe(`# New\n${t}- same\n`);
+});
+
+it('two pages typed in turn, so each file needs the other: a third page hears both', async () => {
+	const [a, b, c] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false), await other('ccc', 10, () => false)];
+	await c.dv.land('deck-a');
+	let t = T;
+	for (const [p, l] of [[a, 'a1'], [b, 'b1'], [a, 'a2'], [b, 'b2']] as const) {
+		await p.dv.land('deck-a');
+		await p.dv.save('deck-a', t, `${t}- ${l}\n`);
+		t += `- ${l}\n`;
+	}
+	expect(await c.dv.hear('deck-a')).toBe(t);
 });

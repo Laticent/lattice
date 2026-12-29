@@ -11,12 +11,16 @@ const VERSION = 1;
  *  lack its last words. An entry goes only this long after this page first saw its owner closed. */
 export const SETTLE_MS = 10_000;
 
-export type TypedRecord = { key: string; page: string; raw: string; at: number; update: Uint8Array };
+/** `from`: the text the page's waiting edits started on, `sum`: its whole text with them in it, both as `sumOf` gives them. */
+export type Waiting = { update: Uint8Array; from: string; sum: string };
+export type TypedRecord = Waiting & { key: string; page: string; raw: string; at: number };
 export type TypedRecords = {
-	/** Keep `update` as all this page has waiting for `deck`; null when nothing waits. False when the browser had no room. */
-	keep(deck: string, update: Uint8Array | null): boolean;
+	/** Keep `w` as all this page has waiting for `deck`; null when nothing waits. False when the browser had no room. */
+	keep(deck: string, w: Waiting | null): boolean;
 	/** What other pages have waiting for `deck`. */
 	others(deck: string): TypedRecord[];
+	/** What closed pages have waiting for `deck`. An open page saves its own. */
+	closed(deck: string): Promise<TypedRecord[]>;
 	/** The decks other pages have something waiting for. */
 	decks(): string[];
 	/** `r` is in the vault: it goes, when its page is closed and it is still what was taken in. */
@@ -24,6 +28,13 @@ export type TypedRecords = {
 	/** `deck` was deleted: every page's entry for it goes. A page that still holds text for it writes its own again. */
 	clear(deck: string): void;
 };
+
+/** A text's length and FNV-1a hash: enough to tell whether two texts of one deck are the same, and quick enough for each save. */
+export function sumOf(text: string): string {
+	let h = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+	return `${text.length}:${(h >>> 0).toString(36)}`;
+}
 
 // One character per byte: base64 would make a pasted picture a third bigger.
 const toText = (u: Uint8Array) => {
@@ -35,10 +46,10 @@ const toBytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 
 function parse(key: string, raw: string): TypedRecord | null {
 	const cut = raw.indexOf('\n');
-	const [v, at] = raw.slice(0, cut).split(' ').map(Number);
+	const [v, at, from = '', sum = ''] = raw.slice(0, cut).split(' ');
 	const m = /^([a-z0-9]+)-/.exec(key.slice(TYPED_PREFIX.length));
-	if (cut < 0 || v !== VERSION || !m) return null;
-	return { key, page: m[1], raw, at, update: toBytes(raw.slice(cut + 1)) };
+	if (cut < 0 || Number(v) !== VERSION || !m) return null;
+	return { key, page: m[1], raw, at: Number(at), from, sum, update: toBytes(raw.slice(cut + 1)) };
 }
 
 export type TypedRecordsDeps = {
@@ -64,13 +75,24 @@ export function typedRecords({ page, pages, storage = localStorage, makeRoom, no
 		}
 		return out;
 	};
+	const others = (deck: string) =>
+		keys()
+			.filter((k) => deckOf(k) === deck)
+			.flatMap((k) => parse(k, storage.getItem(k) ?? '') ?? []);
 	return {
-		keep(deck, update) {
-			if (!update) {
+		others,
+		async closed(deck) {
+			const found = others(deck);
+			if (!found.length) return found;
+			const open = await pages();
+			return found.filter((r) => !open.has(r.page));
+		},
+		keep(deck, w) {
+			if (!w) {
 				storage.removeItem(mine + deck);
 				return true;
 			}
-			const raw = `${VERSION} ${now()}\n${toText(update)}`;
+			const raw = `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`;
 			for (const again of [makeRoom, undefined]) {
 				try {
 					storage.setItem(mine + deck, raw);
@@ -81,10 +103,6 @@ export function typedRecords({ page, pages, storage = localStorage, makeRoom, no
 			}
 			return false;
 		},
-		others: (deck) =>
-			keys()
-				.filter((k) => deckOf(k) === deck)
-				.flatMap((k) => parse(k, storage.getItem(k) ?? '') ?? []),
 		clear(deck) {
 			for (const k of [mine + deck, ...keys().filter((x) => deckOf(x) === deck)]) storage.removeItem(k);
 		},

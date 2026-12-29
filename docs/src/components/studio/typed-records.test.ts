@@ -26,12 +26,13 @@ function store(room = Number.POSITIVE_INFINITY) {
 	};
 }
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 7) % 256);
+const waiting = (update: Uint8Array) => ({ update, from: '1:a', sum: '2:b' });
 afterEach(() => vi.restoreAllMocks());
 
 describe('a page’s record', () => {
 	it('gives back every byte, and names its page and deck', () => {
 		const s = store();
-		typedRecords({ page: 'a1', pages: async () => new Set(), storage: s as never }).keep('my-deck', bytes(100_000));
+		typedRecords({ page: 'a1', pages: async () => new Set(), storage: s as never }).keep('my-deck', waiting(bytes(100_000)));
 		const [r] = typedRecords({ page: 'b2', pages: async () => new Set(), storage: s as never }).others('my-deck');
 		expect(r.page).toBe('a1');
 		expect(r.update).toEqual(bytes(100_000));
@@ -41,9 +42,9 @@ describe('a page’s record', () => {
 		const makeRoom = vi.fn(() => s.removeItem('cache'));
 		const mine = typedRecords({ page: 'a1', pages: async () => new Set(), storage: s as never, makeRoom });
 		s.setItem('cache', 'x'.repeat(900));
-		expect(mine.keep('d', bytes(300))).toBe(true);
+		expect(mine.keep('d', waiting(bytes(300)))).toBe(true);
 		expect(makeRoom).toHaveBeenCalledTimes(1);
-		expect(mine.keep('d', bytes(5_000))).toBe(false);
+		expect(mine.keep('d', waiting(bytes(5_000)))).toBe(false);
 		expect(typedRecords({ page: 'b2', pages: async () => new Set(), storage: s as never }).others('d')[0].update).toEqual(bytes(300));
 	});
 	it('leaves alone an entry of a version it does not know', () => {
@@ -58,7 +59,7 @@ describe('a page’s record', () => {
 		let open = new Set(['a1']);
 		const theirs = typedRecords({ page: 'a1', pages: async () => open, storage: s as never, now: () => t });
 		const mine = typedRecords({ page: 'b2', pages: async () => open, storage: s as never, now: () => t });
-		theirs.keep('d', bytes(3));
+		theirs.keep('d', waiting(bytes(3)));
 		const [r] = mine.others('d');
 		t = SETTLE_MS * 5;
 		await mine.taken(r);
@@ -66,7 +67,7 @@ describe('a page’s record', () => {
 		open = new Set();
 		await mine.taken(r);
 		expect(s.m.size).toBe(1); // just closed: its last words may not show here yet
-		theirs.keep('d', bytes(4));
+		theirs.keep('d', waiting(bytes(4)));
 		t += SETTLE_MS;
 		await mine.taken(r);
 		expect(s.m.size).toBe(1); // changed since
