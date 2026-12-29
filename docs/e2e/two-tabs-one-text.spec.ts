@@ -7,6 +7,7 @@ import { activeId, appendLine, deckEditorText, edit, newDeck, openVaultStudio, p
 //
 // A SLOW SAVE IS A HELD ONE. A tab's store asks for the vault's lock before every read and write. `hold` makes that tab
 // wait before it asks, until `letGo`, so only its own work stands still, for as long as a step needs and on any machine.
+// `stopMidSave` stops it where it has just got a deck's lock, and it keeps that lock: a tab the system puts to sleep mid-save.
 
 test.describe.configure({ timeout: 180_000 });
 const TAGS = '@crosswidth @webkit-tablet @gecko';
@@ -15,7 +16,7 @@ test.beforeEach(async ({ profile }, info) => {
 	test.skip(!ENGINES.includes(info.project.name), 'one project per engine');
 	await pinFullTier(profile);
 	await profile.addInitScript(() => {
-		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void };
+		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean };
 		w.__hold = () => {
 			w.__held = new Promise<void>((go) => {
 				w.__letGo = () => {
@@ -24,6 +25,9 @@ test.beforeEach(async ({ profile }, info) => {
 				};
 			});
 		};
+		w.__pause = () => {
+			w.__paused = true;
+		};
 		if (sessionStorage.getItem('hold-from-start')) w.__hold();
 		const locks = navigator.locks;
 		const request = locks?.request.bind(locks) as ((...a: unknown[]) => Promise<unknown>) | undefined;
@@ -31,7 +35,16 @@ test.beforeEach(async ({ profile }, info) => {
 			Object.defineProperty(locks, 'request', {
 				value: async (name: string, ...rest: unknown[]) => {
 					while (w.__held && name.startsWith('feybon-vault')) await w.__held;
-					return request(name, ...rest);
+					const work = rest.pop() as (lock: unknown) => unknown;
+					return request(name, ...rest, async (lock: unknown) => {
+						if (lock && w.__paused && name.startsWith('feybon-deck-doc:')) {
+							w.__paused = false;
+							w.__stopped = true;
+							w.__hold();
+							await w.__held;
+						}
+						return work(lock);
+					});
 				},
 			});
 		}
@@ -39,6 +52,9 @@ test.beforeEach(async ({ profile }, info) => {
 });
 
 const hold = (page: Page) => page.evaluate(() => (window as unknown as { __hold: () => void }).__hold());
+/** The tab stops for good, or until `letGo`, at its next save, with the deck's lock in its hands. */
+const stopMidSave = (page: Page) => page.evaluate(() => (window as unknown as { __pause: () => void }).__pause());
+const stopped = (page: Page) => expect.poll(() => page.evaluate(() => (window as unknown as { __stopped?: boolean }).__stopped === true), { timeout: 60_000 }).toBe(true);
 const letGo = (page: Page) => page.evaluate(() => (window as unknown as { __letGo?: () => void }).__letGo?.());
 /** The tab has given the text with `line` to its save: `saveSource` records the text's length in the same call. */
 const handedOver = (page: Page, line: string) =>
@@ -231,3 +247,20 @@ test(`a deck with a 700 KB picture in its text, closed before the save lands ${T
 	await typed(b, 'from tab two');
 	await ends(profile, [b], ['from the closed tab', 'from tab two', 'first line']);
 });
+
+for (const wakes of [true, false])
+	test(`a tab paused in the middle of its save, beside one that is typed in, ${wakes ? 'and woken later' : 'then closed without waking'} ${TAGS}`, async ({ profile }) => {
+		const a = await tab(profile);
+		await newDeck(a, 'Paused');
+		const b = await tab(profile);
+		await stopMidSave(a);
+		await typed(a, 'from the paused tab');
+		await stopped(a);
+		await typed(b, 'beside it');
+		const c = await tab(profile);
+		await typed(c, 'from a third tab');
+		await b.close();
+		if (wakes) await letGo(a);
+		else await a.close();
+		await ends(profile, wakes ? [a, c] : [c], ['from the paused tab', 'beside it', 'from a third tab', 'first line']);
+	});
