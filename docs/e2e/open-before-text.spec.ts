@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';
+import { checkpointLabels, countNotices, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, openInspectorTab, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';
 import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -158,6 +158,47 @@ test('a version cannot be saved of a deck that has not opened yet', async ({ pro
 	await release(page);
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	expect(await checkpointLabels(page)).toEqual([]);
+});
+
+test('while the deck opens, Rename, a setting, Restore and Start live session each say so and change nothing', async ({ profile }) => {
+	const page = await profile.newPage();
+	await keepInVault(page, SMALL);
+	await page.getByRole('button', { name: 'Version history' }).click();
+	await page.getByRole('button', { name: 'Save a version' }).click();
+	await expect.poll(() => checkpointLabels(page)).toHaveLength(1);
+	await reopenWithoutCopy(page, 'held');
+	await expect(page.locator('[data-deck-wait="loading"]')).toBeVisible({ timeout: 60_000 });
+	const refused = async (what: string, act: () => Promise<void>) => {
+		const before = await countNotices(page, 'This deck has not opened yet.');
+		await act();
+		await expect.poll(() => countNotices(page, 'This deck has not opened yet.'), { message: `${what} was not refused` }).toBe(before + 1);
+	};
+	await refused('Rename', async () => {
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem', { name: /^Rename/ }).click();
+		await page.getByRole('textbox', { name: 'Deck name' }).fill('Other name');
+		await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
+	});
+	await refused('A setting', async () => {
+		await openInspectorTab(page, 'chrome');
+		await expect(page.getByText(/^All 0 slides|all 0 slides/)).toHaveCount(0);
+		await page.getByRole('switch', { name: 'Pagination' }).click();
+	});
+	await refused('Restore', async () => {
+		await page.getByRole('button', { name: 'Version history' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Restore', exact: true }).click();
+		await page.keyboard.press('Escape');
+	});
+	await refused('Start live session', async () => {
+		await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+		await page.locator('#live-start-name').fill('Host');
+		await page.getByRole('button', { name: 'Start live session' }).click();
+	});
+	await release(page);
+	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
+	await expect(deckSwitcher(page)).toContainText('Kept deck');
+	expect(await checkpointLabels(page)).toHaveLength(1);
+	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
 });
 
 test('an editor picked while the deck opens does not take the keyboard from the chat', async ({ profile }) => {
