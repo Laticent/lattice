@@ -1,5 +1,5 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
-import { waitForStudioPaint } from './studio-fixture';
+import { CHROME, openInspector, waitForStudioPaint } from './studio-fixture';
 
 // EVERY DECK PREVIEWS FROM THE PACKED BASE (docs/src/lib/theme-fetch.ts, lib/engine/packed-base.js). Only a plain HD deck in
 // Cuoio used to skip it: any other fetched feybon.css and packed 1.3 MB of CSS on the main thread at first use, a 1.4 s task at
@@ -168,6 +168,37 @@ test('a deck without panes still draws after the first slide when the engine fol
 	await page.route('**/playground/v/**', (route) => route.fulfill({ status: 404, body: '' }));
 	await paste(page, deck('palette: cuoio', 'After the deploy'));
 	expect((await shown(page, 'After the deploy')).unpacked).toBe(false);
+});
+
+// The half rule before its import runs on into the base, so the engine wants the base as written too. That file must never hold the slide.
+test('an imported theme with broken CSS draws while the whole base never answers, and draws again once it does', async ({ page }) => {
+	const waiting: Route[] = [];
+	await page.route(/\/palettes\/feybon(\.font-paths)?\.css$/, (route) => void waiting.push(route));
+	await open(page);
+	await paste(page, deck('palette: indaco', 'Broken theme'));
+	await shown(page, 'Broken theme');
+	const { default: JSZip } = await import('jszip');
+	const zip = new JSZip();
+	zip.file('torn.css', "section h2\n@import 'feybon';\n:root{--accent:#c2410c}");
+	zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'theme', items: [{ kind: 'theme', name: 'torn', label: 'Torn', essentials: { bg: '#ffffff', fg: '#101014', accent: '#c2410c' }, css: 'torn.css' }] }));
+	await page.getByRole('button', { name: CHROME.library }).click();
+	await page.locator('[data-testid="library-import-input"]').setInputFiles({ name: 'torn.feybon-theme.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
+	await expect(page.getByRole('button', { name: 'Select Torn' })).toBeVisible({ timeout: 20_000 });
+	await page.keyboard.press('Escape');
+	await openInspector(page);
+	await page.getByRole('combobox', { name: 'Choose deck palette' }).click();
+	await page.getByRole('option', { name: 'Torn' }).click();
+	const accent = async () => (await shown(page, 'Broken theme')).tokens.split(' | ')[0];
+	await expect.poll(accent, { timeout: 20_000 }).toBe('#c2410c');
+	expect((await shown(page, 'Broken theme')).unpacked, 'drawn without the whole base').toBe(false);
+	await expect.poll(() => waiting.length).toBeGreaterThan(0);
+	// Drawn again: the sheet composed with the whole base has other text, so the frame's link has another address.
+	const sheet = () => page.evaluate((sel) => document.querySelector<HTMLIFrameElement>(sel)?.contentDocument?.getElementById('feybon-sheet')?.getAttribute('href'), FRAME);
+	const before = await sheet();
+	for (const route of waiting) await route.continue();
+	await expect.poll(async () => (await shown(page, 'Broken theme')).unpacked).toBe(true);
+	await expect.poll(sheet).not.toBe(before);
+	expect(await accent()).toBe('#c2410c');
 });
 
 /** Everything the slide on screen computes to: each element, with its `::before` and `::after`, and every property. */

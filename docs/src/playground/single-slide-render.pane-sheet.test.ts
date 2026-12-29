@@ -6,7 +6,7 @@ import { loadFramesOnWrite } from '@/test/frame-load';
 import { stubResizeObserver } from '@/test/single-slide-harness';
 
 const ensureBase = vi.fn(async (_panes?: boolean) => {});
-const ensureWrittenBase = vi.fn(async () => {});
+const ensureWrittenBase = vi.fn((_landed: () => void) => {});
 const addPlainBase = vi.fn(async () => {});
 vi.mock('../lib/render-engine', async () => (await import('@/test/single-slide-harness')).renderEngineMock);
 vi.mock('../lib/theme-fetch', async () => {
@@ -78,6 +78,24 @@ it('a saved theme brings the base as written only when its CSS is broken', async
 	expect(ensureWrittenBase).not.toHaveBeenCalled();
 	await draw('broken{');
 	expect(ensureWrittenBase).toHaveBeenCalledTimes(1);
+	await draw("@import 'mine';");
+	expect(ensureWrittenBase, 'a sound theme may import the broken one').toHaveBeenCalledTimes(2);
+});
+
+it('a broken saved theme draws at once, and again when the base as written lands, unless a newer slide is up', async () => {
+	mock.mockResolvedValue({ html: '<article class="feybon"><section>x</section></article>', css: '' });
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {}, packsApart: () => false };
+	ensureWrittenBase.mockClear();
+	const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
+	const host = document.body.appendChild(document.createElement('figure'));
+	const draw = (md: string) => renderer.renderInto(host, md, false, undefined, { name: 'mine', css: 'broken{' });
+	const landed = (call: number) => ensureWrittenBase.mock.calls[call][0]();
+	expect((await draw('# One')).ok).toBe(true);
+	expect((await draw('# Two')).ok).toBe(true);
+	landed(0);
+	expect(ensureWrittenBase, 'slide one is gone').toHaveBeenCalledTimes(2);
+	landed(1);
+	await vi.waitFor(() => expect(mock.mock.calls.map((c) => c[1])).toEqual(['# One', '# Two', '# Two']));
 });
 
 /** An engine that holds only the pane base, and a page whose idle moments the test hands out. */

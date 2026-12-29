@@ -561,18 +561,30 @@ describe('a live fetcher', () => {
 		expect(requested).toEqual(['feybon.packed.css']);
 	});
 
-	it('brings the whole base beside the packed one for a saved theme with broken CSS, and never fails for it', async () => {
+	it('brings the whole base beside the packed one for a saved theme with broken CSS, and says when it is in', async () => {
 		const themes = createThemeFetcher(base, { live: true });
 		await themes.ensureBase();
-		await themes.ensureWrittenBase();
+		const before = themes.pluginFacesActive();
+		await new Promise<void>((landed) => themes.ensureWrittenBase(landed));
 		expect(registered.get('feybon')).toContain('.whole{}');
 		expect(registered.get('feybon:packed')).toContain('.plain{}');
-		__resetThemeFetcherCache();
+		expect(themes.pluginFacesActive()).toBe(before);
+		const again = vi.fn();
+		themes.ensureWrittenBase(again);
+		await themes.ensureBase();
+		expect(again, 'already in: nothing to draw again').not.toHaveBeenCalled();
+	});
+
+	it('marks a slide drawn without the whole base, so it is not served once that is in', async () => {
 		missing.add(PREPARED_THEME_FILE);
-		const again = createThemeFetcher(base, { live: true });
-		const before = again.pluginFacesActive();
-		await expect(again.ensureWrittenBase()).resolves.toBeUndefined();
-		expect(again.pluginFacesActive(), 'a render drawn without it is not served once it can load').not.toBe(before);
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensureBase();
+		const before = themes.pluginFacesActive();
+		const landed = vi.fn();
+		themes.ensureWrittenBase(landed);
+		expect(themes.pluginFacesActive()).not.toBe(before);
+		await expect(themes.fetch('feybon')).rejects.toThrow();
+		expect(landed).not.toHaveBeenCalled();
 	});
 
 	it('still fails when no base was ever loaded', async () => {

@@ -62,20 +62,6 @@
       "ms": 134.03,
       "slidesPerSec": 433,
       "rmePct": 7.71
-    },
-    "preview: cuoio-dark, prepared sheet": {
-      "slides": 58,
-      "index": 10.5,
-      "ms": 50,
-      "slidesPerSec": 1160,
-      "rmePct": 3.72
-    },
-    "preview: cuoio-dark, composed": {
-      "slides": 58,
-      "index": 27.09,
-      "ms": 129.04,
-      "slidesPerSec": 449,
-      "rmePct": 5.53
     }
   },
   "publicRun": {

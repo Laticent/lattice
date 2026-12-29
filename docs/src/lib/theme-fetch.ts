@@ -174,15 +174,20 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		});
 	}
 
-	/** The whole base beside a live fetcher's packed one, for a saved theme with broken CSS. A failure leaves the packed one to draw it. */
-	function ensureWrittenBase(): Promise<void> {
-		return ensureFullBase().then(
+	/**
+	 * The whole base beside a live fetcher's packed one, for a saved theme with broken CSS. Nothing waits for it: the packed one
+	 * draws the slide, so a request that fails or never answers cannot hold it, and `landed` runs when the whole one is in.
+	 */
+	function ensureWrittenBase(landed: () => void): void {
+		const PG = window.FeybonPlayground;
+		state.writtenMissing = !(PG && state.baseMode === 'full' && holds(PG, 'feybon'));
+		if (!state.writtenMissing) return;
+		void ensureFullBase().then(
 			() => {
 				state.writtenMissing = false;
+				landed();
 			},
-			() => {
-				state.writtenMissing = true;
-			},
+			() => {},
 		);
 	}
 

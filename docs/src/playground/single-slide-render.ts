@@ -369,6 +369,8 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
+/** This page has registered a saved theme with broken CSS (`renderInto`). */
+let brokenThemeSeen = false;
 type LiveHost = HTMLElement & { __feybonGeom?: Geom; __feybonCoalesce?: number; __feybonFrameSig?: string; __feybonFrameCss?: { extraCss: string; themeCss: string }; __feybonRestyleSig?: string; __feybonShownSlide?: { index: number; key: string | null }; __feybonShownGen?: number; __feybonPendingLoad?: boolean; __feybonRenderGen?: number; __feybonOwnerGen?: number; __feybonRevealPoll?: ReturnType<typeof setInterval>; __feybonFontWake?: Promise<void>; __feybonDocLoad?: Promise<void>; __feybonDocSettle?: () => void; __feybonScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __feybonCanvasCall?: number; __feybonWriteGen?: number; __feybonStaleRewrites?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
@@ -2285,7 +2287,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// Registered as written: an export composes from this same registration.
 					PG.addThemes([{ name: extra.name, css: extra.css }]);
 					// Broken CSS runs on into the base, so the engine needs that as written to draw what an export draws.
-					if (PG.packsApart?.(extra.css) === false) return themes.ensureWrittenBase();
+					// This render does not wait for it: when it lands, the slide is drawn again, unless a newer render has begun.
+					// A sound theme may import a broken one registered before it, so one broken theme is enough for the whole visit.
+					brokenThemeSeen ||= PG.packsApart?.(extra.css) === false;
+					if (brokenThemeSeen)
+						themes.ensureWrittenBase(() => {
+							if (disposed || !host.isConnected || liveHost.__feybonRenderGen !== renderGen) return;
+							const sc = liveHost.__feybonScreenCanvas;
+							if (sc) sc.rerender();
+							else void renderInto(host, markdown, drawn, paletteOverride, extra, modeOverride, extraCss, opts && { ...opts, unmeasured: undefined });
+						});
 				})
 			: themes.ensure(palette, mode, panes);
 		return Promise.all([ensureTheme, facesReady])
