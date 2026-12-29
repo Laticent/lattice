@@ -10,11 +10,12 @@
  * Two copies of the built home page, each on its own port so a service worker cannot mix them up:
  *   - the CONTROL has `main`'s policy (`form-action 'self'`): Safari must report the refusal, and nothing may arrive;
  *   - the page as built: exactly one POST arrives with the address, a new tab opens, and the home page stays put.
- * Both run upright and, in the simulator, sideways.
+ * `way` says how the phone is held, upright or sideways. Each has a session of its own, and sideways turns the phone before
+ * any page is loaded: turned in the middle of a session, Safari got stuck on its old page (see `arrive`).
  *
  * One sequence, two drivers, as in player-charts.mjs: run.mjs (Mobile Safari) and probe.selftest.mjs (Chromium, which maps
  * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, presses, here(), tabs(), use(tab), open(),
- * url(), title(), and turn(), which resolves to '' when it could not turn the screen, or null when there is no such verb.
+ * url(), title(), and turn(), which resolves to '' when it could not turn the screen.
  *
  * PRESSING THE BUTTON. `presses` is a list of { by, top, press(point) }, tried in order, and the next one is used only when
  * the page heard NO click from the last. safaridriver loses presses: it takes the page's scroll off every touch, so a touch on
@@ -143,7 +144,7 @@ async function until(test, ms) {
 	}
 }
 
-export async function runEmailForm({ go, call, presses, here, tabs, use, open, url, title, turn, shot, dist, certDir, port = 443 }) {
+export async function runEmailForm({ way = 'upright', go, call, presses, here, tabs, use, open, url, title, turn, shot, dist, certDir, port = 443 }) {
 	const steps = [];
 	const step = (name, pass, detail = '') => { steps.push({ name, pass: !!pass, detail: String(detail) }); return !!pass; };
 	let page = {};
@@ -160,7 +161,8 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, open, u
 	 * Load `address` and wait until `there()` says the browser shows it. safaridriver's answer alone proves nothing: after a
 	 * new tab was closed and the phone turned, it answered three loads while the home tab kept the page before, with the tab
 	 * selected again each time (harness runs 52450474587, 52465003943). With no tab closed, pages loaded after the turn
-	 * (52443986728). So the probe closes no tab, and the third load goes to a fresh one. Nothing is pressed until the page is
+	 * (52443986728). So each way has its own session, the probe closes no tab, and the third load goes
+	 * to a fresh one. Nothing is pressed until the page is
 	 * the right one. A load that lands later than the wait can still replace the page under the probe, and the run can then
 	 * fail. Returns how the page came, or '' when it never showed.
 	 */
@@ -201,7 +203,7 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, open, u
 		}
 		return { ...seen, how: tried.join('; then ') };
 	};
-	const both = async (way) => {
+	const both = async () => {
 		home = await here();
 		if (!(await safe())) return false;
 		let n = list.posts.length;
@@ -243,9 +245,11 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, open, u
 		control = await site(dist, MAIN);
 		built = await site(dist, FIXED);
 		servers.push(control, built);
-		if (!(await both('upright'))) return done();
-		const by = await turn();
-		if (by !== null && step('the screen is turned sideways', by, by)) await both('sideways');
+		if (way === 'sideways') {
+			const by = await turn();
+			if (!step('the screen is turned sideways', by, by)) return done();
+		}
+		await both();
 	} catch (e) {
 		return done(String(e.message || e));
 	} finally {

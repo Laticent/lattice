@@ -356,6 +356,20 @@ for family in $families; do
     [ "$rc" = 3 ] || break
     why='no session'
   done
+  # The email form probe's sideways half: the same device, with a Safari and a session of its own. Turned in the middle of
+  # the upright session, Safari kept its old page through every load (harness runs 52450474587 and 52465003943).
+  if [ "$PROBE" = email-form ] && [ "$rc" = 0 ]; then
+    bounded 10 xcrun simctl terminate "$udid" com.apple.mobilesafari || true
+    sleep 2
+    bounded "$LAUNCH_LIMIT" xcrun simctl launch "$udid" com.apple.mobilesafari || true
+    sleep 18
+    if start_driver; then
+      EMAIL_FORM_WAY=sideways PROBE="$PROBE" SIM_UDID="$udid" SIM_LABEL="$family-sideways" ARTIFACT_DIR="$OUT" STUDIO_URL="http://localhost:$PORT" node docs/scripts/ios-safari/run.mjs || rc=$?
+    else
+      rc=4
+    fi
+    [ "$rc" = 0 ] || why='the sideways session did not start'
+  fi
   if [ "$rc" != 0 ]; then
     status=1
     case "$rc" in 3|4|5) ;; *) probe_failed=1 ;; esac

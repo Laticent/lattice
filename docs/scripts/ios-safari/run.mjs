@@ -810,6 +810,7 @@ async function runPlayerChartsProbe(id) {
  */
 async function runEmailFormProbe(id) {
 	return runEmailForm({
+		way: process.env.EMAIL_FORM_WAY,
 		dist: path.join(ROOT, 'docs', 'dist'),
 		certDir: process.env.EMAIL_FORM_CERT_DIR,
 		go: (url) => wd('POST', `/session/${id}/url`, { url }),
