@@ -447,7 +447,8 @@ export function WaitlistForm({ url }: { url: (p: string) => string }) {
 			className="st-form"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Get an email when <span className="font-semibold text-[var(--text-heading)]">Feybon Studio Desktop</span> ships.
+				Get an email about new Feybon releases and features, starting with{' '}
+				<span className="whitespace-nowrap font-semibold text-[var(--text-heading)]">Feybon Studio Desktop</span>.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">
