@@ -30,7 +30,6 @@ test.beforeEach(async ({ profile }, info) => {
 			w.__paused = true;
 		};
 		if (sessionStorage.getItem('hold-from-start')) w.__hold();
-		if (sessionStorage.getItem('hold-shelf')) (w as { __feybonShelfHold?: boolean }).__feybonShelfHold = true;
 		const locks = navigator.locks;
 		const request = locks?.request.bind(locks) as ((...a: unknown[]) => Promise<unknown>) | undefined;
 		if (request) {
@@ -224,20 +223,20 @@ test(`a deck deleted and brought back while a closed tab's line was still waitin
 });
 
 test(`two tabs type in a new deck before the browser has read its store ${TAGS}`, async ({ profile }) => {
-	const slow = async () => {
-		const page = await tab(profile);
-		await page.evaluate(() => sessionStorage.setItem('hold-shelf', '1'));
-		await page.reload();
-		return page;
-	};
-	const a = await slow();
+	// The store's own script is slow to arrive, so neither tab knows yet that it has a vault.
+	let arrives = () => {};
+	const script = new Promise<void>((go) => {
+		arrives = go;
+	});
+	await profile.route(/\/deck-vault\.[^/]*\.js$/, (route) => script.then(() => route.continue()));
+	const a = await tab(profile);
 	const id = await newDeck(a, 'Two');
-	const b = await slow();
+	const b = await tab(profile);
 	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('first line');
 	await typed(b, 'from tab two');
 	expect(await inKey(a, id), 'the deck is still in its key').toBe(true);
 	await typed(a, 'from tab one'); // typed on the text without tab two's line
-	for (const page of [a, b]) await page.evaluate(() => (window as unknown as { __feybonShelfRelease?: () => void }).__feybonShelfRelease?.());
+	arrives();
 	await ends(profile, [a, b], ['from tab one', 'from tab two', 'first line']);
 	expect(await inKey(a, id), 'the deck is in the vault').toBe(false);
 });
