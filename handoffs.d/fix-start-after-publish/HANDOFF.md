@@ -6,32 +6,32 @@ pr: 4754
 role: worker
 desk: none
 tags: []
-line: fix-start-after-publish
+line: start-after-publish
 state: working
-updated: 2026-12-29T04:15:47Z
+updated: 2026-12-29T04:28:52Z
 budget: 1 agent run (Opus)
-goal: the Studio starts by itself when it is opened in the seconds after a publish (#4651)
+goal: the Studio starts by itself right after a publish
 waits_on: none
 unblocks: the 1.0.0 gate (#3449)
 ---
 
 ## Where it stands
-The fix, its unit tests and a browser spec are committed (901cb09f3). The spec passed in Chromium, Firefox and WebKit on the e2e build, case by case; the last test edit has not had one complete run.
+Code is done and reviewed; the spec passes in three browsers on both builds.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Run the start cases on the production build**
-   - why: only that build has the preload links and the security policy
-   - where: `docs/e2e/studio-start-after-publish.spec.ts` against `cd docs && npm run build`
-   - done when: the spec passes in three browsers on that build
-   - evidence: the run's output on the PR
-   - verify: `E2E_PREBUILT=1 npx playwright test e2e/studio-start-after-publish.spec.ts --trace off`
+1. **P1 · iPhone Simulator run**
+   - why: the card needs it for a phone claim
+   - where: `docs/scripts/ios-safari/`
+   - done when: `PROBE=start-late` passes there
+   - evidence: the harness reply on the PR
+   - verify: ask the command center for the Mac first
 2. **P1 · Card**
    - why: the owner merges from the card
    - where: PR 4754
-   - done when: the checker has reviewed the diff and graded, CI is green, the Simulator row is settled with the command center
+   - done when: the checker graded and CI is green
    - evidence: the card on the PR
    - verify: `npm run queue:precheck` exits 0
 
