@@ -315,7 +315,15 @@ const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Edi
 // Foundry and Editor splits were. A React.lazy over a
 // forwardRef component still forwards `ref` in React 19, so `composeRef` reaches its
 // useImperativeHandle. See engineering/decisions/2026-08-17-studio-dynamic-loading-audit.md §9.4.
-const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ default: m.ComposeView })));
+// Loaded ahead of its first render (a deck still waiting for its text), it draws in that render: a promise, even a settled
+// one, would suspend once, and New deck focuses Compose's line inside the tap (`newDeck`).
+type ComposeModule = { default: typeof import('./ComposeView').ComposeView };
+let composeModule: ComposeModule | null = null;
+const loadCompose = (): Promise<ComposeModule> => import('./ComposeView').then((m) => (composeModule = { default: m.ComposeView }));
+const composeNow = (m: ComposeModule) =>
+	// biome-ignore lint/suspicious/noThenProperty: React.lazy reads a thenable that answers at once without suspending.
+	({ then: (done: (m: ComposeModule) => void) => done(m) }) as unknown as Promise<ComposeModule>;
+const ComposeView = React.lazy(() => (composeModule ? composeNow(composeModule) : loadCompose()));
 
 // Split out of the #1751 StudioShell-coupling spike — full measurement (-23.8KB gz, -2
 // chunks, 29 real e2e tests green) in
@@ -2486,6 +2494,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// on a landscape phone it is FORCED to preview (no editing surface → no keyboard).
 	const effPane: 'edit' | 'preview' = landscapePhone ? 'preview' : mobilePane;
 	const holdEditor = wait.waiting || (!editorWanted && !slideShown && mobile && effPane !== 'edit');
+	// New deck is offered while a deck waits, or cannot be read, and on a phone its tap raises the keyboard only if Compose is
+	// ready. The usual warm-up waits for a first slide, which such a deck does not have.
+	React.useEffect(() => {
+		if (wait.waiting && editMode === 'compose') void loadCompose().catch(() => {});
+	}, [wait.waiting, editMode]);
 	React.useEffect(() => {
 		if (!holdEditor) setEditorWanted(true);
 	}, [holdEditor]);

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab, SHARE_EXPORTS } from './studio-fixture';
+import { checkpointLabels, clearFocusLog, deckSwitcher, expectComposeFocusedInTap, expectNotice, gotoStudio, isPhone, openChat, recordFocus, reloadAsNewTab, SHARE_EXPORTS } from './studio-fixture';
 import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -187,3 +187,33 @@ test('Export as PDF asked for while the deck opens leaves the next Share on its 
 	// Clicked, not only seen: the sheet draws the same menu while it loads, and then moves to the step it was asked for.
 	await page.getByRole('dialog').getByRole('button', { name: SHARE_EXPORTS.markdown.row }).click({ trial: true });
 });
+
+// On a phone the tap must land the focus in Compose's own line, or no keyboard rises (new-deck-ready.spec.ts).
+for (const how of ['held', 'unreadable'] as const) {
+	test(`@webkit-phone New deck tapped while a deck is ${how === 'held' ? 'opening' : 'not readable'} is ready to type into`, async ({ profile }) => {
+		const page = await profile.newPage();
+		await keepInVault(page, SMALL);
+		await page.evaluate(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}'), editMode: 'compose' })));
+		let compose = '';
+		page.on('request', (r) => {
+			if (/\/ComposeView\.[^/]*\.js$/.test(r.url())) compose = r.url();
+		});
+		await reopenWithoutCopy(page, how);
+		await expect(page.locator(`[data-deck-wait="${how === 'held' ? 'loading' : 'failed'}"]`)).toHaveCount(1, { timeout: 60_000 });
+		// Compose's code is here before the tap: importing it again settles once it has run.
+		await expect.poll(() => compose, { message: "Compose's code was never asked for", timeout: 30_000 }).not.toBe('');
+		await page.evaluate(async (url) => void (await import(url)), compose);
+		await recordFocus(page);
+		await deckSwitcher(page).click();
+		await clearFocusLog(page);
+		await page.getByRole('menuitem', { name: 'New deck' }).click();
+		await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible();
+		await expectComposeFocusedInTap(page);
+		await page.keyboard.type('typed at once');
+		await expect.poll(() => deckEditorText(page)).toContain('typed at once');
+		if (how === 'unreadable') return;
+		await release(page);
+		await expect.poll(async () => (await storedDecks(page))[`Decks/${ID}.md`], { timeout: 30_000 }).toBe(await sha(page, SMALL));
+		expect(await deckEditorText(page)).toContain('typed at once');
+	});
+}

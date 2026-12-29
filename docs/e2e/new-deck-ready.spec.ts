@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { deckSwitcher, gotoStudio, persistedSource, typeDeck } from './studio-fixture';
+import { clearFocusLog, deckSwitcher, expectComposeFocusedInTap, gotoStudio, persistedSource, recordFocus, typeDeck } from './studio-fixture';
 
 // A NEW DECK OPENS READY TO TYPE (#3782 A1; the owner's D1 answer "A": empty, a line and four starters,
 // caret ready). The home page's main button opens `/studio/?new=1`. Before this, the new deck opened on a
@@ -107,32 +107,6 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').slideIndex)).toBe(2);
 		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
 	});
-}
-
-// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
-// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
-// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
-async function recordFocus(page: Page): Promise<void> {
-	await page.evaluate(() => {
-		const w = window as unknown as { __during?: string | null; __focus?: string[] };
-		w.__during = null;
-		w.__focus = [];
-		for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchend', 'click']) {
-			window.addEventListener(type, () => { w.__during = type; }, true);
-			window.addEventListener(type, () => { w.__during = null; });
-		}
-		document.addEventListener('focusin', (e) => {
-			const t = e.target as HTMLElement;
-			w.__focus?.push(`${t.closest('#studio-pane-editor .ProseMirror') ? 'compose' : t.tagName.toLowerCase()}@${w.__during ?? 'later'}`);
-		}, true);
-	});
-}
-const clearFocusLog = (page: Page) => page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
-/** Compose's line took the focus inside the New deck tap, and nothing took it away afterwards. */
-async function expectComposeFocusedInTap(page: Page): Promise<void> {
-	const focus = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus);
-	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
-	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror')), { message: 'something took the focus from Compose after the tap' }).toBe(true);
 }
 
 // NEW DECK RAISES A PHONE'S KEYBOARD, AND TYPING REACHES THE DECK, WITH ONE TAP (#3833; the owner on a real iPhone,
