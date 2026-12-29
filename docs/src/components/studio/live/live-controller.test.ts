@@ -1345,8 +1345,11 @@ describe('what you share (2026-10-12)', () => {
 			t.view.destroy();
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			((t.h as any).host as LiveHost).setSource(`${drawn}NEWER`);
+			const deck = t.y.toString();
 			t.feed(drawn);
-			expect(t.y.toString() + t.copies.map((k) => k.text).join('')).toContain('NEWER');
+			expect(t.copies.map((k) => k.text).filter((x) => x.includes('NEWER'))).toEqual([`${drawn}NEWER`]);
+			expect(t.y.toString()).toBe(deck);
+			expect(t.studio()).toBe(deck);
 		});
 
 		it('no longer holds back the text of another pane once the cut-off editor is off the page', async () => {
