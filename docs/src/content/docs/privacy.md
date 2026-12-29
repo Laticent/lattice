@@ -50,6 +50,7 @@ and new features. Feybon Studio Desktop comes first.
   browser sends the form straight there and opens Buttondown's page in a new tab. As with any site you
   open, Buttondown also sees your IP address, your browser's version and that you came from feybon.com.
 - **What happens next:** Buttondown emails you to confirm the address.
+- **How to leave:** every email has an unsubscribe link.
 - **Tracking in our emails:** We don't track opens or clicks.
 - **What this site keeps:** nothing. No Feybon server receives the address, and the page does not save it.
 
