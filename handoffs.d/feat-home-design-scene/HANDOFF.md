@@ -13,8 +13,7 @@ tags:
   - task-next:S2 look page, then CI
 line: home-page-4224
 state: working
-checkpoint: 75% (picard)
-updated: 2026-12-29T01:06:48Z
+updated: 2026-12-29T01:08:36Z
 budget: 3 agent runs (Opus) of about 10 for the whole line; continue the same two, never start new ones
 goal: "slice 2 of #4224: one slide in three layouts"
 waits_on: nothing; slices 3 to 5 wait for the plan
@@ -26,7 +25,7 @@ read_first: the body of PR 4733, then "How to do each step" below
 ## Where it stands
 All code, tests and docs of slice 2 are committed and pushed; `main` merges in with no conflict. The code review found no blocker, and its ten findings are fixed. The fact-check refuted ten claims of 56; all ten are corrected. The PR body carries the 23-row proof plan with every result.
 The build the results came from is this head's (`npm run build`, then `cd docs && npm run build`, about six minutes). Browser specs reuse a server on port 4321: `cd docs && npx astro preview --port 4321`, then `E2E_RECORD=off npx playwright test e2e/home-design-switch.spec.ts --reporter=list` (or another spec).
-Pictures are not in the branch. `artifacts/tools/shots/` takes them again, into a scratch folder; its scripts hold absolute scratch paths at the top, so set those first. Scripts end in `.txt` because the lint-coverage gate counts every tracked `.mjs`: copy them out and drop the ending to run them. `artifacts/tools/arms/` holds the failing arms (54 browser, 58 unit), `artifacts/measurements/` their results.
+Pictures are not in the branch. `artifacts/tools/shots/` takes them again, into a scratch folder; its scripts hold absolute scratch paths at the top, so set those first. Scripts end in `.txt` because the lint-coverage gate counts every tracked `.mjs` and `.json`: copy them out and drop the ending to run them. `artifacts/tools/arms/` holds the failing arms (54 browser, 58 unit), `artifacts/measurements/` their results.
 
 ## Open questions
 ### Does the home page work pause until the usage reset (Sunday 2027-01-03 12:00 UTC)?
@@ -70,7 +69,7 @@ Asked on #4224 (issue comment 8166881854) and sent to the command center at 22:5
 
 ## How to do each step
 Read `engineering/decisions/2026-12-04-home-story-plan.md` §16.4 and `engineering/workflow/pre-merge-card.md` first.
-- **P1.** `shots/all.sh` takes the pictures. `look/make-look.mjs` builds the page from `look/look-page.json` and an output folder that holds the pictures. It shows today's scene beside the new one at 1440, 820 and 390, light and dark; then the three layouts, the expanded view, the states where the slide cannot show, the keyboard ring, high contrast, all 18 palettes, and the footer at 320 px. It says the page is 64 px taller on a phone. Publish it as a claude.ai page and post a comment on #4733 with its link.
+- **P1.** `shots/all.sh` takes the pictures. `look/make-look.mjs` builds the page from `look/look-page.json.txt` and an output folder that holds the pictures. It shows today's scene beside the new one at 1440, 820 and 390, light and dark; then the three layouts, the expanded view, the states where the slide cannot show, the keyboard ring, high contrast, all 18 palettes, and the footer at 320 px. It says the page is 64 px taller on a phone. Publish it as a claude.ai page and post a comment on #4733 with its link.
 - **P2.** Row 20 also needs the docs build time beside `main`'s.
 - **P3.** Give the fact-checker the PR body, the changesets and §16.4, and name the claims that changed since its last read.
 - **P4.** Commit after `handoff -- close`. The owner's step for row 23 is a reply: "ok 23" or "bad 23: what you saw". Send the command center `card ready` with the number and the head. Post the corrected phone-height line under the plan comment on #4224.
