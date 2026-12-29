@@ -9,7 +9,7 @@ everything that sends something out, and when.
 | Feature | What leaves your device | Who gets it |
 |---|---|---|
 | Opening a page on feybon.com or feybon.studio | The page's address and the page you came from, your browser and system versions, and how fast the page loaded | Cloudflare Web Analytics, which counts visits without a cookie |
-| The email form on the feybon.com home page | The email address you type, when you send the form | Buttondown, the service that keeps our email list |
+| The email form on feybon.com | The email address you type, when you send the form | Buttondown, the service that keeps our email list |
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
 | Google Drive (not offered yet) | Files Feybon creates there | Google |
 | Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
@@ -41,14 +41,14 @@ people read. It sets no cookie and stores nothing in your browser.
 
 ## The email list
 
-The form at the foot of the [feybon.com](https://feybon.com/) home page is for news about Feybon: releases
-and new features. Feybon Studio Desktop comes first.
+The form at the foot of the [feybon.com](https://feybon.com/) home page and on the
+[newsletter page](/news/) is for news about Feybon: releases and new features. Feybon Studio Desktop comes first.
 
 - **What it sends:** the email address you type and a marker that says it came from a form on a website.
   Nothing about your decks. It goes when you send the form, not while you type.
 - **Who gets it:** [Buttondown](https://buttondown.com), the service that keeps our email list. Your
-  browser sends the form straight there and opens Buttondown's page in a new tab. As with any site you
-  open, Buttondown also sees your IP address, your browser's version and that you came from feybon.com.
+  browser sends the form straight there, in a new tab. As with any site you open, Buttondown also sees
+  your IP address, your browser's version and that you came from feybon.com.
 - **What happens next:** Buttondown emails you to confirm the address.
 - **How to leave:** every email we send to the list has an unsubscribe link.
 - **Tracking in our emails:** We don't track opens or clicks.

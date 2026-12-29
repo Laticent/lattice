@@ -1,0 +1,60 @@
+---
+// The newsletter page: what the list is for, the sign-up form, the emails sent so far (docs/newsletter/) and the
+// latest release notes, so it is worth opening before the first email. Server-rendered; no script of its own.
+// The form posts to Buttondown, which scripts/csp.mjs PAGE_SOURCES allows for this page by name.
+import { WaitlistForm } from '../../components/landing/sections.tsx';
+import CatalogLayout from '../../layouts/CatalogLayout.astro';
+import { joinBase } from '../../lib/base-url.mjs';
+import { emailPath, listEmails, longDate } from '../../lib/newsletter.mjs';
+import { latestVersion, readNotes, releasePath } from '../../lib/release-notes.mjs';
+
+const url = (p) => joinBase(import.meta.env.BASE_URL, p);
+const emails = listEmails();
+const version = latestVersion();
+const notes = readNotes(version);
+// The notes' own first picture (release-notes/assets/<version>-hero.*), beside the link; its words are in the notes.
+const covers = import.meta.glob('../../../../release-notes/assets/*-hero.{webp,png,jpg,jpeg,avif}', { eager: true, import: 'default' });
+const cover = Object.entries(covers).find(([p]) => p.includes(`/${version}-hero.`))?.[1];
+---
+
+<CatalogLayout title="Newsletter · Feybon" description="Get an email about new Feybon releases and features, and read the latest release notes.">
+	<header class="cat-learn-hero">
+		<div class="wrap"><div class="cat-learn-hero-inner">
+			<p class="cat-eyebrow">Newsletter</p>
+			<h1 class="cat-h1">News from Feybon</h1>
+			<p class="cat-lede">
+				An email when there is something new to try. Every one has an unsubscribe link, and we don't track opens or
+				clicks.
+			</p>
+			<WaitlistForm url={url} />
+		</div></div>
+	</header>
+	<section class="cat-section" aria-labelledby="sent">
+		<div class="wrap"><div class="cat-section-head">
+			<h2 class="cat-h2" id="sent">Emails so far</h2>
+			{emails.length === 0 ? (
+				<p>None yet. The first will be about Feybon Studio Desktop.</p>
+			) : (
+				<ul class="news-list">
+					{emails.map((e) => (
+						<li>
+							<time datetime={e.date}>{longDate(e.date)}</time>
+							<h3><a href={url(emailPath(e.slug))}>{e.title}</a></h3>
+							<p>{e.summary}</p>
+						</li>
+					))}
+				</ul>
+			)}
+		</div></div>
+	</section>
+	<section class="cat-section" aria-labelledby="notes">
+		<div class:list={['wrap', cover && 'news-notes']}>
+			<div class="cat-section-head">
+				<h2 class="cat-h2" id="notes">Release notes: {notes.title}</h2>
+				<p>{notes.summary}</p>
+				<p class="news-more"><a href={url(releasePath(version))}>Read the release notes</a></p>
+			</div>
+			{cover && <img src={cover.src} width={cover.width} height={cover.height} alt="" loading="lazy" decoding="async" />}
+		</div>
+	</section>
+</CatalogLayout>
