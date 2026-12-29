@@ -109,6 +109,9 @@ const backupWarm = warmable(() => import('./workspace-backup-warm').then(warmFil
 // What a restore adds when the backup holds Library items, about 91 KB gzip more (174 KB on a LITE device), so it follows
 // the surfaces' rule. Without it that restore stops before it writes anything.
 const restoreLibraryWarm = warmable(() => import('./workspace-restore-warm').then(warmFilesOf));
+// Last in the queue, so nothing the warm-up already stored for offline use arrives later. Ahead of Present, on slow 4G, a
+// connection that dropped in the first half minute lost Present, where it worked before (#4718).
+const backupWarms = (saveData: boolean): Warmable[] => (saveData ? [backupWarm] : [backupWarm, restoreLibraryWarm]);
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
@@ -265,11 +268,8 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
-	// Last, so nothing the warm-up already stored for offline use arrives later. Ahead of Present, on slow 4G, a connection
-	// that dropped in the first half minute lost Present, where it worked before (#4718).
-	const backup = saveData ? [backupWarm] : [backupWarm, restoreLibraryWarm];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts, ...backup]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts, ...backupWarms(saveData)]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
