@@ -18,7 +18,7 @@ import * as React from 'react';
 import { SlideMenuButton, type StripActions, type StripSlide, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partText, partTexts, type UnitId, unitText, unitTexts } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
@@ -28,7 +28,7 @@ import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
 import { liftToastsOver } from './toast-lift';
 
-// Labels by slide text, for the slides on show only (lib/slide-memo.ts says why).
+// Labels by slide text, for the deck on show only (lib/slide-memo.ts says why).
 const titleLabels = slideMemo(slideTitleForms);
 
 export interface RailPerson {
@@ -60,22 +60,20 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	const deckClasses = React.useMemo(() => {
 		// The Read stop labels by title, so it reads no classes.
 		if (readLabels) return [] as string[];
-		const texts: string[] = [];
-		for (let u = 0; u < index.units.length; u++) for (let k = 0; k < index.units[u].parts.length; k++) texts.push(partText(index, u, k));
-		return slideClasses(texts);
+		return slideClasses(partTexts(index));
 	}, [index, readLabels]);
 	const pills = React.useMemo(() => {
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
-		const titles = titleLabels.pass();
-		const hides = hiddenBlocks.pass();
+		const titles = titleLabels(partTexts(index));
+		const hides = hiddenBlocks(unitTexts(index));
 		for (const c of view) {
 			const ch = index.units[c];
 			if (!ch) continue;
 			for (let k = 0; k < ch.parts.length; k++) {
 				n++;
 				const text = partText(index, c, k);
-				const forms = titles.get(text);
+				const forms = titles(text);
 				const title = forms.text;
 				const cls = deckClasses[flatPart(index, c, k)] ?? '';
 				const label = readLabels ? title || `Slide ${n}` : cls;
@@ -83,15 +81,13 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).
-				const hidden = hides.get(unitText(index, c));
+				const hidden = hides(unitText(index, c));
 				const name = `Slide ${n}${hidden ? ', hidden' : ''}`;
 				const aria = readLabels ? `${name}${title ? ` — ${title}` : ''}` : `${name} — ${cls}`;
 				// The title's marks, drawn by TitleRuns; the label and aria strings keep the plain words.
 				out.push({ unit: c, section: k, flat: flatPart(index, c, k), n, label, runs: readLabels && title ? forms.runs : null, aria, hidden });
 			}
 		}
-		titles.done();
-		hides.done();
 		return out;
 	}, [index, view, readLabels, deckClasses]);
 

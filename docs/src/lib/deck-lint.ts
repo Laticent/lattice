@@ -158,8 +158,8 @@ function leanSlide(text: string): string {
 // every keystroke. The rail and the map ask about the same deck, so neither drops the other's.
 const leanSlides = slideMemo(leanSlide);
 
-/** Is a `---` block hidden, by its text: one memory for the slide strip and the slide map. Only one of them is on screen at a
- *  time, over the same slides, so opening the map reads no slide again: about 45 ms for each one with a phone photo. */
+/** Is a `---` block hidden, by its text: one memory for the slide strip and the slide map, so opening the map checks no slide
+ *  again. A check takes about 1 ms for a phone photo, but 250 to 400 ms when its base64 happens to spell `hide`. */
 export const hiddenBlocks = slideMemo(slideSourceHidden);
 
 /**
@@ -174,9 +174,7 @@ export function slideClasses(texts: readonly string[]): string[] {
 	// Only a slide with a comment can set a class; the others stand in as one character, and a pasted photo's base64 is cut
 	// short, so a deck of phone photos is not scanned whole on every keystroke. Kept per slide text, so a keystroke re-cuts
 	// only the slide it touched.
-	const pass = leanSlides.pass();
-	const lean = texts.map(pass.get);
-	pass.done();
+	const lean = texts.map(leanSlides(texts));
 	const dirs = slideClassDirectives(lean.join('\n\n---\n\n'));
 	if (dirs.length !== texts.length) return texts.map((t) => slideClass(t));
 	return texts.map((t, i) => {

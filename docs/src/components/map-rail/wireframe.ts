@@ -9,6 +9,7 @@
 // tier exists for the units that have no render yet, so it must not need one.
 
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
+import { slideMemo } from '../../lib/slide-memo';
 
 export type Block = 'text' | 'list' | 'table' | 'image' | 'code' | 'quote';
 
@@ -23,9 +24,6 @@ export interface Wire {
 
 export const MAX_BLOCKS = 5;
 
-const CACHE_CAP = 4096;
-const cache = new Map<string, Wire>();
-
 const FENCE = /^\s*(```|~~~)/;
 
 function plain(heading: string): string {
@@ -38,10 +36,8 @@ function plain(heading: string): string {
 		.trim();
 }
 
-/** The wireframe of one slide's Markdown. Memoized by text. */
+/** The wireframe of one slide's Markdown. */
 export function wireOf(markdown: string): Wire {
-	const hit = cache.get(markdown);
-	if (hit) return hit;
 	let title = '';
 	const blocks: Block[] = [];
 	const push = (b: Block) => {
@@ -73,8 +69,8 @@ export function wireOf(markdown: string): Wire {
 	}
 	// The layout is the first word of the class the engine applies, comment or record (`@meta{layout=cards}`).
 	const kind = slideClassValue(markdown).trim().split(/\s+/)[0] || '';
-	const wire: Wire = { title, kind, blocks };
-	if (cache.size >= CACHE_CAP) cache.clear();
-	cache.set(markdown, wire);
-	return wire;
+	return { title, kind, blocks };
 }
+
+/** The wireframes of the deck on show, each read once (lib/slide-memo.ts). */
+export const sketches = slideMemo(wireOf);

@@ -166,6 +166,16 @@ export function flatPart(o: Outline, u: number, k = 0): number {
 	return (o.partBase[u] ?? 0) + Math.max(0, Math.min(k, (o.units[u]?.parts.length ?? 1) - 1));
 }
 
+/** The trimmed text of every unit, in order. */
+export function unitTexts(o: Outline): string[] {
+	return o.units.map((_, u) => unitText(o, u));
+}
+
+/** The trimmed text of every part, in deck order: entry `n` is the part whose `flatPart` is `n`. */
+export function partTexts(o: Outline): string[] {
+	return o.units.flatMap((unit, u) => unit.parts.map((_, k) => partText(o, u, k)));
+}
+
 /** The inverse of `flatPart`. */
 export function partOfFlat(o: Outline, n: number): PartRef | null {
 	const { partBase, units } = o;

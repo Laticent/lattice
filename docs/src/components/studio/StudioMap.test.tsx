@@ -90,22 +90,25 @@ describe('StudioMap', () => {
 		]);
 	});
 
-	// The map takes the strip's place, and a photo slide costs about 45 ms to read: opening it may not read the deck again.
-	it.each([['the whole deck', undefined], ['a filtered view', [1, 3]]])('reads no slide again when it takes the strip’s place, and none when the strip comes back: %s', (name, view) => {
+	// A photo slide is slow to check (up to 400 ms, deck-lint.ts `hiddenBlocks`), so neither the map taking the strip's place
+	// nor a filtered view and back may check a slide again.
+	it('checks each slide for a hidden mark once, across the strip, the map and a filtered view', () => {
 		// Its own slide texts, so no other test has had them read already.
-		const deck = DECK.replace('# Four', '<!-- @meta{hide} -->\n\n# Four').replace(/^# .*$/gm, (h) => `${h}, ${name}`);
-		const { hub, index, ui } = setup(view, deck);
-		const strip = () => render(<SlideRail hub={hub} index={index} view={view ?? index.units.map((_, i) => i)} readLabels liveBySlide={new Map()} onPick={() => {}} />);
-		reads.hidden = 0;
-		strip();
-		expect(reads.hidden, 'the strip reads each block it shows').toBe((view ?? index.units).length);
-		cleanup();
-		reads.hidden = 0;
-		render(ui);
-		expect(tiles().filter((t) => t?.includes('hidden'))).toHaveLength(1);
-		cleanup();
-		strip();
-		expect(reads.hidden).toBe(0);
+		const deck = DECK.replace('# Four', '<!-- @meta{hide} -->\n\n# Four').replace(/^# .*$/gm, (h) => `${h}, checked once`);
+		const all = [0, 1, 2, 3];
+		const show = (what: 'strip' | 'map', view: number[]) => {
+			const { hub, index, ui } = setup(view, deck);
+			reads.hidden = 0;
+			render(what === 'map' ? ui : <SlideRail hub={hub} index={index} view={view} readLabels liveBySlide={new Map()} onPick={() => {}} />);
+			const hidden = screen.getAllByRole('button', { name: /^Slide \d+, hidden/ }).length;
+			cleanup();
+			return { read: reads.hidden, hidden };
+		};
+		expect(show('strip', [1, 3])).toEqual({ read: 2, hidden: 1 });
+		expect(show('strip', all)).toEqual({ read: 2, hidden: 1 });
+		expect(show('map', all)).toEqual({ read: 0, hidden: 1 });
+		expect(show('map', [1, 3])).toEqual({ read: 0, hidden: 1 });
+		expect(show('strip', all)).toEqual({ read: 0, hidden: 1 });
 	});
 
 	it('draws live tiles from the shell look with the part alone as the fallback', async () => {

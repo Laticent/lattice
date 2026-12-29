@@ -31,11 +31,11 @@ import { MapRail, type RailStep } from '@/components/map-rail/MapRail';
 import { createPosterCache, posterKey } from '@/components/map-rail/poster-cache';
 import { createPosterStore } from '@/components/map-rail/poster-store';
 import { useSettled } from '@/components/map-rail/use-settled';
-import { wireOf } from '@/components/map-rail/wireframe';
+import { sketches } from '@/components/map-rail/wireframe';
 import { SlideMenuButton, type StripActions, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partText, partTexts, type UnitId, unitText, unitTexts } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { deckDerivedFactsFor, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { hiddenBlocks, slideClass, slideClasses } from '../../lib/deck-lint';
@@ -169,7 +169,8 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	}, [items, flat]);
 
 	const textOf = React.useCallback((i: number) => (items[i] ? partText(index, items[i].unit, items[i].section) : ''), [items, index]);
-	const wire = React.useCallback((i: number) => wireOf(textOf(i)), [textOf]);
+	const sketch = React.useMemo(() => sketches(partTexts(index)), [index]);
+	const wire = React.useCallback((i: number) => sketch(textOf(i)), [sketch, textOf]);
 
 	const go = React.useCallback(
 		(i: number, via?: { key: boolean }) => {
@@ -322,10 +323,8 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	// the editor's order, and Present and every export leave it out (2026-11-06-hidden-slides.md). Cached by text.
 	// Read per `---` block, since hiding belongs to the block, so a heading-split part shares it.
 	const hiddenItems = React.useMemo(() => {
-		const pass = hiddenBlocks.pass();
-		const out = items.map((it) => pass.get(unitText(index, it.unit)));
-		pass.done();
-		return out;
+		const hidden = hiddenBlocks(unitTexts(index));
+		return items.map((it) => hidden(unitText(index, it.unit)));
 	}, [items, index]);
 	const hiddenAt = React.useCallback((i: number) => hiddenItems[i] === true, [hiddenItems]);
 	const mark = React.useCallback(
@@ -355,11 +354,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	);
 
 	// Every engine slide's class in deck order, so a slide that only inherits a running `class:` is named by it (PR #3239).
-	const deckClasses = React.useMemo(() => {
-		const texts: string[] = [];
-		for (let u = 0; u < index.units.length; u++) for (let k = 0; k < index.units[u].parts.length; k++) texts.push(partText(index, u, k));
-		return slideClasses(texts);
-	}, [index]);
+	const deckClasses = React.useMemo(() => slideClasses(partTexts(index)), [index]);
 	const caption = React.useCallback(
 		(i: number) => {
 			const it = items[i];

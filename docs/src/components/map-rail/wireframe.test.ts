@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_BLOCKS, wireOf } from './wireframe';
+import { MAX_BLOCKS, sketches, wireOf } from './wireframe';
 
 describe('wireOf', () => {
 	it('reads the title, the layout class and the body shape', () => {
@@ -36,7 +36,9 @@ describe('wireOf', () => {
 		expect(wireOf('')).toEqual({ title: '', kind: '', blocks: [] });
 	});
 
-	it('returns the same object for the same text', () => {
-		expect(wireOf('# Same\n')).toBe(wireOf('# Same\n'));
+	it('sketches a slide once for as long as its deck keeps it', () => {
+		const first = sketches(['# Same\n', '# Typed\n'])('# Same\n');
+		expect(first).toEqual(wireOf('# Same\n'));
+		expect(sketches(['# Same\n', '# Typed on\n'])('# Same\n')).toBe(first);
 	});
 });
