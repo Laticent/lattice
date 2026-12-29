@@ -409,15 +409,18 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    to see, so it stays, and the card (late, missing or failed render, all with Retry) is drawn as a bar along its foot, as
    nacre-loader.css draws one over a live slide. The slide is cut short by the bar's height, so the bar in the app below
    shows through and takes the press. CSS alone, because it must end the moment the slide does: an edit, a move to
-   another slide or a theme change fades the copy out, and the full card is back. A crashed preview always replaces the shell. */
-:root:has([data-slide-frame] [role=alert]) #studio-ssr-shell,:root:not(:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"])):has([data-slide-frame] .nacre-failed) #studio-ssr-shell{display:none;}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
-:root:has([aria-label="Live deck preview"] .nacre-failed) #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
+   another slide or a theme change fades the copy out, and the full card is back. A crashed preview always replaces the shell.
+   THE SHELL HOLDS EACH :has(), NEVER :root. The app follows the shell in the body, so "~ *" reaches it. On :root the same
+   rules made every letter typed in Compose restyle and lay out the whole page (#4601), even once the shell had gone.
+   e2e/typing-page-restyle.spec.ts counts it. */
+:root #studio-ssr-shell:has(~ * [data-slide-frame] [role=alert]),:root #studio-ssr-shell:not(:has(.ssr-saved-slide[style*="opacity: 1"])):has(~ * [data-slide-frame] .nacre-failed){display:none;}
+#studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
+#studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+#studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
+#studio-ssr-shell:has(~ * [aria-label="Live deck preview"] .nacre-failed) #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
 @media (max-width:359px){:root{--late-h:4rem;}}
 /* A phone on its side: the slide reaches down to the "New slide" button, which would cover Retry at the right end. */
-@media (max-height:500px){:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{flex-direction:row-reverse;}}
+@media (max-height:500px){#studio-ssr-shell:has(.ssr-saved-slide[style*="opacity: 1"]) ~ * [aria-label="Live deck preview"] .nacre-failed{flex-direction:row-reverse;}}
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.

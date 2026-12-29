@@ -185,7 +185,8 @@ on screen (`2026-11-28-hung-first-render-card.md`). It is CSS in `studio.astro` 
 the shell's box is cut short by the bar's height, so the app's own card shows through and takes the press, and the full
 card is back the moment the copy goes (Next, an edit, light to dark). Teaching `DeckPreview` about the copy was tried first
 and dropped: the bar then outlived the slide after Next, and Present showed it under an empty stage. A crashed preview still
-replaces the shell. The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
+replaces the shell. Since 2026-12-29 those rules hang `:has()` on the shell, not on `:root`: on the root they made every letter
+typed in Compose restyle the whole page, about 120 ms with the CPU slowed 4x (`engineering/gotchas/css.md`). The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 

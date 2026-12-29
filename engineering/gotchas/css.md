@@ -1014,3 +1014,19 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** guard the newer form with `@supports (width: round(down, 1px, 1px))` and keep the plain one
   outside it, or accept that an old renderer draws nothing and say so. The agenda's lit dot
   (`lib/layouts/inventory/agenda/agenda.styles.css`) takes the second path.
+
+## Every letter restyles and lays out the whole page — `:root:has(…)`
+
+- **Symptom:** typing is slow on a page where nothing visibly changes. In a trace each key has one `UpdateLayoutTree` and
+  one `Layout` that cover the whole document (`totalObjects` in the thousands). It is worst in Compose, because ProseMirror
+  measures the caret at each key and so waits for that layout.
+- **Cause:** a rule such as `:root:has(.x) .y` makes the browser re-check the page root whenever a node `.x` might match
+  comes or goes, and then restyle everything under it. ProseMirror swaps an icon at every letter, so every letter pays. The
+  rule does not have to match, and the `.x` node does not have to exist. Six of them from #4601 cost 120 ms a letter in
+  Chromium with the CPU slowed 4x.
+- **Find it:** trace with `disabled-by-default-devtools.timeline.invalidationTracking` and look for
+  `ScheduleStyleInvalidationTracking` on `HTML` with `pseudo`. Removing the rules later does not help: Chromium keeps the
+  root marked, so Compose stayed as slow after the `<style>` had left the page. Serve the page without them to compare.
+- **Fix:** hang the `:has()` on the element the rule is about, never on `:root`, `html` or `body`. For a later sibling,
+  use `#shell:has(~ * .x)`: only `#shell` is re-checked, and the cost ends when it leaves (the preview's failure rules in
+  `studio.astro`). Or set an attribute from script. `docs/e2e/typing-page-restyle.spec.ts` counts the elements per letter.
