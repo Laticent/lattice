@@ -718,18 +718,15 @@ switch between them. The scene's time, headline, sentence and link do not change
 - **The owner picked it.** Shown today's scene beside this one, and told about the 64 px and the small chart, the
   owner wrote "i like the new look" (2026-12-29, command center event
   `9901c2ba-1f39-8f64-b33d-814aa3f26805`). A bigger chart was offered and not picked (`followups.d/`).
-- **With JavaScript off** the frame keeps its caption and says "Turn on JavaScript to see the slide."
-- **When a load fails.** Without the file of baked slides the island draws the three layouts live, and the
-  switch and the expand button work as before. Without the island's own script (a failing connection, or a tab
-  left open across a deploy) the frame keeps its caption and its size, hides the switch and the expand button,
-  and says "The slide has not loaded. Reload the page to see it." No script says so: React leaves an island empty
-  when its code does not arrive, the island holds a placeholder until it loads, and the stylesheet shows the
-  line for an empty island (`landing.css` `.ds-failed`). Without the loader, which the page asks for at once, the
-  island never starts; every visit begins that way, so the stylesheet waits 20 seconds before it shows the line,
-  and takes it back if the loader comes. When neither the file nor the engine loads, the slide's place holds the
-  preview's own card with a Retry button. The scene used to be plain HTML, which cannot fail to load; this is what
-  the engine's slide costs it. The venue demo and the close screens have no such line: their space closes up when
-  their script fails, as it did before this change (`followups.d/`).
+- **The old drawing stays underneath.** The scene used to be plain HTML, which cannot fail to load. That drawing
+  (`WaterfallSlide`, the hero's own) is still in the page's HTML, on the stage under the live slide, and the
+  stylesheet shows it until the first slide is in (`landing.css` `.ds-still`). So a slow line, JavaScript off, a
+  tab left open across a deploy, a browser that cannot run the loader, neither the baked file nor the engine
+  loading, and a page printed before a reader scrolls all show what they showed before #4224. The switch and the
+  expand button stay hidden until the live slide is in. Without the file of baked slides alone, the island draws
+  the three layouts live. A first build showed a gray placeholder and then a line of text in these cases; that was
+  worse than the page it replaced. The venue demo and the close screens have no drawing: their space closes up
+  when their script fails, as it did before this change (`followups.d/`).
 - **Found on the way: nobody could see the Retry button.** In the venue scene two things lay over that card
   before this change. The loading placeholder is painted after the card, so a reader saw an empty box and no
   words. The layer that opens the expand view took the press, and opened an empty view. Both now go while the

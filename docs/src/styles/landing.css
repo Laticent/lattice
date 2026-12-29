@@ -351,10 +351,8 @@ code {
    immediately (good LCP / no blank-then-pop). The rendered iframe (.live /
    .studio-frame / #preview) is opaque and paints OVER the skeleton; the
    `is-live` class the engine adds on first render then removes it entirely.
-   CSS-only — no JS, no layout shift (the host already reserves its box).
-   The Thursday scene's stage (`.ds-stage`) wears it from the server's HTML until its island is in. */
+   CSS-only — no JS, no layout shift (the host already reserves its box). */
 .live-host:not(.is-live)::after,
-.ds-frame:not([data-ready]) .ds-stage::after,
 .studio-preview-host:not(.is-live)::after,
 .pg-preview-wrap:not(.is-live)::after {
 	content: "";
@@ -387,8 +385,7 @@ iframe.live {
 
 @media (prefers-reduced-motion: no-preference) {
 	.live-host:not(.is-live)::after,
-	.ds-frame:not([data-ready]) .ds-stage::after,
-	.studio-preview-host:not(.is-live)::after,
+		.studio-preview-host:not(.is-live)::after,
 	.pg-preview-wrap:not(.is-live)::after {
 		animation: lx-skeleton-pulse 1.4s ease-in-out infinite;
 	}
@@ -693,25 +690,17 @@ html[data-device-tier='lite'] *::after {
 .ds-stage { position: relative; aspect-ratio: 16 / 9; }
 .ds-layer { position: absolute; inset: 0; opacity: 0; }
 .ds-layer[data-on] { z-index: 1; opacity: 1; }
-/* The loader's card (LiveDemos.tsx `DemoPlaceholder`) holds a 16:9 box of its own. Here the stage
- * already holds that space, so the card fills it and draws no second box. */
-.ds-stage [aria-busy] > div { max-width: none; border: 0; border-radius: 0; background: none; }
-/* No slide to show: one line where it would be, over the skeleton. With JavaScript off it is the
- * <noscript> line. */
-.ds-off { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; margin: 0; padding: 16px; background: var(--bg); font-size: 14px; text-align: center; text-wrap: balance; color: var(--text-body); }
-/* The other line: a script did not arrive. No script has to say so.
- * The slides' own script (a tab left open across a deploy, a failing connection): React leaves an island
- * empty when its code fails to load. Until then the island holds the page's placeholder (index.astro),
- * and a loaded one holds its slides, so an empty island is a failed one.
- * The loader, which the page asks for at once: without it the island keeps Astro's `ssr` mark, and that
- * is also how every visit begins. So the line waits 20 seconds, past a load that is only slow, and goes
- * if the loader arrives after all. */
-.ds-failed { display: none; }
-.ds-stage astro-island:empty ~ .ds-failed { display: grid; }
-@media (scripting: enabled) {
-	.ds-stage astro-island[ssr] ~ .ds-failed { display: grid; visibility: hidden; animation: ds-late 0s 20s forwards; }
-}
-@keyframes ds-late { to { visibility: visible; } }
+/* Under the live slide, from the page's own HTML: the hero's drawing of the same slide, at rest. The layers above
+ * it stay out of sight until the first slide is in. So a slow line, JavaScript off, a script or a slide that never
+ * arrives, and a printed page all keep a slide in the frame. */
+.ds-still { position: absolute; inset: 0; container-type: inline-size; }
+.ds-still .wt-slide { height: 100%; }
+.ds-still .wt-st { font-size: max(12px, 4cqi); }
+.ds-still .wt-ax { font-size: max(8px, 2.1cqi); }
+.ds-still *, .ds-still *::after { animation: none; }
+.ds-frame[data-ready] .ds-still,
+.ds-frame:not([data-ready]) :is(.ds-layer, .ds-stage [aria-busy]) { visibility: hidden; }
+/* With JavaScript off the switch will never show, so it leaves no empty row under the title. */
 @media (scripting: none) {
 	.ds-frame .live-frame-tools { display: none; }
 }

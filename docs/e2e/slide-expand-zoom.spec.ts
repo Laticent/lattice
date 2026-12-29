@@ -102,7 +102,10 @@ test('@parity a slide that cannot be drawn: a reader can see the card that says 
 	expect(await readable(slot('venue-one'))).toBe(true);
 	for (const id of ['venue-split-0', 'venue-split-1']) await readable(slot(id));
 	await page.getByRole('heading', { name: THURSDAY }).scrollIntoViewIfNeeded();
-	expect(await readable(slot('design-waterfall'))).toBe(true);
+	// The Thursday scene has a drawing of its slide in the page itself, so it keeps that and shows no card
+	// (home-design-switch.spec.ts reads the drawing).
+	await expect(slot('design-waterfall').locator('.nacre-failed')).toHaveCount(1);
+	await expect(slot('design-waterfall').locator('.nacre-failed')).toBeHidden();
 
 	// The close's screens are decoration, out of the reading order: no card, and no button to stop at.
 	const decoration = page.locator('.cl-glass .nacre-failed');
@@ -116,9 +119,8 @@ test('@parity a slide that cannot be drawn: a reader can see the card that says 
 	expect(await readable(page.getByRole('dialog').locator('.live-host'))).toBe(true);
 });
 
-// The Thursday scene's frame and the venue scene's: the same layer over the same card (LiveFrame.tsx).
+// The venue scene's frame: the expand layer lies over the card's box (LiveFrame.tsx).
 for (const [scene, id, slide] of [
-	[THURSDAY, 'design-waterfall', 'Revenue grew 22%, led by new customers.'],
 	[SCENE, 'venue-one', 'The year in five numbers.'],
 ] as const) {
 	test(`@parity a slide that cannot be drawn: its Retry button takes the press and draws it (${id})`, async ({ page, hasTouch }) => {

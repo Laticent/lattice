@@ -163,6 +163,22 @@ async function pickPalette(page: Page, press: Press, label: string, id: string) 
 	}
 }
 
+/** The stage shows the page's own drawing of the slide, whole, and nothing over it (landing.css `.ds-still`). */
+async function showsDrawing(page: Page) {
+	const { stage } = parts(page);
+	const still = stage.getByRole('img', { name: 'After: the same numbers as one waterfall slide' });
+	await expect(still).toBeVisible();
+	await expect(still).toContainText(HEADLINE);
+	for (const label of ['Last year', 'New customers', 'This year']) await expect(still.getByText(label, { exact: true })).toBeVisible();
+	const seen = await stage.evaluate((el) => {
+		const box = el.getBoundingClientRect();
+		const slide = (el.querySelector('.ds-still .wt-slide') as Element).getBoundingClientRect();
+		const over = [...el.querySelectorAll('.ds-layer, [aria-busy]')].filter((x) => getComputedStyle(x).visibility !== 'hidden');
+		return { fills: Math.abs(slide.width - box.width) < 1.5 && Math.abs(slide.height - box.height) < 1.5, over: over.length };
+	});
+	expect(seen).toEqual({ fills: true, over: 0 });
+}
+
 test('@smoke @parity @crosswidth @gecko @webkit-phone @webkit-tablet the keyboard works the layout switch: one tab stop, arrows, announced state, a focus ring', async ({ page, hasTouch }) => {
 	const press = pressWith(hasTouch);
 	const { frame, stage, group } = await openScene(page);
@@ -279,8 +295,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	await expect(frame).not.toHaveAttribute('data-ready', /.*/);
 	// Until the island is in there is no slide to switch or to expand, and the frame offers neither.
 	await offersNothing(page);
-	// Not loaded yet is not failed: the island holds the page's placeholder, so the failure line stays away.
-	await expect(frame.locator('.ds-failed')).toBeHidden();
+	await showsDrawing(page);
 	const rendered = await boxes(page);
 	// Which slides the stage holds, each time one joins it.
 	await frame.locator('.ds-stage').evaluate((stage) => {
@@ -303,6 +318,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	await file.held();
 	await expect(frame.locator('.ds-stage iframe')).toHaveCount(0);
 	await offersNothing(page);
+	await showsDrawing(page);
 	expect(await boxes(page), 'the scene with its island in and no slide yet').toEqual(rendered);
 
 	file.releaseAll();
@@ -310,6 +326,8 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	await expect(group).toBeVisible();
 	await expect(frame.locator('.live-frame-expand')).toBeVisible();
 	expect(await boxes(page), 'the scene after its slides arrived').toEqual(rendered);
+	// The real slide takes the drawing's place, for the eye and for a screen reader.
+	await expect(frame.locator('.ds-still')).toBeHidden();
 	// The slide on show is drawn first, alone; the other two follow with nothing pressed
 	// (DesignDemo.tsx: three frames at once kept the one a reader sees waiting on the two they do not).
 	expect(await page.evaluate(() => (window as unknown as { dsSeen: string[] }).dsSeen)).toEqual(['design-waterfall', 'design-waterfall design-bars design-table']);
@@ -540,7 +558,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet a layout that fail
 	await expect(layer).toBeHidden();
 });
 
-test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island’s script the frame keeps its caption and its size, says so, and offers nothing to press', async ({ page }) => {
+test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island’s script the frame keeps the drawing of the slide and its size, and offers nothing to press', async ({ page }) => {
 	// The script both deferred demos share is held, then refused: the state a reader on a failing
 	// connection is left in. Held first, so the frame is measured while the script is still on its way.
 	const holds = routeHolds();
@@ -552,21 +570,15 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	const { frame, stage } = await toScene(page);
 	await holds.held();
 	await page.evaluate(() => document.fonts.ready);
-	const failure = stage.locator('.ds-failed');
-	// On its way: the island holds its loader, and the frame says nothing yet.
+	// On its way: the island holds its loader, out of sight over the drawing.
 	await expect(stage.locator('astro-island [aria-busy]')).toHaveCount(1);
-	await expect(failure).toBeHidden();
+	await showsDrawing(page);
 	const waiting = await boxes(page);
 
 	holds.releaseAll();
 	// React gives up on an island whose code did not arrive, and leaves it empty.
 	await expect(stage.locator('astro-island')).toBeEmpty();
-	await expect(failure).toBeVisible();
-	await expect(failure).toHaveText('The slide has not loaded. Reload the page to see it.');
-	// The line covers the stage: no skeleton is left pulsing around it.
-	expect(await failure.evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height].join('x'))).toBe(
-		await stage.evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height].join('x')),
-	);
+	await showsDrawing(page);
 	// Nothing to press that would do nothing, and nothing moved.
 	await expect(frame).not.toHaveAttribute('data-ready', /.*/);
 	await offersNothing(page);
@@ -575,31 +587,26 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	await readsWhole(page);
 });
 
-test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader does not arrive the frame says so after a wait, and takes it back if the loader comes', async ({ page }) => {
-	// The page asks for the loader at once, so a visit on a slow line begins in this state too. The stylesheet
-	// gives it 20 seconds before the frame says anything; the test winds that wait forward.
+test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when neither the baked file nor the engine loads the drawing stays, with no hidden button to land on', async ({ page }) => {
+	await page.route(/\/home-bake\/bake\.json$/, (route) => route.abort());
+	// The live fallback cannot draw without its engine: DeckPreview then puts its failure card in the slide's place.
+	await page.route(/\/esm\/engine\.js(\?|$)/, (route) => route.abort());
+	await page.goto('/');
+	const { stage } = await toScene(page);
+	await expect(stage.locator('.nacre-failed')).toHaveCount(1, { timeout: FIRST_PAINT_TIMEOUT });
+	await showsDrawing(page);
+	await offersNothing(page);
+	// The card's Retry is out of sight, so it is out of the keyboard's way too.
+	expect(await stage.locator('.nacre-failed button').evaluateAll((all) => all.map((b) => { (b as HTMLElement).focus(); return document.activeElement === b; }))).not.toContain(true);
+});
+
+test('@parity a page printed before a reader scrolls to the scene has the drawing in its frame', async ({ page }) => {
 	const holds = await holdDemos(page);
 	await page.goto('/', { waitUntil: 'domcontentloaded' });
-	const { stage, group } = await toScene(page);
 	await holds.held();
-	const failure = stage.locator('.ds-failed');
-	await expect(failure).toBeHidden();
-	const waits = await failure.evaluate((el) =>
-		el.getAnimations().map((a) => {
-			const delay = a.effect?.getTiming().delay;
-			a.finish();
-			return delay;
-		}),
-	);
-	expect(waits).toEqual([20_000]);
-	await expect(failure).toBeVisible();
-	await expect(failure).toHaveText('The slide has not loaded. Reload the page to see it.');
-	await offersNothing(page);
-
+	await page.emulateMedia({ media: 'print' });
+	await showsDrawing(page);
 	holds.releaseAll();
-	await slidesDrawn(page);
-	await expect(failure).toBeHidden();
-	await expect(group).toBeVisible();
 });
 
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet in a 320 px window no label of the switch is cut and the frame stays inside the page', async ({ page }) => {
@@ -649,19 +656,11 @@ test.describe('with JavaScript off', () => {
 	// No storage pin: seeding it navigates and runs script, which hangs Gecko with script off (concepts-hero-controls.spec.ts).
 	test.use({ javaScriptEnabled: false, storageState: { cookies: [], origins: [] } });
 
-	test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet the frame says why it is empty, and offers nothing to press', async ({ page }) => {
+	test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet the frame holds the drawing of the slide, and offers nothing to press', async ({ page }) => {
 		await page.goto('/');
 		const { frame } = parts(page);
-		// The scene still reads whole around the empty stage.
 		await readsWhole(page);
-		// By class, not by text: Playwright's text matching skips everything inside a <noscript>.
-		const lines = frame.locator('.ds-off');
-		await expect(lines.filter({ visible: true })).toHaveCount(1);
-		await expect(frame.locator('noscript .ds-off')).toBeVisible();
-		await expect(frame.locator('noscript .ds-off')).toHaveText('Turn on JavaScript to see the slide.');
-		// The other line is for a script that failed to load, not for one that was never asked for: it is not
-		// even waiting to show.
-		await expect(frame.locator('.ds-failed')).toHaveCSS('display', 'none');
+		await showsDrawing(page);
 		await expect(frame.locator('.live-frame-expand')).toBeHidden();
 		await expect(frame.locator('.live-frame-zoom')).toBeHidden();
 		// The switch is gone, space and all: on a phone it leaves no empty row under the title.

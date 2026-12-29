@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import type * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
+import { WaterfallSlide } from './HeroWalkthrough';
 import { LiveFrame } from './LiveFrame';
 import { DESIGN_EXPAND_ID, DESIGN_LAYOUTS } from './room-decks';
 
@@ -327,8 +328,9 @@ export function DriftDemo() {
 // slides arrive. The switch is three native radios: the keyboard, a tap and a screen reader get the
 // browser's own control, and no script loads for it. The switch, the expand button and the tap layer
 // show once the first slide is in (landing.css `.ds-frame`), so the frame never offers a control that
-// would do nothing. With JavaScript off, and when a script does not arrive, the frame says so where
-// the slide would be.
+// would do nothing. Until then the stage holds the hero's own drawing of the same slide, in the page's
+// HTML: a reader on a slow line, with JavaScript off, on paper, or whose script never arrives still
+// sees the six numbers as one slide (landing.css `.ds-still`).
 function LayoutSwitch() {
 	return (
 		<span role="radiogroup" aria-label="Slide layout" className="ds-pick">
@@ -357,12 +359,10 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 			</figure>
 			<LiveFrame className="ds-frame" title="After · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
 				<div className="ds-stage">
+					<div className="ds-still" role="img" aria-label="After: the same numbers as one waterfall slide">
+						<WaterfallSlide />
+					</div>
 					{children}
-					{/* Shown by the stylesheet alone, when a script did not arrive (landing.css `.ds-failed`). */}
-					<p className="ds-off ds-failed">The slide has not loaded. Reload the page to see it.</p>
-					<noscript>
-						<p className="ds-off">Turn on JavaScript to see the slide.</p>
-					</noscript>
 				</div>
 			</LiveFrame>
 		</div>

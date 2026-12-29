@@ -1,9 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DesignDemo from './DesignDemo';
-import { MEMO_LINES } from './memo-figures';
+import { MEMO_LINES, MEMO_TITLE } from './memo-figures';
 import { DESIGN_EXPAND_ID, designSlide } from './room-decks';
 import SlideExpand from './SlideExpand';
 import { MemoToSlide } from './sections';
@@ -71,7 +70,7 @@ const browserIdle = () =>
 	});
 
 describe('the Thursday scene, as the page renders it', () => {
-	it('is a whole frame without the island: its caption, three labeled radios with the waterfall chosen, a line for no script and one for a script that did not load', () => {
+	it('is a whole frame without the island: its caption, three labeled radios with the waterfall chosen, and the drawing of the slide that shows until the real one is in', () => {
 		const { container } = render(<MemoToSlide>{null}</MemoToSlide>);
 		const frame = container.querySelector('.ds-frame') as HTMLElement;
 		expect(frame.hasAttribute('data-ready')).toBe(false);
@@ -83,13 +82,15 @@ describe('the Thursday scene, as the page renders it', () => {
 		// One group: the browser moves between them with the arrow keys and keeps one tab stop.
 		expect(new Set(radios.map((r) => r.name)).size).toBe(1);
 		expect(radios.every((r) => r.type === 'radio' && r.name !== '')).toBe(true);
-		// React draws what a noscript holds on the server only, and the server is where the page is drawn.
-		expect(renderToStaticMarkup(<MemoToSlide>{null}</MemoToSlide>)).toContain('<noscript><p class="ds-off">Turn on JavaScript to see the slide.</p></noscript>');
-		// The line for a script that did not arrive sits after the island's place: the stylesheet shows it
-		// for an empty island only (landing.css `.ds-failed`; home-design-switch.spec.ts proves it in a browser).
+		// The hero's drawing of the same slide, under the island's place: what a reader sees until the slide is in, and
+		// what is left when it never comes (landing.css `.ds-still`; home-design-switch.spec.ts proves it in a browser).
 		const stage = frame.querySelector('.ds-stage') as HTMLElement;
-		expect([...stage.children].map((el) => el.className || el.tagName.toLowerCase())).toEqual(['ds-off ds-failed', 'noscript']);
-		expect(stage.querySelector('.ds-failed')?.textContent).toBe('The slide has not loaded. Reload the page to see it.');
+		expect([...stage.children].map((el) => el.className)).toEqual(['ds-still']);
+		const still = within(stage).getByRole('img', { name: 'After: the same numbers as one waterfall slide' });
+		expect(still.textContent).toContain(MEMO_TITLE);
+		for (const [label] of MEMO_LINES) expect(still.textContent).toContain(label);
+		// The hero's tag for the room's screen belongs to the hero alone.
+		expect(still.querySelector('.wt-tag')).toBeNull();
 	});
 
 	// The memo and the slide are one set of numbers: the prose names every figure the slide draws.

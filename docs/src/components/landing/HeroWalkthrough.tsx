@@ -31,11 +31,11 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 // The three beats, named under the window; the one playing is marked (owner, #3783 round 3).
 const MARKS = ['You write. The slide keeps up.', 'The assistant sharpens it. You approve.', 'You walk in ready.'];
 
-/** The slide itself, as the hero's preview draws it. */
-function WaterfallSlide() {
+/** The slide itself: the hero's preview, and (at rest, `tag` off) the drawing under the Thursday scene's live slide. */
+export function WaterfallSlide({ tag }: { tag?: boolean }) {
 	return (
 		<div className="wt-slide">
-			<span className="wt-tag">Their screen</span>
+			{tag && <span className="wt-tag">Their screen</span>}
 			<p className="wt-st">
 				<span className="wt-t1">Revenue grew 22% this year.</span>
 				<span className="wt-t2">{MEMO_TITLE}</span>
@@ -123,7 +123,7 @@ export function HeroWalkthrough() {
 						</span>
 					</div>
 					<div className="wt-pv">
-						<WaterfallSlide />
+						<WaterfallSlide tag />
 						<span className="wt-new">
 							<span className="ico ico-plus" /> New slide
 						</span>
