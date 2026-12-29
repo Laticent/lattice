@@ -12,7 +12,6 @@ import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
-import { DEGRADED_TOAST_MS } from '../toast-duration';
 import { TOURS } from '../tours';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
@@ -216,6 +215,8 @@ const TYPING_SHOW_MS = 4000;
 const TYPING_POST_MS = 2000;
 /** sessionStorage: a member's lines still waiting for the host, sealed, so a reload keeps them. */
 const PENDING_KEY = 'feybon-live-pending';
+/** How long "already open in another tab" stays: `DEGRADED_TOAST_MS`, which the tests hold it to. */
+const OPEN_ELSEWHERE_MS = 15_000;
 /** The room this window is a guest of, for `reloadedFrom`. */
 const SEAT_KEY = 'feybon-live-seat';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
@@ -1089,7 +1090,7 @@ export class LiveController {
 
 	/** The page is still loading and the session never opens here, so the message stays long enough to be read. */
 	private sayOpenElsewhere() {
-		this.host.notify('This live session is already open in another tab.', DEGRADED_TOAST_MS);
+		this.host.notify('This live session is already open in another tab.', OPEN_ELSEWHERE_MS);
 	}
 
 	/** Another window of this browser has the guest seat. */
