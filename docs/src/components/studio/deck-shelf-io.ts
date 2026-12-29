@@ -464,6 +464,25 @@ function inFlight(id: string): boolean {
 	return chains.has(id) || shelfOf().isKeeping(id);
 }
 
+/** Show the text the first read gave for `id`, unless this tab has something newer. `again` takes a deck whose files lacked
+ *  lines this page already shows: they are read once more. */
+async function showRead(dv: DeckVault, id: string, text: string, { recorded, again }: { recorded: ReadonlySet<string>; again: Set<string> }): Promise<void> {
+	const { shelf, hasLegacySource, early } = shelfOf();
+	if (hasLegacySource(id)) return;
+	// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
+	// back to the text read here (the red team's finding 3).
+	if (chains.has(id)) return;
+	// The text shown may be one another page could not save: the landing puts it in the vault, and shows the result.
+	if (recorded.has(id) && shelf.has(id)) return;
+	const shown = shelf.get(id)?.text;
+	const lines = shown === text ? undefined : early().borrowed(id, shown);
+	if (!lines) return heardDeck(id, text);
+	// Read before the lines on the screen were saved, perhaps: then the files are read again, here or later.
+	const now = await dv.textWith(id, lines).catch(() => null);
+	if (now === null) again.add(id);
+	else if (!chains.has(id) && shelf.get(id)?.text === shown) heardDeck(id, now ?? text);
+}
+
 const OLDER = Symbol('older than the screen');
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
@@ -558,25 +577,7 @@ export async function hydrate(): Promise<void> {
 	await takeOldKept();
 	const recorded = new Set(dv.recordDecks());
 	await shelfHold();
-	for (const [id, text] of texts) {
-		if (shelfOf().hasLegacySource(id)) continue;
-		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
-		// back to the text read here (the red team's finding 3).
-		if (chains.has(id)) continue;
-		// The text shown may be one another page could not save: the landing below puts it in the vault, and shows the result.
-		if (recorded.has(id) && shelfOf().shelf.has(id)) continue;
-		// Read before the lines on the screen were saved, perhaps: then the files are read again, here or below.
-		const shown = shelfOf().shelf.get(id)?.text;
-		const lines = shown === text ? undefined : shelfOf().early().borrowed(id, shown);
-		if (lines) {
-			const now = await dv.textWith(id, lines).catch(() => null);
-			if (now === null) heardEarly.add(id);
-			if (now === null || chains.has(id) || shelfOf().shelf.get(id)?.text !== shown) continue;
-			heardDeck(id, now ?? text);
-			continue;
-		}
-		heardDeck(id, text);
-	}
+	for (const [id, text] of texts) await showRead(dv, id, text, { recorded, again: heardEarly });
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
 	for (const id of recorded)
 		if (!texts.has(id)) void dv.expireRecords(id);

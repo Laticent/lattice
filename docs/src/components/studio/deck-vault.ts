@@ -20,6 +20,7 @@
 // Yjs (~90 KB) loads with this module, which the store imports on first use: the Studio's eager bundle
 // carries none of it (check:route-budget).
 
+import { b64, unb64 } from '@/lib/base64';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
@@ -52,18 +53,19 @@ const headPath = (id: string) => `${deckMetaDir(id)}/head.json`;
  *  update file per deck this often (§6.4 as amended by S6c, the sync recovery point: was one a minute). The pending
  *  file carries the edits in between, so a closed tab loses nothing. */
 export const PROMOTE_MS = 4_000;
+/** `bytes`, the content of `fresh`, is in `open`'s doc now. */
+const markRead = (open: Open, fresh: readonly Entry[], bytes: readonly Uint8Array[]): void => {
+	for (const [i, e] of fresh.entries()) open.seen.set(e.path, read(e, bytes[i]));
+};
+/** With nothing typed that is not saved, what is typed next stands on the doc as it is now. */
+const rebase = (open: Open): void => {
+	if (open.own.length === open.level) open.base = docText(open.doc);
+};
 /** Web Lock slots a tab may hold, which name its pending files; a tab past the last one uses a random name. */
 const SLOTS = 64;
 
 const enc = new TextEncoder();
 const shaText = (text: string) => sha256(enc.encode(text));
-/** In pieces: one call takes only about 124 KB in Chromium, and a deck's stamp grows with each page that edits it. */
-const b64 = (u: Uint8Array) => {
-	let s = '';
-	for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
-	return btoa(s);
-};
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 const notFound = (err: unknown) => {
 	if (codeOf(err) !== 'not-found') throw err;
@@ -311,40 +313,22 @@ export class DeckVault {
 		await this.readFiles(id, open, mine);
 		await this.takeRecords(id, open, everyPage);
 	}
-	private async readFiles(id: string, open: Open, mine: string): Promise<void> {
+	/** The deck's doc files, and those `open` has not read yet. Read first and applied in one go, so an edit made while a read
+	 *  is out never lands on half of them. */
+	private async unread(id: string, open: Open, mine: string) {
 		const files = await this.vault.list(deckMetaDir(id), { recursive: true });
 		const fresh = files.filter((e) => DOC_RE.test(e.path) && e.path !== mine && open.seen.get(e.path)?.revision !== e.revision);
-		// Read first and applied in one go, so an edit made while a read is out never lands on half of them.
-		const bytes = await Promise.all(fresh.map((e) => bytesOf(this.vault, e.path)));
-		if ((gone(open, files, mine) || rewritten(open, fresh, bytes)) && !(await this.reread(id, open, mine))) {
-			// The deck has a new history (it was deleted and made again, or `dropHistory`): applied here it would double the text.
-			// Only what was typed here since the last landing goes across, as text.
-			const re = await this.loadOpen(id, mine);
-			const text = docText(open.doc);
-			open.doc = re.doc;
-			open.seen = re.seen;
-			this.taken.delete(id);
-			open.own = re.own;
-			open.kept = open.level = 0;
-			if (!re.seen.size) {
-				// Nothing of the deck is left but files that need what is gone: as in `land`, deck.md or this text starts it again.
-				const whole = (await this.readDeck(id)) === null;
-				if (open.behind) this.wait(id, [{ base: whole ? text : open.base, next: text }], true);
-				open.behind = false;
-				await this.reconcile(id, open, mine);
-				return;
-			}
-			const { delta } = localSave(open.doc, open.base, text);
-			if (delta) this.hold(id, open, delta);
-			else open.behind = true; // deck.md may trail the new history
-			return;
-		}
+		return { files, fresh, bytes: await Promise.all(fresh.map((e) => bytesOf(this.vault, e.path))) };
+	}
+	private async readFiles(id: string, open: Open, mine: string): Promise<void> {
+		const { files, fresh, bytes } = await this.unread(id, open, mine);
+		if ((gone(open, files, mine) || rewritten(open, fresh, bytes)) && !(await this.reread(id, open, mine))) return this.toNewHistory(id, open, mine);
 		// Every new file first: the list is in path order, not causal order, and Yjs parks an early update until what it
 		// depends on arrives. Only what is still pending after all of them is from history this doc lacks.
 		for (const u of bytes) yApply(open.doc, u);
 		if (!hasPending(open.doc)) {
-			if (docText(open.doc) !== '' || files.some((e) => BASE_RE.test(e.path))) for (const [i, e] of fresh.entries()) open.seen.set(e.path, read(e, bytes[i]));
-			if (open.own.length === open.level) open.base = docText(open.doc); // nothing typed that is not saved
+			if (docText(open.doc) !== '' || files.some((e) => BASE_RE.test(e.path))) markRead(open, fresh, bytes);
+			rebase(open);
 			return;
 		}
 		// Finding 2b-ii: reopen from the files, which sets the stray update aside (and never marks it seen), and keep
@@ -353,6 +337,27 @@ export class DeckVault {
 		open.doc = re.doc;
 		open.seen = re.seen;
 		for (const u of open.own) yApply(open.doc, u);
+	}
+	/** The deck has a new history (it was deleted and made again, or `dropHistory`): applied to this doc it would double the
+	 *  text. Only what was typed here since the last landing goes across, as text. */
+	private async toNewHistory(id: string, open: Open, mine: string): Promise<void> {
+		const re = await this.loadOpen(id, mine);
+		const text = docText(open.doc);
+		open.doc = re.doc;
+		open.seen = re.seen;
+		this.taken.delete(id);
+		open.own = re.own;
+		open.kept = open.level = 0;
+		if (!re.seen.size) {
+			// Nothing of the deck is left but files that need what is gone: as in `land`, deck.md or this text starts it again.
+			const whole = (await this.readDeck(id)) === null;
+			if (open.behind) this.wait(id, [{ base: whole ? text : open.base, next: text }], true);
+			open.behind = false;
+			return this.reconcile(id, open, mine);
+		}
+		const { delta } = localSave(open.doc, open.base, text);
+		if (delta) this.hold(id, open, delta);
+		else open.behind = true; // deck.md may trail the new history
 	}
 
 	/** Take in what closed pages typed and could not save: their text is this page's to save now. An open page saves its own,
@@ -369,20 +374,24 @@ export class DeckVault {
 			if (taken.get(r.key) === r.raw) continue;
 			try {
 				const { updates, whole } = await this.fitted(id, open, r, stamped, !everyPage);
-				if (whole && !updates.length) taken.set(r.key, r.raw);
 				if (!whole) this.records?.expire(r);
-				if (!updates.length) continue;
-				// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
-				const back = vault && whole && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
-				for (const u of [...updates, back]) {
-					const { delta } = u ? applied(open.doc, u) : { delta: null };
-					if (delta) this.hold(id, open, delta);
-				}
+				if (updates.length) this.takeRecord(id, open, r, updates, whole ? vault : null);
 				if (whole) taken.set(r.key, r.raw);
 			} catch (err) {
 				console.warn(`feybon: an entry of another tab cannot be read (${r.key})`, err); // it must not stop this deck's saves
 			}
 		}
+	}
+	/** Put a record's updates in the doc. `vault`: what the vault holds, when the updates are all of the record. */
+	private takeRecord(id: string, open: Open, r: TypedRecord, updates: Uint8Array[], vault: VaultText | null): void {
+		// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
+		const back = vault && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
+		for (const u of [...updates, back]) this.takeIn(id, open, u);
+	}
+	/** Another page's update, in this doc now: what it adds here is this page's to save. */
+	private takeIn(id: string, open: Open, update: Uint8Array | null): void {
+		const { delta } = update ? applied(open.doc, update) : { delta: null };
+		if (delta) this.hold(id, open, delta);
 	}
 	/** What `r` adds to `open`'s doc. `whole`: that is all of it, so the entry can go once this is saved. */
 	private async fitted(id: string, open: Open, r: TypedRecord, stamped: { text: string; head: Uint8Array } | null, closed: boolean): Promise<{ updates: Uint8Array[]; whole: boolean }> {
@@ -480,9 +489,7 @@ export class DeckVault {
 	 *  edits began, they are in there already, under the other tab's ids. */
 	private async dropSaved(id: string, open: Open, typed: Waiting): Promise<void> {
 		const vault = await this.vaultNow(id);
-		const back = vault && savedSince(vault.texts, typed) ? alreadySaved(vault, typed.update) : null;
-		const { delta } = back ? applied(open.doc, back) : { delta: null };
-		if (delta) this.hold(id, open, delta);
+		if (vault && savedSince(vault.texts, typed)) this.takeIn(id, open, alreadySaved(vault, typed.update));
 	}
 	/** What this page typed and has not landed, or null. */
 	private typed(open: Open): Waiting | null {
@@ -743,20 +750,23 @@ export class DeckVault {
 	/** Put an early record's steps into the doc, all at once, as any other page would. `text`: no state to put them on, so each
 	 *  edit is merged as text. `later`: a landing has to find that state first. */
 	private takeSteps(id: string, open: Open, early: Early, took: Set<Early>, landing: boolean): 'steps' | 'text' | 'later' {
-		if (took.has(early)) return this.went.get(early) ?? 'text';
-		let how = this.went.get(early);
-		if (how === 'text') return how;
-		if ('text' in early.on && early.on.text && (!landing || !this.firsts.has(`${id} ${early.on.text}`))) return 'later';
+		const was = this.went.get(early);
+		if (took.has(early)) return was ?? 'text';
+		if (was === 'text') return was;
+		if (this.lacksFirst(id, early.on, landing)) return 'later';
 		const head = this.headOn(id, open.doc, early.on);
 		const u = head && playSteps(open.doc, head, early.runs);
 		// The state can be in what a closed page typed: a landing takes that in first.
 		if (!u && !landing && 'head' in early.on) return 'later';
-		how = u ? 'steps' : (how ?? 'text');
+		const how = u ? 'steps' : (was ?? 'text');
 		this.went.set(early, how);
 		if (u && head) early.on = { head: b64(head) }; // named from here on: what is typed next stands on it
-		const { delta } = u ? applied(open.doc, u) : { delta: null };
-		if (delta) this.hold(id, open, delta);
+		this.takeIn(id, open, u);
 		return how;
+	}
+	/** Steps typed on a text whose first version is not made yet: only a landing makes it (`firstOf`), and drops it after. */
+	private lacksFirst(id: string, on: Early['on'], landing: boolean): boolean {
+		return 'text' in on && on.text !== '' && (!landing || !this.firsts.has(`${id} ${on.text}`));
 	}
 	/**
 	 * The deck's text after another tab or device saved it, for this tab to show. With the doc open here, the change goes into
@@ -770,29 +780,32 @@ export class DeckVault {
 			const open = this.opened.get(id);
 			if (md === null || !open?.ready || (!open.seen.size && !open.own.length)) return md;
 			try {
-				const files = await this.vault.list(deckMetaDir(id), { recursive: true });
-				const fresh = files.filter((e) => DOC_RE.test(e.path) && e.path !== this.pendingPath(id, me) && open.seen.get(e.path)?.revision !== e.revision);
-				const bytes = await Promise.all(fresh.map((e) => bytesOf(this.vault, e.path)));
-				const all = bytes.length ? mergeUpdates(bytes) : null;
-				const known = await this.readHead(id);
-				const sha = await shaText(md);
-				if (this.opened.get(id) !== open) continue;
-				// An edit made outside Feybon is in deck.md alone: a landing takes it in, under the lock, where it looks again. A change
-				// that does not fit this doc (a new history, a missing file) waits for the next landing.
-				if (known && known.sha256 !== sha && known.prev?.sha256 !== sha) return await this.land(id);
-				const typed = this.typed(open);
-				if (typed && savedSince([...(known?.texts ?? []), sumOf(md)], typed)) return await this.land(id); // it has this page's lines already
-				if (gone(open, files, this.pendingPath(id, me)) || rewritten(open, fresh, bytes)) await this.reread(id, open, this.pendingPath(id, me));
-				else if (all && fits(open.doc, all)) {
-					yApply(open.doc, all); // as one: two files can each need the other (#4696)
-					for (const [i, e] of fresh.entries()) open.seen.set(e.path, read(e, bytes[i]));
-					if (open.own.length === open.level) open.base = docText(open.doc); // nothing typed that is not saved
-				}
-				return this.textOf(id);
+				const now = await this.hearFiles(id, open, this.pendingPath(id, me), md);
+				if (now !== 'again') return now.text;
 			} catch (err) {
 				if (tries >= 3) throw err;
 			}
 		}
+	}
+	/** One look of `hear`, with `md` in deck.md. `again`: the doc was closed meanwhile. */
+	private async hearFiles(id: string, open: Open, mine: string, md: string): Promise<{ text: string | null } | 'again'> {
+		const { files, fresh, bytes } = await this.unread(id, open, mine);
+		const all = bytes.length ? mergeUpdates(bytes) : null;
+		const known = await this.readHead(id);
+		const sha = await shaText(md);
+		if (this.opened.get(id) !== open) return 'again';
+		// An edit made outside Feybon is in deck.md alone: a landing takes it in, under the lock, where it looks again. A change
+		// that does not fit this doc (a new history, a missing file) waits for the next landing.
+		if (known && ![known.sha256, known.prev?.sha256].includes(sha)) return { text: await this.land(id) };
+		const typed = this.typed(open);
+		if (typed && savedSince([...(known?.texts ?? []), sumOf(md)], typed)) return { text: await this.land(id) }; // it has this page's lines already
+		if (gone(open, files, mine) || rewritten(open, fresh, bytes)) await this.reread(id, open, mine);
+		else if (all && fits(open.doc, all)) {
+			yApply(open.doc, all); // as one: two files can each need the other (#4696)
+			markRead(open, fresh, bytes);
+			rebase(open);
+		}
+		return { text: this.textOf(id) };
 	}
 	/** The text of `id`'s doc in this tab, everything typed included; null while it is not open or an edit waits for it. */
 	textOf(id: string): string | null {
