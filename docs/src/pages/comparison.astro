@@ -59,7 +59,7 @@ const SOURCE_DOC = `${GITHUB_URL}/blob/main/engineering/decisions/2026-06-14-com
 const COMMITMENTS = [
 	{
 		head: 'Deterministic by contract',
-		body: 'The same Markdown and the same theme render the same pixels — on your laptop, a colleague’s machine, a build server — this year, next year. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign it off once, and that’s what ships — not a fresh render that drifted overnight.',
+		body: 'Same deck, same version of Feybon, same slides: on your laptop, on a colleague’s machine, on a build server. In regulated work that’s not a nicety: reproducibility and auditability are what standards like ISO/IEC 42001 now ask for. It’s how you put your name on a deck without re-reading every slide: sign it off once, and that’s what ships — not a fresh render that drifted overnight.',
 	},
 	{
 		head: 'The AI writes; the engine renders',
@@ -113,7 +113,7 @@ const COLS = ['Feybon', 'AI generators', 'Office + AI', 'Code engines', 'Design 
 const ROWS = [
 	{
 		axis: 'Deterministic, reproducible output',
-		why: 'Same input → identical pixels, every time.',
+		why: 'Same deck, same version, same slides.',
 		marks: ['yes', 'no', 'part', 'part', 'no'],
 	},
 	{
@@ -138,7 +138,7 @@ const ROWS = [
 	},
 	{
 		axis: 'Export fidelity across formats',
-		why: 'It looks the same on every machine you send it to.',
+		why: 'A PDF looks the same on every machine you send it to.',
 		marks: ['yes', 'no', 'part', 'part', 'part'],
 	},
 	{
@@ -487,9 +487,9 @@ const ROADMAP = [
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-primary">Ours</h3>
 							<p class="m-0 text-[15px] leading-[1.6] text-foreground">
 								Feybon front-loads the cost once. You learn the layouts and you write the words — and after that, every
-								render is final: on brand, correct, identical each time. No re-brand, no broken PPTX, no fact-checking the
-								layout, not on this deck and not on the next fifty. Their draft is fast and the fixing never ends; ours
-								starts slower and the finish comes free.
+								render comes out finished: on brand, neatly laid out, and the same slides each time in the same version. No
+								re-brand, no broken PPTX, no fact-checking the layout, not on this deck and not on the next fifty. Their draft
+								is fast and the fixing never ends; ours starts slower and the finish comes free.
 							</p>
 						</div>
 					</div>
@@ -833,6 +833,7 @@ const ROADMAP = [
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('privacy/')}>Privacy</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed</span>
