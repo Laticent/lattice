@@ -194,6 +194,20 @@ const STATE_EXPR = `(() => {
 })()`;
 
 /**
+ * The page's first answer once the fault is on, from `look(ms)`. A SLOW PAGE SHOWS THE SAME CARD: the Studio puts it up when a
+ * slide has not finished in 30 s, and on a starved Mac `engine.js` alone took 22 s, so the card came before Safari had asked
+ * for one sub-file (iPad, run 52406841391). That card is not this fault's: wait for the first cut, which is, and look again.
+ */
+async function cardFromTheFault(state, look, mode) {
+	const end = Date.now() + 150000;
+	const first = await look(150000);
+	if (first !== 'card' || state.cut) return first;
+	console.log(`engine retry ${mode}: a card came before any sub-file was asked for (a slow page); waiting for the first cut`);
+	while (!state.cut && Date.now() < end) await new Promise((done) => setTimeout(done, 100));
+	return state.cut ? look(Math.max(1000, end - Date.now())) : first;
+}
+
+/**
  * Run the probe in session `id` through `wd` (run.mjs's WebDriver call). `base` is the served docs site.
  * @returns {Promise<{ ok: boolean, error?: string, steps: Array<{ name: string, pass: boolean, detail?: string }> }>}
  */
@@ -266,16 +280,7 @@ export async function runEngineRetryProbe(wd, id, base, mode = 'drop') {
 	try {
 		proxy.state.fail = true;
 		await wd('POST', `/session/${id}/url`, { url: `${proxy.origin}/studio/` });
-		const until = Date.now() + 150000;
-		let first = await waitFor(`last === 'card' || last === 'reload' || last === 'loaded'`, 150000);
-		// A SLOW PAGE SHOWS THE SAME CARD. The Studio puts it up when a slide has not finished in 30 s, and on a starved Mac
-		// `engine.js` alone took 22 s, so the card came before Safari had asked for one sub-file (iPad, run 52406841391). That
-		// card is not this fault's: wait for the proxy's first cut, which is, then read the card again.
-		if (first === 'card' && !proxy.state.cut) {
-			console.log(`engine retry ${mode}: a card came before any sub-file was asked for (a slow page); waiting for the first cut`);
-			while (!proxy.state.cut && Date.now() < until) await new Promise((done) => setTimeout(done, 100));
-			if (proxy.state.cut) first = await waitFor(`last === 'card' || last === 'reload' || last === 'loaded'`, Math.max(1000, until - Date.now()));
-		}
+		const first = await cardFromTheFault(proxy.state, (ms) => waitFor(`last === 'card' || last === 'reload' || last === 'loaded'`, ms), mode);
 		r.card = first === 'card' || first === 'reload';
 		r.cut = proxy.state.cut;
 		// What the card said, so a card that did not come from the fault names its own cause.
