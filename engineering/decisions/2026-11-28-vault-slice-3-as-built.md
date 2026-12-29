@@ -176,6 +176,12 @@ seconds or more after a page saw its owner closed, once the vault has it; until 
 nothing. One that fits nothing goes after 7 days. With localStorage full, the
 startup copy makes room, then the tab's own sessionStorage takes the record.
 
+**iOS keeps what is written as the page is hidden, in the Simulator** (`docs/scripts/ios-safari/storage-probe.mjs`, 53
+readings on iOS 26.2). In no run did Safari lose an entry the page said it had written on `visibilitychange`, at 400 KB
+too, with Safari killed at once, 1 s or 5 s later. `pagehide` did not run on an app switch or behind another tab, so the
+save on `visibilitychange` (`use-local-save.ts`) is the one that counts there. Not shown: a closed tab, and a real iPhone,
+which has less memory and freezes pages in the background.
+
 **A startup copy is shown, never saved again.** It carries how its text was made (`early`) when that is known. A page that
 shows another tab's unsaved line uses this for two things:
 - It ignores a file that lacks the line, because that file is older than the screen.

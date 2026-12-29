@@ -126,6 +126,10 @@ async function closedTab() {
 		if (!r.ok) throw new Error(`${at}: ${value?.message ?? r.status}`);
 		return value;
 	};
+	// The driver is started just before this script: wait until it answers.
+	let up = false;
+	for (const end = Date.now() + 60_000; !up && Date.now() < end; ) up = await call('GET', '/status').then(() => true, () => sleep(500).then(() => false));
+	if (!up) throw new Error('safaridriver did not answer within 60 s');
 	const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true } } });
 	const s = `/session/${sessionId}`;
 	const home = await call('GET', `${s}/window`);
