@@ -90,13 +90,13 @@ export function editOf(a: string, b: string, slide = -1): Span | null {
 	return { from: p, to: a.length - s, insert: unsliced(b.slice(p, b.length - s)) }; // the shared text keeps it all session
 }
 
-/** `text` without its slide `i`, for a move: null when no two slides of it read the same, as then the texts say enough. */
-function without(text: string, i: number): string | null {
-	const { units } = buildDeckIndex(text);
-	const words = units.map((u) => text.slice(u.start, u.end).trim());
-	if (!units[i] || new Set(words).size === words.length) return null;
-	const [from, to] = i + 1 < units.length ? [units[i].start, units[i + 1].start] : [(units[i - 1]?.start ?? 0) + (words[i - 1]?.length ?? 0), units[i].start + words[i].length];
-	return text.slice(0, from) + text.slice(to);
+/** `text` without its slide `i`, for a move. */
+function without(text: string, { units }: Outline, i: number): string | null {
+	if (!units[i]) return null;
+	const { from, start, end } = units[i];
+	if (i + 1 < units.length) return text.slice(0, start) + text.slice(units[i + 1].start);
+	// The last one goes with the separator above it.
+	return text.slice(0, from).replace(/\n*---\s*$/, '') + text.slice(start + text.slice(start, end).trimEnd().length);
 }
 
 /** A delta as single insertions and deletions, each placed in the text the ones before it left. */
@@ -186,12 +186,13 @@ export class View {
 
 	/** `place`, for a writer that knows which slide it put in, took out or moved: a move is those two, one after the other. */
 	placeKnown(next: string, strict: boolean, known?: Known): { edits: Span[]; after: View } | null {
+		const deck = known?.moved && buildDeckIndex(this.text);
 		// An op on a slide of a `split: headings` deck can cut slides first: its numbers are then of another text.
-		const moved = known?.moved?.length === buildDeckIndex(this.text).units.length ? known.moved : undefined;
+		const moved = known?.moved?.length === deck?.units.length ? known?.moved : undefined;
 		const gone = moved?.indexOf(-1) ?? -1;
 		const slide = gone < 0 ? known?.slide : gone;
 		const from = moved && known && gone < 0 ? moved.indexOf(known.slide) : -1;
-		const between = from >= 0 && from !== known?.slide ? without(this.text, from) : null;
+		const between = deck && from >= 0 && from !== known?.slide ? without(this.text, deck, from) : null;
 		const out = between === null ? { edit: null, after: this as View } : this.place(between, strict, from);
 		const put = out?.after.place(next, strict, slide);
 		return out && put ? { edits: [out.edit, put.edit].filter((e) => e !== null), after: put.after } : null;

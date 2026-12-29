@@ -53,7 +53,9 @@ function change(deck: Slide[], pick: (n: number) => number, fresh: () => Slide):
 	const next = [...deck];
 	const kind = pick(8);
 	if (kind < 4) {
-		next[at] = { ...next[at], text: next[at].text.replace('says', `says ${pick(999)}`) };
+		// In the middle of the slide, or a class line at its top, as a layout pick writes it.
+		const { text } = next[at];
+		next[at] = { ...next[at], text: kind || text.startsWith('<!--') ? text.replace('says', `says ${pick(999)}`) : `<!-- _class: quote -->\n\n${text}` };
 		return { next };
 	}
 	if (kind === 7) {
@@ -74,7 +76,7 @@ function count(seed: number, changes: number, { twin = true, says = true } = {})
 	const counts = { wrong: 0, wrongByNumber: 0, refused: 0 };
 	for (let run = 0; run < 3000; run++) {
 		let key = 0;
-		const fresh = (): Slide => ({ key: ++key, text: `# Slide ${key}\n\nWhat slide ${key} says, in ${pick(90)} words.` });
+		const fresh = (): Slide => ({ key: ++key, text: pick(3) ? `# Slide ${key}\n\nWhat slide ${key} says, in ${pick(90)} words.` : `# Config\n\n\`\`\`yaml\n---\nname: it says ${key}\n\`\`\`` });
 		let deck = Array.from({ length: 6 }, fresh);
 		const mine = pick(6);
 		if (twin) deck[mine === 5 ? 4 : mine + 1].text = deck[mine].text;
@@ -114,6 +116,8 @@ describe('the slide a menu is open on, when another reads the same and co-editor
 	});
 
 	const T = '# Same\n\nWords.';
+	const CLASS = `<!-- _class: quote -->\n\n${T}`;
+	const CODE = (name: string) => `# Config\n\n\`\`\`yaml\n---\nname: ${name}\n\`\`\``;
 	const EDITED = '# Same\n\nOther words.';
 	const join = (...slides: string[]) => slides.join('\n\n---\n\n');
 	const copy = (slide: number, ...slides: string[]): Shared => ({ text: join(...slides), known: { slide } });
@@ -127,6 +131,12 @@ describe('the slide a menu is open on, when another reads the same and co-editor
 		['its own, after the other one was deleted and put back, and one was edited', join('# A', T, T, '# B'), [op(1, [0, 1, -1, 2], '# A', T, '# B'), copy(2, '# A', T, T, '# B'), join('# A', EDITED, T, '# B')], 1],
 		['none, after it was deleted and put back, and one was edited', join('# A', T, T, '# B'), [op(1, [0, -1, 1, 2], '# A', T, '# B'), copy(1, '# A', T, T, '# B'), join('# A', EDITED, T, '# B')], -1],
 		['its own, after its twin was edited and a slide was added above', join('# A', T, T, '# B'), [join('# A', T, EDITED, '# B'), join('# New', '# A', T, EDITED, '# B')], 2],
+		['its own, after its twin got a class line and moved past it', join('# A', T, T, '# B'), [join('# A', T, CLASS, '# B'), op(1, [0, 2, 1, 3], '# A', CLASS, T, '# B')], 2],
+		['its own, after it got a class line and moved past its twin', join('# A', T, T, '# B'), [join('# A', CLASS, T, '# B'), op(2, [0, 2, 1, 3], '# A', T, CLASS, '# B')], 2],
+		['its own, after a copy of it got a class line and moved above it', join('# A', T, '# B'), [copy(2, '# A', T, T, '# B'), join('# A', T, CLASS, '# B'), op(1, [0, 2, 1, 3], '# A', CLASS, T, '# B')], 2],
+		['its own, after it got a class line and an older version moved it past its twin', join('# A', T, T, '# B'), [join('# A', CLASS, T, '# B'), join('# A', T, CLASS, '# B')], 2],
+		['its own, after a slide with nearly the same code block moved above it', join('# A', CODE('one'), CODE('two'), '# B'), [op(1, [0, 2, 1, 3], '# A', CODE('two'), CODE('one'), '# B')], 2],
+		['the same with an older version', join('# A', CODE('one'), CODE('two'), '# B'), [join('# A', CODE('two'), CODE('one'), '# B')], 2],
 	])('is %s', (_, deck, texts, at) => {
 		expect(follow(deck, 1, texts)).toBe(at);
 	});

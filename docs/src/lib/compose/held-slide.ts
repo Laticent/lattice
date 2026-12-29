@@ -151,6 +151,14 @@ function land(slide: HeldSlide, deck: Outline, i: number, place: Place | null): 
 	if (i >= 0) slide.seen = { ...seenAt(deck, i), ...(place && place.end > place.start ? place : {}) };
 }
 
+/** Its place is on slide `i` of `deck`. When that one reads differently after one change, and exactly one slide has its words, as
+ *  before, it is that one: an older version sends a move as the few letters that differ, and its place stays where they were. */
+function landOn(slide: HeldSlide, deck: Outline, i: number, place: Place | null, change?: Change): void {
+	const moved = change && !change.many && unitText(deck, i) !== slide.seen.words ? byWords(slide.seen, deck) : -1;
+	if (moved < 0) land(slide, deck, i, place);
+	else land(slide, deck, moved, null);
+}
+
 /** An open ``` or <!-- of `deck` swallowed it: no slide for now, and its words are at `place`. */
 function hide(slide: HeldSlide, deck: Outline, place: Place): void {
 	slide.numbers.set(deck, -1);
@@ -167,7 +175,7 @@ function follow(slide: HeldSlide, deck: Outline, change?: Change): void {
 	const place = named < 0 ? placeIn(slide, deck, change) : null;
 	const there = place && holding(deck, place.start, place.end);
 	if (place && there === 'hidden') hide(slide, deck, place);
-	else if (typeof there === 'number' && there >= 0) land(slide, deck, there, place);
+	else if (typeof there === 'number' && there >= 0) landOn(slide, deck, there, place, change);
 	else land(slide, deck, named < 0 ? lookFor(slide, deck, change) : named, null);
 }
 

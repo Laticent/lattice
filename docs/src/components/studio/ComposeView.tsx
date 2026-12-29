@@ -3715,6 +3715,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		},
 		applyLayout(index: number, choice: { tokens: string[]; skeleton: string | null }) {
 			const v = viewRef.current;
+			if (index < 0) notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
 			if (!v || index < 0 || index >= v.state.doc.childCount || !choice.tokens.length) return false;
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
