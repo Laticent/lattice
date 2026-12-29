@@ -31,6 +31,7 @@ import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
 import { rewriteLines } from './live/rewrite-lines';
+import { sameCaret } from './same-caret';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
 import { loadTitleWriter } from './title-writer';
@@ -604,8 +605,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const collabRef = React.useRef(collab);
 	collabRef.current = collab;
 	const collabKey = collab?.key ?? null;
-	/** The deck whose view had the keyboard when it was taken down. */
-	const rebuiltFocusRef = React.useRef<unknown>(null);
+	/** The view that had the keyboard when it was taken down: its deck, its text and its caret. */
+	const rebuiltRef = React.useRef<{ deck: unknown; text: string; head: number } | null>(null);
 	const onChangeRef = React.useRef(onChange);
 	onChangeRef.current = onChange;
 	// The text the value-sync last pushed IN. Its own transaction must not echo that same text back
@@ -1407,9 +1408,11 @@ export const Editor = React.forwardRef<EditorHandle, {
 			// Taking the keyboard, or carrying a line or an offset: put the caret where it belongs even on the slide the view
 			// opened on (slide 1), whose offset 0 is inside the front-matter fence (the trio's checker). Otherwise a view on the
 			// focused slide stays put, as before.
-			const take = !!focusOnMountRef.current?.() || rebuiltFocusRef.current === docKey;
-			rebuiltFocusRef.current = null;
+			const again = rebuiltRef.current?.deck === docKey ? rebuiltRef.current : null;
+			rebuiltRef.current = null;
+			const take = !!focusOnMountRef.current?.() || !!again;
 			if (f && f.unitIndex >= 0) revealFocus(view, f, !take && !f.line && f.head === null);
+			if (again) view.dispatch({ selection: { anchor: sameCaret(again.text, again.head, docString(view.state.doc)) }, scrollIntoView: true });
 			if (take) view.focus();
 		} catch {
 			setFailed(true);
@@ -1418,7 +1421,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			stopReading?.();
 			const v = viewRef.current;
 			// Built again for the same deck (a live session starts it afresh): the author keeps typing where they were.
-			rebuiltFocusRef.current = v?.hasFocus ? docKey : null;
+			rebuiltRef.current = v?.hasFocus ? { deck: docKey, text: docString(v.state.doc), head: v.state.selection.main.head } : null;
 			v?.destroy();
 			viewRef.current = null;
 			// This editor's lint answers die with it. Withdraw them, so a consumer holding a

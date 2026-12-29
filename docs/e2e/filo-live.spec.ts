@@ -273,6 +273,17 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
+/** The deck as Source shows it. `sourceOf` reads the first saved deck, which can be another one once there are two. */
+const shown = (page: Page) =>
+	page.locator('.cm-content').evaluate((el) => {
+		const copy = el.cloneNode(true) as HTMLElement;
+		for (const w of copy.querySelectorAll('[contenteditable="false"], .cm-ySelectionCaret')) w.remove();
+		return [...copy.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n');
+	});
+async function bothShow({ host, guest }: Pair, want: (s: string) => boolean, message: string): Promise<void> {
+	for (const [who, page] of [['host', host], ['guest', guest]] as const) await expect.poll(async () => want(await shown(page)), { message: `${who}: ${message}`, timeout: 20_000 }).toBe(true);
+}
+
 /** Source open, and the caret at the end of the line that reads `line`. The view can still scroll to the current slide as it
  *  opens, under a click already aimed: the click counts once the caret is on the line. */
 async function caretInSource(page: Page, line: string): Promise<void> {
@@ -489,13 +500,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = 'link';
 		});
 		await Promise.all([host.keyboard.type(upper, { delay: 40 }), guest.keyboard.type(lower, { delay: 40 })]);
-		await bothHold(pair, (s) => s.includes(`Body three.${lower}`), "the guest's letters went");
+		await bothShow(pair, (s) => s.includes(`Body three.${lower}`), "the guest's letters went");
 		await expect(host.locator('.cm-editor[data-first]'), 'the editor was never built again').toHaveCount(0);
 		await host.keyboard.type('!');
-		await bothHold(pair, (s) => /Body two\.A.*!/.test(s), 'the host could not type on');
+		await bothShow(pair, (s) => /Body two\.A.*Z!$/m.test(s), 'the host could not type on');
 		// Every letter the host typed is in the deck or, typed while cut off, in the copy.
 		const decks = await host.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k) ?? '').join('\n'));
-		const lines = `${await sourceOf(host)}\n${decks}`.match(/Body two\.[A-Z!]*/g) ?? [];
+		const lines = `${await shown(host)}\n${decks}`.match(/Body two\.[A-Z!]*/g) ?? [];
 		expect([...upper].filter((c) => !lines.some((l) => l.includes(c))), JSON.stringify(lines)).toEqual([]);
 	});
 
@@ -514,12 +525,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expectNotice(host, /It’s in a copy/);
 		await caretInSource(guest, 'Body three.');
 		await guest.keyboard.type('T');
-		await bothHold(pair, (s) => s.includes('Body two.Q') && s.includes('Body three.T'), 'the session did not go on');
+		await host.keyboard.type('!'); // at the same place, with no click
+		await bothShow(pair, (s) => s.includes('Body two.Q!') && s.includes('Body three.T'), 'the session did not go on');
 		await host.reload();
 		await deckSwitcher(host).click();
 		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
 		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
-		await expect.poll(() => sourceOf(host), { message: 'the copy lacks what was typed' }).toContain('Body two.QRS');
+		await expect(host.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
 	});
 
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
