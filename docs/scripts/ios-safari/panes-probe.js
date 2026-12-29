@@ -222,17 +222,7 @@ async function feybonPanesProbe() {
 		// Re-taps the Markdown source pane until the editor shows, and never taps the inert skeleton (show-editor.js, #2911).
 		// The editor wait (show-editor.js, 150 s by default) takes its share of the probe's budget too.
 		const el = await feybonShowDeckEditor(Math.max(1000, Math.min(150000, left())));
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) {
-			el.select();
-			if (!document.execCommand('insertText', false, text)) {
-				el.value = text;
-				el.dispatchEvent(new Event('input', { bubbles: true }));
-			}
-		} else {
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, text);
-		}
+		feybonReplaceDeck(el, text);
 		if (narrow) {
 			const prev = await until(() => button('Preview'), 15000, 'the Preview button');
 			prev.click();

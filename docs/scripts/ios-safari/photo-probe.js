@@ -147,9 +147,7 @@ async function feybonPhotoProbe() {
 		for (let i = 0; i < 4; i++) {
 			await openSource();
 			const el = document.querySelector('[aria-label="Deck source"]');
-			el.focus();
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, text);
+			feybonReplaceDeck(el, text);
 			// A cold first render can take seconds: give the preview time to draw our deck before deciding it was replaced.
 			const t0 = Date.now();
 			while (!(ours() && HEADINGS.includes(shown())) && Date.now() - t0 < 8000) await sleep(200);
@@ -196,7 +194,7 @@ async function feybonPhotoProbe() {
 		throw new Error(`the preview did not follow the caret to "${heading}" (it shows "${shown()}")`);
 	};
 	/** The Source editor's view, through the handle EditorView.findFromDOM uses (docs/e2e/markdown-stress.spec.ts). */
-	const editorView = () => document.querySelector('[aria-label="Deck source"]')?.cmTile?.root?.view ?? document.querySelector('.cm-content')?.cmTile?.root?.view;
+	const editorView = feybonDeckView;
 	/**
 	 * Wait until the editor's lint has answered for the text it holds NOW: the editor stamps the length of the text each
 	 * pass linted on its root (`data-linted-chars`, Editor.tsx `reportLint`) for exactly this. Every editor underline,
