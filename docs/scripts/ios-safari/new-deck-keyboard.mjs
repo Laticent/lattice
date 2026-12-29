@@ -34,6 +34,22 @@ export const RUNS = [
 	{ key: 'held', turn: 'sideways', wants: false, says: 'a deck that is opening offers nothing to type into, and a tap raises no keyboard' },
 ];
 
+/**
+ * Counts the taps in a run of `pointerup` and `click` events. A tap usually sends both, at one place; on the waiting slide it
+ * can send a click alone, and in a menu a pointerup alone. So a click is a new tap unless the pointerup before it was at the
+ * same place. Taking the larger of two counts read two such taps as one (run 52522087272). Its text also runs in the page.
+ */
+export function tapCounter() {
+	let taps = 0;
+	let up = null;
+	return ({ type, clientX, clientY }) => {
+		const same = type === 'click' && up && Math.hypot(clientX - up.clientX, clientY - up.clientY) < 10;
+		if (!same) taps++;
+		up = type === 'pointerup' ? { clientX, clientY } : null;
+		return taps;
+	};
+}
+
 /** Runs in the Studio's page before any of its scripts. Plain browser JS; `/__nd.js` serves it. */
 const PAGE_SCRIPT = String.raw`(() => {
 	performance.setResourceTimingBufferSize?.(5000);
@@ -61,11 +77,12 @@ const PAGE_SCRIPT = String.raw`(() => {
 	}
 	// Where each focus lands: inside one of the tap's own events, or later.
 	let during = null;
-	// A tap on the resting slide area can reach the page as a click alone, and one in a menu as a pointerup alone.
-	const taps = { pointerup: 0, click: 0 };
+	const count = (${tapCounter})();
+	let taps = 0;
+	const events = [];
 	const focus = [];
 	// Told at once, so a page that breaks on the tap has still reported it.
-	for (const type of Object.keys(taps)) addEventListener(type, () => { taps[type]++; tick(); }, true);
+	for (const type of ['pointerup', 'click']) addEventListener(type, (e) => { taps = count(e); events.push(type + '@' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); tick(); }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });
@@ -94,7 +111,8 @@ const PAGE_SCRIPT = String.raw`(() => {
 			inCompose: !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'),
 			text: editor ? editor.textContent.slice(0, 80) : '',
 			focus: focus.slice(-12),
-			taps: Math.max(taps.pointerup, taps.click),
+			taps,
+			events: events.slice(-12),
 			view: innerWidth + 'x' + innerHeight,
 			visible: Math.round(visualViewport ? visualViewport.height : innerHeight),
 		});

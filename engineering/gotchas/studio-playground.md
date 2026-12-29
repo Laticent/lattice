@@ -2346,7 +2346,8 @@ never turn "passed in headless" into "works on iOS."
   `a3df11e`). `PROBE=new-deck-keyboard` (`docs/scripts/ios-safari/new-deck-keyboard.mjs`) taps with XCTest instead: its
   touches are real gestures, and it reads the keyboard on the device, with a plain field as its control. The keyboard
   came up for those taps on `macos-26` (run 52479041560, iOS 26.5, iPhone, upright and sideways). A cold Simulator can
-  miss the first tap, so the probe throws one away; and a page opened while the phone is sideways can stay behind the tab
+  miss the first tap, so the probe throws one away, and a later tap can go missing too (run 52522087272: XCTest reported it,
+  the page got no event); and a page opened while the phone is sideways can stay behind the tab
   in front (run 52492040344), so each case ends upright and counts only a tap its own page reported.
   Keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does.
 

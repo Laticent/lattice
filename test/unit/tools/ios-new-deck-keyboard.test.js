@@ -63,6 +63,21 @@ test('only a ready page that never saw a tap gets another one', async () => {
 	assert.equal(mayTapAgain({ ...lost, taps: at.taps }), false);
 });
 
+test('each tap counts once, whether it sends a pointerup, a click or both', async () => {
+	const { tapCounter } = await load();
+	const at = (type, clientX, clientY) => ({ type, clientX, clientY });
+	for (const [events, taps] of [
+		[[at('pointerup', 50, 50), at('click', 51, 50)], 1],
+		// The switcher sent only a pointerup and New deck only a click: two taps.
+		[[at('pointerup', 50, 50), at('click', 80, 200)], 2],
+		[[at('pointerup', 50, 50), at('click', 50, 50), at('click', 50, 50)], 2],
+		[[at('pointerup', 50, 50), at('pointerup', 80, 200)], 2],
+	]) {
+		const count = tapCounter();
+		assert.equal(events.map(count).at(-1), taps);
+	}
+});
+
 test('the sideways page is judged as it was at the tap, not after the phone is upright again', async () => {
 	const { heard } = await load();
 	const at = {};
