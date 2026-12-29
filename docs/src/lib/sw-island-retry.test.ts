@@ -1,11 +1,15 @@
 // @vitest-environment node
-// Astro's second try for an island file asks for `?astro-retry=<time>` (docs/public/sw.js, `retriedIsland`).
+// A second try for a file that failed to load: Astro's `?astro-retry=<time>` for an island, the engine's `?retry=<n>`
+// (docs/public/sw.js, `secondTry`).
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
 const ORIGIN = 'https://feybon.test';
 const FILE = `${ORIGIN}/_astro/StudioIsland.abc123.js`;
+const ENGINE = `${ORIGIN}/playground/v/0123abcd/esm/engine.js`;
 
 /** The worker with `stored` in its cache. `ask` returns the answer to one page request. */
 function worker(stored: string[], network: 'up' | 'gone from the server' | 'offline') {
@@ -46,4 +50,41 @@ describe("sw.js: Astro's second try for an island file", () => {
 	it('still fails offline when the file was never stored', async () => {
 		await expect(worker([], 'offline').ask(`${FILE}?astro-retry=1798494215212`)).rejects.toThrow('offline');
 	});
+});
+
+describe("sw.js: the engine's second try", () => {
+	it('is answered offline with the stored copy of the same file', async () => {
+		expect(await worker([ENGINE], 'offline').ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'cache', url: ENGINE });
+	});
+
+	it('goes to the network when there is one, and stores the answer once, under the plain address', async () => {
+		const sw = worker([ENGINE], 'up');
+		expect(await sw.ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'network', url: `${ENGINE}?retry=1` });
+		await expect.poll(() => sw.puts).toEqual([ENGINE]);
+	});
+
+	it('is answered with a copy an older worker stored under the retry address, when that is the only one', async () => {
+		expect(await worker([`${ENGINE}?retry=1`], 'offline').ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'cache', url: `${ENGINE}?retry=1` });
+	});
+
+	it('is answered with the stored copy when the server no longer has the file', async () => {
+		expect(await worker([ENGINE], 'gone from the server').ask(`${ENGINE}?retry=2`)).toMatchObject({ from: 'cache', url: ENGINE });
+	});
+
+	it('still fails offline when the file was never stored', async () => {
+		await expect(worker([], 'offline').ask(`${ENGINE}?retry=1`)).rejects.toThrow('offline');
+	});
+});
+
+it('knows every retry address the site asks for', () => {
+	const known = /const RETRY_PARAMS = \[([^\]]+)\]/.exec(readFileSync('public/sw.js', 'utf8'))?.[1].match(/[\w-]+/g) ?? [];
+	const sources = ['src', '../lib'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => join(dir, file)));
+	const used = new Set<string>();
+	for (const file of sources) {
+		if (!/\.(m?js|tsx?|astro)$/.test(file) || /\.test\.|node_modules|vendor/.test(file)) continue;
+		// `retry=${n}` in an address, or `searchParams.set('retry', …)`.
+		for (const [, a, b] of readFileSync(file, 'utf8').matchAll(/([\w-]*retry)=\$\{|searchParams\.(?:set|append)\(\s*['"]([\w-]*retry[\w-]*)['"]/gi)) used.add(a ?? b);
+	}
+	expect([...used]).toEqual(['retry']);
+	expect(known).toEqual(['astro-retry', ...used]);
 });

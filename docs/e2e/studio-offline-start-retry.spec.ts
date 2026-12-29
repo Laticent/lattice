@@ -5,7 +5,7 @@ import { waitForStudioPaint } from './studio-fixture';
 // A browser can drop a file it was loading (seen in Chromium, 2026-12-28: three startup files ended in net::ERR_ABORTED on
 // an offline reload that had worked seconds before). Astro then asks for the island once more under a new address. The worker has
 // to know that address, or the Studio stays on its placeholders. The drop is forced here: once told to, the worker fails
-// one startup file until that second try arrives.
+// one startup file until that second try arrives. The engine that draws the slide asks again too, as `?retry=<n>`.
 test.use({ serviceWorkers: 'allow' });
 
 const dropUntilRetry = (source: string) => {
@@ -20,8 +20,8 @@ self.addEventListener('message', (event) => {
 	event.ports[0].postMessage(did);
 });
 ${at}
-	if (did.armed && event.request.url.includes('/_astro/')) did.modules++;
-	if (event.request.url.includes('astro-retry')) { did.secondTries++; dropped = ''; }
+	if (did.armed && /\\/_astro\\/|\\/esm\\//.test(event.request.url)) did.modules++;
+	if (/[?&](astro-)?retry=/.test(event.request.url)) { did.secondTries++; dropped = ''; }
 	if (dropped && new URL(event.request.url).pathname === dropped) { did.drops++; return event.respondWith(Response.error()); }`,
 	);
 };
@@ -35,7 +35,7 @@ function askWorker(page: Page, message: { drop?: string }): Promise<{ armed: str
 	}), message);
 }
 
-const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: Page }) => {
+const startsWithout = (dropped: 'entry' | 'import' | 'engine' | 'engine import') => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist(DIST, dropUntilRetry);
 	// The list of loaded files read below holds 250 by default, and an online load asks for more.
@@ -46,18 +46,21 @@ const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: 
 		// The controlled load is the one whose files are kept.
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
-		// The island's own file, which Astro names, or the first file that one imports.
+		// The island's own file, which Astro names, or the first file that one imports. The same for the engine.
 		const file = await page.evaluate(async (which) => {
 			const entry = [...document.querySelectorAll('astro-island[component-url]')].map((el) => el.getAttribute('component-url') ?? '').find((url) => url.includes('/StudioIsland.'));
+			const engine = performance.getEntriesByType('resource').map((e) => e.name).find((url) => url.endsWith('/esm/engine.js')) ?? '';
+			if (which === 'engine') return new URL(engine).pathname;
+			if (which === 'engine import') return new URL((await (await fetch(new URL('chunks.json', engine))).json()).entries['engine.js'][0], engine).pathname;
 			if (which === 'entry') return new URL(entry ?? '', location.href).pathname;
 			const code = await (await fetch(entry ?? '')).text();
 			return new URL(/["'](\.\/[^"']+\.js)["']/.exec(code)?.[1] ?? '', new URL(entry ?? '', location.href)).pathname;
 		}, dropped);
-		expect(file).toMatch(/^\/_astro\/.+\.js$/);
+		expect(file).toMatch(/^\/(_astro|playground\/v\/\w+\/esm)\/.+\.js$/);
 		// The worker stores each file after the page has it: wait for the ones this start needs.
 		await expect
 			.poll(() => page.evaluate(async () => {
-				const loaded = performance.getEntriesByType('resource').map((e) => e.name).filter((url) => new URL(url).pathname.startsWith('/_astro/'));
+				const loaded = performance.getEntriesByType('resource').map((e) => e.name).filter((url) => /^\/_astro\/|\/esm\//.test(new URL(url).pathname));
 				const kept = await Promise.all(loaded.map((url) => caches.match(url)));
 				return kept.filter((hit) => !hit).length;
 			}), { timeout: 60_000 })
@@ -81,3 +84,6 @@ test('offline, the Studio starts though the browser dropped a file it imports @g
 test('offline, the Studio starts though the browser dropped its own file @gecko', startsWithout('entry'));
 // Only this case in WebKit: it remembers a failed import until the page reloads, so no second try can cure the other one.
 test('offline, the Studio starts though the browser dropped its own file (WebKit) @webkit-tablet', startsWithout('entry'));
+test('offline, the slide is drawn though the browser dropped the engine @gecko', startsWithout('engine'));
+test('offline, the slide is drawn though the browser dropped a file the engine imports @gecko', startsWithout('engine import'));
+test('offline, the slide is drawn though the browser dropped the engine (WebKit) @webkit-tablet', startsWithout('engine'));
