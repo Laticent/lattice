@@ -166,3 +166,31 @@ test('a Reload press that did not reload says whether the run could judge it: a 
 	assert.equal(reloadTapReading(null), 'no touch reached the page, so this run cannot judge Reload');
 	assert.equal(reloadTapReading({ events: [] }), 'no touch reached the page, so this run cannot judge Reload');
 });
+
+test('a card from a slow page, before any sub-file was asked for, is not taken for the fault: the probe waits for the first cut', async () => {
+	const { runEngineRetryProbe } = await load();
+	const upstream = http.createServer((_req, res) => res.end('ok'));
+	await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
+	// A page whose slow-slide card is up at once. It asks for its first sub-file only after the probe has read that card, and
+	// its engine loads once Retry is pressed.
+	let origin = '';
+	let asked = false;
+	let retried = false;
+	const wd = async (_method, url, body) => {
+		if (url.endsWith('/url')) origin = new URL(body.url).origin;
+		if (url.endsWith('/execute/sync') && body.script.includes('.click()')) retried = true;
+		if (!url.endsWith('/execute/async')) return '';
+		if (!asked) {
+			asked = true;
+			setImmediate(() => http.get(`${origin}/playground/v/x/esm/chunk-A.js`, { agent: false }).on('error', () => {}));
+		}
+		return { hit: true, last: retried ? 'loaded' : 'card' };
+	};
+	try {
+		const r = await runEngineRetryProbe(wd, 1, `http://127.0.0.1:${upstream.address().port}`);
+		assert.equal(r.ok, true, r.error);
+		assert.match(r.steps[0].detail, /1 sub-file requests cut/);
+	} finally {
+		upstream.close();
+	}
+});
