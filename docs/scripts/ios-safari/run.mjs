@@ -214,7 +214,7 @@ async function studioPage(id, file, fn, { seed = true } = {}) {
 /** The start after a publish (start-late.mjs, #4651): PROBE=start-late, by hand on the warm harness. */
 function startLateProbe(id) {
 	const shot = async (name) => fs.writeFileSync(path.join(OUT, `${PROBE}-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
-	return runStartLateProbe(wd, id, BASE, { turn: () => turnSimulatorSideways(id), shot });
+	return runStartLateProbe(wd, id, { turn: () => turnSimulatorSideways(id), shot });
 }
 
 /**
