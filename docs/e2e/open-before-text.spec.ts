@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, clearFocusLog, deckSwitcher, expectComposeFocusedInTap, expectNotice, gotoStudio, isPhone, openChat, recordFocus, reloadAsNewTab, SHARE_EXPORTS } from './studio-fixture';
+import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';
 import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -175,6 +175,20 @@ test('an editor picked while the deck opens does not take the keyboard from the 
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
 });
 
+test('an editor picked from the command palette while the deck opens takes the keyboard', async ({ profile }) => {
+	const page = await profile.newPage();
+	await openHeld(page, SMALL);
+	// The palette hands the focus back to the chat as it closes; the pick came after, so the editor still gets it.
+	await openChat(page);
+	const chat = page.getByRole('textbox', { name: 'Message Mastro' });
+	await chat.click();
+	await page.keyboard.press('ControlOrMeta+k');
+	await page.getByRole('option', { name: 'Write in Compose', exact: true }).click();
+	await expect(page.getByRole('option')).toHaveCount(0);
+	await release(page);
+	await expect(page.locator('#studio-pane-editor .ProseMirror')).toBeFocused();
+});
+
 test('Export as PDF asked for while the deck opens leaves the next Share on its menu', async ({ profile }) => {
 	const page = await profile.newPage();
 	await openHeld(page, SMALL);
@@ -203,12 +217,7 @@ for (const how of ['held', 'unreadable'] as const) {
 		// Compose's code is here before the tap: importing it again settles once it has run.
 		await expect.poll(() => compose, { message: "Compose's code was never asked for", timeout: 30_000 }).not.toBe('');
 		await page.evaluate(async (url) => void (await import(url)), compose);
-		await recordFocus(page);
-		await deckSwitcher(page).click();
-		await clearFocusLog(page);
-		await page.getByRole('menuitem', { name: 'New deck' }).click();
-		await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible();
-		await expectComposeFocusedInTap(page);
+		await tapNewDeck(page);
 		await page.keyboard.type('typed at once');
 		await expect.poll(() => deckEditorText(page)).toContain('typed at once');
 		if (how === 'unreadable') return;

@@ -1585,7 +1585,7 @@ describe('LiveController: the session look', () => {
 		location.hash = `#live=${link}`;
 		takeLiveIntent();
 		await held.resume();
-		expect(sh.notes).toContain('Leave this live session before joining another.');
+		expect(sh.notes).toContain('You still host a session here. Open the link in a new tab.');
 		expect(held.lobby(), 'no lobby of the other session').toBeNull();
 		expect(location.hash).toBe('');
 		expect(held.leaveQuestion()?.verb).toBe('End session');

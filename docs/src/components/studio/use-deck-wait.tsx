@@ -69,10 +69,18 @@ export function useDeckWait(deckId: string, deckIdRef: { readonly current: strin
 /** Run `run` once, for the deck this page booted on, as soon as its text is here. */
 export function useBootText(deckId: string, wait: { waiting: boolean; bootDeck: string }, run: () => void): void {
 	const done = React.useRef(false);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once, when the wait ends (at mount, with none).
-	React.useEffect(() => {
+	const late = React.useRef(wait.waiting).current;
+	const settle = () => {
 		if (wait.waiting || done.current) return;
 		done.current = true;
 		if (deckId === wait.bootDeck) run();
+	};
+	// A late text mounts the editor in this same commit, and the editor reads the slide and the keyboard request as it builds:
+	// `run` restores that slide, so it goes first.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once, when the wait ends.
+	React.useLayoutEffect(() => {
+		if (late) settle();
 	}, [wait.waiting]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once, at mount, when there was no wait.
+	React.useEffect(settle, [wait.waiting]);
 }

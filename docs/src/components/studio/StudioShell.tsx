@@ -1310,12 +1310,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// always with a real keyboard (a fine pointer that hovers), and on a phone only when they switch straight from the other
 	// editor. Arriving from the preview on a phone, it shows a drawn caret instead of throwing the keyboard up. Read once by
 	// the arriving editor (`takeArriveFocus`).
-	const arriveFocusRef = React.useRef<boolean | Element>(false);
+	const arriveFocusRef = React.useRef<boolean | 'moved'>(false);
 	const takeArriveFocus = React.useCallback(() => {
 		const f = arriveFocusRef.current;
 		arriveFocusRef.current = false;
-		// Asked for while the deck waited for its text: what the author has gone to since (the chat) keeps the keyboard.
-		return f instanceof Element ? f === document.activeElement || nothingFocused() : f;
+		return f === 'moved' ? nothingFocused() : f;
 	}, []);
 	// THE CARET'S COLUMN, carried across a switch and a reload (owner, iPhone, 2026-11-11): the line alone put the caret
 	// at the line's start. Read from the editor the author is leaving, in the plain form both editors share
@@ -1341,8 +1340,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			return;
 		}
 		carriedColRef.current = caretColumnNowRef.current();
-		const focus = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
-		arriveFocusRef.current = (focus && textAwaited(deckIdRef.current) && document.activeElement) || focus;
+		arriveFocusRef.current = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
+		if (textAwaited(deckIdRef.current)) {
+			// The editor arrives with the deck's text. What the author presses or types in meanwhile (the chat) keeps the keyboard.
+			const moved = () => {
+				arriveFocusRef.current &&= 'moved';
+			};
+			for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, moved, { capture: true, once: true });
+		}
 		setEditModeState(m);
 		saveSettings({ editMode: m });
 		// The editor that reported a selection is about to unmount; the one arriving reports its own.

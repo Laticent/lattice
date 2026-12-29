@@ -1876,3 +1876,13 @@ export async function expectComposeFocusedInTap(page: Page): Promise<void> {
 	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror')), { message: 'something took the focus from Compose after the tap' }).toBe(true);
 }
+
+/** Tap New deck in the deck menu, on a phone: the tap itself puts the focus in Compose's line. */
+export async function tapNewDeck(page: Page): Promise<void> {
+	await recordFocus(page);
+	await deckSwitcher(page).click();
+	await clearFocusLog(page);
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	await expectComposeFocusedInTap(page);
+}

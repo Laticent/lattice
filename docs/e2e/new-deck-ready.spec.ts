@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { clearFocusLog, deckSwitcher, expectComposeFocusedInTap, gotoStudio, persistedSource, recordFocus, typeDeck } from './studio-fixture';
+import { clearFocusLog, deckSwitcher, expectComposeFocusedInTap, gotoStudio, persistedSource, recordFocus, tapNewDeck, typeDeck } from './studio-fixture';
 
 // A NEW DECK OPENS READY TO TYPE (#3782 A1; the owner's D1 answer "A": empty, a line and four starters,
 // caret ready). The home page's main button opens `/studio/?new=1`. Before this, the new deck opened on a
@@ -121,12 +121,7 @@ test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside
 	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
-	await recordFocus(page);
-	await deckSwitcher(page).click();
-	await clearFocusLog(page);
-	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
-	await expectComposeFocusedInTap(page);
+	await tapNewDeck(page);
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'))).toBe(true);
 	await page.keyboard.type(WORDS);
 	await expect.poll(() => persistedSource(page)).toContain(WORDS);

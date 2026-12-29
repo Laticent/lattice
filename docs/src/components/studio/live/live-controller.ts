@@ -556,7 +556,6 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 /** What a host is asked before the session ends, with nobody else in it or before it has resumed. */
 const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
 const ENDED = 'Live session ended. The deck stays as it is.';
-const LEAVE_FIRST = 'Leave this live session before joining another.';
 
 export class LiveController {
 	private rt: Runtime | null = null;
@@ -955,8 +954,8 @@ export class LiveController {
 		// change and wipe it for everyone.
 		if (this.deps.awaitingText && (this.resumeHeld || (!hasFreshJoin() && readHostSave()?.deckId === this.deps.deckId))) {
 			this.resumeHeld = true;
-			// A link pasted meanwhile is refused, as in a session that is back: joining would drop this host's own.
-			if (takeFreshJoin()) this.host.notify(LEAVE_FIRST);
+			// A link pasted meanwhile is refused: joining would drop this host's own session, which has no Leave button yet.
+			if (takeFreshJoin()) this.host.notify('You still host a session here. Open the link in a new tab.');
 			scrubLiveFragment();
 			return Promise.resolve();
 		}
@@ -983,7 +982,7 @@ export class LiveController {
 		// load before this point leaves it there, so a reload still works — inversion round 2, item 1).
 		scrubLiveFragment();
 		if (this.rt) {
-			if (fresh) this.host.notify(LEAVE_FIRST);
+			if (fresh) this.host.notify('Leave this live session before joining another.');
 			return;
 		}
 		const hosting = readHostSave();
