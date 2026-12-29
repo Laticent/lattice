@@ -12,9 +12,11 @@ source: https://github.com/Laticent/feybon/pull/4733
 # A slide the live engine draws can lose the line along its bottom edge
 
 why now   — a slide draws a line around itself. The live renderer puts the slide in a box with
-            `overflow: hidden`, and a box that ends on a fraction of a pixel clips the line. The home
-            page's baked slides had the same fault at 820 px and #4733 fixed them with one pixel of
-            room (`overflow-clip-margin`). A slide the engine draws live still has it.
+            `overflow: hidden`, and a box that ends on a fraction of a pixel clips the line. The baked
+            slide in the home page's Thursday scene had the same fault at 820 px, and #4733 fixed it with
+            one pixel of room (`overflow-clip-margin`). A slide the engine draws live still has it. The
+            venue scene, the close and the expand view clip their baked slides the old way; nobody has
+            checked whether they lose the line.
 where     — `docs/src/playground/single-slide-render.ts`, `frameSlot()`: the inline
             `overflow:hidden` on `.fey-frame-slot`.
 done when — a live slide in a box of any size keeps all four of its lines, read from the drawn pixels

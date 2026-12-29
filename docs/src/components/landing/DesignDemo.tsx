@@ -48,8 +48,8 @@ export default function DesignDemo({ data }: { data: DesignDemoData }) {
 	const root = React.useRef<HTMLDivElement>(null);
 	// The slide on show is drawn first. The other two follow once it is in and the browser is idle, or at
 	// the first sign that a reader may switch (a press, focus or a choice in the frame). Three frames at
-	// once kept the one a reader sees waiting on the two they do not: on a phone at a quarter of this
-	// machine's speed it landed half a second later (engineering/decisions/2026-12-04-home-story-plan.md §16.4).
+	// once kept the one a reader sees waiting on the two they do not
+	// (measured: engineering/decisions/2026-12-04-home-story-plan.md §16.4).
 	const [rest, setRest] = React.useState(false);
 	const [slideIn, setSlideIn] = React.useState(false);
 	const idle = React.useRef<(() => void) | null>(null);

@@ -685,11 +685,11 @@ switch between them. The scene's time, headline, sentence and link do not change
 - **The slide on show first.** The island draws the slide a reader sees, then the other two once it is in and
   the browser is idle, or at the first press, focus or choice in the frame (`DesignDemo.tsx`). Drawn all at
   once, the two a reader does not see kept the one they do waiting. Measured in a phone-sized window with the
-  processor slowed four times, scrolled straight to the scene: drawn all at once the slide on show was in 1.7 s
-  after the scroll began; drawn first it is in at 1.2 s, about when the scroll ends (1.1 s). The scene was plain
-  HTML before, so the three frames are new work for the page: about 0.9 s more of it at that speed on a quiet
-  machine, up to 1.9 s on a busy one. The longest task stays within 10 ms of the longest before, and the time
-  tasks spend past 50 ms grows by 60 to 220 ms.
+  processor slowed four times, scrolled straight to the scene: the slide on show is in 0.9 s after the scroll
+  begins, just before the scroll ends (1.0 s), the median of five runs. An earlier build that drew all three at
+  once took 1.7 s; that run was not kept. The scene was plain HTML before, so the three frames are new work for
+  the page: about 0.9 s more of it at that speed on a quiet machine. The longest task stays within 10 ms of the
+  longest before, and the time tasks spend past 50 ms grows by about 60 ms (medians, 78 to 141 ms).
 - **The switch is the browser's own.** Three native radios under drawn labels, the technique of the hero's pause
   control. The keyboard, a tap and a screen reader get the platform's radio group: one tab stop, arrows move the
   choice (around the ends too in Chromium and Firefox, not in WebKit), and it is announced as one of three. It

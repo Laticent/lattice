@@ -1,7 +1,0 @@
-1440x900 mouse: page 4243 -> 4247 (+4); scene 793.33 -> 797.14; footer 388.75 -> 388.75; sideways 0 -> 0; slide hosts 6 -> 9
-820x1180 touch: page 4846 -> 4859 (+13); scene 899.16 -> 911.97; footer 436.34 -> 436.34; sideways 0 -> 0; slide hosts 6 -> 9
-390x844 touch: page 5122 -> 5186 (+64); scene 802.28 -> 867.09; footer 637.09 -> 637.09; sideways 0 -> 0; slide hosts 6 -> 9
-390x844 mouse: page 5100 -> 5141 (+41); scene 802.28 -> 843.09; footer 633.89 -> 633.89; sideways 0 -> 0; slide hosts 6 -> 9
-360x800 touch: page 5053 -> 5118 (+65); scene 785.41 -> 850.22; footer 637.09 -> 637.09; sideways 0 -> 0; slide hosts 6 -> 9
-320x720 touch: page 5182 -> 5359 (+177); scene 804.75 -> 869.56; footer 637.09 -> 749.86; sideways 29 -> 0; slide hosts 6 -> 9
-320x720 mouse: page 5191 -> 5314 (+123); scene 804.75 -> 845.56; footer 664.28 -> 746.66; sideways 3 -> 0; slide hosts 6 -> 9
