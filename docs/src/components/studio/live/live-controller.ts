@@ -620,6 +620,8 @@ export class LiveController {
 	}
 	private lobbyName = storedLiveName();
 	private lobbyOpen = false;
+	/** The browser is being asked for the guest seat: the lobby shows as connecting, and Cancel ends it. */
+	private asking = false;
 	private bound = false;
 	private systemLines: LiveChatLine[] = [];
 	/** The shared text's latest changes, for a write made on a text that trails it (text-carry.ts). */
@@ -1056,11 +1058,16 @@ export class LiveController {
 	 *  as WebKit can take seconds to answer while a page starts, and it leaves if another window got the seat meanwhile. */
 	private async joinRoom(parts: NonNullable<ReturnType<typeof parseFragment>>, back: boolean): Promise<void> {
 		const seat = holdGuestLock(parts.room);
+		this.asking = true;
+		this.host.rerender();
 		const freeGuest = back ? () => void seat.then((free) => free?.()) : await seat;
+		if (!this.asking) return freeGuest?.();
 		if (!freeGuest) return this.openElsewhere();
 		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
 		const waiting = await readWaiting(parts.room);
-		if (this.rt) return freeGuest();
+		const canceled = !this.asking;
+		this.asking = false;
+		if (canceled || this.rt) return freeGuest();
 		this.lobbyOpen = true;
 		const minTerm = readLinks()[parts.room]?.minTerm;
 		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
@@ -1087,6 +1094,7 @@ export class LiveController {
 
 	/** Another window of this browser has the guest seat. */
 	private openElsewhere() {
+		this.asking = false;
 		clearJoinIntent();
 		this.sayOpenElsewhere();
 		this.host.rerender();
@@ -2969,7 +2977,7 @@ export class LiveController {
 	}
 
 	lobby(): LobbyView | null {
-		if (!this.lobbyOpen && !this.badLink) return null;
+		if (!this.lobbyOpen && !this.badLink && !(this.asking && !this.rt)) return null;
 		const s = this.rt?.session.getState();
 		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: 'connecting', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
 		const stage = this.badLink ? 'bad-link' : s ? map[s.stage] : 'connecting';
@@ -3277,6 +3285,7 @@ export class LiveController {
 			clearJoinIntent();
 			this.badLink = false;
 			this.lobbyOpen = false;
+			this.asking = false;
 			this.host.rerender();
 		},
 		retry: () => {

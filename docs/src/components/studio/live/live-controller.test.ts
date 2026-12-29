@@ -1051,6 +1051,44 @@ describe('one guest window per browser (#4701)', () => {
 		expect(net.joins).toBe(joins);
 	});
 
+	it('says it is connecting while the browser is asked for the seat, and a taken seat takes that down', async () => {
+		const { h } = await hostSession();
+		await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		expect(second.c.lobby()?.stage).toBe('connecting');
+		await waitOver();
+		await second.opened;
+		expect(second.c.lobby()).toBeNull();
+	});
+
+	it('Cancel while the browser is asked ends it: no message, no connection, and no seat kept', async () => {
+		const { h } = await hostSession();
+		const first = await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		const joins = net.joins;
+		second.c.lobbyActions.cancel();
+		expect(second.c.lobby()).toBeNull();
+		first.c.lobbyActions.cancel();
+		await second.opened;
+		await until(() => seats() === 0, h);
+		expect(second.c.lobby()).toBeNull();
+		expect(second.notes).toEqual([]);
+		expect(net.joins).toBe(joins);
+	});
+
+	it('Cancel while the browser is asked says nothing when the seat turns out to be taken', async () => {
+		const { h } = await hostSession();
+		await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		second.c.lobbyActions.cancel();
+		await waitOver();
+		await second.opened;
+		expect(second.notes).toEqual([]);
+	});
+
 	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
 		const { h } = await hostSession();
 		const old = await inLobby(h);

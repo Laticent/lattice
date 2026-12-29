@@ -207,8 +207,10 @@ async function liveSession(
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
-	const hctx = await browser.newContext(opts);
-	const gctx = await browser.newContext(opts);
+	const phone = opts.viewport.width <= 430;
+	// On a phone project only the guest is on the phone: the host shares from a desktop.
+	const hctx = await browser.newContext(phone ? { ...opts, viewport: { width: 1440, height: 900 } } : opts);
+	const gctx = await browser.newContext(phone ? { ...opts, hasTouch: true } : opts);
 	open.push(hctx, gctx);
 	await relay.attach(hctx);
 	await relay.attach(gctx);
@@ -646,7 +648,7 @@ test.describe('Present in a live session', () => {
 
 // Two windows of one browser save a session into the same deck, and each saved the host's typing as its own edit: every
 // line came back twice, for everyone (#4701). The second window is refused before it connects.
-for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`one guest window per browser ${tag}`, () => {
+for (const tag of ['@gecko', '@webkit-tablet', '@webkit-phone', '@mobile']) test.describe(`one guest window per browser ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 	test("a second window of the guest's browser is refused while the first waits in the lobby, and no line comes twice", async ({ browser }, info) => {
