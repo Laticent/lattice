@@ -98,6 +98,8 @@ async function measureDeck(browser, deck) {
 	await cdp.send('Performance.enable');
 	await page.goto(`file://${html}`, { waitUntil: 'load' });
 	await page.evaluate(() => document.fonts.ready);
+	// The export lays its far slides out in steps (lib/export/offscreen-layout.js): time the page once that is done.
+	await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), undefined, { polling: 50 });
 	await page.evaluate(HELPERS);
 	const before = await metrics(cdp);
 	const shape = await page.evaluate(() => {

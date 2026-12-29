@@ -82,12 +82,15 @@ function journeysKit(result) {
 	const type = async (text) => {
 		const el = await focusEnd();
 		const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
+		// CodeMirror puts its own caret back when it takes the focus. On a loaded machine that came after `focusEnd`, and the
+		// text went in at the start of the deck. So the editor itself is told where the caret is.
+		if (!(el instanceof HTMLTextAreaElement)) view?.dispatch({ selection: { anchor: view.state.doc.length } });
 		if (!(el instanceof HTMLTextAreaElement) && !getSelection().rangeCount && view) {
 			// No caret to type at (a panel still holds the page): CodeMirror's own typed-input transaction, the change a key
 			// press makes, at the end of the deck.
 			view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' });
 		} else if (!document.execCommand('insertText', false, text)) el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
-		await until(() => deckText().includes(text.trim().split('\n').pop()), 10000, 'the typed text in the editor');
+		await until(() => deckText().trimEnd().endsWith(text.trim().split('\n').pop()), 10000, 'the typed text at the end of the deck');
 	};
 	const switcher = () => [...document.querySelectorAll('header [data-demo="deck-switcher"]')].find(visible);
 	const menuItem = (re) => [...document.querySelectorAll('[role="menuitem"]')].find((m) => visible(m) && re.test(m.textContent ?? ''));
@@ -157,15 +160,23 @@ async function journeysDecks(k, a, b) {
 	k.step('J4 a new deck holds what was typed in it', k.deckText().includes(a.said));
 	b.id = await k.newDeck(b.title, '- the deck to rename and delete');
 	k.step('J4 a second new deck is a different deck', b.id !== a.id, `${a.id} vs ${b.id}`);
-	// Rename asks through window.prompt, which WebDriver cannot answer from inside the page: answer it here.
-	const prompt = window.prompt;
-	window.prompt = () => b.renamed;
-	try {
-		await k.pick(/^Rename/, 'the Rename item');
-		await k.until(() => (k.switcher()?.textContent ?? '').includes(b.renamed), 10000, 'the renamed title');
-	} finally {
-		window.prompt = prompt;
+	// Rename turns the switcher into a field holding the old name, selected (DeckRenameField.tsx): type over it, Enter keeps it.
+	await k.pick(/^Rename/, 'the Rename item');
+	const field = await k.until(() => [...document.querySelectorAll('header [data-deck-rename]')].find(k.visible), 5000, 'the deck name field');
+	k.step('J4 rename offers the name the deck has', field.value === b.title, field.value);
+	field.focus();
+	field.select();
+	// As `type` does for the editor: WebKit's own insertText, or, where it is refused, the text and the event it would send.
+	if (!document.execCommand('insertText', false, b.renamed) || field.value !== b.renamed) {
+		field.setRangeText(b.renamed, 0, field.value.length, 'end');
+		field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: b.renamed }));
 	}
+	await k.until(() => field.value === b.renamed, 5000, `the new name in the field (it holds "${field.value}")`);
+	field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+	await k.until(() => (k.switcher()?.textContent ?? '').includes(b.renamed), 10000, 'the renamed title');
+	// A rename is the deck's own text, so the store must hold it too, not only the bar.
+	await k.saved('the renamed deck');
+	k.step('J4 rename writes the new name into the deck', k.deckText().includes(b.renamed), k.deckText().slice(0, 120));
 	k.step('J4 rename shows the new title in the switcher', true);
 	await k.pick(new RegExp(escapeRe(a.title)), `the ${a.title} item`);
 	await k.until(() => k.activeId() === a.id && k.deckText().includes(a.said), 15000, 'deck A to open with its sentence');
@@ -335,8 +346,9 @@ async function journeysFullStorage(k, a, stamp) {
 		return String(key).startsWith('feybon-studio-src-') ? full() : setItem.call(this, key, value);
 	};
 	const refused = `Typed while the disk was full ${stamp}.`;
+	const line = `\n- ${refused} ${'more words '.repeat(25)}`;
 	try {
-		await k.type(`\n- ${refused} ${'more words '.repeat(25)}`);
+		await k.type(line);
 		await k.until(() => k.noticed(/storage is full/i), 30000, 'the "storage is full" notice');
 		const whole = (await k.storedDecks())[`Decks/${a.id}.md`] === kept;
 		k.step('J5 full storage: the person is told, the text stays on screen, the stored copy stays whole', k.deckText().includes(refused) && whole, whole ? '' : 'the stored copy changed');
@@ -345,8 +357,10 @@ async function journeysFullStorage(k, a, stamp) {
 		Storage.prototype.setItem = setItem;
 	}
 	const view = document.querySelector('.cm-content')?.cmTile?.root?.view;
-	const at = view ? view.state.doc.toString().indexOf(`\n- ${refused}`) : -1;
-	if (at >= 0) view.dispatch({ changes: { from: at, to: view.state.doc.length } });
+	const at = view ? view.state.doc.toString().indexOf(line) : -1;
+	// Only the refused line: cutting from it to the end once emptied the deck, when the line had gone in at the start.
+	if (at >= 0) view.dispatch({ changes: { from: at, to: at + line.length } });
+	k.step('J5 the refused line is out again, and the rest of deck A is still there', !k.deckText().includes(refused) && k.deckText().includes(a.said), k.deckText().slice(0, 200));
 	await k.saved('deck A after storage came back');
 }
 
@@ -408,7 +422,7 @@ function feybonJourneysAfterReload(run) {
 		await feybonShowDeckEditor();
 		await k.until(() => k.activeId() === run.deck.id, 30000, 'deck A to reopen');
 		k.step('J2 deck A reopens after the reload', true);
-		k.step('J2 the sentence typed before the reload survived', k.deckText().includes(run.deck.said));
+		k.step('J2 the sentence typed before the reload survived', k.deckText().includes(run.deck.said), k.deckText().slice(0, 200));
 		if (run.second) k.step('J5 the second tab’s sentence survived too', await k.until(() => k.deckText().includes(run.second), 30000, 'the second tab’s sentence'));
 		await k.openSwitcher();
 		const items = [...document.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent ?? '');

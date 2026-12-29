@@ -5,6 +5,7 @@ import { BetweenVerticalEnd, BetweenVerticalStart, Eye, MoreHorizontal } from 'l
 import * as React from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { refocusStrip } from './gestures';
 import type { StripActions, StripSlide, StripVia } from './index';
 import { menuItems, sameSlide } from './model';
 
@@ -24,6 +25,12 @@ export function SlideMenuButton({ actions, at, className, inset }: { actions: St
 	// Enter or Space on the ⋯ opens the menu from the keyboard, so closing it hands focus back to the strip.
 	const via = React.useRef<StripVia>('pointer');
 	const triggerRef = React.useRef<HTMLButtonElement>(null);
+	// The strip the menu opened in. Duplicate and Delete put the ⋯ on another slide, so this button is gone, and
+	// `triggerRef` empty, by the time the menu hands focus back.
+	const stripRef = React.useRef<Element | null>(null);
+	React.useLayoutEffect(() => {
+		if (open) stripRef.current = triggerRef.current?.closest('[data-strip]') ?? null;
+	}, [open]);
 	// How the open menu was opened, kept past its closing (the shell has cleared `menu` by the time Radix asks where focus goes).
 	const openedVia = React.useRef<StripVia>('pointer');
 	if (open && actions.menu) openedVia.current = actions.menu.via;
@@ -31,7 +38,11 @@ export function SlideMenuButton({ actions, at, className, inset }: { actions: St
 	// arrows walk the items at once; Radix would focus the menu itself when the menu opens from outside its trigger.
 	React.useEffect(() => {
 		if (!open || openedVia.current !== 'key') return;
-		const id = requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-strip-menu-content] [role="menuitem"]:not([data-disabled])')?.focus());
+		const id = requestAnimationFrame(() => {
+			// On a busy page this frame can come after the first arrow: the item it reached keeps the focus.
+			if (document.activeElement?.closest('[data-strip-menu-content] [role="menuitem"]')) return;
+			document.querySelector<HTMLElement>('[data-strip-menu-content] [role="menuitem"]:not([data-disabled])')?.focus();
+		});
 		return () => cancelAnimationFrame(id);
 	}, [open]);
 	return (
@@ -70,8 +81,7 @@ export function SlideMenuButton({ actions, at, className, inset }: { actions: St
 					// to the strip's current slide; a pointer user's focus is left where the pointer put it.
 					e.preventDefault();
 					if (openedVia.current !== 'key') return;
-					const strip = triggerRef.current?.closest('[data-strip]');
-					requestAnimationFrame(() => strip?.querySelector<HTMLElement>('[data-unit][aria-current="true"]')?.focus({ preventScroll: true }));
+					refocusStrip(stripRef.current);
 				}}
 			>
 				{items.map((it) => {
