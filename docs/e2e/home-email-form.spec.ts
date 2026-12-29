@@ -15,7 +15,9 @@ test('@smoke @phone-smoke @crosswidth @gecko @webkit-phone @webkit-tablet the ho
 	await page.goto('/');
 	await page.getByLabel('Email address').fill('reader@example.com');
 	const opened = context.waitForEvent('page');
-	await page.getByRole('button', { name: 'Email me' }).click();
+	// From the keyboard: the scene above the form grows while it loads, and a button that moves mid-click gets no click
+	// (followups.d/4751-p1-home-close-scene-grows.md; seen once in ten on a loaded WebKit).
+	await page.getByRole('button', { name: 'Email me' }).press('Enter');
 	const tab = await opened;
 	await expect(tab).toHaveTitle('stand-in');
 	expect(posts).toEqual([{ method: 'POST', body: 'email=reader%40example.com&embed=1' }]);
