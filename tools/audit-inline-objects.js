@@ -265,6 +265,8 @@ async function main() {
     await page.setViewport({ width: 1280, height: 720 });
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0' });
+    // A plain .html lays its far slides out in steps (lib/export/offscreen-layout.js): read it once that is done.
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), { polling: 50 });
     const rows = await page.evaluate(measureInPage);
     console.log(json ? JSON.stringify(rows) : summarize(rows));
   } finally {

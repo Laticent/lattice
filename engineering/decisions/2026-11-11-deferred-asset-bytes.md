@@ -154,7 +154,8 @@ fonts per export.
 2. Per-slide sheet: give each shot only the rules and faces its slide can use, with a gate that the slide's pixels
    are identical to the full-sheet shot (the same discipline as the player prune's computed-style gate).
 3. The 7.4 s before the first shot: profile and cut, unchanged output.
-4. Photos: resample and JPEG-encode in a worker (same kernels, same bytes); carry photos by reference to the webpage
+4. Photos: JPEG-encode in a worker (same kernels, same bytes; the resample stays on the page and yields between strips since
+   2026-12-27, `2026-11-03-pictures-at-drawn-size.md`); carry photos by reference to the webpage
    file's sink (680 MB toward ~250 MB).
 
 ### 7.1 Shipped: print's PNG step in the pool
@@ -187,7 +188,7 @@ draw") made WebKit draw them, so an iPhone print now does the photo work it used
 ### 8.1 Shipped: photograph the next slide while the last one encodes
 
 `rasterizeDeckImages` photographs a slide (`shootThenEncode`) and starts its PNG in the picture pool, then photographs
-the next, holding at most three pictures (one on a LITE device, `picturesHeld`). Since 2026-12-27 the loop is
+the next, holding at most three pictures (one on a LITE device, and since 2026-12-28 in Safari and Firefox, `picturesHeld`). Since 2026-12-27 the loop is
 `photograph-ahead.js`, and PowerPoint, LibreOffice and image sets use it too. Same pixels, same writer: all 50 pages and every image identical.
 Chromium 60 s → 55 s and 32 s → 20 s blocked; WebKit 82 s → 73.5 s.
 

@@ -155,6 +155,8 @@ function loadPuppeteer() {
   const htmlPath = `file://${path.resolve(htmlFile)}`;
   try {
     await page.goto(htmlPath, { waitUntil: 'networkidle0', timeout: 30000 });
+    // A plain .html lays its far slides out in steps (lib/export/offscreen-layout.js): shoot it once that is done.
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), { polling: 50 });
   } catch (e) {
     console.error(`error: failed to load HTML (${htmlPath}): ${e.message}`);
     await browser.close();

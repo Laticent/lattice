@@ -2105,9 +2105,14 @@ async function shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face 
 	} catch (e) {
 		throw captureError(e);
 	}
-	const encoded = encode(canvas, seen, thumb).catch((e) => {
-		throw captureError(e);
-	});
+	const encoded = encode(canvas, seen, thumb)
+		.catch((e) => {
+			throw captureError(e);
+		})
+		// Once written, a canvas has no reader: emptied here, it gives its 14.7 MB back now, not at the next garbage collection.
+		.finally(() => {
+			for (const written of [canvas, thumb]) if (written) written.width = 0;
+		});
 	// Never an unhandled rejection while it waits its turn: the caller awaits it, and that is where a failure surfaces.
 	encoded.catch(() => {});
 	return { encoded };
