@@ -535,7 +535,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await host.keyboard.type('!'); // at the same place, with no click
 		// Every letter once: what went into a copy, or behind the button, is not in the deck as well.
 		const typed = (s: string) => (s.match(/[QRS]/g) ?? []).join('');
-		await bothHold(pair, (s) => s.includes(inDeck ? 'Body two.QRS!\n' : 'Body two.Q!\n') && s.includes('Body three.T') && typed(s) === (inDeck ? 'QRS' : 'Q'), 'a letter was lost or doubled');
+		await bothShow(pair, (s) => s.includes(inDeck ? 'Body two.QRS!\n' : 'Body two.Q!\n') && s.includes('Body three.T') && typed(s) === (inDeck ? 'QRS' : 'Q'), 'a letter was lost or doubled');
 		if (full) {
 			await pressNotice(host, /didn’t reach the session\. Copy it now/, 'Copy my text');
 			await expect.poll(() => host.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '')).toContain('Body two.QRS');

@@ -416,6 +416,8 @@ const CLIP_RATE = 4;
 const CLIP_WINDOW_MS = 1000;
 /** The host keeps this many answered clips for the run, so four members asking costs one compression. */
 const CLIP_SERVED_KEEP = 128;
+/** Texts of a cut-off editor remembered: far more than a render is ever behind. */
+const MAX_CUT_TEXTS = 200;
 /** What an mp3's first frame header says, or null for anything that is not MPEG audio layer III at a rate a
  *  voice clip has. A member reads this before it decodes: a clip is bounded by its bitrate and length, not by its
  *  bytes, and 1.5 MB at 8 kbps decodes to 25 minutes of audio (about 265 MB). */
@@ -2122,6 +2124,8 @@ export class LiveController {
 			this.keepMine(carry?.viewOf(now) ? drawn : now);
 			this.rebuilt++;
 		}
+		// Newer than what such an editor drew, and from no writer: the shared text is about to replace it.
+		else if (this.cutTexts.has(drawn) && !this.cutTexts.has(held()) && !carry?.viewOf(held())) this.keepMine(held());
 		const cur = r.ytext.toString();
 		if (held() !== cur) this.host.setSource(cur);
 	}
@@ -2237,13 +2241,14 @@ export class LiveController {
 		const dead = this.dead?.view === view ? this.dead : this.lostLink(u, r);
 		const text = view.state.doc.toString();
 		this.cutTexts.add(text);
+		if (this.cutTexts.size > MAX_CUT_TEXTS) for (const oldest of this.cutTexts) if (this.cutTexts.delete(oldest)) break;
 		if (dead.on !== undefined) this.typedCutOff(dead, dead.on, text);
 		if (dead.on === undefined && text !== r.ytext.toString()) dead.kept = this.keepMine(text, dead.kept);
 	}
 
 	private lostLink(u: ViewUpdate, r: Runtime): Dead {
 		// The last text it shared: what it shows now, or, when this very change did not get out, what it showed before it.
-		const on = [u.state, u.startState].map((x) => x.doc.toString()).find((t) => this.carry?.viewOf(t));
+		const on = this.carry?.latest(u.state.doc.toString(), u.startState.doc.toString());
 		if (on !== undefined) this.carry?.pin('cut', on);
 		const dead: Dead = { view: u.view, on };
 		this.dead = dead;

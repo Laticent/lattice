@@ -1321,6 +1321,34 @@ describe('what you share (2026-10-12)', () => {
 			next.destroy();
 		});
 
+		it('puts in a deletion that never reached the session because the link broke first', async () => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			t.type('x');
+			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
+			(t.view.plugin(ySync) as any).update = () => {
+				throw new Error('Maximum update depth exceeded');
+			};
+			t.view.dispatch({ changes: { from: 0, to: 1 } }); // back to a text the session has had
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toBe(before);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it('keeps a newer text the Studio holds while a cut-off editor\'s older one is drawn', async () => {
+			const t = await editing();
+			t.cut();
+			t.clash('b'); // refused: it is in a copy
+			const drawn = t.view.state.doc.toString();
+			t.view.destroy();
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).setSource(`${drawn}NEWER`);
+			t.feed(drawn);
+			expect(t.y.toString() + t.copies.map((k) => k.text).join('')).toContain('NEWER');
+		});
+
 		it('no longer holds back the text of another pane once the cut-off editor is off the page', async () => {
 			const t = await editing();
 			t.cut();

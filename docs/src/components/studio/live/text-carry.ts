@@ -303,6 +303,14 @@ export class TextCarry {
 		for (const { view } of this.views.values()) if (view.text === text) return view;
 	}
 
+	/** Of `texts`, the one the session had last. A text can come back (a letter typed, then deleted), so that it was shared once
+	 *  does not say this change of an editor got out. Undefined when it had none of them. */
+	latest(...texts: string[]): string | undefined {
+		const at = (t: string) => (t === this.newest ? this.log.length : this.log.findLastIndex((x) => x.text === t));
+		const last = texts.reduce((a, b) => (at(b) > at(a) ? b : a));
+		return at(last) < 0 ? texts.find((t) => this.viewOf(t)) : last;
+	}
+
 	/** How many changes the slides a menu is open on were taken through (`catchUp`), or -1 when the last text was not a shared one. */
 	private caught = 0;
 
