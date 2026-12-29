@@ -4,7 +4,7 @@ import { loadStudioPanels } from '@/test/panels';
 import type { LiveShell } from './live/live-store';
 
 // THE COPY A LIVE SESSION KEEPS (`LiveHost.keepCopy`, #4759): typing that has no place left in the shared deck. Only a rare
-// fault asks for it, so nothing else in the unit suite runs it, and a merge once dropped an import it needs unseen (#4742).
+// fault asks for it, so nothing else in the unit suite runs it.
 
 beforeAll(loadStudioPanels);
 vi.mock('@/components/DeckPreview', () => import('@/test/deck-preview.stub'));
