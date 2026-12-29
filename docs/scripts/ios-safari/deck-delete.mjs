@@ -253,17 +253,18 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		untested.push(...runs.filter((r) => r.notTested).map((r) => `first visit, ${r.label}: ${r.notTested}`));
 		if (heard.length) step(`the first tap on a first visit deletes the deck, ${heard.length} of 3 ways tested (owner, 2026-12-22)`, heard.every((r) => r.deleted && !r.deletedTab), JSON.stringify(runs));
 	};
-	/** Tap Restore on Q3 Board Review and wait for its notice, with a record of what the page saw, kept when the tap throws. */
+	/** Tap Restore on Q3 Board Review and wait for its notice, with a record of what the page saw, kept when a step throws. */
 	const restore = async (label, ms, meanwhile = async () => {}) => {
 		await page(RECORD, 'Q3 Board Review');
-		const point = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
+		let point;
 		try {
+			point = await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")');
 			await tap(point);
 			await meanwhile();
 			return await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', ms);
 		} finally {
 			const seen = await page('async () => ({ lines: window.__stopRecord?.() ?? ["the page reloaded, so its record is gone"] })');
-			for (const l of seen.lines ?? []) note(`${label}, tapped at ${point.x},${point.y}: ${l}`);
+			for (const l of seen.lines ?? []) note(`${label}, ${point ? `tapped at ${point.x},${point.y}` : 'never tapped'}: ${l}`);
 		}
 	};
 
