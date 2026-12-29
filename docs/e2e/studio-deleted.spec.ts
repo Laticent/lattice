@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
+import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
 import { vaultRecords } from './vault-index';
 
@@ -88,12 +89,21 @@ const PAUSE_LEAD = 5000;
  *  (`step`). Locally on webkit-phone at 4 workers it took 42 to 49 s: about 104 s on CI's slowest measured runner (1.3x
  *  local, then 1.64x), so 120 s. */
 const TWO_TAB_TEST_BUDGET = 120_000;
-/** A photo's delete purges ACTION_DURATION + 1 s after it (Library.tsx `deleteFromShelf`): one second past that. */
+/** A photo's delete purges ACTION_DURATION + LAPSE_GRACE after it (Library.tsx `deleteFromShelf`): one second past that. */
 const UNDO_WINDOW_PAST = 8000;
 
 /** One named step with its own hang deadline (F4): a step that stalls fails here, by name, not at the test's total. */
 function step(title: string, body: () => Promise<void>): Promise<void> {
 	return test.step(title, body, { timeout: STEP_DEADLINE });
+}
+
+/** The Library open on its photos, on the page's clock. The clock is installed before the page loads (engineering/testing.md,
+ *  "a first clock call after load") and runs as usual; a test ends a delete's Undo window on purpose, never waits it out. */
+async function openLibraryForPhotos(page: Page): Promise<void> {
+	test.setTimeout(PHOTO_TEST_BUDGET);
+	await page.clock.install();
+	await step('open the Studio', () => gotoStudio(page));
+	await step('open the Library', () => openLibraryImages(page));
 }
 
 const deletedRow = (page: Page, name: string) => page.getByRole('list', { name: 'Deleted items' }).getByRole('listitem').filter({ hasText: name });
@@ -292,12 +302,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
-		test.setTimeout(PHOTO_TEST_BUDGET);
-		// The page's clock runs as usual, installed before the page loads (engineering/testing.md, "a first clock call after
-		// load"); the delete's Undo window is ended on purpose below, not waited out.
-		await page.clock.install();
-		await step('open the Studio', () => gotoStudio(page));
-		await step('open the Library', () => openLibraryImages(page));
+		await openLibraryForPhotos(page);
 		// Two photos, so the row a restore removes has a neighbor to hand the keyboard to.
 		for (const name of ['trash-test-photo', 'trash-other-photo']) {
 			await step(`add and delete ${name}`, async () => {
@@ -333,10 +338,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('Delete now asks once, then the item is gone for good and cannot come back', async ({ page }) => {
-		test.setTimeout(PHOTO_TEST_BUDGET);
-		await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
-		await step('open the Studio', () => gotoStudio(page));
-		await step('open the Library', () => openLibraryImages(page));
+		await openLibraryForPhotos(page);
 		await step('add and delete the photo, then end its Undo window', async () => {
 			await addPhoto(page, 'trash-gone-photo');
 			const card = page.locator('[data-media-card="trash-gone-photo"]');
@@ -567,5 +569,27 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await page.unroute(/\/_astro\/deck-vault\.[^/]+\.js$/);
 		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
 		await expect(deletedRow(page, 'Q3 Board Review')).toBeVisible();
+	});
+});
+
+// #4757: a delete is final only once its notice's time is over, and that time starts when the notice can be seen. The deck's
+// half is in notices-render.spec.ts; this is the Library's. The notice is held unseen by a style for 20 s.
+test.describe('with notices drawn', () => {
+	test.use({ storageState: RENDER_NOTICES });
+
+	test('a Library delete whose notice shows late can still be undone', async ({ page }) => {
+		await openLibraryForPhotos(page);
+		await step('add a photo', () => addPhoto(page, 'late-notice-photo'));
+		const card = page.locator('[data-media-card="late-notice-photo"]');
+		await expect(card).toHaveCount(1);
+		const veil = await page.addStyleTag({ content: '[data-sonner-toast] { opacity: 0 !important; }' });
+		await card.getByRole('button', { name: 'Delete late-notice-photo' }).click();
+		await expect(card).toHaveCount(0);
+		await page.clock.runFor(20_000);
+		await veil.evaluate((el) => (el as HTMLElement).remove());
+		await page.locator('[data-sonner-toast]').filter({ hasText: 'Deleted late-notice-photo.' }).getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(card, 'Undo brought the photo back').toHaveCount(1);
+		await page.clock.runFor(10_000);
+		await expect(card, 'and it stays').toHaveCount(1);
 	});
 });

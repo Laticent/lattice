@@ -56,7 +56,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromLayouts, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, LAPSE_GRACE, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { followReader, type ReadingLayout } from '@/lib/reading-follow';
@@ -211,7 +211,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SetSource, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -220,6 +220,7 @@ import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
+import { deckReadable, noSteps, onceRead, saveSharedCopy, useBootText, useDeckWait } from './use-deck-wait';
 import { useLocalSave } from './use-local-save';
 import { useRowFit } from './use-row-fit';
 import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
@@ -315,7 +316,15 @@ const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Edi
 // Foundry and Editor splits were. A React.lazy over a
 // forwardRef component still forwards `ref` in React 19, so `composeRef` reaches its
 // useImperativeHandle. See engineering/decisions/2026-08-17-studio-dynamic-loading-audit.md §9.4.
-const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ default: m.ComposeView })));
+// Loaded ahead of its first render (a deck still waiting for its text), it draws in that render: a promise, even a settled
+// one, would suspend once, and New deck focuses Compose's line inside the tap (`newDeck`).
+type ComposeModule = { default: typeof import('./ComposeView').ComposeView };
+let composeModule: ComposeModule | null = null;
+const loadCompose = (): Promise<ComposeModule> => import('./ComposeView').then((m) => (composeModule = { default: m.ComposeView }));
+const composeNow = (m: ComposeModule) =>
+	// biome-ignore lint/suspicious/noThenProperty: React.lazy reads a thenable that answers at once without suspending.
+	({ then: (done: (m: ComposeModule) => void) => done(m) }) as unknown as Promise<ComposeModule>;
+const ComposeView = React.lazy(() => (composeModule ? composeNow(composeModule) : loadCompose()));
 
 // Split out of the #1751 StudioShell-coupling spike — full measurement (-23.8KB gz, -2
 // chunks, 29 real e2e tests green) in
@@ -725,8 +734,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [deck, setDeck] = React.useState<StudioDeck>(() => loadBootDeck());
 	const [source, setSourceRaw] = React.useState(() => {
 		const first = loadBootDeck();
-		return deckSourceFor(first);
+		return sourceToOpen(first);
 	});
+	const deckIdRef = React.useRef(deck.id);
+	const wait = useDeckWait(deck.id, deckIdRef);
+	const { stillOpening, whenOpen } = wait;
 	// THE LATEST TEXT, which `source` may trail: the editor's typing reaches `source` as a transition (see
 	// setSourceFromEditor), so a click handler, a timer or a save that read `source` could act on text the author has
 	// already typed past. Every writer below sets this BEFORE it queues the state change, and nothing assigns it in a
@@ -864,6 +876,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  live session, the shared one with the change in it, or unchanged when the change was refused. */
 	const setSource: SetSource = React.useCallback(
 		(next: string | ((s: string) => string), intent: SourceIntent) => {
+			// A deck still waiting for its text takes nothing but that text (`openAwaited`, which ends the wait first) or another deck.
+			if (intent.kind !== 'load' && textAwaited(deckIdRef.current)) return sourceRef.current;
 			setSourceEpoch((e) => e + 1);
 			// An updater runs on the LATEST text, never on a `source` a pending transition has not caught up with:
 			// React would commit `updater(stale)` first, a text the author never saw, and then rebase.
@@ -1297,11 +1311,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// always with a real keyboard (a fine pointer that hovers), and on a phone only when they switch straight from the other
 	// editor. Arriving from the preview on a phone, it shows a drawn caret instead of throwing the keyboard up. Read once by
 	// the arriving editor (`takeArriveFocus`).
-	const arriveFocusRef = React.useRef(false);
+	const arriveFocusRef = React.useRef<boolean | 'moved'>(false);
 	const takeArriveFocus = React.useCallback(() => {
 		const f = arriveFocusRef.current;
 		arriveFocusRef.current = false;
-		return f;
+		return f === 'moved' ? nothingFocused() : f;
 	}, []);
 	// THE CARET'S COLUMN, carried across a switch and a reload (owner, iPhone, 2026-11-11): the line alone put the caret
 	// at the line's start. Read from the editor the author is leaving, in the plain form both editors share
@@ -1328,6 +1342,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		carriedColRef.current = caretColumnNowRef.current();
 		arriveFocusRef.current = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
+		if (textAwaited(deckIdRef.current)) {
+			// The editor arrives with the deck's text. What the author presses or types in meanwhile (the chat) keeps the keyboard.
+			const acts = ['pointerdown', 'keydown'];
+			const moved = () => {
+				arriveFocusRef.current &&= 'moved';
+				for (const type of acts) document.removeEventListener(type, moved, true);
+			};
+			for (const type of acts) document.addEventListener(type, moved, true);
+		}
 		setEditModeState(m);
 		saveSettings({ editMode: m });
 		// The editor that reported a selection is about to unmount; the one arriving reports its own.
@@ -1480,9 +1503,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Present is the heaviest thing the Studio opens (a second render surface, plus a
 	// popup window when the Stage is used) — the crumb is what tells a later
 	// crash report that the heap climb started here.
+	const openShare = React.useMemo(() => whenOpen(() => setShareOpen(true)), [whenOpen]);
 	// An empty deck has nothing to play: every door to Present (button, tab, palette, menu) says so instead of opening a
 	// blank slide numbered 1 (2026-11-17-compose-empty-deck.md).
-	const openPresent = React.useCallback(() => { if (isBlankDeck(sourceRef.current)) { notify('Add a slide to present.'); return; } crashCrumb('action', 'opened Present'); if (livePresentRef.current) setPresentByRoom(true); setPresentOpen(true); }, []);
+	const openPresent = React.useCallback(() => { if (stillOpening()) return; if (isBlankDeck(sourceRef.current)) { notify('Add a slide to present.'); return; } crashCrumb('action', 'opened Present'); if (livePresentRef.current) setPresentByRoom(true); setPresentOpen(true); }, [stillOpening]);
 	// While someone presents to everyone, this person's own Present joins it (the way back in, §7.2).
 	const livePresentRef = React.useRef(false);
 	// Live (§7.2): a Present opened by the room follows the presenter; one this person opened does not.
@@ -2130,9 +2154,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		document.addEventListener('visibilitychange', back);
 		return () => { window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back); };
 	}, [refreshAssets]);
-	// The Library photos the editor completes `asset:` against. Read when you type an image reference: the registry (and the
-	// shelf) load on that first use, scoped to the OPEN deck so its own photos are offered beside the shared ones.
-	const deckIdRef = React.useRef(deck.id);
 	// Behind the Drive flag (lib/drive-auth/account-store.ts DRIVE_FLAG_KEY), read once: the outside-edit review mounts.
 	const [driveOn] = React.useState(() => {
 		try {
@@ -2148,6 +2169,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// binding's history, rather than merging it with typing next to it (live-controller `structural`). Cleared as soon as
 	// the deck moves on, so a later write that happens to match it is not taken for an op.
 	const structuralRef = React.useRef<string | null>(null);
+	// The Library photos the editor completes `asset:` against. Read when you type an image reference: the registry (and the
+	// shelf) load on that first use, scoped to the OPEN deck so its own photos are offered beside the shared ones.
 	const completionAssets = React.useCallback(
 		() =>
 			import('./media-urls').then(async (m) => {
@@ -2423,6 +2446,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
 	// `loose`: see `click`.
 	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string }) => {
+		if (stillOpening()) return;
 		const prev = sourceRef.current;
 		const next = click(updater, opts?.loose, opts?.on); // updaters are pure string→string
 		if (next === null || next === prev) return; // refused, or a no-op (e.g. re-picking the current value) → no toast
@@ -2433,7 +2457,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (changedRow) followBus.setLocal('changed', { what: changedRow, n: ++changedCountRef.current });
 		const now = setSource(next, { label, origin: 'settings', on: prev });
 		if (now !== prev) showUndo(opts?.toast ?? label);
-	}, [showUndo, setSource, click]);
+	}, [showUndo, setSource, click, stillOpening]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
 	// Auto-dismiss the Undo toast the instant the source moves on its own — the user
 	// typed, switched decks, restored a checkpoint — so Undo only ever reverts the
@@ -2477,7 +2501,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The mobile pane the shell actually shows. Normally the user's Edit/Preview choice;
 	// on a landscape phone it is FORCED to preview (no editing surface → no keyboard).
 	const effPane: 'edit' | 'preview' = landscapePhone ? 'preview' : mobilePane;
-	const holdEditor = !editorWanted && !slideShown && mobile && effPane !== 'edit';
+	const holdEditor = wait.waiting || (!editorWanted && !slideShown && mobile && effPane !== 'edit');
+	// New deck is offered while a deck waits, or cannot be read, and on a phone its tap raises the keyboard only if Compose is
+	// ready. The usual warm-up waits for a first slide, which such a deck does not have.
+	React.useEffect(() => {
+		if (wait.waiting && editMode === 'compose') void loadCompose().catch(() => {});
+	}, [wait.waiting, editMode]);
 	React.useEffect(() => {
 		if (!holdEditor) setEditorWanted(true);
 	}, [holdEditor]);
@@ -2803,7 +2832,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// saves as a new base, deck-vault.ts), and sync brings the deck back on every device (lib/drive-sync/README.md,
 			// Deletes). Nothing typed here is lost to a delete made elsewhere.
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
-			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
+			if (open && !textAwaited(removed) && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
 				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Feybon folder.' });
 				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
@@ -2953,7 +2982,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
 	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
 	const sourceOwnerRef = React.useRef(deck.id);
-	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: shared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef });
+	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: shared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, awaitingText: wait.waiting });
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
 
@@ -2983,15 +3012,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// when the index exists (the render above fed the hub).
 	const bootSlideRef = React.useRef<number | null>(null);
 	bootSlideRef.current ??= loadBootSlide();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once per mount, by design.
-	React.useEffect(() => {
+	useBootText(deck.id, wait, () => {
 		// The caret's line comes back with the slide (saved on leaving, `flushActiveDeck`); with a real keyboard the editor takes
 		// focus on it, as it had before the reload. A phone cannot raise the keyboard without a tap: it shows the drawn caret.
 		const { line, col } = loadBootCaret();
 		carriedColRef.current = col;
 		const view = viewChunksRef.current;
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
-	}, []);
+	});
 
 	// Persist the editor preference as it changes.
 	React.useEffect(() => {
@@ -3582,7 +3610,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
-			void decksReady().then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
+			void deckReadable(d.id).then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
 			return;
 		}
 		// Flush the current deck's edits before leaving it (the debounce may not
@@ -3594,13 +3622,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setDecks(loadDeckList());
 		sourceOwnerRef.current = d.id;
 		setDeck(d);
-		{
-			const text = deckSourceFor(d);
-			setSource(text, LOAD);
-			goToChunk(0, { after: text });
-			// Opening a deck applies the phone's rule afresh (boot-pane.ts): an empty deck in Compose, one with slides in Preview.
-			setMobilePane(bootPhonePane(text));
-		}
+		showDeckText(deckSourceFor(d));
 		setView('compose');
 	}
 	// A pick from the deck menu closes the menu in the SAME commit as the switch. Radix runs `onSelect` inside a
@@ -3884,7 +3906,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// back to the stored label.
 	function renameActiveDeck(title: string) {
 		const t = title.replace(/\s+/g, ' ').trim();
-		if (!t) return;
+		if (!t || stillOpening()) return;
 		// Compare against what would actually be STORED, not the raw input: on the heading
 		// path a leading `#` is stripped, so `#Q4` and `Q4` are the same rename. Comparing
 		// the raw input meant re-entering an unchanged name wrote an identical source and
@@ -3964,20 +3986,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!stageDeckDelete(id)) return;
 		const at = stagedAt(id);
 		afterDeckGone(id);
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck. It ends only
+		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as it leaves still finds the deck. It ends only
 		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer. It also
 		// waits for the vault's first read: before it, the shelf cannot tell that a built-in's text belongs in the Trash, and
 		// the purge would end it for good (an iPhone's slow first visit, #4457). The stage stays listed in Deleted meanwhile.
 		// A read that fails purges nothing, as at boot: the stage stays, and the next boot's purge ends it.
-		const purge = window.setTimeout(() => {
+		const purge = () =>
 			void decksReady()
 				.then(() => purgeStagedDeck(id, at))
 				.catch(() => {});
-		}, ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
+			onLapse: purge,
 			onClick: () => {
-				window.clearTimeout(purge);
 				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
 				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
 					notify('That deck was already deleted.', { tone: 'error' });
@@ -3990,6 +4011,24 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			},
 		});
 	}
+	/** Show a deck's text as it opens: on its first slide, in the pane a phone opens it in. */
+	function showDeckText(text: string) {
+		setSource(text, LOAD);
+		goToChunk(0, { after: text });
+		// Opening a deck applies the phone's rule afresh (boot-pane.ts): an empty deck in Compose, one with slides in Preview.
+		setMobilePane(bootPhonePane(text));
+	}
+	/** The vault has answered for deck `id`, which waited for its text. Only if the editor still belongs to it:
+	 *  `sourceOwnerRef` moves the moment another deck opens (an Undo of a delete, a pick), while `deck` moves only when
+	 *  that switch renders. A wait that settled in between put this deck's text under the deck the Undo brought back, and the
+	 *  next keystroke saved it over that deck (#4318). The deck this page booted on keeps the slide and pane the boot restores. */
+	function openAwaited(id: string) {
+		if (sourceOwnerRef.current !== id || deck.id !== id || !textAwaited(id)) return;
+		if (!deckLoaded(id)) return wait.setUnread(id);
+		const text = deckSourceFor(deck);
+		if (id === wait.bootDeck) setSource(text, LOAD);
+		else showDeckText(text);
+	}
 	/** The deck list after a deck went (deleted here, or by sync from another device): the open deck moves to the first
 	 *  one left. */
 	function afterDeckGone(id: string) {
@@ -3999,30 +4038,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const next = list[0] ?? DECKS[0];
 			sourceOwnerRef.current = next.id;
 			setDeck(next);
-			const show = () => {
-				const text = deckSourceFor(next);
-				setSource(text, LOAD);
-				goToChunk(0, { after: text });
-				setMobilePane(bootPhonePane(text));
-			};
 			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
 			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
 			// deck's id, and the next keystroke saved it over that deck (#4209).
-			if (deckLoaded(next.id)) show();
-			else {
-				// A vault deck this tab has not read yet (the first moments after boot): show nothing until the shelf has it,
-				// so no keystroke lands on a placeholder that a later save would merge over the real deck (the checker's C2).
-				// A save of it meanwhile is refused by the shelf's guard. Shown only if the editor still belongs to `next`:
-				// `sourceOwnerRef` moves the moment another deck opens (an Undo of this delete, a pick), while `deckIdRef`
-				// moves only when that switch renders. A wait that settled in between put this deck's text under the deck
-				// the Undo brought back, and the next keystroke saved it over that deck (#4318).
-				setSource('', LOAD);
-				void decksReady()
-					.then(() => {
-						if (sourceOwnerRef.current === next.id && deckIdRef.current === next.id) show();
-					})
-					.catch(() => {});
-			}
+			const text = sourceToOpen(next);
+			// A vault deck this tab has not read yet (the first moments after boot) shows as opening until the shelf has it, on
+			// the pane that is up: only a text that is here says which pane it opens in.
+			if (textAwaited(next.id)) setSource('', LOAD);
+			else showDeckText(text);
+			onceRead(() => shelfHooks.current.openAwaited(next.id));
 		}
 	}
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
@@ -5281,6 +5305,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Remote edits during a practice run update the shared text kept aside, not the practice deck (live-source-bridge.ts).
 		...liveSourceBridge({ practice: practiceRef, setPractice, source: sourceRef, setSourceRemote: landSource }),
 		deckId: deck.id,
+		awaitingText: wait.waiting,
 		deckTitle: titleFromSource(liveSource, deck.title),
 		// A tour's practice deck is not where this person is: presence keeps the shared deck's slide.
 		slideCount: practice ? practice.count : slides.length,
@@ -5339,7 +5364,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
 			const d = existing ?? createDeck(title, shared);
-			if (existing) saveSource(d.id, shared);
+			if (existing) saveSharedCopy(d.id, shared, () => saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared));
+			endWait(d.id); // the editor shows the session's text from here on, never the older one the vault still holds
 			setDecks(loadDeckList());
 			sourceOwnerRef.current = d.id;
 			setDeck(d);
@@ -5569,11 +5595,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		// A render of text the editor has typed past was committed when it was typed; committing it again
 		// here would record a step backwards.
+		// A deck waiting for its text has no history yet: its history starts at that text, so no Undo leads back to nothing.
+		if (wait.waiting) return;
 		if (!isStaleEditorEcho(source)) filoCommit(source);
 		// Caught up with the editor's newest emission: nothing trails any more.
 		const echoes = editorEchoesRef.current;
 		if (echoes.length && echoes[echoes.length - 1] === source) editorEchoesRef.current = [];
-	}, [source, filoDoc, filoCommit, isStaleEditorEcho]);
+	}, [source, filoDoc, filoCommit, isStaleEditorEcho, wait.waiting]);
 	// A deck deleted takes its history with it (§6.4). "Clear all" reloads the Studio, which empties
 	// every in-memory history.
 	const filoDropDeck = React.useCallback(
@@ -5586,21 +5614,25 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	filoDropRef.current = filoDropDeck;
 	// A deck delete whose Undo window closed with the tab (`stageDeckDelete`) finishes here, once the shelf is read.
 	// An entry staged inside the last window is skipped (another tab may still offer its Undo); the second pass, once that
-	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted.
+	// window has ended, takes it, so a reload right after a delete never leaves the item hidden but undeleted. That pass
+	// takes only what was staged before this boot: a delete made since has its own notice, which may still be up (#4757).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per boot; `purgeStagedDeck` reads refs.
 	React.useEffect(() => {
-		const window_ = ACTION_DURATION + 1000;
+		const window_ = ACTION_DURATION + LAPSE_GRACE;
+		const booted = Date.now();
+		// Read at each use, not once per pass: the shelf's first read can take longer than the window.
+		const minAge = () => Math.max(window_, Date.now() - booted);
 		const purgeStaged = () => {
 			void decksReady()
 				.then(() => {
-					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+					for (const id of stagedDeckDeletes(minAge())) purgeStagedDeck(id);
 					// Decks whose file left the desktop folder a week ago and never came back: their history ends now.
 					purgeAwayDecks();
 				})
 				.catch(() => {});
 			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
 			import('./library-staged-delete')
-				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(window_) : 0))
+				.then((m) => (m.stagedShelf().length ? m.purgeStagedShelf(minAge()) : 0))
 				.then((n) => { if (n) refreshAssets(); })
 				.catch(() => {});
 		};
@@ -5620,7 +5652,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		saySeqRef.current ^= 1;
 		setUndoSay(saySeqRef.current ? `${text}\u200b` : text);
 	}, []);
-	const runHistory = React.useCallback(
+	const stepHistory = React.useCallback(
 		(verb: UndoVerb) => {
 			const c = shared();
 			if (c) {
@@ -5680,6 +5712,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		[filo, filoCommit, hub, say, setSourceFromHistory, shared],
 	);
+	const runHistory = React.useMemo(() => whenOpen(stepHistory), [whenOpen, stepHistory]);
 	runHistoryRef.current = runHistory;
 	closeGroupRef.current = () => {
 		// Commit a change still on its way first, so the step it closes is the one the author made.
@@ -5737,14 +5770,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `filoDoc` IS the trigger — a document switch makes a different history active.
 	React.useEffect(() => {
 		const h = filo.active;
-		if (!h) return;
+		if (!h || wait.waiting) return setFiloCan(noSteps);
 		const read = () => {
 			const st = h.state();
 			setFiloCan((c) => (c.undo === st.canUndo && c.redo === st.canRedo ? c : { undo: st.canUndo, redo: st.canRedo }));
 		};
 		read();
 		return h.subscribe((st) => `${st.canUndo}|${st.canRedo}`, read);
-	}, [filo, filoDoc]);
+	}, [filo, filoDoc, wait.waiting]);
 	// THE UNDO DOORBELL (undo-doorbell.ts). Filo owns the history, but Safari's Edit → Undo, the iOS shake
 	// and swipe and the iPad keyboard bar's undo key only reach Filo while WebKit's OWN undo stack has a
 	// step, and WebKit empties it on every frame navigation in the page (the live preview builds its frame
@@ -6481,7 +6514,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Blank tile, so the door never opens onto nothing.
 	// AN EMPTY DECK (2026-11-17-compose-empty-deck.md): Compose shows its start grid, which is then the one way to add a
 	// slide there, so the floating "New slide" doors stand down until the first slide exists. Source keeps them.
-	const deckBlank = isBlankDeck(source);
+	const deckBlank = wait.here(isBlankDeck(source));
 	const [composeEmpty, setComposeEmpty] = React.useState<EmptyState | null>(null);
 
 	// What deleting block `i` takes, named for the confirm: its title and how many rendered slides go with it
@@ -6600,7 +6633,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// On the full view only, where a strip's place is the deck's place: never under a reader lens (a filtered, possibly
 	// reordered subset, where a view index would hit the wrong slide), at the Read stop, in the landscape-phone view, or
 	// for a read-only Live member.
-	const stripEditable = composeLens === 'full' && effectiveStop !== 'read' && !landscapePhone && !live.collab?.readOnly;
+	const stripEditable = wait.here(composeLens === 'full' && effectiveStop !== 'read' && !landscapePhone && !live.collab?.readOnly);
 	// `newDeck` reads it at the tap; it is declared above this line.
 	stripEditableRef.current = stripEditable;
 	// THE START GRID (2026-11-17-compose-empty-deck.md): on screen only where Compose is, the deck is empty and its doors are
@@ -6610,7 +6643,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// own reading, current on the first keystroke; `deckBlank` covers the moments Compose has not reported.
 	const composeOnScreen = editMode === 'compose' && !holdEditor && (mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a'));
 	const startGridShown = stripEditable && composeOnScreen && (composeEmpty?.blank ?? deckBlank);
-	const newSlideShown = effectiveStop !== 'read' && !startGridShown;
+	const newSlideShown = wait.here(effectiveStop !== 'read' && !startGridShown);
 	// Once shown, the grid stays mounted for the session and is only hidden (display:none, so its preview frames park): WebKit
 	// never frees a destroyed frame, and a grid rebuilt on each return to Compose cost four new frames a time.
 	const [startGridMounted, setStartGridMounted] = React.useState(false);
@@ -6809,24 +6842,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	// Decks in the storage vault (vault slice 3): read onto the shelf after the first paint, and another tab's save of
 	// the open deck taken as one undo step (deck-shelf-shell.ts, loaded on first use).
-	const shelfHooks = React.useRef({ setSource, flushActiveDeck });
-	shelfHooks.current = { setSource, flushActiveDeck };
+	const shelfHooks = React.useRef({ setSource, flushActiveDeck, openAwaited });
+	shelfHooks.current = { setSource, flushActiveDeck, openAwaited };
 	React.useEffect(() => {
 		let stop = () => {};
 		let gone = false;
-		const bootShown = deckLoaded(deckIdRef.current);
 		void import('./deck-shelf-shell').then((m) => {
 			if (gone) return;
 			stop = m.startShelf({
 				deckId: () => deckIdRef.current,
-				owner: () => sourceOwnerRef.current,
 				source: () => sourceRef.current,
 				setSource: (t, intent) => shelfHooks.current.setSource(t, intent),
 				cancelAutosave,
 				flush: () => shelfHooks.current.flushActiveDeck(),
 				cleared: writesStopped,
-				bootShown,
-				load: LOAD,
+				openAwaited: (id) => shelfHooks.current.openAwaited(id),
 			});
 		});
 		return () => {
@@ -6869,6 +6899,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// "Version saved to history." and the storage-full notice, and a second refusal inside the notice's one-a-minute
 	// limit showed only "saved". The version is listed at once either way (the store's cache holds it until a reload).
 	const saveVersion = () => {
+		if (stillOpening()) return;
 		const saved = saveCheckpointDurably(deck.id, source, 'Saved version', Date.now());
 		setCheckpoints(loadCheckpoints(deck.id));
 		void saved.then((ok) => {
@@ -6876,6 +6907,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}, () => {});
 	};
 	function restoreCheckpoint(cp: Checkpoint) {
+		if (stillOpening()) return;
 		// Snapshot the current state first so a restore is itself reversible.
 		saveCheckpoint(deck.id, source, 'Before restore', Date.now());
 		const was = sourceRef.current;
@@ -7039,6 +7071,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// nobody reviewed this edit and that checkpoint is its only undo. If the save fails, or the author
 	// edited the deck while it was being written, nothing applies and the chat leaves its card.
 	const applyChatEditAuto = async (next: string): Promise<boolean> => {
+		if (stillOpening()) return false;
 		const cur = sourceRef.current;
 		const id = deck.id;
 		const ok = await saveCheckpointDurably(id, cur, 'Before AI chat edit (Auto)', Date.now()).catch(() => false);
@@ -7267,7 +7300,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 									    bug only recovered because someone hand-edited their front matter. */}
 									<button
 										type="button"
-										onClick={async () => {
+										onClick={whenOpen(async () => {
 											const next = await (await coachCore()).applyProfileToSource(source, profileOverride);
 											// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
 											// declares returns a byte-identical string. That is a correct no-op, not a
@@ -7287,7 +7320,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 											if (sourceRef.current === setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', on: source })) return;
 											setProfileOverride(null);
 											notify(`Deck now declares profile: ${profileOverride}.`);
-										}}
+										})}
 										className="rounded-md border border-[var(--accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--accent)]"
 									>
 										Keep in front matter
@@ -7323,7 +7356,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 								)),
 							])}
 						</div>
-						<p className="mt-2.5 text-[10.5px] leading-snug text-muted-foreground">Live · deterministic. Both scores measure what was <em>found</em>, not whether the deck is good — nothing here can judge whether your argument or your numbers persuade. Free.</p>
+						<p className="mt-2.5 text-[10.5px] leading-snug text-muted-foreground">Live · rule-based. Both scores measure what was <em>found</em>, not whether the deck is good — nothing here can judge whether your argument or your numbers persuade. Free.</p>
 					</>
 				) : (
 					<p className="text-xs text-muted-foreground">Assessment unavailable right now.</p>
@@ -7534,12 +7567,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [liveHeaderSlot, setLiveHeaderSlot] = React.useState<HTMLElement | null>(null);
 	const liveBodyWith = (headerSlot?: HTMLElement | null) => (
 		<PanelLoader panel={livePanel} shell={() => <div className="flex min-h-0 flex-1 flex-col" />}>
-			{(LivePanel) => <LivePanel view={live.view} actions={live.actions} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
+			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
 		</PanelLoader>
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
 		<PanelLoader panel={chatPanel} shell={(body) => <ChatShell aiReady={ai.ready} deckId={deck.id}>{body}</ChatShell>}>
-			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} commands={chatCommands} />}
+			{(MastroChat) => <MastroChat stillOpening={stillOpening} costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} commands={chatCommands} />}
 		</PanelLoader>
 	);
 
@@ -8314,8 +8347,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Two phrasings of the same fact: the sentence where the row can hold it, an
 	// abbreviation where it cannot. The long form is what the live region announces at
 	// every width — see the banner below.
+	const counted = wait.opened(`${slides.length} slides`, 'slides');
 	const scopeLine = panelScope === 'deck'
-		? { full: `Set it once — all ${slides.length} slides follow`, short: `All ${slides.length} slides` }
+		? { full: `Set it once — all ${counted} follow`, short: `All ${counted}` }
 		: { full: `Slide ${activeFullIndex + 1} — overrides the deck`, short: `Slide ${activeFullIndex + 1} override` };
 	// Is the OPEN scope the one being searched? The banner draws one row for whichever
 	// scope is showing, and the field belongs to that scope alone.
@@ -8639,7 +8673,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} deck={deckIndex} themeCss={preview.extraTheme?.css} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, on) => (id === deckIdRef.current ? onComposeChange(src, undefined, on) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? wait.editorStandIn(<ComposeSkeleton blank={deckBlank} />) : <ComposeView ref={composeRef} source={source} deck={deckIndex} themeCss={preview.extraTheme?.css} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, on) => (id === deckIdRef.current ? onComposeChange(src, undefined, on) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 				</ErrorBoundary>
 			) : (
@@ -8647,7 +8681,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{/* On a phone the editor pane is hidden until the user opens it, so CodeMirror builds its view after the
 					    first slide, not beside it: a few hundred ms of main thread in the seconds the slide waits for. Where the
 					    editor is on screen (the desktop split, or the phone's edit pane) it mounts at once. */}
-					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
+					{holdEditor ? wait.editorStandIn(<EditorSkeleton />) : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
 				</React.Suspense>
 			)}
 			{/* THE START GRID, hosted here rather than in Compose so it survives Compose unmounting (Source, Read, a lens): see
@@ -8782,7 +8816,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    pre-paint skeleton (chrome-parts.tsx `SlideNavigator`). The map toggle lives HERE,
 				    not at the end of the slide strip, so the strip gives its whole width to the slides;
 				    the Read stop hides this bar, so there the strip keeps the toggle (below). */}
-				<SlideNavigator counter={<SlideCount n={viewFlat + 1} total={viewFlatTotal} />} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
+				<SlideNavigator counter={wait.opened(<SlideCount n={viewFlat + 1} total={viewFlatTotal} />, <span>{wait.state}</span>)} onPrev={() => stepDeck('prev')} onNext={() => stepDeck('next')} mapOn={mapOn} onToggleMap={toggleMap} />
 				{splitUsable && (
 					<Tip label="Collapse preview"><Button variant="ghost" size="icon-sm" aria-label="Collapse preview" onClick={() => collapseFromHeader('b')}><PanelRightClose className="size-4" /></Button></Tip>
 				)}
@@ -8875,6 +8909,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
+					{wait.cover}
 					{deckBlank && (
 						<div data-preview-empty="" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border bg-[var(--bg)] p-4 text-center">
 							<span className="font-serif text-[17px] font-semibold text-[var(--text-heading)]">No slides yet</span>
@@ -9003,7 +9038,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    DECK_CAPTIONS). Keep the two on deckCaption: Lighthouse takes this span as the
 				    page's largest paint on a phone when the shell's copy is missing, and that moved
 				    mobile LCP from about 5 s to 14 s (issue #2085). */}
-				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, pages.inView)}</span>
+				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{wait.opened(deckCaption(previewRatio, pages.inView))}</span>
 			</div>
 			)}
 		</section>
@@ -9211,7 +9246,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
-		share: () => setShareOpen(true),
+		share: openShare,
 		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
 		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
 		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
@@ -9313,7 +9348,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{pages.chip}
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{wait.opened(pages.chip)}
 					</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
@@ -9352,7 +9387,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    never reaches into the row above or below, where a tap would delete the wrong deck; one tap deletes and the notice's Undo brings the deck back, as for a Library
 						    photo (owner's pick A, 2026-12-21). */}
 						<span className="ml-auto flex shrink-0 items-center gap-1 not-pointer-coarse:relative">
-							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? pages.label : <DeckSwitcherMeta id={d.id} />}</span>
+							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? wait.opened(pages.label, <DeckSwitcherMeta id={d.id} />) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button
 									type="button"
@@ -9391,17 +9426,17 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// never lists a dead row. Labels are e2e anchors: keep them stable.
 	const studioCommands: StudioCommand[] = [
 		{ id: 'present', group: 'actions', label: 'Present', icon: Play, keywords: ['slideshow', 'full screen', 'play'], run: openPresent },
-		{ id: 'share', group: 'actions', label: 'Share…', icon: Share2, keywords: ['send', 'export', 'download'], run: () => setShareOpen(true) },
+		{ id: 'share', group: 'actions', label: 'Share…', icon: Share2, keywords: ['send', 'export', 'download'], run: openShare },
 		{
 			id: 'export-pdf',
 			group: 'actions',
 			label: 'Export as PDF…',
 			icon: FileDown,
 			keywords: ['pdf', 'download', 'save', 'print'],
-			run: () => {
+			run: whenOpen(() => {
 				setShareStart('pdf');
-				setShareOpen(true);
-			},
+				openShare();
+			}),
 		},
 		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => { revealCraftDock(); setLensesOpen(true); } },
 		...(insertLayouts.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
@@ -9777,8 +9812,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{(LivePill) => <LivePill view={live.view} onOpen={openLive} onToggleMic={live.actions.toggleMic} />}
 					</PanelLoader>
 				)}
-				{!mobile && <Tip label={deckBlank ? 'Add a slide to present' : 'Present'}><Button size="sm" data-demo="present" onClick={openPresent} aria-disabled={deckBlank || undefined} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3 aria-disabled:opacity-55" aria-label="Present"><Play className="size-4" /><span className="hidden lg:inline">Present</span></Button></Tip>}
-				{!mobile && <Tip label="Share"><Button variant="outline" size="sm" data-demo="share" onClick={() => setShareOpen(true)} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3" aria-label="Share"><Share2 className="size-4" /><span className="hidden lg:inline">Share</span></Button></Tip>}
+				{!mobile && <Tip label={deckBlank ? 'Add a slide to present' : 'Present'}><Button size="sm" data-demo="present" onClick={openPresent} aria-disabled={isBlankDeck(source) || undefined} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3 aria-disabled:opacity-55" aria-label="Present"><Play className="size-4" /><span className="hidden lg:inline">Present</span></Button></Tip>}
+				{!mobile && <Tip label="Share"><Button variant="outline" size="sm" data-demo="share" onClick={openShare} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3" aria-label="Share"><Share2 className="size-4" /><span className="hidden lg:inline">Share</span></Button></Tip>}
 				{/* Mastro + Inspector — the working-panel toggles stay 1-tap at EVERY width
 				    (never folded into ⋯): visible aria-pressed/active color, and the #635
 				    first-edit Inspector pulse always lands on a visible button. On phones
@@ -9958,12 +9993,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
 						<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-						<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
+						<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
 						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
 						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 						<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
-						<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={() => setShareOpen(true)}><Share2 className="size-[17px]" /></BarIcon>
+						<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={openShare}><Share2 className="size-[17px]" /></BarIcon>
 					</fieldset>
 					{/* Both panes stay MOUNTED — the inactive one is hidden (opacity + inert) but keeps
 					    its full size, so the preview keeps rendering the live deck and a swap to it is
@@ -10397,7 +10432,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, and a floating door
 			    with no strip under it; on a phone, also the keyboard (--kb, ui/sonner.tsx). A phone's offset clears the home indicator when nothing
 			    lifts it; a lift already does. */}
-			{driveOn && (
+			{/* Its answers are applied to the deck's text, so it asks once that is here. */}
+			{wait.here(driveOn) && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>

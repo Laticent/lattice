@@ -15,10 +15,12 @@ import { confinedPath } from './confined-path.mjs';
 
 export const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.map': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
-/** Serve `dist` on 127.0.0.1:`port`. A leading `/feybon` (the site's base path) is dropped. */
-export function serveDist(dist, port) {
+/** Serve `dist` on 127.0.0.1:`port`. A leading `/feybon` (the site's base path) is dropped. `first(req, res)`
+ *  sees each request before the files do: it sets headers, or answers the request itself and returns true. */
+export function serveDist(dist, port, { first } = {}) {
 	return http
 		.createServer((req, res) => {
+			if (first?.(req, res)) return;
 			// A malformed escape (`/%E0%A4%A`) makes decodeURIComponent throw, which left the
 			// request unanswered (an uncaught throw in this listener): answer it as the bad request it is.
 			let u;

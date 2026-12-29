@@ -26,6 +26,15 @@ function autoClose(n: number): void {
 	(opts(n).onAutoClose as () => void)();
 }
 
+/** Draw the pill the nth call raised, as a Toaster would, and wait until the kernel has given it its time. */
+async function shown(n: number): Promise<void> {
+	const pill = document.createElement('div');
+	pill.dataset.testid = String(opts(n).testId);
+	document.body.append(pill);
+	await vi.waitFor(() => expect(toast.mock.calls.length).toBeGreaterThan(n + 1));
+	pill.remove();
+}
+
 describe('notify — the status kind', () => {
 	beforeEach(() => {
 		toast.mockClear();
@@ -111,11 +120,14 @@ describe('notify — the status kind', () => {
 		expect(opts(0).action).toBeUndefined();
 	});
 
-	it('dwells for the Studio default, and honors an override', () => {
+	it('goes up with no end, then dwells for the Studio default or an override once it shows', async () => {
 		notify('Deck saved.');
+		expect(opts(0).duration).toBe(Number.POSITIVE_INFINITY);
+		await shown(0);
+		expect(opts(1)).toMatchObject({ id: opts(0).id, duration: STATUS_DURATION });
 		notify('A longer read that needs longer on screen.', { duration: 8000 });
-		expect(opts(0).duration).toBe(STATUS_DURATION);
-		expect(opts(1).duration).toBe(8000);
+		await shown(2);
+		expect(opts(3).duration).toBe(8000);
 	});
 });
 
@@ -151,9 +163,10 @@ describe('the kinds are separate slots', () => {
 		expect(ids.size).toBe(3);
 	});
 
-	it('an action dwells for the unified duration', () => {
+	it('an action dwells for the unified duration once it shows', async () => {
 		notifyAction('Deleted.', { label: 'Undo', onClick: () => {} });
-		expect(opts(0).duration).toBe(ACTION_DURATION);
+		await shown(0);
+		expect(opts(1)).toMatchObject({ id: opts(0).id, duration: ACTION_DURATION });
 	});
 
 	it('hands back a handle the caller can retire early', () => {
