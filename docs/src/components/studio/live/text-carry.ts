@@ -269,7 +269,9 @@ export class TextCarry {
 	catchUp(hub: FocusHub, to: string): void {
 		const from = hub.outline()?.source ?? '';
 		const { texts, one } = this.between(from, to);
-		if (!one) doubtHeld();
+		// The index can already hold an edit this browser made itself, which the slides were not taken through yet.
+		if (one) followHeld(hub.outline());
+		else doubtHeld();
 		for (const text of texts) {
 			hub.update(text, { by: 'shell', duringRender: true });
 			followHeld(hub.outline());

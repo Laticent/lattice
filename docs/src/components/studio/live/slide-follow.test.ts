@@ -86,6 +86,20 @@ describe('the slide a menu is open on, when another reads the same and co-editor
 	])('is %s', (_, deck, texts, at) => {
 		expect(follow(deck, 1, texts)).toBe(at);
 	});
+
+	it('is its own after a pick on it that is not drawn yet, when the other slide that reads the same moved above it', () => {
+		const start = join('# A', T, T, '# B');
+		const picked = join('# A', EDITED, T, '# B');
+		const hub = createFocusHub({ outliner: deckOutliner });
+		hub.update(start);
+		const held = holdSlide(hub.outline() as DeckIndex, 1) as HeldSlide;
+		const carry = new TextCarry(start);
+		carry.changed([], picked);
+		hub.update(picked); // Compose tells the index about its own edit at once
+		carry.changed([], join('# A', T, EDITED, '# B'));
+		carry.catchUp(hub, carry.newest);
+		expect(heldAt(held, hub.outline() as DeckIndex)).toBe(2);
+	});
 });
 
 describe('the shared texts from one draw to the next', () => {
@@ -105,6 +119,18 @@ describe('the shared texts from one draw to the next', () => {
 	});
 	it('start at the last time the first one was shared: a slide deleted and put back keeps its id', () => {
 		expect(carryOf('a', 'b', 'a', 'c').between('a', 'c')).toEqual({ texts: ['c'], one: false });
+	});
+	it('hold every change, also from a text that came twice, when the slide index was given each one', () => {
+		const carry = carryOf('a', 'b', 'a');
+		expect(carry.between('a', 'a').one).toBe(false);
+		const hub = createFocusHub({ outliner: deckOutliner });
+		hub.update('a');
+		carry.catchUp(hub, 'a');
+		carry.changed([], 'c');
+		expect(carry.between('a', 'c')).toEqual({ texts: ['c'], one: true });
+		hub.update('c'); // this browser's own edit, which the index has first
+		carry.changed([], 'd');
+		expect(carry.between('c', 'd')).toEqual({ texts: ['d'], one: true });
 	});
 	it('are only the last one, which can be several changes on, for a text the session never shared, or when too many came at once', () => {
 		expect(carryOf('a', 'b', 'c').between('x', 'c')).toEqual({ texts: ['c'], one: false });

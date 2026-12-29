@@ -12,7 +12,7 @@ type Seen = { id: UnitId; deck: Outline; at: number; start: number; end: number;
 /** `lost`: `hidden` in an open ``` or <!--, or `unsure` which of several it is, for good. `numbers`: per deck, -1 for none. */
 export type HeldSlide = { seen: Seen; lost?: 'hidden' | 'unsure'; numbers: WeakMap<Outline, number> };
 
-/** The last few slides held, followed through every change, drawn or not (`followHeld`). One that drops out is never sure again. */
+/** The last few slides held, followed through every change, drawn or not (`followHeld`). One that drops out is no longer sure which of several that read the same it is. */
 const held: HeldSlide[] = [];
 const MAX_HELD = 4;
 

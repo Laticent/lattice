@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
-import { heldAt, holdSlide, isSwallowed } from './held-slide';
+import { type HeldSlide, heldAt, holdSlide, isSwallowed } from './held-slide';
 
 const deckOf = (slides: string[]) => slides.join('\n\n---\n\n');
 const A = '# A\n\nWords of A.';
@@ -34,6 +34,9 @@ describe('a slide whose id is gone', () => {
 	it('is not the next one, which takes its id over then', () => {
 		expect(follow(1, [[C, OPEN, B, A], [C, B, A]]).at).toEqual([-1]);
 	});
+	it('is not a new one with an open code block that swallowed it, which can take its id over', () => {
+		expect(follow(2, [[A, B, C], ['# D\n\n```js\nx', A, B, C], ['# D\n\n```js\nx\n```', A, B, C]]).at).toEqual([-1, 3]);
+	});
 	it('is none of two that could be it', () => {
 		expect(follow(0, [[A, B], [A, A, B]], true).at).toEqual([-1]);
 		expect(follow(1, [[C, A, B], [A, B, A]], true).at).toEqual([-1]);
@@ -52,6 +55,25 @@ describe('a slide whose id is gone', () => {
 	it('is not the one that swallowed it, and is found again once that one closes', () => {
 		expect(follow(1, [[C, A, B], [C, A, `${B}\n\n\`\`\`js\nx`], [`${B}\n\n\`\`\`js\nx`, C, A], [`${B}\n\n\`\`\`js\nx\n\`\`\``, C, A]]).at).toEqual([1, -1, 2]);
 	});
+	it('is refused when another reads the same, and the deck it was held in was older, or four were held since', () => {
+		const E = `${B} Edited.`;
+		const [was, now] = [[A, B, B, C], [A, E, B, C]].map((d) => buildDeckIndex(deckOf(d)));
+		expect(heldAt(holdSlide(was, 1, now) as HeldSlide, now)).toBe(-1);
+		const first = holdSlide(was, 1) as HeldSlide;
+		for (let n = 0; n < 3; n++) holdSlide(was, 0);
+		expect(heldAt(first, now)).toBe(1);
+		const second = holdSlide(was, 1) as HeldSlide;
+		for (let n = 0; n < 4; n++) holdSlide(was, 0);
+		expect(heldAt(second, now)).toBe(-1);
+	});
+	it('is refused when several slides above those that read the same made way for one more', () => {
+		expect(follow(2, [[A, C, B, B], [B, B, B]]).at).toEqual([-1]);
+	});
+	it('is refused while hidden, when one that reads the same changes, or the slides above do', () => {
+		expect(follow(1, [[A, B, B, C], [OPEN, B, B, C], [A, '# B\n\nOther.', B, C]]).at).toEqual([-1, -1]);
+		expect(follow(1, [[A, B, B, C], [OPEN, B, B, C], [C, A, B, B, C]]).at[1]).toBe(2);
+		expect(follow(2, [[A, C, B, B], [OPEN, C, B, B], [C, A, B, B]]).at).toEqual([-1, -1]);
+	});
 	it('is not a blank one', () => {
 		expect(follow(1, [[A, '', B], [C, '', A]], true).at).toEqual([-1]);
 	});
@@ -68,5 +90,6 @@ describe('a slide that an open code block swallowed', () => {
 		expect(swallowed(1, [A, B, `${B} More.`], [A, `${B} More.`])).toBe(false);
 		expect(swallowed(1, [A, '', B], [OPEN, '', B])).toBe(false);
 		expect(swallowed(1, [A, B, B], [OPEN, B])).toBe(false);
+		expect(swallowed(1, [A, B, B], [A, B], [A, B, B], [OPEN, B, B])).toBe(false);
 	});
 });

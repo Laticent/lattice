@@ -3,7 +3,9 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type HeldSlide, heldAt } from '@/lib/compose/held-slide';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
+import type { Outline } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { type ComposeHandle, ComposeView, type PaneRequest } from './ComposeView';
 
@@ -22,7 +24,17 @@ const EDITED = TWO.replace('A point', 'Edited');
 function pickAfter(...decks: string[]): number[] {
 	return pick(decks);
 }
-/** `writing`: a note is being written meanwhile, which holds a co-editor's change back in Compose. */
+/** Someone writes a note on a slide, which holds co-editors' changes back in Compose. */
+function writeNote(container: HTMLElement): void {
+	const panel = document.createElement('div');
+	panel.className = 'cs-comment-panel';
+	const field = document.createElement('textarea');
+	panel.append(field);
+	container.querySelector('.cs-slide-gutter, .cs-slide')?.append(panel);
+	vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+	field.focus();
+}
+/** `writing`: a note is being written meanwhile. */
 function pick(decks: string[], writing = false, picks = 1): number[] {
 	const ref = React.createRef<ComposeHandle>();
 	let req: PaneRequest | undefined;
@@ -31,15 +43,7 @@ function pick(decks: string[], writing = false, picks = 1): number[] {
 	const view = (source: string) => <ComposeView ref={ref} source={source} deck={index} onChange={(next) => { out = next; }} onOpenPanePicker={(r) => { req = r; }} />;
 	const { container, rerender } = render(view(decks[0]));
 	fireEvent.click(container.querySelectorAll('.cs-slide')[1].querySelector('.cs-pane-bar button') as HTMLElement);
-	if (writing) {
-		const panel = document.createElement('div');
-		panel.className = 'cs-comment-panel';
-		const field = document.createElement('textarea');
-		panel.append(field);
-		container.querySelector('.cs-slide-gutter, .cs-slide')?.append(panel);
-		vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-		field.focus();
-	}
+	if (writing) writeNote(container);
 	for (const next of decks.slice(1)) {
 		index = updateDeckIndex(index, next);
 		rerender(view(next));
@@ -104,5 +108,17 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 	});
 	it('and so does a second pick, while the change is still held back', () => {
 		expect(pick([deckOf('# One', TWO, TWO), deckOf('# New', '# One', TWO, TWO)], true, 2)).toEqual([2]);
+	});
+
+	it('knows no slide when it opens on one of two alike while a change to the other is held back', () => {
+		const decks = [deckOf('# One', TWO, TWO), deckOf('# One', TWO, EDITED)].map((d) => buildDeckIndex(d));
+		let slide: HeldSlide | undefined;
+		const open = (r: { slide?: HeldSlide }) => { slide = r.slide; };
+		const view = (deck: Outline) => <ComposeView source={deck.source} deck={deck} onChange={() => {}} onOpenPanePicker={open} />;
+		const { container, rerender } = render(view(decks[0]));
+		writeNote(container);
+		rerender(view(decks[1]));
+		fireEvent.click(container.querySelectorAll('.cs-slide')[1].querySelector('.cs-pane-bar button') as HTMLElement);
+		expect(heldAt(slide as HeldSlide, decks[1])).toBe(-1);
 	});
 });
