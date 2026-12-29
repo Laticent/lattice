@@ -101,6 +101,16 @@ async function ends(profile: BrowserContext, open: Page[], want: string[], gone:
 	expect(counts((await deckEditorText(last)) ?? ''), 'a new tab').toEqual(right);
 }
 
+/** `a` closes before its line is saved, beside a second tab that is typed in. */
+async function closedBeside(profile: BrowserContext, a: Page): Promise<void> {
+	const b = await tab(profile);
+	await hold(a);
+	await typed(a, 'from the closed tab');
+	await a.close();
+	await typed(b, 'from tab two');
+	await ends(profile, [b], ['from the closed tab', 'from tab two', 'first line']);
+}
+
 test(`a second tab opens and is typed in while the first tab's save is still running ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
 	await newDeck(a, 'Two');
@@ -115,12 +125,7 @@ test(`a second tab opens and is typed in while the first tab's save is still run
 test(`a tab closed before its save lands, beside a tab that is typed in ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
 	await newDeck(a, 'Two');
-	const b = await tab(profile);
-	await hold(a);
-	await typed(a, 'from the closed tab');
-	await a.close();
-	await typed(b, 'from tab two');
-	await ends(profile, [b], ['from the closed tab', 'from tab two', 'first line']);
+	await closedBeside(profile, a);
 });
 
 test(`one of three tabs closes before its save lands, as another opens (#4728) ${TAGS}`, async ({ profile }) => {
@@ -272,12 +277,7 @@ test(`a deck with a 700 KB picture in its text, closed before the save lands ${T
 	await newDeck(a, 'Big');
 	await setEditorContent(a, `# Big\n\n- first line\n\n![a](data:image/png;base64,${'iVBORw0KGgoAAAAN'.repeat(45_000)})\n`);
 	await saved(a);
-	const b = await tab(profile);
-	await hold(a);
-	await typed(a, 'from the closed tab');
-	await a.close();
-	await typed(b, 'from tab two');
-	await ends(profile, [b], ['from the closed tab', 'from tab two', 'first line']);
+	await closedBeside(profile, a);
 });
 
 for (const wakes of [true, false])

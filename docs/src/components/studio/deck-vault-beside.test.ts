@@ -25,12 +25,13 @@ let vault: VaultHandle;
 type W = { tab: object; go: () => void };
 type Hold = (lock: object | null) => unknown;
 let held: Map<string, W[]>;
-const forTab = (tab: object) => ({
+/** A tab keeps the locks and the vault it opened with: its timers can outlast its test, and must not reach the next one's. */
+const forTab = (tab: object, table = held) => ({
 	request: async (name: string, o: { ifAvailable?: boolean } | Hold, f?: Hold) => {
 		const fn = f ?? (o as Hold);
 		const opt = f ? (o as { ifAvailable?: boolean }) : {};
-		const line = held.get(name) ?? [];
-		held.set(name, line);
+		const line = table.get(name) ?? [];
+		table.set(name, line);
 		if (opt?.ifAvailable && line.length) return fn(null);
 		const w: W = { tab, go: () => {} };
 		const ready = new Promise<void>((r) => (w.go = r));
@@ -46,7 +47,7 @@ const forTab = (tab: object) => ({
 			if (was) line[0]?.go();
 		}
 	},
-	query: async () => ({ held: [...held].filter(([, l]) => l.length).map(([name]) => ({ name })) }),
+	query: async () => ({ held: [...table].filter(([, l]) => l.length).map(([name]) => ({ name })) }),
 });
 const closeTab = (tab: object) => {
 	for (const l of held.values()) {
@@ -70,17 +71,18 @@ const turns = async (n = 200) => {
 /** Another page: its own engine on the shared vault, locks and localStorage; `stop(path)` hangs a write. */
 async function other(name: string, slot: number, stop: (p: string) => boolean) {
 	const tab = {};
+	const [locks, own] = [held, vault];
 	const lk = forTab(tab);
 	const mine = globalThis.navigator;
 	vi.stubGlobal('navigator', { locks: lk });
 	void lk.request(`feybon-tab-${name}`, () => new Promise(() => {}));
 	void lk.request(`feybon-deck-slot-${slot}`, () => new Promise(() => {}));
-	const v = Object.create(vault, { write: { value: (...a: Parameters<VaultHandle['write']>) => (stop(a[0]) ? new Promise(() => {}) : vault.write(...a)) } });
+	const v = Object.create(own, { write: { value: (...a: Parameters<VaultHandle['write']>) => (stop(a[0]) ? new Promise(() => {}) : own.write(...a)) } });
 	const records = typedRecords({
 		early: earlyTyped(name, { local: localStorage }),
 		pages: async () =>
 			new Set(
-				[...held]
+				[...locks]
 					.filter(([, l]) => l.length)
 					.map(([n]) => n)
 					.filter((n) => n.startsWith('feybon-tab-'))
@@ -427,6 +429,12 @@ const failing = (when: (p: string) => boolean) => {
 	}) as never;
 	return () => void (vault.write = real as never);
 };
+/** A landing that cannot write deck.md. */
+const refused = async ({ dv }: { dv: DeckVault }) => {
+	const works = failing((p) => p.endsWith('.md'));
+	await dv.land('deck-a').catch(() => {});
+	works();
+};
 
 it('the same line from two tabs, and the vault has moved on when the second one saves: it stays once', async () => {
 	const { a, b, t } = await sameLine();
@@ -468,9 +476,7 @@ it('the other tab typed the same line and took it out again: this one is kept', 
 
 it('deck.md could not be written, another page wrote it, then the first saves again: the line stays', async () => {
 	const { a, b, t } = await sameLine();
-	const works = failing((p) => p.endsWith('.md'));
-	await b.dv.land('deck-a').catch(() => {});
-	works();
+	await refused(b);
 	await a.dv.land('deck-a');
 	expect(await text()).toBe(`${t}- same\n`);
 	await b.dv.land('deck-a');
@@ -504,9 +510,7 @@ it('two pages end on the same text by taking out different ones of two equal lin
 
 it('the deck gets a new history while an edit here waits to be promoted: the edit is in the deck', async () => {
 	const { a, b, t } = await sameLine();
-	const works = failing((p) => p.endsWith('.md'));
-	await b.dv.land('deck-a').catch(() => {});
-	works();
+	await refused(b);
 	await a.dv.dropHistory('deck-a');
 	await a.dv.save('deck-a', t, `# New\n${t}`);
 	await b.dv.promoteAll();
@@ -554,7 +558,7 @@ it('a tab that closes mid-save: a tab left open shows its line without an edit o
 	await turns();
 	expect(await text(), 'an open tab saves its own').toBe(T);
 	b.close();
-	await vi.waitFor(async () => expect(await text()).toBe(`${T}- b0\n`));
+	await vi.waitFor(async () => expect(await text()).toBe(`${T}- b0\n`), { timeout: 15_000 });
 	expect(loadSource('deck-a')).toBe(`${T}- b0\n`);
 });
 

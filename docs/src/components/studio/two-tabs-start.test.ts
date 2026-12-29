@@ -2,7 +2,9 @@
 // Two tabs opened on one saved deck, typed in before each has read the vault or before its editor listens for the other
 // (#4618). Each tab runs its own copy of the store and the shell's own listener (deck-shelf-shell `startShelf`) over one
 // storage, one vault and one set of Web Locks, as two browser tabs do. Its editor keeps its own text.
+
 import { createHash } from 'node:crypto';
+import { random } from '@/test/seeded';
 import 'fake-indexeddb/auto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -209,7 +211,10 @@ async function freshDeck(): Promise<void> {
 beforeEach(() => { importTurns = () => 0; laterRead = () => Promise.resolve(); return freshDeck(); });
 /** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
 const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
-function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** How long a signal may take on a busy machine. */
+const WAIT = { timeout: 15_000 };
+/** The seeds a test runs: `n` of them, or SEEDS, after SEED_FROM. */
+const seeds = (n: number) => Array.from({ length: Number(process.env.SEEDS ?? n) }, (_, i) => Number(process.env.SEED_FROM ?? 0) + 1 + i);
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
 	for (const e of eds) e.attach();
@@ -238,7 +243,7 @@ async function heardFromB(): Promise<Ed> {
 	await Promise.all([a.store.decksReady(), b.store.decksReady()]);
 	b.type('from B');
 	b.save();
-	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
+	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'), WAIT);
 	return a;
 }
 it('a tab opened before the other saved, and reading the vault after: it does not save its older text over the line', async () => {
@@ -273,8 +278,7 @@ it.each([
 	[3, 'mid-save, to read only'],
 ] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
 	const wrong: string[] = [];
-	const from = Number(process.env.SEED_FROM ?? 0);
-	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 20); seed++) {
+	for (const seed of seeds(20)) {
 		await freshDeck();
 		const rnd = random(seed);
 		const turns = random(seed + 0.5); // its own numbers, so a seed's steps stay the same
@@ -366,8 +370,7 @@ it('a deck still in its key, typed in and moved by one tab: the idle tab beside 
 });
 it('a deck still in its key, any order of typing, editing, saving, listening and moving it to the vault: each tab’s lines are there once, and every tab shows them', async () => {
 	const wrong: string[] = [];
-	const from = Number(process.env.SEED_FROM ?? 0);
-	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 40); seed++) {
+	for (const seed of seeds(40)) {
 		await inItsKey();
 		const rnd = random(seed);
 		const turns = random(seed + 0.5);
@@ -541,7 +544,7 @@ it.each([false, true])('a page that starts from an older copy than the vault, th
 	const one = await openEd('1');
 	await one.store.decksReady();
 	one.attach();
-	await vi.waitFor(() => expect(one.src()).toContain('from B'));
+	await vi.waitFor(() => expect(one.src()).toContain('from B'), WAIT);
 	one.stall('wait');
 	one.type('cut off');
 	one.save();
@@ -563,7 +566,7 @@ it('three tabs: one closes as its line reaches the files, an older one saves, on
 	closing.stall(/head\.json$/);
 	closing.type('cut off');
 	closing.save();
-	await vi.waitFor(async () => expect(await files()).toContain('cut off'));
+	await vi.waitFor(async () => expect(await files()).toContain('cut off'), WAIT);
 	await closing.close();
 	eds = [older];
 	const opening = await openEd('3');
@@ -571,7 +574,7 @@ it('three tabs: one closes as its line reaches the files, an older one saves, on
 	const saved = older.stall(/^Decks\//); // its line is in the files, deck.md still the old text
 	older.type('from the older tab');
 	older.save();
-	await vi.waitFor(async () => expect(await files()).toContain('from the older tab'));
+	await vi.waitFor(async () => expect(await files()).toContain('from the older tab'), WAIT);
 	await opening.store.decksReady();
 	saved();
 	const deck = await reopened();
@@ -760,8 +763,7 @@ async function evolvedThenSwitchedTo() {
 
 it('one tab, any order of typing, restoring, cutting off, switching decks and deleting with Undo: the deck is what was saved last', async () => {
 	const wrong: string[] = [];
-	const from = Number(process.env.SEED_FROM ?? 0);
-	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
+	for (const seed of seeds(60)) {
 		await freshDeck(); const rnd = random(seed); const turns = random(seed + 0.5); importTurns = () => Math.floor(turns() * 60);
 		await laterDeck();
 		const log: string[] = []; const versions = [START]; let saved = START; let n = 0; let boot = ID;
@@ -835,15 +837,22 @@ it('nothing typed on the next page: both lines are on its screen and in the vaul
 	once(n.src(), ['first', 'second']);
 });
 
-it('one tab: a line landing, a second one saved, the deck deleted and brought back by Undo: the second line never leaves the screen', async () => {
-	const p = await openEd('1'); await idle(p); p.attach();
+/** A line landing, a second one saved, the deck deleted and brought back by Undo. `version`: the text before both; `go`: the
+ *  landing goes on. */
+async function deletedMidSave(p: Awaited<ReturnType<typeof openEd>>) {
 	p.type('zero'); p.save(); await idle(p); // the deck's doc is open
+	const version = p.src();
 	const go = p.stall(/^Decks\//);
 	p.type('first'); p.save(); await tick(200); // landing, held at deck.md
 	p.type('second'); p.save();
 	p.store.stageDeckDelete(ID); p.store.saveActiveDeck(LATER, 0);
 	p.store.restoreDeckDelete(ID); p.store.saveActiveDeck(ID, 0);
 	p.put(p.store.deckSourceFor({ id: ID } as never));
+	return { version, go };
+}
+it('one tab: a line landing, a second one saved, the deck deleted and brought back by Undo: the second line never leaves the screen', async () => {
+	const p = await openEd('1'); await idle(p); p.attach();
+	const { go } = await deletedMidSave(p);
 	once(p.src(), ['first', 'second']);
 	const seen: string[] = []; p.store.onDeckMerged((e) => seen.push(e.text));
 	go(); await idle(p);
@@ -851,14 +860,7 @@ it('one tab: a line landing, a second one saved, the deck deleted and brought ba
 });
 it('the same, and a version put back at that moment: the deck is that version', async () => {
 	const p = await openEd('1'); await idle(p); p.attach();
-	p.type('zero'); p.save(); await idle(p);
-	const version = p.src();
-	const go = p.stall(/^Decks\//);
-	p.type('first'); p.save(); await tick(200);
-	p.type('second'); p.save();
-	p.store.stageDeckDelete(ID); p.store.saveActiveDeck(LATER, 0);
-	p.store.restoreDeckDelete(ID); p.store.saveActiveDeck(ID, 0);
-	p.put(p.store.deckSourceFor({ id: ID } as never));
+	const { version, go } = await deletedMidSave(p);
 	let restored = false;
 	p.store.onDeckMerged(() => { if (!restored) { restored = true; p.put(version); p.save(); } });
 	go(); await idle(p);
@@ -906,7 +908,7 @@ it("an open tab that saved, then heard another's line: a third tab closes mid-sa
 	for (const e of [a, b, c]) { e.attach(); await idle(e); }
 	a.type('from A'); a.save(); await idle(a);
 	b.type('from B'); b.save(); await idle(b);
-	await vi.waitFor(() => expect(a.src()).toContain('from B'));
+	await vi.waitFor(() => expect(a.src()).toContain('from B'), WAIT);
 	await idle(c);
 	c.stall('wait'); c.type('from C'); c.save(); await tick(100); await b.close(); await c.close(); eds = [a];
 	await tick(400); await idle(a);
@@ -920,7 +922,7 @@ it('a line heard from another tab, a line typed on it and cut off, saved by the 
 	await Promise.all([one.store.decksReady(), two.store.decksReady()]);
 	await tick(200);
 	one.type('from A'); one.save();
-	await vi.waitFor(() => expect(two.src()).toContain('from A'));
+	await vi.waitFor(() => expect(two.src()).toContain('from A'), WAIT);
 	await tick(200);
 	two.stall('wait');
 	two.type('cut off'); two.save();

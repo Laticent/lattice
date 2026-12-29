@@ -2,9 +2,11 @@
 // Several tabs on one deck, in random orders, on the real deck engine (#4617, #4661, #4660). Every read and write of the vault is a
 // step the test picks, so a tab can stall, fall asleep, be refused a write or be closed between any two of them. A line whose
 // save the browser accepted (this page's record, or deck.md) must be there exactly once at the end; a deleted one must be gone.
+
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { Entry } from '@/lib/vault';
+import { random } from '@/test/seeded';
 import { TYPED_PREFIX } from './deck-shelf-bridge';
 import { DeckVault, deckPath } from './deck-vault';
 import { EARLY_PREFIX, type Early, type EarlyTyped, earlyTyped } from './typed-early';
@@ -16,15 +18,6 @@ const ID = 'deck';
 const DECK_LOCK = `feybon-deck-doc:${ID}`;
 const START = '# A\n\n## S1\n\nx\n\n## S2\n\ny\n';
 const count = (text: string, line: string) => text.split('\n').filter((l) => l === line).length;
-function random(seed: number) {
-	let s = seed;
-	return () => {
-		s = (s + 0x6d2b79f5) | 0;
-		let t = Math.imul(s ^ (s >>> 15), 1 | s);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
 /** Let every promise that can settle do so: nothing here waits on a clock or the disk. */
 const drain = () => new Promise<void>((r) => setImmediate(r));
 
@@ -285,89 +278,109 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		t.saving = true;
 		await finish(t);
 	} else open();
-	for (let i = 0; i < o.steps; i++) {
-		const awake = tabs.filter((t) => !t.asleep);
-		if (!awake.length || (tabs.length < 4 && r() < 0.06)) {
-			open();
-			continue;
-		}
-		const t = pick(awake);
-		const k = r();
-		clock += Math.floor(r() * 1500);
-		if (k < 0.12) {
-			const l = `l${lines++}`;
-			const at = pick(['# A\n', '## S1\n', '## S2\n']);
-			t.text = t.text.replace(at, `${at}${l}\n`);
-			want.set(l, 'any');
-			t.unsure.set(l, 'in');
-		} else if (k < 0.16) {
-			const here = t.text.split('\n').filter((l) => want.get(l) === 'in' || t.unsure.get(l) === 'in');
-			if (here.length) {
-				const l = pick(here);
-				t.text = t.text.split('\n').filter((x) => x !== l).join('\n');
-				want.set(l, 'any');
-				for (const x of tabs) x.unsure.delete(l);
-				t.unsure.set(l, 'out');
-			}
-		} else if (k < 0.22) save(t);
-		else if (k < 0.32) {
+	const type = (t: Tab) => {
+		const l = `l${lines++}`;
+		const at = pick(['# A\n', '## S1\n', '## S2\n']);
+		t.text = t.text.replace(at, `${at}${l}\n`);
+		want.set(l, 'any');
+		t.unsure.set(l, 'in');
+	};
+	const cut = (t: Tab) => {
+		const here = t.text.split('\n').filter((l) => want.get(l) === 'in' || t.unsure.get(l) === 'in');
+		if (!here.length) return;
+		const l = pick(here);
+		t.text = t.text.split('\n').filter((x) => x !== l).join('\n');
+		want.set(l, 'any');
+		for (const x of tabs) x.unsure.delete(l);
+		t.unsure.set(l, 'out');
+	};
+	/** What a step does, each up to its share of the draw. */
+	const acts: [below: number, act: (t: Tab) => void][] = [
+		[0.12, type],
+		[0.16, cut],
+		[0.22, save],
+		[0.32, (t) => {
 			save(t);
 			land(t);
-		} else if (k < 0.9) {
-			const busy = awake.filter((x) => x.steps.length);
+		}],
+		[0.9, () => {
+			const busy = tabs.filter((x) => !x.asleep && x.steps.length);
 			if (busy.length) pick(busy).steps.shift()?.(r() < 0.03);
-		} else if (k < 0.915) close(t);
-		else if (k < 0.94) {
+		}],
+		[0.915, close],
+		[0.94, (t) => {
 			save(t); // the event that hides the page
 			if (r() < 0.5) land(t);
 			t.asleep = true;
-		} else if (k < 0.955) {
+		}],
+		[0.955, () => {
 			const a = tabs.filter((x) => x.asleep);
 			if (a.length) close(pick(a));
-		} else if (k < 0.965) for (const x of tabs) x.asleep = false;
-		else if (k < 0.97) hear(t);
-		else if (k < 0.977) void t.dv.promoteAll().catch(() => {});
-		else if (k < 0.985) void t.dv.syncRefresh(ID).catch(() => {});
-		else noRoom = !noRoom;
+		}],
+		[0.965, () => {
+			for (const x of tabs) x.asleep = false;
+		}],
+		[0.97, hear],
+		[0.977, (t) => void t.dv.promoteAll().catch(() => {})],
+		[0.985, (t) => void t.dv.syncRefresh(ID).catch(() => {})],
+		[1, () => {
+			noRoom = !noRoom;
+		}],
+	];
+	const step = async () => {
+		const awake = tabs.filter((t) => !t.asleep);
+		if (!awake.length || (tabs.length < 4 && r() < 0.06)) return void open();
+		const t = pick(awake);
+		const k = r();
+		clock += Math.floor(r() * 1500);
+		acts.find(([below]) => k < below)?.[1](t);
 		if (o.more && r() < 0.03 && tabs.includes(t) && !t.asleep) more(t);
 		await drain();
-	}
+	};
+	/** Every tab saves what it has and closes, and a last one opens the deck. */
+	const end = async () => {
+		for (const t of tabs.filter((x) => x.asleep)) if (r() < 0.5) close(t);
+		for (const t of tabs) t.asleep = false;
+		for (let i = 0; i < 3000 && tabs.some((t) => t.steps.length || t.saving); i++) {
+			for (const t of tabs) t.steps.shift()?.(false);
+			await drain();
+		}
+		for (const t of tabs) {
+			save(t);
+			land(t);
+			await finish(t);
+		}
+		for (const t of [...tabs]) close(t);
+		clock += 1500;
+		const last = open();
+		for (const wait of [0, SETTLE_MS]) {
+			clock += wait;
+			land(last);
+			await finish(last);
+		}
+		return last;
+	};
+	/** What is wrong with a line that has to be in the deck, or out of it. */
+	const wrongWith = (l: string, w: 'in' | 'out' | 'any', c: number) => {
+		// A tab that never learned another one had saved its line brings the line back with a deck deleted under it, so it can
+		// be there twice (and once after one copy is deleted).
+		const before = replaced && /^[lo]/.test(l);
+		if (c > 1 && !before) return `${l} doubled`;
+		if (w === 'in' && !c && !(local.size && before)) return `${l} lost`;
+		return w === 'out' && c && !before ? `${l} back` : null;
+	};
+
+	for (let i = 0; i < o.steps; i++) await step();
 	noRoom = false;
-	for (const t of tabs.filter((x) => x.asleep)) if (r() < 0.5) close(t);
-	for (const t of tabs) t.asleep = false;
-	for (let i = 0; i < 3000 && tabs.some((t) => t.steps.length || t.saving); i++) {
-		for (const t of tabs) t.steps.shift()?.(false);
-		await drain();
-	}
-	for (const t of tabs) {
-		save(t);
-		land(t);
-		await finish(t);
-	}
-	for (const t of [...tabs]) close(t);
-	clock += 1500;
-	const last = open();
-	for (const wait of [0, SETTLE_MS]) {
-		clock += wait;
-		land(last);
-		await finish(last);
-	}
+	const last = await end();
+	const typedIn = (l: string, w: string) => w === 'in' && l.startsWith('l');
+	if (!files.size && ![...want].some(([l, w]) => typedIn(l, w))) return []; // a first visit that saved nothing
+	// Deleted, and nobody typed on. A record typed on the old history waits for step 5 of #4693, which recovers it into a deck of its own.
+	if (md() === null && ![...want].some(([l, w]) => w === 'in' && !(replaced && local.size && typedIn(l, w)))) return [];
 	const text = md() ?? '';
-	if (md() === null && ![...want].some(([l, w]) => w === 'in' && !(replaced && local.size && l.startsWith('l')))) return []; // deleted, and nobody typed on
-	if (!files.size && ![...want].some(([l, w]) => w === 'in' && l.startsWith('l'))) return []; // a first visit that saved nothing
-	const bad: string[] = [];
-	// Two limits of a deck deleted under open tabs. A tab that never learned another one had saved its line brings the line
-	// back with the deck, so it can be there twice (and once after one copy is deleted). And a record typed on the old history waits for step 5 of #4693, which
-	// recovers it into a deck of its own.
-	const before = (l: string) => replaced && /^[lo]/.test(l);
+	const bad = [...want].map(([l, w]) => wrongWith(l, w, count(text, l))).filter((x) => x !== null);
 	if (text !== last.dv.textOf(ID)) bad.push('deck.md trails the doc');
 	if (count(text, '# A') !== 1) bad.push(`the deck is there ${count(text, '# A')} times`);
-	for (const [l, w] of want) {
-		const c = count(text, l);
-		if (c > 1 && !before(l)) bad.push(`${l} doubled`);
-		else if (w === 'in' && !c && !([...local.values()].length && before(l))) bad.push(`${l} lost`);
-		else if (w === 'out' && c && !before(l)) bad.push(`${l} back`);
-	}
 	// Steps typed on a text no state is known for go in only while deck.md still is that text, as on `main`.
 	const stuck = [...local].filter(([k, v]) => !(k.startsWith(EARLY_PREFIX) && JSON.parse(v).list.some((e: Early) => 'text' in e.on)));
 	if (stuck.length && !replaced) bad.push(`${stuck.length} records left`);
