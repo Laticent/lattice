@@ -562,7 +562,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	// React gives up on an island whose code did not arrive, and leaves it empty.
 	await expect(stage.locator('astro-island')).toBeEmpty();
 	await expect(failure).toBeVisible();
-	await expect(failure).toHaveText('The slide did not load. Reload the page to see it.');
+	await expect(failure).toHaveText('The slide has not loaded. Reload the page to see it.');
 	// The line covers the stage: no skeleton is left pulsing around it.
 	expect(await failure.evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height].join('x'))).toBe(
 		await stage.evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height].join('x')),
@@ -593,7 +593,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader do
 	);
 	expect(waits).toEqual([20_000]);
 	await expect(failure).toBeVisible();
-	await expect(failure).toHaveText('The slide did not load. Reload the page to see it.');
+	await expect(failure).toHaveText('The slide has not loaded. Reload the page to see it.');
 	await offersNothing(page);
 
 	holds.releaseAll();

@@ -89,7 +89,7 @@ describe('the Thursday scene, as the page renders it', () => {
 		// for an empty island only (landing.css `.ds-failed`; home-design-switch.spec.ts proves it in a browser).
 		const stage = frame.querySelector('.ds-stage') as HTMLElement;
 		expect([...stage.children].map((el) => el.className || el.tagName.toLowerCase())).toEqual(['ds-off ds-failed', 'noscript']);
-		expect(stage.querySelector('.ds-failed')?.textContent).toBe('The slide did not load. Reload the page to see it.');
+		expect(stage.querySelector('.ds-failed')?.textContent).toBe('The slide has not loaded. Reload the page to see it.');
 	});
 
 	// The memo and the slide are one set of numbers: the prose names every figure the slide draws.

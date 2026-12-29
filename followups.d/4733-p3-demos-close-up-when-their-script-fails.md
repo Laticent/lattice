@@ -12,7 +12,7 @@ source: https://github.com/Laticent/feybon/pull/4733
 # When its script does not load, the home page's venue demo and close shrink to nothing, with no word
 
 why now   — a tab left open across a deploy, or a failing connection, leaves an island without its
-            code. React then empties it. The Thursday scene now says "The slide did not load. Reload
+            code. React then empties it. The Thursday scene now says "The slide has not loaded. Reload
             the page to see it." (#4733); the other two demos close up and the page jumps.
 where     — `docs/src/pages/index.astro` (the two islands), `docs/src/components/landing/LiveDemos.tsx`,
             `docs/src/styles/landing.css` (the pattern to copy: `.ds-failed`, shown by

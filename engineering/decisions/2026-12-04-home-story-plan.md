@@ -722,7 +722,7 @@ switch between them. The scene's time, headline, sentence and link do not change
 - **When a load fails.** Without the file of baked slides the island draws the three layouts live, and the
   switch and the expand button work as before. Without the island's own script (a failing connection, or a tab
   left open across a deploy) the frame keeps its caption and its size, hides the switch and the expand button,
-  and says "The slide did not load. Reload the page to see it." No script says so: React leaves an island empty
+  and says "The slide has not loaded. Reload the page to see it." No script says so: React leaves an island empty
   when its code does not arrive, the island holds a placeholder until it loads, and the stylesheet shows the
   line for an empty island (`landing.css` `.ds-failed`). Without the loader, which the page asks for at once, the
   island never starts; every visit begins that way, so the stylesheet waits 20 seconds before it shows the line,
@@ -759,7 +759,7 @@ switch between them. The scene's time, headline, sentence and link do not change
   sidebar's arrow had the fault and its fix before (#4350). `.ico`, the catalog's menu glyph and the craft lab's
   expand glyph now carry the same one declaration, `forced-color-adjust: preserve-parent-color`, and the two
   catalog icons that set a color of their own inherit it in forced colors. `masked-icons.test.ts` reads every
-  stylesheet and component for a masked glyph without the declaration; `masked-icons-forced-colors.spec.ts`
+  stylesheet and source file for a masked glyph without the declaration; `masked-icons-forced-colors.spec.ts`
   reads the drawn colors on five pages, in Chromium and Firefox. One glyph is left: the playback control of the
   Studio's Motion studio, Studio code this change does not touch. It is logged in `followups.d/` with the
   engine's own shapes: on the gallery deck, 95 of 99 vanish in forced colors.

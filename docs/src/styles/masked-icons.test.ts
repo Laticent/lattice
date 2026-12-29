@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // keeps `currentColor`. `forced-color-adjust: preserve-parent-color` keeps the glyph in the forced color of the words
 // beside it. The site's icon primitive (`.ico`), the catalog's menu glyph and the craft lab's expand glyph all shipped
 // without it, after the sidebar's arrow had been fixed for the same fault (#4350): the frame's expand button on the
-// home page, an icon and nothing else, was blank. This file reads every stylesheet and component under src/ and
+// home page, an icon and nothing else, was blank. This file reads every stylesheet and source file under src/ and
 // fails on a masked glyph, in the text color or in another, that does not opt out. The browser's side is docs/e2e/masked-icons-forced-colors.spec.ts.
 const src = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KEEP = 'forced-color-adjust: preserve-parent-color';

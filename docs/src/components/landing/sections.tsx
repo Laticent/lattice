@@ -359,7 +359,7 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 				<div className="ds-stage">
 					{children}
 					{/* Shown by the stylesheet alone, when a script did not arrive (landing.css `.ds-failed`). */}
-					<p className="ds-off ds-failed">The slide did not load. Reload the page to see it.</p>
+					<p className="ds-off ds-failed">The slide has not loaded. Reload the page to see it.</p>
 					<noscript>
 						<p className="ds-off">Turn on JavaScript to see the slide.</p>
 					</noscript>
