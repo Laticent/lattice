@@ -189,25 +189,21 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	const packedName = (panes: boolean) => (panes ? PACKED_PANE_BASE : PACKED_BASE);
 
 	/**
-	 * Register the packed base a live render composes from. If the pane one cannot load (offline, or a deploy took this tab's
-	 * folder away), it is made from the plain one this page loaded, rule for rule (css.js `addPaneTwins`). If there is none
-	 * either, the whole base: the engine packs that itself.
+	 * Register the packed base a live render composes from. A page that holds the plain one makes the pane one from it, rule for
+	 * rule (css.js `addPaneTwins`): no download, so a first pane never waits for the network and draws offline, or after a deploy
+	 * took this tab's folder away. If neither can be had, the whole base: the engine packs that itself.
 	 */
 	function ensureLiveBase(panes: boolean): Promise<void> {
 		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
 		const name = packedName(panes);
-		return fetchTheme(name).then(
-			(css) => {
-				if (!holds(PG, name)) addBase(PG, name, css);
-			},
-			async () => {
-				if (holds(PG, name)) return;
-				const plain = panes && PG.addPaneTwins ? await fetched[PACKED_BASE]?.catch(() => undefined) : undefined;
-				if (plain === undefined) return ensureFullBase();
-				if (!holds(PG, name)) addBase(PG, name, PG.addPaneTwins?.(plain) ?? plain);
-			},
-		);
+		if (holds(PG, name)) return Promise.resolve();
+		const register = (css: string) => {
+			if (!holds(PG, name)) addBase(PG, name, css);
+		};
+		const twins = PG.addPaneTwins;
+		const fromPlain = () => (panes && twins && PG.hasTheme(PACKED_BASE) ? fetched[PACKED_BASE]?.then((plain) => register(twins(plain))) : undefined);
+		return (name in fetched ? undefined : fromPlain()) ?? fetchTheme(name).then(register, () => fromPlain() ?? ensureFullBase());
 	}
 
 	/** Register the plain packed base beside the pane one that is drawing a deck without panes (live-panes.ts). Nothing waits on

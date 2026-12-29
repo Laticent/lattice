@@ -142,7 +142,7 @@ for (const [name, front, body] of [
 	});
 }
 
-test('a visit that opens a deck without panes loads the smaller base, and the pane one when a pane is written', async ({ page }) => {
+test('a visit that opens a deck without panes loads the smaller base, and draws a pane without a second download', async ({ page }) => {
 	await page.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
 	const sheets = await open(page);
 	expect((await shown(page, 'Stored slide')).unpacked).toBe(false);
@@ -150,7 +150,7 @@ test('a visit that opens a deck without panes loads the smaller base, and the pa
 	expect(sheets).not.toContain('feybon.packed-panes.css');
 	await paste(page, deck('palette: indaco', 'Pane slide', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two'));
 	expect((await shown(page, 'Pane slide')).unpacked).toBe(false);
-	expect(sheets).toContain('feybon.packed-panes.css');
+	expect(sheets).not.toContain('feybon.packed-panes.css');
 });
 
 test('packed bases that do not load still preview, packed in the page', async ({ page }) => {
@@ -185,30 +185,37 @@ const look = (page: Page) =>
 /** The first few properties two looks disagree on. A whole diff of them takes the runner minutes to print. */
 const differ = (a: Record<string, string>, b: Record<string, string>) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).slice(0, 12).map((k) => `${k}: ${a[k]} / ${b[k]}`);
 
-// The page then holds the smaller base alone, which has no rule for a pane, and can fetch neither the pane one nor the whole one.
+// The page then holds the smaller base alone, which has no rule for a pane, and makes the pane one from it.
 for (const [gone, answer] of [
 	['a deploy took the engine folder away', (route: Route) => route.fulfill({ status: 404, body: '' })],
 	['the network is gone', (route: Route) => route.abort('internetdisconnected')],
+	['the network never answers', () => {}],
 ] as const) {
 	test(`the first pane of a session looks the same once ${gone}`, async ({ page, browser }) => {
-		const stored = (p: Page) => p.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
 		const panes = (title: string) => deck('palette: indaco', title, '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two\n- three');
 		const draw = async (p: Page) => {
 			await paste(p, panes('Late pane'));
 			await shown(p, 'Late pane');
 			await p.evaluate((sel) => document.querySelector<HTMLIFrameElement>(sel)?.contentDocument?.fonts.ready.then(() => true), FRAME);
-			return look(p);
+			// Settled: two readings in a row agree.
+			let seen = await look(p);
+			await expect
+				.poll(async () => {
+					const before = seen;
+					seen = await look(p);
+					return differ(before, seen);
+				})
+				.toEqual([]);
+			return seen;
 		};
-		// A browser of its own: two tabs of one would share the stored deck.
+		// A browser of its own, on the welcome deck, which brings the shipped pane base: this look comes from that file.
 		const online = await (await browser.newContext()).newPage();
-		await stored(online);
-		await open(online);
-		await shown(online, 'Stored slide');
+		expect(await open(online)).toContain('feybon.packed-panes.css');
 		const want = await draw(online);
 		expect(Object.keys(want).some((k) => k.includes('FEY-PANE'))).toBe(true);
 		await online.context().close();
 
-		await stored(page);
+		await page.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
 		const sheets = await open(page);
 		await shown(page, 'Stored slide');
 		expect(sheets, 'the session started on the smaller base').not.toContain('feybon.packed-panes.css');
