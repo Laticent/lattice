@@ -222,6 +222,7 @@ import type { UndoDoorbell } from './undo-doorbell';
 import { deckReadable, noSteps, onceRead, saveSharedCopy, useBootText, useDeckWait } from './use-deck-wait';
 import { useLocalSave } from './use-local-save';
 import { useRowFit } from './use-row-fit';
+import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
 import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
 import { defaultVenue, familyForAspect, deckVenue as readDeckVenue, smallerVenue, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
@@ -1325,13 +1326,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	const setEditMode = React.useCallback((m: EditMode, o: { focus?: boolean } = {}) => {
 		// Picking the mode already on screen changes nothing, and must not clear a live selection's Refine door.
-		if (m === editModeRef.current) return;
+		// It is still a choice: after Compose failed, Source is on screen while Compose is the one saved.
+		if (m === editModeRef.current) {
+			saveSettings({ editMode: m });
+			return;
+		}
 		carriedColRef.current = caretColumnNowRef.current();
 		arriveFocusRef.current = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
 		setEditModeState(m);
 		saveSettings({ editMode: m });
 		// The editor that reported a selection is about to unmount; the one arriving reports its own.
 		setHasSelection(false);
+	}, []);
+	// Compose could not load, or crashed: Source takes over with the same text. The author's choice stays saved, so Compose
+	// opens again once it can load.
+	const onComposeFailed = React.useCallback((err: Error) => {
+		setEditModeState('source');
+		setHasSelection(false);
+		// On a phone Compose hides the bars while the author types, and only Compose brings them back.
+		setChromeCollapsed(false);
+		noteSurfaceFailure(err, 'Compose');
 	}, []);
 	const viewRef = React.useRef(view);
 	viewRef.current = view;
@@ -1717,29 +1731,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
 	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
 	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
-	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
-	// time, at every width, so the map never takes width beside the slide). Off by default and
-	// remembered; read after hydration so the server and the client agree.
-	const [mapOn, setMapOn] = React.useState(false);
-	// The map has mounted (its chunk loaded): until then the pills stay, so there is never a moment with no navigator.
-	const [mapReady, setMapReady] = React.useState(false);
-	const onMapReady = React.useCallback(() => setMapReady(true), []);
-	// Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame that is
-	// destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx).
-	const mapEver = useEverTrue(mapOn);
-	React.useEffect(() => {
-		try {
-			if (localStorage.getItem('feybon-studio-map') === '1') setMapOn(true);
-		} catch {}
-	}, []);
-	const toggleMap = React.useCallback(() => {
-		setMapOn((on) => {
-			try {
-				localStorage.setItem('feybon-studio-map', on ? '0' : '1');
-			} catch {}
-			return !on;
-		});
-	}, []);
+	const { on: mapOn, showing: mapShowing, mounted: mapMounted, toggle: toggleMap, onReady: onMapReady, onFailed: onMapFailed } = useSlideMap();
 	// Bumped on a tap over the iPhone-landscape cinema slide to re-reveal the whisper layer.
 	const [whisperReveal, setWhisperReveal] = React.useState(0);
 	// TYPING MODE: the Compose surface reports when the software keyboard is up (and the user
@@ -4351,7 +4343,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// The tour pressed the rail itself, so it moved the mark; put the visitor's back.
 				setLastPane(was.lastPane ?? null);
 				setView(was.view);
-				setEditMode(was.editMode);
+				// Only when the tour moved it: a repeated pick is saved, and this one is not the author's (another tab may have chosen).
+				if (was.editMode !== editModeRef.current) setEditMode(was.editMode);
 				setShareOpen(false);
 				setWorkspaceOpen(false);
 				setHistoryOpen(false);
@@ -8610,6 +8603,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				)}
 			</div>
 			)}
+			<ErrorBoundary
+				label="Find and replace"
+				resetKeys={[find]}
+				fallback={() => null}
+				onError={(err) => {
+					setFind(null);
+					noteSurfaceFailure(err, 'Find and replace');
+				}}
+			>
 			{find && (
 				<React.Suspense fallback={null}>
 					<FindBar
@@ -8625,12 +8627,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					/>
 				</React.Suspense>
 			)}
+			</ErrorBoundary>
 			{editMode === 'compose' ? (
+				<ErrorBoundary label="Compose" fallback={() => <ComposeSkeleton blank={deckBlank} />} onError={onComposeFailed}>
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
 				{holdEditor ? wait.editorStandIn(<ComposeSkeleton blank={deckBlank} />) : <ComposeView ref={composeRef} source={source} themeCss={preview.extraTheme?.css} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, on) => (id === deckIdRef.current ? onComposeChange(src, undefined, on) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
+				</ErrorBoundary>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
 					{/* On a phone the editor pane is hidden until the user opens it, so CodeMirror builds its view after the
@@ -8928,16 +8933,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						<span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
 					</>
 				)}
-			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
+			{!mapShowing && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
-			{mapEver && (
+			{mapMounted && (
 				<div className={cn('h-[116px] min-w-0 flex-1', !mapOn && 'hidden')} hidden={!mapOn}>
+					<ErrorBoundary label="The slide map" fallback={() => null} onError={onMapFailed}>
 					<Frozen active={mapOn && !landscapePhone}>
 					<React.Suspense fallback={null}>
 						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onSlidePick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
 					</React.Suspense>
 					</Frozen>
+					</ErrorBoundary>
 				</div>
 			)}
 				{/* The map toggle moved to the preview bar; only the Read stop, which has no bar, keeps
@@ -10233,9 +10240,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<HistoryOrDeleted
 					tab={historyTab}
 					deleted={
+						<ErrorBoundary label="The Deleted list" onError={(err) => noteCrashError(err, 'deleted list boundary')}>
 						<React.Suspense fallback={null}>
 							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} onPurgeStagedDeck={(id) => purgeStagedDeckRef.current(id)} />
 						</React.Suspense>
+						</ErrorBoundary>
 					}
 				>
 					{/* The zero state OWNS the empty panel rather than floating at the top of it,
