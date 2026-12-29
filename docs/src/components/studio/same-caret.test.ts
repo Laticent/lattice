@@ -3,7 +3,8 @@ import { sameCaret } from './same-caret';
 
 /** `|` is the caret. */
 const at = (was: string, now: string) => {
-	const p = sameCaret(was.replace('|', ''), was.indexOf('|'), now);
+	const [before, after] = was.split('|');
+	const p = sameCaret(before + after, before.length, now);
 	return `${now.slice(0, p)}|${now.slice(p)}`;
 };
 
