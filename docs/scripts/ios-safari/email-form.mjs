@@ -89,6 +89,7 @@ export const PAGE = `const feybonEmail = {
 async function standIn(port, dir) {
 	const token = `stand-in ${randomUUID()}`;
 	const posts = [];
+	const looks = [];
 	const key = path.join(dir, 'stand-in.key');
 	const cert = path.join(dir, 'stand-in.crt');
 	if (!fs.existsSync(cert)) throw new Error(`no ${cert}: makeCertificate() first`);
@@ -97,12 +98,13 @@ async function standIn(port, dir) {
 		req.on('data', (d) => { body += d; });
 		req.on('end', () => {
 			const look = new URL(req.url, 'https://x').searchParams.get('look');
+			if (look) looks.push(look);
 			if (req.method === 'POST') posts.push({ host: req.headers.host, path: req.url, type: req.headers['content-type'], body });
 			res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(`<!doctype html><title>${token}${/^\d+$/.test(look || '') ? ` look ${look}` : ''}</title><p>Not Buttondown.`);
 		});
 	});
 	await new Promise((ok, bad) => server.once('error', bad).listen(port, ok));
-	return { token, posts, close: () => server.close() };
+	return { token, posts, looks, close: () => server.close() };
 }
 
 /**
@@ -158,21 +160,26 @@ export async function runEmailForm({ way = 'upright', go, call, presses, here, t
 	const list = await standIn(port, certDir);
 	const servers = [list];
 	/**
-	 * Load `address` and wait until `there()` says the browser shows it. safaridriver's answer alone proves nothing: after a
-	 * new tab was closed and the phone turned, it answered three loads while the home tab kept the page before, with the tab
-	 * selected again each time (harness runs 52450474587, 52465003943). With no tab closed, pages loaded after the turn
-	 * (52443986728). So each way has its own session, the probe closes no tab, and the third load goes
-	 * to a fresh one. Nothing is pressed until the page is
-	 * the right one. A load that lands later than the wait can still replace the page under the probe, and the run can then
-	 * fail. Returns how the page came, or '' when it never showed.
+	 * Load `address` and wait until `there()` says the browser shows it, because safaridriver's answer alone proves nothing.
+	 * With the phone turned in the middle of a session, it answered three loads while the home tab kept its old page (harness
+	 * runs 52450474587, 52465003943). In both, a new tab had been opened and closed before the turn; in 52443986728 none had,
+	 * and pages loaded. Why it sticks is unknown. Hence a session for each way, no tab closed, and a fresh tab for the third
+	 * load. Nothing is pressed until the page is the right one. A load that lands later than the wait can still replace the
+	 * page under the probe, and the run can then fail. Returns how the page came, or '' when it never showed; `missed` then
+	 * says what the browser showed after each load.
 	 */
+	let missed = [];
 	const arrive = async (address, there) => {
+		missed = [];
 		for (let n = 1; n <= 3; n++) {
 			if (n === 3) home = await open();
 			if (n > 1) await use(home);
 			await go(address);
 			// A page that is still changing can refuse the question: that is a no, not an error.
-			if (await until(() => there().catch(() => false), 20000)) return `shown after load ${n}${n === 3 ? ', in a fresh tab' : ''}`;
+			if (await until(() => there().catch(() => false), 20000)) return `shown after load ${n}${n === 3 ? ', in a fresh tab' : ''}${missed.length ? `; before that, ${missed.join('; ')}` : ''}`;
+			const read = async (what) => { try { return await what(); } catch (e) { return `unreadable: ${String(e.message || e).slice(0, 80)}`; } };
+			missed.push(`load ${n} showed "${String(await read(title)).slice(0, 50)}" at ${await read(url)}, ${await read(() => call('document.visibilityState'))}, ${await read(async () => (await tabs()).length)} tabs`);
+			await read(async () => shot?.(`email-form-${way}-missed-${n}`));
 		}
 		return '';
 	};
@@ -181,12 +188,12 @@ export async function runEmailForm({ way = 'upright', go, call, presses, here, t
 		const want = `${list.token} look ${++looks}`;
 		const how = await arrive(`https://buttondown.com/?look=${looks}`, async () => (await title()) === want);
 		const seen = await title();
-		return step('buttondown.com is the stand-in, not the real site', seen === want, `${seen.slice(0, 60)}; ${how || 'never shown in 3 loads'}`);
+		return step('buttondown.com is the stand-in, not the real site', seen === want, how ? `${seen.slice(0, 60)}; ${how}` : `never shown in 3 loads; the stand-in was asked ${list.looks.filter((n) => n === String(looks)).length} times; ${missed.join('; ')}`);
 	};
 	const send = async (at) => {
 		// A fresh copy of the page: the right address, and no trace of an earlier send.
 		const how = await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()')));
-		if (!how) throw new Error(`the home page never loaded; the browser shows ${await url()}`);
+		if (!how) throw new Error(`the home page never loaded: ${missed.join('; ')}`);
 		await call('feybonEmail.arm()');
 		const tried = [`page ${how}`];
 		let seen;
