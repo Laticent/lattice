@@ -1,27 +1,29 @@
 // @vitest-environment jsdom
 import { EditorView } from '@codemirror/view';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUCH_MS, tapKeepsCaret } from './editor-tap-caret';
 
-// #4744: CodeMirror's refresh 10 ms after the focus wrote its old caret over the one a tap had just placed. jsdom fires its
-// `selectionchange` late too, so stopping it here makes the order the busy phone had. docs/e2e/tap-keeps-caret.spec.ts
-// does the same with a real tap in WebKit.
+// #4744: CodeMirror's refresh 10 ms after the focus wrote its old caret over the one a tap had just placed. Holding
+// `selectionchange` back here makes the order the busy phone had. docs/e2e/tap-keeps-caret.spec.ts does it with a real tap.
 const DOC = '# T\n\n- one\n- two';
 let view: EditorView;
 const hold = (e: Event) => e.stopImmediatePropagation();
+const fire = (type: string) => view.contentDOM.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+const caret = () => view.state.selection.main.head;
 
-/** Focus the editor with the page's caret at `at` and the editor's own at 0, then let the delayed refresh run. */
-function focusWithPageCaretAt(at: number, { touch }: { touch: boolean }) {
-	view = new EditorView({ doc: DOC, extensions: [tapKeepsCaret()], parent: document.body });
-	window.addEventListener('selectionchange', hold, true);
-	if (touch) view.contentDOM.dispatchEvent(new Event('touchend', { bubbles: true }));
+/** What the browser does for a tap at `at`: the focus and the page's caret, then the click. */
+function press(at: number) {
 	view.contentDOM.focus();
 	const { node, offset } = view.domAtPos(at);
 	document.getSelection()?.collapse(node, offset);
-	vi.advanceTimersByTime(50);
-	return view.state.selection.main.head;
+	fire('click');
 }
 
+beforeEach(() => {
+	vi.useFakeTimers();
+	window.addEventListener('selectionchange', hold, true);
+	view = new EditorView({ doc: DOC, extensions: [tapKeepsCaret()], parent: document.body });
+});
 afterEach(() => {
 	window.removeEventListener('selectionchange', hold, true);
 	view.destroy();
@@ -29,26 +31,36 @@ afterEach(() => {
 });
 
 describe('tapKeepsCaret', () => {
-	it('takes the tapped caret before the refresh writes the old one back', () => {
-		vi.useFakeTimers();
-		expect(focusWithPageCaretAt(DOC.length, { touch: true })).toBe(DOC.length);
-	});
-
-	it("leaves a focus from the keyboard or from code to CodeMirror, which restores the editor's own caret", () => {
-		vi.useFakeTimers();
-		expect(focusWithPageCaretAt(DOC.length, { touch: false })).toBe(0);
-	});
-
-	it('forgets a touch that is too old to belong to this focus', () => {
-		vi.useFakeTimers();
-		view = new EditorView({ doc: DOC, extensions: [tapKeepsCaret()], parent: document.body });
-		window.addEventListener('selectionchange', hold, true);
-		view.contentDOM.dispatchEvent(new Event('touchend', { bubbles: true }));
-		vi.advanceTimersByTime(TOUCH_MS + 1);
-		view.contentDOM.focus();
-		const { node, offset } = view.domAtPos(DOC.length);
-		document.getSelection()?.collapse(node, offset);
+	it('keeps the tapped caret through the refresh that wrote the old one back', () => {
+		fire('touchend');
+		press(DOC.length);
 		vi.advanceTimersByTime(50);
-		expect(view.state.selection.main.head).toBe(0);
+		expect(caret()).toBe(DOC.length);
+	});
+
+	it('leaves a click with no recent touch to CodeMirror', () => {
+		press(DOC.length);
+		expect(caret()).toBe(0);
+		fire('touchend');
+		vi.advanceTimersByTime(TOUCH_MS + 1);
+		press(DOC.length);
+		expect(caret()).toBe(0);
+	});
+
+	it('applies an edit made right after the tap, before the refresh, and maps the caret through it', () => {
+		fire('touchend');
+		press(DOC.length);
+		view.dispatch({ changes: { from: 0, to: 5 } });
+		vi.advanceTimersByTime(50);
+		expect(view.state.doc.toString()).toBe(DOC.slice(5));
+		expect(caret()).toBe(DOC.length - 5);
+	});
+
+	it('leaves a jump made right after the tap where it went', () => {
+		fire('touchend');
+		press(DOC.length);
+		view.dispatch({ selection: { anchor: 3 } });
+		vi.advanceTimersByTime(50);
+		expect(caret()).toBe(3);
 	});
 });
