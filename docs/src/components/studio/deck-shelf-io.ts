@@ -556,10 +556,14 @@ export async function hydrate(): Promise<void> {
 		if (chains.has(id)) continue;
 		// The text shown may be one another page could not save: the landing below puts it in the vault, and shows the result.
 		if (recorded.has(id) && shelfOf().shelf.has(id)) continue;
-		// Read before the lines it lacks were saved, perhaps: looked at again below.
+		// Read before the lines on the screen were saved, perhaps: then the files are read again, here or below.
 		const shown = shelfOf().shelf.get(id)?.text;
-		if (shown !== text && shelfOf().early().borrowed(id, shown)) {
-			heardEarly.add(id);
+		const lines = shown === text ? undefined : shelfOf().early().borrowed(id, shown);
+		if (lines) {
+			const now = await dv.textWith(id, lines).catch(() => null);
+			if (now === null) heardEarly.add(id);
+			if (now === null || chains.has(id) || shelfOf().shelf.get(id)?.text !== shown) continue;
+			heardDeck(id, now ?? text);
 			continue;
 		}
 		heardDeck(id, text);
