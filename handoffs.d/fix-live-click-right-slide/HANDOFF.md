@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: live-right-slide
 state: working
-updated: 2026-12-29T05:21:26Z
+updated: 2026-12-29T05:35:04Z
 budget: 1 agent run (Opus)
 goal: A pick in a live session lands on the right slide
 waits_on: none
@@ -18,7 +18,7 @@ unblocks: the 1.0.0 gate (#3449)
 ## Where it stands
 Taken over on the owner's word (command center event 1ffb457c-f5de-40fa-a9f5-52da9dd4f85d). The place of each change now comes from the edit itself (d1ccd77). Unit tests pass. Live and clipboard specs: Chromium 40 of 40 (the new copy-above test passed after its own typing step was fixed), Firefox 21 passed and 3 skipped, WebKit running. #4727: baton taken, the old page now lets go of its lock as it is hidden; its reload runs are next. The answer to the owner's idea is on #4735, comment 8173087677.
 
-The checker's review found two cases worse than main; both are fixed with tests, and 72,000 richer made-up decks show none left when everyone runs this version. The browser specs pass on the new code in three browsers. CI asked for the 80 start-up bytes to be declared; they are.
+The checker's review found two cases worse than main; both are fixed with tests, and 72,000 richer made-up decks show none left when everyone runs this version. The recheck found a third case, several changes in one update; fixed with tests. The browser specs passed in three browsers on 03264a8 and must run once more. CI asked for the 80 start-up bytes to be declared; they are.
 
 ## Open questions
 None.
