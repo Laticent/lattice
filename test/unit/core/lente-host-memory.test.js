@@ -89,17 +89,38 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
     assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
   });
 
-  it('24 pauses on a deck of phone photos read only the slide typed in, and keep no past copy of it', () => {
-    // The Studio's save reads each pause's deck as a new Doc (docs/src/components/studio/deck-facts-store.ts). Two faults to
-    // hold off: photo slides never remembered, so 3 slides read at each pause, and every version kept, 2.5 MB each.
-    const photo = (n) => `![](data:image/png;base64,${String(n).repeat(2_500_000)})`;
-    const saved = (k) => recordsFor(openDeck(`# Trip ${'x'.repeat(k)}\n\n${photo(1)}\n\n---\n\n# Two\n\n${photo(2)}\n\n---\n\n# Three\n\n${photo(3)}\n`));
-    for (let k = 30; k < 40; k++) saved(k); // past the six decks the slide-boundary parse keeps by design
+  // The Studio's save reads each pause's deck as a new Doc (docs/src/components/studio/deck-facts-store.ts). Two faults to
+  // hold off: slides forgotten between pauses, so all of them read at each one, and every version kept. A deck fails the first
+  // when one slide is over the memo's limit (a phone photo), and when its slides are over it only together (ordinary photos).
+  for (const [what, slides, chars] of [['phone photos', 3, 2_500_000], ['ordinary photos', 8, 500_000]]) {
+    it(`24 pauses on a deck of ${what} read only the slide typed in, and keep no past copy of it`, () => {
+      const rest = Array.from({ length: slides - 1 }, (_, n) => `\n\n---\n\n# Slide ${n + 2}\n\n![](data:image/png;base64,${String.fromCharCode(66 + (n % 24)).repeat(chars)})`).join('');
+      const saved = (k) => recordsFor(openDeck(`# Trip ${'x'.repeat(k)}\n\n![](data:image/png;base64,${'A'.repeat(chars)})${rest}\n`));
+      for (let k = 30; k < 40; k++) saved(k); // past the six decks the slide-boundary parse keeps by design
+      const reads = factsStats.reads;
+      const base = live();
+      for (let k = 0; k < 24; k++) saved(k);
+      const grown = live() - base;
+      assert.equal(factsStats.reads - reads, 24, 'a pause read a slide no one had typed in');
+      assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+    });
+  }
+  it('24 typed letters, each linked to the version before, keep no past copy of the photo slide', () => {
+    const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
+    const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}\n\n---\n\n# Two\n\n${photo}\n`));
+    const type = (n) => {
+      for (let k = 0; k < n; k++) {
+        const { doc, change } = facts.doc.type(facts.doc.text.replace('# Trip', '# Tripx'));
+        facts.advance(doc, change);
+        facts.get('words.shown');
+      }
+    };
+    type(10);
     const reads = factsStats.reads;
     const base = live();
-    for (let k = 0; k < 24; k++) saved(k);
+    type(24);
     const grown = live() - base;
-    assert.equal(factsStats.reads - reads, 24, 'a pause read a photo slide no one had typed in');
-    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+    assert.equal(factsStats.reads - reads, 24);
+    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
   });
 });
