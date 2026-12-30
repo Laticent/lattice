@@ -28,7 +28,7 @@ function withoutNote(src: string, start: number, end: number): string {
 }
 
 /**
- * Set (or clear, with empty text) the slide's note named `name`. A note that ends the slide is written where it is. Else every
+ * Set (or clear, with empty text) the slide's note named `name`. A note that is the slide's last paragraph is written where it is. Else every
  * `@name{…}` comment on the slide is removed and one is added at the end, written by the engine's `writeNote`. Everything else
  * is left as it was: other comments (plain comments, the other three notes, directives, records, panes markers), fenced code
  * blocks, and the slide's own text.
@@ -38,7 +38,10 @@ export function setSlideNote(chunk: string, name: NoteName, text: string): strin
 	const t = String(text ?? '').trim();
 	const old = comments(src).filter((c) => readNoteBody(c.body)?.name === name);
 	const [only] = old;
-	if (t && old.length === 1 && !src.slice(only.end).trim()) return src.slice(0, only.start) + writeNoteComment(name, t);
+	// Inside a list item, a quote, a line of text or an HTML block, a note of several lines would end early and its rest would
+	// show on the slide.
+	const ownParagraph = only && (only.start === 0 || src.slice(0, only.start).endsWith('\n\n'));
+	if (t && old.length === 1 && ownParagraph && !src.slice(only.end).trim()) return src.slice(0, only.start) + writeNoteComment(name, t);
 	const out = old.reduceRight((s, c) => withoutNote(s, c.start, c.end), src);
 	if (!t) return out;
 	return out.trim() ? `${out.replace(/\n\s*$/, '')}\n\n${writeNoteComment(name, t)}` : writeNoteComment(name, t);

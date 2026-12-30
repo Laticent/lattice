@@ -124,6 +124,11 @@ describe('everything but the note stays as it was', () => {
 		['a note at the start is taken out', '<!-- @say{old} -->\n\n    code\n\n\nBody ', '', '    code\n\n\nBody '],
 		['a note inside a line is taken out', 'One <!-- @say{old} --> two \nthree', '', 'One  two \nthree'],
 		['a code sample keeps its blank lines', '```\ncode   \n\n\nmore\n```\n\n<!-- @say{old} -->\n\nBody', '', '```\ncode   \n\n\nmore\n```\n\nBody'],
+		// Written there, the comment would end early and show its last lines on the slide.
+		['a note in a list item gets a paragraph of its own', '- one\n  <!-- @say{old} -->', 'two\nlines', '- one\n\n<!-- @say{two\nlines} -->'],
+		['a note in a quote gets a paragraph of its own', '> q\n> <!-- @say{old} -->', 'two\nlines', '> q\n> \n\n<!-- @say{two\nlines} -->'],
+		['a note that ends a line gets a paragraph of its own', 'Body. <!-- @say{old} -->', 'two\n\nparas', 'Body. \n\n<!-- @say{two\n\nparas} -->'],
+		['a note under an HTML block gets a paragraph of its own', '<div>\nx\n<!-- @say{old} -->', 'two\n\nparas', '<div>\nx\n\n<!-- @say{two\n\nparas} -->'],
 		['a slide that is only a note', '<!-- @say{old} -->', '', ''],
 	])('%s', (_, slide, text, want) => {
 		expect(setSlideNote(slide, 'say', text)).toBe(want);
