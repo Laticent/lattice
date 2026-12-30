@@ -65,3 +65,37 @@ test('one shot at two scales has the pixels of two shots, and builds one picture
 		await browser.close();
 	}
 });
+
+// A copy of the page's sheet without its inline faces is megabytes of text a shot in WebKit's exports, so a shot that carries that sheet
+// reads it in place. The copy is made face by face, so the work counted is how often a face is searched for an address.
+const FACE_READS = async (sheet) => {
+	const real = RegExp.prototype.test;
+	let reads = 0;
+	RegExp.prototype.test = function (text) {
+		if (String(text).startsWith('@font-face')) reads++;
+		return real.call(this, text);
+	};
+	try {
+		await globalThis.FeybonPdfCompose.captureSlideCanvas(document.querySelector('section'), { sheet });
+	} finally {
+		RegExp.prototype.test = real;
+	}
+	return reads;
+};
+
+test("a shot that carries the page's sheet searches each inline face once, and makes no copy of the sheet without them", { timeout: 60_000 }, async () => {
+	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
+	const launch = { headless: 'new', args: ['--no-sandbox'] };
+	if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+	const browser = await require('puppeteer').launch(launch);
+	try {
+		const page = await browser.newPage();
+		const faces = [300, 400, 700].map((w) => `@font-face{font-family:Inline;font-weight:${w};src:url(data:font/woff2;base64,d09GMgAB)}`).join('\n');
+		await page.setContent(`<!doctype html><style>section{width:320px;height:180px;font-family:Inline,sans-serif}\n${faces}</style><section>Words</section>`);
+		await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
+		assert.equal(await page.evaluate(FACE_READS, 'page'), 3, "the page's sheet is read in place");
+		assert.equal(await page.evaluate(FACE_READS, 'slide'), 6, "a slide's own sheet is read without its inline faces, so the count sees the copy");
+	} finally {
+		await browser.close();
+	}
+});
