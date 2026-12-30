@@ -37,7 +37,7 @@ const url = (p) => joinBase(base, p);
 // Absent when the build has no `site`, in which case the og:url tag and the record's url
 // are simply omitted rather than guessed.
 const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
-const pageTitle = 'Slides you can sign off once — Feybon vs. AI slide makers and PowerPoint';
+const pageTitle = 'Slides you can sign off once: Feybon, PowerPoint, AI generators and other slide tools';
 const pageDescription =
 	'Why a serious deck shouldn’t be a gamble, and you shouldn’t have to redesign it every time — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
 
@@ -82,7 +82,7 @@ const COMMITMENTS = [
 const FAMILIES = [
 	{
 		name: 'AI generators',
-		tools: 'Gamma · Beautiful.ai · Decktopus · Presentations.ai · Plus AI · (Tome, RIP)',
+		tools: 'Gamma · Beautiful.ai · Decktopus · Presentations.ai · Plus AI',
 		win: 'They are fast to a first draft, and the category is real money — Gamma alone reached a $2.1B valuation and roughly 70 million users. A prompt becomes a presentable draft in about a minute, and it looks modern out of the box. Nothing kills a blank page quicker. For a throwaway internal deck, grab one.',
 		fall: 'The draft is the easy part. Regenerate a slide and you get a different slide, and you have to check every number yourself.',
 		sources: [
@@ -386,15 +386,14 @@ const ROADMAP = [
 					<div class="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.15fr_1fr]">
 						<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
-								AI didn’t fix the foundation. It automated the drift.
+								A faster first draft still needs a design.
 							</h3>
 							<p class="m-0 mb-3 text-[15.5px] leading-[1.6] text-foreground">
-								Bolting a model onto the blank canvas made the first draft faster and the finish worse. The output has
-								a name now — “slop,” Merriam-Webster’s word of 2025 — the same gradient, the same font, the same
-								rounded card, on every deck. Sameness is the tax you pay for design-by-generation.
+								An AI generator can fill the blank canvas in about a minute. Checking the numbers and bringing the deck
+								back to your brand is still your job. Feybon starts from the design: one system sets the type, spacing
+								and color on every slide, whether you wrote the words or an assistant helped.
 							</p>
 							<p class="m-0 text-[15.5px] leading-[1.6] text-foreground">
-								The foundation was wrong for today’s work, and no amount of AI layered on top can mask a flaw that deep.
 								The fix isn’t a smarter canvas. It’s no canvas at all.
 							</p>
 						</div>

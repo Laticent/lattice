@@ -13,6 +13,9 @@ summary: >
 *2026-12-21 · audit and plan only, nothing built · input: the owner's pasted document, judged, not
 followed · follows `2026-12-04-home-story-plan.md` (the approved page) and issue #3783*
 
+> **Decided, 2026-12-30.** The owner looked at §9's items 3, 4 and 6 with and without each line and kept 3 (storage)
+> and 6 (code), and left out 4 (the limit). `engineering/owner-profile.md` has the words and the event.
+
 ## 1. The answer first
 
 **Keep the page. Take three small things from the doctrine. Fix one false claim first.**

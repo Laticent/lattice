@@ -154,6 +154,13 @@ wasted energy.")
   `session_01DPMMjF7bttD55UoZTfv2Fa`: "yes, switch to I look and decide", after asking whether Steve
   Jobs tested with readers; `engineering/decisions/2026-12-21-homepage-unsell-audit.md` §9.)
 
+- **The home page's small print: storage and code stay, the limit line stays off.** Picked by looking at the page with
+  and without each line. The first screen says decks are kept in the browser and that no AI is needed; the line for
+  people who build with code replaces the footer's "Building with code" row; "No slide transitions" stays on the
+  comparison page only. (2026-12-30, command center: "1. keep 2. leave our 3. keep", event
+  `17a3e436-cb23-8643-acf8-76176917571b`; AI wording: "yes, use this wording", event
+  `7f5490fe-c5d8-85c9-834a-9cce5f893206`, session `session_015KSkL8G1pZp9Z9ZsvQsdpq`.)
+
 - **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
   default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
   default, each level a named set of checks, with single checks still switchable

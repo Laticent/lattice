@@ -422,10 +422,7 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 			</Button>
 			<div className="cl-fine text-[13px] text-muted-foreground">
 				<p>Free and open source. Nothing to install.</p>
-				<p className="cl-limit">
-					No slide transitions: your words carry the deck. Want them? Use Keynote. <a href={url('comparison/')}>See how we compare</a>
-				</p>
-				<p className="cl-code">
+				<p>
 					Building with code? <a href={url('getting-started/#for-developers-and-ci')}>Use the command line</a>, or{' '}
 					<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
 						hand your AI agent our instructions
