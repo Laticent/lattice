@@ -66,7 +66,9 @@ slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `O
   Before it applies, the device reads the record again and stands down if another device's claim replaced its own.
   Past 1,500 slides on either side there is no review: a record from Drive cannot ask for a quadratic pairing that
   stalls the Studio. "Keep Drive's version" changes
-  nothing. Either removes the record, here and, through sync, everywhere. Closing the dialog decides nothing: it asks
+  nothing. Either removes the record, here and, through sync, everywhere. The device that answered notes which record it was
+  (`answered.json`, never synced), so one that comes back from Drive (the tab closed before sync saved that it went up) is
+  removed there too, not asked again. Closing the dialog decides nothing: it asks
   again the next time the deck opens on that device.
 
 ## Deletes
@@ -122,7 +124,7 @@ removes nothing (its updates sit pending) is passed over until its count changes
 `Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), each deck's
 `base-*.yjs` and `updates/*.yjsu`, each Library photo or video's record, `.feybon/media/<id>.json`, each deck's chat,
 `.feybon/chats/<id>.yjs`, and the settings that roam, `.feybon/settings.json` (§Chats and settings). Never:
-`.feybon/backups/`, `pending/`, `head.json`.
+`.feybon/backups/`, `pending/`, `head.json`, `answered.json`.
 
 ## Chats and settings
 

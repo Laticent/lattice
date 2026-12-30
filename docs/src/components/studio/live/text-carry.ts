@@ -248,11 +248,26 @@ export class TextCarry {
 		this.before = newest;
 	}
 
-	/** The shared text changed to `text`. */
-	changed(delta: Delta, text: string): void {
+	/** The first co-editor's change since the Source editor last wrote, counted as `count`; 0 for none. */
+	private theirs = 0;
+	/** How many changes the text on screen has. */
+	private shown = 0;
+
+	/**
+	 * The screen has a co-editor's change that the Source editor has not proved it has. A text from nowhere may then lack
+	 * that change, and written over the shared text it would delete it (#4759).
+	 */
+	get unseen(): boolean {
+		return this.theirs > 0 && this.shown >= this.theirs;
+	}
+
+	/** The shared text changed to `text`. `by` the Source editor: it held the whole shared text as it wrote. */
+	changed(delta: Delta, text: string, by: 'editor' | 'studio' | 'theirs' = 'theirs'): void {
 		const steps = stepsOf(delta);
 		this.log.push({ text: this.newest, steps });
 		this.count++;
+		if (by === 'editor') this.theirs = 0;
+		else if (by === 'theirs') this.theirs ||= this.count;
 		for (const { view } of this.views.values()) view.add(steps);
 		this.newest = text;
 	}
@@ -270,6 +285,7 @@ export class TextCarry {
 			this.screen = text;
 		}
 		const done = this.count - this.log.length + at;
+		this.shown = done;
 		this.log.splice(0, Math.min(at, Math.max(0, this.first(this.before))));
 		for (const [who, v] of this.views) if (v.until <= done) this.views.delete(who);
 	}
@@ -285,6 +301,14 @@ export class TextCarry {
 		const at = this.log.findLastIndex((x) => x.text === text);
 		if (at >= 0) return View.of(text, this.log.slice(at).flatMap((x) => x.steps));
 		for (const { view } of this.views.values()) if (view.text === text) return view;
+	}
+
+	/** Of `texts`, the one the session had last. A text can come back (a letter typed, then deleted), so that it was shared once
+	 *  does not say this change of an editor got out. Undefined when it had none of them. */
+	latest(...texts: string[]): string | undefined {
+		const at = (t: string) => (t === this.newest ? this.log.length : this.log.findLastIndex((x) => x.text === t));
+		const last = texts.reduce((a, b) => (at(b) > at(a) ? b : a));
+		return at(last) < 0 ? texts.find((t) => this.viewOf(t)) : last;
 	}
 
 	/** How many changes the slides a menu is open on were taken through (`catchUp`), or -1 when the last text was not a shared one. */
@@ -339,5 +363,9 @@ export class TextCarry {
 	pin(who: string, text: string): void {
 		const view = this.viewOf(text);
 		if (view) this.views.set(who, { view: view.copy(), until: Number.POSITIVE_INFINITY });
+	}
+
+	unpin(who: string): void {
+		this.views.delete(who);
 	}
 }
