@@ -47,23 +47,25 @@ function wordsIn(slide: string, mine: readonly Range[]): LeftBehind['words'] {
 		return field ? [{ field, from: c.start, to: c.end }] : [];
 	});
 	const fields = new Set(notes.filter((n) => mine.some((m) => m.from < n.to && m.to > n.from && slide.slice(m.from, m.to).trim())).map((n) => n.field));
-	let body = '';
-	let done = 0;
-	for (const m of mine) {
-		// What the notes do not hold.
+	// The slide with its notes left out, line by line, and the lines my letters are on.
+	const letters = mine.flatMap((m) => {
+		// What the notes do not hold of it.
 		let left: Range[] = [m];
 		for (const n of notes) left = left.flatMap((x) => [{ from: x.from, to: Math.min(x.to, n.from) }, { from: Math.max(x.from, n.to), to: x.to }].filter((y) => y.from < y.to));
-		for (const x of left) {
-			const text = slide.slice(x.from, x.to);
-			if (!text.trim()) continue;
-			const from = Math.max(done, slide.lastIndexOf('\n', x.from + text.length - text.trimStart().length - 1) + 1);
-			const end = slide.indexOf('\n', x.from + text.trimEnd().length);
-			const to = end < 0 ? slide.length : end;
-			if (from < to) body += `${body && '\n'}${slide.slice(from, to)}`;
-			done = Math.max(done, to);
-		}
+		return left;
+	});
+	const lines: { is: string; was: string }[] = [];
+	let at = 0;
+	for (const line of slide.split('\n')) {
+		const to = at + line.length;
+		const within = (all: readonly Range[]) => all.flatMap((x) => (x.from < to && x.to > at ? [{ from: Math.max(x.from, at) - at, to: Math.min(x.to, to) - at }] : []));
+		const typed = within(letters);
+		const without = (all: Range[]) => cut(line, all.sort((a, b) => a.from - b.from)).trim();
+		if (typed.some((x) => line.slice(x.from, x.to).trim())) lines.push({ is: without(within(notes)), was: without([...within(notes), ...typed]) });
+		at = to + 1;
 	}
-	return [...(body.trim() ? [{ field: 'text' as const, text: body.trim(), was: '' }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
+	const [body, was] = [lines.map((x) => x.is).join('\n').trim(), lines.map((x) => x.was).join('\n').trim()];
+	return [...(body ? [{ field: 'text' as const, text: body, was }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
 }
 
 /** The slides that someone else's change `delta` to the text `before` deleted around words of mine (`me`). */

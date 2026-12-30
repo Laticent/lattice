@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { seeded } from '@/test/seeded';
 import { type LeftBehind, leftBehind } from './left-behind';
 
 const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\n';
@@ -46,7 +47,7 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		it.each([
 			['a new note', '# Two\n\nbeta', '\n\n<!-- @say{MINE} -->', 'say', 'MINE', ''],
 			['a line of the slide', '# Two\n\nbeta', '\n\nMINE', 'text', 'MINE', ''],
-			['a word in a line', '# Tw', 'MINE', 'text', '# TwMINEo', ''],
+			['a word in a line', '# Tw', 'MINE', 'text', '# TwMINEo', '# Two'],
 		])(`are found by their author alone (person ${author}): %s`, (_, after, typed, field, text, was) => {
 			const p = people(3);
 			const other = author ? 0 : 1;
@@ -102,5 +103,104 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		act(p);
 		p.meet();
 		expect(p.found).toEqual([[], []]);
+	});
+});
+
+/**
+ * People who add words, delete and move slides and undo, while each one's messages reach each other one in any order. Returns,
+ * for every word that went wrong, what happened to it. `rescue` off: what the shared text does by itself.
+ */
+function session(rnd: (n: number) => number, people: number, rescue = true) {
+	const docs = Array.from({ length: people }, (_, i) => Object.assign(new Y.Doc(), { clientID: i + 1 }));
+	const text = (i: number) => docs[i].getText('t');
+	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n'));
+	const seen = docs.map(() => new Map<number, Record<string, number>>());
+	const boxes: string[][] = docs.map(() => []);
+	const undo = docs.map((_, i) => new Y.UndoManager(text(i), { captureTimeout: 0 }));
+	const clocks = (i: number) => Object.fromEntries(docs.map((d) => [d.clientID, Y.getState(docs[i].store, d.clientID)]));
+	/** `a`'s changes and what `a` has seen, as they arrive at `b`. */
+	const send = (a: number, b: number) => {
+		const says = clocks(a);
+		Y.applyUpdate(docs[b], Y.encodeStateAsUpdate(docs[a], Y.encodeStateVector(docs[b])), 'peer');
+		seen[b].set(docs[a].clientID, says);
+	};
+	const all = () => { for (let k = 0; k < 3; k++) for (const a of docs.keys()) for (const b of docs.keys()) if (a !== b) send(a, b); };
+	all();
+	docs.forEach((d, i) => {
+		let before = text(i).toString();
+		text(i).observe((e) => {
+			const found = e.transaction.local || !rescue ? [] : leftBehind(before, e.delta, text(i), d.clientID, seen[i]);
+			before = text(i).toString();
+			boxes[i].push(...found.flatMap((x) => x.words.map((w) => w.text)));
+			const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
+			if (places.length) d.once('afterAllTransactions', () => d.transact(() => { for (const { from, to } of places) text(i).delete(from, to - from); }, 'left-behind'));
+		});
+	});
+	const out = new Set<string>();
+	const words: { word: string; by: number; slide: string }[] = [];
+	const slides = (i: number) => text(i).toString().split('\n\n---\n\n');
+	const log: string[] = [];
+	// Words go at the end of a slide, or inside it when people undo: a slide put back right after them can take words at the end.
+	const undoes = rnd(2) === 1;
+	for (let step = 0; step < 14; step++) {
+		const i = rnd(people);
+		const all = slides(i);
+		const n = rnd(all.length);
+		const head = /^# (\w)/m.exec(all[n])?.[1];
+		const at = all.slice(0, n).join('\n\n---\n\n').length + (n ? 7 : 0);
+		const what = rnd(10);
+		const had = text(i).toString();
+		if (what < 3 && head) {
+			const word = `w${words.length}w`;
+			words.push({ word, by: i, slide: head });
+			const end = undoes ? at + all[n].indexOf('.') : at + all[n].trimEnd().length;
+			text(i).insert(end, rnd(2) ? ` ${word}` : `\n\n<!-- @say{${word}} -->`);
+			log.push(`${i} adds ${word} to ${head}`);
+		} else if (what < 5 && all.length > 1) {
+			docs[i].transact(() => text(i).delete(n ? at - 7 : at, all[n].length + 7));
+			log.push(`${i} deletes ${head}`);
+		} else if (what < 6 && undoes) {
+			undo[i].undo();
+			log.push(`${i} undoes`);
+		} else {
+			const to = (i + 1 + rnd(people - 1)) % people;
+			send(i, to);
+			log.push(`${i} to ${to}`);
+		}
+		// Words a person had and took out are not lost: they chose to.
+		if (what < 6) for (const { word } of words) if (had.includes(word) && !text(i).toString().includes(word)) out.add(word);
+	}
+	all();
+	const wrong: string[] = [];
+	const end = slides(0);
+	if (docs.some((_, i) => text(i).toString() !== text(0).toString())) wrong.push('the decks differ');
+	for (const { word, by, slide } of words) {
+		// The heading above the word: when each of two people took a separator, two slides are one, each word still under its own.
+		// Words alone on a slide are on no other: someone emptied it, and its separators stayed.
+		const on = end.flatMap((x) => x.split(word).slice(0, -1).map((above) => above.match(/# \w/g)?.at(-1)?.[2] ?? (/body|#/.test(x) ? 'no slide' : slide)));
+		if (on.some((x) => x !== slide)) wrong.push(`${word} of ${slide} is on ${on}`);
+		const waits = boxes[by].filter((x) => x.includes(word)).length;
+		if (!on.length && !waits && !out.has(word)) wrong.push(`${word} is lost`);
+		if (on.length && waits) wrong.push(`${word} is in the deck and waits`);
+		if (on.length > 1) wrong.push(`${word} is there twice`);
+		if (waits > 1) wrong.push(`${word} waits twice`);
+		if (boxes.some((b, i) => i !== by && b.some((x) => x === word))) wrong.push(`${word} waits for someone else`);
+	}
+	return wrong.map((w) => `${w} [${log.join('; ')}]`);
+}
+
+describe('in any order of adding, deleting and undoing', () => {
+	it.each([2, 3])('no word ends up on another slide, with %i people', (people) => {
+		const run = (rescue: boolean) => {
+			const rnd = seeded(people);
+			return Array.from({ length: 600 }, () => session(rnd, people, rescue)).flat();
+		};
+		const [alone, wrong] = [run(false), run(true)];
+		expect(wrong.filter((w) => /is lost|differ|waits twice|someone else/.test(w))).toEqual([]);
+		// Left where they are: three or more edits cross (each deletes a slide the other one types in), and it can't be told
+		// whether someone kept the words on purpose.
+		const placed = (all: string[]) => all.filter((w) => / is on | is there twice/.test(w)).length;
+		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(200);
+		expect(placed(wrong)).toBeLessThan(placed(alone) / 50);
 	});
 });

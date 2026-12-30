@@ -205,7 +205,9 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 		const name = w.field;
 		if (name === 'text') {
 			if ((at === undefined ? chunk : slides[at]).includes(w.text)) return true;
-			return onMutate((c) => (c.includes(w.text) ? c : `${c.trimEnd()}\n\n${w.text}`), at === undefined ? undefined : { on: source, at, slide: w.slide }) !== false;
+			// The line they were typed in, when the slide still has it as it was; else after the slide's own text.
+			const put = (c: string) => (w.was && c.split(w.was).length === 2 ? c.split(w.was).join(w.text) : `${c.trimEnd()}\n\n${w.text}`);
+			return onMutate((c) => (c.includes(w.text) ? c : put(c)), at === undefined ? undefined : { on: source, at, slide: w.slide }) !== false;
 		}
 		// A slide that already has exactly these words needs no write.
 		if (slideNote(at === undefined ? chunk : slides[at], name) === w.text) return true;
