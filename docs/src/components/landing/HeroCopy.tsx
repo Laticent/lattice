@@ -48,7 +48,7 @@ export function HeroActions({ studioHref, deckHref }: { studioHref: string; deck
 export function HeroFine() {
 	return (
 		<p className="lx-ui m-0 max-w-[46ch] text-pretty text-[13px] text-muted-foreground">
-			Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.
+			Free and open source. Nothing to install. Your decks are kept in your browser, and export to PowerPoint and PDF. The assistant helps only when you ask.
 		</p>
 	);
 }

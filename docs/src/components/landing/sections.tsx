@@ -420,7 +420,19 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 					Start a deck, free <ArrowRight aria-hidden="true" className="cl-arrow" />
 				</a>
 			</Button>
-			<p className="cl-fine text-[13px] text-muted-foreground">Free and open source. Nothing to install.</p>
+			<div className="cl-fine text-[13px] text-muted-foreground">
+				<p>Free and open source. Nothing to install.</p>
+				<p className="cl-limit">
+					No slide transitions: your words carry the deck. Want them? Use Keynote. <a href={url('comparison/')}>See how we compare</a>
+				</p>
+				<p className="cl-code">
+					Building with code? <a href={url('getting-started/#for-developers-and-ci')}>Use the command line</a>, or{' '}
+					<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
+						hand your AI agent our instructions
+					</a>
+					.
+				</p>
+			</div>
 		</div>
 	);
 }
@@ -437,14 +449,6 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 				<a href={url('faq/#where-are-my-decks-kept')}>Where your decks are kept</a>
 				<a href={url('faq/#can-i-bring-in-a-powerpoint-or-a-pdf')}>Bringing in PowerPoint</a>
 				<a href={url('faq/#what-does-the-ai-do-and-what-cant-it-do')}>What the assistant can touch</a>
-			</p>
-			<p className="st-quiet">
-				<span>Building with code:</span>
-				<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
-					Instructions for your agent
-				</a>
-				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
 			<WaitlistForm url={url} />
 		</div>
