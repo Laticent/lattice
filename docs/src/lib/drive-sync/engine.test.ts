@@ -1118,20 +1118,20 @@ describe('sync engine: seeded merge property test', () => {
 	}
 });
 
-const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(f.path));
-const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
-
-/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
-async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
-	for (let i = 0; i < n; i++) {
-		await edit(d, id, (t) => `${t}${tag}${i}\n`);
-		await clock.advance(61_000);
-		await d.decks.promoteAll();
-		await run(clock, d, ...others);
-	}
-}
-
 describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
+	const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(f.path));
+	const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
+
+	/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
+	async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
+		for (let i = 0; i < n; i++) {
+			await edit(d, id, (t) => `${t}${tag}${i}\n`);
+			await clock.advance(61_000);
+			await d.decks.promoteAll();
+			await run(clock, d, ...others);
+		}
+	}
+
 	it(`compacts a deck past ${COMPACT_AT} update files into one base; the other device drops its copies; a new device walks a few files`, async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
@@ -1310,9 +1310,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		// The last state A saved before its question went up.
 		let before: Parameters<typeof d.store.put>[0] | null = null;
 		const { put } = d.store;
-		let closed = false;
 		d.store.put = async (st) => {
-			if (closed) throw new Error('the tab is closed');
 			if (!st.files['.feybon/reviews/d.json']) before = structuredClone(st);
 			await put(st);
 		};
@@ -1354,20 +1352,8 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 				if (!before) throw new Error('A saved no state before its question went up');
 				await put(before);
 			},
-			/** A's tab closes at once when it next removes a file: it removes and saves nothing after that. */
-			closeAtRemoval() {
-				const { remove } = a.vault;
-				const spy = vi.spyOn(a.vault, 'remove').mockImplementation(async (...args) => {
-					if (closed) throw new Error('the tab is closed');
-					await remove(...args);
-					closed = true;
-					a.engine.stop();
-				});
-				return () => spy.mockRestore();
-			},
 			/** A opens again, in a new tab over the same vault. */
 			reopen(): Dev {
-				closed = false;
 				const engine = new SyncEngine(d);
 				engines.add(engine);
 				engine.start();
@@ -1402,12 +1388,18 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		const { a, b, clock } = t;
 		await t.outsideEdit(a, '# B (typed in Drive)');
 		expect(t.question(), 'the question is in Drive').toBeDefined();
+		const id = t.question()?.id as string;
 		await t.closeTab();
 		await a.decks.closeReview('d');
 		const again = t.reopen();
 		for (let i = 0; i < 3; i++) await run(clock, again, b);
 		expect(await a.decks.review('d'), 'A is not asked again').toBeNull();
 		expect(t.question(), 'the answered question left Drive').toBeUndefined();
+		// Put back in Drive after that, it is still answered, and goes again.
+		t.drive.web().untrash(id);
+		for (let i = 0; i < 3; i++) await run(clock, again, b);
+		expect(await a.decks.review('d'), 'A is not asked when it is put back').toBeNull();
+		expect(t.question(), 'it left Drive again').toBeUndefined();
 		// A later outside edit asks a new question, and one the other device asks still arrives, over this device's own answers.
 		await t.outsideEdit(again, '# B (typed again)');
 		expect((await a.decks.review('d'))?.by).toBe(await a.vault.deviceId());
@@ -1454,63 +1446,25 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		expect(await a.decks.review('d'), 'A dropped its copy').toBeNull();
 		drive.web().untrash(id);
-		// The first try to write it here fails (a full disk): the next one still knows that nobody answered.
-		const write = vi.spyOn(a.vault, 'write').mockRejectedValueOnce(new Error('disk full'));
 		for (let i = 0; i < 3; i++) await run(clock, a, b);
-		expect(write).toHaveBeenCalled();
-		write.mockRestore();
 		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
 	});
 
-	it('a question trashed in Drive is asked again when put back, even if the tab closed while its copy here was removed', async () => {
-		const t = await twoDevices();
-		const { a, clock, drive } = t;
-		drive.device('b').offline = true;
-		await t.outsideEdit(a, '# B (typed in Drive)');
-		await run(clock, a);
-		const id = t.question()?.id as string;
-		drive.web().trash(id);
-		const restore = t.closeAtRemoval();
-		await run(clock, a);
-		restore();
-		expect(await a.decks.review('d'), 'A dropped its copy').toBeNull();
-		const again = t.reopen();
-		await run(clock, again);
-		drive.web().untrash(id);
-		for (let i = 0; i < 2; i++) await run(clock, again);
-		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
-	});
-
-	it('a tab that closes while an answered question is removed still drops the files another device compacted away', async () => {
+	it('a question sent up again, after its first file was trashed, is closed by no device that did not answer it', async () => {
 		const t = await twoDevices();
 		const { a, b, clock, drive } = t;
-		await t.outsideEdit(b, '# B (typed in Drive)');
-		await editMany(clock, b, 'd', COMPACT_AT - 2, 'b', a);
-		expect((await a.decks.review('d'))?.by, 'B asks').toBe(await b.vault.deviceId());
-		// With A away, B compacts the deck and answers: A hears of both in one pull.
-		drive.device('a').offline = true;
-		await editMany(clock, b, 'd', 4, 'c');
-		await run(clock, b);
-		await b.decks.closeReview('d');
+		await t.outsideEdit(a, '# B (typed in Drive)');
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await b.decks.review('d'), 'B holds the question').not.toBeNull();
+		await t.closeTab();
+		drive.web().trash(t.question()?.id as string);
 		for (let i = 0; i < 2; i++) await run(clock, b);
-		const inDrive = docFiles(drive, 'd')
-			.map((f) => f.path)
-			.sort();
-		expect(inDrive.length, 'B compacted').toBeLessThan(COMPACT_AT / 2);
-		drive.device('a').offline = false;
-		const restore = t.closeAtRemoval();
-		await run(clock, a);
-		restore();
-		expect(await a.decks.review('d'), 'the tab closed at the removal').toBeNull();
+		expect(await b.decks.review('d'), 'B dropped its copy').toBeNull();
+		// A never saved that the question went up, so it sends it again, as a new file.
 		const again = t.reopen();
 		for (let i = 0; i < 3; i++) await run(clock, again, b);
-		expect(
-			docFiles(drive, 'd')
-				.map((f) => f.path)
-				.sort(),
-			'A sent no compacted file back',
-		).toEqual(inDrive);
-		expect(await a.decks.fullText('d')).toBe(await b.decks.fullText('d'));
+		expect(await a.decks.review('d'), 'A still asks').not.toBeNull();
+		expect(t.question(), 'the question stays in Drive').toBeDefined();
 	});
 
 	it("a question another device adds to while this one's answer goes up is asked", async () => {

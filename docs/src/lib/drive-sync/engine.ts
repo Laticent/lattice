@@ -48,6 +48,8 @@ export interface DeckHooks {
 	compact?(id: string): Promise<boolean>;
 	/** Another device compacted `path` away: remove it here when this device's bases hold it. False keeps it (it goes up again). */
 	dropCompacted?(id: string, path: string): Promise<boolean>;
+	/** Was the review record with this sha256 answered on this device? */
+	reviewAnswered?(id: string, sha: string): Promise<boolean>;
 }
 
 /** What the Library does for sync: its photo and video records (`components/studio/media-sync.ts`). */
@@ -682,11 +684,14 @@ export class SyncEngine {
 				if (!it.file) {
 					if (state.remote[it.path]?.id === it.id) delete state.remote[it.path];
 					if (!mine || mine.id !== it.id) continue;
+					delete state.files[it.path];
+					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
+					// Only the record this device last synced: a newer one written here (a later outside edit) stays and goes up.
 					if (cur && REVIEW_RE.test(it.path)) {
-						await this.reviewGone(state, it.path, mine, cur);
+						if (cur.sha256 === mine.local) await this.d.vault.remove(it.path, { trash: false }).catch(() => {});
+						else again(it.path);
 						continue;
 					}
-					delete state.files[it.path];
 					// A doc file another device compacted away (§6.4): decided after every download of this pull, so the new
 					// base is here first even when its name sorts after the file it replaces (the checker's finding 4).
 					if (deck && cur && DOC_FILE_RE.test(it.path) && this.decks?.dropCompacted) {
@@ -731,15 +736,17 @@ export class SyncEngine {
 					await this.mergeIn(state, merger, it.path, it.id, f, cur, again);
 					continue;
 				}
-				if (cur && cur.sha256 === remoteSha) {
-					state.files[it.path] = { id: it.id, remote: remoteSha, local: cur.sha256, created: f.createdTime ?? '' };
-					continue;
-				}
+				if (await this.settledHere(state, it.path, f, cur)) continue;
 				if (cur && known && cur.sha256 !== known.local) continue; // changed here since the last sync: ours goes up, Drive keeps the old revision
-				if (!(await this.takeFile(state, it.path, f, !cur && !known))) {
-					again(it.path);
+				const size = Number(f.size ?? 0);
+				if (size > this.bigBytes && !it.path.startsWith('.feybon/')) {
+					state.remote[it.path] = { id: it.id, sha: remoteSha, bytes: size };
+					arrived.push(it.path);
 					continue;
 				}
+				const bytes = await this.api.download(it.id);
+				const e = await this.d.vault.write(it.path, bytes);
+				state.files[it.path] = { id: it.id, remote: remoteSha, local: e.sha256, created: f.createdTime ?? '' };
 				if (deck) touched.add(deck);
 				else arrived.push(it.path);
 			}
@@ -757,41 +764,16 @@ export class SyncEngine {
 		if (arrived.length) await this.d.library?.arrived(arrived);
 	}
 
-	/** Bring one Drive file into the vault; a big one is only noted, and fetched when it is used. False for a review answered
-	 *  here: it stays out, and its removal goes up again (the tab closed before the sync saved that the record had gone up). */
-	private async takeFile(state: SyncState, path: string, f: DriveFile, isNew: boolean): Promise<boolean> {
+	/** This device is done with this Drive file: it holds the same bytes, or it is a review answered here. The tab can close
+	 *  before sync saves that the review went up, and the answer then has no file to remove: it goes from Drive now. */
+	private async settledHere(state: SyncState, path: string, f: DriveFile, cur: Entry | undefined): Promise<boolean> {
 		const remote = f.sha256Checksum ?? '';
-		const size = Number(f.size ?? 0);
-		if (size > this.bigBytes && !path.startsWith('.feybon/')) {
-			state.remote[path] = { id: f.id, sha: remote, bytes: size };
-			return true;
-		}
-		const answered = isNew && REVIEW_RE.test(path) && state.dropped?.[path] !== f.id && (await this.removedHere(path, remote));
-		const local = answered ? '' : (await this.d.vault.write(path, await this.api.download(f.id))).sha256;
-		state.files[path] = { id: f.id, remote, local, created: f.createdTime ?? '' };
-		// After the write: one that fails is tried again, and must still know that Drive took this file away.
-		delete state.dropped?.[path];
-		return !answered;
-	}
-
-	/** A review left Drive: answered on the device that asked it, so closed here too, and a later edit starts a fresh one. Only the
-	 *  record this device last synced: a newer one written here (a later outside edit) stays and goes up. The file is remembered,
-	 *  and saved before the removal: put back in Drive it is asked again, where a removal alone would read as an answer
-	 *  (`takeFile`), also when the tab closes in between. Only that note is saved, on the last whole state: this pull is half done,
-	 *  and a tab that closes now must run all of it again. */
-	private async reviewGone(state: SyncState, path: string, mine: Synced, cur: Entry): Promise<void> {
-		if (cur.sha256 === mine.local) {
-			state.dropped = { ...state.dropped, [path]: mine.id };
-			const saved = (await this.d.store.get(state.account)) ?? emptyState(state.account);
-			await this.d.store.put({ ...saved, dropped: state.dropped });
-			await this.d.vault.remove(path, { trash: false }).catch(() => {});
-		} else this.markDirty(state, path);
-		delete state.files[path];
-	}
-
-	/** This device removed this very record. A record another device has added a later edit to is another: that edit was never asked about. */
-	private async removedHere(path: string, sha: string): Promise<boolean> {
-		return (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted && e.sha256 === sha);
+		const review = cur ? null : REVIEW_RE.exec(path);
+		const answered = !!review && !!(await this.decks?.reviewAnswered?.(review[1], remote));
+		if (cur?.sha256 !== remote && !answered) return false;
+		state.files[path] = { id: f.id, remote, local: cur?.sha256 ?? '', created: f.createdTime ?? '' };
+		if (answered) this.markDirty(state, path);
+		return true;
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {

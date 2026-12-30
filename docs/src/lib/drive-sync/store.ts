@@ -39,8 +39,6 @@ export type SyncState = {
 	tombs: Record<string, string>;
 	/** The tombstones this device uploaded: deck id → file id. Its own come back through the changes feed and are skipped. */
 	ownTombs?: Record<string, string>;
-	/** Reviews removed here because their file left Drive, not because they were answered: path → that file's id. */
-	dropped?: Record<string, string>;
 	/** Files over the big-media threshold that stay in Drive until opened (§6.3): path → what Drive holds. */
 	remote: Record<string, { id: string; sha: string; bytes: number }>;
 	/** Paths the journal named that are not on Drive yet. Kept, so trimming the journal loses none. */
