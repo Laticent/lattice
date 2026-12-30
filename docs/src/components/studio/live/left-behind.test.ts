@@ -8,14 +8,17 @@ import { TextCarry } from './text-carry';
 
 const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\n';
 
+const others = (seen: Map<number, Record<string, number>>, me: Y.Doc) => new Map([...seen].filter(([who]) => who !== me.clientID));
+
 /** People on one deck, none of whom hears of the others until `meet`. The first one typed the whole deck. */
 function people(n = 2, deck = DECK) {
 	const docs = Array.from({ length: n }, () => new Y.Doc());
 	docs[0].getText('t').insert(0, deck);
 	const seen = new Map<number, Record<string, number>>();
 	const tell = () => {
-		for (const d of docs) seen.set(d.clientID, Object.fromEntries(docs.map((x) => [x.clientID, Y.getState(d.store, x.clientID)])));
+		for (const d of docs) seen.set(d.clientID, Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(d))));
 	};
+	const ids = docs.map((d) => new Set([d.clientID]));
 	const found: LeftBehind[][] = docs.map(() => []);
 	const text = (i: number) => docs[i].getText('t');
 	const meet = () => {
@@ -26,7 +29,7 @@ function people(n = 2, deck = DECK) {
 	docs.forEach((d, i) => {
 		let before = text(i).toString();
 		text(i).observe((e) => {
-			if (!e.transaction.local) found[i].push(...leftBehind(before, e.delta, text(i), d.clientID, seen));
+			if (!e.transaction.local) found[i].push(...leftBehind(before, e.delta, text(i), ids[i], others(seen, d)));
 			before = text(i).toString();
 		});
 	});
@@ -34,6 +37,11 @@ function people(n = 2, deck = DECK) {
 		text: (i: number) => text(i).toString(),
 		found,
 		meet,
+		/** A reloaded browser has the same text, and types on under another id. */
+		reload: (i: number) => {
+			docs[i].clientID = new Y.Doc().clientID;
+			ids[i].add(docs[i].clientID);
+		},
 		add: (i: number, after: string, words: string) => text(i).insert(text(i).toString().indexOf(after) + after.length, words),
 		edit: (i: number, edits: ReturnType<typeof studioEdits>) => docs[i].transact(() => {
 			for (const { from, to, insert } of edits) {
@@ -87,6 +95,15 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		p.cut(0, '\n---\n\n# Three');
 		p.meet();
 		expect(p.found[1].map((x) => x.words.map((w) => w.text))).toEqual([['alpha MINE1'], ['gamma MINE3']]);
+	});
+
+	it('are found by a browser that reloaded since it typed them', () => {
+		const p = people();
+		p.add(0, 'beta', ' MINE');
+		p.reload(0);
+		p.cut(1, '# Two', '# Three');
+		p.meet();
+		expect(p.found[0].map((x) => x.words.map((w) => w.text))).toEqual([['beta MINE']]);
 	});
 
 	it('are found by each of two authors, who take out only their own', () => {
@@ -170,7 +187,7 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 	docs.forEach((d, i) => {
 		let before = text(i).toString();
 		text(i).observe((e) => {
-			const found = e.transaction.local || !rescue ? [] : leftBehind(before, e.delta, text(i), d.clientID, seen[i]);
+			const found = e.transaction.local || !rescue ? [] : leftBehind(before, e.delta, text(i), new Set([d.clientID]), seen[i]);
 			before = text(i).toString();
 			boxes[i].push(...found.flatMap((x) => x.words.map((w) => w.text)));
 			const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);

@@ -25,7 +25,7 @@ import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, t
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { type Known, type Span, TextCarry } from './text-carry';
+import { type Delta, type Known, type Span, TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
@@ -99,7 +99,7 @@ const writeLink = (room: string, patch: Linked) => {
 
 /** What a hosting tab keeps in sessionStorage. The secret and the tokens are sealed; the signing key
  *  lives in IndexedDB as a non-extractable CryptoKey (`putHostPrivateKey`), never in this record. */
-type HostSave = { room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
+type HostSave = { room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; wroteAs?: number[]; startedAt: number; look?: LiveLook | null };
 
 /** The session's look as this browser would freeze it: a saved theme is not shared, so it freezes as
  *  null (the default palette), never by name. */
@@ -542,8 +542,8 @@ const SEEN_MS = 1000;
 /** `seen`, as a peer sent it: counts by client id. */
 function cleanSeen(v: unknown): Record<string, number> | undefined {
 	if (!v || typeof v !== 'object') return undefined;
-	const all = Object.entries(v).slice(0, 64);
-	return all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
+	const all = Object.entries(v);
+	return all.length <= 256 && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
 }
 /** The name and color a member shows under, from the roster: never from what the peer sent. */
 const awarenessIdentity = (m: { name: string; color: LiveColor }) => ({ user: { name: m.name, color: liveColor(m.color), colorLight: liveColorLight(m.color) } });
@@ -1038,7 +1038,7 @@ export class LiveController {
 				this.cmts = new Map((opened.cmts ?? []).map(cleanComment).filter((c): c is SessionComment => !!c).map((c) => [c.id, c]));
 				this.seq = this.chat.reduce((m, l) => Math.max(m, l.seq), 0);
 				this.sidOwner = new Map((opened.sids ?? []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string'));
-				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
+				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, wroteAs: hosting.wroteAs, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
 				this.bound = true;
 				this.boundDeck = hosting.deckId;
 				this.host.notify('Your live session is back.');
@@ -1084,7 +1084,7 @@ export class LiveController {
 		this.host.rerender();
 	}
 
-	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null }; token?: string; minTerm?: number; startedAt?: number; release?: () => void }) {
+	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null; wroteAs?: number[] }; token?: string; minTerm?: number; startedAt?: number; release?: () => void }) {
 		const d = this.deps;
 		// A host freezes the look now, or keeps the one its save carried. A member waits for the host's.
 		this.look = args.host ? (args.host.look === undefined ? freezeLook(d) : args.host.look) : null;
@@ -1093,6 +1093,7 @@ export class LiveController {
 		this.lookTheme = args.host?.lookTheme ?? null;
 		this.asked = new Set(this.shared);
 		const doc = new Y.Doc();
+		this.wroteAs = new Set([...(args.host?.wroteAs ?? []), doc.clientID]);
 		const ytext = doc.getText('source');
 		if (args.host?.doc) Y.applyUpdate(doc, fromB64(args.host.doc));
 		else if (args.host) ytext.insert(0, d.source);
@@ -1346,7 +1347,8 @@ export class LiveController {
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			if (this.bound && !e.transaction.local && this.carry) this.keepLeftBehind(leftBehind(this.carry.newest, e.delta, ytext, doc.clientID, this.seenBy(aw)));
+			this.unchecked = this.bound && !e.transaction.local && this.carry ? { before: this.carry.newest, delta: e.delta } : null;
+			this.checkLeftBehind();
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
@@ -1362,8 +1364,8 @@ export class LiveController {
 		const tell = () => {
 			telling = undefined;
 			const all = Y.decodeStateVector(Y.encodeStateVector(doc));
-			const seen: Record<string, number> = {};
-			for (const { client } of session.getState().members) if (client !== undefined && client !== doc.clientID && all.has(client)) seen[client] = all.get(client) as number;
+			// Everyone who ever typed here: a browser that reloads types on under another id.
+			const seen = Object.fromEntries([...all].filter(([client]) => client !== doc.clientID));
 			const now = JSON.stringify(seen);
 			if (now !== told) aw.setLocalStateField('seen', seen);
 			told = now;
@@ -1581,7 +1583,7 @@ export class LiveController {
 	private writeHostSave(r: Runtime): boolean {
 		const s = r.session.getState();
 		if (!r.key || !s.isHost || s.stage !== 'live' || this.lastSealed?.room !== r.room) return false;
-		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), startedAt: r.startedAt, look: this.look };
+		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), wroteAs: [...this.wroteAs], startedAt: r.startedAt, look: this.look };
 		try {
 			sessionStorage.setItem(HOST_KEY, JSON.stringify(save));
 			return true;
@@ -1970,6 +1972,7 @@ export class LiveController {
 		const s = r?.session.getState();
 		if (!r || !s || s.stage !== 'live') return;
 		for (const [client, state] of r.aw.getStates()) if (client !== r.aw.clientID && (state as AwState).seen) this.seen.set(client, (state as AwState).seen as Record<string, number>);
+		this.checkLeftBehind();
 		const byPeer = this.awByPeer();
 		this.scanChanged(byPeer.keys());
 		this.syncLeader();
@@ -2314,11 +2317,23 @@ export class LiveController {
 
 	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
 	private seen = new Map<number, Record<string, number>>();
-	private seenBy(aw: Awareness): Seen {
+	/** This browser's Yjs client ids in the session: a reload starts another one. */
+	private wroteAs = new Set<number>();
+	private seenBy(aw: Awareness): Seen | null {
 		const others = this.rt?.session.getState().members.flatMap((m) => (m.client === aw.clientID ? [] : [this.seen.get(m.client ?? -1)])) ?? [];
 		// Someone has not said (they just came in, or run an older Studio): then no letter is surely one they did not have.
-		if (others.includes(undefined)) return new Map();
+		if (others.includes(undefined)) return null;
 		return new Map([...this.seen].filter(([client]) => this.rt?.session.getState().members.some((m) => m.client === client)));
+	}
+
+	/** The last change to the text, someone else's, while a member has not said what they had: after a reload that comes later. */
+	private unchecked: { before: string; delta: Delta } | null = null;
+	private checkLeftBehind(): void {
+		const [r, last] = [this.rt, this.unchecked];
+		const seen = r && last && this.seenBy(r.aw);
+		if (!r || !last || !seen) return;
+		this.unchecked = null;
+		this.keepLeftBehind(leftBehind(last.before, last.delta, r.ytext, this.wroteAs, seen));
 	}
 
 	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
@@ -2335,7 +2350,9 @@ export class LiveController {
 		}
 		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
 		// Not mine to undo: Undo would put the letters back without their slide.
-		r.doc.once('afterAllTransactions', () => r.doc.transact(() => { for (const { from, to } of places) r.ytext.delete(from, to - from); }, 'left-behind'));
+		const takeOut = () => r.doc.transact(() => { for (const { from, to } of places) r.ytext.delete(from, to - from); }, 'left-behind');
+		if (r.doc._transaction) r.doc.once('afterAllTransactions', takeOut);
+		else takeOut();
 	}
 
 	private push(r: Runtime, edits: readonly Span[], next: string): void {
