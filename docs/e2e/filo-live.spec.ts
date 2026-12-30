@@ -194,7 +194,7 @@ function failFirstOffers(n: number) {
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -232,6 +232,10 @@ async function liveSession(
 	await host.locator('#live-start-name').fill('Host');
 	await host.getByRole('button', { name: 'Start live session' }).click();
 	await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	if (fault.viewer) {
+		await host.getByRole('button', { name: 'Link permission' }).click();
+		await host.getByRole('menuitem', { name: 'Can view' }).click();
+	}
 	const link = await host.locator('input[aria-label="Invite link"]').inputValue();
 	expect(link, 'witness: the panel shows an invite link').toContain('#live=');
 
@@ -1269,7 +1273,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 	// question. The moment is held open here, by the first thing the return does, so every machine meets it.
 	test('a host who opens another deck before the reloaded session is back is asked first, it stays ended, and the guest is told', async ({ browser }, info) => {
 		type Hooks = { __opening?: boolean; __letOpen?: () => void };
-		const { host, guest } = await liveSession(await sessionBrowser(browser), info);
+		// Who only views can't take the session over, so however slow the machine is, the guest is still there to be told.
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
 		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
 		await host.addInitScript(() => {
 			const subtle = crypto.subtle;
