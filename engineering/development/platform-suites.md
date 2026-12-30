@@ -282,6 +282,8 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   its second start still gets the third session attempt `main` always made, in place. A probe failure (exit 1) is never
   retried. When every device that failed did so before any probe ran, `run.sh` exits 3 and writes
   `platform-suite-artifacts/no-session`, which hands the job to the supervisor above.
+  **Before you write a probe that waits or times taps,** read three entries in `engineering/gotchas/studio-playground.md`: several
+  taps in one gesture, "fetch failed" after a long wait, and a stall that may be the Mac's.
   **Every session request is bounded.** `run.mjs` gives each `POST /session` 150 s (`SESSION_TIMEOUT_MS`): safaridriver gives up
   on a simulator by itself after about 100–117 s, but on 2026-11-15 the attempt after such a timeout got no reply for 305 s,
   until Node's own headers timeout. A request past the bound exits 3. Between attempts `run.mjs` relaunches the simulator's

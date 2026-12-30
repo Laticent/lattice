@@ -2340,6 +2340,40 @@ never turn "passed in headless" into "works on iOS."
   of a session can also be lost: tap blank space until one is heard.
 - **Triggered by** — any `docs/scripts/ios-safari/` probe on a page whose document scrolls.
 
+## Several WebDriver taps in one gesture reach the iOS Simulator as one long press
+
+- **Symptom** — a probe sends one `/actions` request with several `pointerDown`, `pointerUp`, `pause` steps on a button. The
+  button never reacts, and no `click` is logged.
+- **Cause** — safaridriver (iOS 26.5) merges them. Twelve taps with 350 ms pauses arrived as one `touchstart` and one
+  `touchend` about 12 s apart, 5 rounds of 5 (harness run 52332981781, #4592). iOS makes no click from a hold that long.
+- **Fix** — one tap per request. Sending taps ahead to beat a slow round trip therefore does not work: on that Mac a tap
+  sent when the button was ready landed 0.1 to 2.8 s later, once 12.8 s (run 52318200675). A tap that must land in a short
+  window needs touches from outside WebDriver, such as XCTest (`docs/scripts/ios-safari/xcui/`); nobody has tried it for this.
+- **Triggered by** — any `docs/scripts/ios-safari/` probe that times its taps.
+
+## An iOS Simulator probe dies with "fetch failed" right after a long wait
+
+- **Symptom** — a WebDriver call fails at once with `fetch failed`. The page kept running, and the script had just waited
+  with `execFileSync` (`top`, `simctl`, a sleep). #4592 lost 2 rounds of 10 this way, after waits of 94 and 93 s (run 52275225933).
+- **Cause** — most likely the wait itself; nobody has caught it on the Mac. `execFileSync` stops Node, so it cannot see
+  safaridriver close the idle connection, and the next call goes down the dead one. On a Linux copy with the
+  `setImmediate` line of `wd()` (`run.mjs`, #4421), a blocking wait failed 5 of 5 and 3 of 5 times, for two ways of
+  closing the connection. The same wait without blocking failed 0 of 5 in both.
+- **Fix** — wait with `await` and `execFile`, never `execFileSync`. Log `error.cause?.code` as well: `fetch failed` alone
+  hides the reason. Do not send a failed call again by default. A repeat is safe only for a command to a page that is
+  thrown away right after, and only when that page shows it never got the command.
+- **Triggered by** — any wait of several seconds inside a `docs/scripts/ios-safari/` probe.
+
+## A Studio stall in the iOS Simulator may be the Mac's, not ours
+
+- **Symptom** — a probe sees a freeze of seconds or a late touch, and nobody can say whether the page or the runner did it.
+- **Cause** — the hosted Mac has 3 cores and the simulator's own processes keep it busy. After a boot the load passed 300,
+  and it was still at 28 to 146 ten minutes later (runs 52275225933, 52332981781). Switching Spotlight off showed no clear gain.
+- **Fix** — measure the Mac first. In the same Safari session, open a page with none of our code and tap it for two
+  minutes. It needs a full-screen `<button>`, because WebKit sends no `click` for a tap on an empty body. Start the probe
+  only if every tap clicks and no gap or late touch reaches your limit (#4592 used 2 s), and repeat the page at the end.
+- **Triggered by** — any timing or freeze claim from the hosted iOS Simulator.
+
 ## The iOS Simulator's WebDriver taps never raise the software keyboard
 
 - **Symptom** — a probe in `docs/scripts/ios-safari/run.mjs` taps a text field with a WebDriver touch action and waits
