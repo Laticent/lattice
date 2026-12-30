@@ -620,14 +620,17 @@ export class DeckVault {
 	}
 
 	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. Which record it was
-	 *  is noted first, on this device only (`syncReviewAnswered`); a note that cannot be written never blocks the answer. */
-	async closeReview(id: string): Promise<void> {
-		try {
-			await this.vault.write(answeredPath(id), JSON.stringify({ v: 1, sha256: await sha256(await bytesOf(this.vault, reviewPath(id))) }));
-		} catch {
-			// No record, or no room: the answer still counts.
-		}
-		await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+	 *  is noted first, on this device only (`syncReviewAnswered`); a note that cannot be written never blocks the answer. Under
+	 *  the deck's lock, so an outside edit adopted meanwhile (`claimReview`) never has its own record removed unasked. */
+	closeReview(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			try {
+				await this.vault.write(answeredPath(id), JSON.stringify({ v: 1, sha256: await sha256(await bytesOf(this.vault, reviewPath(id))) }));
+			} catch {
+				// No record, or no room: the answer still counts.
+			}
+			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+		});
 	}
 
 	/** Was exactly this review record answered here? One another device has added a later edit to has other bytes, and was not. */

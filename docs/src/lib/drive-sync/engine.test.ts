@@ -1467,6 +1467,25 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(t.question(), 'the question stays in Drive').toBeDefined();
 	});
 
+	it("an answer waits for the deck's lock, so an edit being adopted keeps its own question", async () => {
+		const t = await twoDevices();
+		const { a, clock } = t;
+		await t.outsideEdit(a, '# B (edit one)');
+		await run(clock, a);
+		let closing: Promise<void> | undefined;
+		await a.decks.withDeckLock('d', async () => {
+			closing = a.decks.closeReview('d');
+			// Ten times the vault work the answer needs, so one that did not wait would be done by now.
+			for (let i = 0; i < 10; i++) {
+				await a.vault.write('Library/Audio/x.txt', `${i}`);
+				await a.vault.remove('Library/Audio/x.txt', { trash: false });
+			}
+			expect(await a.decks.review('d'), 'the answer waits').not.toBeNull();
+		});
+		await closing;
+		expect(await a.decks.review('d')).toBeNull();
+	});
+
 	it("a question another device adds to while this one's answer goes up is asked", async () => {
 		const t = await twoDevices();
 		const { a, b, clock, drive } = t;
