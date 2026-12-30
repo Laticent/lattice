@@ -1,5 +1,6 @@
 import { Menu, MessageSquareHeart, Search } from 'lucide-react';
 import * as React from 'react';
+import { BrandLockup } from '@/components/site/BrandLockup';
 import { CommandMenu, GithubIcon, type NavLink } from '@/components/site/CommandMenu';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import PaletteControls from '@/components/site/PaletteControls';
@@ -143,9 +144,8 @@ export default function NavActions({
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">
-									{/* The header's own drawing (BrandMark.tsx), so the menu ships no second copy. */}
-									<svg viewBox="0 0 128 128" width={26} aria-hidden="true"><use href="#brand-mark" /></svg>
-									<SheetTitle className="font-display text-xl">Feybon</SheetTitle>
+									<BrandLockup cap={15} />
+									<SheetTitle className="sr-only">Feybon</SheetTitle>
 								</a>
 							</SheetClose>
 						</SheetHeader>

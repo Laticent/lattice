@@ -18,6 +18,8 @@
 /* Topbar chrome glyphs (menu / moon / sun) — shared with the Starlight docs
  * skin (feybon.css) so the two topbars can't drift. See chrome-icons.css. */
 @import './chrome-icons.css';
+/* The logo's name (components/site/BrandLockup.tsx). */
+@import './brand-name.generated.css';
 /* Tailwind v4 + the shadcn ↔ Feybon token bridge (Preflight OFF, scoped to
  * `.lx-ui` island roots). landing.css is imported by every standalone page, so
  * this loads Tailwind site-wide for the React islands. See tailwind.css. */
@@ -281,24 +283,7 @@ code {
 .brand {
 	display: inline-flex;
 	align-items: center;
-	gap: 10px;
 	text-decoration: none;
-}
-.brand-logo {
-	display: block;
-	height: 30px;
-	width: auto;
-}
-.foot .brand-logo {
-	height: 26px;
-	width: auto;
-}
-.brand-mark {
-	font-family: var(--font-display);
-	font-weight: 700;
-	font-size: 22px;
-	color: var(--text-heading);
-	letter-spacing: -0.01em;
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
@@ -312,9 +297,6 @@ code {
 	flex-wrap: wrap;
 	gap: 16px 32px;
 	align-items: center;
-}
-.foot .brand-mark {
-	font-size: 18px;
 }
 .foot nav {
 	display: flex;
