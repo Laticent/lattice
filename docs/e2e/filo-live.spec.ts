@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { appendToEditor, CHROME, deckEditorText, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 import { storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
@@ -846,6 +846,60 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await guestAdds(6);
 		await press(confirm);
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
+	});
+
+	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
+		const leave = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement).blur());
+		const deleteTwo = async (page: Page) => {
+			await rail(page, 1).click({ button: 'right' });
+			await press(page.getByRole('menuitem', { name: /^Delete/ }));
+			await press(page.getByRole('menuitem', { name: /^Confirm Delete/ }));
+		};
+		const typeOnTwo = async (page: Page, field: RegExp, words: string) => {
+			await rail(page, 1).click();
+			await openSlideSettings(page);
+			await openSection(page, CHROME.slideTab.notes);
+			await page.getByLabel(field).click();
+			await page.keyboard.insertText(words);
+		};
+		/** The slide `words` are saved on, by its heading. */
+		const slideWith = async (page: Page, words: string) => /^# .*/m.exec((await sourceOf(page)).split('\n---\n').find((x) => x.includes(words)) ?? '')?.[0];
+
+		// The host is still typing when the guest deletes the slide. The caret stays, and leaving the field saves nothing, twice.
+		await typeOnTwo(host, /^Say \(voice/, 'about two');
+		await deleteTwo(guest);
+		const say = host.getByLabel(/^Say .* for a deleted slide$/);
+		await expect(say).toBeFocused();
+		await host.keyboard.insertText(', and more');
+		await expect(say).toHaveValue('about two, and more');
+		await leave(host);
+		await say.click();
+		await leave(host);
+		await rail(host, 0).click();
+		await expect(say).toHaveValue('about two, and more');
+		expect(await slideWith(host, 'about two'), 'nobody asked for the words on a slide').toBeUndefined();
+		await host.getByRole('button', { name: 'Put on this slide' }).click();
+		await bothHold(pair, (x) => x.includes('@say{about two, and more}'), 'the words did not reach the slide they were put on');
+		expect(await slideWith(host, 'about two')).toBe('# Live deck');
+		await expect(say).toHaveCount(0);
+
+		// The guest's words outlive a reload, are found again from the notice, and go back to their slide when Undo brings it back.
+		await studioUndo(guest).click();
+		await bothHold(pair, (x) => x.includes('# Two'), 'the deleted slide did not come back');
+		await typeOnTwo(guest, /^Handout for/, 'for the reader');
+		await deleteTwo(host);
+		await expect(guest.getByLabel('Handout for a deleted slide')).toBeFocused();
+		await guest.reload();
+		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
+		await expect(guest.getByLabel('Handout for a deleted slide')).toHaveValue('for the reader');
+		await studioUndo(host).click();
+		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');
+		expect(await slideWith(host, 'for the reader')).toBe('# Two');
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {

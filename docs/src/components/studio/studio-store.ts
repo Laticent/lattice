@@ -1514,6 +1514,7 @@ export function deleteDeck(id: string, { files = true, keep }: { files?: boolean
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
+	remove(WORDS_PREFIX + id);
 	clearComments(id);
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
 }
@@ -2033,6 +2034,7 @@ export { CHAT_CAP };
 // keeps what the author was typing. Paired with the persisted history above, the
 // chat's full state survives the panel going away (the activity-bar model closes
 // it entirely; nothing should be lost on the way out).
+export const WORDS_PREFIX = 'feybon-studio-words-'; // + deckId → words typed for a deleted slide (waiting-words.ts)
 export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → string (exported for the storage-overlay drift test)
 
 /**
@@ -2042,7 +2044,7 @@ export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → str
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, WORDS_PREFIX, SAVED_SLIDE_KEY]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

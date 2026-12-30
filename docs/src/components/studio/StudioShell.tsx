@@ -228,6 +228,7 @@ import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
 import { defaultVenue, familyForAspect, deckVenue as readDeckVenue, smallerVenue, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
 import { WebImagesNotice } from './WebImagesNotice';
+import { onWaitingWords, waitingWords } from './waiting-words';
 import { mayReferenceWebImage } from './web-image-hint';
 import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
@@ -2446,10 +2447,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
 	// `loose`: see `click`.
 	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string }) => {
-		if (stillOpening()) return;
+		if (stillOpening()) return false;
 		const prev = sourceRef.current;
 		const next = click(updater, opts?.loose, opts?.on); // updaters are pure string→string
-		if (next === null || next === prev) return; // refused, or a no-op (e.g. re-picking the current value) → no toast
+		if (next === null || next === prev) return next !== null; // refused, or a no-op (e.g. re-picking the current value) → no toast
 		if (!opts?.outside && deckPaneLiveRef.current && deckVisitRef.current) for (const k of touchedKeys(prev, next)) deckVisitRef.current.touched.add(k);
 		// Live: say which row changed (its name only, never the value) so people following us can see it.
 		// A Slide-panel edit is labelled "This slide", not by row: the row in focus is the one being edited.
@@ -2457,6 +2458,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (changedRow) followBus.setLocal('changed', { what: changedRow, n: ++changedCountRef.current });
 		const now = setSource(next, { label, origin: 'settings', on: prev });
 		if (now !== prev) showUndo(opts?.toast ?? label);
+		return now !== prev; // false: the write was refused
 	}, [showUndo, setSource, click, stillOpening]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
 	// Auto-dismiss the Undo toast the instant the source moves on its own — the user
@@ -6917,13 +6919,20 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the wrong slide. The Inspector's slide scope owns the note + class controls (SlideContextBody),
 	// and its writes route through the Undo funnel (a user tuning a slide). The demo's plain,
 	// toast-free twin of this left with the tours that used it (2026-10-05-studio-lessons.md).
-	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) => {
+	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) =>
 		settingsWrite('This slide', (s, now) => {
 			const at = now(from?.at ?? activeFullIndex);
 			const chunk = splitSlides(stripFrontMatter(s))[at];
 			return chunk == null ? s : replaceSlide(s, at, fn(chunk)).source;
-		}, from);
-	}, [settingsWrite, activeFullIndex]);
+		}, from),
+	[settingsWrite, activeFullIndex]);
+
+	/** Where a slide the panel's words were typed for is now, or -1 when it was deleted. A slide a co-editor moved can come back
+	 *  under a new id: the session still finds it. */
+	const placeOfSlide = (unit: UnitId | undefined, start?: { on: string; at: number }) => {
+		const at = deckIndex.units.findIndex((u) => u.id === unit);
+		return at < 0 && start ? (live.collab?.slideNow(start.at, start.on) ?? -1) : at;
+	};
 
 	// Reshape — the current slide's component + the variant LOOKS it offers, for the
 	// edit-mode Reshape control (a variant is a class token; recast = swap the token).
@@ -8251,6 +8260,28 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// render, so no frame ever reads the old visit.
 	const deckVisitKey = `${deckShows}|${deck.id}`;
 	const deckPaneLive = settingsShown && inspectorScope === 'deck';
+	// Words typed for a slide someone deleted wait in the slide panel (slide-words.tsx). While it is not open, say that they do:
+	// when the deck opens, and when the panel closes on them. Nothing loads unless there are some.
+	const slidePaneShown = settingsShown && inspectorScope === 'slide';
+	React.useEffect(() => {
+		if (slidePaneShown) return;
+		// Sticky: any other notice after a reload would take the place of one that leaves by itself.
+		let up: NoticeHandle | null = null;
+		const say = () => {
+			const waiting = waitingWords(deck.id).length > 0;
+			if (waiting && up === null) up = notifySticky('Your words for a deleted slide are kept in Slide settings.', { label: 'Show', onClick: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } });
+			if (!waiting && up !== null) {
+				dismissNotice(up);
+				up = null;
+			}
+		};
+		say();
+		const stop = onWaitingWords(deck.id, say);
+		return () => {
+			stop();
+			if (up !== null) dismissNotice(up);
+		};
+	}, [deck.id, slidePaneShown, revealCraftDock, setInspectorScope, setInspectorOpen]);
 	if (deckPaneLive && deckVisit?.key !== deckVisitKey) setDeckVisit({ key: deckVisitKey, base: source, touched: new Set() });
 	const liveVisit = deckVisit?.key === deckVisitKey ? deckVisit : null;
 	deckVisitRef.current = liveVisit;
@@ -8473,7 +8504,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
