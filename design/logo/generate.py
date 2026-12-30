@@ -11,7 +11,7 @@ and source/color.py the colors.
 Needs only Python. The name's outline, the print values and the smallest sizes come from the JSON
 files in source/, each written by the script beside it.
 """
-import json, os, re, sys
+import hashlib, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "source"))
 from color import COLORS, FLOOR, GROUNDS, HEX, contrast, oklch_css  # noqa: E402
@@ -196,14 +196,29 @@ WEB = {
 DOCS = os.path.join(HERE, "..", "..", "docs", "src")
 
 
+def name_box():
+    """The name's box on the site: left, top, width, height, with the middle of the capital F on its middle."""
+    x0, _top, x1, foot = WORDMARK["bounds"]
+    tall = CAP + 2 * (foot + 0.6)             # as far above the F's middle as below it, and a sliver under the y
+    return x0, -CAP / 2 - tall / 2, x1 - x0, tall
+
+
+def name_font():
+    """The font the site prints the name in, from source/name-font.json."""
+    with open(os.path.join(HERE, "source", "name-font.json")) as f:
+        font = json.load(f)
+    _x0, top, _wide, tall = name_box()
+    if font["outline"] != hashlib.sha256(WORDMARK["path"].encode()).hexdigest() or font["box"] != [round(top, 3), round(tall, 3)]:
+        sys.exit("source/name-font.json does not match the name's outline. Run: python3 design/logo/source/name-font.py")
+    return font["woff2"]
+
+
 def site():
     """The site's own small lockup (docs/src/components/site/BrandLockup.tsx): its measures, and the name as a
     mask in the shared stylesheet, so no page's HTML carries the outline."""
-    at, (x0, _top, x1, foot) = lockup_layout(small=True), WORDMARK["bounds"]
+    at, (x0, top, wide, tall) = lockup_layout(small=True), name_box()
     box = 128 * at["scale"]                   # the symbol's file, with its margin
-    tall = CAP + 2 * (foot + 0.6)             # as far above the F's middle as below it, and a sliver under the y
-    top = -CAP / 2 - tall / 2
-    outline = f"%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='{n(x0)} {n(top)} {n(x1 - x0)} {n(tall)}'%3E%3Cpath d='{compact(WORDMARK['path'])}'/%3E%3C/svg%3E"
+    outline = f"%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='{n(x0)} {n(top)} {n(wide)} {n(tall)}'%3E%3Cpath d='{compact(WORDMARK['path'])}'/%3E%3C/svg%3E"
     return {
         os.path.join(DOCS, "components", "site", "brand-lockup.generated.ts"): f"""// Written by design/logo/generate.py; do not edit.
 /** The small logo's measures, in units where the capital F is CAP tall. */
@@ -212,7 +227,7 @@ export const CAP = {CAP};
 export const SYMBOL = {n(box)};
 /** From the symbol's box to the name. */
 export const GAP = {n(at["name_x"] + x0 - at["center"] - box / 2)};
-export const NAME_WIDTH = {n(x1 - x0)};
+export const NAME_WIDTH = {n(wide)};
 /** The name's box, with the middle of the capital F on its middle. */
 export const NAME_HEIGHT = {n(tall)};
 """,
@@ -228,22 +243,27 @@ export const NAME_HEIGHT = {n(tall)};
 	-webkit-mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 	mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 }}
-/* Browsers leave backgrounds off paper unless told to keep them. A dark page prints on white or on its own
-   dark ground, whichever the reader picks, and only a mid gray reads on both. */
+/* On paper the name is text, in a font that holds only this outline (design/logo/source/name-font.py; outlines
+   from Fraunces, SIL Open Font License 1.1). Browsers leave backgrounds off paper, some PDF viewers draw a mask as
+   a solid bar, and only text is darkened when a dark page prints on white. */
+@font-face {{
+	font-family: "Feybon Name";
+	src: url("data:font/woff2;base64,{name_font()}") format("woff2");
+}}
 @media print {{
 	.brand-name {{
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-		/* The mask reaches past the color, or a PDF shows a hairline where their edges meet. */
-		box-sizing: content-box;
-		padding: 2px;
-		margin: -2px;
-		background-clip: content-box;
-		-webkit-mask-origin: content-box;
-		mask-origin: content-box;
+		container-type: size;
+		break-inside: avoid;
+		background: none;
+		-webkit-mask: none;
+		mask: none;
 	}}
-	[data-mode="dark"] .brand-name {{
-		background-color: gray;
+	.brand-name::before {{
+		content: "{WORDMARK['name']}";
+		display: block;
+		font: 400 min(100cqh, {n(100 * tall / wide)}cqw)/100cqh "Feybon Name", var(--font-display, Georgia, serif);
+		letter-spacing: 0;
+		white-space: nowrap;
 	}}
 }}
 """,

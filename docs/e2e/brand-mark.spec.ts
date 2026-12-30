@@ -99,19 +99,20 @@ for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet'
 		});
 	}
 
-	for (const c of CASES.slice(0, 2)) {
-		test(`${tags} the printed footer keeps the lettering: site ${c.mode}`, async ({ page }) => {
-			// Browsers leave backgrounds off paper, and the name is a masked background. A dark page may print on
-			// white or on its own ground, so its name is a mid gray that reads on both.
+	for (const c of CASES) {
+		test(`${tags} the printed footer keeps the lettering: site ${c.mode}, palette ${c.palette}`, async ({ page }) => {
 			await visit(page, '/features/', c);
 			await page.emulateMedia({ media: 'print' });
-			const name = await page.locator('.foot .brand-name').evaluate((el) => {
-				const css = getComputedStyle(el);
-				return { adjust: css.getPropertyValue('print-color-adjust') || css.getPropertyValue('-webkit-print-color-adjust'), mask: css.maskImage || css.webkitMaskImage, fill: css.backgroundColor, text: css.color };
+			// The lettering, in the page's heading color: the logo test above, on the printed page.
+			await expectLogo(page, '.foot .brand-logo', c.line);
+			// Text, so the browser keeps it with backgrounds off and darkens it on white. A mask would vanish or print as a bar.
+			const css = await page.locator('.foot .brand-name').evaluate((el) => {
+				const box = getComputedStyle(el), text = getComputedStyle(el, '::before');
+				return { text: text.content, font: text.fontFamily, mask: box.maskImage || box.webkitMaskImage, split: box.breakInside };
 			});
-			expect(name.adjust).toBe('exact');
-			expect(name.mask).toContain('url(');
-			expect(name.fill).toBe(c.mode === 'dark' ? 'rgb(128, 128, 128)' : name.text);
+			expect(css).toMatchObject({ text: '"Feybon"', mask: 'none', split: 'avoid' });
+			expect(css.font).toMatch(/^"?Feybon Name/);
+			expect(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Feybon Name') && f.status === 'loaded'))).toBe(true);
 		});
 	}
 

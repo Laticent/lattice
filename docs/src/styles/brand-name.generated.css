@@ -10,21 +10,26 @@
 	-webkit-mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 	mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 }
-/* Browsers leave backgrounds off paper unless told to keep them. A dark page prints on white or on its own
-   dark ground, whichever the reader picks, and only a mid gray reads on both. */
+/* On paper the name is text, in a font that holds only this outline (design/logo/source/name-font.py; outlines
+   from Fraunces, SIL Open Font License 1.1). Browsers leave backgrounds off paper, some PDF viewers draw a mask as
+   a solid bar, and only text is darkened when a dark page prints on white. */
+@font-face {
+	font-family: "Feybon Name";
+	src: url("data:font/woff2;base64,d09GMgABAAAAAAWgAAoAAAAACTQAAAVWAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAWAqKGIgxATYCJAMUCxAABCAFg3UHIBuLBwC+DNjGNOz6DaG0UsIxLMSwoyiazVAPe5/a9hsd2VXVCzo8QRnMnpND8hVaGNwm8HvE8tpNLSNiJTxlYoEJbPe7G/BoOok1k5RSCZrHPxP+gXX8yYFEYU+dNOWmviZKi2H+7wL0BOHlvsyAqqxO0f9/v1kRjWJVu4VEI8Z3LvoQ98ghJGvQSOKl+cwSLJT9uLhQ9pBNx7IN9Jn/Eci1VXMMoqJQugjZt01jbiuanPxnCGU2VAOZRCZjScmGJCcuqMLBQKpfDkHjGKIvkqLfYwn+DyzdQSvZqEClX+YBYAN0AWmBCR0G+2EA/7aiWbHERKJCWtYlWEsJgwwSI7SQCewwdxk/Sn7vs8/yFGDRMDHCC1nBjWhgfBjgDJCjmkTPbY0wpkknyFG+66kmUe+ApHIHS1ucKdFFOKNFTGCHsXMp74o3+auT3dSIhesAD3EHYWJ5mzUwvmq0r4E/79iDpyeODJbcpnHF70DSlX73930qRsTvg5g9+HnXUZlUOYsfBUelfkmIGVB5lcs9Jo4bV4SZxh2RJ0FwdRQG+4Fj4bo0/a3fAbcdwMDztXKXtuiXChs02gRuBDKYW1PsVRkk7eAuAyvUZBLkKD7EBWFnmyIU7YhHAfD7LX7pxHfRZ5V7diO6EdHk9tnXMfH8tHlE40p4U49HaGuLOBV0xGvPGAAXw082UzAxguOtaOANilSEoBzzw8nIJIJtrbgfSBObdw0kWDklAGBDcP/ceiyc7eamTxepv93Bwf8SN884aH39tjAf7/w68NpT8cx2gieQ3d8hQT/epb6lOnVKZLACgjdtiYfQhV8cDPEwYB6dUr0Ol4LBwc8Cxsc+qLHX2OxoteTJ1YM5Fk5bmcA4yp4oHx+zJzrESYUFnZPB5v31xVmhqz6B3kGNXr3Tzz86k5eSjNYO/fMnSwA3oybORCmZR4HRVY2mSax4FTFtRf4if6HIQ+xe+hU/l37OXnr7IubDhSd3SOvx55eE8PoGzkWYGOyoLSa7dH156BKQxtICbkf5aKSdbDXxt6AFBfwoJ1OFsbpWNdf74nlgztBwtGr3upU0o+L3fNnff8go1IBAi5KhzMTAeR4Phb3yWK7Gh2e8uvw4Pw/K6wvSZy2oZjyE9v49uy3+TunhVmGWWam+pn4msihZZFmHeTKYHANGg8Wpvgq43iRyQeTqYGxj9eqiKozslp9BciI53zro7pMS7GF0tyfbfLhKFa+Mq6+wiLOITwFTlG3N2WASqIpTxtdWqWJ7cKpov/27rA1j4MOSHEwu143naqe4fG5lbRDDiBbnYbJ5buS7dnJl4pMWdVXVzxe75Hwjb+LGuhBa0HCh+KoUU37JV4H8iMNv6CVB9qIpP84prtVrs5P8BfBjbnmOrk4upYfU6mr1DWpDAVS4vqHwNuITJg2oJS2UXu9gFxvBwuK1IzDwR/3O/9P5Xl/TZAaoqZbZry/f+Ycv26q1DAGQkaY0HMWhPrtGaQSSOMigDZoIAD2OYY8hITGamDF5AMhQV5DQsV/naoaKQckEROY/KEh4lo5xfYO2KRWJebm3mxufe874hHVwZ5A218KEktwk2SO91RcuG6WC01NGMJ2tMP6Pv6NBHt5PFwHXoRuvKtoxlhtLme/cF+dJnMrs2QBng27W2OJEaAYdcEXRcJ44Ao/aFrHdatiVEYneV3EAvIgYNEreRiher42RkjJgFTFFBE0lEYhcpaa6hj78bh3GTY0I+S4xyDiYzrZYdkVksIVqFfBycI7cmEDWbVvsYYramYTpsTnLqDVUNXACLLDrK46hWuow5uDgRb8qbNVlLi+ISQAA") format("woff2");
+}
 @media print {
 	.brand-name {
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-		/* The mask reaches past the color, or a PDF shows a hairline where their edges meet. */
-		box-sizing: content-box;
-		padding: 2px;
-		margin: -2px;
-		background-clip: content-box;
-		-webkit-mask-origin: content-box;
-		mask-origin: content-box;
+		container-type: size;
+		break-inside: avoid;
+		background: none;
+		-webkit-mask: none;
+		mask: none;
 	}
-	[data-mode="dark"] .brand-name {
-		background-color: gray;
+	.brand-name::before {
+		content: "Feybon";
+		display: block;
+		font: 400 min(100cqh, 35.23cqw)/100cqh "Feybon Name", var(--font-display, Georgia, serif);
+		letter-spacing: 0;
+		white-space: nowrap;
 	}
 }
