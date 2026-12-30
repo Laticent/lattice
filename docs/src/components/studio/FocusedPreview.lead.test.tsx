@@ -175,6 +175,43 @@ describe('FocusedPreview — the lead', () => {
 		expect(calls()).toHaveLength(0);
 	});
 
+	describe('where the browser has task priorities', () => {
+		type Posted = { fn: () => void; priority?: string; signal?: AbortSignal };
+		let posted: Posted[];
+		beforeEach(() => {
+			posted = [];
+			vi.stubGlobal('scheduler', {
+				postTask: (fn: () => void, o: { priority?: string; signal?: AbortSignal }) => {
+					posted.push({ fn, ...o });
+					return new Promise<void>((_, reject) => o.signal?.addEventListener('abort', () => reject(new DOMException('canceled', 'AbortError'))));
+				},
+			});
+		});
+		afterEach(() => void vi.unstubAllGlobals());
+		const live = () => posted.filter((p) => !p.signal?.aborted);
+
+		it('the draw asks to run ahead of the shell\'s render', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			expect(live().map((p) => p.priority)).toEqual(['user-blocking']);
+			expect(calls()).toHaveLength(0);
+			await act(async () => live()[0].fn());
+			await flushAll();
+			expect(calls().map((c) => c.sample)).toEqual([shell(typed('x'), 1).sample]);
+		});
+
+		it('the next key replaces a draw still waiting, and leaving cancels it', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			await s.keyFrame(typed('xy'));
+			expect(posted).toHaveLength(2);
+			expect(live(), 'the first key\'s draw still waits').toEqual([posted[1]]);
+			cleanup();
+			await flushAll();
+			expect(live()).toHaveLength(0);
+		});
+	});
+
 	it('a paste and a run of keys each draw from the hub', async () => {
 		const s = await studio();
 		await s.key(typed(' pasted\n\nA whole paragraph.'));

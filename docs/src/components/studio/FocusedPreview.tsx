@@ -23,7 +23,8 @@
 // shown slide, and no pane slides. Otherwise the preview waits for the commit, as before. A commit that pairs the shell
 // with the editor clears the lead; until then the lead's text stands, so a trailing commit never draws an older text.
 // The draw itself waits until that frame has been painted: the frame is the one that shows the typed letter, and a
-// draw inside it held the letter back (engineering/decisions/2026-12-27-compose-typing-transition.md).
+// draw inside it held the letter back (engineering/decisions/2026-12-27-compose-typing-transition.md). It then runs
+// ahead of React's render of the shell, which had been taking its turn first and held the slide back (`afterPaint`).
 
 import * as React from 'react';
 import DeckPreview, { type DeckPreviewProps, type PreviewLead } from '@/components/DeckPreview';
@@ -38,6 +39,22 @@ import { hasDrawnFence } from './slide-thumb';
 import { slideRendered } from './studio-store';
 
 type PaneMod = typeof import('./pane-pages');
+
+/** Run `fn` right after the frame this is called in has painted, before queued work of normal priority (a React
+ *  transition's slices) where the browser has priorities. Safari has none: a timer there. Returns the cancel. */
+function afterPaint(fn: () => void): () => void {
+	const tasks = (globalThis as { scheduler?: Partial<Scheduler> }).scheduler;
+	if (typeof tasks?.postTask !== 'function') {
+		const t = setTimeout(fn, 0);
+		return () => clearTimeout(t);
+	}
+	const off = new AbortController();
+	// It rejects when canceled. An error `fn` threw is still raised.
+	void tasks.postTask(fn, { priority: 'user-blocking', signal: off.signal }).catch((e: unknown) => {
+		if (!off.signal.aborted) throw e;
+	});
+	return () => off.abort();
+}
 
 export type FocusedPreviewProps = Omit<DeckPreviewProps, 'slideIndex' | 'caretText' | 'pageIndex' | 'panePage' | 'runIsSlides' | 'onSplitPage' | 'lead'> & {
 	hub: FocusHub;
@@ -78,7 +95,7 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 	const leads = !!lead;
 	React.useEffect(() => {
 		if (!leads) return;
-		let after: ReturnType<typeof setTimeout> | undefined;
+		let cancel = () => {};
 		const off = hub.subscribe(
 			(f) => f.rev,
 			() => {
@@ -91,16 +108,16 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 				const slides = o.units.map((_, i) => unitText(o, i));
 				const text = p.frontMatter + slides.join(SLIDE_SEP);
 				ahead.inputs = { sample: text, slideMarkdown: p.frontMatter + slides[f.unitIndex], drawn: hasDrawnFence(text), at: p.at };
-				// A task queued in a frame runs after its paint. By then a commit may have drawn the text and cleared the lead.
-				clearTimeout(after);
-				after = setTimeout(() => {
+				// By the time it runs, a commit may have drawn the text and cleared the lead.
+				cancel();
+				cancel = afterPaint(() => {
 					if (ahead.inputs) ahead.run?.();
-				}, 0);
+				});
 			},
 			{ edits: true },
 		);
 		return () => {
-			clearTimeout(after);
+			cancel();
 			off();
 		};
 	}, [hub, leads, ahead]);
