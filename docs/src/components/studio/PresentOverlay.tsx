@@ -3026,7 +3026,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				ref={backdropRef}
 				aria-hidden="true"
 				data-modal-exempt=""
-				className={cn('lx-ui fixed inset-0 z-[100] bg-background', overPanel && 'pointer-events-auto')}
+				className={cn('lx-ui fixed inset-0 z-[100] bg-background', { 'pointer-events-auto': overPanel })}
 				// The real pointer hides ONLY here and on the slide card — never on the dock, so
 				// Pause is always findable. It returns on the first `pointermove` (the listener
 				// above), before anything else happens.
