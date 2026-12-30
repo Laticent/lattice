@@ -13,5 +13,3 @@ In Chrome, Edge and Firefox, an image set draws each thumbnail from its slide's 
 In Safari an export takes about as long as before. Safari keeps memory for each new stylesheet and for the last large pictures it drew, so its exports still use one stylesheet for all slides and a second round for thumbnails.
 
 Writing a picture as PNG takes about a third less time: a row that repeats the one above is no longer searched for the best filter.
-
-In Firefox, the first export after opening a deck no longer leaves out logos and other drawings.
