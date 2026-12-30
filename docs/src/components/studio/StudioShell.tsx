@@ -3046,6 +3046,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		early?.end();
 	}, [deck.id, source, openPresent, vaultRead]);
+	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
+	React.useEffect(() => {
+		const t = window.setTimeout(() => window.__studioEarly?.drop(), 20000);
+		return () => window.clearTimeout(t);
+	}, []);
 	React.useLayoutEffect(() => {
 		if (!presentOpen) return;
 		const cancel = 'button[aria-label="Cancel opening Present"]';
@@ -4532,11 +4537,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const loadTourVoice = React.useCallback(() => import('./tours/tour-voice').then((m) => (tourVoiceRef.current = m)), []);
 	// Once per page load, by design: the effect reads only refs and a state setter.
 	React.useEffect(() => {
-		const t = window.setTimeout(() => {
-			// Not over Present, or over a press on it that is still waiting: the card comes on the next visit.
-			if (demoActiveRef.current || lessonActiveRef.current || presentOpenRef.current || window.__studioEarly?.name) return;
+		let t = 0;
+		const show = () => {
+			if (demoActiveRef.current || lessonActiveRef.current) return;
+			// Not over Present, or over a press on it that is still waiting: the card comes when that is over.
+			if (presentOpenRef.current || window.__studioEarly?.name) { t = window.setTimeout(show, 500); return; }
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
-		}, 2500);
+		};
+		t = window.setTimeout(show, 2500);
 		return () => window.clearTimeout(t);
 	}, []);
 	// Both cards preload the voice: Start and Next build the narrator inside their click.

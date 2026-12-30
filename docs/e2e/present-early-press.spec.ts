@@ -189,31 +189,57 @@ test(`${ALL} on a return visit Present opens on the slide you left`, async ({ pa
 	await expect(present(page).getByText('3 / 6', { exact: true }).first()).toBeAttached();
 });
 
-test('@gecko @webkit-tablet a deck this tab has not read yet is presented itself, never its placeholder', async ({ page, context }) => {
-	test.setTimeout(180_000);
-	const start = async (p: Page, layout: string) => {
-		await deckSwitcher(p).click();
-		await p.getByRole('menuitem', { name: 'New deck' }).click();
-		await p.getByRole('button', { name: `Insert ${layout} —` }).first().click();
-		await expect(deckSwitcher(p)).toContainText('1 page');
+/** A saved deck the start cache does not hold, so a new tab on it has to read it. */
+async function deckToRead(page: Page) {
+	const start = async (layout: string) => {
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem', { name: 'New deck' }).click();
+		await page.getByRole('button', { name: `Insert ${layout} —` }).first().click();
+		await expect(deckSwitcher(page)).toContainText('1 page');
 	};
 	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'vault'));
 	await page.goto('/studio/');
 	await waitForStudioPaint(page);
-	await start(page, 'title');
+	await start('title');
 	const id = new URL(page.url()).searchParams.get('deck');
 	expect(id).toBeTruthy();
-	await start(page, 'big-number');
+	await start('big-number');
 	await expect.poll(() => new URL(page.url()).searchParams.get('deck')).not.toBe(id);
-	// Saved, and the boot cache holds the second deck: a new tab on the first one has to read it.
+	// Saved, and the start cache holds the second deck.
 	await page.reload();
 	await waitForStudioPaint(page);
+	return id;
+}
+
+test('@gecko @webkit-tablet a deck this tab has not read yet is presented itself, never its placeholder', async ({ page, context }) => {
+	test.setTimeout(180_000);
+	const id = await deckToRead(page);
 	const tab = await context.newPage();
 	const release = await openLoading(tab, `?deck=${id}`);
 	await pressPresent(tab);
 	await release();
 	await expect(present(tab)).toBeVisible({ timeout: 60_000 });
 	await expect(present(tab).locator('iframe').first().contentFrame().getByText('Deck title goes here').first()).toBeVisible();
+});
+
+test('@gecko @webkit-tablet storage that never answers ends an early press after 20 s, so the cover does not stay', async ({ page, context }) => {
+	test.setTimeout(180_000);
+	const id = await deckToRead(page);
+	const tab = await context.newPage();
+	await tab.clock.install();
+	await tab.addInitScript(() => {
+		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
+	});
+	const release = await openLoading(tab, `?deck=${id}`);
+	await pressPresent(tab);
+	await release();
+	// The page's own 20 s limit is paused, and it ends when the app takes over: only the app's limit is left.
+	await expect(tab.locator('astro-island[component-url*="/StudioIsland."]')).not.toHaveAttribute('ssr', /.*/, { timeout: 60_000 });
+	await tab.clock.runFor(15_000);
+	await expect(cover(tab)).toBeVisible();
+	await tab.clock.runFor(6_000);
+	await expect(cover(tab)).toBeHidden();
+	await expect(present(tab)).toHaveCount(0);
 });
 
 test('an empty deck says what is missing, as a press on Present does', async ({ page }) => {
@@ -231,14 +257,19 @@ test('an empty deck says what is missing, as a press on Present does', async ({ 
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __feybonNotices?: { message: string }[] }).__feybonNotices?.map((n) => n.message) ?? [])).toContain('Add a slide to present.');
 });
 
-test('the first-visit card waits while Present is open', async ({ page }) => {
+test(`${ALL} the first-visit card waits while Present is open, and comes once it closes`, async ({ page }) => {
 	await page.clock.install();
 	const release = await openLoading(page, '?welcome=1');
 	await pressPresent(page);
 	await release();
 	await expect(present(page)).toBeVisible({ timeout: 60_000 });
 	await page.clock.runFor(5000);
-	await expect(page.getByRole('dialog', { name: 'Welcome to Feybon' })).toHaveCount(0);
+	const card = page.getByRole('dialog', { name: 'Welcome to Feybon' });
+	await expect(card).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(present(page)).toHaveCount(0);
+	await page.clock.runFor(1000);
+	await expect(card).toBeVisible({ timeout: 60_000 });
 });
 
 test('@mobile @webkit-phone once the Studio runs, one press opens Present once, with the loading screen still in the page', async ({ page }) => {
