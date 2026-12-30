@@ -372,12 +372,13 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 }
 
 // ── The close: Thursday, 9:40 AM ──────────────────────────────────────────────
-// The payoff, then the turn to every room (the board is the example, not the audience), three
+// The payoff, then the turn to every room (the board is the example, not the audience), four
 // finished decks, one button. The decks are the exemplars sync-portal.mjs stages at /examples/.
 export const CLOSE_DECKS: [string, string][] = [
 	['sales-deck', 'a sales deck'],
 	['lecture', 'a lecture'],
 	['impact-annual-report', 'an impact report'],
+	['policy-briefing', 'a policy briefing'],
 ];
 
 // The close: "the room, after". It plays once when it scrolls into view (index.astro adds `cl-on`):

@@ -6,6 +6,7 @@ import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import { createFocusHub } from '@/lib/fuoco';
 import { seeded } from '@/test/seeded';
+import { onMovedSlide } from './session-click';
 import { type Known, type Span, TextCarry, View } from './text-carry';
 
 type Slide = { key: number; text: string };
@@ -73,10 +74,11 @@ function change(deck: Slide[], pick: (n: number) => number, fresh: () => Slide):
 }
 
 /** 3,000 decks where `changes` come before one draw. Counts where each rule lands on another slide. `twin`: another slide reads
- *  as mine does from the start. `says`: the writers say which slide they put in or took out. */
-function count(seed: number, changes: number, { twin = true, says = true } = {}) {
+ *  as mine does from the start. `says`: the writers say which slide they put in or took out. `together`: the changes come as
+ *  one update. `refusedThere`: refused although my slide is still in the deck. */
+function count(seed: number, changes: number, { twin = true, says = true, together = false } = {}) {
 	const pick = seeded(seed);
-	const counts = { wrong: 0, wrongByNumber: 0, refused: 0 };
+	const counts = { wrong: 0, wrongByNumber: 0, refused: 0, refusedThere: 0 };
 	for (let run = 0; run < 3000; run++) {
 		let key = 0;
 		const fresh = (): Slide => ({ key: ++key, text: pick(3) ? `# Slide ${key}\n\nWhat slide ${key} says, in ${pick(90)} words.` : `# Config\n\n\`\`\`yaml\n---\nname: it says ${key}\n\`\`\`` });
@@ -97,10 +99,11 @@ function count(seed: number, changes: number, { twin = true, says = true } = {})
 		}
 		// A slide with my slide's words is as good as mine: when one of two such slides is deleted, nothing says which.
 		const wrong = (at: number) => at >= 0 && at < deck.length && deck[at].key !== my && deck[at].text !== words;
-		const now = follow(start, mine, texts);
+		const now = follow(start, mine, texts, together);
 		if (wrong(now)) counts.wrong++;
 		if (wrong(mine)) counts.wrongByNumber++;
 		if (now < 0) counts.refused++;
+		if (now < 0 && deck.some((s) => s.key === my)) counts.refusedThere++;
 	}
 	return counts;
 }
@@ -116,6 +119,14 @@ describe('the slide a menu is open on, when another reads the same and co-editor
 		const { wrong, wrongByNumber } = count(6, 2, { says: false });
 		expect(wrong).toBeLessThan(40);
 		expect(wrongByNumber).toBeGreaterThan(20 * wrong);
+	});
+	it.each([[7, 1], [20, 2], [21, 3]])('is refused only when it was deleted (seed %i, %i changes)', (seed, changes) => {
+		const { refused, refusedThere } = count(seed, changes);
+		expect(refused).toBeGreaterThan(50);
+		expect(refusedThere).toBe(0);
+	});
+	it.each([[8, 2], [9, 3]])('is rarely another one when the changes come as one update, as after a lost connection (seed %i, %i changes)', (seed, changes) => {
+		expect(count(seed, changes, { together: true }).wrong).toBeLessThanOrEqual(5); // today's number, to bring to 0 (#4767)
 	});
 
 	const T = '# Same\n\nWords.';
@@ -202,5 +213,51 @@ describe('the shared texts from one draw to the next', () => {
 		expect(carryOf('a', 'b', 'c').between('x', 'c')).toEqual([{ text: 'c', at: 2 }]);
 		expect(carryOf('a', 'b', 'c').between('a', 'x')).toEqual([{ text: 'x', at: -1 }]);
 		expect(carryOf(...Array.from({ length: 600 }, (_, i) => `t${i}`)).between('t0', 't599')).toEqual([{ text: 't599', at: 599 }]);
+	});
+});
+
+/** 3,000 decks where a co-editor types a word in the slide I move or delete, before I see it. Another slide reads the same.
+ *  `apart`: the word is in the deck, but not in the slide it was typed in. `lost`: it is not in the deck. */
+function typedMeanwhile(seed: number, move: boolean, place: string) {
+	const pick = seeded(seed);
+	const counts = { apart: 0, refused: 0, lost: 0 };
+	for (let run = 0; run < 3000; run++) {
+		const deck: Slide[] = Array.from({ length: 6 }, (_, key) => ({ key, text: `# Slide ${key}\n\nWhat slide ${key} says, in ${pick(90)} words.` }));
+		const mine = pick(6);
+		deck[mine === 5 ? 4 : mine + 1].text = deck[mine].text;
+		const before = deckOf(deck);
+		const live = session(before);
+		const typed = deck.map((s, i) => (i === mine ? { ...s, text: place === 'middle' ? s.text.replace('says', 'says TYPED') : `${s.text} TYPED` } : s));
+		live.put(deckOf(typed));
+		const next = [...deck];
+		const [slide] = next.splice(mine, 1);
+		const to = move ? (mine + 1 + pick(5)) % 6 : mine;
+		if (move) next.splice(to, 0, slide);
+		const view = live.carry.viewOf(before);
+		if (!view || deckOf(next) === before) continue; // the two that read the same traded places: no text changed
+		// As `write` in live-controller.ts does it.
+		const edits = view.placeKnown(deckOf(next), true, { slide: to, moved: deck.map((s) => next.indexOf(s)) })?.edits ?? onMovedSlide(view, deckOf(typed), deckOf(next));
+		if (!edits) {
+			counts.refused++;
+			continue;
+		}
+		let text = deckOf(typed);
+		for (const { from, to: end, insert } of [edits].flat()) text = text.slice(0, from) + insert + text.slice(end);
+		if (!text.includes('TYPED')) counts.lost++;
+		else if (!text.split('\n\n---\n\n').includes(typed[mine].text)) counts.apart++;
+	}
+	return counts;
+}
+
+describe('a word a co-editor types in the slide I move or delete, when another slide reads the same', () => {
+	// A move is "take out here, put in there", so a word typed at the slide's end stays behind. Today's numbers, to bring to 0 (#4767).
+	it.each([[10, 'middle', 0, 2423], [12, 'end', 1605, 364]])('is not lost by a move, but can end up outside the slide (seed %i, typed at its %s)', (seed, place, apart, refused) => {
+		const now = typedMeanwhile(seed, true, place);
+		expect(now.lost).toBe(0);
+		expect(now.apart).toBeLessThanOrEqual(apart);
+		expect(now.refused).toBeLessThanOrEqual(refused);
+	});
+	it.each([[11, 'middle'], [13, 'end']])('is not lost when the slide is deleted (seed %i, typed at its %s)', (seed, place) => {
+		expect(typedMeanwhile(seed, false, place).lost).toBe(0);
 	});
 });
