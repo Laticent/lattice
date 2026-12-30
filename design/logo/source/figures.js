@@ -20,23 +20,50 @@ print(json.dumps(dict(dot=2 * FULL['dot'], minDot=2 * MIN['dot'], reach=reach(),
 
 const CREAM = '#FAF7F2', NIGHT = '#15110D', NAVY = '#003D66';
 const PHOTO = 'radial-gradient(circle at 25% 30%,#e8b27a,transparent 45%),radial-gradient(circle at 70% 60%,#3f6b57,transparent 55%),radial-gradient(circle at 90% 10%,#87a9c9,transparent 50%),linear-gradient(160deg,#6b5a49,#2c3a33)';
+const GROUNDS = [['White', '#FFFFFF'], ['Cream', CREAM], ['Gray 25%', '#BFBFBF'], ['Mid gray', '#808080'], ['Gray 65%', '#595959'],
+  ['Brand navy', NAVY], ['Strong color', '#B4302A'], ['Busy, like a photo', PHOTO], ['GitHub dark', '#0D1117'], ['Night', NIGHT]];
+/** What each flat ground does to the kit, by color.py's contrast: { hex: { navy, sky, dot, cream, night } }, `dot` the weakest one. */
+const contrasts = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path[:0] = [${JSON.stringify(__dirname)}]
+from color import HEX, contrast
+from draw import dots
+row = lambda g: dict({k: contrast(HEX[k], g) for k in ('navy', 'sky', 'cream', 'night')}, dot=min(contrast(d[4], g) for d in dots()))
+print(json.dumps({g: row(g) for g in sys.argv[1:]}))`, ...GROUNDS.map(g => g[1]).filter(g => g[0] === '#')], { encoding: 'utf8' }));
+// The least a line, a dot and a tile's edge may have. The guide's Backgrounds section states the same three.
+const LINE = 3, DOT = 2, EDGE = 1.5;
+/** [works, why] for the plain symbol with `bond` lines, or for a tile of color `ground`. */
+const symbolVerdict = (bg, bond) => {
+  const c = contrasts[bg];
+  if (!c) return [false, 'ground varies'];
+  if (c[bond] < LINE) return [false, 'lines fade'];
+  return c.dot < DOT ? [false, 'dots fade'] : [true, 'works'];
+};
+const tileVerdict = (bg, ground) => (contrasts[bg]?.[ground] < EDGE ? [true, 'works, edge disappears'] : [true, 'works']);
+
 const CSS = `body{padding:32px;background:#F1ECE3;color:#1E1A15;font:400 14px/1.45 Outfit,sans-serif}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}p{margin:0 0 18px;max-width:78ch}
-table{border-spacing:8px;width:100%}th{font-weight:600;text-align:left}td{padding:14px;border-radius:8px}td img{margin:auto}
+table{border-spacing:8px;width:100%}th{font-weight:600;text-align:left}td{padding:14px 6px;border-radius:8px}td img{margin:auto}
 code{font:400 11.5px/1.5 'JetBrains Mono',monospace}
-.r{width:96px;height:96px;border-radius:50%;margin:auto;display:grid;place-items:center}`;
+.r{width:96px;height:96px;border-radius:50%;margin:auto;display:grid;place-items:center}
+td{position:relative}.v{width:max-content;margin:10px auto 0;padding:1px 9px;border-radius:9px;background:#FFF;color:#1E1A15;font-size:12px}
+.no .v{background:#8A1C16;color:#FFF;font-weight:600}
+.no{box-shadow:inset 0 0 0 4px #8A1C16,0 0 0 1px #FFF}`;
 
 const FIGURES = {
   backgrounds: {
     width: 1240,
     body() {
-      const grounds = [['White', '#FFFFFF'], ['Cream', CREAM], ['Gray 25%', '#BFBFBF'], ['Mid gray', '#808080'], ['Gray 65%', '#595959'],
-        ['Brand navy', NAVY], ['Strong color', '#B4302A'], ['Busy, like a photo', PHOTO], ['GitHub dark', '#0D1117'], ['Night', NIGHT]];
       const files = ['feybon-mark-on-light', 'feybon-mark-on-dark', 'feybon-tile-cream', 'feybon-tile-night'];
       const round = (on, bg) => `<div class="r" style="background:${bg}">${img(`feybon-mark-on-${on}`, 'width:96px')}</div>`;
-      return `<h1>Backgrounds</h1><p>The plain symbol works on light and on dark. On gray, strong color and photos its dots sink into the ground, so use a tile.</p>
-<table><tr><th></th>${['Symbol, on light', 'Symbol, on dark', 'Tile, cream', 'Tile, night', 'Round avatar, cream', 'Round avatar, night'].map(t => `<th>${t}</th>`).join('')}</tr>
-${grounds.map(([name, bg]) => `<tr><th>${name}</th>${[...files.map(f => img(f, 'width:96px')), round('light', CREAM), round('dark', NIGHT)].map(a => `<td style="background:${bg}">${a}</td>`).join('')}</tr>`).join('')}</table>`;
+      return `<h1>Backgrounds</h1><p>The plain symbol works on light and on dark. On gray, strong color and photos its dots sink into the ground, so use a tile. A red frame means no: don't use that file there.</p>
+<table style="table-layout:fixed"><tr><th style="width:140px"></th>${['Symbol, on light', 'Symbol, on dark', 'Tile, cream', 'Tile, night', 'Round avatar, cream', 'Round avatar, night'].map(t => `<th>${t}</th>`).join('')}</tr>
+${GROUNDS.map(([name, bg]) => {
+        const cells = [...files.map(f => img(f, 'width:96px')), round('light', CREAM), round('dark', NIGHT)];
+        const verdicts = [symbolVerdict(bg, 'navy'), symbolVerdict(bg, 'sky'), tileVerdict(bg, 'cream'), tileVerdict(bg, 'night'), tileVerdict(bg, 'cream'), tileVerdict(bg, 'night')];
+        return `<tr><th>${name}</th>${cells.map((a, i) => {
+          const [ok, why] = verdicts[i];
+          return `<td class="${ok ? 'ok' : 'no'}" style="background:${bg}">${a}<div class="v">${ok ? '' : 'No: '}${why}</div></td>`;
+        }).join('')}</tr>`;
+      }).join('')}</table>`;
     },
   },
   palette: {
@@ -77,15 +104,15 @@ ${box('Name', 'feybon-wordmark-on-light', 300, g.nameH * n, [0, 0, 300, g.nameH 
       const row = async (label, name, w, below) => {
         const cell = async (size, good) => {
           const png = await shoot(b, `<div style="padding:4px;background:${CREAM}">${img(name, `width:${size}px`)}</div>`, { width: size + 8, height: Math.ceil(size * (/lockup/.test(name) ? 128 / 420 : /wordmark/.test(name) ? geometry.nameH / geometry.nameW : 1)) + 8, scale: 1 });
-          return `<td style="background:#fff;vertical-align:bottom"><img style="image-rendering:pixelated;width:${(size + 8) * (size > 60 ? 3 : 6)}px;max-width:none" src="data:image/png;base64,${png.toString('base64')}"><div style="padding-top:8px"><b>${size} px</b>, ${good ? 'the smallest that holds' : 'too small'}</div></td>`;
+          return `<td style="background:#fff;vertical-align:bottom"><img style="image-rendering:pixelated;width:${(size + 8) * (w > 60 ? 3 : 6)}px;max-width:none" src="data:image/png;base64,${png.toString('base64')}"><div style="padding-top:8px"><b>${size} px</b>, ${good ? 'the smallest that holds' : 'too small'}</div></td>`;
         };
         return `<tr><th>${label}</th>${await cell(w, true)}${await cell(below, false)}</tr>`;
       };
       const rows = [
         await row('Symbol', 'feybon-mark-on-light', smallest.mark, 18), await row('Small symbol', 'feybon-mark-min-on-light', smallest['mark-min'], 10),
-        await row('Name', 'feybon-wordmark-on-light', smallest.wordmark, 40), await row('Symbol plus name', 'feybon-lockup-on-light', smallest.lockup, 80),
+        await row('Small tile', 'feybon-tile-min-night', smallest['tile-min'], 12), await row('Name', 'feybon-wordmark-on-light', smallest.wordmark, 40), await row('Symbol plus name', 'feybon-lockup-on-light', smallest.lockup, 80),
       ];
-      return `<h1>Smallest sizes</h1><p>Real pixels from a 1x screen, enlarged. Below the first column a line drops under 3:1, or letters break or touch.</p><table>${rows.join('')}</table>`;
+      return `<h1>Smallest sizes</h1><p>Real pixels from a 1x screen, enlarged. The right column is well under the limit, to show what goes wrong: a line drops under 3:1, or letters break or touch.</p><table>${rows.join('')}</table>`;
     },
   },
   misuse: {

@@ -35,21 +35,62 @@ const CASES = [
 	{ os: 'dark', mode: 'dark', palette: 'a11y-deuteranopia', line: NAVY },
 ] as const;
 
-for (const c of CASES) {
-	// Two titles, because the `desktop` project skips every title that names a WebKit project.
-	for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet']) {
+type Case = (typeof CASES)[number];
+
+/** Open the site with the system on one scheme and the site's own setting on the other. */
+async function visit(page: Page, path: string, c: Case) {
+	await page.emulateMedia({ colorScheme: c.os });
+	await page.addInitScript(({ mode, palette }) => {
+		localStorage.setItem('feybon-docs-mode', mode);
+		localStorage.setItem('feybon-docs-palette', palette);
+	}, c);
+	await page.goto(path);
+	await expect(page.locator('html')).toHaveAttribute('data-palette', c.palette);
+}
+
+async function expectLine(page: Page, place: string, want: readonly number[]) {
+	const got = await lineColor(page, place);
+	for (const i of [0, 1, 2]) expect(Math.abs(got[i] - want[i]), `${place} line is rgb(${got}), wanted rgb(${want})`).toBeLessThan(12);
+}
+
+// Two titles, because the `desktop` project skips every title that names a WebKit project.
+for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet']) {
+	for (const c of CASES) {
 		test(`${tags} the symbol follows the site: system ${c.os}, site ${c.mode}, palette ${c.palette}`, async ({ page }) => {
-			await page.emulateMedia({ colorScheme: c.os });
-			await page.addInitScript(({ mode, palette }) => {
-				localStorage.setItem('feybon-docs-mode', mode);
-				localStorage.setItem('feybon-docs-palette', palette);
-			}, c);
-			await page.goto('/features/');
-			await expect(page.locator('html')).toHaveAttribute('data-palette', c.palette);
-			for (const place of ['.sh-brand-logo', '.foot .brand-logo']) {
-				const got = await lineColor(page, place);
-				for (const i of [0, 1, 2]) expect(Math.abs(got[i] - c.line[i]), `${place} line is rgb(${got}), wanted rgb(${c.line})`).toBeLessThan(12);
-			}
+			await visit(page, '/features/', c);
+			for (const place of ['.sh-brand-logo', '.foot .brand-logo']) await expectLine(page, place, c.line);
 		});
 	}
+
+	// Each of these pages writes its own footer.
+	for (const path of ['/', '/comparison/', '/libraries/']) {
+		test(`${tags} the footer symbol on ${path} follows the site: system light, site dark`, async ({ page }) => {
+			await visit(page, path, CASES[0]);
+			await expectLine(page, '.foot .brand-logo', SKY);
+		});
+	}
+
+	test(`${tags} the symbol in the phone menu follows the site: system light, site dark`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await visit(page, '/features/', CASES[0]);
+		const symbol = page.getByRole('dialog').locator('[data-brand-mark], img').first();
+		// The button is in the page before its script is: click until the menu answers.
+		await expect(async () => {
+			if (!(await symbol.isVisible())) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			await expect(symbol).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await symbol.evaluate((el) => el.setAttribute('data-in-menu', ''));
+		await expectLine(page, '[data-in-menu]', SKY);
+	});
+
+	test.describe('without JavaScript', () => {
+		test.use({ javaScriptEnabled: false });
+		// A script applies the site's setting, so without one this page is light on every system. The symbol must match it.
+		test(`${tags} the symbol matches the light page: system dark`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: 'dark' });
+			await page.goto('/features/');
+			await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+			for (const place of ['.sh-brand-logo', '.foot .brand-logo']) await expectLine(page, place, NAVY);
+		});
+	});
 }

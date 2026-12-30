@@ -3,6 +3,8 @@
  "smallest": {
   "mark": 30,
   "mark-min": 16,
+  "tile": 29,
+  "tile-min": 20,
   "wordmark": 70,
   "lockup": 122
  }

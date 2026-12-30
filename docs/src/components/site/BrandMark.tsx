@@ -3,9 +3,9 @@
  * page's `--brand-bond` (feybon-tokens.generated.css).
  *
  * Not `<img src="/feybon-mark-min.svg">`: that file picks its dark colors with
- * `prefers-color-scheme`. Inside an <img> some browsers answer that from the page and others may
- * answer from the operating system, so a visitor who sets the site against their system could get
- * navy lines on a dark page. A token is the site's own answer in every browser.
+ * `prefers-color-scheme`. Inside an <img> Chromium and Firefox answer that from the page, but
+ * WebKit kept the light answer on a light system, so a visitor who set the site to dark got navy
+ * lines on a dark page (docs/e2e/brand-mark.spec.ts). A token is the site's own answer in every browser.
  *
  * The shapes are design/logo/svg/feybon-mark-min-on-light.svg, and
  * test/unit/tools/brand-kit.test.js fails if they differ.

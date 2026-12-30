@@ -12,17 +12,25 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { svg, withBrowser } = require('./browser');
+const { execFileSync } = require('child_process');
+const { KIT, svg, withBrowser } = require('./browser');
+
+const TILE_SCALE = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path[:0] = [${JSON.stringify(KIT)}, ${JSON.stringify(__dirname)}]
+from generate import TILE_SCALE
+print(json.dumps(TILE_SCALE))`], { encoding: 'utf8' }));
 
 const CASES = [
   { name: 'mark', sizes: [16, 96], step: 1, kind: 'symbol', grid: 25, dot: 8 },
   { name: 'mark-min', sizes: [8, 64], step: 1, kind: 'symbol', grid: 66, dot: 11 },
+  // A tile scales the symbol inside its square: generate.py's TILE_SCALE.
+  { name: 'tile', sizes: [16, 96], step: 1, kind: 'symbol', grid: 25, dot: 8, scale: TILE_SCALE.false },
+  { name: 'tile-min', sizes: [8, 64], step: 1, kind: 'symbol', grid: 66, dot: 11, scale: TILE_SCALE.true },
   { name: 'wordmark', sizes: [24, 200], step: 2, kind: 'name' },
   { name: 'lockup', sizes: [60, 320], step: 2, kind: 'name' },
 ];
 
 /** Runs in the page: {size: true when every offset holds}. */
-async function measure({ kind, sizes, step, grid, dot, src, ground, crop }) {
+async function measure({ kind, sizes, step, grid, dot, scale = 1, src, ground, crop }) {
   const image = new Image();
   image.src = src;
   await image.decode();
@@ -43,14 +51,14 @@ async function measure({ kind, sizes, step, grid, dot, src, ground, crop }) {
       const con = (x, y) => { const l = lum(data, (y * W + x) * 4); return (Math.max(l, g) + 0.05) / (Math.min(l, g) + 0.05); };
       if (kind === 'symbol') {
         // The strongest pixel within half a pixel of each outer line's middle.
-        const k = w / 128, r = Math.SQRT1_2 * (grid === 66 ? 66 : 50), mids = [];
+        const k = scale * w / 128, mid = w / 2, r = Math.SQRT1_2 * (grid === 66 ? 66 : 50), mids = [];
         const corner = [[0, -r], [r, 0], [0, r], [-r, 0]];
         for (let i = 0; i < 4; i++) {
           const [a, b] = [corner[i], corner[(i + 1) % 4]];
           for (const t of grid === 66 ? [0.5] : [0.25, 0.75]) mids.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
         }
         for (const [mx, my] of mids) {
-          const x = 1 + ox + (64 + mx) * k, y = 1 + oy + (64 + my) * k;
+          const x = 1 + ox + mid + mx * k, y = 1 + oy + mid + my * k;
           const near = [];
           for (const dx of [-0.5, 0.5]) for (const dy of [-0.5, 0.5]) near.push(con(Math.floor(x + dx), Math.floor(y + dy)));
           if (Math.max(...near) < 3) ok = false;
@@ -94,7 +102,7 @@ withBrowser(async b => {
   for (const c of CASES) {
     const held = {};
     for (const [on, ground] of [['light', '#FAF7F2'], ['dark', '#15110D']]) {
-      const src = `data:image/svg+xml;base64,${Buffer.from(svg(`feybon-${c.name}-on-${on}`)).toString('base64')}`;
+      const src = `data:image/svg+xml;base64,${Buffer.from(svg(`feybon-${c.name}-${/tile/.test(c.name) ? { light: 'cream', dark: 'night' }[on] : `on-${on}`}`)).toString('base64')}`;
       const r = await page.evaluate(measure, { ...c, src, ground, crop: c.name === 'lockup' ? 140 / 420 : 0 });
       for (const [w, ok] of Object.entries(r)) held[w] = (held[w] ?? true) && ok;
     }

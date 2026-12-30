@@ -84,8 +84,18 @@ test('the site\'s header symbol is the kit\'s small symbol, with its lines in th
   assert.match(read(ROOT, 'docs', 'src', 'styles', 'native-widgets.css'), /\.brand-bond\s*\{\s*fill: var\(--brand-bond\);/);
 });
 
-test('the Studio\'s inline symbol has the kit\'s dots', () => {
-  assert.deepEqual(circles(read(ROOT, 'docs', 'src', 'components', 'studio', 'FeybonMark.tsx')), circles(read(KIT, 'svg', 'feybon-mark-min-on-light.svg')));
+test('the Studio\'s inline symbol has the kit\'s dots, lines and line colors', () => {
+  const studio = read(ROOT, 'docs', 'src', 'components', 'studio', 'FeybonMark.tsx');
+  const adaptive = read(KIT, 'svg', 'feybon-mark-min.svg');
+  assert.deepEqual(circles(studio), circles(read(KIT, 'svg', 'feybon-mark-min-on-light.svg')));
+  const lines = text => [...text.matchAll(/<line [^>]+>/g)].map(m => ['x1', 'y1', 'x2', 'y2'].map(a => Number(m[0].match(new RegExp(` ${a}="([\\d.]+)"`))[1])))
+    .map(([a, b, c, d]) => [[a, b], [c, d]].sort().join(' ')).sort();
+  assert.equal(lines(studio).length, 4);
+  assert.deepEqual(lines(studio), lines(adaptive));
+  assert.equal(studio.match(/strokeWidth="([\d.]+)" strokeLinecap/)[1], adaptive.match(/stroke-width[=:]"?([\d.]+)/)[1]);
+  const { navy, sky } = JSON.parse(read(KIT, 'tokens', 'tokens.json'));
+  assert.match(studio, new RegExp(`const bond = dark \\? '${sky.hex}' : '${navy.hex}'`));
+  assert.match(studio, /stroke=\{bond\}/);
 });
 
 test('the site\'s line color is navy on a light surface and sky on a dark one, in every palette and mode', () => {

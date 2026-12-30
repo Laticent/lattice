@@ -147,7 +147,7 @@ def guide_tables():
         "clear-space": table(["Drawing", "Clear space, as a share of the file's height", "Already inside the file", "Add around the file"],
                              [[label, pct(d / h), pct(room / h), "nothing" if room >= d else pct((d - room) / h)] for label, _f, d, room, h in space]),
         "smallest": table(["Drawing", "Smallest width on screen"], [[label, f"{SMALLEST[k]} px"] for label, k in
-                          (("Symbol", "mark"), ("Small symbol", "mark-min"), ("Name", "wordmark"), ("Symbol plus name", "lockup"))]),
+                          (("Symbol", "mark"), ("Small symbol", "mark-min"), ("Tile", "tile"), ("Small tile", "tile-min"), ("Name", "wordmark"), ("Symbol plus name", "lockup"))]),
     }
 
 

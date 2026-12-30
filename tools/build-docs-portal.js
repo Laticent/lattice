@@ -809,16 +809,16 @@ function isDarkSurface(bg) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
-/** Emit the per-palette / per-mode CSS token blocks. Each block also declares
- *  `color-scheme` so the browser renders its native widgets in the matching
- *  light/dark style — the keystone that makes scrollbars and form controls
- *  respect the site's mode. See docs/src/styles/landing.css for the on-brand
- *  scrollbar/accent tint that layers on top. */
 /** The lines of the Feybon symbol on the site (docs/src/components/site/BrandMark.tsx): the brand's navy
  *  on a light surface, its sky blue on a dark one (design/logo/source/color.py). Keyed on the surface like
  *  `color-scheme`, not on the mode: an a11y palette is white in both modes. */
 const BRAND_BOND = { light: '#003D66', dark: '#4FA8DA' };
 
+/** Emit the per-palette / per-mode CSS token blocks. Each block also declares
+ *  `color-scheme` so the browser renders its native widgets in the matching
+ *  light/dark style — the keystone that makes scrollbars and form controls
+ *  respect the site's mode. See docs/src/styles/landing.css for the on-brand
+ *  scrollbar/accent tint that layers on top. */
 /** One palette-mode's declarations. */
 // `fallback` leaves out the OPTIONAL tokens: a per-palette block never unsets a token it lacks,
 // so an optional token in the bare-`:root` fallback would leak into every palette that does not

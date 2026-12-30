@@ -38,11 +38,11 @@ joins them into one deck. The gold dot in the middle is the one thing the room s
 everything else is arranged around it.
 
 One rule runs through the drawing and the product: **structure is ink, color is signal.** The lines are
-always one ink color. Only the dots carry the spectrum, and it always runs left to right, from blue to
-olive.
+always one ink color. Only the dots carry the spectrum. In the full symbol it runs left to right, from
+blue to olive.
 
 There are two drawings. The full symbol has nine dots. The small symbol has five and thicker lines, for
-sizes where nine would blur.
+sizes where nine would blur. Its outer dots go clockwise from the top: blue, plum, amber, violet.
 
 ## Clear space
 
@@ -69,13 +69,16 @@ text, no edge, no other logo.
 | --- | --- |
 | Symbol | 30 px |
 | Small symbol | 16 px |
+| Tile | 29 px |
+| Small tile | 20 px |
 | Name | 70 px |
 | Symbol plus name | 122 px |
 <!-- /table -->
 
 These are measured on a 1x screen (`source/minsize.js`). At each size, every outer line of the symbol
 still reaches 3:1 against its ground, and the six letters of the name stay whole and apart. Under 30 px,
-switch to the small symbol. Print has not been tested: ask your printer for a proof of
+switch to the small symbol. A tile draws the symbol smaller than the file, so the small tile needs more
+room than the small symbol. Print has not been tested: ask your printer for a proof of
 any small use.
 
 ## Backgrounds
@@ -83,10 +86,16 @@ any small use.
 ![The symbol and the tiles on ten grounds](figures/backgrounds.png)
 
 - **White, cream and very light tints:** the `-on-light` files.
-- **Near-black:** the `-on-dark` files.
+- **Near-black and the brand navy:** the `-on-dark` files.
 - **Gray, strong color, photos and video:** a tile. The dots are middle tones, so a middle-tone ground
   swallows them. On mid gray neither plain symbol works.
 - **A round avatar:** use `png/avatar/`. The ground fills the whole square, so any crop is safe.
+
+In the picture, a red frame means no. The plain symbol works where its lines reach 3:1 against the
+ground and every dot reaches 2:1. A tile always works, but its own edge needs 1.5:1 to show. The night
+tile's edge disappears on near-black, such as GitHub's dark page, and the cream tile's on white and cream.
+The symbol still reads there. Use the night tile on grounds lighter than mid gray and the cream tile on
+darker ones, and its edge shows clearly.
 
 The numbers are contrast ratios. 3:1 is the least a graphic needs (WCAG 1.4.11), and bold means it gets
 there.
@@ -199,7 +208,9 @@ Vector files, in `svg/`:
 | `svg/single-color/feybon-lockup-black.svg`, `svg/single-color/feybon-lockup-white.svg`, `svg/single-color/feybon-lockup-currentcolor.svg` | Symbol plus name, one color |
 | `svg/single-color/feybon-wordmark-black.svg`, `svg/single-color/feybon-wordmark-white.svg`, `svg/single-color/feybon-wordmark-currentcolor.svg` | The name, one color |
 
-Pictures, in `png/`. Everything has a clear background except the app icons, avatars and share cards.
+Pictures, in `png/`. The symbol and logo pictures have a clear background. The app icons, avatars,
+share cards, tiles and `favicon.ico` bring their own. The single-size favicons are clear with navy lines,
+so they fade on a dark tab bar: use `favicon.ico` where you can.
 
 | File | What it is |
 | --- | --- |
@@ -239,5 +250,5 @@ node tools/make-og-card.js                 # the site's own link preview; needs 
 `source/outline-wordmark.py` and `source/print.py` need extra downloads; each says how at its top.
 
 Two components hold copies of the small symbol: `docs/src/components/site/BrandMark.tsx`
-and `docs/src/components/studio/FeybonMark.tsx`. Update them by hand; a test fails if either differs.
+and `docs/src/components/studio/FeybonMark.tsx`. Update them by hand; a test fails if the dots, the lines or their colors differ.
 `lib/base/_logo/feybon-mark-min.svg` is the logo in rendered decks: changing it changes every deck that uses it.
