@@ -516,21 +516,35 @@ async function askAgain(request, lost, asked) {
 	throw lost;
 }
 
-// When an island's file fails to load, Astro asks for it once more under `?astro-retry=<time>`, an address no cache holds.
-// Offline that second try failed as well, and the Studio stayed on its placeholders with every file it needed stored here.
-// The network still answers first: the stored copy may be the very file that failed. Only when the network has no good answer
-// does the stored copy serve. The answer is not stored: no later visit asks for the retry's address again.
-const RETRY_PARAM = 'astro-retry';
-async function retriedIsland(event, url) {
-	url.searchParams.delete(RETRY_PARAM);
+// A SECOND TRY COMES UNDER A NEW ADDRESS, because a browser remembers a failed import: `?astro-retry=<time>` for an island
+// (Astro), `?retry=<n>` for the engine (src/lib/load-engine.ts). No cache holds that address, so offline the second try failed
+// as well, and the Studio stayed without its slide with every file it needed stored here. The network still answers first: the
+// stored copy may be the very file that failed. Only when the network has no good answer does the stored copy serve.
+// A good answer for the engine is stored, under the plain address: the first try failed, so nothing else may have stored it.
+// Under the retry's address it would count as a newer version, and evict the plain copy (`sweepEntries`). Workers before
+// 2026-12-29 did store it so, and such a copy answers at once, as it did for them. A copy of an island's second try is never asked for again:
+// its address holds the time. So that one asks the network without reading the cache, which may be the very thing that failed. Only JavaScript is stored: a sign-in page of
+// some network, answered with a 200, would replace the good copy.
+const RETRY_PARAMS = ['astro-retry', 'retry'];
+async function secondTry(event, url) {
+	const engine = url.searchParams.has('retry');
+	const ownCopy = () => (engine ? caches.match(event.request) : undefined);
+	if (engine && (await readsCache(event.request))) {
+		const own = await ownCopy();
+		if (own) return own;
+	}
+	for (const param of RETRY_PARAMS) url.searchParams.delete(param);
 	let answer;
 	try {
 		answer = await fetch(event.request);
-		if (answer.ok) return answer;
+		if (answer.ok) {
+			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
+			return answer;
+		}
 	} catch (e) {
 		answer = e;
 	}
-	return cachedOr(url.href, answer);
+	return (await ownCopy()) || cachedOr(url.href, answer);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -585,12 +599,8 @@ self.addEventListener('fetch', (event) => {
 			event.respondWith(networkFirstData(event, ASSETS));
 			return;
 		}
-		if (url.pathname.startsWith('/_astro/') && url.searchParams.has(RETRY_PARAM)) {
-			event.respondWith(retriedIsland(event, url));
-			return;
-		}
 		if (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/')) {
-			event.respondWith(cacheFirst(event, ASSETS));
+			event.respondWith(RETRY_PARAMS.some((param) => url.searchParams.has(param)) ? secondTry(event, url) : cacheFirst(event, ASSETS));
 			return;
 		}
 		event.respondWith(staleWhileRevalidate(event, ASSETS));

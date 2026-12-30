@@ -44,6 +44,38 @@ export async function onVault(page: Page): Promise<void> {
 	});
 }
 
+/** The e2e build's hold on the vault read (deck-shelf-io.ts `shelfHold`). */
+export type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
+
+/** The next visit finds no start copy, and `how` decides what its vault read does. */
+export async function reopenWithoutCopy(page: Page, how: 'held' | 'unreadable'): Promise<void> {
+	await page.addInitScript(() => {
+		const mode = sessionStorage.getItem('no-copy');
+		if (!mode) return;
+		// What a deck over 512 KB, or a full localStorage, leaves.
+		localStorage.removeItem('feybon-studio-boot-src');
+		sessionStorage.removeItem('feybon-studio-tab-boot-src');
+		if (mode === 'held') (window as unknown as Hooks).__feybonShelfHold = true;
+		else {
+			// Neither storage engine opens: private modes and a broken profile.
+			Object.defineProperty(StorageManager.prototype, 'getDirectory', { value: () => Promise.reject(new DOMException('no', 'SecurityError')) });
+			Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('no', 'SecurityError'); } });
+		}
+	});
+	await page.evaluate((mode) => sessionStorage.setItem('no-copy', mode), how);
+	await page.reload();
+}
+
+/** The vault read of this visit has stopped at the hold. */
+export const heldOpen = (page: Page) => expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+
+/** Let the vault read finish. */
+export const release = (page: Page) =>
+	page.evaluate(() => {
+		sessionStorage.removeItem('no-copy');
+		(window as unknown as Hooks).__feybonShelfRelease();
+	});
+
 /** On a phone the editor sits behind the Edit tab (one pane at a time) and may open in Compose: show the Markdown
  *  source before reading or typing. The one helper for this: drive-fixture.ts uses it too.
  *
