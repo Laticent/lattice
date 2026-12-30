@@ -438,9 +438,9 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 }
 
 // ── Footer doors ──────────────────────────────────────────────────────────────
-// What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
-// command line, the comparison, and the agent entry the discovery gate requires on this page,
-// home-agent-entry.mjs), and the email list for release and feature news.
+// What the main scroll no longer answers in passing: three FAQ answers and the email list for
+// release and feature news. The developer door is the close's last line (`Close`), and it carries the agent entry
+// the discovery gate requires on this page (home-agent-entry.mjs).
 export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
 		<div className="wrap st-footdoors lx-ui">
