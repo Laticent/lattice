@@ -1021,12 +1021,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   one `Layout` that cover the whole document (`totalObjects` in the thousands). It is worst in Compose, because ProseMirror
   measures the caret at each key and so waits for that layout.
 - **Cause:** a rule such as `:root:has(.x) .y` makes the browser re-check the page root whenever a node `.x` might match
-  comes or goes, and then restyle everything under it. ProseMirror swaps an icon at every letter and CodeMirror redraws its line, so every letter pays. The
+  comes or goes, and then restyle much or all of what is under it. ProseMirror swaps an icon at every letter and CodeMirror redraws its line, so every letter pays. The
   rule does not have to match, and the `.x` node does not have to exist. Six of them from #4601 cost each letter in Compose about 120 ms on 40
   slides and 340 ms or more on 120, in Chromium with the CPU slowed 4x. Firefox and WebKit showed no slowdown.
 - **Find it:** trace with `disabled-by-default-devtools.timeline.invalidationTracking` and look for
   `ScheduleStyleInvalidationTracking` on `HTML` with `pseudo`. Removing the rules later does not help: Chromium keeps the
   root marked, so Compose stayed as slow after the `<style>` had left the page. Serve the page without them to compare.
-- **Fix:** hang the `:has()` on the element the rule is about, never on `:root`, `html` or `body`. For a later sibling,
-  use `#shell:has(~ * .x)`: only `#shell` is re-checked, and the cost ends when it leaves (the preview's failure rules in
-  `studio.astro`). Or set an attribute from script. `docs/e2e/typing-page-restyle.spec.ts` counts the elements per letter.
+- **Fix:** set an attribute from the code that knows, in the task that changes it, and let a plain rule read it (the preview's
+  failure rules in `studio.astro`). Hanging the rule on a lower element, `#shell:has(~ * .x)`, stops the typing cost but is
+  not free: WebKit re-checks it while the app builds beside the shell, and the first slide came about 0.3 s later at phone
+  size (#4782). `docs/e2e/typing-page-restyle.spec.ts` counts the elements per letter.

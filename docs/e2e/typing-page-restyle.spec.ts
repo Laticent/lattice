@@ -6,7 +6,7 @@ import { expect, gotoStudio, test, toSourceIfCompose, waitForStudioPaint } from 
  *
  * #4601 added six CSS rules that hang `:has()` on the page root (`:root:has(…)`). The browser then re-checks the root
  * whenever a node such a rule might match comes or goes, and restyles everything under it. ProseMirror swaps an icon at every
- * letter and CodeMirror redraws its line, so each letter restyled the whole page, and Compose waited for its layout too: about
+ * letter and CodeMirror redraws its line, so each letter restyled much or most of the page, and Compose waited for its layout too: about
  * 120 ms more on 40 slides, in Chromium with the CPU slowed 4x. Nothing looked wrong, so no test saw it. On this page a letter restyled 463 elements of 1,172 in Compose and
  * 757 of 820 in Markdown; before #4601 and since the fix, 1 or 2. The ceiling, a tenth of the page, sits clear of both.
  *

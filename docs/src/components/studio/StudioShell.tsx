@@ -1941,6 +1941,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// hanging — `handoff-bench.mjs` tracks the app's own header, preview bar and Reader-view pill
 	// for sub-pixel movement after the reveal, and a settle would show up there as a shift.
 	React.useLayoutEffect(revealAppChrome, [revealAppChrome]);
+	/** Tell the shell how the live preview under it is doing: studio.astro's rules uncover its card, or its bar. An attribute
+	 *  and not `:has()`, which made every typed letter restyle the page (gotchas/css.md). */
+	const tellShell = React.useCallback((preview: 'ok' | 'failed' | 'crashed') => {
+		const el = document.getElementById('studio-ssr-shell');
+		if (el) el.dataset.preview = preview;
+	}, []);
+	const onPreviewFailed = React.useCallback((failed: boolean) => tellShell(failed ? 'failed' : 'ok'), [tellShell]);
 	React.useEffect(() => {
 		// Backstop: never trap the user behind the static shell if the engine never
 		// signals a first render. 8s — the primary dismissal is onPreviewFirstRender
@@ -8896,8 +8903,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{/* onError feeds the crash sentinel: a React fault is contained here and never
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
-					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => { tellShell('crashed'); noteCrashError(err, 'preview boundary'); }}>
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onFailed={onPreviewFailed} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}

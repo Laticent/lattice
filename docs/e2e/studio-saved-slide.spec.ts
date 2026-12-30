@@ -539,14 +539,37 @@ test('leaving the preview before the live slide arrives takes the first slide wi
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 5_000 });
 });
 
-test('a preview that crashes shows its error card, not the first slide', async ({ page }) => {
+test('a preview that crashes shows its error card, not the first slide, until Try again brings the preview back @crosswidth @gecko @webkit-phone', async ({ page }) => {
+	await page.clock.install();
 	const live = await openOnCopy(page);
 	live.mount();
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
-	// ErrorBoundary's card is a `role="alert"` in the preview's box. No input makes the preview throw on demand, so the
-	// test puts such a node there: it pins the rule in studio.astro, not the boundary.
-	await page.evaluate(() => document.querySelector('[data-slide-frame]')?.insertAdjacentHTML('beforeend', '<div role="alert">Error</div>'));
-	await expect(page.locator('#studio-ssr-shell')).toBeHidden({ timeout: 5_000 });
+	// A real crash: React goes to take the loader away for the failure card, and the loader is not where React put it.
+	await page.locator('[aria-label="Live deck preview"] > .nacre-loader').evaluate((n) => n.remove());
+	// Read the moment the card comes, then again right after Try again: soon after, the shell leaves for another reason (its
+	// box no longer matches the preview's), and a check that waits would pass without the rule this pins.
+	await page.evaluate(() => {
+		const w = window as unknown as { __crash?: Promise<unknown> };
+		const read = () => { const el = document.getElementById('studio-ssr-shell'); return el && { preview: el.dataset.preview, display: getComputedStyle(el).display }; };
+		w.__crash = new Promise((done) => {
+			new MutationObserver((_, seen) => {
+				const card = document.querySelector('[data-slide-frame] [role=alert]');
+				if (!card) return;
+				seen.disconnect();
+				const crashed = { says: card.textContent, ...read() };
+				[...card.querySelectorAll('button')].find((b) => b.textContent === 'Try again')?.click();
+				queueMicrotask(() => queueMicrotask(() => done({ crashed, again: read() })));
+			}).observe(document.body, { childList: true, subtree: true });
+		});
+	});
+	await page.clock.runFor(31_000);
+	expect(await page.evaluate(() => (window as unknown as { __crash: Promise<unknown> }).__crash)).toEqual({
+		crashed: { says: expect.stringContaining('The preview hit an unexpected error'), preview: 'crashed', display: 'none' },
+		again: { preview: 'ok', display: 'flex' },
+	});
+	live.release();
+	await expect(page.locator(LIVE)).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator('[data-slide-frame] [role=alert]')).toHaveCount(0);
 });
 
 test('a returning author on slide 2 keeps their slide on screen while the app mounts @crosswidth @webkit-phone @gecko', async ({ page }) => {

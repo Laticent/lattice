@@ -181,12 +181,13 @@ slide waits for those fonts (two alternated rounds). A render that takes over 30
 preview's failure notice, on `main` too, and so does an engine that cannot load. Until 765ce1e7 the full card then took the
 first slide's place: with the engine and the newcomer bake held for 38 s, the slide was gone from 32 s to 41 s. Now that
 slide stays and the card is drawn as a bar along its foot, with its words and Retry, as the owner chose for a slide already
-on screen (`2026-11-28-hung-first-render-card.md`). It is CSS in `studio.astro` alone, tied to the shell's copy being whole:
+on screen (`2026-11-28-hung-first-render-card.md`). It is CSS in `studio.astro`, tied to the shell's copy being whole:
 the shell's box is cut short by the bar's height, so the app's own card shows through and takes the press, and the full
 card is back the moment the copy goes (Next, an edit, light to dark). Teaching `DeckPreview` about the copy was tried first
 and dropped: the bar then outlived the slide after Next, and Present showed it under an empty stage. A crashed preview still
-replaces the shell. Since 2026-12-29 those rules hang `:has()` on the shell, not on `:root`: on the root they made every letter
-typed in Compose restyle the whole page, about 120 ms with the CPU slowed 4x (`engineering/gotchas/css.md`). The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
+replaces the shell. Since 2026-12-30 those rules read two attributes set from script, not `:has()`. On `:root` it made every letter
+typed in Compose restyle much of the page, about 120 ms on 40 slides with the CPU slowed 4x. On the shell it made WebKit show the
+first slide about 0.3 s later at phone size (`engineering/gotchas/css.md`). The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 
