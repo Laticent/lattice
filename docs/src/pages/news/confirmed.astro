@@ -1,0 +1,17 @@
+---
+// Set in Buttondown: Settings, Subscribing, Redirects, "After confirming". Renaming it breaks that setting.
+import NewsLanding from '../../layouts/NewsLanding.astro';
+import { joinBase } from '../../lib/base-url.mjs';
+import { latestVersion, releasePath } from '../../lib/release-notes.mjs';
+import { STUDIO_URL } from '../../lib/studio-home.mjs';
+
+const url = (p) => joinBase(import.meta.env.BASE_URL, p);
+---
+
+<NewsLanding title="You're in" heading="You're in." description="Your address is confirmed.">
+	<p class="cat-lede">We'll email you about new releases and features, starting with Feybon Studio Desktop.</p>
+	<p>
+		Until then, <a href={STUDIO_URL}>open Feybon Studio</a> in your browser or{' '}
+		<a href={url(releasePath(latestVersion()))}>read the release notes</a>.
+	</p>
+</NewsLanding>

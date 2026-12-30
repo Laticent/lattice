@@ -210,7 +210,7 @@ export function CraftLab({
 						{/* The home page's expand glyph, a CSS mask (chrome-icons.css), not a lucide-react
 						    component: importing one here split it into a chunk the Playground loads at
 						    startup (docs-build route budget). */}
-						<span aria-hidden="true" className="size-4 bg-current [mask:var(--icon-maximize)_center/contain_no-repeat]" />
+						<span aria-hidden="true" className="size-4 bg-current [forced-color-adjust:preserve-parent-color] [mask:var(--icon-maximize)_center/contain_no-repeat]" />
 					</Button>
 				</div>
 			</div>

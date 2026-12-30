@@ -3,12 +3,14 @@ import type * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
 import { WaterfallSlide } from './HeroWalkthrough';
+import { LiveFrame } from './LiveFrame';
+import { DESIGN_EXPAND_ID, DESIGN_LAYOUTS } from './room-decks';
 
 // Static marketing sections — rendered to HTML server-side (NO client:
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
 // text-foreground, text-muted-foreground, border, text-primary…), so a palette
-// or light/dark switch on <html> re-themes them for free. The one interactive bit
-// (the venue demo and its expand dialog) is a separate island that DOES hydrate.
+// or light/dark switch on <html> re-themes them for free. The interactive bits
+// (the venue demo, the Thursday scene's slide and the expand dialog) are separate islands that DO hydrate.
 //
 // The page tells one deck's week (engineering/decisions/2026-12-04-home-story-plan.md, round 4):
 // the hero on Wednesday night, three scenes (9:40 PM, 10:20 PM, Thursday 9:02 AM), then the close
@@ -321,9 +323,30 @@ export function DriftDemo() {
 
 
 // ── Thursday, 9:02 AM: the memo beside the slide it becomes ──────────────────
-// The memo a decision-maker skims past (it was the hero's "before" until #3765), beside the
-// hero's own waterfall at rest: the same six numbers, so the pair is one story, not two.
-export function MemoToSlide() {
+// The memo a decision-maker skims past (it was the hero's "before" until #3765), beside the slide
+// it became: the hero's six numbers, drawn by the engine in three layouts a reader switches between
+// (DesignDemo.tsx, the island passed in as `children`). Change the design, keep the idea (#4224).
+// The whole frame is in the page's HTML, the switch included, so the page holds still when the
+// slides arrive. The switch is three native radios: the keyboard, a tap and a screen reader get the
+// browser's own control, and no script loads for it. The switch, the expand button and the tap layer
+// show once the first slide is in (landing.css `.ds-frame`), so the frame never offers a control that
+// would do nothing. Until then the stage holds the hero's own drawing of the same slide, in the page's
+// HTML: a reader on a slow line, with JavaScript off, on paper, or whose script never arrives still
+// sees the six numbers as one slide (landing.css `.ds-still`).
+function LayoutSwitch() {
+	return (
+		<span role="radiogroup" aria-label="Slide layout" className="ds-pick">
+			{DESIGN_LAYOUTS.map((l, i) => (
+				<label key={l.id} className="ds-opt">
+					<input type="radio" name="ds-layout" value={l.id} defaultChecked={i === 0} />
+					<span>{l.label}</span>
+				</label>
+			))}
+		</span>
+	);
+}
+
+export function MemoToSlide({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="st-pair">
 			<figure className="m-0 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground">
@@ -336,18 +359,14 @@ export function MemoToSlide() {
 					customers, and churn is now the largest drag.
 				</p>
 			</figure>
-			<figure className="wt wt-still m-0" aria-label="After: the same numbers as one waterfall slide">
-				<div className="wt-win" aria-hidden="true">
-					<div className="wt-bar">
-						<b>After · one slide</b>
+			<LiveFrame className="ds-frame" title="After" titleRest=" · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
+				<div className="ds-stage">
+					<div className="ds-still" role="img" aria-label="After: the same numbers as one waterfall slide">
+						<WaterfallSlide />
 					</div>
-					<div className="wt-body">
-						<div className="wt-pv">
-							<WaterfallSlide />
-						</div>
-					</div>
+					{children}
 				</div>
-			</figure>
+			</LiveFrame>
 		</div>
 	);
 }
@@ -433,8 +452,8 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 
 // ── Email list form: releases and features, Studio Desktop first ────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
-// opens Buttondown's confirmation page in a new tab, so the landing page stays
-// put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
+// opens the answer in a new tab, so the page with the form stays put: Buttondown's
+// own page, or /news/check-your-inbox/ once its settings name it (lib/newsletter.mjs). The hidden `embed=1` field is Buttondown's embeddable-form marker. The
 // list lives at buttondown.com/feybon; endpoint per docs.buttondown.com.
 // What it sends is described in privacy.md §The email list: a new field here changes that section too.
 export function WaitlistForm({ url }: { url: (p: string) => string }) {
