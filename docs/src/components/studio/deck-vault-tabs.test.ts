@@ -353,7 +353,8 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		for (const t of [...tabs]) close(t);
 		clock += 1500;
 		const last = open();
-		for (const wait of [0, SETTLE_MS]) {
+		// Once to take the records in, once to clear them, and once more for a record the first landing restated.
+		for (const wait of [0, SETTLE_MS, SETTLE_MS]) {
 			clock += wait;
 			land(last);
 			await finish(last);
