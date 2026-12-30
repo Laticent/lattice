@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { type Caret, caretWithin, returnFocus } from "@/components/ui/focus-return"
+
 /**
  * Helpers for a surface that STAYS MOUNTED once it has been shown, and is only hidden after that:
  * `PersistentSurface`, the Studio's settings dock, Present's slide overview and the Share sheet's
@@ -57,4 +59,44 @@ export function ScrollTopOnMount({ target }: { target: React.RefObject<HTMLEleme
     if (target.current) target.current.scrollTop = 0
   }, [target])
   return null
+}
+
+/**
+ * ONE ELEMENT THAT MOVES BETWEEN LAYOUTS, where a layout change would otherwise tear it down and build it again. Portal
+ * the content into the node this returns, once, and put a `MovableSlot` where each layout wants it.
+ */
+export function useMovableNode(): HTMLElement {
+  const [node] = React.useState(() => Object.assign(document.createElement("div"), { className: "contents" }))
+  return node
+}
+
+type Held = { focus: HTMLElement | null; caret: Caret | null; scrolls: Array<[Element, number, number]> }
+const held = new WeakMap<HTMLElement, Held>()
+
+/**
+ * Where `node` sits in this layout. Moving an element takes its focus and scroll away. When one slot replaces another in the same
+ * commit, both go back at once, before the browser can deliver the next key, so typing goes on through the move.
+ */
+export function MovableSlot({ node }: { node: HTMLElement }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    ref.current?.append(node)
+    const was = held.get(node)
+    held.delete(node)
+    for (const [el, top, left] of was?.scrolls ?? []) el.scrollTo({ top, left, behavior: "instant" })
+    if (was?.focus) returnFocus(was.focus, was.caret)
+    // React runs this cleanup before it takes the old slot off the page, so focus and scroll can still be read.
+    return () => {
+      const at = document.activeElement
+      const focus = at instanceof HTMLElement && node.contains(at) ? at : null
+      const scrolls = [...node.querySelectorAll("*")].filter((el) => el.scrollTop || el.scrollLeft)
+      held.set(node, { focus, caret: caretWithin(focus), scrolls: scrolls.map((el) => [el, el.scrollTop, el.scrollLeft]) })
+      // No other slot took it over: there is nothing to give back later.
+      queueMicrotask(() => {
+        held.get(node)?.caret?.stop()
+        held.delete(node)
+      })
+    }
+  }, [node])
+  return <div ref={ref} className="contents" />
 }

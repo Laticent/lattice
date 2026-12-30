@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeftToLine, ArrowRightToLine, BookMarked, Braces, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Ellipsis, Eye, EyeOff, FileBox, FileDown, FileSliders, FileText, Focus, GalleryVerticalEnd, Gauge, History, Keyboard, Layers, ListChecks, Menu as MenuIcon, Monitor, MonitorPlay, Moon, PanelLeftClose, PanelRightClose, PencilLine, PencilRuler, Play, Plus, Printer, Redo2, Save, Settings2, Settings as SettingsCog, Shapes, Share2, SlidersHorizontal, Sparkles, Sun, SunMoon, TextSearch, Trash2, Undo2, Upload, UsersRound, Wand2, X } from 'lucide-react';
 import * as React from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { pluginKindEntries } from '@/lib/compose/plugin-kind-entries';
 import { OPEN_FEEDBACK_EVENT } from '@/lib/feedback-intent';
 import { samplesBaseFor } from '@/lib/samples-base';
@@ -23,7 +23,7 @@ import {
 import { FireOnceButton } from '@/components/ui/fire-once-button';
 import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
-import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/components/ui/keep-mounted';
+import { Frozen, MovableSlot, ScrollTopOnMount, useEverTrue, useMovableNode, useShowCount } from '@/components/ui/keep-mounted';
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
@@ -65,7 +65,8 @@ import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
-import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useScreenShape } from '@/lib/use-breakpoint';
+import { whenTypingSettles } from '@/lib/typing-settles';
+import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
 import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
@@ -2466,50 +2467,30 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (undo && source !== undo.next) { dismissNotice(undo.id); setUndo(null); }
 	}, [source, undo]);
 
-	const { bp, landscapePhone } = useScreenShape();
+	const bp = useBreakpoint();
 	// A phone in landscape is wide enough to fall into the two-pane 'tablet' layout but
 	// far too SHORT to edit in (the keyboard buries the caret). Fold it into the mobile
 	// single-pane shell, then lock that pane to PREVIEW below — a full-bleed, read-only
 	// deck with no editor and therefore no keyboard (2026-07-20 landscape-phone salvage).
-	// TRIAL for #4792: the editor stays through a phone's turn, so letters still on their way reach it. Let go of it, and so of
-	// iOS's keyboard, once the page has caught up: no letter for LET_GO_MS and nothing late, or, on a page that stays slow, none
-	// for four times as long. Letters waiting behind a standstill come between two ticks, so the ticks since the last one count too.
-	const oldTurn = typeof window !== 'undefined' && (window as unknown as { __feybonOldTurn?: boolean }).__feybonOldTurn === true;
+	const landscapePhone = useLandscapePhone();
+	// THE EDITOR IS ONE ELEMENT, MOVED BETWEEN THE LAYOUTS (#4792). Turning a phone or a small tablet changes the layout, and
+	// each layout drew an editor of its own: the old one was gone while letters were still on their way to it.
+	const editorHost = useMovableNode();
+	// Sideways, a phone shows the slide alone, so the editor is kept unseen. It stays able to take letters until the page has
+	// caught up, and then it is let go of, and iOS's keyboard with it.
+	const [editorLetGo, setEditorLetGo] = React.useState(false);
+	// TRIAL ONLY, for the Simulator run: today's way in the same build, and when the editor was let go. Both go before a merge.
+	const oldTurn = (window as unknown as { __feybonOldTurn?: boolean }).__feybonOldTurn === true;
 	React.useEffect(() => {
 		if (!landscapePhone) return;
-		const LET_GO_MS = 400;
-		const LATE_MS = 150;
 		const turned = performance.now();
-		let last = turned;
-		let late = false;
-		let tick = turned;
-		let onTime = 0;
-		let ticks = 0;
-		const key = (e: Event) => {
-			late = performance.now() - e.timeStamp > LATE_MS;
-			ticks = 0;
-			last = performance.now();
-			setTimeout(() => {
-				last = performance.now();
-			}, 0);
-		};
-		const timer = setInterval(() => {
-			const now = performance.now();
-			onTime = now - tick > LATE_MS ? 0 : onTime + 1;
-			tick = now;
-			ticks++;
-			const caughtUp = !late && onTime >= 4 && now - last > LET_GO_MS;
-			if (!caughtUp && !(ticks >= 4 && now - last > LET_GO_MS * 4)) return;
-			clearInterval(timer);
-			(window as unknown as { __feybonLetGo?: number }).__feybonLetGo = Math.round(now - turned);
-			const el = document.activeElement as HTMLElement | null;
-			if (el?.closest('#studio-pane-editor .cm-content, #studio-pane-editor .ProseMirror')) el.blur();
-		}, 50);
-		const types = ['keydown', 'beforeinput'];
-		for (const type of types) window.addEventListener(type, key, true);
+		const stop = whenTypingSettles(() => {
+			(window as unknown as { __feybonLetGo?: number }).__feybonLetGo = Math.round(performance.now() - turned);
+			setEditorLetGo(true);
+		});
 		return () => {
-			clearInterval(timer);
-			for (const type of types) window.removeEventListener(type, key, true);
+			stop();
+			setEditorLetGo(false);
 		};
 	}, [landscapePhone]);
 	// The overflow fix is the forced fit-by-height on the previewBox (see its className) — a
@@ -9938,6 +9919,40 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedLayouts={localLayouts} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
 				</main>
+			) : landscapePhone ? (
+				/* iPhone LANDSCAPE — the "cinema" morph. The editor's in-flow preview fills the
+				   frame full-bleed here: the slide is the whole surface, swipe
+				   moves between slides, and every other scrap of chrome is gone (no header, no
+				   toolbar, no navigator — all suppressed above / in previewPane via
+				   previewChromeless). The only visible overlay is the whisper: a slide-progress
+				   counter that fades after ~2s and reappears on a slide change or a tap. Only
+				   previewPane mounts here, so the editor UNMOUNTS on entering landscape (text is
+				   safe — it lives in `source`; undo/caret/scroll reset) and remounts on rotate
+				   back; no editor is mounted, so no software keyboard can appear. Tap (touch-only)
+				   re-reveals the whisper; swipe is the real nav — onTouchEnd, not onClick. AT users
+				   get the sr-only prev/next + aria-live position inside (VoiceOver eats swipes). */
+				/* Fill the `100dvh` root (= the current/visible viewport height on this app's
+				   surfaces) — the real bug was never the container height (`dvh` already tracks the
+				   visible area); it was the slide fitting by WIDTH. The fix is forcing fit-by-height
+				   for the landscape phone (see the previewBox className above). Note: `svh` is NOT a
+				   reliable "always-visible" height here — some mobile browsers report `svh > dvh`. */
+				<main id="main-content" tabIndex={-1} data-cinema-stage onTouchEnd={() => setWhisperReveal((n) => n + 1)} className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted">
+					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
+					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
+					    screen-reader user landing here got a heading outline that started at the deck's own
+					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
+					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
+					    the heading would be page content sitting in no landmark. */}
+					<h1 className="sr-only">Feybon Studio</h1>
+					<div className={cn('pointer-events-none absolute inset-0 flex', editorLetGo ? 'invisible' : 'opacity-0')} inert={editorLetGo ? true : undefined}><MovableSlot node={editorHost} /></div>
+					{previewPane}
+					<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
+						{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
+						<p className="sr-only">Slide deck. Swipe, or use the previous and next buttons below, to move through slides. Rotate the phone upright to edit.</p>
+						<button type="button" className="sr-only" onClick={() => stepDeck('prev')} disabled={viewFlat <= 0 && !(editorSlotVisible && runShown > 0)}>Previous slide</button>
+						<button type="button" className="sr-only" onClick={() => stepDeck('next')} disabled={viewFlat >= viewFlatTotal - 1 && !(editorSlotVisible && runShown < runCount - 1)}>Next slide</button>
+						<div className="sr-only" aria-live="polite">Slide {viewFlat + 1} of {viewFlatTotal}</div>
+				</main>
 			) : mobile ? (
 				/* Mobile: one swappable Edit/Preview pane; panels live in sheets. THE EIGHT-CELL
 				   BAR (2026-07-26-studio-mobile-eight-cell-bar.md, round 2 of the mobile-toolbar
@@ -9953,7 +9968,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				   can hold. Present/Share/Coach/Chat/Settings/the pane toggle are never in the
 				   drawer — HARD RULE per the round-1 postmortem: those six stay one tap, inline,
 				   always, full stop. */
-				<main id="main-content" tabIndex={-1} data-cinema-stage={landscapePhone ? '' : undefined} onTouchEnd={landscapePhone ? () => setWhisperReveal((n) => n + 1) : undefined} className={cn('relative flex min-h-0 flex-1 flex-col', landscapePhone && 'overflow-hidden bg-muted')}>
+				<main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
 					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
 					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
 					    screen-reader user landing here got a heading outline that started at the deck's own
@@ -9983,7 +9998,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
 					    them off and leave only the `border-b` this bar actually wants. (`m-0` is
 					    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
-					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0', landscapePhone && 'hidden')}>
+					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 						{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
 						    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
 						{EDIT_MODES.map((m) => (
@@ -10005,17 +10020,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    the demo — and normal editing — feel laborious on a phone). Editor state + the
 					    preview frame both persist across swaps. */}
 					<div className="relative min-h-0 flex-1">
-						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : landscapePhone && mobilePane === 'edit' ? 'pointer-events-none opacity-0' : 'pointer-events-none invisible')} inert={effPane !== 'edit' && !(landscapePhone && mobilePane === 'edit') ? true : undefined}>{!(landscapePhone && oldTurn) && editorPane}</div>
+						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'edit' ? true : undefined}><MovableSlot node={editorHost} /></div>
 						<div className={cn('absolute inset-0 flex', effPane === 'preview' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'preview' ? true : undefined}>{previewPane}</div>
 					</div>
-					{landscapePhone && (<>
-<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
-						{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
-						<p className="sr-only">Slide deck. Swipe, or use the previous and next buttons below, to move through slides. Rotate the phone upright to edit.</p>
-						<button type="button" className="sr-only" onClick={() => stepDeck('prev')} disabled={viewFlat <= 0 && !(editorSlotVisible && runShown > 0)}>Previous slide</button>
-						<button type="button" className="sr-only" onClick={() => stepDeck('next')} disabled={viewFlat >= viewFlatTotal - 1 && !(editorSlotVisible && runShown < runCount - 1)}>Next slide</button>
-						<div className="sr-only" aria-live="polite">Slide {viewFlat + 1} of {viewFlatTotal}</div>
-				</>)}
 				</main>
 			) : (
 				/* Unified compose spine (M2 spine hoist + M3 Read, 2026-07-17-studio-persona-dial.md).
@@ -10134,7 +10141,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
 						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
-							{editorPane}
+							<MovableSlot node={editorHost} />
 							{splitRailA}
 						</ResizableSplitPanel>
 						{splitHandle}
@@ -10162,6 +10169,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 
 				</div>
 			)}
+
+			{/* After the layouts, so their slot is on the page before the editor inside it first measures itself. */}
+			{view === 'compose' && !(landscapePhone && oldTurn) && createPortal(editorPane, editorHost)}
 
 			{/* ── Compact panels as sheets (tablet + mobile) ───────────── */}
 			{compact && view === 'compose' && (

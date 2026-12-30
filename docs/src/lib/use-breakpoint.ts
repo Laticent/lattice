@@ -132,19 +132,3 @@ export function useIsPhone(): boolean {
 	const landscape = useLandscapePhone();
 	return bp === 'mobile' || landscape;
 }
-
-const watchShape = (changed: () => void): (() => void) => {
-	const queries = ['(max-width: 699px)', '(max-width: 1099px)', LANDSCAPE_PHONE_QUERY].map((q) => window.matchMedia(q));
-	for (const q of queries) q.addEventListener('change', changed);
-	return () => {
-		for (const q of queries) q.removeEventListener('change', changed);
-	};
-};
-const readShape = () => `${readBreakpoint()} ${readLandscapePhone()}`;
-
-/** Both at once, in one store. Turning a phone changes both, and as two states they can be drawn one after the other:
- *  between the two the page is a tablet's, which takes the phone's editor away and builds another. */
-export function useScreenShape(): { bp: Breakpoint; landscapePhone: boolean } {
-	const [bp, landscape] = React.useSyncExternalStore(watchShape, readShape).split(' ');
-	return { bp: bp as Breakpoint, landscapePhone: landscape === 'true' };
-}
