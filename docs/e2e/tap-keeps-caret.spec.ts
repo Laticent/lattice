@@ -127,6 +127,23 @@ test.describe('on Android', () => {
 		});
 	}
 
+	test('a word an Android keyboard composes after a tapped suggestion follows it', async ({ page }) => {
+		await open(page);
+		const spot = await select(page, LINE.length);
+		await page.evaluate(`(() => { ${VIEW}.contentDOM.blur(); getSelection().removeAllRanges(); addEventListener('click', () => { window.__tapped = true; }, { once: true }); })()`);
+		await page.touchscreen.tap(spot.x, spot.y);
+		await expect.poll(() => page.evaluate('window.__tapped')).toBe(true);
+		// The suggestion arrives whole; the next word grows in place until the keyboard is done with it.
+		const keyboard = await page.context().newCDPSession(page);
+		await keyboard.send('Input.insertText', { text: ' hello ' });
+		// The page tells of a moved caret after it has drawn, and it was that news that sent the next word astray.
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+		for (const text of ['a', 'ab', 'abc']) await keyboard.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+		await keyboard.send('Input.insertText', { text: 'abc' });
+		await expect.poll(async () => (await deckEditorText(page))?.length).toBe(`# A deck\n\n${LINE}\n\nMore.`.length + 10);
+		expect(await deckEditorText(page)).toContain(`\n${LINE} hello abc\n`);
+	});
+
 	test('letters typed over a selection whose handle was just dragged replace it, in order', async ({ page }) => {
 		await open(page);
 		await select(page, 5);
