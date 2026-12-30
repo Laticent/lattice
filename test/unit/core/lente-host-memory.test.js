@@ -109,7 +109,7 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
   for (const [what, moves] of [['typed letters', false], ['letters, each after the photo slide moved', true]]) {
     it(`24 ${what}, each linked to the version before, keep no past copy of the photo slide`, () => {
       const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
-      const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}\n\n---\n\n# Two\n\nWords.\n`));
+      const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}${Array.from({ length: 100 }, (_, n) => `\n\n---\n\n# Slide ${n}\n\nWords.`).join('')}\n`));
       const step = (text) => {
         const { doc, change } = facts.doc.type(text);
         facts.advance(doc, change);
@@ -122,11 +122,14 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
           step(facts.doc.text.replace('# Trip', '# Tripx'));
         }
       };
+      facts.get('words.shown');
+      recordsFor(openDeck('# Another deck, read in between\n'));
       type(10);
+      const reads = factsStats.reads;
       const base = live();
       type(24);
       const grown = live() - base;
-      assert.equal(facts.get('slides.written').value, 2);
+      if (!moves) assert.equal(factsStats.reads - reads, 24, 'a letter read a slide no one had typed in');
       assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
     });
   }
