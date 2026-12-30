@@ -14,9 +14,9 @@ const smallest = JSON.parse(fs.readFileSync(path.join(__dirname, 'minsize.json')
 /** Geometry straight from draw.py and generate.py, so a figure cannot disagree with the drawing. */
 const geometry = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path[:0] = [${JSON.stringify(KIT)}, ${JSON.stringify(__dirname)}]
 from draw import C, FULL, MIN, WORDMARK, reach
-from generate import NAME_Y, SCALE
+from generate import lockup_layout
 b = WORDMARK['bounds']
-print(json.dumps(dict(dot=2 * FULL['dot'], minDot=2 * MIN['dot'], reach=reach(), minReach=reach(True), scale=SCALE, nameW=b[2] - b[0], nameH=b[3] - b[1], nameEnd=NAME_Y + b[3])))`], { encoding: 'utf8' }));
+print(json.dumps(dict(dot=2 * FULL['dot'], minDot=2 * MIN['dot'], reach=reach(), minReach=reach(True), nameW=b[2] - b[0], nameH=b[3] - b[1], lockup=lockup_layout(), lockupMin=lockup_layout(True))))`], { encoding: 'utf8' }));
 
 const CREAM = '#FAF7F2', NIGHT = '#15110D', NAVY = '#003D66';
 const PHOTO = 'radial-gradient(circle at 25% 30%,#e8b27a,transparent 45%),radial-gradient(circle at 70% 60%,#3f6b57,transparent 55%),radial-gradient(circle at 90% 10%,#87a9c9,transparent 50%),linear-gradient(160deg,#6b5a49,#2c3a33)';
@@ -88,14 +88,14 @@ ${group(['navy', 'sky', 'ink', 'cream', 'night', 'gold-deep'])}${group(['blue', 
 <div style="position:absolute;inset:0">${img(name, `width:${w}px`)}</div>
 <div style="position:absolute;left:${pl - d}px;top:${pt - d}px;width:${d}px;height:${d}px;border-radius:50%;background:#B4302A"></div></div><b>${label}</b></div>`;
       };
-      const k = 200 / 128, m = 160 / 128, l = 440 / 420, n = 300 / g.nameW;
+      const k = 200 / 128, m = 160 / 128, n = 300 / g.nameW;
       const sq = (r, s) => [(64 - r) * s, (64 - r) * s, 2 * r * s, 2 * r * s];
-      const li = 4 + g.scale * (64 - g.reach);
+      const both = (label, name, w, at) => box(label, name, w, at.h * w / at.w, [at.dot, at.dot, at.w - 2 * at.dot, at.h - 2 * at.dot].map(v => v * w / at.w), at.dot * w / at.w);
       return `<h1>Clear space</h1><p>Keep one outer dot clear on every side, measured from the drawing itself. The red circle is that dot; nothing enters the striped band.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;text-align:center">
 ${box('Symbol', 'feybon-mark-on-light', 200, 200, sq(g.reach, k), g.dot * k)}${box('Small symbol', 'feybon-mark-min-on-light', 160, 160, sq(g.minReach, m), g.minDot * m)}
-${box('Symbol plus name', 'feybon-lockup-on-light', 440, 128 * l, [li * l, li * l, (420 - 2 * li) * l, (g.nameEnd - li) * l], g.dot * g.scale * l)}
-${box('Name', 'feybon-wordmark-on-light', 300, g.nameH * n, [0, 0, 300, g.nameH * n], g.dot * g.scale * n)}</div>`;
+${both('Symbol plus name', 'feybon-lockup-on-light', 440, g.lockup)}${both('Small symbol plus name', 'feybon-lockup-min-on-light', 300, g.lockupMin)}
+${box('Name', 'feybon-wordmark-on-light', 300, g.nameH * n, [0, 0, 300, g.nameH * n], g.lockup.dot * n)}</div>`;
     },
   },
   'minimum-size': {
@@ -103,14 +103,14 @@ ${box('Name', 'feybon-wordmark-on-light', 300, g.nameH * n, [0, 0, 300, g.nameH 
     async body(b) {
       const row = async (label, name, w, below) => {
         const cell = async (size, good) => {
-          const png = await shoot(b, `<div style="padding:4px;background:${CREAM}">${img(name, `width:${size}px`)}</div>`, { width: size + 8, height: Math.ceil(size * (/lockup/.test(name) ? 128 / 420 : /wordmark/.test(name) ? geometry.nameH / geometry.nameW : 1)) + 8, scale: 1 });
+          const png = await shoot(b, `<div style="padding:4px;background:${CREAM}">${img(name, `width:${size}px`)}</div>`, { width: size + 8, height: Math.ceil(size * (/lockup/.test(name) ? (at => at.h / at.w)(/min/.test(name) ? geometry.lockupMin : geometry.lockup) : /wordmark/.test(name) ? geometry.nameH / geometry.nameW : 1)) + 8, scale: 1 });
           return `<td style="background:#fff;vertical-align:bottom"><img style="image-rendering:pixelated;width:${(size + 8) * (w > 60 ? 3 : 6)}px;max-width:none" src="data:image/png;base64,${png.toString('base64')}"><div style="padding-top:8px"><b>${size} px</b>, ${good ? 'the smallest that holds' : 'too small'}</div></td>`;
         };
         return `<tr><th>${label}</th>${await cell(w, true)}${await cell(below, false)}</tr>`;
       };
       const rows = [
         await row('Symbol', 'feybon-mark-on-light', smallest.mark, 18), await row('Small symbol', 'feybon-mark-min-on-light', smallest['mark-min'], 10),
-        await row('Small tile', 'feybon-tile-min-night', smallest['tile-min'], 12), await row('Name', 'feybon-wordmark-on-light', smallest.wordmark, 40), await row('Symbol plus name', 'feybon-lockup-on-light', smallest.lockup, 80),
+        await row('Small tile', 'feybon-tile-min-night', smallest['tile-min'], 12), await row('Name', 'feybon-wordmark-on-light', smallest.wordmark, 40), await row('Symbol plus name', 'feybon-lockup-on-light', smallest.lockup, 80), await row('Small symbol plus name', 'feybon-lockup-min-on-light', smallest['lockup-min'], 44),
       ];
       return `<h1>Smallest sizes</h1><p>Real pixels from a 1x screen, enlarged. The right column is well under the limit, to show what goes wrong: a line drops under 3:1, or letters break or touch.</p><table>${rows.join('')}</table>`;
     },

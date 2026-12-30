@@ -48,14 +48,16 @@ test('every picture and link in the guide exists, and every figure is shown', ()
 
 test('the guide\'s switch to the small symbol is the measured smallest size', () => {
   const { smallest } = JSON.parse(read(KIT, 'source', 'minsize.json'));
-  const sizes = [...read(KIT, 'README.md').matchAll(/[Uu]nder (\d+) px/g)].map(m => Number(m[1]));
-  assert.ok(sizes.length >= 2);
-  assert.ok(sizes.every(s => s === smallest.mark), `guide says ${sizes}, measured ${smallest.mark}`);
+  const said = re => [...read(KIT, 'README.md').matchAll(re)].map(m => Number(m[1]));
+  for (const [name, sizes] of [['mark', said(/[Uu]nder (\d+) px(?! wide)/g)], ['lockup', said(/[Uu]nder (\d+) px wide/g)]]) {
+    assert.ok(sizes.length >= 2, name);
+    assert.ok(sizes.every(s => s === smallest[name]), `guide says ${sizes}, measured ${smallest[name]}`);
+  }
 });
 
 test('a PNG is the size its name says', () => {
   const size = f => { const b = fs.readFileSync(path.join(KIT, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-  const width = { 'feybon-mark': 128, 'feybon-mark-min': 32, 'feybon-tile': 128, 'feybon-lockup': 420, 'feybon-wordmark': 240 };
+  const width = { 'feybon-mark': 128, 'feybon-mark-min': 32, 'feybon-tile': 128, 'feybon-lockup': 360, 'feybon-lockup-min': 120, 'feybon-wordmark': 240 };
   for (const f of guideFiles()) {
     if (!f.endsWith('.png')) continue;
     const [w, h] = size(f);
@@ -75,6 +77,34 @@ test('the kit\'s app icons and favicon are the site\'s own', () => {
 /** The circles of a drawing as "cx,cy,r,color", without the gap circles of the older drawings. */
 const circles = text => [...text.matchAll(/<circle [^>]+>/g)].map(m => m[0]).filter(c => /fill="#|stroke="#/.test(c) && !/class="halo"/.test(c))
   .map(c => ['cx', 'cy', 'r'].map(a => Number(c.match(new RegExp(` ${a}="([\\d.]+)"`))[1]).toFixed(1)).concat((c.match(/(?:fill|stroke)="(#\w+)"/) || [])[1]).join());
+
+test('beside the name, the symbol\'s middle is on the capital F\'s middle, two dots away, with one dot clear all around', () => {
+  const { bounds: [x0, , x1, y1], path: name } = JSON.parse(read(KIT, 'source', 'wordmark.json'));
+  // The F is the first letter: its outline starts on its flat top.
+  const capTop = Number(name.match(/^M[\d.]+ (-?[\d.]+)/)[1]);
+  const files = fs.readdirSync(path.join(KIT, 'svg'), { recursive: true }).filter(f => /lockup/.test(f));
+  assert.equal(files.length, 10);
+  for (const f of files) {
+    const text = read(KIT, 'svg', f);
+    const num = re => text.match(re).slice(1).map(Number);
+    const [w, h] = num(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    const [gx, gy, k] = num(/<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)"/);
+    const [nx, baseline] = num(/<path transform="translate\(([\d.]+) ([\d.]+)\)"/);
+    const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.1, // the drawing's own rounding
+      `${f}: ${what}: ${a.toFixed(2)}, wanted ${b.toFixed(2)}`);
+    const drawn = [...text.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map(m => m.slice(1).map(Number));
+    const edges = (at, i) => drawn.flatMap(c => [at + (c[i] - c[2]) * k, at + (c[i] + c[2]) * k]);
+    const [left, right, top, bottom] = [Math.min(...edges(gx, 0)), Math.max(...edges(gx, 0)), Math.min(...edges(gy, 1)), Math.max(...edges(gy, 1))];
+    const dot = 2 * k * Math.min(...drawn.filter(([x, y]) => Math.hypot(x - 64, y - 64) > 1).map(c => c[2]));
+    near((top + bottom) / 2, baseline + capTop / 2, 'the symbol\'s middle against the F\'s');
+    near(bottom - top, (/min/.test(f) ? 70 : 62) / 49 * -capTop, 'the symbol\'s height against the F\'s');
+    near(nx + x0 - right, 2 * dot, 'the gap');
+    near(left, dot, 'clear space left');
+    near(top, dot, 'clear space above');
+    near(w - (nx + x1), dot, 'clear space right');
+    near(h - (baseline + y1), dot, 'clear space below');
+  }
+});
 
 test('the site\'s header symbol is the kit\'s small symbol, with its lines in the page\'s own color', () => {
   const kit = read(KIT, 'svg', 'feybon-mark-min-on-light.svg');

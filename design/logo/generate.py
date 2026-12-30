@@ -54,16 +54,30 @@ def wordmark(fill):
     return svg(x1 - x0, y1 - y0, f'<path transform="translate({n(-x0)} {n(-y0)})" fill="{fill}" d="{WORDMARK["path"]}"/>')
 
 
-# The lockup: the symbol at 15/16, the name at x 156 and centered on y 66 as the live text was. The box
-# ends as far past the name as it starts before the symbol.
-SCALE, NAME_X, NAME_Y = 0.9375, 156, 66 + WORDMARK["centralToBaseline"]
-INSET = 4 + SCALE * (C - reach())
-LOCKUP_W = round(NAME_X + WORDMARK["bounds"][2] + INSET)
+# The lockup, the owner's pick of 2026-12-30. In both sizes the symbol's middle sits on the middle of the
+# capital F, so it stands as far above the F as below the baseline; two outer dots of space part the symbol
+# and the name, and one outer dot stays clear all around. The small symbol has fewer dots and thinner lines
+# on a small screen, so it stands a little taller beside the name.
+CAP = 49                              # the capital F's height, where the name is set at 70
+SYMBOL_HEIGHT = {False: 62, True: 70}  # the symbol's height beside it
 
 
-def lockup(bond, name, ink=None):
-    return svg(LOCKUP_W, 128, f'<g transform="translate(4 4) scale({SCALE})">{symbol(bond, ink=ink)}</g>'
-               f'<path transform="translate({NAME_X} {n(NAME_Y)})" fill="{ink or name}" d="{WORDMARK["path"]}"/>')
+def lockup_layout(small=False):
+    """Where the parts go: scale, dot, center (of the symbol, both ways), name_x, baseline, w, h."""
+    x0, _top, x1, foot = WORDMARK["bounds"]
+    half = SYMBOL_HEIGHT[small] / 2
+    scale = half / reach(small)
+    dot = 2 * (MIN if small else FULL)["dot"] * scale
+    center = dot + half
+    name_x, baseline = center + half + 2 * dot - x0, center + CAP / 2
+    return dict(scale=scale, dot=dot, center=center, name_x=name_x, baseline=baseline, w=name_x + x1 + dot, h=baseline + foot + dot)
+
+
+def lockup(bond, name, ink=None, small=False):
+    at = lockup_layout(small)
+    shift = at["center"] - C * at["scale"]
+    return svg(at["w"], at["h"], f'<g transform="translate({shift:.3f} {shift:.3f}) scale({at["scale"]:.4f})">{symbol(bond, small, ink)}</g>'
+               f'<path transform="translate({n(at["name_x"])} {n(at["baseline"])})" fill="{ink or name}" d="{WORDMARK["path"]}"/>')
 
 
 # The tile: the symbol on its own ground, for grounds that swallow it. It never adapts.
@@ -85,6 +99,7 @@ def files():
         f[f"feybon-mark-min-on-{on}.svg"] = mark(c["bond"], small=True)
         f[f"feybon-wordmark-on-{on}.svg"] = wordmark(c["name"])
         f[f"feybon-lockup-on-{on}.svg"] = lockup(**c)
+        f[f"feybon-lockup-min-on-{on}.svg"] = lockup(**c, small=True)
     for ground in ("cream", "night"):
         f[f"feybon-tile-{ground}.svg"] = tile(ground)
         f[f"feybon-tile-min-{ground}.svg"] = tile(ground, small=True)
@@ -93,6 +108,7 @@ def files():
         f[f"single-color/feybon-mark-min-{name}.svg"] = mark(None, small=True, ink=ink)
         f[f"single-color/feybon-wordmark-{name}.svg"] = wordmark(ink)
         f[f"single-color/feybon-lockup-{name}.svg"] = lockup(None, None, ink=ink)
+        f[f"single-color/feybon-lockup-min-{name}.svg"] = lockup(None, None, ink=ink, small=True)
     return f
 
 
@@ -132,11 +148,13 @@ def guide_tables():
     def ground(name, g):
         fmt = lambda v: f"**{v:.2f}**" if v >= FLOOR else f"{v:.2f}"
         return [f"{name} `{g}`", ratio(HEX["navy"], g), ratio(HEX["sky"], g), f"{fmt(low(g)[0])} (`{low(g)[1]}`)", ratio(HEX["cream"], g), ratio(HEX["night"], g)]
+    beside = {small: lockup_layout(small) for small in (False, True)}
     space = [
         ("Symbol", "feybon-mark", drawn[False], spare[False], 128),
         ("Small symbol", "feybon-mark-min", drawn[True], spare[True], 128),
-        ("Symbol plus name", "feybon-lockup", drawn[False] * SCALE, INSET, 128),
-        ("Name", "feybon-wordmark", drawn[False] * SCALE, 0, WORDMARK["bounds"][3] - WORDMARK["bounds"][1]),
+        *((label, f, beside[small]["dot"], beside[small]["dot"], beside[small]["h"]) for label, f, small in
+          (("Symbol plus name", "feybon-lockup", False), ("Small symbol plus name", "feybon-lockup-min", True))),
+        ("Name", "feybon-wordmark", beside[False]["dot"], 0, WORDMARK["bounds"][3] - WORDMARK["bounds"][1]),
     ]
     pct = lambda v: f"{v * 100:.1f}".rstrip("0").rstrip(".") + "%"
     return {
@@ -147,7 +165,7 @@ def guide_tables():
         "clear-space": table(["Drawing", "Clear space, as a share of the file's height", "Already inside the file", "Add around the file"],
                              [[label, pct(d / h), pct(room / h), "nothing" if room >= d else pct((d - room) / h)] for label, _f, d, room, h in space]),
         "smallest": table(["Drawing", "Smallest width on screen"], [[label, f"{SMALLEST[k]} px"] for label, k in
-                          (("Symbol", "mark"), ("Small symbol", "mark-min"), ("Tile", "tile"), ("Small tile", "tile-min"), ("Name", "wordmark"), ("Symbol plus name", "lockup"))]),
+                          (("Symbol", "mark"), ("Small symbol", "mark-min"), ("Tile", "tile"), ("Small tile", "tile-min"), ("Name", "wordmark"), ("Symbol plus name", "lockup"), ("Small symbol plus name", "lockup-min"))]),
     }
 
 

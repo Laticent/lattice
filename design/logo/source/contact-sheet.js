@@ -35,11 +35,11 @@ h1{font-size:26px;font-weight:600;margin:0 0 4px}h2{font-size:18px;font-weight:6
 function sheet(scheme) {
   const cards = pick => names().filter(pick).map(n => {
     const wide = /wordmark|lockup/.test(n);
-    let art = wide ? img(n, 'width:220px') : (/-min/.test(n) ? [48, 32, 24] : [96, 48, 32]).map(s => img(n, `width:${s}px`)).join('');
+    let art = wide ? (/-min/.test(n) ? [130, 104] : [220]).map(w => img(n, `width:${w}px`)).join('') : (/-min/.test(n) ? [48, 32, 24] : [96, 48, 32]).map(s => img(n, `width:${s}px`)).join('');
     if (/currentcolor/.test(n)) art = art.replace(/base64,([^"]+)/g, (_, b) => `base64,${Buffer.from(Buffer.from(b, 'base64').toString().replace(/currentColor/g, CREAM)).toString('base64')}`);
     return `<div class="c"><div class="a" style="background:${groundOf(n, scheme)}">${art}</div><div class="n">${n.replace('single-color/', '')}</div></div>`;
   }).join('');
-  return `<h1>Feybon brand kit, ${scheme} sheet</h1><p>Every vector file, on the ground it is for. Full drawings at 96, 48 and 32 px; small ones at 48, 32 and 24 px; names at 220 px wide.</p>` +
+  return `<h1>Feybon brand kit, ${scheme} sheet</h1><p>Every vector file, on the ground it is for. Full drawings at 96, 48 and 32 px; small ones at 48, 32 and 24 px; names at 220 px wide, or 130 and 104 px with the small symbol.</p>` +
     GROUPS.map(([t, d, pick]) => `<h2>${t}</h2><p>${d}</p><div class="g">${cards(pick)}</div>`).join('');
 }
 

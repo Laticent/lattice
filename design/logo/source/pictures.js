@@ -24,7 +24,8 @@ const jobs = [16, 32, 48].map(s => [`favicon/favicon-${s}.png`, 'feybon-mark-min
 for (const on of ['light', 'dark']) for (const x of [1, 2, 3]) {
   jobs.push([`symbol/feybon-mark-on-${on}@${x}x.png`, `feybon-mark-on-${on}`, 128 * x]);
   jobs.push([`symbol/feybon-mark-min-on-${on}@${x}x.png`, `feybon-mark-min-on-${on}`, 32 * x]);
-  jobs.push([`logo/feybon-lockup-on-${on}@${x}x.png`, `feybon-lockup-on-${on}`, 420 * x]);
+  jobs.push([`logo/feybon-lockup-on-${on}@${x}x.png`, `feybon-lockup-on-${on}`, 360 * x]);
+  jobs.push([`logo/feybon-lockup-min-on-${on}@${x}x.png`, `feybon-lockup-min-on-${on}`, 120 * x]);
   jobs.push([`logo/feybon-wordmark-on-${on}@${x}x.png`, `feybon-wordmark-on-${on}`, 240 * x]);
 }
 for (const g of ['cream', 'night']) for (const x of [1, 2, 3]) jobs.push([`symbol/feybon-tile-${g}@${x}x.png`, `feybon-tile-${g}`, 128 * x]);
@@ -32,7 +33,7 @@ for (const g of ['cream', 'night']) for (const x of [1, 2, 3]) jobs.push([`symbo
 const share = on => {
   const [bg, ink] = on === 'light' ? [CREAM, '#544639'] : [NIGHT, '#D6C4A8'];
   return `<div style="width:1200px;height:630px;background:${bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px">
-${img(`feybon-lockup-on-${on}`, 'width:760px')}<div style="font:400 34px/1.3 Outfit;color:${ink}">You tell the story. The room gets it.</div></div>`;
+${img(`feybon-lockup-on-${on}`, 'width:640px')}<div style="font:400 34px/1.3 Outfit;color:${ink}">You tell the story. The room gets it.</div></div>`;
 };
 
 withBrowser(async b => {

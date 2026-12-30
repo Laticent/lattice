@@ -6,6 +6,7 @@
   "tile": 29,
   "tile-min": 20,
   "wordmark": 70,
-  "lockup": 122
+  "lockup": 122,
+  "lockup-min": 104
  }
 }

@@ -5,6 +5,7 @@
  * Symbol: every outer line must still reach 3:1 against its ground, and every dot must keep a line's
  * worth of ground between it and the next. Name: the pixels that reach 3:1 must form six letters with three
  * openings (e, b, o); fewer means two letters touched or an opening filled, more means a stroke broke.
+ * Symbol plus name: both tests.
  * Each size is drawn at four sub-pixel offsets on both grounds, and all eight must hold, there and at
  * every larger size measured.
  *
@@ -15,9 +16,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { KIT, svg, withBrowser } = require('./browser');
 
-const TILE_SCALE = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path[:0] = [${JSON.stringify(KIT)}, ${JSON.stringify(__dirname)}]
-from generate import TILE_SCALE
-print(json.dumps(TILE_SCALE))`], { encoding: 'utf8' }));
+const { TILE_SCALE, LOCKUP } = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path[:0] = [${JSON.stringify(KIT)}, ${JSON.stringify(__dirname)}]
+from generate import TILE_SCALE, lockup_layout
+print(json.dumps(dict(TILE_SCALE=TILE_SCALE, LOCKUP={'lockup': lockup_layout(), 'lockup-min': lockup_layout(True)})))`], { encoding: 'utf8' }));
 
 const CASES = [
   { name: 'mark', sizes: [16, 96], step: 1, kind: 'symbol', grid: 25, dot: 8 },
@@ -26,11 +27,12 @@ const CASES = [
   { name: 'tile', sizes: [16, 96], step: 1, kind: 'symbol', grid: 25, dot: 8, scale: TILE_SCALE.false },
   { name: 'tile-min', sizes: [8, 64], step: 1, kind: 'symbol', grid: 66, dot: 11, scale: TILE_SCALE.true },
   { name: 'wordmark', sizes: [24, 200], step: 2, kind: 'name' },
-  { name: 'lockup', sizes: [60, 320], step: 2, kind: 'name' },
+  { name: 'lockup', sizes: [60, 320], step: 2, kind: 'both', grid: 25, dot: 8, at: LOCKUP.lockup },
+  { name: 'lockup-min', sizes: [40, 200], step: 2, kind: 'both', grid: 66, dot: 11, at: LOCKUP['lockup-min'] },
 ];
 
 /** Runs in the page: {size: true when every offset holds}. */
-async function measure({ kind, sizes, step, grid, dot, scale = 1, src, ground, crop }) {
+async function measure({ kind, sizes, step, grid, dot, scale = 1, at, src, ground }) {
   const image = new Image();
   image.src = src;
   await image.decode();
@@ -49,9 +51,9 @@ async function measure({ kind, sizes, step, grid, dot, scale = 1, src, ground, c
       const { data } = c.getImageData(0, 0, W, H);
       const g = lum(data, 0);
       const con = (x, y) => { const l = lum(data, (y * W + x) * 4); return (Math.max(l, g) + 0.05) / (Math.min(l, g) + 0.05); };
-      if (kind === 'symbol') {
+      if (kind !== 'name') {
         // The strongest pixel within half a pixel of each outer line's middle.
-        const k = scale * w / 128, mid = w / 2, r = Math.SQRT1_2 * (grid === 66 ? 66 : 50), mids = [];
+        const k = at ? at.scale * w / at.w : scale * w / 128, mid = at ? at.center * w / at.w : w / 2, r = Math.SQRT1_2 * (grid === 66 ? 66 : 50), mids = [];
         const corner = [[0, -r], [r, 0], [0, r], [-r, 0]];
         for (let i = 0; i < 4; i++) {
           const [a, b] = [corner[i], corner[(i + 1) % 4]];
@@ -64,8 +66,10 @@ async function measure({ kind, sizes, step, grid, dot, scale = 1, src, ground, c
           if (Math.max(...near) < 3) ok = false;
         }
         if ((grid - 2 * dot) * k < 1) ok = false;
-      } else {
-        const x0 = Math.floor(crop * w), n = W * H, ink = new Uint8Array(n);
+      }
+      if (kind !== 'symbol') {
+        // Past the symbol: the middle of the gap before the name.
+        const x0 = at ? Math.floor((at.name_x - at.dot / 2) * w / at.w) : 0, n = W * H, ink = new Uint8Array(n);
         for (let y = 0; y < H; y++) for (let x = x0; x < W; x++) ink[y * W + x] = con(x, y) >= 3 ? 1 : 0;
         const count = (value, diagonal) => {
           const seen = new Uint8Array(n);
@@ -103,7 +107,7 @@ withBrowser(async b => {
     const held = {};
     for (const [on, ground] of [['light', '#FAF7F2'], ['dark', '#15110D']]) {
       const src = `data:image/svg+xml;base64,${Buffer.from(svg(`feybon-${c.name}-${/tile/.test(c.name) ? { light: 'cream', dark: 'night' }[on] : `on-${on}`}`)).toString('base64')}`;
-      const r = await page.evaluate(measure, { ...c, src, ground, crop: c.name === 'lockup' ? 140 / 420 : 0 });
+      const r = await page.evaluate(measure, { ...c, src, ground });
       for (const [w, ok] of Object.entries(r)) held[w] = (held[w] ?? true) && ok;
     }
     const sizes = Object.keys(held).map(Number).sort((x, y) => x - y);

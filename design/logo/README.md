@@ -5,7 +5,7 @@ You can work from this page alone.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="svg/feybon-lockup-on-dark.svg">
-  <img alt="The Feybon symbol and name" src="svg/feybon-lockup-on-light.svg" width="393">
+  <img alt="The Feybon symbol and name" src="svg/feybon-lockup-on-light.svg" width="323">
 </picture>
 
 ## Pick a file
@@ -14,14 +14,19 @@ Start from the ground the logo will sit on, then pick the size.
 
 | You need | On a light ground | On a dark ground | On gray, color or a photo |
 | --- | --- | --- | --- |
-| The logo: symbol plus name | `svg/feybon-lockup-on-light.svg` | `svg/feybon-lockup-on-dark.svg` | a tile, with no name |
-| The symbol | `svg/feybon-mark-on-light.svg` | `svg/feybon-mark-on-dark.svg` | `svg/feybon-tile-night.svg` or `svg/feybon-tile-cream.svg` |
-| The symbol, under 30 px | `svg/feybon-mark-min-on-light.svg` | `svg/feybon-mark-min-on-dark.svg` | `svg/feybon-tile-min-night.svg` or `svg/feybon-tile-min-cream.svg` |
+| The logo: symbol plus name | `svg/feybon-lockup-on-light.svg` | `svg/feybon-lockup-on-dark.svg` | a tile, with no name, or this logo on a plain cream or night panel |
+| The logo, under 122 px wide | `svg/feybon-lockup-min-on-light.svg` | `svg/feybon-lockup-min-on-dark.svg` | the same |
+| The symbol | `svg/feybon-mark-on-light.svg` | `svg/feybon-mark-on-dark.svg` | a tile, cream or night: see [Backgrounds](#backgrounds) |
+| The symbol, under 30 px | `svg/feybon-mark-min-on-light.svg` | `svg/feybon-mark-min-on-dark.svg` | a small tile, cream or night |
 | The name alone | `svg/feybon-wordmark-on-light.svg` | `svg/feybon-wordmark-on-dark.svg` | not used |
 | One ink | the `-black` files in `svg/single-color/` | the `-white` files in `svg/single-color/` | whichever of the two contrasts |
 
 A program that can't read SVG gets the same drawing from `png/`. Take the `@2x` or `@3x` file for a
 sharp screen.
+
+**A place with light and dark modes needs both files.** Every drawing that depends on its ground comes as a
+pair. Show the light file in light mode and the dark file in dark mode, as the logo at the top of this page
+does.
 
 **Two files change by themselves.** `svg/feybon-mark.svg` and `svg/feybon-mark-min.svg` switch to
 their dark colors when the viewer's system is dark. They can't know what page they are on, so use them
@@ -44,6 +49,20 @@ blue to olive.
 There are two drawings. The full symbol has nine dots. The small symbol has five and thicker lines, for
 sizes where nine would blur. Its outer dots go clockwise from the top: blue, plum, amber, violet.
 
+## Symbol and name together
+
+The middle of the symbol sits on the middle of the capital F, not on the tail of the y. So the symbol
+reaches as far above the F as below the line the letters stand on. Two outer dots of space part it from the
+name.
+
+There are two sizes of logo, and each has its own proportion:
+
+- **The logo:** the full symbol, 62 units tall where the capital F is 49.
+- **The small logo:** the small symbol, 70 units tall where the capital F is 49. This symbol has fewer dots
+  and is used small, where its lines get thin, so it stands a little larger beside the name.
+
+Always use the files. Don't put the symbol and the name together yourself.
+
 ## Clear space
 
 Keep one outer dot clear on every side, measured from the drawing. Nothing else enters that band: no
@@ -56,8 +75,9 @@ text, no edge, no other logo.
 | --- | --- | --- | --- |
 | Symbol | 12.5% | 16.1% | nothing |
 | Small symbol | 17.2% | 4.9% | 12.2% |
-| Symbol plus name | 11.7% | 18.2% | nothing |
-| Name | 21.8% | 0% | 21.8% |
+| Symbol plus name | 12% | 12% | nothing |
+| Small symbol plus name | 13% | 13% | nothing |
+| Name | 16.7% | 0% | 16.7% |
 <!-- /table -->
 
 ## Smallest sizes
@@ -73,12 +93,13 @@ text, no edge, no other logo.
 | Small tile | 20 px |
 | Name | 70 px |
 | Symbol plus name | 122 px |
+| Small symbol plus name | 104 px |
 <!-- /table -->
 
 These are measured on a 1x screen (`source/minsize.js`). At each size, every outer line of the symbol
 still reaches 3:1 against its ground, and the six letters of the name stay whole and apart. Under 30 px,
 switch to the small symbol. A tile draws the symbol smaller than the file, so the small tile needs more
-room than the small symbol. Print has not been tested: ask your printer for a proof of
+room than the small symbol. Under 122 px wide, switch from the logo to the small logo. Print has not been tested: ask your printer for a proof of
 any small use.
 
 ## Backgrounds
@@ -94,8 +115,12 @@ any small use.
 In the picture, a red frame means no. The plain symbol works where its lines reach 3:1 against the
 ground and every dot reaches 2:1. A tile always works, but its own edge needs 1.5:1 to show. The night
 tile's edge disappears on near-black, such as GitHub's dark page, and the cream tile's on white and cream.
-The symbol still reads there. Use the night tile on grounds lighter than mid gray and the cream tile on
-darker ones, and its edge shows clearly.
+The symbol still reads there.
+
+**Which tile?** The kit has a cream one and a night one, and neither is the main one. On grounds lighter than
+mid gray, use the night tile. On darker ones, use the cream tile. On mid gray itself either works. Then the
+tile's edge shows clearly.
+A place that follows light and dark mode uses both: night in light mode, cream in dark mode.
 
 The numbers are contrast ratios. 3:1 is the least a graphic needs (WCAG 1.4.11), and bold means it gets
 there.
@@ -200,12 +225,14 @@ Vector files, in `svg/`:
 | `svg/feybon-mark-min.svg` | Small symbol; follows the viewer's system |
 | `svg/feybon-mark-min-on-light.svg`, `svg/feybon-mark-min-on-dark.svg` | Small symbol, fixed |
 | `svg/feybon-lockup-on-light.svg`, `svg/feybon-lockup-on-dark.svg` | Symbol plus name |
+| `svg/feybon-lockup-min-on-light.svg`, `svg/feybon-lockup-min-on-dark.svg` | Small symbol plus name |
 | `svg/feybon-wordmark-on-light.svg`, `svg/feybon-wordmark-on-dark.svg` | The name alone |
 | `svg/feybon-tile-cream.svg`, `svg/feybon-tile-night.svg` | Symbol on its own ground |
 | `svg/feybon-tile-min-cream.svg`, `svg/feybon-tile-min-night.svg` | Small symbol on its own ground |
 | `svg/single-color/feybon-mark-black.svg`, `svg/single-color/feybon-mark-white.svg`, `svg/single-color/feybon-mark-currentcolor.svg` | Symbol, one color |
 | `svg/single-color/feybon-mark-min-black.svg`, `svg/single-color/feybon-mark-min-white.svg`, `svg/single-color/feybon-mark-min-currentcolor.svg` | Small symbol, one color |
 | `svg/single-color/feybon-lockup-black.svg`, `svg/single-color/feybon-lockup-white.svg`, `svg/single-color/feybon-lockup-currentcolor.svg` | Symbol plus name, one color |
+| `svg/single-color/feybon-lockup-min-black.svg`, `svg/single-color/feybon-lockup-min-white.svg`, `svg/single-color/feybon-lockup-min-currentcolor.svg` | Small symbol plus name, one color |
 | `svg/single-color/feybon-wordmark-black.svg`, `svg/single-color/feybon-wordmark-white.svg`, `svg/single-color/feybon-wordmark-currentcolor.svg` | The name, one color |
 
 Pictures, in `png/`. The symbol and logo pictures have a clear background. The app icons, avatars,
@@ -224,7 +251,8 @@ so they fade on a dark tab bar: use `favicon.ico` where you can.
 | `png/symbol/feybon-mark-on-light@{1,2,3}x.png`, `png/symbol/feybon-mark-on-dark@{1,2,3}x.png` | Symbol, 128 px |
 | `png/symbol/feybon-mark-min-on-light@{1,2,3}x.png`, `png/symbol/feybon-mark-min-on-dark@{1,2,3}x.png` | Small symbol, 32 px |
 | `png/symbol/feybon-tile-cream@{1,2,3}x.png`, `png/symbol/feybon-tile-night@{1,2,3}x.png` | Tile, 128 px |
-| `png/logo/feybon-lockup-on-light@{1,2,3}x.png`, `png/logo/feybon-lockup-on-dark@{1,2,3}x.png` | Symbol plus name, 420 px wide |
+| `png/logo/feybon-lockup-on-light@{1,2,3}x.png`, `png/logo/feybon-lockup-on-dark@{1,2,3}x.png` | Symbol plus name, 360 px wide |
+| `png/logo/feybon-lockup-min-on-light@{1,2,3}x.png`, `png/logo/feybon-lockup-min-on-dark@{1,2,3}x.png` | Small symbol plus name, 120 px wide |
 | `png/logo/feybon-wordmark-on-light@{1,2,3}x.png`, `png/logo/feybon-wordmark-on-dark@{1,2,3}x.png` | The name, 240 px wide |
 | `png/share/share-light-1200x630.png`, `png/share/share-dark-1200x630.png` | Link preview card |
 
