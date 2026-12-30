@@ -6,8 +6,8 @@
 import type { NoteName } from './slide-notes';
 import { WORDS_PREFIX } from './studio-store';
 
-/** A field of the slide panel that holds typed words. */
-export type WordsField = NoteName | 'comment';
+/** A field of the slide panel that holds typed words, or `text`: words of the slide itself, typed in Source or Compose. */
+export type WordsField = NoteName | 'comment' | 'text';
 
 export type WaitingWords = {
 	/** Also the React key of the field they were typed in, so it keeps the caret when its slide goes. */

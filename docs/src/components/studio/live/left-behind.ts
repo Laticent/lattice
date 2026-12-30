@@ -1,0 +1,119 @@
+// Words of mine that someone else's delete left behind. I add words to a slide while they delete it, and neither has heard of
+// the other yet: a moment on a good network, minutes when a connection dropped. The shared text keeps both edits, so my words
+// stay without their slide, on the slide next to it. They are taken back out there, by the browser that typed them, and wait
+// in the slide panel (waiting-words.ts) until I put them somewhere.
+//
+// Whoever deletes a slide takes out every letter they see of it. Each browser says how much of the others' typing it has
+// (`seen`), so letters that outlive the rest of their slide, and that someone did not have yet, are ones the delete missed.
+
+import type * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
+import { slideNote } from '../../../../../lib/core/slide-notes.mjs';
+import { comments, readNoteBody } from '../../../lib/slide-directives';
+import type { WordsField } from '../waiting-words';
+import type { Delta } from './text-carry';
+
+type Range = { from: number; to: number };
+/** For each browser, by its Yjs client id, how many of each other browser's changes it has. */
+export type Seen = ReadonlyMap<number, Readonly<Record<string, number>>>;
+/** A slide deleted around my words: the slide without them, the words, and where their letters are in the text now. */
+export type LeftBehind = { slide: string; words: { field: WordsField; text: string; was: string }[]; now: Range[] };
+
+/** The letters from `from` to `to` of `ytext` that some browser had not received, each run with who typed it. */
+function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, me: number): (Range & { by: number })[] {
+	const out: (Range & { by: number })[] = [];
+	let at = 0;
+	for (let item = ytext._start; item && at < to; item = item.right) {
+		if (item.deleted || !item.countable) continue;
+		const by = item.id.client;
+		// Letters a browser does not have yet are its writer's newest: the end of the item.
+		let has = Number.POSITIVE_INFINITY;
+		for (const [who, clocks] of seen) if (who !== by && who !== me) has = Math.min(has, clocks[by] ?? 0);
+		const start = Math.max(from, at + Math.max(0, Math.min(item.length, has - item.id.clock)));
+		const end = Math.min(to, at + item.length);
+		if (start < end) out.push({ from: start, to: end, by });
+		at += item.length;
+	}
+	return out;
+}
+
+const cut = (text: string, ranges: readonly Range[]) => ranges.reduceRight((t, { from, to }) => t.slice(0, from) + t.slice(to), text);
+
+/** What `mine`, ranges of `slide`, say: a note as a whole, and any other text in whole lines. */
+function wordsIn(slide: string, mine: readonly Range[]): LeftBehind['words'] {
+	const before = cut(slide, mine);
+	const notes = comments(slide).flatMap((c) => {
+		const field = readNoteBody(c.body)?.name;
+		return field ? [{ field, from: c.start, to: c.end }] : [];
+	});
+	const fields = new Set(notes.filter((n) => mine.some((m) => m.from < n.to && m.to > n.from && slide.slice(m.from, m.to).trim())).map((n) => n.field));
+	let body = '';
+	let done = 0;
+	for (const m of mine) {
+		// What the notes do not hold.
+		let left: Range[] = [m];
+		for (const n of notes) left = left.flatMap((x) => [{ from: x.from, to: Math.min(x.to, n.from) }, { from: Math.max(x.from, n.to), to: x.to }].filter((y) => y.from < y.to));
+		for (const x of left) {
+			const text = slide.slice(x.from, x.to);
+			if (!text.trim()) continue;
+			const from = Math.max(done, slide.lastIndexOf('\n', x.from + text.length - text.trimStart().length - 1) + 1);
+			const end = slide.indexOf('\n', x.from + text.trimEnd().length);
+			const to = end < 0 ? slide.length : end;
+			if (from < to) body += `${body && '\n'}${slide.slice(from, to)}`;
+			done = Math.max(done, to);
+		}
+	}
+	return [...(body.trim() ? [{ field: 'text' as const, text: body.trim(), was: '' }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
+}
+
+/** The slides that someone else's change `delta` to the text `before` deleted around words of mine (`me`). */
+export function leftBehind(before: string, delta: Delta, ytext: Y.Text, me: number, seen: Seen): LeftBehind[] {
+	const gone: Range[] = [];
+	// What stays of `before`, and where it is now.
+	const stays: (Range & { now: number })[] = [];
+	let [was, now] = [0, 0];
+	const stay = (n: number) => {
+		if (n > 0) stays.push({ from: was, to: was + n, now });
+		was += n;
+		now += n;
+	};
+	for (const op of delta) {
+		if (op.retain) stay(op.retain);
+		else if (op.delete) {
+			gone.push({ from: was, to: was + op.delete });
+			was += op.delete;
+		} else if (typeof op.insert === 'string') now += op.insert.length;
+	}
+	// A slide goes with a separator or its heading, never a letter at a time.
+	if (!gone.some(({ from, to }) => to - from > 1 && /---|#/.test(before.slice(from, to)))) return [];
+	stay(before.length - was);
+	const { units } = buildDeckIndex(before);
+	const took = (from: number, to: number) => gone.some((g) => g.from < to && g.to > from && before.slice(Math.max(g.from, from), Math.min(g.to, to)).includes('---'));
+	return units.flatMap(({ start, end }, i) => {
+		const left = stays.flatMap((s) => {
+			const [from, to] = [Math.max(s.from, start), Math.min(s.to, end)];
+			return from < to ? [{ from, to, now: s.now + from - s.from }] : [];
+		});
+		const size = left.reduce((n, x) => n + x.to - x.from, 0);
+		if (!size || size === end - start) return [];
+		// With both its separators still there the slide is only empty, and the words are where they belong.
+		const [above, below] = [units[i - 1]?.end ?? start, units[i + 1]?.start ?? end];
+		const split = (from: number, to: number) => before.slice(from, to).includes('---');
+		if ((split(above, start) || split(end, below)) && !took(above, start) && !took(end, below)) return [];
+		const mine: Range[] = [];
+		const places: Range[] = [];
+		for (const x of left) {
+			const runs = unseenIn(ytext, { from: x.now, to: x.now + x.to - x.from }, seen, me);
+			// Any other letter that stays was left there on purpose: the slide was joined to another, not deleted.
+			if (cut(ytext.toString().slice(x.now, x.now + x.to - x.from), runs.map((r) => ({ from: r.from - x.now, to: r.to - x.now }))).trim()) return [];
+			for (const r of runs) {
+				if (r.by !== me) continue;
+				places.push({ from: r.from, to: r.to });
+				mine.push({ from: r.from - x.now + x.from - start, to: r.to - x.now + x.from - start });
+			}
+		}
+		const slide = before.slice(start, end);
+		const words = wordsIn(slide, mine);
+		return words.length ? [{ slide: cut(slide, mine), words, now: places }] : [];
+	});
+}

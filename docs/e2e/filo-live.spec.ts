@@ -954,6 +954,57 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
+	for (const what of ['a panel field', 'the slide itself'] as const) test(`words saved in ${what} as a co-editor deletes the slide wait for their author, once`, async ({ browser }, info) => {
+		// Each side's messages can be held back, as a slow or dropped connection does.
+		type Held = { __hold: boolean; __letGo: () => void };
+		const holdable = () => {
+			const w = window as unknown as Held;
+			const held: (() => void)[] = [];
+			const send = RTCDataChannel.prototype.send as (this: RTCDataChannel, data: string) => void;
+			RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: string) {
+				if (w.__hold) held.push(() => send.call(this, data));
+				else send.call(this, data);
+			} as RTCDataChannel['send'];
+			w.__letGo = () => {
+				w.__hold = false;
+				for (const f of held.splice(0)) f();
+			};
+		};
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+		// The guest writes, and the host, whose browser typed the whole deck, deletes.
+		await rail(guest, 1).click();
+		await openSlideSettings(guest);
+		await openSection(guest, CHROME.slideTab.notes);
+		if (what === 'a panel field') {
+			await guest.getByLabel(/^Say \(voice.* for this slide$/).click();
+			await guest.keyboard.insertText('about two');
+		} else await toSourceIfCompose(guest);
+		for (const page of [host, guest]) await page.evaluate(() => { (window as unknown as Held).__hold = true; });
+		if (what === 'a panel field') await guest.evaluate(() => (document.activeElement as HTMLElement).blur());
+		else {
+			await guest.locator('.cm-line', { hasText: 'Body two' }).first().click();
+			await guest.keyboard.press('End');
+			await guest.keyboard.insertText(' about two');
+		}
+		await expect.poll(() => sourceOf(guest)).toContain('about two');
+		await rail(host, 1).click({ button: 'right' });
+		await host.getByRole('menuitem', { name: /^Delete/ }).click();
+		await host.getByRole('menuitem', { name: /^Confirm Delete/ }).click();
+		await expect.poll(() => sourceOf(host)).not.toContain('# Two');
+		for (const page of [host, guest]) await page.evaluate(() => (window as unknown as Held).__letGo());
+		await bothHold(pair, (x) => !x.includes('# Two') && !x.includes('about two'), 'the words are on another slide');
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(1);
+		await expect(host.locator('[data-waiting-words]')).toHaveCount(0);
+
+		// The host takes the delete back. The words still wait, for that slide, and go on it once.
+		await studioUndo(host).click();
+		await bothHold(pair, (x) => x.includes('# Two') && !x.includes('about two'), 'Undo did not bring the slide back alone');
+		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => /# Two[^#]*about two/.test(x) && x.split('about two').length === 2, 'the words are not on their slide once');
+	});
+
 	test('words typed in a panel field are saved on their slide after a co-editor moved it', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;

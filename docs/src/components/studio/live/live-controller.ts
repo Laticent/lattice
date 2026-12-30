@@ -13,8 +13,10 @@ import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
+import { dropWords, keepWords, onlyInThisTab } from '../waiting-words';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
+import { type LeftBehind, leftBehind, type Seen } from './left-behind';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
@@ -356,7 +358,7 @@ function holdHostLock(room: string): Promise<(() => void) | null> {
 			.catch(() => resolve(() => {}));
 	});
 }
-type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
+type AwState = { seen?: Record<string, number>; peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
 /** The panels and views presence may name (live-model.ts types them; the lists live here, with the lazy code). */
 const LIVE_PANELS: readonly LiveDoing['panel'][] = ['coach', 'lenses', 'library', 'live'];
 const LIVE_VIEWS: readonly LiveDoing['view'][] = ['compose', 'foundry', 'article'];
@@ -533,7 +535,16 @@ const AWARENESS_FIELDS: Readonly<Record<string, FieldCleaner>> = {
 		return anchor && head ? { anchor, head } : undefined;
 	},
 	doing: (v) => cleanDoing(v),
+	seen: cleanSeen,
 };
+/** How long a browser waits before it says what it has: one message for all that comes in meanwhile. */
+const SEEN_MS = 1000;
+/** `seen`, as a peer sent it: counts by client id. */
+function cleanSeen(v: unknown): Record<string, number> | undefined {
+	if (!v || typeof v !== 'object') return undefined;
+	const all = Object.entries(v).slice(0, 64);
+	return all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
+}
 /** The name and color a member shows under, from the roster: never from what the peer sent. */
 const awarenessIdentity = (m: { name: string; color: LiveColor }) => ({ user: { name: m.name, color: liveColor(m.color), colorLight: liveColorLight(m.color) } });
 
@@ -1335,6 +1346,7 @@ export class LiveController {
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
+			if (this.bound && !e.transaction.local && this.carry) this.keepLeftBehind(leftBehind(this.carry.newest, e.delta, ytext, doc.clientID, this.seenBy(aw)));
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
@@ -1345,6 +1357,30 @@ export class LiveController {
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
+		// Say how much of the others' typing is here (`left-behind.ts`), at most once a second.
+		let telling: ReturnType<typeof setTimeout> | undefined;
+		const tell = () => {
+			telling = undefined;
+			const all = Y.decodeStateVector(Y.encodeStateVector(doc));
+			const seen: Record<string, number> = {};
+			for (const { client } of session.getState().members) if (client !== undefined && client !== doc.clientID && all.has(client)) seen[client] = all.get(client) as number;
+			const now = JSON.stringify(seen);
+			if (now !== told) aw.setLocalStateField('seen', seen);
+			told = now;
+		};
+		let told = '';
+		const tellSoon = () => {
+			telling ??= setTimeout(tell, SEEN_MS);
+		};
+		const onTheirEdit = (_e: unknown, tr: Y.Transaction) => {
+			if (!tr.local) tellSoon();
+		};
+		ytext.observe(onTheirEdit);
+		// Also when someone comes in: a browser with none of their typing says that too.
+		r.disposers.push(session.subscribe(tellSoon), () => {
+			ytext.unobserve(onTheirEdit);
+			clearTimeout(telling);
+		});
 		// My typing, for the "editing" mark.
 		let lastEdit = 0;
 		const onLocalEdit = (_e: unknown, tr: Y.Transaction) => {
@@ -1933,6 +1969,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !s || s.stage !== 'live') return;
+		for (const [client, state] of r.aw.getStates()) if (client !== r.aw.clientID && (state as AwState).seen) this.seen.set(client, (state as AwState).seen as Record<string, number>);
 		const byPeer = this.awByPeer();
 		this.scanChanged(byPeer.keys());
 		this.syncLeader();
@@ -2273,6 +2310,32 @@ export class LiveController {
 		} catch (e) {
 			console.error('[live] typing from a cut-off editor failed', e);
 		}
+	}
+
+	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
+	private seen = new Map<number, Record<string, number>>();
+	private seenBy(aw: Awareness): Seen {
+		const others = this.rt?.session.getState().members.flatMap((m) => (m.client === aw.clientID ? [] : [this.seen.get(m.client ?? -1)])) ?? [];
+		// Someone has not said (they just came in, or run an older Studio): then no letter is surely one they did not have.
+		if (others.includes(undefined)) return new Map();
+		return new Map([...this.seen].filter(([client]) => this.rt?.session.getState().members.some((m) => m.client === client)));
+	}
+
+	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
+	private keepLeftBehind(found: LeftBehind[]): void {
+		const r = this.rt;
+		const deck = this.boundDeck;
+		if (!r || !deck || !found.length) return;
+		// Kept first, then taken out. Where they can't be stored, they stay in the deck.
+		const kept = found.flatMap(({ slide, words }) => words.map((w) => ({ id: crypto.randomUUID(), ...w, slide, gone: true })));
+		for (const w of kept) keepWords(deck, w);
+		if (onlyInThisTab(deck)) {
+			for (const w of kept) dropWords(deck, w.id);
+			return;
+		}
+		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
+		// Not mine to undo: Undo would put the letters back without their slide.
+		r.doc.once('afterAllTransactions', () => r.doc.transact(() => { for (const { from, to } of places) r.ytext.delete(from, to - from); }, 'left-behind'));
 	}
 
 	private push(r: Runtime, edits: readonly Span[], next: string): void {

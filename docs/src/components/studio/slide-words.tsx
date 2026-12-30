@@ -203,13 +203,17 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 	const onPut: PutWords = (w, at) => {
 		if (w.field === 'comment') return putComment(deckId, at ?? slideNumber - 1, w.text);
 		const name = w.field;
+		if (name === 'text') {
+			if ((at === undefined ? chunk : slides[at]).includes(w.text)) return true;
+			return onMutate((c) => (c.includes(w.text) ? c : `${c.trimEnd()}\n\n${w.text}`), at === undefined ? undefined : { on: source, at, slide: w.slide }) !== false;
+		}
 		// A slide that already has exactly these words needs no write.
 		if (slideNote(at === undefined ? chunk : slides[at], name) === w.text) return true;
 		return writeNote(name, (c) => [slideNote(c, name), w.text].filter((t, i) => t && (i === 1 || t !== w.was)).join('\n\n'), at === undefined ? undefined : { on: source, at, slide: w.slide });
 	};
 	/** Whether the slide the words would go on has text of its own there, which they would follow. */
 	const own = (w: WaitingWords, back: number) => {
-		if (w.field === 'comment') return false;
+		if (w.field === 'comment' || w.field === 'text') return false;
 		const text = back < 0 ? saved[w.field] : slideNote(slides[back], w.field);
 		return !!text && text !== w.was;
 	};
@@ -293,7 +297,7 @@ export function WordsArea({ words, waiting, label, onText, onLeave, ...rest }: {
 	);
 }
 
-const FIELD_NAMES: Record<WordsField, string> = { note: 'Speaker notes', say: 'Say (voice and captions)', alt: 'Alt text', handout: 'Handout', comment: 'New comment' };
+const FIELD_NAMES: Record<WordsField, string> = { note: 'Speaker notes', say: 'Say (voice and captions)', alt: 'Alt text', handout: 'Handout', comment: 'New comment', text: 'Slide text' };
 
 /** Waiting words whose field is not on screen, at the top of the panel, so they are found on any tab. */
 export function WaitingElsewhere({ waiting, shown, className }: { waiting: { list: WaitingWords[] } & WaitingProps; shown: readonly WordsField[]; className: string }) {
