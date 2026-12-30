@@ -55,6 +55,25 @@ describe('installEarlyPress', () => {
 		fire('blur', 0, 0, { at: 5000 }, window);
 		expect(window.__studioEarly?.name).toBe('Present');
 	});
+	it('keeps a press that moved about on the button and lifted there', () => {
+		fire('pointerdown', 20, 20);
+		fire('pointermove', 45, 20);
+		fire('pointerup', 45, 20);
+		expect(window.__studioEarly?.name).toBe('Present');
+	});
+	it('keeps a press that takes the focus from something else on the page', () => {
+		const link = document.body.appendChild(document.createElement('button'));
+		link.focus();
+		fire('pointerdown');
+		link.blur();
+		fire('pointerup');
+		expect(window.__studioEarly?.name).toBe('Present');
+	});
+	it('takes a cancel that names no mouse button, as a browser may send it', () => {
+		fire('pointerdown');
+		fire('pointercancel', 20, 20, { button: -1, at: 187 });
+		expect(window.__studioEarly?.name).toBe('Present');
+	});
 	it.each<[string, () => void]>([
 		['a finger that ended elsewhere', () => fire('pointercancel', 20, 29)],
 		['a cancel that names no place', () => fire('pointercancel', 0, 0)],

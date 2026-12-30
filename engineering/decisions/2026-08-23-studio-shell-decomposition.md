@@ -346,7 +346,9 @@ risk this whole spike's §6 was supposed to rule out for the *stated* hazards
    lost. It is dropped by Cancel, Escape, leaving the tab or the page, a failed start, and the 20 s bar that
    offers Reload, and never kept under a live-session or lesson link. Only Present is kept: a second button is
    one more name in `EARLY_BUTTONS` and one more line in the shell. Two traps: WebKit sends no `click` for a finger on an
-   inert layer, so it listens to `pointerdown` and `pointerup`; and a deck's text can be on screen before the
+   inert layer, so it listens to `pointerdown` and `pointerup`; and iOS can end a plain
+   tap with `pointercancel` on the spot, which counts too, unless the finger moved, stayed 450 ms, was joined by a second
+   one, or the window lost the focus within a second. The app drops a press it could not act on after 20 s. A deck's text can be on screen before the
    vault is read, so the app asks for that read instead of waiting for a change. Proof: `e2e/present-early-press.spec.ts`.
 3. **Correction, not a bug: the tour's `settle: 2000` claim was weaker evidence than
    presented.** §4 above cites the self-driving tour's `present()` step passing live as

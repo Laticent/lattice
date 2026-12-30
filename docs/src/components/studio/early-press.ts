@@ -8,7 +8,7 @@
 //   window.__studioEarly   what it kept: a button's NAME, so another button is one more name in EARLY_BUTTONS and one more
 //                       line in StudioShell.
 //
-// It listens to pointerdown and pointerup, never to `click`: WebKit sends no click for a finger on an inert,
+// It listens to pointerdown, pointerup and pointercancel (a tap iOS cut short), never to `click`: WebKit sends no click for a finger on an inert,
 // `pointer-events: none` layer (measured on Playwright WebKit, 2026-12-29).
 
 /** The loading screen's buttons whose early press is kept, by `aria-label`. */
@@ -37,6 +37,7 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 	const stop = new AbortController();
 	let down = '';
 	let from = { x: 0, y: 0, at: 0 };
+	let strayed = false;
 	let canceled = Number.NEGATIVE_INFINITY;
 	let late = false;
 	const drop = () => {
@@ -69,7 +70,7 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 	/** The kept button under this pointer, or ''. The screen is inert, so a press on it lands on the page itself. */
 	const at = (e: PointerEvent) => {
 		const onPage = e.target === document.body || e.target === document.documentElement;
-		if (!onPage || !e.isPrimary || e.button || late || shell.dataset.handoff || spokenFor()) return '';
+		if (!onPage || !e.isPrimary || e.button > 0 || late || shell.dataset.handoff || spokenFor()) return '';
 		return names.find((name) => [...shell.querySelectorAll(`[aria-label="${name}"]`)].some((b) => covers(b, e))) ?? '';
 	};
 	const on = (type: string, run: (e: never) => void, target: EventTarget = document) => target.addEventListener(type, run as EventListener, { capture: true, signal: stop.signal });
@@ -78,6 +79,7 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 		if (early.name && cancel.contains(e.target as Node)) early.name = '';
 		down = at(e);
 		from = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+		strayed = false;
 	});
 	const lift = (e: PointerEvent) => {
 		const name = down;
@@ -91,17 +93,18 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 	// Safari can end a plain tap with a cancel while the page is still coming in: heard in the iPhone Simulator, on a first visit, at
 	// the very spot the finger landed. That is a press. These are not, though a cancel ends them too: a finger that moved (a scroll or a
 	// gesture), one held as long as a long press, a pinch (the second finger's pointerdown clears `down`), and a finger on the page when
-	// another app or a system panel takes the screen, which the blur or the hidden page around the cancel shows.
+	// another app or a system panel takes the screen, as the page can tell: it loses the focus or is hidden around the cancel.
 	const moved = (e: PointerEvent) => Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8;
 	on('pointermove', (e: PointerEvent) => {
-		if (e.pointerType === 'touch' && moved(e)) down = '';
+		strayed ||= moved(e);
 	});
 	on('pointercancel', (e: PointerEvent) => {
-		if (moved(e) || e.timeStamp - from.at > 450) down = '';
+		if (strayed || moved(e) || e.timeStamp - from.at > 450) down = '';
 		if (down) canceled = e.timeStamp;
 		lift(e);
 	});
-	on('blur', (e: Event) => (down || e.timeStamp - canceled < 1000) && drop(), window);
+	// The window's own blur: one of an element, which a mouse press causes, passes here too.
+	on('blur', (e: Event) => !(e.target instanceof Element) && (down || e.timeStamp - canceled < 1000) && drop(), window);
 	on('click', drop, cancel);
 	on('keydown', (e: KeyboardEvent) => {
 		if (!early.name) return;
