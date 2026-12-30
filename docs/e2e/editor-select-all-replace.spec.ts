@@ -11,7 +11,7 @@
 // The second test holds the other side of that rule: a selection that stops before the last line keeps the break
 // before the line that follows it.
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, selectAllInEditor, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, selectAllInEditor, setEditorContent, slideCount, test } from './studio-fixture';
 
 /** The Source editor's document and main selection, read from CodeMirror's own state. */
 function editorState(page: Page): Promise<{ doc: string; from: number; to: number } | null> {
@@ -83,4 +83,34 @@ test('@crosswidth @webkit-phone @gecko a selection from mid-line to the end, the
 	await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`3..${deck.length}`);
 	await page.keyboard.type('x');
 	await expect.poll(async () => (await editorState(page))?.doc).toBe(`${deck.slice(0, 3)}x`);
+});
+
+// WHOLE LINES, TYPED OVER, KEEP THE BREAK BEFORE THE NEXT LINE. Firefox replaces them with text that sits loose in front
+// of the next line's element, and 6.44's reader puts a break only after a line it has read, never before one: the next
+// line was pulled up onto the typed text. The docs/patches fix makes a line start a new line. Just above a slide break it
+// changed the deck, not only the text: "new line" landed right on top of `---`, which Markdown reads as a heading, so
+// three slides became four. Gecko is the arm that fails unpatched; the others hold the fix to no change there.
+test('@crosswidth @webkit-phone @gecko whole lines, typed over, keep the line and the slide break after them', async ({ page }) => {
+	await openSource(page);
+	const deck = '# One\n\nfirst line\nsecond line\n\n---\n\n# Two\n\nalpha\nbeta\ngamma\n\n---\n\n# Three';
+	await setEditorContent(page, deck);
+	await expect.poll(() => slideCount(page), { message: 'witness: the deck starts with three slides' }).toBe(3);
+	/** Select from the start of `first` to the end of `last` with the keyboard, then type over them. */
+	const replaceLines = async (first: string, last: string, text: string) => {
+		const before = (await editorState(page))?.doc ?? '';
+		const from = before.indexOf(first);
+		const to = before.indexOf(last) + last.length;
+		const lineOf = (pos: number) => before.slice(0, pos).split('\n').length - 1;
+		await page.keyboard.press('ControlOrMeta+Home');
+		for (let i = 0; i < lineOf(from); i++) await page.keyboard.press('ArrowDown');
+		await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`${from}..${from}`);
+		for (let i = lineOf(from); i < lineOf(to); i++) await page.keyboard.press('Shift+ArrowDown');
+		await page.keyboard.press('Shift+End');
+		await expect.poll(async () => editorState(page).then((s) => s && `${s.from}..${s.to}`)).toBe(`${from}..${to}`);
+		await page.keyboard.type(text);
+		await expect.poll(async () => (await editorState(page))?.doc).toBe(before.slice(0, from) + text + before.slice(to));
+	};
+	await replaceLines('alpha', 'beta', 'x'); // the next line holds text
+	await replaceLines('first line', 'second line', 'new line'); // the next line is the blank one above `---`
+	await expect.poll(() => slideCount(page), { message: 'the slide break is still a slide break' }).toBe(3);
 });
