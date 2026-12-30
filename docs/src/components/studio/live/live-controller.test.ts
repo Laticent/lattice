@@ -256,15 +256,14 @@ async function hostSession(over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().status === 'live', h);
 	return { h, notes: sh.notes };
 }
-async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
-	const sh = shell();
+/** `sh`'s browser opens the invite link, asks to join as `name`, and is let in. */
+async function enter(h: Ctl, sh: ReturnType<typeof shell>, name: string, d: LiveDeps) {
 	// Each guest is its own browser: no rejoin token left by the one before (jsdom shares storage).
 	localStorage.removeItem('feybon-live-links');
 	sessionStorage.removeItem('feybon-live-sids');
-	sessionStorage.removeItem('feybon-live-share');
 	location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 	takeLiveIntent();
-	const g = new Made(sh.host, deps(`${name}-deck`, over));
+	const g = new Made(sh.host, d);
 	await g.resume();
 	await until(() => g.lobby()?.stage === 'ready', h, g);
 	g.lobbyActions.setName(name);
@@ -272,7 +271,12 @@ async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().waiting.length > 0, h, g);
 	h.actions.admit(h.view().waiting[0].id);
 	await until(() => g.view().status === 'live', h, g);
-	return { g, notes: sh.notes };
+	return g;
+}
+async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
+	const sh = shell();
+	sessionStorage.removeItem('feybon-live-share');
+	return { g: await enter(h, sh, name, deps(`${name}-deck`, over)), notes: sh.notes };
 }
 
 // A member's records pass the theme gate, whose checker the Studio loads on first use (a dynamic import:
@@ -2178,18 +2182,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		g.actions.follow(hostId);
 		h.update(deps('host-deck', { panel: 'library', view: 'compose' }));
@@ -2250,18 +2243,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		h.update(deps('host-deck', { panel: null, view: 'foundry' }));
 		await settle(h, g);
@@ -2297,18 +2279,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// An older tab: its awareness state has `doing` and no `view`.
 		// biome-ignore lint/suspicious/noExplicitAny: replaces the leader's presence with the older tab's shape.
@@ -2325,18 +2296,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		// This browser shows its own settings panel closed, as the Studio would report it.
 		followBus.setLocal('inspector', 'none');
@@ -2382,18 +2342,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		const seen: Array<{ idx: number; by: string } | null> = [];
 		const off = followBus.onApply((k, v) => {
@@ -2450,18 +2399,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 			asks.push(m);
 			joined = a.onClick;
 		};
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		const seen: unknown[] = [];
 		const off = followBus.onApply((k, v) => k === 'present' && seen.push(v));
@@ -2853,18 +2791,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => false;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
 		(g as any).rt.ytext.insert(0, 'x');
