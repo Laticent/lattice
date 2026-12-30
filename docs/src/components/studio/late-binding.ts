@@ -5,6 +5,17 @@ type Landed = { text: string; refs?: readonly SceneRef[] };
 /** What a beat plays with: the refs, and where its sentence starts in THEIR text. */
 type Bound = { refs: readonly SceneRef[]; at: number };
 
+/** One beat, as Present sees it. `landed` and `section` are asked only when they are needed. */
+type Beat = {
+	record: Landed;
+	bookend: boolean;
+	delivery: string;
+	landed: () => Landed;
+	at: number;
+	starts: readonly number[];
+	section: () => Element | null;
+};
+
 const WORD = /[\p{L}\p{N}\p{M}]+/gu;
 const words = (text: string) => text.match(WORD) ?? [];
 /** How many words come before `offset`: a place in the text that a different stop, colon or space cannot shift. */
@@ -40,6 +51,21 @@ function carry(read: string, at: number, landed: string): number {
  * began, and the next one is bound from its start.
  */
 export function createLateBinding() {
+	const late = createTaker();
+	return {
+		after: late.after,
+		/** The binding a beat plays with: the slide's own; else, in somber, one that landed since its reading began. Somber
+		 *  alone needs that: it lights one part of a slide and holds it, where the others light each bullet from its words. */
+		boundFor(b: Beat): Bound | null {
+			if (b.bookend) return null;
+			if (b.record.refs) return { refs: b.record.refs, at: b.at };
+			return b.delivery === 'somber' ? late.take(b.record, b.landed(), b.at, b.starts, b.section()) : null;
+		},
+	};
+}
+
+/** The rule itself, apart from which beats ask it. */
+export function createTaker() {
 	let of: object | null = null;
 	let taken: Landed | null = null;
 	let lit = false;

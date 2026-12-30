@@ -757,7 +757,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		[],
 	);
 	const playingRef = React.useRef(false);
-	/** A sentence of this slide has been started and the reading has not ended: playing, or paused partway. */
+	/** A sentence has been started and the reading has not ended: playing, or paused partway. */
 	const midReadRef = React.useRef(false);
 	// Autoplay intent (chain across slides) + a per-advance flag. Declared HERE (read by
 	// the projection-upgrade guard below) though set later; the guard runs post-commit
@@ -817,7 +817,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// PAUSED PARTWAY IS NOT IDLE: the swap would start the slide again at its first sentence on the next Play.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: projection-landing upgrade; reads clamped/narrationAt/intent via refs by design.
 	React.useEffect(() => {
-		if (playingRef.current || midReadRef.current || autoplayRef.current || autoAdvanceRef.current) return;
+		if (midReadRef.current && !bookendRef.current) return; // a greeting's sentences are not the slide's
+		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current) return;
 		setNarrationText(narrationAtRef.current(clamped));
 	}, [projected]);
 
@@ -1330,7 +1331,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (step === 'replay') readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
-	midReadRef.current = !bookend && reader.guideCue >= 0; // a greeting's sentences are not the slide's
+	midReadRef.current = reader.guideCue >= 0;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
 	// across every transition — that flicker would be a new jank the beat itself introduced.
@@ -1947,13 +1948,19 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// narrator does not bind (prose, an authored caption) takes the text path.
 		const cueAt = activeCue >= 0 ? (reader.track.cues[activeCue]?.charOffset ?? -1) : -1;
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle } | undefined>)[delivery.name]?.express;
-		// While a bookend (greeting, closing) speaks, the text being read is not the slide's, so the
-		// slide's binding does not apply.
-		// The slide being read may have started before its binding landed (late-binding.ts). Somber alone needs it: it lights
-		// one part of a slide and holds it, where the others light each bullet from its own words.
-		const late = delivery.name === 'somber' && !bookend && !narration.refs ? lateBinding.take(narration, narrationAtRef.current(narration.idx), cueAt, reader.track.cues.map((c) => c.charOffset), guideSectionRef.current()) : null;
-		const bound = narration.refs ? { refs: narration.refs, at: cueAt } : late;
-		const scene = !bookend && bound && style ? { ...bound, style } : null;
+		// The slide's binding, or, on a slide whose reading began before it landed, the one that has landed since.
+		const bound = lateBinding.boundFor({
+			record: narration,
+			// While a bookend (greeting, closing) speaks, the text being read is not the slide's, so the
+			// slide's binding does not apply.
+			bookend: !!bookend,
+			delivery: delivery.name,
+			landed: () => narrationAtRef.current(narration.idx),
+			at: cueAt,
+			starts: reader.track.cues.map((c) => c.charOffset),
+			section: () => guideSectionRef.current(),
+		});
+		const scene = bound && style ? { ...bound, style } : null;
 		const before = guide.aimed();
 		guide.beat({ slide: narration.idx, cue: activeCue, texts: reader.track.cues.map(cueDisplayText), track: reader.track, delivering: guideDelivering, delivery, scene });
 		if (!bookend) lateBinding.after(narration, !!guide.aimed());

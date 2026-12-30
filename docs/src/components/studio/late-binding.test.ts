@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLateBinding } from './late-binding';
+import { createLateBinding, createTaker } from './late-binding';
 import type { SceneRef } from './present-guide';
 
 // The quick reading runs the slide together; the full one breaks its paragraphs, so its offsets sit one further on.
@@ -16,7 +16,7 @@ const waiting = { text: quick };
 
 const setup = () => {
 	document.body.innerHTML = '<section><h2>Title</h2><ul><li>One</li><li>Two</li></ul></section>';
-	return { late: createLateBinding(), record: { text: quick }, section: document.querySelector('section') };
+	return { late: createTaker(), record: { text: quick }, section: document.querySelector('section') };
 };
 
 describe('late-binding — a binding that lands while its slide is read', () => {
@@ -105,5 +105,15 @@ describe('late-binding — a binding that lands while its slide is read', () => 
 	it('takes nothing without a slide to read it on', () => {
 		const { late, record } = setup();
 		expect(late.take(record, landed, 0, STARTS, null)).toBeNull();
+	});
+
+	it('is asked only in somber, only for a slide with no binding of its own, and never for a greeting', () => {
+		const { record, section } = setup();
+		const beat = { record, bookend: false, delivery: 'somber', landed: () => landed, at: ONE, starts: STARTS, section: () => section };
+		expect(createLateBinding().boundFor(beat)).toEqual({ refs, at: full.indexOf('One') });
+		expect(createLateBinding().boundFor({ ...beat, delivery: 'restrained' })).toBeNull();
+		expect(createLateBinding().boundFor({ ...beat, delivery: 'expressive' })).toBeNull();
+		expect(createLateBinding().boundFor({ ...beat, bookend: true })).toBeNull();
+		expect(createLateBinding().boundFor({ ...beat, record: landed, delivery: 'restrained', at: 3 }), 'its own').toEqual({ refs, at: 3 });
 	});
 });
