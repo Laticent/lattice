@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Make your first deck in the Studio in a minute, with nothing to install. Developers can install the command line for builds and CI.
+description: Make your first slide in the Studio in a minute, with nothing to install. Developers can install the command line for builds and CI.
 ---
 
 There are two ways in. Most people start in the Studio, in the browser. The
