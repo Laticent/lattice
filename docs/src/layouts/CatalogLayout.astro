@@ -12,6 +12,7 @@
 //   license              the footer's license line. Default: the site's, AGPL-3.0. A library
 //                        page names its own (LICENSING.md), so a reader of an Apache-2.0
 //                        library's page is not told the library is AGPL
+import { BrandMark } from '@/components/site/BrandMark';
 import '../styles/landing.css';
 import '../styles/catalog.css';
 import { readFileSync } from 'node:fs';
@@ -74,7 +75,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
+					<BrandMark size={26} className="brand-logo" />
 					<span class="brand-mark">Feybon</span>
 				</a>
 				<nav aria-label="Footer">

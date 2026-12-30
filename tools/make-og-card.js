@@ -15,7 +15,8 @@
  * kept (close-slides.ts). The light variant throughout: a link preview sits on a chat or feed
  * surface we do not control, and the cream card reads on both a light and a dark one.
  *
- * Committed, like the PWA icons; re-run after a change to the lockup, the promise, the hero's
+ * Committed, like the PWA icons, with a hash of its sources inside; a unit test fails when they
+ * change and the card does not. Re-run after a change to the lockup, the promise, the hero's
  * figures or the exemplar slides it uses. It renders through the built CLI, so build first:
  *
  *   npm run build && node tools/make-og-card.js
@@ -25,8 +26,10 @@
  */
 
 const fs = require('fs');
+const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 const puppeteer = require('puppeteer');
 const { resolveChrome } = require('./lib/resolve-chrome');
@@ -133,6 +136,26 @@ p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 </div></body></html>`;
 }
 
+/** Everything the card is made from, as one hash: the page around the slides and each slide's deck. */
+const sourceHash = () => crypto.createHash('sha256').update([html([]), ...SLIDES.map(slideDeck)].join('\0')).digest('hex');
+
+const KEY = 'feybon-sources';
+/** The PNG with `sourceHash()` written into it, so a test can tell a stale card without rendering one. */
+function stamp(png) {
+	const body = Buffer.from(`tEXt${KEY}\0${sourceHash()}`, 'latin1');
+	const chunk = Buffer.alloc(body.length + 8);
+	chunk.writeUInt32BE(body.length - 4, 0);
+	body.copy(chunk, 4);
+	chunk.writeUInt32BE(zlib.crc32(body), body.length + 4);
+	const end = png.length - 12; // the closing IEND chunk is always 12 bytes
+	return Buffer.concat([png.subarray(0, end), chunk, png.subarray(end)]);
+}
+/** The hash a card carries, or null. */
+function stampOf(png) {
+	const at = png.indexOf(`tEXt${KEY}\0`, 0, 'latin1');
+	return at < 0 ? null : png.toString('latin1', at + 5 + KEY.length, at + 69 + KEY.length);
+}
+
 async function main() {
 	fs.mkdirSync(path.dirname(OUT), { recursive: true });
 	const pngs = renderSlides();
@@ -147,14 +170,17 @@ async function main() {
 		await page.setViewport({ width: WIDTH, height: HEIGHT, deviceScaleFactor: 1 });
 		await page.setContent(html(pngs), { waitUntil: 'load' });
 		await page.evaluate(() => document.fonts.ready);
-		await page.screenshot({ path: OUT, clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } });
+		fs.writeFileSync(OUT, stamp(Buffer.from(await page.screenshot({ clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } }))));
 	} finally {
 		await browser.close();
 	}
 	console.log(`og card → ${path.relative(ROOT, OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`);
 }
 
-main().catch((err) => {
-	console.error(err);
-	process.exit(1);
-});
+module.exports = { OUT, sourceHash, stampOf };
+
+if (require.main === module)
+	main().catch((err) => {
+		console.error(err);
+		process.exit(1);
+	});

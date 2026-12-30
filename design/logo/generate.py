@@ -14,7 +14,7 @@ Emits four master assets into this directory:
 Palette is the Feybon brand axis: indaco navy (palettes/indaco.css) + cuoio
 gold (palettes/cuoio.css) + the cuoio spectrum ribbon. Run: python3 generate.py
 """
-import math, os
+import json, math, os
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 # ── Brand palette ──────────────────────────────────────────────────────
@@ -26,7 +26,8 @@ INK   = "#1E1A15"       # wordmark on light
 CREAM = "#FAF7F2"       # node halos on light
 DARKBG = "#15110D"      # node halos on dark
 SPEC = ["#5B86B8", "#7B72C0", "#A8628A", "#C45D5D", "#D08C42", "#B8A032"]
-WMFONT = "Fraunces,'Cormorant Garamond',Georgia,serif"
+# The name as an outline: live text would change with the viewer's fonts (source/outline-wordmark.py).
+WORDMARK = json.load(open(os.path.join(OUT, "source", "wordmark.json")))
 
 def _hx(c): c = c.lstrip('#'); return tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
 def _hex(t): return "#%02X%02X%02X" % t
@@ -92,8 +93,7 @@ def lockup(style):
     txt = INK if style == "light" else CREAM
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 128" fill="none">'
             f'<g transform="translate(4 4) scale(0.9375)">{inner}</g>'
-            f'<text x="156" y="66" dominant-baseline="central" font-family="{WMFONT}" '
-            f'font-size="70" font-weight="600" letter-spacing="-1" fill="{txt}">Feybon</text></svg>\n')
+            f'<path transform="translate(156 {66 + WORDMARK["centralToBaseline"]:.2f})" fill="{txt}" d="{WORDMARK["path"]}"/></svg>\n')
 
 def _w(name, s): open(os.path.join(OUT, name), "w").write(s)
 if __name__ == "__main__":
