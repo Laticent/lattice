@@ -12,7 +12,7 @@ import { DeckVault, deckPath } from './deck-vault';
 import { EARLY_PREFIX, type Early, type EarlyTyped, earlyTyped } from './typed-early';
 import { SETTLE_MS, typedRecords } from './typed-records';
 
-vi.mock('@/lib/vault/path', async (real) => ({ ...(await real<object>()), sha256: async (b: Uint8Array) => createHash('sha256').update(b).digest('hex') }));
+vi.mock('@/lib/vault/path', async (real) => (await import('@/test/hash-now')).hashNow(real));
 
 const ID = 'deck';
 const DECK_LOCK = `feybon-deck-doc:${ID}`;

@@ -30,6 +30,7 @@ test.beforeEach(async ({ profile }, info) => {
 			w.__paused = true;
 		};
 		if (sessionStorage.getItem('hold-from-start')) w.__hold();
+		if (sessionStorage.getItem('pause-from-start')) w.__pause();
 		const locks = navigator.locks;
 		const request = locks?.request.bind(locks) as ((...a: unknown[]) => Promise<unknown>) | undefined;
 		if (request) {
@@ -181,6 +182,27 @@ test(`moved to another deck before the save lands, then reloaded ${TAGS}`, async
 	await switchDeck(a, 'Two');
 	await typed(a, 'after the switch');
 	await ends(profile, [a], ['before the switch', 'after the switch', 'first line']);
+});
+
+// The deck opens on its saved text, while its undo history already ends at the line the reload cut off. The line then arrives,
+// and the next key must be saved: the history once threw there, before the save (#4693). Under load this was 3 runs in 100.
+test(`typed right after a cut-off line comes back into the open deck ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Other');
+	await newDeck(a, 'Two');
+	await hold(a);
+	await typed(a, 'cut off');
+	await switchDeck(a, 'Other');
+	await a.evaluate(() => sessionStorage.setItem('pause-from-start', '1'));
+	await a.reload();
+	await stopped(a); // it is taking the cut-off line in, with the deck's lock in its hands
+	await switchDeck(a, 'Two');
+	expect(await deckEditorText(a)).not.toContain('cut off');
+	await expect(a.getByRole('button', { name: /^Undo/ }).first(), 'the stored history is there').toBeEnabled();
+	await letGo(a);
+	await expect.poll(() => deckEditorText(a)).toContain('cut off');
+	await typed(a, 'typed next');
+	await ends(profile, [a], ['cut off', 'typed next', 'first line']);
 });
 
 test(`a line deleted in one tab while the other tab's save is still running ${TAGS}`, async ({ profile }) => {

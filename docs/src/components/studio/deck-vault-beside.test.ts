@@ -1,7 +1,6 @@
 // @vitest-environment node
 // A page beside others on the real deck store: a deck deleted, made again or given a new history while text typed here or in a
 // closed page still waits (#4617). Each order lost, doubled or brought back text, or hung a new tab, in an earlier build of #4693.
-import { createHash } from 'node:crypto';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
@@ -15,7 +14,7 @@ import { earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
-vi.mock('@/lib/vault/path', async (real) => ({ ...(await real<object>()), sha256: async (b: Uint8Array) => createHash('sha256').update(b).digest('hex') }));
+vi.mock('@/lib/vault/path', async (real) => (await import('@/test/hash-now')).hashNow(real));
 
 const mem = installMemoryStorage();
 const T = '# Alpha\n\n- one\n- two\n';
