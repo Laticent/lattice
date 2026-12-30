@@ -363,6 +363,34 @@ test(`a new deck with nothing in it yet, typed in by two tabs, one closed before
 	await ends(profile, [a], ['from the closed tab', 'from tab one']);
 });
 
+test(`a built-in deck nobody saved, typed in by two tabs, one closed before its line is saved ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	const b = await tab(profile);
+	expect(await activeId(b)).toBe(await activeId(a));
+	await hold(b);
+	await typed(b, 'from the closed tab');
+	await b.close();
+	await typed(a, 'from tab one');
+	await ends(profile, [a], ['from the closed tab', 'from tab one']);
+});
+
+test(`a line begun in a new deck, the tab reloaded before it is saved, and typed on: one line ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	const before = await activeId(a);
+	await hold(a);
+	await deckSwitcher(a).click();
+	await a.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect.poll(() => activeId(a)).not.toBe(before);
+	await edit(a, { append: '- begun' });
+	await handedOver(a, '- begun');
+	await a.reload();
+	await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toBe('- begun');
+	await edit(a, { append: ' and typed on' });
+	await handedOver(a, 'and typed on');
+	await ends(profile, [a], ['begun and typed on'], ['begun']);
+	expect(await deckEditorText(a)).toBe('- begun and typed on');
+});
+
 test(`a deck deleted and brought back while a closed tab's line was still waiting ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
 	await newDeck(a, 'Stays');

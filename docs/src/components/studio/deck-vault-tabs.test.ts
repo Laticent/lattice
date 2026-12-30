@@ -71,6 +71,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 	const changed = () => void past.push({ at: clock, was: new Map(local) });
 	const locks = lockTable();
 	let tabs: Tab[] = [];
+	let histories = 0; // times the deck's history was dropped
 	let replaced = 0;
 	const want = new Map<string, 'in' | 'out' | 'any'>(o.empty ? [] : [['x', 'in'], ['y', 'in']]);
 	let [names, lines, seq, revision, clock, noRoom] = [0, 0, 0, 0, 1_000_000, false];
@@ -264,16 +265,17 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			want.set(l, 'any');
 			const head = stamped();
 			if (!head) return;
-			const history = replaced;
+			const history = histories;
 			void t.dv.syncAdopt(ID, [{ text: text.replace('## S2\n', `## S2\n${l}\n`), key: l }], head).then(() => {
 				// The state it was made on went with the old history: its text stands, and the person is asked (outside-review).
-				if (replaced !== history) unsay();
+				if (histories !== history) unsay();
 				want.set(l, 'in');
 			}, () => {});
 		} else if (k < 0.9 || !tabs.some((x) => x !== t && x.dv.hasWaiting(ID))) {
 			unsay();
 			t.changing = unsay;
 			t.changes = (t.changes ?? 0) + 1;
+			histories += Number(k >= 0.9);
 			log(t.name, k < 0.8 ? 'syncRemove' : k < 0.9 ? 'restore' : 'dropHistory');
 			void (k < 0.8 ? t.dv.syncRemove(ID) : k < 0.9 ? t.dv.restore(ID) : t.dv.dropHistory(ID)).catch(() => {}).then(() => {
 				unsay();

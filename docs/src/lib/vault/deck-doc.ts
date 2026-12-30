@@ -294,12 +294,97 @@ function changeOf(doc: Y.Doc, fn: () => void): Uint8Array | null {
 /** Apply another page's update: `delta` is what it changed here, null when `doc` held all of it. */
 export const applied = (doc: Y.Doc, update: Uint8Array): { delta: Uint8Array | null } => ({ delta: changeOf(doc, () => Y.applyUpdate(doc, update)) });
 
+/**
+ * Apply another page's update as `applied` does, and put a line break wherever two pages typed on one empty line without having
+ * seen each other's words: Yjs keeps both, side by side, and "one" and "two" would read "onetwo". The letters say who saw whom,
+ * so a line that only grew stays one line. The break's id is made from the two letters it parts, so every page makes the same
+ * one, and once a person has taken it out it does not come back.
+ */
+export function appliedApart(doc: Y.Doc, update: Uint8Array): Uint8Array[] {
+	const had = Y.decodeStateVector(Y.encodeStateVector(doc));
+	const { delta } = applied(doc, update);
+	const deltas = delta ? [delta] : [];
+	const text = doc.getText(DECK_TEXT);
+	for (const { at, key } of delta ? unseenJoins(text, (i) => i.id.clock + i.length > (had.get(i.id.client) ?? 0)) : []) {
+		// Above other ids: what still comes in for the line before the break then lands before it.
+		const by = BREAKS + clientIdFor(key);
+		if (Y.decodeStateVector(Y.encodeStateVector(doc)).has(by)) continue;
+		const mine = doc.clientID;
+		doc.clientID = by;
+		const put = changeOf(doc, () => text.insert(at, '\n'));
+		doc.clientID = mine;
+		if (put) deltas.push(put);
+	}
+	return deltas;
+}
+const BREAKS = Number.MAX_SAFE_INTEGER - 2 ** 30;
+const stringOf = (i: Y.Item): string => (!i.deleted && i.content instanceof Y.ContentString ? i.content.str : '');
+/** The text's items in order, with what was deleted, and where a letter stands in them (-1: ahead of them all). */
+function placesIn(text: Y.Text): { items: Y.Item[]; where: (id: Y.ID | null) => number } {
+	const items: Y.Item[] = [];
+	const place = new Map<number, Y.Item[]>();
+	for (let i = text._start; i; i = i.right) {
+		items.push(i);
+		const own = place.get(i.id.client);
+		if (own) own.push(i);
+		else place.set(i.id.client, [i]);
+	}
+	const index = new Map(items.map((i, n) => [i, n]));
+	const where = (id: Y.ID | null): number => {
+		const i = id && place.get(id.client)?.find((x) => x.id.clock <= id.clock && id.clock < x.id.clock + x.length);
+		return i ? (index.get(i) as number) : -1;
+	};
+	return { items, where };
+}
+/** Where letters `isNew` names and their neighbors stand on one line, each typed on an empty line without the other. Last first. */
+function unseenJoins(text: Y.Text, isNew: (i: Y.Item) => boolean): { at: number; key: string }[] {
+	const { items, where } = placesIn(text);
+	const after = (i: Y.Item): number => (i.rightOrigin ? where(i.rightOrigin) : items.length);
+	/** Whether the line is empty on this side of the spot, as the one who typed there saw it. */
+	const open = (from: number, step: 1 | -1): boolean => {
+		for (let n = from; n >= 0 && n < items.length; n += step) {
+			const s = stringOf(items[n]);
+			if (s) return s[step === 1 ? 0 : s.length - 1] === '\n';
+		}
+		return true;
+	};
+	/** Whether `items[n]` and `items[m]`, the letters ahead of it, were typed so. */
+	const unseen = (m: number, n: number): boolean => {
+		// What each was put next to. Letters deleted since, between the two, stood somewhere too.
+		let from = where(items[n].origin);
+		while (from > m) from = where(items[from].origin);
+		let to = after(items[m]);
+		while (to < n) to = after(items[to]);
+		// The one was put after something ahead of the other, and the other before something behind it: neither had the other there.
+		return from < m && to > n && open(from, -1) && open(to, 1);
+	};
+	const joins: { at: number; key: string }[] = [];
+	let before = -1; // the last item with letters in it
+	let at = 0;
+	for (const [n, i] of items.entries()) {
+		const s = stringOf(i);
+		if (!s) continue;
+		const p = items[before];
+		const oneLine = p && !stringOf(p).endsWith('\n') && !s.startsWith('\n');
+		if (oneLine && (isNew(p) || isNew(i)) && unseen(before, n)) joins.unshift({ at, key: `break:${p.id.client}:${p.id.clock}:${i.id.client}:${i.id.clock}` });
+		before = n;
+		at += s.length;
+	}
+	return joins;
+}
+
 /** Apply `update` to `doc`, and the text `doc` had, less the letters `update` both puts in and takes out. */
 export function lessTakenBack(doc: Y.Doc, update: Uint8Array): string {
 	const was = Y.snapshot(doc);
-	const own = clocksOf(update);
+	// Its own letters, from where they start in it: who typed it can have saved others before.
+	const own = Y.parseUpdateMeta(update).from;
 	Y.applyUpdate(doc, update);
-	const parts = doc.getText(DECK_TEXT).toDelta(Y.snapshot(doc), was, (type, id) => ({ type, own: own.has(id.client) })) as { insert: string; attributes?: { ychange?: { type: 'added' | 'removed'; own: boolean } } }[];
+	const now = Y.snapshot(doc);
+	const parts = doc.transact((t) => {
+		// Letters typed on in one go are one item: part it where the update's begin. Yjs joins it again after.
+		for (const [client, clock] of own) if ((now.sv.get(client) ?? 0) > clock) Y.getItemCleanStart(t, Y.createID(client, clock));
+		return doc.getText(DECK_TEXT).toDelta(now, was, (type, id) => ({ type, own: id.clock >= (own.get(id.client) ?? Number.POSITIVE_INFINITY) })) as { insert: string; attributes?: { ychange?: { type: 'added' | 'removed'; own: boolean } } }[];
+	});
 	return parts.map(({ insert, attributes: a }) => (a?.ychange && (a.ychange.type === 'added' || a.ychange.own) ? '' : insert)).join('');
 }
 
@@ -382,21 +467,26 @@ export function adoptOutside(doc: Y.Doc, head: Uint8Array, outsideText: string, 
 }
 
 /** What a page typed before it had the deck's doc (studio/typed-early.ts): whole-line steps, in order, under one client id. */
-export type StepRun = { by: number; steps: readonly (readonly [at: number, out: number, add: string])[] };
+type TextStep = readonly [at: number, out: number, add: string];
+export type StepRun = { by: number; steps: readonly TextStep[] };
+const stepOn = (text: string, [at, out, add]: TextStep) => text.slice(0, at) + add + (out < 0 ? '' : text.slice(at + out));
 /**
  * The update `runs` make on the state `head`, or null when `doc` does not hold it. The letters' ids come from the runs alone,
  * so whoever plays them, and however often, makes the same letters; a run with more steps at its end makes the same ones and
- * then its new ones.
+ * then its new ones. `view`: the steps were typed on a text that was behind `head`, which is that state's text after this step.
+ * They go in as a save from a stale tab does, and what the page did not show stays.
  */
-export function playSteps(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[]): Uint8Array | null {
+export function playSteps(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[], view?: TextStep): Uint8Array | null {
 	const fork = forkAt(doc, head, 1);
 	if (!fork) return null;
 	const sv = Y.encodeStateVector(fork);
+	let shown = view ? stepOn(docText(fork), view) : docText(fork);
 	for (const { by, steps } of runs) {
 		fork.clientID = by;
-		for (const [at, out, add] of steps) {
-			const from = docText(fork);
-			fork.transact(() => applyLineDiff(fork.getText(DECK_TEXT), from, from.slice(0, at) + add + (out < 0 ? '' : from.slice(at + out))));
+		for (const step of steps) {
+			const next = stepOn(shown, step);
+			localSave(fork, shown, next);
+			shown = next;
 		}
 	}
 	return Y.encodeStateAsUpdate(fork, sv);

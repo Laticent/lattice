@@ -197,8 +197,22 @@ already has the edit's own letters is never the one: another tab took the edit i
 **A new deck starts empty, and is saved at once.** Its first version is the empty text, and what is typed first goes on top
 as steps, like any later edit. Before, the text typed first was the first version, so two pages that began one new deck
 made two, and text deleted since could come back. An empty first version still has one letter, put in and taken out: the
-edits hang on it, so they fit this deck and no other history. Text typed on an empty deck by two pages goes on lines of
-its own.
+edits hang on it, so they fit this deck and no other history. A built-in deck nobody saved has a text of its own: that is
+its first version, and the first edit goes on top as steps too.
+
+**Two pages that type on one empty line get a line each** (`appliedApart` in `deck-doc.ts`). Yjs puts "one" and "two" side
+by side, which reads "onetwo". The letters say what each page had in front of it when it typed: where neither had the
+other's, a line break goes between them. A line that one page typed and the next one typed on stays one line. Telling
+the two apart by the text alone cut such lines in two. The break's client id is made from the two letters it parts, so
+every page makes the same one, and a break a person took out does not come back.
+
+**A startup copy can be behind its page's doc.** Another tab's line comes into the doc a moment before it is on the screen.
+The copy then names the doc's state and the step from that text to the one shown (`view`). What the next page types on the
+copy goes in as a save from a stale tab does, with the same letters in every tab. Before, such a copy named no state: a
+line typed on it waited for a text that never came back, and went after 7 days.
+
+**An edit's first version is the text its record stands on**, not the text the page opened: that one can hold the words of
+pages that closed, which are in the record as steps.
 
 **A delete clears only the records it saved to the Trash with the deck.** One that shows here only after that stays.
 

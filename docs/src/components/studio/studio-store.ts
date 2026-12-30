@@ -738,13 +738,15 @@ function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 
 }
 /** How `text` of `id` is made: this page's doc says so once it is open, else the slot or the stamp it came from. */
 function originOf(id: string, text: string): Early | undefined {
-	const head = ioMod?.stateOf(id, text);
-	if (head) early.know(id, text, { on: { head }, runs: [], from: '' });
+	const at = ioMod?.stateOf(id, text);
+	const know = () => at && early.know(id, text, { on: at, runs: [], from: '' });
+	if (!at?.view) know();
 	const known = early.originOf(id, text);
 	if (known) return known;
 	// Heard from the tab that saved it: that tab's copy says it, and this one goes over it.
 	const theirs = read<BootSlot>(BOOT_SRC_LS);
 	if (theirs?.early && theirs.id === id && theirs.text === text) early.know(id, text, theirs.early);
+	else know(); // the screen is behind this page's doc: another tab's line is in it and not shown yet
 	return early.originOf(id, text);
 }
 /** What a boot slot says of `id`; null when this tab has no text of it. */
@@ -1006,7 +1008,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	if (isNew) markVault(id, true);
 	// In this turn, for the page may be stopped after it: into the doc when it is open here, else into this page's record.
 	const io = uncalled.size ? null : ioMod;
-	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, isNew ? null : base, source);
+	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, base, source, isNew);
 	if (io) void io.queueSave(id, base, source, kept);
 	else toIo((m) => m.queueSave(id, base, source, kept));
 	writeBootCache(id);

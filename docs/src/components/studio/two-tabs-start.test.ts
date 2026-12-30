@@ -214,7 +214,9 @@ const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const
 /** How long a signal may take on a busy machine. */
 const WAIT = { timeout: 15_000 };
 /** The seeds a test runs: `n` of them, or SEEDS, after SEED_FROM. */
-const seeds = (n: number) => Array.from({ length: Number(process.env.SEEDS ?? n) }, (_, i) => Number(process.env.SEED_FROM ?? 0) + 1 + i);
+const seeds = (n: number, found: number[] = []) => [...(process.env.SEEDS ? [] : found), ...Array.from({ length: Number(process.env.SEEDS ?? n) }, (_, i) => Number(process.env.SEED_FROM ?? 0) + 1 + i)];
+/** Orders that once went wrong. */
+const FOUND = { tabs: [9100282, 9102928], pages: [50440, 100536, 150342, 303218] };
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
 	for (const e of eds) e.attach();
@@ -938,6 +940,45 @@ it('a line heard from another tab, a line typed on it and cut off, saved by the 
 	expect(await reopened()).not.toContain('cut off');
 });
 
+/** A tab with 'from a closed tab' in its doc and not on its screen. */
+async function behind(): Promise<Ed> {
+	const one = await openEd('1'); await idle(one); // never attached: its editor hears of no other page's line
+	const other = await openEd('2');
+	other.stall('wait'); other.type('from a closed tab'); other.save(); await tick(20); await other.close();
+	one.type('mine'); one.save(); await idle(one); await tick(50); await idle(one);
+	expect(one.src()).not.toContain('from a closed tab');
+	expect(await vaultNow()).toContain('from a closed tab');
+	return one;
+}
+it.each([['the one that deleted it', true], ['the one that typed it', false]])('a line typed on an empty screen that no doc ever was, and deleted in a second tab before it was saved, %s saves first: it stays gone', async (_who, deleterFirst) => {
+	const one = await behind();
+	one.stall('wait'); one.put(''); one.save(); await tick(20); await one.close();
+	const typist = await openEd('4');
+	expect(typist.src()).toBe('');
+	const go = typist.stall('wait');
+	typist.put('typed here\n'); typist.save();
+	const deleter = await openEd('5');
+	expect(deleter.src()).toBe('typed here\n');
+	const goToo = deleter.stall('wait');
+	deleter.put(''); deleter.save();
+	for (const [e, on] of deleterFirst ? [[deleter, goToo], [typist, go]] as const : [[typist, go], [deleter, goToo]] as const) { on(); await idle(e); await tick(50); }
+	await typist.close(); await deleter.close();
+	eds = [];
+	const deck = await reopened();
+	expect(deck).not.toContain('typed here');
+	expect(deck).toContain('from a closed tab');
+});
+
+it('typed on the text of a tab whose screen is behind its doc, and closed at once: the line is there, and the one not shown too', async () => {
+	const one = await behind();
+	const go = one.stall('wait'); one.type('more'); one.save(); await tick(20);
+	const next = await openEd('3');
+	expect(next.src()).not.toContain('from a closed tab');
+	next.stall('wait'); next.type('typed there'); next.save(); await tick(20); await next.close();
+	go(); await idle(one); one.type('and more'); one.save(); await idle(one); await one.close(); eds = [];
+	once(await reopened(), ['mine', 'more', 'and more', 'typed there', 'from a closed tab']);
+});
+
 // ── A new deck, before anything of it is saved ──
 /** Tab 1 with a new, empty deck. */
 async function newDeck(): Promise<{ a: Ed; id: string }> {
@@ -982,7 +1023,7 @@ it('a new empty deck typed in by two tabs, both closed before a save: both lines
 });
 it.each([['a new empty deck', ''], ['a saved deck', 'first\nsecond\n']])('%s, any order of typing, deleting, emptying, saving, listening, opening and closing: each line saved is there once, and none deleted', async (_what, start) => {
 	const wrong: string[] = [];
-	for (const seed of seeds(40)) {
+	for (const seed of seeds(40, FOUND.tabs)) {
 		await inItsKey();
 		mem.set(`feybon-studio-src-${ID}`, JSON.stringify(start));
 		const maker = await openEd('0'); await maker.moveDecksIntoVault({ pack: async () => new Blob(['z']) });
@@ -1017,56 +1058,160 @@ it.each([['a new empty deck', ''], ['a saved deck', 'first\nsecond\n']])('%s, an
 	expect([wrong.length, ...wrong.slice(0, 6)]).toEqual([0]);
 }, 600_000);
 
+// ── A line still being typed, and the deck a new visitor sees ──
+/** A new deck with `text` in it, typed before its empty first version was saved. */
+async function typedAhead(text: string) {
+	const a = await openEd('1'); await idle(a);
+	const go = a.stall('wait');
+	const { id } = a.store.createDeck(undefined, undefined, { blank: true });
+	a.store.saveActiveDeck(id, 0); saveOn(a, id, text); await tick(40);
+	return { a, id, go };
+}
+it.each([['at its end', 'Hello', 'Hello world'], ['ahead of it', 'Title', '# Title'], ['in its middle', 'Hello world', 'Hello big world']])('a line typed on after a reload, before its first part was saved, %s: it stays one line', async (_where, first, then) => {
+	const { a, id } = await typedAhead(first); await a.close();
+	const b = await openEd('2', id);
+	expect(b.store.loadSource(id)).toBe(first);
+	saveOn(b, id, then); await tick(300); await idle(b); await b.close();
+	expect(await finalText(id)).toBe(then);
+});
+it('a line typed on in a second tab before the first one saved it: it stays one line', async () => {
+	const { a, id, go } = await typedAhead('# Title');
+	const b = await openEd('2', id);
+	saveOn(b, id, '# Title of the deck'); go(); await idle(a); await tick(300); await idle(b); await a.close(); await b.close();
+	expect(await finalText(id)).toBe('# Title of the deck');
+});
+const BUILTIN = 'welcome';
+/** The built-in deck nobody saved, as the shell opens it. */
+async function builtin(n: string) {
+	const e = await openEd(n, BUILTIN);
+	const text = e.store.deckSourceFor({ id: BUILTIN, slides: [] } as never);
+	await idle(e);
+	return { e, text };
+}
+it('a built-in deck’s first edit, the page stopped right after the first version was written: the line is there', async () => {
+	const { e, text } = await builtin('1');
+	const write = e.handle.write.bind(e.handle);
+	(e.handle as { write: unknown }).write = async (...x: Parameters<typeof write>) => { const w = await write(...x); return /base-/.test(String(x[0])) ? new Promise(() => {}) : w; };
+	saveOn(e, BUILTIN, `${text}\n- mine\n`); await tick(600); await e.close();
+	expect(await finalText(BUILTIN)).toBe(`${text}\n- mine\n`);
+});
+it.each([['both closed before a save', false], ['one saves, the other closed before its save', true]])('a built-in deck nobody saved, typed in in two tabs, %s: both lines are there', async (_how, saves) => {
+	const { e: a, text } = await builtin('1');
+	const { e: b } = await builtin('2');
+	a.stall('wait'); saveOn(a, BUILTIN, `${text}\n- from a\n`); await tick(40);
+	if (!saves) b.stall('wait');
+	saveOn(b, BUILTIN, `- from b\n\n${text}`); await tick(40);
+	await a.close(); if (saves) { await idle(b); await tick(100); await idle(b); } await b.close();
+	once(await finalText(BUILTIN), ['- from a', '- from b']);
+});
+it('a built-in deck, a second tab opened on the first one’s unsaved line and closed at once: all lines are there', async () => {
+	const { e: a, text } = await builtin('1');
+	const go = a.stall('wait'); saveOn(a, BUILTIN, `${text}\n- from a\n`); await tick(40);
+	const b = await openEd('2', BUILTIN); const seen = b.store.loadSource(BUILTIN) ?? '';
+	b.stall('wait'); saveOn(b, BUILTIN, `- from b\n\n${seen}`); await tick(40);
+	go(); saveOn(a, BUILTIN, `${text}\n- from a\n- more from a\n`); await idle(a); await b.close(); await tick(100); await idle(a); await a.close();
+	once(await finalText(BUILTIN), ['- from a', '- more from a', '- from b']);
+});
+it.each(['a new deck', 'a built-in deck', 'a saved deck'])('%s, one page after another, each stopped at any moment, words typed, cut and moved: the text is what was typed, letter for letter', async (kind) => {
+	const wrong: string[] = [];
+	for (const seed of seeds(40, FOUND.pages)) {
+		await freshDeck();
+		const rnd = random(seed);
+		const some = <T,>(x: readonly T[]) => x[Math.floor(rnd() * x.length)];
+		const maker = await openEd('0');
+		if (rnd() < 0.7) await idle(maker);
+		const id = kind === 'a new deck' ? maker.store.createDeck(undefined, undefined, { blank: true }).id : kind === 'a saved deck' ? ID : BUILTIN;
+		let text = kind === 'a new deck' ? '' : kind === 'a saved deck' ? (maker.store.loadSource(id) ?? '') : maker.store.deckSourceFor({ id, slides: [] } as never);
+		maker.store.saveActiveDeck(id, 0);
+		await maker.close(); eds = [];
+		const log: string[] = [];
+		for (let n = 1; n <= 5; n++) {
+			const e = await openEd(String(n), id);
+			if (rnd() < 0.5) await rest(e);
+			if (kind !== 'a built-in deck' && e.store.loadSource(id) === null) await rest(e);
+			const seen = e.store.loadSource(id) ?? e.store.deckSourceFor({ id, slides: [] } as never);
+			if (seen !== text) { log.push(`page ${n} shows ${JSON.stringify(seen?.slice(-60))}, typed was ${JSON.stringify(text.slice(-60))}`); break; }
+			if (rnd() < 0.6) e.stall(some(['wait', 'fail', /base-/, /pending/, /head\.json$/, /\.md$/] as Stall[]));
+			for (let k = Math.floor(rnd() * 5); k >= 0; k--) {
+				const roll = rnd(), end = text.lastIndexOf('\n') + 1;
+				if (roll < 0.45) text += some([' word', 'x', ', and']);
+				else if (roll < 0.6) text += `\n- line ${n}.${k}`;
+				else if (roll < 0.7) text = `${text.slice(0, end)}# ${text.slice(end)}`;
+				else if (roll < 0.8) text = text.slice(0, Math.max(0, text.length - 3));
+				else if (roll < 0.87) text = text.slice(0, end);
+				else if (roll < 0.95) text = `top ${n}.${k} ${text}`;
+				else text = '';
+				saveOn(e, id, text);
+				log.push(`page ${n} types ${JSON.stringify(text.slice(-60))}`);
+				await tick(Math.floor(rnd() * 80));
+			}
+			await e.close(); eds = [];
+		}
+		const got = await finalText(id); eds = [];
+		if (got !== text || log.at(-1)?.includes(' shows ')) wrong.push(`seed ${seed}: ${JSON.stringify(got.slice(-80))}, not ${JSON.stringify(text.slice(-80))}${process.env.TABS_LOG ? `\n${log.join('\n')}` : ` (${log.at(-1)})`}`);
+	}
+	expect([wrong.length, ...wrong.slice(0, 6)]).toEqual([0]);
+}, 600_000);
+
 // ── Every state a new deck can be in before its first save is done, and everything the next page can do with it ──
 const A_LINE = '- typed first';
 type Before = (a: Ed) => Promise<string>;
 const blank = (a: Ed) => { const { id } = a.store.createDeck(undefined, undefined, { blank: true }); a.store.saveActiveDeck(id, 0); return id; };
-const typedThen = (how: Stall): Before => async (a) => { const id = blank(a); await idle(a); a.stall(how); saveOn(a, id, `# New\n\n${A_LINE}\n`); await tick(400); return id; };
-/** What tab one did, and the text the deck has then. */
-const BEFORE: [string, string, Before][] = [
+const typedThen = (how: Stall, end: string): Before => async (a) => { const id = blank(a); await idle(a); a.stall(how); saveOn(a, id, `# New\n\n${A_LINE}${end}`); await tick(400); return id; };
+/** The built-in deck, with a line typed in that is saved as far as `how` lets it. */
+const builtinThen = (how: Stall, end: string): Before => async (a) => { const was = a.store.deckSourceFor({ id: BUILTIN, slides: [] } as never); a.store.saveActiveDeck(BUILTIN, 0); a.stall(how); saveOn(a, BUILTIN, `${was}\n${A_LINE}${end}`); await tick(400); return BUILTIN; };
+/** What tab one did, and the text the deck has then (null: the built-in deck's, with the line). `end`: whether the line is ended. */
+const before = (end: string): [string, string | null, Before][] => [
 	['nothing typed, closed at once', '', async (a) => blank(a)],
 	['nothing typed, saved', '', async (a) => { const id = blank(a); await idle(a); return id; }],
-	['typed and closed in one turn', `# New\n\n${A_LINE}\n`, async (a) => { const id = blank(a); saveOn(a, id, `# New\n\n${A_LINE}\n`); return id; }],
-	['typed, nothing written', `# New\n\n${A_LINE}\n`, typedThen('wait')],
-	['its first save cut off at the first version', `# New\n\n${A_LINE}\n`, async (a) => { a.stall(/base-/); const id = blank(a); saveOn(a, id, `# New\n\n${A_LINE}\n`); await tick(400); return id; }],
-	['its first save cut off at the pending file', `# New\n\n${A_LINE}\n`, typedThen(/pending/)],
-	['its first save cut off at the stamp', `# New\n\n${A_LINE}\n`, typedThen(/head\.json$/)],
-	['its first save cut off at deck.md', `# New\n\n${A_LINE}\n`, typedThen(/\.md$/)],
-	['its first save refused, storage full', `# New\n\n${A_LINE}\n`, typedThen('fail')],
-	['every save refused from the start', `# New\n\n${A_LINE}\n`, async (a) => { a.stall('fail'); const id = blank(a); await idle(a); saveOn(a, id, `# New\n\n${A_LINE}\n`); await idle(a); return id; }],
+	['typed and closed in one turn', `# New\n\n${A_LINE}${end}`, async (a) => { const id = blank(a); saveOn(a, id, `# New\n\n${A_LINE}${end}`); return id; }],
+	['typed, nothing written', `# New\n\n${A_LINE}${end}`, typedThen('wait', end)],
+	['its first save cut off at the first version', `# New\n\n${A_LINE}${end}`, async (a) => { a.stall(/base-/); const id = blank(a); saveOn(a, id, `# New\n\n${A_LINE}${end}`); await tick(400); return id; }],
+	['its first save cut off at the pending file', `# New\n\n${A_LINE}${end}`, typedThen(/pending/, end)],
+	['its first save cut off at the stamp', `# New\n\n${A_LINE}${end}`, typedThen(/head\.json$/, end)],
+	['its first save cut off at deck.md', `# New\n\n${A_LINE}${end}`, typedThen(/\.md$/, end)],
+	['its first save refused, storage full', `# New\n\n${A_LINE}${end}`, typedThen('fail', end)],
+	['every save refused from the start', `# New\n\n${A_LINE}${end}`, async (a) => { a.stall('fail'); const id = blank(a); await idle(a); saveOn(a, id, `# New\n\n${A_LINE}${end}`); await idle(a); return id; }],
 	['typed in three saves, none written', `# New\n\n${A_LINE}\n- two\n- three\n`, async (a) => { const id = blank(a); await idle(a); a.stall('wait'); for (const t of ['', '- two\n', '- two\n- three\n']) { saveOn(a, id, `# New\n\n${A_LINE}\n${t}`); await tick(40); } return id; }],
-	['typed and emptied, nothing written', '', async (a) => { const id = blank(a); await idle(a); a.stall('wait'); saveOn(a, id, `# New\n\n${A_LINE}\n`); await tick(40); saveOn(a, id, ''); await tick(40); return id; }],
-	['made with text in it, closed at once', `# Made\n\n${A_LINE}\n`, async (a) => { const { id } = a.store.createDeck('Made', `# Made\n\n${A_LINE}\n`); a.store.saveActiveDeck(id, 0); return id; }],
-	['made with text, typed in, nothing written', `# Made\n\n${A_LINE}\n- two\n`, async (a) => { a.stall('wait'); const { id } = a.store.createDeck('Made', `# Made\n\n${A_LINE}\n`); a.store.saveActiveDeck(id, 0); saveOn(a, id, `# Made\n\n${A_LINE}\n- two\n`); await tick(100); return id; }],
-	['typed and saved', `# New\n\n${A_LINE}\n`, async (a) => { const id = blank(a); await idle(a); saveOn(a, id, `# New\n\n${A_LINE}\n`); await idle(a); return id; }],
+	['typed and emptied, nothing written', '', async (a) => { const id = blank(a); await idle(a); a.stall('wait'); saveOn(a, id, `# New\n\n${A_LINE}${end}`); await tick(40); saveOn(a, id, ''); await tick(40); return id; }],
+	['made with text in it, closed at once', `# Made\n\n${A_LINE}${end}`, async (a) => { const { id } = a.store.createDeck('Made', `# Made\n\n${A_LINE}${end}`); a.store.saveActiveDeck(id, 0); return id; }],
+	['made with text, typed in, nothing written', `# Made\n\n${A_LINE}\n- two\n`, async (a) => { a.stall('wait'); const { id } = a.store.createDeck('Made', `# Made\n\n${A_LINE}${end}`); a.store.saveActiveDeck(id, 0); saveOn(a, id, `# Made\n\n${A_LINE}\n- two\n`); await tick(100); return id; }],
+	['typed and saved', `# New\n\n${A_LINE}${end}`, async (a) => { const id = blank(a); await idle(a); saveOn(a, id, `# New\n\n${A_LINE}${end}`); await idle(a); return id; }],
+	['a built-in deck, typed in, nothing written', null, builtinThen('wait', end)],
+	['a built-in deck, its first save cut off at the first version', null, builtinThen(/base-/, end)],
+	['a built-in deck, its first save cut off at the pending file', null, builtinThen(/pending/, end)],
+	['a built-in deck, its first save cut off at deck.md', null, builtinThen(/\.md$/, end)],
+	['a built-in deck, its first save refused, storage full', null, builtinThen('fail', end)],
 ];
 /** `idle`, or a while: a page behind one that holds the deck's lock is never idle. */
 const rest = (e: Ed) => Promise.race([idle(e), tick(1500)]);
 /** What the next page does with the deck that shows `was`; gives what the deck has to be then (null: deleted). */
 const NEXT: [string, (b: Ed, id: string, was: string) => Promise<string | null>][] = [
 	['reads', async (_b, _id, was) => was],
-	['types', async (b, id, was) => { saveOn(b, id, `${was}- next\n`); return `${was}- next\n`; }],
+	['types on in the line', async (b, id, was) => { const t = was.endsWith('\n') ? `${was.slice(0, -1)} and on\n` : `${was} and on`; saveOn(b, id, t); return t; }],
+	['types', async (b, id, was) => { const t = `${was}${was && !was.endsWith('\n') ? '\n' : ''}- next\n`; saveOn(b, id, t); return t; }],
 	['types ahead of it', async (b, id, was) => { saveOn(b, id, `- next\n${was}`); return `- next\n${was}`; }],
-	['deletes a line', async (b, id, was) => { const t = was.replace(`${A_LINE}\n`, ''); saveOn(b, id, t); return t; }],
+	['deletes a line', async (b, id, was) => { const t = was.replace(A_LINE, ''); saveOn(b, id, t); return t; }],
 	['empties it', async (b, id) => { saveOn(b, id, ''); return ''; }],
 	['empties it, then types', async (b, id) => { saveOn(b, id, ''); await rest(b); saveOn(b, id, '# Fresh\n'); return '# Fresh\n'; }],
 	['empties it, then puts the text back', async (b, id, was) => { saveOn(b, id, ''); await rest(b); saveOn(b, id, was); return was; }],
 	['renames it', async (b, id, was) => { const t = `---\ntitle: Named\n---\n${was}`; saveOn(b, id, t); b.store.syncDerivedTitle(id, 'Named'); return t; }],
 	['deletes it', async (b, id) => { b.store.deleteDeck(id); return null; }],
 	['deletes it, then Undo', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); return was; }],
-	['deletes it, then Undo, then types', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); await rest(b); saveOn(b, id, `${was}- next\n`); return `${was}- next\n`; }],
+	['deletes it, then Undo, then types', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); await rest(b); const t = `${was}${was && !was.endsWith('\n') ? '\n' : ''}- next\n`; saveOn(b, id, t); return t; }],
 	['imports another deck', async (b, _id, was) => { const x = b.store.createDeck('Other', '# Other\n\n- its own\n'); b.store.saveActiveDeck(x.id, 0); side = [x.id, '# Other\n\n- its own\n']; return was; }],
 	['makes a second new deck and types in it', async (b, _id, was) => { const x = blank(b); saveOn(b, x, '# Second\n'); side = [x, '# Second\n']; return was; }],
 ];
 let side: [string, string] | null = null;
 /** How the two pages meet. */
 const MEET = ['after it closed', 'after it closed, before the store is read', 'while it is still open, then it closes'] as const;
-it.each(MEET)('a new deck, every state before its first save is done, and what the next page does (%s)', async (meet) => {
+it.each(MEET.flatMap((meet) => [[meet, 'ended', '\n'], [meet, 'not ended', '']] as const))('a deck nobody saved, every state before its first save is done, and what the next page does (%s, its last line %s)', async (meet, _ended, end) => {
 	const wrong: string[] = [];
-	for (const [state, text, before] of BEFORE) for (const [what, next] of NEXT) {
+	for (const [state, whole, start] of before(end)) for (const [what, next] of NEXT) {
 		await freshDeck(); side = null;
 		const a = await openEd('1'); await idle(a);
-		const id = await before(a);
+		const id = await start(a);
+		const text = whole ?? (a.store.loadSource(id) as string);
 		const open = meet.startsWith('while');
 		if (!open) { await a.close(); eds = []; }
 		const b = await openEd('2', id);
@@ -1082,16 +1227,18 @@ it.each(MEET)('a new deck, every state before its first save is done, and what t
 		const last = await openEd('4', id); await idle(last);
 		const listed = (JSON.parse(mem.get('feybon-studio-deck-index') ?? '[]') as { id: string }[]).some((e) => e.id === id);
 		const got = listed ? (last.store.loadSource(id) ?? null) : null;
-		// Beside an open tab, or read too early, the page can have worked on less than there is: then what counts is that no line is lost or doubled.
+		// Beside an open tab, or read too early, the page can have worked on less than there is: then what counts is that no line of either is lost or doubled.
 		const loose = open || was !== text;
-		const lines = (t: string) => t.split('\n').filter((l) => l).sort().join('|');
-		const each = text.split('\n').filter((l) => l);
+		const lines = (t: string) => t.split('\n').filter((l) => l).sort();
+		const typed = lines(want ?? '').filter((l) => count(want as string, l) > count(was, l));
 		let bad = '';
 		if (!loose) bad = got === want ? '' : 'differs';
-		else if (each.some((l) => count(got ?? '', l) > 1)) bad = 'doubled';
-		else if (was === text) bad = lines(got ?? 'none') === lines(want ?? 'none') ? '' : 'not what it left';
-		else if (what !== 'deletes it' && each.some((l) => !count(got ?? '', l))) bad = 'lost';
-		if (bad) wrong.push(`${state} | ${what}: ${bad}; page 2 saw ${JSON.stringify(was)}, wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+		else if (lines(text).some((l) => count(got ?? '', l) > Math.max(count(text, l), count(want ?? '', l)))) bad = 'doubled';
+		else if (was === text) bad = lines(got ?? 'none').join('|') === lines(want ?? 'none').join('|') ? '' : 'not what it left';
+		else if (what !== 'deletes it' && lines(text).some((l) => count(got ?? '', l) < count(text, l))) bad = 'lost';
+		else if (typed.some((l) => count(got ?? '', l) !== count(want as string, l))) bad = 'lost what the next page typed';
+		const tail = (t: string | null) => JSON.stringify(t && t.length > 90 ? `…${t.slice(-90)}` : t);
+		if (bad) wrong.push(`${state} | ${what}: ${bad}; page 2 saw ${tail(was)}, wanted ${tail(want)}, got ${tail(got)}`);
 		if (side && last.store.loadSource(side[0]) !== side[1]) wrong.push(`${state} | ${what}: the other deck is ${JSON.stringify(last.store.loadSource(side[0]))}`);
 		await last.close();
 	}

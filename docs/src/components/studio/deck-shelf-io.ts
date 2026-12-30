@@ -7,7 +7,7 @@ import type { Change } from '@/lib/vault';
 import { shelfOf, TAB_LOCK, TYPED_PREFIX } from './deck-shelf-bridge';
 import type { DeckVault, Edit } from './deck-vault';
 import { DECKS } from './decks';
-import { EARLY_PREFIX } from './typed-early';
+import { EARLY_PREFIX, type State } from './typed-early';
 
 /** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
  *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
@@ -151,7 +151,7 @@ export function takesEdit(id: string, base: string): boolean {
 	return !!engine && !others.get(id) && !unsent.has(id) && !waiting.get(id)?.edits.length && engine.textOf(id) !== null;
 }
 /** The state `text` is of, when this page's doc has the deck and shows it. */
-export const stateOf = (id: string, text: string): string | null => engine?.stateOf(id, text) ?? null;
+export const stateOf = (id: string, text: string): State | null => engine?.stateOf(id, text) ?? null;
 /** Learn the state of the text `id` shows, for what is typed before its doc is open. */
 export async function learnState(id: string): Promise<void> {
 	const text = shelfOf().shelf.get(id)?.text;

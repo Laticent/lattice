@@ -7,9 +7,11 @@
 export type Step = [at: number, out: number, add: string];
 /** One page's steps, in order, under the Yjs client id its letters get. Steps are only ever added at the end. */
 export type Run = { by: number; steps: Step[] };
-/** What the first step is typed on: a doc state (the stamp's `head`), or its text while no state is known. `sum`: an older
+/** What the first step is typed on: a doc state (the stamp's `head`), or its text while no state is known. `view`: from that
+ *  state's text to the one on the screen, when the screen was behind the doc. `sum`: an older
  *  version's startup copy, which names only its text's hash. */
-export type On = { head: string } | { text: string } | { sum: string };
+export type State = { head: string; view?: Step };
+export type On = State | { text: string } | { sum: string };
 /** `runs` can start with another page's: the ones in the startup copy this page typed on. `from`: that text's hash. */
 export type Early = { on: On; runs: Run[]; from: string };
 
@@ -125,9 +127,9 @@ export function earlyTyped(page: string, stores: Stores) {
 			return early;
 		},
 		/** An edit of `deck` from `base` to `next` that no doc takes yet: keep it. Every edit of one run gives the same object
-		 *  back, which holds them all. `base` null: a new deck. */
-		note(deck: string, base: string | null, next: string): Early | undefined {
-			if (base === null) return next ? this.made(deck, next) : this.note(deck, '', next);
+		 *  back, which holds them all. `isNew`: the vault has no such deck. With no `base` either, nobody has a text of it yet (a built-in one has the text it ships with). */
+		note(deck: string, base: string, next: string, isNew = false): Early | undefined {
+			if (isNew && !base && next) return this.made(deck, next);
 			let t = typed.get(deck);
 			if (base === next && t?.text !== base) return undefined;
 			if (!t || t.text !== base) {

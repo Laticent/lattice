@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { stepOf } from '../../components/studio/typed-early';
 import { flat, heapHeld } from '../heap-held.test-helper';
-import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, spliceTo, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, appliedApart, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, playSteps, spliceTo, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -553,4 +554,82 @@ describe('what an open deck doc keeps in memory', () => {
 		expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 25 MB or more
 		expect(ytext.toString()).toBe(lines.join('\n'));
 	});
+});
+
+describe('appliedApart: two pages’ words on one empty line', () => {
+	const start = (text: string) => {
+		const d = deckDoc(7);
+		localSave(d, '', text || '\n');
+		if (!text) localSave(d, '\n', '');
+		return d;
+	};
+	/** A page's edits from `on` to each of `texts`, as whole-line steps. */
+	const page = (on: Y.Doc, by: number, ...texts: string[]) => {
+		let from = docText(on);
+		const steps = texts.map((to) => {
+			const step = stepOf(from, to);
+			from = to;
+			return step;
+		});
+		return playSteps(on, headOf(on), [{ by, steps }]) as Uint8Array;
+	};
+	const into = (on: Y.Doc, ...updates: Uint8Array[]) => {
+		const d = clone(on, 99);
+		for (const u of updates) appliedApart(d, u);
+		return d;
+	};
+	/** Every order the updates can come in. */
+	const orders = <T,>(x: readonly T[]): T[][] => (x.length < 2 ? [[...x]] : x.flatMap((it, i) => orders([...x.slice(0, i), ...x.slice(i + 1)]).map((rest) => [it, ...rest])));
+
+	it.each([['an empty deck', ''], ['a deck whose last line is empty', '# A\n']])('on %s: each keeps its own line, in any order they come', (_what, text) => {
+		const on = start(text);
+		const typed = [page(on, 1001, `${text}one`), page(on, 1002, `${text}tw`, `${text}two`), page(on, 1003, `${text}three`)];
+		const got = orders(typed).map((o) => docText(into(on, ...o)));
+		expect(new Set(got).size).toBe(1);
+		expect(got[0].slice(text.length).split('\n').sort()).toEqual(['one', 'three', 'two']);
+	});
+	it('a line that one page typed and the next one typed on, before, in and after its words: one line', () => {
+		for (const next of ['Hello world', '# Hello', 'Hel-lo', 'Hell']) {
+			const on = start('');
+			const first = page(on, 1001, 'Hello');
+			const seen = into(on, first);
+			expect(docText(into(on, first, page(seen, 1002, next)))).toBe(next);
+			expect(docText(into(on, page(seen, 1002, next)))).toBe(''); // it stands on letters that are not here yet
+		}
+	});
+	it('what one page types on in its line after the break came: it lands on its own line', () => {
+		const on = start('');
+		const [one, two] = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const more = (by: number, first: Uint8Array, to: string) => page(into(on, first), by, to);
+		const d = into(on, one, two, more(1003, one, 'one more'), more(1004, two, 'two more'));
+		expect(docText(d).split('\n').sort()).toEqual(['one more', 'two more']);
+	});
+	it('a break a person took out does not come back with the same updates', () => {
+		const on = start('');
+		const updates = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const d = into(on, ...updates);
+		const joined = docText(d).replace('\n', ' ');
+		localSave(d, docText(d), joined);
+		for (const u of updates) appliedApart(d, u);
+		expect(docText(d)).toBe(joined);
+	});
+	it('two docs that took the same updates in another order, and then each other: one text, one break', () => {
+		const on = start('');
+		const [one, two] = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const [a, b] = [into(on, one, two), into(on, two, one)];
+		appliedApart(a, encodeDoc(b));
+		appliedApart(b, encodeDoc(a));
+		expect(docText(a)).toBe(docText(b));
+		expect(docText(a).split('\n').sort()).toEqual(['one', 'two']);
+	});
+});
+
+it('playSteps on a screen that was behind the doc: the line it did not show stays, and what was typed and deleted there counts', () => {
+	const doc = withText(1, 'a\nb\n');
+	localSave(doc, 'a\nb\n', 'a\nunseen\nb\n');
+	const view = stepOf('a\nunseen\nb\n', 'a\nb\n');
+	const play = () => playSteps(doc, headOf(doc), [{ by: 1001, steps: [stepOf('a\nb\n', 'a\nb\nmine\n'), stepOf('a\nb\nmine\n', 'b\nmine\n')] }], view) as Uint8Array;
+	expect(play()).toEqual(play());
+	Y.applyUpdate(doc, play());
+	expect(docText(doc)).toBe('unseen\nb\nmine\n');
 });
