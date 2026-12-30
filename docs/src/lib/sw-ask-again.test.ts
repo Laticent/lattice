@@ -22,7 +22,7 @@ const cutAs = (headers: Record<string, string>) => () =>
 	);
 const cut = cutAs({ 'content-type': 'text/javascript' });
 /** Fails or answers only after `ms`. */
-const later = (ms: number, then: () => Promise<Response>) => () => new Promise<void>((ok) => setTimeout(ok, ms)).then(then);
+const later = (ms: number, then: () => Promise<Response>) => () => new Promise<void>((ok) => setTimeout(ok, ms)).then(then); // flaky-ok: vi.useFakeTimers() drives this clock; no real time passes
 
 function worker(answers: Array<() => Promise<Response>>, opts: { onLine?: boolean; stored?: boolean } = {}) {
 	const store = new Map<string, Response>();
