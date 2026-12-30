@@ -44,18 +44,19 @@ export const restoreDefs = (doc, defs) => (defs ? doc.replace(DEFS_MARK, () => d
 
 /** The policy the engine writes first in a slide's document (lib/core/subresource-csp.mjs). */
 const POLICY = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/;
-/** The three rules a live preview names the site in, and the source each starts with. */
-const OWN_FILES = /\b(?:font|img|media)-src 'self'/g;
+/** The one rule that names the site: the fonts are all a baked slide loads from it. */
+const FONTS = /\bfont-src 'self'/;
 const WEB_ORIGIN = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
 
 /**
- * A slide's document with the site it is shown on named in its own policy, as a live preview's is
- * (`previewCspMeta`). A baked frame is `srcdoc`, and Firefox does not read `'self'` there as the site: it
- * refused every font. The build cannot name the site, because one build is served from several.
+ * A slide's document with the site it is shown on named in its own policy as a place fonts come from, as a
+ * live preview's is (`previewCspMeta`). Only the fonts: a baked slide has no picture or media file. A baked
+ * frame is `srcdoc`, and Firefox does not read `'self'` there as the site: it refused every font. The build
+ * cannot name the site, because one build is served from several.
  * A document with no policy, or an `origin` that is not a web origin, comes back unchanged.
  *
  * @param {string} doc
  * @param {string} origin the page's own `location.origin`
  * @returns {string}
  */
-export const nameOrigin = (doc, origin) => (WEB_ORIGIN.test(origin) ? doc.replace(POLICY, (meta) => meta.replace(OWN_FILES, (rule) => `${rule} ${origin}`)) : doc);
+export const nameOrigin = (doc, origin) => (WEB_ORIGIN.test(origin) ? doc.replace(POLICY, (meta) => meta.replace(FONTS, (rule) => `${rule} ${origin}`)) : doc);

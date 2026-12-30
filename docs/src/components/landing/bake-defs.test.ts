@@ -87,12 +87,13 @@ describe('a baked slide names the site it is shown on', () => {
 			}),
 		);
 
-	it('allows exactly what the live preview\'s own policy allows', () => {
+	it('allows fonts from this site, as the live preview\'s own policy does, and changes no other rule', () => {
 		// The engine writes both policies, so a change to its wording that nameOrigin misses fails here.
 		const baked = page(subresourceCspMeta(policies));
 		const live = page(subresourceCspMeta({ ...policies, fontOrigins: [SITE] }));
-		expect(rules(baked)).not.toEqual(rules(live));
-		expect(rules(nameOrigin(baked, SITE))).toEqual(rules(live));
+		expect(rules(live)['font-src']).toContain(SITE);
+		expect(rules(baked)['font-src']).not.toContain(SITE);
+		expect(rules(nameOrigin(baked, SITE))).toEqual({ ...rules(baked), 'font-src': rules(live)['font-src'] });
 	});
 
 	it('changes the policy only, never the slide\'s own words', () => {
