@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { embeddedPictures, embeddedPicturesOfSvg, SETTLE_DEADLINE_MS, settle } from './settled-canvas.js';
 
 // WebKit draws an SVG's nested pictures only after the first draw, so the export's single
@@ -128,5 +128,34 @@ describe('embeddedPicturesOfSvg', () => {
 		const font = 'data:font/woff2;base64,d09GMgABAAA=';
 		const svg = `<svg><img src="${png}"/><img src="${png}"/><div style="background-image: url(&quot;${jpg}&quot;);"></div><style>@font-face{src:url(${font})}</style><i style="mask:url('data:image/svg+xml;utf8,<svg/>')"></i></svg>`;
 		expect(embeddedPicturesOfSvg(svg)).toEqual([png, jpg]);
+	});
+});
+
+// Firefox answers `decode()` one turn before an SVG inside the slide can be drawn. The engine is scripted here: `opaque` is what the
+// probe's pixel reads. The real browsers are held by e2e/export-first-drawing.spec.ts.
+describe('settleSlideDraw — the turn a nested SVG needs in Firefox', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+	const drawnBeforeATurn = async (opaque: boolean) => {
+		vi.resetModules();
+		vi.stubGlobal('Image', class { decode = async () => {}; set onload(_f: unknown) {} set onerror(f: () => void) { f?.(); } });
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({ data: [0, 0, 0, opaque ? 255 : 0] }) } as never);
+		vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
+		const { settleSlideDraw } = await import('./settled-canvas.js');
+		const draw = vi.fn(() => document.createElement('canvas'));
+		const done = settleSlideDraw('<svg/>', draw);
+		for (let i = 0; i < 50; i++) await Promise.resolve(); // microtasks only: no turn of the event loop
+		const early = draw.mock.calls.length;
+		await done;
+		expect(draw).toHaveBeenCalledTimes(1);
+		return early === 1;
+	};
+	it('waits a turn before the slide is drawn when the probe finds the drawing missing', async () => {
+		expect(await drawnBeforeATurn(false)).toBe(false);
+	});
+	it('draws at once when the probe finds it', async () => {
+		expect(await drawnBeforeATurn(true)).toBe(true);
 	});
 });
