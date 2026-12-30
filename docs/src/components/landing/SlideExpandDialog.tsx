@@ -104,7 +104,7 @@ export default function SlideExpandDialog({
 				>
 					<XIcon aria-hidden="true" className="size-4" />
 				</DialogClose>
-				<DialogTitle className="absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5">
+				<DialogTitle className={`absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] ${zoomed ? '[@media(max-height:30rem)]:max-w-[calc(100%-11.5rem)]' : ''} truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5`}>
 					{slide.title}
 				</DialogTitle>
 				<div ref={setView} className={`slide-zoom relative overflow-hidden [&_iframe]:pointer-events-none ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}>
@@ -131,8 +131,9 @@ export default function SlideExpandDialog({
 							/>
 					)}
 				</div>
-				<div className={`flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground ${zoomed ? '' : '[@media(max-height:30rem)]:hidden'}`}>
-					<span>
+				{/* On a short screen the row has no height left under the slide, so "Fit the slide" moves up beside Close. */}
+				<div className={`flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground ${zoomed ? '[@media(max-height:30rem)]:absolute [@media(max-height:30rem)]:top-1.5 [@media(max-height:30rem)]:right-13' : '[@media(max-height:30rem)]:hidden'}`}>
+					<span className="[@media(max-height:30rem)]:hidden">
 						<span className="pointer-coarse:hidden">{zoomed ? 'Drag or use the arrow keys to move.' : 'Press + or - to zoom, or use Ctrl + scroll.'}</span>
 						<span className="hidden pointer-coarse:inline">Pinch to zoom; drag to move.</span>
 					</span>

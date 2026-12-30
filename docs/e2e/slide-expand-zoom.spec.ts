@@ -114,6 +114,20 @@ test('@parity @gecko @webkit-tablet the keyboard zooms the expanded slide and mo
 	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toHaveCount(0);
 });
 
+test('@parity @gecko @webkit-phone on a phone held sideways, Fit the slide stays on screen and works', async ({ page }) => {
+	await page.setViewportSize({ width: 852, height: 330 });
+	const { dialog } = await openExpanded(page);
+	await page.keyboard.press('+');
+	const fit = dialog.getByRole('button', { name: 'Fit the slide' });
+	await expect(fit).toBeInViewport({ ratio: 1 });
+	const [button, close, title, slide] = await Promise.all([fit, dialog.getByRole('button', { name: 'Close' }), dialog.getByRole('heading'), dialog.locator('.slide-zoom')].map(async (l) => (await l.boundingBox()) as { x: number; y: number; width: number; height: number }));
+	expect(title.x + title.width, 'the title ends before the button').toBeLessThanOrEqual(button.x);
+	expect(button.x + button.width, 'the button ends before Close').toBeLessThanOrEqual(close.x);
+	expect(button.y + button.height, 'the button ends above the slide').toBeLessThanOrEqual(slide.y);
+	await fit.click();
+	await expect(fit).toHaveCount(0);
+});
+
 test('@parity @gecko @webkit-tablet the Craft Lab’s enlarged slide takes the same drag and keys', async ({ page }) => {
 	await page.goto('/craft/components/anatomy/');
 	const open = page.getByRole('button', { name: /^Expand the slide:/ }).first();
