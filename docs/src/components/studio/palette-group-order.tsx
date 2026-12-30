@@ -15,7 +15,8 @@ function place(group: HTMLElement) {
  */
 function rank(group: HTMLElement, best: { row: Element; score: number } | undefined, search: string) {
 	const tenths = Math.round((best?.score ?? 0) * 10);
-	const typedInFull = best?.row.getAttribute('data-value')?.toLowerCase() === search.trim().toLowerCase();
+	const plain = (text: string) => text.trim().toLowerCase().replace(/[\s-]/g, ' '); // cmdk reads a hyphen as a space
+	const typedInFull = plain(best?.row.getAttribute('data-value') ?? '') === plain(search);
 	return group.dataset.value === 'Palette' && !typedInFull ? Math.min(tenths, 8) : tenths;
 }
 

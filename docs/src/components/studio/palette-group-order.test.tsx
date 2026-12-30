@@ -21,7 +21,7 @@ const show = (deckSearch?: CommandPaletteProps['deckSearch']) =>
 	render(
 		<CommandPaletteBody
 			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={[deck]} deckSearch={deckSearch}
-			palettes={['indaco', 'onyx', 'shale']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
+			palettes={['indaco', 'onyx', 'shale', 'as-pdf']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
 		/>,
 	);
 const field = () => screen.getByRole('combobox');
@@ -53,6 +53,7 @@ describe('the search runs its best match', () => {
 		['ke', 'Keyboard shortcuts'],
 		['sh', 'Keyboard shortcuts'], // a word in a command, and a palette that starts with it: the command
 		['shale', 'palette shale'],
+		['as pdf', 'palette as-pdf'], // a hyphen typed as a space is still the full name
 		['pdf', 'Export as PDF…'], // an action and a lesson that match alike: the action, as written
 	])('"%s", then Enter', (typed, expected) => {
 		show();
@@ -79,6 +80,18 @@ describe('the search runs its best match', () => {
 		expect(document.querySelector('[data-deck-hit]')).not.toBeNull();
 		expect(top()).toBe(before);
 		expect(top()?.getAttribute('data-selected')).toBe('true');
+	});
+
+	// cmdk picks the new row but reads the id of the one chosen before it. Once an arrow key or the mouse has named that row,
+	// nothing changes and nobody looks again.
+	it.each([
+		['an arrow key', () => fireEvent.keyDown(field(), { key: 'ArrowDown' }), 'a'],
+		['the mouse over a row', () => fireEvent.pointerMove(document.querySelectorAll('[cmdk-item]')[1]), 'a'],
+	])('after %s, typing names the chosen row to a screen reader', (_, move, letter) => {
+		show();
+		move();
+		type(letter);
+		expect(field().getAttribute('aria-activedescendant')).toBe(document.querySelector('[data-selected="true"]')?.id);
 	});
 
 	it('a cleared search puts every group back, each under its own rule', () => {
