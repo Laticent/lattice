@@ -160,24 +160,30 @@ test('shrunkPicture: two captures that want one picture share one shrink, and a 
   });
 });
 
-test('layerSize: the size a layer draws a drawing at, as the browser works it out', async () => {
-  const { layerSize } = await load();
+test('drawnSize: how large a drawing is drawn, for a layer and an element alike', async () => {
+  const { drawnSize } = await load();
   const box = { w: 300, h: 300 };
-  const own = { w: 480, h: 240, own: true, shape: true };
-  const shapeOnly = { ...own, own: false };
-  const neither = { ...own, own: false, shape: false };
-  assert.deepEqual(layerSize('auto', box, own), { w: 480, h: 240 });
-  assert.deepEqual(layerSize('auto', box, shapeOnly), { w: 300, h: 150 });
-  assert.deepEqual(layerSize('auto', box, neither), box);
-  assert.deepEqual(layerSize('cover', box, own), { w: 600, h: 300 });
-  assert.deepEqual(layerSize('contain', box, own), { w: 300, h: 150 });
-  assert.deepEqual(layerSize('cover', box, neither), box);
-  assert.deepEqual(layerSize('100% 100%', box, own), box);
-  assert.deepEqual(layerSize('calc(100% - 10px) calc(50% + 5px)', box, own), { w: 290, h: 155 });
-  assert.deepEqual(layerSize('120px', box, own), { w: 120, h: 60 });
-  assert.deepEqual(layerSize('auto 60px', box, own), { w: 120, h: 60 });
-  assert.deepEqual(layerSize('120px auto', box, neither), { w: 120, h: 300 });
-  assert.equal(layerSize('min(100%, 40px) auto', box, own), null, 'one it cannot work out keeps its drawing');
+  const own = { w: 480, h: 240, ratio: 2 };
+  const shapeOnly = { w: null, h: null, ratio: 2 };
+  const wide = { w: 200, h: null, ratio: 2 };
+  const neither = { w: null, h: null, ratio: null };
+  assert.deepEqual(drawnSize('auto', box, own), { w: 480, h: 240 });
+  assert.deepEqual(drawnSize('auto', box, shapeOnly), { w: 300, h: 150 });
+  assert.deepEqual(drawnSize('auto', box, wide), { w: 200, h: 100 }, 'the side it does not state follows its shape');
+  assert.deepEqual(drawnSize('auto', box, neither), box);
+  assert.deepEqual(drawnSize('auto', box, { ...neither, w: 200 }), { w: 200, h: 300 });
+  assert.deepEqual(drawnSize('cover', box, own), { w: 600, h: 300 });
+  assert.deepEqual(drawnSize('contain', box, own), { w: 300, h: 150 });
+  assert.deepEqual(drawnSize('cover', box, neither), box);
+  assert.deepEqual(drawnSize('100% 100%', box, own), box);
+  assert.deepEqual(drawnSize('calc(100% - 10px) calc(50% + 5px)', box, own), { w: 290, h: 155 });
+  assert.deepEqual(drawnSize('120px', box, own), { w: 120, h: 60 });
+  assert.deepEqual(drawnSize('auto 60px', box, own), { w: 120, h: 60 });
+  assert.deepEqual(drawnSize('120px auto', box, neither), { w: 120, h: 300 });
+  assert.equal(drawnSize('min(100%, 40px) auto', box, own), null, 'one it cannot work out keeps its drawing');
+  assert.deepEqual(drawnSize('scale-down', box, own), { w: 300, h: 150 });
+  assert.deepEqual(drawnSize('scale-down', { w: 600, h: 300 }, own), { w: 480, h: 240 });
+  assert.equal(drawnSize('scale-down', { w: 100, h: 100 }, wide), null, 'browsers disagree');
 });
 
 test('layerPicture: a url(), or an image-set() of one picture, with its density', async () => {

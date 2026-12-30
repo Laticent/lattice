@@ -105,6 +105,7 @@ const HOSTILE = [
   ['a:b(;c:"x"{d:"y"}e:"z"', [['x', 'a', true], ['y', '', true], ['z', '', true]]],
   ['a:url(x y) url(z);b:url(w)', [['x y', 'a', false], ['z', 'a', false], ['w', 'b', false]]],
   ['a\\\n:url(x)', [['x', '', false]]],
+  [':"x"b"y""z"', [['x', '', false], ['y', '', false], ['z', '', false]]],
 ];
 
 describe('declaration channel: what each span says', () => {

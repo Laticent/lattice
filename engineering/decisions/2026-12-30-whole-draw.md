@@ -32,6 +32,12 @@ Firefox and WebKit (Playwright's builds), explain every loss:
   Backgrounds and masks are placed by the host (`placeDrawings` in the camera): the bitmap takes one layer's place in the browser's COMPUTED value, with
   its size written out in px, on the element itself. So a variable, a `calc()`, two layers of one drawing and a background with a mask over it each get
   the size they are drawn at, and the drawing keeps its own proportions in a box of another shape.
+- **One rule for the size** (`drawnSize`). No browser API says how large an SVG is drawn inside a box, so the camera applies CSS's own rule
+  (css-images-3 §5), once, for a background, a mask, an `<img>` and an SVG `<image>`: `object-fit` is `background-size` in other words. The browser says
+  what the drawing states of itself (`naturalSize`), in any unit. A bitmap that fills what the slide can show of it is cut to exactly that, so no fit,
+  position or density is left for a browser to apply, and a drawing at 25 times its box costs no more pixels than the box.
+- **The table is the proof** (`docs/e2e/drawn-size-table.spec.ts`): 22 kinds of SVG root by every way CSS can size one, in three browsers, against the live
+  page. Three reviews had each found another case the sizes got wrong; the first run of the table found the rest.
 - `picturesUnder`: pictures are found in the slide's elements, inline styles and style sheets, never in its text.
 - `loadPicture`: the `load` event.
 - `drawWhole`: a strip under the slide, in the same image, shows one inked pixel of each bitmap. The slide is kept when all are there just before
@@ -53,11 +59,17 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 - **Rewrite the addresses in the author's CSS**, wherever they stand. A variable that held one could end up in an `image-set()`, where the rewritten
   value is not allowed: the picture was gone and nothing said so.
 
+- **Give the bitmap the drawing's own size and let the browser fit it** (`srcset` with a density). WebKit takes no notice of a density in a slide's picture, and
+  a bitmap always has a size where an SVG may have none, so `object-fit` was wrong for the SVGs that state no size.
+
 ## 4. What it leaves alone
 
 A drawing that holds a picture keeps being drawn as a drawing where the camera cannot tell its size: `background-attachment: fixed`,
 `background-repeat: round`, a size in `min()` or `max()`, an `image-set()` of several pictures, a `border-image`, a list marker, `content`, and one inside
-an SVG `<pattern>` or `<symbol>`. It looks as it did before; Firefox can miss it in a page's first export, as before, and no notice says so. Bitmaps
+an SVG `<pattern>` or `<symbol>`. The same goes where browsers disagree about the drawing itself (`agreed`), because one bitmap cannot match all three: an
+`image-set(… 2x)` whose size depends on the density; an SVG `<image>` with a `preserveAspectRatio` of its own, or around a drawing that stretches or has ink outside
+its `viewBox`; `object-fit: scale-down` of one that states a single side and does not fit; and, for one with no `viewBox` and a side it does not state, a stretch, a CSS
+zoom or an `object-position`. It looks as it did before; Firefox can miss it in a page's first export, as before, and no notice says so. Bitmaps
 tried for a border, a marker and a pattern were each drawn wrong in at least one browser.
 
 ## 5. What it costs
