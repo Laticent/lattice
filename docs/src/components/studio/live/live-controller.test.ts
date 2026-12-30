@@ -1964,9 +1964,10 @@ describe('LiveController: the session look', () => {
 			sessionStorage.clear();
 			sessionStorage.setItem('feybon-live-host', save);
 			await putHostPrivateKey(room, key);
-			const back = new Made(shell().host, deps('other-deck'));
+			const sh = shell();
+			const back = new Made(sh.host, deps('other-deck'));
 			await back.resume();
-			return back;
+			return { back, said: sh.notes };
 		};
 		return { room, guests, comeBack };
 	}
@@ -1974,17 +1975,17 @@ describe('LiveController: the session look', () => {
 
 	it('a session ended before it was back is ended for everyone in it', async () => {
 		const { guests, comeBack } = await endedEarly('Amina', 'Chen');
-		const back = await comeBack();
+		const { back } = await comeBack();
 		await until(() => guests.every((x) => x.notes.includes(TOLD)), back, ...guests.map(({ g }) => g));
 		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
 		back.dispose();
 	});
 
-	it('when nobody comes back, it ends 15 s after the reload and its key is deleted', async () => {
+	it('when nobody comes back, it ends after 15 s and its key is deleted', async () => {
 		const { room, guests, comeBack } = await endedEarly('Amina');
 		guests[0].g.dispose();
 		const left = net.leaves.length;
-		const back = await comeBack();
+		const { back } = await comeBack();
 		await tick(13_000);
 		expect(net.leaves.length, 'witness: still waiting for them').toBe(left);
 		expect(await getHostPrivateKey(room), 'witness: the key is there').toBeTruthy();
@@ -1994,17 +1995,17 @@ describe('LiveController: the session look', () => {
 		back.dispose();
 	});
 
-	it('a host who comes back too late leaves the session to the guest who took it over', async () => {
+	it('a host who ends it after a guest took it over leaves it to them, and is told so', async () => {
 		const { guests, comeBack } = await endedEarly('Amina', 'Chen');
 		const [{ g: amina, notes }, { g: chen, notes: chenNotes }] = guests;
 		await until(() => amina.view().isHost && !chen.view().hostAway, amina, chen);
-		await tick(20_000);
-		const back = await comeBack();
+		const { back, said } = await comeBack();
+		await until(() => said.some((n) => n.startsWith('Someone else hosts')), back, amina, chen);
 		for (let i = 0; i < 20; i++) await settle(back, amina, chen).then(() => tick(1000));
 		expect([...notes, ...chenNotes]).not.toContain(TOLD);
 		expect(notes.some((n) => n.includes('no longer hosting'))).toBe(false);
 		expect([amina.view().status, chen.view().status]).toEqual(['live', 'live']);
-		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
+		expect(amina.view().isHost && !chen.view().hostAway, 'Amina still hosts Chen').toBe(true);
 		back.dispose();
 	});
 

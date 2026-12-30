@@ -97,8 +97,8 @@ const writeLink = (room: string, patch: Linked) => {
 
 /** What a hosting tab keeps in sessionStorage. The secret and the tokens are sealed; the signing key
  *  lives in IndexedDB as a non-extractable CryptoKey (`putHostPrivateKey`), never in this record.
- *  `at`: when the session last ran here. `ended`: its host ended it before a reload had brought it back. */
-type HostSave = { at?: number; ended?: boolean; room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
+ *  `ended`: its host ended it before a reload had brought it back. */
+type HostSave = { ended?: boolean; room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
 
 /** The session's look as this browser would freeze it: a saved theme is not shared, so it freezes as
  *  null (the default palette), never by name. */
@@ -338,8 +338,7 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	if (note === null) return null;
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
-/** How long after a host's page went away it may still end the session for the others. Then it is theirs: one of them takes
- *  over at 20 s. */
+/** How long a host that ended its session right after a reload waits for the others, to tell them. */
 const GOODBYE_MS = 15_000;
 const SWITCHED = 'You switched decks, so the live session ended.';
 
@@ -1005,8 +1004,8 @@ export class LiveController {
 
 	/**
 	 * A session its host ended before a reload had brought it back: only the host can tell the others, so it goes back in for
-	 * that alone, with no deck. It ends once everyone it had let in is back, or `GOODBYE_MS` after it last ran here. Later
-	 * than that it does nothing: a host who comes back takes the session from whoever took it over.
+	 * that alone, with no deck. It ends once everyone it had let in is back, or after `GOODBYE_MS`. If one of them took the
+	 * session over, it is theirs and goes on.
 	 */
 	private async sayGoodbye(save: HostSave, held?: () => void): Promise<void> {
 		const release = held ?? (await holdHostLock(save.room));
@@ -1017,22 +1016,24 @@ export class LiveController {
 		};
 		try {
 			const { opened, key } = await this.openSave(save);
-			const left = (save.at ?? 0) + GOODBYE_MS - Date.now();
-			if (left <= 0 || !opened.tokens.length) return done();
+			if (!opened.tokens.length) return done();
 			const session = createSession({
 				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
 				// Nothing of the deck goes either way: everyone keeps the text they have.
 				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
-				host: { name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
+				host: { yields: true, name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
 			});
 			const end = () => {
 				clearTimeout(timer);
 				unsub();
 				if (session.getState().isHost) session.end();
-				else session.leave(); // a later host's session
+				else {
+					session.leave();
+					this.host.notify('Someone else hosts the live session now, and it goes on.');
+				}
 				done();
 			};
-			const timer = setTimeout(end, left);
+			const timer = setTimeout(end, GOODBYE_MS);
 			const unsub = session.subscribe(() => {
 				const s = session.getState();
 				if (!s.isHost || s.members.length > opened.tokens.length) end();
@@ -1046,6 +1047,45 @@ export class LiveController {
 		if (!this.resumeHeld || this.deps.awaitingText) return;
 		this.resumeHeld = false;
 		void this.resume();
+	}
+
+	/** Ended, or left for another deck, before it was back: it must not start on the deck, or over the session, open now. */
+	private leftMeanwhile(hosting: HostSave): boolean {
+		const now = readHostSave();
+		if (!this.rt && now?.room === hosting.room && hostsSaved(this.deps.deckId)) return false;
+		if (now?.room === hosting.room) {
+			if (!now.ended) this.host.notify(SWITCHED);
+			clearHostSave();
+		}
+		return true;
+	}
+
+	private async resumeHost(hosting: HostSave): Promise<void> {
+		const release = await holdHostLock(hosting.room);
+		if (!release) {
+			clearHostSave();
+			this.host.notify('This live session is already open in another tab.');
+			return;
+		}
+		try {
+			const { opened, key } = await this.openSave(hosting);
+			if (this.leftMeanwhile(hosting)) {
+				void this.sayGoodbye(hosting, release);
+				return;
+			}
+			this.chat = (opened.chat ?? []).map(cleanLine).filter((l): l is ChatLine => !!l);
+			this.cmts = new Map((opened.cmts ?? []).map(cleanComment).filter((c): c is SessionComment => !!c).map((c) => [c.id, c]));
+			this.seq = this.chat.reduce((m, l) => Math.max(m, l.seq), 0);
+			this.sidOwner = new Map((opened.sids ?? []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string'));
+			this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
+			this.bound = true;
+			this.boundDeck = hosting.deckId;
+			this.host.notify('Your live session is back.');
+		} catch {
+			release();
+			if (readHostSave()?.room === hosting.room) clearHostSave();
+		}
+		this.host.rerender();
 	}
 
 	private async doResume(): Promise<void> {
@@ -1065,37 +1105,7 @@ export class LiveController {
 			hosting = null;
 		}
 		if (!fresh && hosting && hosting.deckId === this.deps.deckId) {
-			const release = await holdHostLock(hosting.room);
-			if (!release) {
-				clearHostSave();
-				this.host.notify('This live session is already open in another tab.');
-				return;
-			}
-			try {
-				const { opened, key } = await this.openSave(hosting);
-				// Ended, or left for another deck, before it was back: it must not start on the deck, or over the session, open now.
-				const now = readHostSave();
-				if (this.rt || now?.room !== hosting.room || !hostsSaved(this.deps.deckId)) {
-					if (now?.room === hosting.room) {
-						if (!now.ended) this.host.notify(SWITCHED);
-						clearHostSave();
-					}
-					void this.sayGoodbye(hosting, release);
-					return;
-				}
-				this.chat = (opened.chat ?? []).map(cleanLine).filter((l): l is ChatLine => !!l);
-				this.cmts = new Map((opened.cmts ?? []).map(cleanComment).filter((c): c is SessionComment => !!c).map((c) => [c.id, c]));
-				this.seq = this.chat.reduce((m, l) => Math.max(m, l.seq), 0);
-				this.sidOwner = new Map((opened.sids ?? []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string'));
-				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
-				this.bound = true;
-				this.boundDeck = hosting.deckId;
-				this.host.notify('Your live session is back.');
-			} catch {
-				release();
-				if (readHostSave()?.room === hosting.room) clearHostSave();
-			}
-			this.host.rerender();
+			await this.resumeHost(hosting);
 			return;
 		}
 		if (hosting && !fresh) clearHostSave();
@@ -1605,7 +1615,7 @@ export class LiveController {
 	private writeHostSave(r: Runtime): boolean {
 		const s = r.session.getState();
 		if (!r.key || !s.isHost || s.stage !== 'live' || this.lastSealed?.room !== r.room) return false;
-		const save: HostSave = { at: Date.now(), room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), startedAt: r.startedAt, look: this.look };
+		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), startedAt: r.startedAt, look: this.look };
 		try {
 			sessionStorage.setItem(HOST_KEY, JSON.stringify(save));
 			return true;
