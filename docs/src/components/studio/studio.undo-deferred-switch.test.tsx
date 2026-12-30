@@ -6,7 +6,7 @@ import { loadStudioPanels } from '@/test/panels';
 
 // AN UNDO WHILE THE DELETE'S SWITCH IS STILL PENDING (#4318's raise round 3). Deleting the open deck moves the Studio to
 // the next deck (StudioShell `afterDeckGone`). When the shelf has not read that deck yet, the move waits for it
-// (`decksReady().then(show)`), with the editor empty meanwhile. This holds that wait open on purpose, presses Undo while
+// (StudioShell `openAwaited`), with the deck shown as opening meanwhile. This holds that wait open on purpose, presses Undo while
 // it is pending, and checks the Studio ends on the deck the Undo brought back, never on the next deck. The one e2e run
 // that ended on the next deck (drive-sync-undo.spec.ts, its trace lost) pointed here.
 
@@ -14,14 +14,26 @@ beforeAll(loadStudioPanels);
 
 vi.mock('@/components/DeckPreview', () => import('@/test/deck-preview.stub'));
 
-// The shelf's read of the next deck, held by the test: `deckLoaded` says no for it, and `decksReady` waits on `gate`.
+// The shelf's read of the next deck, held by the test: `deckLoaded` says no for it, `sourceToOpen` leaves it waiting for its
+// text, and `decksReady` waits on `gate`. All of them, since the store's own functions do not see a mocked export.
 const held = new Set<string>();
+const waits = new Set<string>();
 let gate: Promise<void> | null = null;
 vi.mock('./studio-store', async (importOriginal) => {
 	const m = await importOriginal<typeof import('./studio-store')>();
 	return {
 		...m,
 		deckLoaded: (id: string) => (held.has(id) ? false : m.deckLoaded(id)),
+		sourceToOpen: (d: Parameters<typeof m.sourceToOpen>[0]) => {
+			if (!held.has(d.id)) return m.sourceToOpen(d);
+			waits.add(d.id);
+			return '';
+		},
+		textAwaited: (id: string) => waits.has(id) || m.textAwaited(id),
+		deckSourceFor: (d: Parameters<typeof m.deckSourceFor>[0]) => {
+			waits.delete(d.id);
+			return m.deckSourceFor(d);
+		},
 		decksReady: () => gate ?? m.decksReady(),
 	};
 });
@@ -32,6 +44,7 @@ const editorText = () => document.querySelector('.cm-content')?.textContent ?? '
 
 beforeEach(() => {
 	held.clear();
+	waits.clear();
 	gate = null;
 	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }]));
 	localStorage.setItem('feybon-studio-src-doomed', JSON.stringify(DOOMED));
@@ -52,15 +65,19 @@ async function deleteWithSwitchPending(): Promise<{ release: () => void }> {
 	held.add(next?.id as string);
 	let release!: () => void;
 	gate = new Promise<void>((r) => {
-		release = r;
+		release = () => {
+			held.clear();
+			r();
+		};
 	});
 	await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
 	// The row's trash button shows on hover: the click goes to the button itself (decks.spec.ts does the same).
 	await waitFor(() => expect(document.querySelector('button[aria-label="Delete Doomed deck"]')).not.toBeNull());
 	fireEvent.click(document.querySelector('button[aria-label="Delete Doomed deck"]') as HTMLElement);
 	await waitForNotice(/^Deleted “Doomed deck”/);
-	// The switch really is pending: the editor shows nothing until the shelf has the next deck.
-	await waitFor(() => expect(editorText()).not.toContain('keep me'));
+	// The switch really is pending: the deck shows as opening until the shelf has it.
+	await waitFor(() => expect(document.querySelector('[data-deck-wait="loading"]')).not.toBeNull());
+	expect(editorText()).toBe('');
 	return { release };
 }
 

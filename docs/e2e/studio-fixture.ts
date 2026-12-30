@@ -1651,6 +1651,42 @@ export async function pasteIntoEditor(page: Page, text: string, opts: { timeout?
 const SINGLE_PANE_MAX_WIDTH = 699;
 export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) <= SINGLE_PANE_MAX_WIDTH;
 
+/** Open the Version history panel, from the header or, on a phone, from its menu. */
+export async function openHistory(page: Page): Promise<Locator> {
+	const direct = page.getByRole('button', { name: CHROME.versionHistory, exact: true }).filter({ visible: true });
+	if (await direct.count()) await direct.first().click();
+	else {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Version history/ }).click();
+	}
+	const save = page.getByRole('button', { name: 'Save a version' });
+	await expect(save).toBeVisible();
+	return save;
+}
+
+/** Close every open sheet and dialog (on a phone, History opens over the Menu sheet), each Escape waiting for its
+ *  sheet to go. */
+export async function closeSheets(page: Page): Promise<void> {
+	const open = page.getByRole('dialog').filter({ visible: true });
+	for (let i = 0; i < 4 && (await open.count()); i++) {
+		const n = await open.count();
+		await page.keyboard.press('Escape');
+		// WebKit's phone Menu sheet can keep Escape from reaching it: then a tap on the dimmed page above it closes it.
+		const gone = await expect(open).toHaveCount(n - 1, { timeout: 3000 }).then(() => true, () => false);
+		if (!gone) await ((await page.evaluate(() => 'ontouchstart' in window)) ? page.touchscreen.tap(8, 8) : page.mouse.click(8, 8));
+		await expect(open).toHaveCount(n - 1);
+	}
+	await expect(open).toHaveCount(0);
+}
+
+/** Open the Live panel, from the panel bar or, on a phone, from its menu. */
+export async function openLive(page: Page): Promise<void> {
+	if (isPhone(page)) {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Live/ }).click();
+	} else await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+}
+
 /** Replace the deck source at any width: through the phone's one-pane layout when the box is that narrow. */
 export async function typeDeck(page: Page, deck: string): Promise<void> {
 	if (isPhone(page)) {
@@ -1849,4 +1885,40 @@ export async function acceptCompletion(page: Page) {
  *  Rename and the deck list live in its menu. Find it here, never by its name: the count's wording changes. */
 export function deckSwitcher(page: Page) {
 	return page.locator('header [data-demo="deck-switcher"]').filter({ visible: true }).first();
+}
+
+// Where each focus happens: inside one of the tap's own events (from its capture on window to its bubble on window,
+// the span a handler's synchronous focus falls in) or after. Playwright sends a tap as separate pointer, mouse and
+// click events with work in between, so "where is the focus when click bubbles" catches a later focus too.
+export async function recordFocus(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const w = window as unknown as { __during?: string | null; __focus?: string[] };
+		w.__during = null;
+		w.__focus = [];
+		for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'touchend', 'click']) {
+			window.addEventListener(type, () => { w.__during = type; }, true);
+			window.addEventListener(type, () => { w.__during = null; });
+		}
+		document.addEventListener('focusin', (e) => {
+			const t = e.target as HTMLElement;
+			w.__focus?.push(`${t.closest('#studio-pane-editor .ProseMirror') ? 'compose' : t.tagName.toLowerCase()}@${w.__during ?? 'later'}`);
+		}, true);
+	});
+}
+export const clearFocusLog = (page: Page) => page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0; });
+/** Compose's line took the focus inside the New deck tap, and nothing took it away afterwards. */
+export async function expectComposeFocusedInTap(page: Page): Promise<void> {
+	const focus = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus);
+	expect(focus.find((f) => f.startsWith('compose@')), `where Compose's line first took the focus (every focus: ${focus.join(', ')})`).toMatch(/^compose@(pointerup|mouseup|touchend|click)$/);
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror')), { message: 'something took the focus from Compose after the tap' }).toBe(true);
+}
+
+/** Tap New deck in the deck menu, on a phone: the tap itself puts the focus in Compose's line. */
+export async function tapNewDeck(page: Page): Promise<void> {
+	await recordFocus(page);
+	await deckSwitcher(page).click();
+	await clearFocusLog(page);
+	await page.getByRole('menuitem', { name: 'New deck' }).click();
+	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
+	await expectComposeFocusedInTap(page);
 }

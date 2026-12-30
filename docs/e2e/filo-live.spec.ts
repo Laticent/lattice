@@ -13,9 +13,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { savedDeck } from './compose-insert';
+import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -875,6 +876,87 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expectNotice(host, 'Your change clashed with another edit');
 		await bothHold(pair, (s) => s.includes('footer: old THEIRS') && !s.includes('mine'), "the co-editor's footer was overwritten");
 	});
+
+	// #4735: the slide a menu is open on reads like another one. The Studio once took the other for it.
+	const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+	const duplicate = async (page: Page, n: number) => {
+		await rail(page, n).click({ button: 'right' });
+		await page.getByRole('menuitem', { name: /^Duplicate/ }).evaluate((el: HTMLElement) => el.click());
+	};
+	const typeAfter = async (page: Page, line: string, text: string) => {
+		await expect(async () => {
+			await page.locator('.cm-line', { hasText: line }).first().click();
+			await expect(page.locator('.cm-activeLine')).toHaveText(line, { timeout: 500 });
+		}).toPass();
+		await page.keyboard.press('End');
+		await page.keyboard.insertText(text);
+	};
+	/** Only the slide with `mark` on it has `change`. */
+	const onlyOn = (mark: string, change: string) => (s: string) => {
+		const changed = s.split('\n---\n').filter((x) => x.includes(change));
+		return changed.length === 1 && changed[0].includes(mark);
+	};
+	const deckWith = (...slides: string[]) => ['# Live deck\n\nBody one.', ...slides, '# Last\n\nBody last.'].join('\n\n---\n\n');
+
+	const PANES = '<!-- @meta{layout=columns} -->\n\n## Panes\n\n### Left\n\n- A point\n\n### Right\n\n- Another point';
+	/** Two people, the host with the gallery open on the right pane of slide 2. `list`: the pick. */
+	const withGallery = async (browser: Browser, info: TestInfo) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: deckWith(PANES) });
+		const { host, guest } = pair;
+		await openCompose(host);
+		await host.getByRole('button', { name: /^Right pane holds content/ }).click();
+		const list = host.getByRole('dialog', { name: 'Right pane: what it holds' }).getByRole('button', { name: /^Use list in the right pane/ });
+		await list.waitFor();
+		return { pair, host, guest, list };
+	};
+
+	test('a pick in an open pane gallery stays on its slide when a co-editor copies it and edits the original', async ({ browser }, info) => {
+		const { pair, host, guest, list } = await withGallery(browser, info);
+		await toSourceIfCompose(guest);
+		await duplicate(guest, 1);
+		await expect(rail(host, 3)).toBeVisible();
+		await typeAfter(guest, '## Panes', ' THEIRS');
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes THEIRS');
+		await list.click();
+		await bothHold(pair, onlyOn('Panes THEIRS', '@meta{pane=list}'), 'the pick landed on the copy');
+	});
+
+	test('a pick in an open pane gallery stays on its slide when a co-editor pastes a copy above it and edits the copy', async ({ browser }, info) => {
+		const { pair, host, guest, list } = await withGallery(browser, info);
+		await openCompose(guest);
+		await guest.locator('.cs-host .cs-slide').nth(1).locator('h2').first().click();
+		await guest.keyboard.press('Home');
+		await paste(guest, { 'text/plain': PANES });
+		await expect(rail(host, 3)).toBeVisible();
+		await guest.locator('.cs-host .cs-slide').nth(1).locator('h2').first().click();
+		await editorFocusSettled(guest);
+		await pressSettled(guest, 'End');
+		await guest.keyboard.insertText(' COPY');
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes COPY');
+		await list.click();
+		await bothHold(pair, (s) => s.includes('Panes COPY') && onlyOn('## Panes\n', '@meta{pane=list}')(s), 'the pick landed on the copy');
+	});
+
+	test('an open layout menu stays on its slide when another reads the same and two changes are drawn at once', async ({ browser }, info) => {
+		const CARDS = '<!-- @meta{layout=cards-grid} -->\n\n## Twin\n\n- Write\n  - Plain Markdown.\n- Compose\n  - Point and click.\n- Ask\n  - Describe it.';
+		const pair = await heldPair(browser, info, { deck: deckWith(CARDS, CARDS) });
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await openCompose(host);
+		await host.locator('.cs-host .cs-slide').nth(1).locator('.cs-slide-title, h2').first().click();
+		await host.locator('.cs-slide-active .cs-sb-pill .cs-sb-layout').click();
+		const look = host.getByRole('dialog', { name: /^Layout of slide \d+$/ }).getByRole('button', { name: 'four', exact: true });
+		await look.waitFor();
+		await rail(guest, 3).waitFor();
+		await arriveUndrawn(host, async () => {
+			await typeAfter(guest, '## Twin', ' THEIRS');
+			await duplicate(guest, 3);
+		}, (s) => s.includes('Twin THEIRS') && s.split('# Last').length === 3);
+		await releaseRenders(host);
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Twin THEIRS');
+		await look.click();
+		await bothHold(pair, onlyOn('Twin THEIRS', 'four'), 'the pick landed on the slide that reads the same');
+	});
 });
 
 // A guest's own tour in a session is a practice run: the shared text is kept aside (`practice.real`) and comes back when
@@ -1038,6 +1120,44 @@ async function openLivePanel(page: Page): Promise<void> {
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a host reload ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	// A host's deck without a start copy waits for the vault (#4725). Back in the session before its text, the host's empty
+	// editor went into the shared deck as the host's own change, and wiped it for everyone.
+	test('a host whose deck is still opening after a reload does not wipe the shared deck', async ({ browser }, info) => {
+		type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role !== 'host') return;
+			await ctx.addInitScript(() => {
+				if (location.protocol === 'about:' || !sessionStorage.getItem('no-copy')) return;
+				localStorage.removeItem('feybon-studio-boot-src');
+				sessionStorage.removeItem('feybon-studio-tab-boot-src');
+				(window as unknown as Hooks).__feybonShelfHold = true;
+			});
+		});
+		const { host, guest } = pair;
+		// The deck moves into the vault, as every author's is; the suite keeps decks out of it otherwise.
+		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
+		await host.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
+		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(async () => Object.keys(await storedDecks(host)).length, { message: 'witness: the vault holds the deck', timeout: 30_000 }).toBeGreaterThan(0);
+		await expect.poll(() => host.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length), { timeout: 60_000 }).toBe(0);
+
+		await host.evaluate(() => sessionStorage.setItem('no-copy', '1'));
+		await host.reload();
+		await expect.poll(() => host.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+		await expect(host.locator('[data-deck-wait="loading"]')).toBeVisible({ timeout: 30_000 });
+		await toSourceIfCompose(guest);
+		await appendToEditor(guest, '\n\nWritten while the host was away.');
+		await host.evaluate(() => (window as unknown as Hooks).__feybonShelfRelease());
+
+		const pill = host.locator('[data-live-pill] button').first();
+		await expect.poll(() => pill.getAttribute('aria-label'), { message: 'the guest is back in the reloaded session', timeout: 60_000 }).toContain('Guest');
+		await toSourceIfCompose(host);
+		const whole = (t: string | null) => !!t && t.includes('Body one.') && t.includes('Body three.') && t.includes('Written while the host was away.');
+		await expect.poll(async () => whole(await deckEditorText(host)), { message: 'the host shows the whole shared deck', timeout: 30_000 }).toBe(true);
+		expect(whole(await deckEditorText(guest)), 'the guest still has the whole deck').toBe(true);
+	});
 
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {
 		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {

@@ -1,6 +1,6 @@
 ---
 title: What is Feybon?
-description: Write what you mean, like a memo. Feybon designs each slide, and every deck your team sends matches.
+description: Write what you mean, like a memo. Feybon designs each slide. Share one palette, and every deck your team sends matches.
 ---
 
 You have been on the receiving end of slide decks where every slide is
@@ -85,10 +85,10 @@ argument lands without formatting drift competing for attention.
 a layout, and the engine does the rest.
 
 **Brand and design** set the visual system once, in one file, and
-stop policing every deck individually.
+every layout follows it.
 
-**Architects and SREs** see a deterministic transform: same Markdown
-in, same PDF out. Standard Node.js runtime. Nothing to run in
+**Architects and SREs** see a repeatable transform: same Markdown
+and same version in, same slides out. Standard Node.js runtime. Nothing to run in
 production.
 
 **InfoSec, risk, and procurement** see a rendering engine that takes

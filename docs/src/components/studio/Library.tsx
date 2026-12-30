@@ -8,7 +8,7 @@ import { PanelSearchButton, PanelSearchRow } from '@/components/ui/panel-actions
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Tip } from '@/components/ui/tooltip';
 import { driveFlagOn } from '@/lib/drive-auth/account-store';
-import { ACTION_DURATION, notify, notifyAction } from '@/lib/notify';
+import { notify, notifyAction } from '@/lib/notify';
 import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -742,8 +742,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	function deleteFromShelf(kind: ShelfKind, id: string, name: string, description?: string) {
 		stageShelfDelete(kind, id);
 		reload();
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the record.
-		const purge = window.setTimeout(() => {
+		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as the toast leaves still finds the record.
+		const purge = () => {
 			if (!takeShelfDelete(kind, id)) return;
 			deleteShelfRecord(kind, id)
 				.then(() => {
@@ -755,12 +755,12 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					reload();
 					notify(`Could not delete ${name}.`, { tone: 'error' });
 				});
-		}, ACTION_DURATION + 1000);
+		};
 		notifyAction(`Deleted ${name}.`, {
 			description,
 			label: 'Undo',
+			onLapse: purge,
 			onClick: () => {
-				window.clearTimeout(purge);
 				if (restoreShelfDelete(kind, id)) reload();
 				else notify(`${name} was already deleted.`, { tone: 'error' });
 			},
