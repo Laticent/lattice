@@ -131,37 +131,63 @@ describe('embeddedPicturesOfSvg', () => {
 	});
 });
 
-// Firefox answers `decode()` one turn before an SVG inside the slide can be drawn. The engine is scripted here: `opaque` is what the
-// probe's pixel reads. The real browsers are held by e2e/export-first-drawing.spec.ts.
-describe('settleSlideDraw — the turn a nested SVG needs in Firefox', () => {
+// Chromium and Firefox answer `decode()` some turns before an SVG inside the slide can be drawn. The engine is scripted here: the probe's
+// pixel turns opaque after `needs` turns. The real browsers are held by e2e/export-first-drawing.spec.ts.
+describe('settleSlideDraw — the turns a nested SVG needs in Chromium and Firefox', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 	});
-	const drawnBeforeATurn = async (opaque: boolean, decode = async () => {}) => {
+	const LOGO = '<svg>url(data:image/svg+xml;base64,AA==)</svg>';
+	/** The turns between the end of the probe and the slide's draw, for each slide of one page. */
+	const turnsPerSlide = async (needs: number, slides = [LOGO], decode = async () => {}) => {
 		vi.resetModules();
+		let turns = 0;
+		const Real = MessageChannel;
+		vi.stubGlobal(
+			'MessageChannel',
+			class {
+				constructor() {
+					turns++;
+					// biome-ignore lint/correctness/noConstructorReturn: the real channel, counted
+					return new Real();
+				}
+			},
+		);
 		vi.stubGlobal('Image', class { decode = decode; set onload(_f: unknown) {} set onerror(f: () => void) { f?.(); } });
-		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({ data: [0, 0, 0, opaque ? 255 : 0] }) } as never);
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({ data: [0, 0, 0, turns >= needs ? 255 : 0] }) } as never);
 		vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
-		const { settleSlideDraw } = await import('./settled-canvas.js');
-		const draw = vi.fn(() => document.createElement('canvas'));
-		const done = settleSlideDraw('<svg/>', draw);
-		for (let i = 0; i < 50; i++) await Promise.resolve(); // microtasks only: no turn of the event loop
-		const early = draw.mock.calls.length;
-		await done;
-		expect(draw).toHaveBeenCalledTimes(1);
-		return early === 1;
+		const { settleSlideDraw, turnsForDrawings } = await import('./settled-canvas.js');
+		if (slides[0] === LOGO) await turnsForDrawings();
+		const out: number[] = [];
+		for (const svg of slides) {
+			const before = turns;
+			let at = -1;
+			await settleSlideDraw(svg, () => {
+				at = turns - before;
+				return document.createElement('canvas');
+			});
+			out.push(at);
+		}
+		return out;
 	};
-	it('waits a turn before the slide is drawn when the probe finds the drawing missing', async () => {
-		expect(await drawnBeforeATurn(false)).toBe(false);
+	it('waits as many turns as the check counted, on every slide with a drawing', async () => {
+		expect(await turnsPerSlide(1)).toEqual([1]);
+		expect(await turnsPerSlide(3, [LOGO, LOGO])).toEqual([3, 3]);
 	});
-	it('draws at once when the probe finds it', async () => {
-		expect(await drawnBeforeATurn(true)).toBe(true);
+	it('draws at once when the check needed no turn', async () => {
+		expect(await turnsPerSlide(0)).toEqual([0]);
 	});
-	it('draws the slide, without waiting, when the probe itself fails', async () => {
+	it('neither checks nor waits for a slide with no drawing', async () => {
+		expect(await turnsPerSlide(3, ['<svg/>'])).toEqual([0]);
+	});
+	it('stops counting at 20 in an engine that never shows the drawing, and still draws the slide', async () => {
+		expect(await turnsPerSlide(Number.POSITIVE_INFINITY)).toEqual([20]);
+	});
+	it('draws the slide, without waiting, when the check itself fails', async () => {
 		const failed = async () => {
 			throw new Error('decode');
 		};
-		expect(await drawnBeforeATurn(false, failed)).toBe(true);
+		expect(await turnsPerSlide(3, [LOGO], failed)).toEqual([0]);
 	});
 });

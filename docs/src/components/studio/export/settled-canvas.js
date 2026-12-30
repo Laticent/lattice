@@ -2,9 +2,8 @@
 //
 // The camera draws a slide by serializing it into an SVG `<foreignObject>`, loading that SVG as an
 // `<img>`, and calling `drawImage` once (html-to-image, which this replaced, did the same). Every picture on the slide rides inside the SVG as a base64
-// `data:` URL. Chromium decodes those nested pictures before the SVG's `load` fires (but not a
-// picture inside a nested SVG: followups.d/4793), and Firefox does except
-// for a nested SVG (`needsTurnForDrawings`, below). WebKit does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
+// `data:` URL. Chromium and Firefox decode those nested pictures before the SVG's `load` fires,
+// except for some nested SVGs (`turnsForDrawings`, below). WebKit does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
 // finishes some time later, and no event, no `img.decode()` and no wait before that first draw tells you
 // when. So the one draw html-to-image makes came out with the text and NO pictures, and the export
 // shipped it (followups.d/2640). Measured in Playwright's WebKit: a 640x360 PNG is
@@ -29,12 +28,13 @@
 // 512px PNG once and reads a pixel back. The PNG carries one random pixel, so the probe can never hit
 // the decode cache. On Chromium and Firefox the pixel is there, and `settleSlideDraw` is one plain draw.
 //
-// FIREFOX: A NESTED SVG IS ONE TURN LATE. `img.decode()` on the slide resolves before an SVG inside it (a logo, a tick drawn as a
-// CSS mask) can be drawn, so the first export of a page shipped a logo wall with no logos. It is ready after one turn of
-// the event loop, whatever its size (1 to 6,000 paths, as a mask, a background or an <img>, six new drawings each), and a bitmap
-// needs none. A NEW picture inside the drawing would need one more turn per level; one turn is enough here because the live slide
-// has already loaded what its drawings hold. A drawing seen once is kept, which is why a second export had it. `needsTurnForDrawings` asks the engine once, by
-// drawing a new nested SVG at once and reading a pixel, and `settleSlideDraw` then waits that turn before the slide is drawn.
+// A NESTED SVG IS A FEW TURNS LATE. `img.decode()` on the slide resolves before an SVG inside it can be drawn, so the first export of
+// a page shipped a logo wall with no logos (a logo is a CSS mask there). It is ready after a fixed number of turns of the event loop,
+// not after a time. Firefox needs one for a plain drawing and two for one that holds a PNG or JPEG. Chromium needs none for a plain
+// one and three for a mask that holds a picture. WebKit needs none (a large picture there is the wait above). One turn too few lost
+// every logo and the right number lost none, with 12 logos on a slide, pictures up to 3000x2000, on a busy machine. A drawing seen
+// once is kept, which is why a second export had it. `turnsForDrawings` counts the turns once per page, with the latest kind there
+// is, and `settleSlideDraw` waits that many before it draws a slide that holds an SVG.
 
 import { decodePicture } from '../../../../../lib/core/slide-camera.mjs';
 
@@ -127,6 +127,8 @@ export function needsDecodePriming() {
 }
 
 let turnProbe;
+/** Where the count of turns stops: well over the three Chromium needs, and all of them together take about a millisecond. */
+const MAX_TURNS = 20;
 
 /** One turn of the event loop. A message, not a timer: a hidden tab holds timers back for a second. */
 function turn() {
@@ -141,20 +143,33 @@ function turn() {
 }
 
 /**
- * Does this engine need a turn after `img.decode()` before an SVG nested in the slide can be drawn? Asked once per page, with a drawing
- * it has never seen (the random id), so a kept one cannot answer for it. Any failure answers "no": one plain draw, as before.
+ * How many turns after `img.decode()` can this engine draw an SVG nested in the slide? Counted once per page, by redrawing the latest
+ * kind there is, a mask whose SVG holds a PNG, until its pixel shows. The PNG and the id are random, so a kept drawing cannot answer
+ * for it. An engine that has not drawn it after MAX_TURNS gets that many turns per slide: more than before, and never a longer wait or
+ * an error. A check that fails answers 0, one plain draw, as before.
  */
-export function needsTurnForDrawings() {
+export function turnsForDrawings() {
 	turnProbe ??= (async () => {
 		try {
 			const n = 8;
-			const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><rect id="p${Math.random().toString(36).slice(2)}" width="${n}" height="${n}"/></svg>`;
+			const dot = document.createElement('canvas');
+			dot.width = n;
+			dot.height = n;
+			const g = dot.getContext('2d');
+			g.fillStyle = `rgb(${[0, 0, 0].map(() => Math.floor(Math.random() * 256))})`;
+			g.fillRect(0, 0, n, n);
+			const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><image id="p${Math.random().toString(36).slice(2)}" width="${n}" height="${n}" href="${dot.toDataURL('image/png')}"/></svg>`;
 			const img = new Image();
-			img.src = svgUrlOf(`<img xmlns="http://www.w3.org/1999/xhtml" src="data:image/svg+xml,${encodeURIComponent(drawing)}" style="display:block;width:${n}px;height:${n}px"/>`, n, n);
+			img.src = svgUrlOf(`<div xmlns="http://www.w3.org/1999/xhtml" style="width:${n}px;height:${n}px;background:#000;mask:url(data:image/svg+xml;base64,${btoa(drawing)})"></div>`, n, n);
 			await img.decode();
-			return !opaqueAt(img, n, n, [n >> 1, n >> 1]);
+			let turns = 0;
+			while (turns < MAX_TURNS && !opaqueAt(img, n, n, [n >> 1, n >> 1])) {
+				await turn();
+				turns++;
+			}
+			return turns;
 		} catch (_e) {
-			return false;
+			return 0;
 		}
 	})();
 	return turnProbe;
@@ -251,7 +266,7 @@ async function solo(url) {
  * The slide camera's draw, which on a priming engine waits for the slide's pictures.
  *
  * `svg` is the slide's SVG text, as the camera (lib/core/slide-camera.mjs) built it, with every picture inlined as a base64
- * `data:` URL; `drawSlide()` draws it into a new canvas. On Chromium this is one `drawSlide()`, and on Firefox one after a turn.
+ * `data:` URL; `drawSlide()` draws it into a new canvas. On Chromium and Firefox this is one `drawSlide()`, a few turns later when the slide holds an SVG.
  * `log` is the export's image-failure log (`createImageFailureLog`).
  *
  * @param {string} svg
@@ -259,7 +274,7 @@ async function solo(url) {
  * @param {{ count: number }} [log]
  */
 export async function settleSlideDraw(svg, drawSlide, log) {
-	if (await needsTurnForDrawings()) await turn();
+	if (svg.includes('data:image/svg+xml')) for (let n = await turnsForDrawings(); n > 0; n--) await turn();
 	if (!(await needsDecodePriming())) return drawSlide();
 	// One at a time, not `Promise.all`: each prepare decodes a picture in full (48 MB for 12 megapixels),
 	// and a slide of photos must not hold every one at once on a phone.
