@@ -324,7 +324,7 @@ ${at}
 
 	// A file held in memory would start the page without asking the worker. So the server lets nothing be kept, and WebKit,
 	// which keeps preloaded files all the same, gets the page without preload links.
-	const workerOnlySite = (browserName: string) => publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+	const workerOnlySite = (browserName: string, editWorker = failModules) => publishedSite({ editWorker, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
 	/** A Studio this browser has stored whole, whose main script fails from the next load on. */
 	const storedButFailing = async (page: Page, url: string) => {
 		await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -380,10 +380,17 @@ ${at}
 		}
 	});
 
-	// The server answers the page's last check, and the connection drops before the reload that follows.
-	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page', async ({ page, browserName }) => {
+	/** A worker the browser stopped between the page's last check and the load after it: the page it held is gone. */
+	const forgetful = (source: string) => {
+		const held = 'const held = heldPage;';
+		if (source.split(held).length !== 2) throw new Error('sw.js no longer reads the held page this way: update this edit');
+		return failModules(source.replace(held, 'const held = null;'));
+	};
+
+	// The server answers the page's last check, the browser stops the worker, and the connection drops before the reload that follows.
+	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page, if the worker was stopped as well', async ({ page, browserName }) => {
 		test.setTimeout(180_000);
-		const site = await workerOnlySite(browserName);
+		const site = await workerOnlySite(browserName, forgetful);
 		let armed = false;
 		let dropped = 0;
 		site.server.prependListener('request', (req) => {
