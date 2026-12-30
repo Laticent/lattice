@@ -18,9 +18,8 @@
 // pass a precomputed `fontEmbedCSS` of vendored, data-URI'd faces (font-embed.js)
 // to every call, so each clone is self-contained and every font embeds.
 //
-// Every capture draws through the shared slide camera (lib/core/slide-camera.mjs) and `settleSlideDraw` (settled-canvas.js), which
-// adds the wait WebKit needs: it decodes a slide's pictures only after the first draw, so one draw shipped slides with no
-// pictures. Chromium and Firefox take one plain draw.
+// Every capture draws through the shared slide camera (lib/core/slide-camera.mjs), which draws a slide until every picture in it is
+// there, the same way in every browser (lib/core/whole-draw.mjs), and names one that never came.
 //
 // IMPORTANT: do NOT pass a `backgroundColor` — a forced white overrides the
 // solid dark canvas of the title/closing/divider slides
@@ -77,7 +76,6 @@ import { handoutPrintSheet } from './handout-sheet.mjs';
 import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
-import { settleSlideDraw } from './settled-canvas.js';
 import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
@@ -1647,11 +1645,10 @@ function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamili
 		onImageError: (url, err) => {
 			if (!log || refusedWebAddress(section.ownerDocument, url)) return;
 			log.count += 1;
-			// The toast cannot name this one (`createImageFailureLog`), so the console does: which address, and why.
+			// A picture that was read and still could not be drawn is named in the toast; for one that could not be read, `paths` has the name.
+			if (err?.undrawn) log.undrawn?.add(writtenName(section, url));
 			console.warn(`[deck-export] the capture could not read ${logName(url)}: ${err?.message ?? err ?? 'no reader for it'}`);
 		},
-		// WebKit and Firefox decode some pictures nested in the slide's SVG late; this waits for them (settled-canvas.js).
-		settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide, log),
 	});
 }
 
@@ -1692,12 +1689,28 @@ export function captureError(cause) {
  * and an empty `src` reads back as the PAGE's own address. `paths` comes from the live
  * DOM, which still has the attribute the author wrote.
  *
+ * `undrawn` names the pictures that were read and still could not be drawn: the camera knows those by address (`writtenName`).
+ *
  * So `count` is used as a boolean and `paths` supplies every word of the sentence. It
  * is never reported AS a number: it is one per failed image ELEMENT, so a single bad
  * `logo:` on a 56-slide deck registers 56 — one broken path, not fifty-six.
  */
 export function createImageFailureLog() {
-	return { count: 0, paths: new Set() };
+	return { count: 0, paths: new Set(), undrawn: new Set() };
+}
+
+/**
+ * What to call a picture that could not be drawn: the path the author wrote; for one whose address says nothing to a person (a picture from the
+ * library, or one embedded in the deck), its description.
+ */
+export function writtenName(section, url) {
+	const img = [...section.querySelectorAll('img')].find((el) => el.src === url || el.currentSrc === url);
+	const opaque = /^(?:blob|data):/i.test(url);
+	if (opaque) return img?.alt ? `“${img.alt}”` : 'a picture in the library or in the deck itself';
+	const origin = `${section.ownerDocument?.defaultView?.location?.origin}`;
+	const written = img?.getAttribute('src');
+	if (written) return written;
+	return origin.startsWith('http') && url.startsWith(`${origin}/`) ? url.slice(origin.length) : url;
 }
 
 /** Record the images this slide asked for and did not get, by the path it asked for. */
@@ -1812,7 +1825,7 @@ function looksDeckRelative(path) {
  */
 export function missingImageReason(log) {
 	if (!log?.count) return undefined;
-	const names = [...log.paths].map((p) => (p.length > MISSING_IMAGE_NAME_CHARS ? `${p.slice(0, MISSING_IMAGE_NAME_CHARS)}…` : p));
+	const names = [...new Set([...log.paths, ...(log.undrawn || [])])].map((p) => (p.length > MISSING_IMAGE_NAME_CHARS ? `${p.slice(0, MISSING_IMAGE_NAME_CHARS)}…` : p));
 	if (!names.length) return 'the export could not load every image, so the file ships without at least one';
 	const shown = names.slice(0, MISSING_IMAGE_NAMES).join(', ');
 	const more = names.length > MISSING_IMAGE_NAMES ? `, +${names.length - MISSING_IMAGE_NAMES} more` : '';
