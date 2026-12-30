@@ -18,20 +18,31 @@ test('@parity @gecko @webkit-phone the small print says what the owner picked, a
 	await expect(page.locator('.cl-fine')).toHaveCSS('opacity', '1');
 });
 
-test('@parity @gecko @webkit-phone the close shows after a jump to the foot of the page', async ({ page }) => {
-	await page.goto('/');
-	// The End key, or a reload near the foot: only the close's last lines are on screen.
-	// 100px stays under the third both before and after the close's screens load and make it taller.
-	const seen = await page.evaluate(() => {
-		const close = document.getElementById('cl') as HTMLElement;
-		const box = close.getBoundingClientRect();
-		scrollTo({ top: box.bottom + scrollY - 100, behavior: 'instant' });
-		return 100 / box.height;
+for (const [from, first] of [
+	['the top of the page', 0],
+	['a spot where a fifth of the close already shows', 0.2],
+] as const)
+	test(`@parity @gecko @webkit-phone the close shows after a jump to its last lines from ${from}`, async ({ page }) => {
+		await page.goto('/');
+		// The End key, or a reload near the foot: only the close's last lines are on screen.
+		// 100px stays under the third both before and after the close's screens load and make it taller.
+		const seen = await page.evaluate(async (first) => {
+			const close = document.getElementById('cl') as HTMLElement;
+			// Two frames, so the page's observer has read this spot before the jump.
+			const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+			const box = () => close.getBoundingClientRect();
+			if (first) {
+				scrollTo({ top: box().top + scrollY - innerHeight + box().height * first, behavior: 'instant' });
+				await settle();
+				if (!close.classList.contains('cl-wait')) throw new Error('the close played before the jump');
+			}
+			scrollTo({ top: box().bottom + scrollY - 100, behavior: 'instant' });
+			return 100 / box().height;
+		}, first);
+		expect(seen, 'less than the third that starts it on the way down').toBeLessThan(0.35);
+		await expect(page.locator('.cl-fine')).toHaveCSS('opacity', '1');
+		await expect(page.locator('.cl-fine p').last()).toBeInViewport();
 	});
-	expect(seen, 'less than the third that starts it on the way down').toBeLessThan(0.35);
-	await expect(page.locator('.cl-fine')).toHaveCSS('opacity', '1');
-	await expect(page.locator('.cl-fine p').last()).toBeInViewport();
-});
 
 test('@parity @gecko @webkit-phone every link in the small print lands where it says', async ({ page, request }) => {
 	await page.goto('/', { waitUntil: 'domcontentloaded' });
