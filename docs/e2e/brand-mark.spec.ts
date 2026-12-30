@@ -14,15 +14,15 @@ const SKY = [79, 168, 218];
 
 /** The color on the middle of each of the symbol's four lines, read from a copy of it drawn at 256 px. */
 async function lineColors(page: Page, selector: string) {
-	await page.locator(selector).first().evaluate(async (el) => {
+	// Nothing here may wait on a promise in the page: with script off, Firefox never settles one.
+	await page.locator(selector).first().evaluate((el) => {
 		document.querySelector('#mark-under-test')?.remove();
 		const copy = el.cloneNode(true) as HTMLElement | SVGElement;
 		copy.id = 'mark-under-test';
 		copy.style.cssText = 'position:fixed;left:0;top:0;width:256px;height:256px;max-width:none;z-index:2147483647;background:var(--bg)';
 		document.body.append(copy);
-		if (copy instanceof HTMLImageElement) await copy.decode();
 	});
-	const shot = await page.locator('#mark-under-test').screenshot();
+	const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 256, height: 256 } });
 	const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 	const near = 40.65 / 128, far = 87.35 / 128;
 	return [[far, near], [far, far], [near, far], [near, near]].map(([x, y]) => {
