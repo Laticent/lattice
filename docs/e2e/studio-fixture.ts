@@ -356,7 +356,7 @@ export const LIVE_PREVIEW = '[aria-label="Live deck preview"] iframe.live';
  * surface (the Add-slide picker) make every child of `<body>` inert, and a descendant match would take those for the
  * phone's editor pane on desktop and skip the engine's paint.
  */
-const PHONE_SHOWS_EDITOR = '[inert] > #studio-pane-preview';
+const PHONE_SHOWS_EDITOR = '[inert] #studio-pane-preview';
 /** The editor's painted document in the editor pane: Compose's ProseMirror, or the Source editor. */
 const PHONE_EDITOR_DOC = '#studio-pane-editor :is(.ProseMirror, [aria-label="Deck source"])';
 

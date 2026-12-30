@@ -80,3 +80,17 @@ test('a window that crosses the phone width keeps the editor, its caret and the 
 	await expect.poll(() => line(page)).toBe('Body one.ab012');
 	expect(await still(page)).toEqual({ editor: true, slide: true });
 });
+
+test('a selection, and what was undone with, outlast a turn @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose');
+	await page.keyboard.type('QQ');
+	await page.keyboard.press('Shift+ArrowLeft');
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect.poll(() => keyboard(page)).toBe('none');
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	expect(await page.evaluate(() => String(getSelection()))).toBe('Q');
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect.poll(() => line(page)).toBe('Body one.');
+});
