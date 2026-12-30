@@ -172,6 +172,29 @@ export function useWaitingWords(deckId: string): WaitingWords[] {
 	return list.deckId === deckId ? list.words : [];
 }
 
+/** The lines of `slide` as they read without its notes, which keep their place as spaces. */
+const linesOf = (slide: string) => slide.replace(/<!--[\s\S]*?(?:-->|$)/g, (note) => note.replace(/[^\n]/g, ' ')).split('\n');
+
+/** At which lines `slide` has `text`, as whole lines: "cost" is not on a slide that says "costs". */
+function linesAt(slide: string, text: string): number[] {
+	const [lines, find] = [linesOf(slide), text.split('\n')];
+	return lines.flatMap((_, i) => (find.every((line, k) => lines[i + k]?.trim() === line.trim()) ? [i] : []));
+}
+
+/** `slide` with `text` in the lines it was typed in, when the slide still has them as they `was`; else after its own text. */
+export function putLines(slide: string, { text, was }: Pick<WaitingWords, 'text' | 'was'>): string {
+	if (linesAt(slide, text).length) return slide;
+	const at = was ? linesAt(slide, was) : [];
+	if (!was || at.length !== 1) return `${slide.trimEnd()}\n\n${text}`;
+	const [lines, read, before, after] = [slide.split('\n'), linesOf(slide), was.split('\n'), text.split('\n')];
+	before.forEach((line, k) => {
+		const from = read[at[0] + k].indexOf(line.trim());
+		const now = k === before.length - 1 ? after.slice(k).join('\n') : (after[k] ?? '');
+		lines[at[0] + k] = lines[at[0] + k].slice(0, from) + now + lines[at[0] + k].slice(from + line.trim().length);
+	});
+	return lines.join('\n');
+}
+
 /** How the slide panel puts words on a slide: `at` of the deck, or the slide shown. False: refused. */
 export type PutWords = (words: WaitingWords, at?: number) => boolean;
 
@@ -204,10 +227,8 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 		if (w.field === 'comment') return putComment(deckId, at ?? slideNumber - 1, w.text);
 		const name = w.field;
 		if (name === 'text') {
-			if ((at === undefined ? chunk : slides[at]).includes(w.text)) return true;
-			// The line they were typed in, when the slide still has it as it was; else after the slide's own text.
-			const put = (c: string) => (w.was && c.split(w.was).length === 2 ? c.split(w.was).join(w.text) : `${c.trimEnd()}\n\n${w.text}`);
-			return onMutate((c) => (c.includes(w.text) ? c : put(c)), at === undefined ? undefined : { on: source, at, slide: w.slide }) !== false;
+			if (linesAt(at === undefined ? chunk : slides[at], w.text).length) return true;
+			return onMutate((c) => putLines(c, w), at === undefined ? undefined : { on: source, at, slide: w.slide }) !== false;
 		}
 		// A slide that already has exactly these words needs no write.
 		if (slideNote(at === undefined ? chunk : slides[at], name) === w.text) return true;

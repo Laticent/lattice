@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Awareness } from 'y-protocols/awareness';
+import { Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { sanitizeEntries } from '@/lib/tavola/adapters/yjs';
 import type { Session } from '@/lib/tavola/session';
+import { VIEW_MAX_BYTES } from '@/lib/tavola/view';
 import { waitingWords } from '../waiting-words';
 import { cleanSeen, LeftBehindWatch } from './left-behind-watch';
 
@@ -21,7 +23,8 @@ function pair() {
 	const members: { client?: number }[] = [{ client: 1 }, { client: 2 }];
 	let onRoster = () => {};
 	const subscribe = (cb: () => void) => { onRoster = cb; return () => {}; };
-	const watch = new LeftBehindWatch(text, aw, { getState: () => ({ members }), subscribe } as unknown as Session, () => 'deck');
+	let role = 'edit';
+	const watch = new LeftBehindWatch(text, aw, { getState: () => ({ members, me: { role } }), subscribe } as unknown as Session, () => 'deck');
 	let before = text.toString();
 	text.observe((e) => {
 		watch.changed(e.transaction.local ? null : before, e.delta);
@@ -30,7 +33,8 @@ function pair() {
 	return {
 		watch, text, aw,
 		roster: () => onRoster(),
-		says: (seen: Record<string, number> | undefined) => {
+		is: (now: 'edit' | 'view') => { role = now; },
+		says: (seen: Record<string, number> | null | undefined) => {
 			aw.getStates().set(2, { seen });
 			watch.heard();
 		},
@@ -82,6 +86,48 @@ describe('words left behind in a session', () => {
 		expect(waitingWords('deck')).toEqual([]);
 	});
 
+	it('stay where they are when the host made me a viewer: the others would not hear of it', () => {
+		const p = pair();
+		p.says(p.has());
+		p.is('view');
+		p.cross();
+		expect(p.text.toString()).toContain('MINE');
+		expect(waitingWords('deck')).toEqual([]);
+	});
+
+	it('stay where they are when someone can no longer say what they have', () => {
+		const p = pair();
+		p.says(p.has());
+		p.says(null);
+		p.cross();
+		expect(p.text.toString()).toContain('MINE');
+	});
+
+	it('what I have never costs me my presence: with too many people to name, I say nothing', () => {
+		const p = pair();
+		const stop = p.watch.start();
+		const sent = (people: number) => {
+			const other = new Y.Doc();
+			Y.applyUpdate(other, Y.encodeStateAsUpdate(p.text.doc as Y.Doc));
+			for (let i = 0; i < people; i++) {
+				other.clientID = 4_000_000_000 + i;
+				other.getText('source').insert(0, 'x'.repeat(1000));
+			}
+			Y.applyUpdate(p.text.doc as Y.Doc, Y.encodeStateAsUpdate(other), 'peer');
+			vi.advanceTimersByTime(1000);
+			// With the largest view, and a long name.
+			p.aw.setLocalStateField('view', { at: 'v'.repeat(VIEW_MAX_BYTES - 8) });
+			p.aw.setLocalStateField('user', { name: 'n'.repeat(200) });
+			const entries = sanitizeEntries(encodeAwarenessUpdate(p.aw, [1]), 'me', { ownerOf: () => 'me', member: { id: 'me', name: 'Me', color: 1, role: 'edit' }, identity: () => ({}), fields: { seen: cleanSeen } } as unknown as Parameters<typeof sanitizeEntries>[2]);
+			return { entries: entries?.length, seen: (p.aw.getLocalState() as { seen?: unknown }).seen };
+		};
+		const few = sent(100);
+		expect(few.entries).toBe(1);
+		expect(Object.keys(few.seen as object)).toHaveLength(100);
+		expect(sent(400)).toEqual({ entries: 1, seen: null });
+		stop();
+	});
+
 	it('the others hear what I have once a second at most, and only when it changed', () => {
 		const p = pair();
 		const says = vi.spyOn(p.aw, 'setLocalStateField');
@@ -99,7 +145,7 @@ describe('words left behind in a session', () => {
 		expect(says).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([[{ 12: 3 }, true], [{}, true], [null, false], [{ x: 1 }, false], [{ 12: -1 }, false], [{ 12: 'a' }, false], [Object.fromEntries(Array.from({ length: 257 }, (_, i) => [i, 1])), false]])('what a peer says is counts by client id: %j', (said, ok) => {
+	it.each([[{ 12: 3 }, true], [{}, true], [null, false], [{ x: 1 }, false], [{ 12: -1 }, false], [{ 12: 'a' }, false], [Object.fromEntries(Array.from({ length: 200 }, (_, i) => [4_000_000_000 + i, 1])), false]])('what a peer says is counts by client id: %j', (said, ok) => {
 		expect(cleanSeen(said)).toEqual(ok ? said : undefined);
 	});
 });

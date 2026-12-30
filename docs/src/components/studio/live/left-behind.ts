@@ -113,20 +113,13 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 	// Typed text is another matter: they can have typed it beside letters that came in after their delete.
 	const had = besideNew(ytext, added.filter((a) => /---|#/.test(ytext.toString().slice(a.from, a.to))));
 	const { units } = buildDeckIndex(before);
-	/** Whether nobody can have seen all that is left of `before` from `from` to `to`. */
-	const newOnly = (from: number, to: number) => stays.every((s) => {
-		const [a, b] = [Math.max(s.from, from), Math.min(s.to, to)];
-		if (a >= b) return true;
-		const now = { from: s.now + a - s.from, to: s.now + b - s.from };
-		return !cut(ytext.toString().slice(now.from, now.to), unseenIn(ytext, now, seen, had).map((r) => ({ from: r.from - now.from, to: r.to - now.from }))).trim();
-	});
-	/** The separator deleted with the slide from `start` to `end` can be further on: past a slide the other person had not seen. */
+	/** The separator deleted with the slide from `start` to `end` can be further on: past a slide the other person had not seen,
+	 *  or one they moved. Whoever cleared a slide and deleted another looks the same: then my words wait, though their slide is there. */
 	const tookFar = (start: number, end: number) => {
 		const cuts = gone.filter((g) => g.from < end && g.to > start);
 		const [first, last] = [cuts[0], cuts.at(-1)];
 		if (!first || !last) return false;
-		const [above, below] = [gone[gone.indexOf(first) - 1], gone[gone.indexOf(last) + 1]];
-		return [[below, last.to, below?.from], [above, above?.to, first.from]].some(([g, from, to]) => g && before.slice((g as Range).from, (g as Range).to).includes('---') && newOnly(from as number, to as number));
+		return [gone[gone.indexOf(first) - 1], gone[gone.indexOf(last) + 1]].some((g) => g && before.slice(g.from, g.to).includes('---'));
 	};
 	/** Whether the same change put the slide `text` in somewhere else: it was moved, whatever became of its separators. */
 	const moved = (text: string) => {

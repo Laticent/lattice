@@ -189,8 +189,9 @@ describe('one person types while another adds, moves or deletes one slide', () =
 });
 
 type Word = { word: string; by: number; slide: string };
-/** What went wrong with a word: `end` is the deck's slides, `boxes` what waits for each person, `chosen` that someone took it out. */
-function wrongOf({ word, by, slide }: Word, end: string[], boxes: string[][], chosen: boolean): string[] {
+/** What went wrong with a word: `end` is the deck's slides, `boxes` what waits for each person, `known` the same without their
+ *  new letters, `chosen` that someone took it out. */
+function wrongOf({ word, by, slide }: Word, end: string[], boxes: string[][], known: string[][], chosen: boolean): string[] {
 	// The heading above the word: when each of two people took a separator, two slides are one, each word still under its own.
 	// Words alone on a slide are on no other: someone emptied it, and its separators stayed.
 	const on = end.flatMap((x) => x.split(word).slice(0, -1).map((above) => above.match(/# \w/g)?.at(-1)?.[2] ?? (/body|#/.test(x) ? 'no slide' : slide)));
@@ -200,7 +201,8 @@ function wrongOf({ word, by, slide }: Word, end: string[], boxes: string[][], ch
 		[on.some((x) => x !== slide), `is on ${on}, not ${slide}`],
 		[alone, `is on a page of its own, not on ${slide}`],
 		[!on.length && !waits && !chosen, boxes.some((b) => b.some((x) => x.includes(word))) ? 'waits only for someone else' : 'is lost'],
-		[on.length > 0 && waits > 0, 'is in the deck and waits'],
+		// The box shows the whole line. A word on it that the others had went along with the slide they moved.
+		[on.length > 0 && boxes[by].some((x, i) => x.includes(word) && !known[by][i].includes(word)), 'is in the deck and waits'],
 		[on.length > 1, 'is there twice'],
 		[waits > 1, 'waits twice'],
 		[boxes.some((b, i) => i !== by && b.some((x) => x === word)), 'waits for someone else'],
@@ -215,6 +217,8 @@ function crowd(people: number, rescue: boolean, stale: (n: number) => number = (
 	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n').concat('\n'));
 	const seen = docs.map(() => new Map<number, Record<string, number>>());
 	const boxes: string[][] = docs.map(() => []);
+	/** What waits for each person as it was without their new letters: what everyone had. */
+	const known: string[][] = docs.map(() => []);
 	const undo = docs.map((_, i) => new Y.UndoManager(text(i), { captureTimeout: 0 }));
 	const clocks = (i: number) => Object.fromEntries(docs.map((d) => [d.clientID, Y.getState(docs[i].store, d.clientID)]));
 	/** `a`'s changes and what `a` has seen, as they arrive at `b`. */
@@ -234,21 +238,23 @@ function crowd(people: number, rescue: boolean, stale: (n: number) => number = (
 			const had = before;
 			before = text(i).toString();
 			boxes[i].push(...found.flatMap((x) => x.words.map((w) => w.text)));
+			known[i].push(...found.flatMap((x) => x.words.map((w) => w.was)));
 			const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
 			if (places.length) d.once('afterAllTransactions', () => d.transact(() => { for (const { from, to } of places) text(i).delete(from, to - from); }, 'left-behind'));
 			// The promise: each word the deck had before letters were taken out is still in it, or waits for me.
 			if (e.transaction.origin === 'left-behind') dropped.push(...(had.match(/w\d+w/g) ?? []).filter((w) => !before.includes(w) && !boxes[i].some((x) => x.includes(w))).map((w) => `${w} was taken out and not kept`));
 		});
 	});
-	return { docs, text, boxes, undo, send, all, dropped };
+	return { docs, text, boxes, known, undo, send, all, dropped };
 }
 
 /**
  * People who add words, delete and move slides and undo, while each one's messages reach each other one in any order. Returns,
  * for every word that went wrong, what happened to it. `rescue` off: what the shared text does by itself.
+ * `mix`: they add slides too, and undo in a session with moves.
  */
-function session(rnd: (n: number) => number, people: number, rescue = true, moves = false, late = false) {
-	const { docs, text, boxes, undo, send, all, dropped } = crowd(people, rescue, late ? rnd : undefined);
+function session(rnd: (n: number) => number, people: number, rescue = true, moves = false, late = false, mix = false) {
+	const { docs, text, boxes, known, undo, send, all, dropped } = crowd(people, rescue, late ? rnd : undefined);
 	const out = new Set<string>();
 	const words: Word[] = [];
 	const slides = (i: number) => text(i).toString().split('\n\n---\n\n');
@@ -256,6 +262,7 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 	const studio = (i: number, op: DeckOpResult) => docs[i].transact(() => { for (const { from, to, insert } of studioEdits(text(i).toString(), op)) { text(i).delete(from, to - from); text(i).insert(from, insert); } });
 	// Words go at the end of a slide, or inside it when people undo: a slide put back right after them can take words at the end.
 	const undoes = rnd(2) === 1;
+	let added = 0;
 	/** Slide `n` of person `i`'s deck: its heading, its text, and where it starts. */
 	const slideOf = (i: number, n: number) => {
 		const all = slides(i);
@@ -278,11 +285,15 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 	const turn = (i: number): boolean => {
 		const n = rnd(slides(i).length);
 		const { head, count } = slideOf(i, n);
-		const what = rnd(10);
+		const what = rnd(mix ? 12 : 10);
 		if (what < 3 && head) types(i, n);
 		else if (what < 5 && count > 1) changes(i, n, false);
 		else if (what < 6 && moves && count > 1) changes(i, n, true);
-		else if (what < 6 && undoes) {
+		else if (what >= 10) {
+			const name = String.fromCharCode(69 + added++);
+			studio(i, addSlideAfter(text(i).toString(), n, `# ${name}\n\nbody ${name}.`));
+			log.push(`${i} adds slide ${name} after ${head}`);
+		} else if (what < (mix ? 7 : 6) && undoes) {
 			undo[i].undo();
 			log.push(`${i} undoes`);
 		} else {
@@ -301,40 +312,47 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 	}
 	all();
 	const differ = docs.some((_, i) => text(i).toString() !== text(0).toString());
-	const wrong = [...(differ ? ['the decks differ'] : []), ...dropped, ...words.flatMap((w) => wrongOf(w, slides(0), boxes, out.has(w.word)))];
+	const wrong = [...(differ ? ['the decks differ'] : []), ...dropped, ...words.flatMap((w) => wrongOf(w, slides(0), boxes, known, out.has(w.word)))];
 	return wrong.map((w) => `${w} [${log.join('; ')}]`);
 }
 
 describe('in any order of adding, deleting and undoing', () => {
-	it.each([[2, false], [3, false], [2, true], [3, true]])('no word ends up on another slide, with %i people, moving slides too: %s', (people, moves) => {
+	// The last column: they add slides too, and undo in a session with moves.
+	const SESSIONS: [number, boolean, boolean][] = [false, true].flatMap((mix) => [false, true].flatMap((moves) => [2, 3].map((people): [number, boolean, boolean] => [people, moves, mix])));
+	const RUNS = Number(process.env.LEFT_BEHIND_RUNS ?? 600);
+	const count = (all: string[], what: RegExp) => all.filter((w) => what.test(w)).length;
+
+	it.each(SESSIONS)('no word ends up on another slide, with %i people, moving slides too: %s, adding slides too: %s', (people, moves, mix) => {
 		const run = (rescue: boolean) => {
 			const rnd = seeded(people);
-			return Array.from({ length: Number(process.env.LEFT_BEHIND_RUNS ?? 600) }, () => session(rnd, people, rescue, moves)).flat();
+			return Array.from({ length: RUNS }, () => session(rnd, people, rescue, moves, false, mix)).flat();
 		};
 		const [alone, wrong] = [run(false), run(true)];
 		expect(wrong.filter((w) => /is lost|differ|not kept/.test(w))).toEqual([]);
 		// Left where they are: three or more edits cross (each deletes a slide the other one types in), and it can't be told
 		// whether someone kept the words on purpose.
-		const placed = (all: string[]) => all.filter((w) => / is on (?!a page)| is there twice/.test(w)).length;
-		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(200);
-		// A move is "take out here, put in there": of several that cross, some still leave words behind (#4767).
-		expect(placed(wrong)).toBeLessThan(placed(alone) / (moves ? 4 : 50));
+		const placed = (all: string[]) => count(all, / is on (?!a page)| is there twice/);
+		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(150);
+		// A move is "take out here, put in there", and so is Undo of a delete: of several that cross, some still leave words
+		// behind (#4767).
+		expect(placed(wrong)).toBeLessThan(placed(alone) / (moves || mix ? 4 : 50));
+		// Kept, and in the deck: someone moved the slide, or brought it back, before they heard that the words were taken out.
+		expect(count(wrong, /deck and waits|waits twice|someone else/)).toBeLessThan(RUNS / 50);
 	});
 
 	// Taking words out rests on what the others said they have. Said late, it can be wrong, and then too no word may go.
-	it.each([[2, false], [3, false], [2, true], [3, true]])('no word is lost when what people have is said late, with %i people, moving slides too: %s', (people, moves) => {
+	it.each(SESSIONS)('no word is lost when what people have is said late, with %i people, moving slides too: %s, adding slides too: %s', (people, moves, mix) => {
 		const rnd = seeded(people + 10);
-		const wrong = Array.from({ length: Number(process.env.LEFT_BEHIND_RUNS ?? 600) }, () => session(rnd, people, true, moves, true)).flat();
+		const wrong = Array.from({ length: RUNS }, () => session(rnd, people, true, moves, true, mix)).flat();
 		expect(wrong.filter((w) => /is lost|differ|not kept/.test(w))).toEqual([]);
 	});
 });
-
 describe('what crosses in a session, against the shared text alone', () => {
 	type Op = 'types' | 'moves' | 'deletes' | 'adds';
 	/** Everyone has the same deck, then each `op` is made by someone who has none of the others'. Then all arrive, in any order. */
 	function round(rnd: (n: number) => number, plan: [who: number, op: Op][], rescue: boolean): string[] {
 		const people = Math.max(...plan.map(([who]) => who)) + 1;
-		const { docs, text, boxes, send, all } = crowd(people, rescue);
+		const { docs, text, boxes, known, send, all } = crowd(people, rescue);
 		// Who has the lower id comes first where two people write in one place, so either may.
 		const turn = rnd(people);
 		const words: Word[] = [];
@@ -359,7 +377,7 @@ describe('what crosses in a session, against the shared text alone', () => {
 			send(a, (a + 1 + rnd(people - 1)) % people);
 		}
 		all();
-		return words.flatMap((w) => wrongOf(w, text(0).toString().split('\n\n---\n\n'), boxes, out.has(w.word)));
+		return words.flatMap((w) => wrongOf(w, text(0).toString().split('\n\n---\n\n'), boxes, known, out.has(w.word)));
 	}
 	const RUNS = Number(process.env.LEFT_BEHIND_RUNS ?? 400);
 	it.each<[string, [number, Op][], perThousand: number]>([

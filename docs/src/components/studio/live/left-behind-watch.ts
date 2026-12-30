@@ -12,12 +12,14 @@ import type { Delta } from './text-carry';
 type Counts = Record<string, number>;
 /** How long a browser waits before it says what it has: one message for all that comes in meanwhile. */
 const SEEN_MS = 1000;
+/** The most `seen` may take. A member's presence is refused whole over 4 KB (tavola/adapters/yjs.ts), caret and all. */
+const SEEN_BYTES = 2048;
 
 /** `seen`, as a peer sent it: counts by client id. */
 export function cleanSeen(v: unknown): Counts | undefined {
 	if (!v || typeof v !== 'object') return undefined;
 	const all = Object.entries(v);
-	return all.length <= 256 && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
+	return JSON.stringify(v).length <= SEEN_BYTES && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
 }
 
 export class LeftBehindWatch {
@@ -60,7 +62,10 @@ export class LeftBehindWatch {
 	heard(): void {
 		for (const [client, state] of this.aw.getStates()) {
 			const said = (state as { seen?: Counts }).seen;
-			if (client !== this.aw.clientID && said) this.seen.set(client, said);
+			if (client === this.aw.clientID) continue;
+			if (said) this.seen.set(client, said);
+			// It says nothing, or no longer: what it said before may be too little.
+			else this.seen.delete(client);
 		}
 		this.check();
 	}
@@ -70,8 +75,10 @@ export class LeftBehindWatch {
 			this.telling = undefined;
 			// Everyone who ever typed here: a browser that reloads types on under another id.
 			const all = [...Y.decodeStateVector(Y.encodeStateVector(this.ytext.doc as Y.Doc))].filter(([client]) => client !== this.aw.clientID);
-			const now = JSON.stringify(all);
-			if (now !== this.told) this.aw.setLocalStateField('seen', Object.fromEntries(all));
+			const seen = cleanSeen(Object.fromEntries(all));
+			const now = JSON.stringify(seen) ?? '';
+			// Too many ever typed here to say it: null, and nobody takes words out from then on.
+			if (now !== this.told) this.aw.setLocalStateField('seen', seen ?? null);
 			this.told = now;
 		}, SEEN_MS);
 	}
@@ -100,7 +107,8 @@ export class LeftBehindWatch {
 	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
 	private keep(found: LeftBehind[]): void {
 		const deck = this.deck();
-		if (!deck || !found.length) return;
+		// What a viewer writes reaches nobody: their deck would then differ from the others'.
+		if (!deck || !found.length || this.session.getState().me?.role === 'view') return;
 		// Kept first, then taken out. Where they can't be stored, they stay in the deck.
 		const kept = found.flatMap(({ slide, words }) => words.map((w) => ({ id: crypto.randomUUID(), ...w, slide, gone: true })));
 		for (const w of kept) keepWords(deck, w);
