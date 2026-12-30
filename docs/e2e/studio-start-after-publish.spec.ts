@@ -25,6 +25,8 @@ const PAGE = withPreloads(readFileSync(join(DIST, 'studio/index.html'), 'utf8'))
 const MAIN = /component-url="(\/_astro\/StudioIsland\.[^"]+)"/.exec(PAGE)?.[1] ?? '';
 const NAMED = [...PAGE.matchAll(/<link rel="modulepreload" href="(\/_astro\/[^"]+)"/g)].map((m) => m[1]);
 const IMPORTED = NAMED.find((f) => f !== MAIN) ?? '';
+/** A file the app shares with a module script of the page, which imports it on its own. */
+const SHARED = NAMED.find((f) => f.includes('/crash-sentinel.')) ?? '';
 
 /** A server that lacks `gone`, with a list of what was asked for. A path in `once` is served one time and is then gone.
  *  `secondTry`: the files are there again for Astro's second try, which asks under `?astro-retry=`. */
@@ -196,11 +198,16 @@ function cutTwice(server: Server, path: string) {
 }
 
 // The page after a failed start can lose a file too (#4772). It asks again before Astro imports anything, so no third page is needed.
-inEveryBrowser('the new page asks again for a file it loses twice itself', async ({ page }) => {
+for (const [what, file] of [
+	['a file', IMPORTED],
+	['a file a script of the page needs as well', SHARED],
+])
+inEveryBrowser(`the new page asks again for ${what} it loses twice itself`, async ({ page }) => {
 	test.setTimeout(120_000);
+	expect(NAMED, 'the build still names this file').toContain(file);
 	const site = await publishedSite({ keeps: false });
 	const loads = loadsOf(page);
-	const cut = cutTwice(site.server, IMPORTED);
+	const cut = cutTwice(site.server, file);
 	site.server.prependListener('request', (req) => {
 		if (req.headers.accept?.includes('text/html') && req.url?.includes('__fresh=')) cut.arm();
 	});

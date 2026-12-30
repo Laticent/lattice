@@ -56,6 +56,8 @@ const soon = () => vi.advanceTimersByTimeAsync(0);
 describe('after a failed start, the next one waits for the files the page names', () => {
 	beforeEach(() => void vi.useFakeTimers());
 	afterEach(() => {
+		// Ends each page's watch for scripts, or it would take the next test's.
+		document.dispatchEvent(new Event('DOMContentLoaded'));
 		vi.useRealTimers();
 		vi.restoreAllMocks();
 		document.head.innerHTML = '';
@@ -113,6 +115,23 @@ describe('after a failed start, the next one waits for the files the page names'
 		expect(sessionStorage, 'another island says nothing about the app').toHaveLength(1);
 		document.querySelector('astro-island')?.dispatchEvent(new CustomEvent('astro:hydrate'));
 		expect(sessionStorage).toHaveLength(0);
+	});
+
+	it.each([[true, 'text/held'], [false, 'module']])('keeps the page’s own module scripts back after a failed start only (failed before: %s)', async (failedBefore, type) => {
+		const p = page({ failedBefore });
+		const script = Object.assign(document.createElement('script'), { type: 'module', src: '/_astro/page.4.js' });
+		document.body.append(script);
+		await soon();
+		expect(script.type).toBe(type);
+		document.dispatchEvent(new Event('DOMContentLoaded'));
+		await soon();
+		expect(document.querySelector('script')?.type).toBe(type);
+		p.say(0, 'load');
+		p.say(1, 'load');
+		await soon();
+		expect(document.querySelector('script')).toMatchObject({ type: 'module', src: script.src });
+		expect(document.querySelectorAll('script')).toHaveLength(1);
+		script.remove();
 	});
 
 	it('waits for the renderer too, which no link names', async () => {

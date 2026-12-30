@@ -69,6 +69,9 @@
 //   - Astro has no hook for this. Its inline script assigns `Astro.only`, the function that starts a `client:only` island, so
 //     that property is defined here first and wraps what Astro assigns.
 //   - Also the renderer, which every start needs and no link names.
+//   - The page's own module scripts wait as well. Two of them share a file with the app, and when one lost it, WebKit had
+//     already remembered that failure for the app's import: 1 in 40 starts stayed dead. The browser lets this observer see a
+//     script tag before it starts the script, so its type is changed, and put back in a copy once the files are here.
 //   - It holds the start for 20 s at most, then lets it go on as before. So it does after 5 tries for a file, 1.5 s.
 // `<html data-start-wait="waiting|stopped">` says where the wait stands, a signal a test can wait on.
 //
@@ -181,6 +184,31 @@ export function installStaleDeployRecovery(win, opts) {
 		};
 		let here;
 		let only;
+		const held = [];
+		if (failedBefore()) {
+			const hold = new win.MutationObserver((records) => {
+				for (const { addedNodes } of records)
+					for (const n of addedNodes)
+						if (n.tagName === 'SCRIPT' && n.type === 'module' && n.src) {
+							n.type = 'text/held';
+							held.push(n);
+						}
+			});
+			hold.observe(doc.documentElement, { childList: true, subtree: true });
+			doc.addEventListener('DOMContentLoaded', () => {
+				hold.disconnect();
+				(here ??= filesHere()).then(() => {
+					for (const old of held) {
+						const script = doc.createElement('script');
+						for (const { name, value } of old.attributes) script.setAttribute(name, value);
+						script.type = 'module';
+						script.async = false;
+						if (parsed.has(old)) parsed.add(script);
+						old.replaceWith(script);
+					}
+				});
+			});
+		}
 		win.Astro = win.Astro || {};
 		Object.defineProperty(win.Astro, 'only', {
 			configurable: true,
@@ -236,7 +264,10 @@ export function installStaleDeployRecovery(win, opts) {
 	}
 
 	// Keyed by page and chunk, so recovering the Playground never blocks the Studio.
-	const guardKeyOf = (tag) => GUARD_PREFIX + new URL(loc.href).pathname + tag;
+	// Declared, not a const: `holdStart` above runs before this line.
+	function guardKeyOf(tag) {
+		return GUARD_PREFIX + new URL(loc.href).pathname + tag;
+	}
 	function swappedWithin(tag, ms) {
 		try {
 			return Date.now() - (Number(win.sessionStorage.getItem(guardKeyOf(tag))) || 0) < ms;
@@ -255,6 +286,17 @@ export function installStaleDeployRecovery(win, opts) {
 			return Date.now() - Number(at) < START_MS ? Number(n) || 1 : 0;
 		} catch (_) {
 			return Number.POSITIVE_INFINITY;
+		}
+	}
+
+	// The same before the island is in the page, so for any build.
+	function failedBefore() {
+		try {
+			const store = win.sessionStorage;
+			for (let i = 0; i < store.length; i++) if (store.key(i).startsWith(guardKeyOf('#start'))) return true;
+			return false;
+		} catch (_) {
+			return false;
 		}
 	}
 
