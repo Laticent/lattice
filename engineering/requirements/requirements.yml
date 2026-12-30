@@ -617,7 +617,7 @@ requirements:
     sources: [docs/public/sw.js, engineering/decisions/2026-07-02-docs-pwa.md, engineering/decisions/2026-07-03-pwa-studio-identity.md]
   - id: NFR-OFFL-002
     title: The Studio works offline after one visit
-    guarantee: After one online session, the Studio's panels, editor and presenting open offline, and a backup can be made and restored. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels and backup are still saved, but presenting, the reading view, restoring Library items and the heaviest tools are not.
+    guarantee: After one online session, the Studio's panels, editor and presenting open offline, and a backup can be made and restored; a saved layout whose sample slide draws a chart may need a connection. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels and backup are still saved, but presenting, the reading view, restoring Library items and the heaviest tools are not.
     value: Offline after one online session.
     tests:
       - file: docs/e2e/studio-warm-offline.spec.ts

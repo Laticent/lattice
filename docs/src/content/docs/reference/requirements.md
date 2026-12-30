@@ -590,7 +590,7 @@ The Studio installs as an app from its own address, feybon.studio; feybon.com of
 
 #### <span id="nfr-offl-002">NFR-OFFL-002</span> The Studio works offline after one visit
 
-After one online session, the Studio's panels, editor and presenting open offline, and a backup can be made and restored. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels and backup are still saved, but presenting, the reading view, restoring Library items and the heaviest tools are not.
+After one online session, the Studio's panels, editor and presenting open offline, and a backup can be made and restored; a saved layout whose sample slide draws a chart may need a connection. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels and backup are still saved, but presenting, the reading view, restoring Library items and the heaviest tools are not.
 
 - **Value:** Offline after one online session.
 - **Enforced:** Nightly

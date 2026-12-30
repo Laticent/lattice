@@ -35,7 +35,7 @@ import type { Warmable } from './lazy-panel';
 // like KaTeX. A deck on screen with a diagram loads the bundle anyway (the diagram check), so what
 // this adds is a diagram met LATER: another deck opened offline, or Foundry's Diagram specimen.
 //
-// The FONTS the preview frame has not loaded yet (#3076) go last. Since #3074 the frame waits only for the faces its
+// The FONTS the preview frame has not loaded yet (#3076) go after every surface above, and only a backup's files after them (`backupWarms`). Since #3074 the frame waits only for the faces its
 // visible slide uses, so the first emoji, the first code block, `finish: sketch` or a new weight fetched its file on
 // that edit and the text swapped once from a fallback face. This puts every face the base sheet declares into the HTTP
 // cache instead, one file per queue step (so `warmPanels` yields to the idle scheduler between files), at low fetch
