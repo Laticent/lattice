@@ -6,7 +6,7 @@ import { installStaleDeployRecovery } from './stale-deploy-recovery.js';
 
 const FILES = ['/_astro/a.1.js', '/_astro/b.2.js'];
 
-function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean | string; renderer?: string; blocked?: boolean; waitForStart?: boolean; worker?: boolean } = {}) {
+function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean | string; renderer?: string; blocked?: boolean; waitForStart?: boolean; worker?: boolean; desktop?: boolean } = {}) {
 	document.head.innerHTML = (opts.links ?? FILES).map((f) => `<link rel="modulepreload" href="${f}">`).join('');
 	document.body.innerHTML = `<astro-island component-url="/_astro/StudioIsland.1.js" ${opts.renderer ? `renderer-url="${opts.renderer}"` : ''} ssr></astro-island>`;
 	sessionStorage.clear();
@@ -36,6 +36,7 @@ function page(opts: { bring?: (file: string) => boolean; supports?: boolean; lin
 		MutationObserver,
 		location: { href: 'https://feybon.test/studio/', origin: 'https://feybon.test' },
 		navigator: { onLine: opts.onLine ?? true, ...(opts.worker === false ? {} : { serviceWorker: { controller: null } }) },
+		...(opts.desktop ? { __TAURI_INTERNALS__: {} } : {}),
 		get sessionStorage() {
 			if (opts.blocked) throw new DOMException('no storage', 'SecurityError');
 			return sessionStorage;
@@ -202,6 +203,13 @@ describe('after a failed start, the next one waits for the files the page names'
 	});
 
 	// An app's built-in browser on an iPhone, for one: no worker will ask again there, and a reload can get lost.
+	it('never waits on a first try in Studio Desktop: its files are part of the app', async () => {
+		const p = page({ failedBefore: false, worker: false, desktop: true });
+		void p.astro.only?.('app');
+		await soon();
+		expect(p.started).toHaveBeenCalledOnce();
+	});
+
 	// Blocked storage means no worker either, and no reload: nothing could count it.
 	it.each([
 		['offers no service worker', { worker: false }],

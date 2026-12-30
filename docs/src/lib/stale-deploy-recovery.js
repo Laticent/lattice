@@ -286,7 +286,9 @@ export function installStaleDeployRecovery(win, opts) {
 	}
 
 	// Whether no service worker can run here. A browser that blocks storage refuses to register one, and throws at these names.
+	// Not Studio Desktop: it has none either, but its files are part of the app, so none gets lost.
 	function noWorker() {
+		if (win.__TAURI_INTERNALS__) return false;
 		try {
 			return !win.navigator.serviceWorker || !win.sessionStorage;
 		} catch (_) {
