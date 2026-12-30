@@ -10,17 +10,14 @@
 	-webkit-mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 	mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 }
-/* On paper the name is text: browsers leave backgrounds out by default, and darken text that was light. */
+/* Browsers leave backgrounds off paper unless told to keep them. A dark page prints on white or on its own
+   dark ground, whichever the reader picks, and only a mid gray reads on both. */
 @media print {
 	.brand-name {
-		container-type: size;
-		background: none;
-		-webkit-mask: none;
-		mask: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
 	}
-	.brand-name::after {
-		content: "Feybon";
-		font: 700 82cqh/100cqh var(--font-display, Georgia, serif);
-		white-space: nowrap;
+	[data-mode="dark"] .brand-name {
+		background: gray;
 	}
 }

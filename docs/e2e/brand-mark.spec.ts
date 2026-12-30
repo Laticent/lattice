@@ -99,18 +99,21 @@ for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet'
 		});
 	}
 
-	test(`${tags} the printed footer shows the name as text`, async ({ page }) => {
-		// The mask paints a background, and browsers leave backgrounds off paper by default.
-		await page.goto('/features/');
-		await page.emulateMedia({ media: 'print' });
-		const name = await page.locator('.foot .brand-name').evaluate((el) => {
-			const box = getComputedStyle(el), text = getComputedStyle(el, '::after');
-			return { mask: box.maskImage || box.webkitMaskImage, content: text.content, size: Number.parseFloat(text.fontSize) / el.getBoundingClientRect().height };
+	for (const c of CASES.slice(0, 2)) {
+		test(`${tags} the printed footer keeps the lettering: site ${c.mode}`, async ({ page }) => {
+			// Browsers leave backgrounds off paper, and the name is a masked background. A dark page may print on
+			// white or on its own ground, so its name is a mid gray that reads on both.
+			await visit(page, '/features/', c);
+			await page.emulateMedia({ media: 'print' });
+			const name = await page.locator('.foot .brand-name').evaluate((el) => {
+				const css = getComputedStyle(el);
+				return { adjust: css.getPropertyValue('print-color-adjust') || css.getPropertyValue('-webkit-print-color-adjust'), mask: css.maskImage || css.webkitMaskImage, fill: css.backgroundColor, text: css.color };
+			});
+			expect(name.adjust).toBe('exact');
+			expect(name.mask).toContain('url(');
+			expect(name.fill).toBe(c.mode === 'dark' ? 'rgb(128, 128, 128)' : name.text);
 		});
-		expect(name.mask).toBe('none');
-		expect(name.content).toBe('"Feybon"');
-		expect(name.size, 'the text fills the name box').toBeCloseTo(0.82, 1);
-	});
+	}
 
 	test(`${tags} the logo in the phone menu follows the site: system light, site dark`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
