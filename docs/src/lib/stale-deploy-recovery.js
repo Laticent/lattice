@@ -67,8 +67,9 @@
 //     still missing then, the page may be an old one after all: the first answer can have come from a server not yet updated.
 // THE NEXT PAGE'S START (#4772). It can lose a file too, and then only another new page helps. So after a failed start the new
 // page does not let Astro import the app until every startup file it names in a preload link is here, and it asks again for a
-// file that got lost. Never on a first try: holding made a start without losses 180 ms slower in WebKit, which otherwise works
-// through the files as they come in.
+// file that got lost. Not on a first try: holding made a start without losses 180 ms slower in WebKit, which otherwise works
+// through the files as they come in. Unless the browser offers no service worker (an app’s built-in browser on an iPhone, for one): nothing else asks again
+// there, and the reload is a request that can get lost as well. In 7 of 7 starts that stayed dead without a worker it did.
 //   - Astro has no hook for this. Its inline script assigns `Astro.only`, the function that starts a `client:only` island, so
 //     that property is defined here first and wraps what Astro assigns.
 //   - Also the renderer, which every start needs and no link names.
@@ -191,7 +192,9 @@ export function installStaleDeployRecovery(win, opts) {
 		let here;
 		let only;
 		const held = [];
-		if (failedBefore()) {
+		// No service worker will ever ask again for a lost file here, so the first page does (see THE NEXT PAGE'S START).
+		const alone = !win.navigator.serviceWorker;
+		if (alone || failedBefore()) {
 			const hold = new win.MutationObserver((records) => {
 				for (const { addedNodes } of records)
 					for (const n of addedNodes)
@@ -223,7 +226,7 @@ export function installStaleDeployRecovery(win, opts) {
 			set: (start) => {
 				only = async (...args) => {
 					const tried = startsTried(startTag());
-					if (tried && Number.isFinite(tried)) await (here ??= filesHere());
+					if (alone || (tried && Number.isFinite(tried))) await (here ??= filesHere());
 					return start(...args);
 				};
 			},

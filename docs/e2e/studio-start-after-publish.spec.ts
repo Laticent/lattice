@@ -263,6 +263,29 @@ inEveryBrowser(`the new page asks again for ${what} it loses twice itself`, asyn
 	}
 });
 
+// Where the browser offers no service worker (an app's built-in browser on an iPhone, for one), nothing else asks again, and the
+// request for a new page can get lost too. So the first page asks again itself, and no second one is needed.
+for (const [what, file] of [
+	['a file', IMPORTED],
+	['a file a script of the page needs as well', SHARED],
+])
+inEveryBrowser(`with no service worker to be had, the first page asks again for ${what} it loses twice`, async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker);
+	const site = await publishedSite({ keeps: false });
+	const loads = loadsOf(page);
+	const cut = cutTwice(site.server, file);
+	cut.arm();
+	try {
+		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		expect(cut.cuts).toBe(2);
+		expect(loads.n).toBe(1);
+	} finally {
+		stop(site.server);
+	}
+});
+
 inEveryBrowser('a start that Astro’s second try saves is not reloaded', async ({ page }) => {
 	test.setTimeout(120_000);
 	const site = await publishedSite({ secondTry: true });
@@ -293,7 +316,9 @@ inEveryBrowser('an old page still moves to the new one at once', async ({ page }
 	}
 });
 
-inEveryBrowser('a normal start asks for nothing twice', async ({ page }) => {
+for (const worker of [true, false])
+inEveryBrowser(`a normal start asks for nothing twice${worker ? '' : ', also with no service worker to be had'}`, async ({ page }) => {
+	if (!worker) await page.addInitScript(() => delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker);
 	const site = await publishedSite();
 	const loads = loadsOf(page);
 	try {

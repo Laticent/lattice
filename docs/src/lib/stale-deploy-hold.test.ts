@@ -6,7 +6,7 @@ import { installStaleDeployRecovery } from './stale-deploy-recovery.js';
 
 const FILES = ['/_astro/a.1.js', '/_astro/b.2.js'];
 
-function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean | string; renderer?: string; blocked?: boolean; waitForStart?: boolean } = {}) {
+function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean | string; renderer?: string; blocked?: boolean; waitForStart?: boolean; worker?: boolean } = {}) {
 	document.head.innerHTML = (opts.links ?? FILES).map((f) => `<link rel="modulepreload" href="${f}">`).join('');
 	document.body.innerHTML = `<astro-island component-url="/_astro/StudioIsland.1.js" ${opts.renderer ? `renderer-url="${opts.renderer}"` : ''} ssr></astro-island>`;
 	sessionStorage.clear();
@@ -35,7 +35,7 @@ function page(opts: { bring?: (file: string) => boolean; supports?: boolean; lin
 		}),
 		MutationObserver,
 		location: { href: 'https://feybon.test/studio/', origin: 'https://feybon.test' },
-		navigator: { onLine: opts.onLine ?? true },
+		navigator: { onLine: opts.onLine ?? true, ...(opts.worker === false ? {} : { serviceWorker: { controller: null } }) },
 		get sessionStorage() {
 			if (opts.blocked) throw new DOMException('no storage', 'SecurityError');
 			return sessionStorage;
@@ -204,6 +204,25 @@ describe('after a failed start, the next one waits for the files the page names'
 	it('holds nothing on a first try', async () => {
 		const p = page({ failedBefore: false });
 		void p.astro.only?.('app');
+		await soon();
+		expect(p.started).toHaveBeenCalledOnce();
+	});
+
+	// An app's built-in browser on an iPhone, for one: no worker will ask again there, and a reload can get lost.
+	it.each([false, true])('waits on a first try as well where the browser offers no service worker (storage blocked: %s)', async (blocked) => {
+		const p = page({ failedBefore: false, worker: false, blocked });
+		const script = document.createElement('script');
+		script.type = 'module';
+		script.src = '/_astro/page.3.js';
+		document.head.appendChild(script);
+		await soon();
+		expect(script.type).toBe('text/held');
+		void p.astro.only?.('app');
+		p.say(0, 'error');
+		await soon();
+		expect(p.again).toEqual([FILES[0]]);
+		expect(p.started).not.toHaveBeenCalled();
+		p.say(1, 'load');
 		await soon();
 		expect(p.started).toHaveBeenCalledOnce();
 	});
