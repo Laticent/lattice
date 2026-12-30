@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
 const ORIGIN = 'https://feybon.test';
-type Res = { ok: boolean; body: string; clone: () => Res };
+type Res = { ok: boolean; body: string; clone: () => Res; headers: Headers };
 
 function loadSw() {
 	const stores = new Map<string, Map<string, Res>>();
@@ -28,7 +28,7 @@ function loadSw() {
 	};
 	// The "server": the deploy's current bytes, or offline.
 	const net = { deploy: 'v1', offline: false, status: 200 };
-	const res = (body: string, ok: boolean): Res => ({ ok, body, clone: () => res(body, ok) });
+	const res = (body: string, ok: boolean): Res => ({ ok, body, clone: () => res(body, ok), headers: new Headers() });
 	const fetch = async () => {
 		if (net.offline) throw new TypeError('offline');
 		return res(net.deploy, net.status < 400);

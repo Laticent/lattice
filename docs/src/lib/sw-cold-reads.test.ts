@@ -87,7 +87,7 @@ function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string
 		sc.log.push(`fetch ${url}`);
 		if (!online) return Promise.reject(new TypeError('offline'));
 		const status = opts.status?.(url) ?? 200;
-		const res = { ok: status < 400, status, clone: () => res, _url: url, from: 'network' };
+		const res = { ok: status < 400, status, clone: () => res, headers: new Headers(), _url: url, from: 'network' };
 		return Promise.resolve(res);
 	};
 	const handlers = runSw(sc.caches, fetchMock, { origin: ORIGIN });

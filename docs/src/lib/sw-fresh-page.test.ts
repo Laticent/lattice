@@ -21,7 +21,7 @@ function worker(stored: string[], online: boolean) {
 	const cache = { match, keys: async () => [], put: async (r: { url: string }) => void puts.push(r.url), delete: async () => false };
 	const fetch = async () => {
 		if (!online) throw new TypeError('offline');
-		const answer = { ok: true, from: 'network', clone: () => answer };
+		const answer = { ok: true, from: 'network', clone: () => answer, headers: new Headers() };
 		return answer;
 	};
 	const handlers = runSw({ open: async () => cache, keys: async () => ['feybon-v1-pages'], match }, fetch, { origin: ORIGIN });

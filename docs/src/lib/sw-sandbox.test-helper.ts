@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 
-/** `globals`: anything else the worker should see by name (a stub `Response`, say). */
-export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; globals?: Record<string, unknown> } = {}): Record<string, (e: unknown) => void> {
+/** `onLine`: what `navigator.onLine` says, true unless given. `globals`: anything else the worker should see by name (a stub `Response`, say). */
+export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; onLine?: boolean; globals?: Record<string, unknown> } = {}): Record<string, (e: unknown) => void> {
 	const handlers: Record<string, (e: unknown) => void> = {};
 	const self = {
 		location: { origin: opts.origin ?? 'https://feybon.test' },
+		navigator: { onLine: opts.onLine ?? true },
 		addEventListener: (type: string, fn: (e: unknown) => void) => {
 			handlers[type] = fn;
 		},

@@ -16,7 +16,7 @@ function worker(stored: string[], network: 'up' | 'gone from the server' | 'offl
 	const caches = { open: async () => cache, keys: async () => ['feybon-v1-assets'], match: cache.match };
 	const fetch = async (r: { url: string }) => {
 		if (network === 'offline') throw new TypeError('offline');
-		const answer = { ok: network === 'up', from: 'network', url: urlOf(r), clone: () => answer };
+		const answer = { ok: network === 'up', from: 'network', url: urlOf(r), clone: () => answer, headers: new Headers() };
 		return answer;
 	};
 	const handlers = runSw(caches, fetch, { origin: ORIGIN });

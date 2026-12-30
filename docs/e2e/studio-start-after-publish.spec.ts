@@ -8,7 +8,7 @@ import { waitForStudioPaint } from './studio-fixture';
 
 // For some seconds after a publish the host can serve the NEW page while one of its scripts is still a 404 (#4651: 404s from
 // 10 to 21 s after a real publish, and one visit in 127 never started). The page then waits for its files and replaces itself
-// once (src/lib/stale-deploy-recovery.js, WHEN THE START FAILED). Each case here has a server of its own that lacks files on
+// (src/lib/stale-deploy-recovery.js, WHEN THE START FAILED). Each case here has a server of its own that lacks files on
 // command. The page's `data-start-wait` says where the wait stands.
 
 /** The page as production builds it. The e2e build leaves out the preload links, and they are the list of startup files. */
@@ -155,7 +155,7 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 	}
 });
 
-inEveryBrowser('a release that never starts reloads once, not for ever', async ({ page }) => {
+inEveryBrowser('a release that never starts reloads twice, then stops and offers Reload', async ({ page }) => {
 	test.setTimeout(120_000);
 	// The missing file is one the page does not name, so everything it names is here and the start still fails.
 	const site = await publishedSite({ page: () => PAGE.replace(`<link rel="modulepreload" href="${IMPORTED}">`, '') });
@@ -167,12 +167,51 @@ inEveryBrowser('a release that never starts reloads once, not for ever', async (
 	try {
 		site.gone.add(IMPORTED);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
-		// The second page fails as well, and its script has decided by then: it runs before Astro logs the failure.
-		await expect.poll(() => failures, { timeout: 30_000 }).toBe(2);
-		expect(loads.n).toBe(2);
+		// The last page fails as well, and its script has decided by then: it runs before Astro logs the failure.
+		await expect.poll(() => failures, { timeout: 60_000 }).toBe(3);
+		expect(loads.n).toBe(3);
 		await expect(page.locator('html')).not.toHaveAttribute('data-start-wait');
-		// The check above waits, and a third page would pass it too.
-		expect([loads.n, failures]).toEqual([2, 2]);
+		await expect(page.getByRole('status').getByRole('link', { name: 'Reload' })).toBeVisible({ timeout: 40_000 });
+		// The checks above wait, and a fourth page would pass them too.
+		expect([loads.n, failures]).toEqual([3, 3]);
+	} finally {
+		stop(site.server);
+	}
+});
+
+/** From `arm()` on, the first two answers for `path` stop halfway and their connection dies. Two, because a browser heals one
+ *  by itself: the import asks again for what the preload link lost. */
+function cutTwice(server: Server, path: string) {
+	const state = { left: 0, cuts: 0, arm: () => (state.left = 2) };
+	server.prependListener('request', (req, res) => {
+		if (!state.left || new URL(req.url ?? '', 'http://x').pathname !== path) return;
+		state.left--;
+		state.cuts++;
+		res.end = ((body: Buffer) => {
+			res.write(body.subarray(0, body.length >> 1), () => req.socket.destroy());
+			return res;
+		}) as typeof res.end;
+	});
+	return state;
+}
+
+// The page after a failed start can lose a file too (#4772). It asks again before Astro imports anything, so no third page is needed.
+inEveryBrowser('the new page asks again for a file it loses twice itself', async ({ page }) => {
+	test.setTimeout(120_000);
+	const site = await publishedSite({ keeps: false });
+	const loads = loadsOf(page);
+	const cut = cutTwice(site.server, IMPORTED);
+	site.server.prependListener('request', (req) => {
+		if (req.headers.accept?.includes('text/html') && req.url?.includes('__fresh=')) cut.arm();
+	});
+	try {
+		site.gone.add(IMPORTED);
+		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitIs(page, 'waiting');
+		site.gone.delete(IMPORTED);
+		await waitForStudioPaint(page);
+		expect(cut.cuts).toBe(2);
+		expect(loads.n).toBe(2);
 	} finally {
 		stop(site.server);
 	}
@@ -269,6 +308,32 @@ ${at}
 			await page.clock.fastForward(60_000);
 			await waitIs(page, 'stopped');
 			expect(loads.n).toBe(0);
+		} finally {
+			stop(site.server);
+		}
+	});
+
+	// A browser remembers a failed import until the page goes, so the worker asks again before it hands on the loss (#4772).
+	inEveryBrowser('a startup file cut off halfway twice is asked for again, and the page is not reloaded', async ({ page, browserName }) => {
+		test.setTimeout(180_000);
+		const site = await publishedSite({ keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+		const cut = cutTwice(site.server, IMPORTED);
+		try {
+			await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+			await workerInControl(page);
+			await workerStoreSettled(page);
+			await page.evaluate(async () => {
+				for (const name of await caches.keys()) await caches.delete(name);
+			});
+			const before = site.times(IMPORTED);
+			cut.arm();
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			const loads = loadsOf(page);
+			await waitForStudioPaint(page);
+			expect(cut.cuts).toBe(2);
+			expect(site.times(IMPORTED) - before, 'the file was asked for again').toBe(3);
+			expect(loads.n).toBe(0);
+			await expect(page.locator('html')).not.toHaveAttribute('data-start-wait');
 		} finally {
 			stop(site.server);
 		}

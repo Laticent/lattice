@@ -49,17 +49,27 @@
 // the host serves the NEW page while one of its scripts is still a 404. Measured on feybon.studio, 2026-12-28: 404s from 10
 // to 21 s after a publish, and one first visit in 127 that never started, because Astro's one second try came too early too.
 // So when Astro gives up on the island because a script did not load, the page asks for every startup file it names, every
-// 3 s, for up to a minute. When all are here it replaces itself with `?__fresh=`. A new page is the only way on: WebKit
-// remembers a failed import until the page goes.
+// 3 s (twice sooner after a lost request), for up to a minute. When all are here it replaces itself with `?__fresh=`. A new
+// page is the only way on: WebKit remembers a failed import until the page goes.
 //   - A replace, not `location.reload()`: a reload may ask the server about each script again, and that server may still lack
 //     it. The files just fetched are in the browser's cache, and the new page starts from them. (Not in Safari's private
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
 //     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one but a page load. Only the server can.
-//   - Once in 10 minutes for a build and a tab, and no second wait in that time: a release that never starts must not reload
-//     for ever. By build, because the new page can come from a server that still has the old one, which may need its own wait.
+//   - At most twice for a build and a tab until 10 minutes have passed, then no more waiting either: a release that never
+//     starts must not reload for ever. More than once because the new page can lose a file too (#4772: with 1 request in 10
+//     lost and no service worker, 1 of 40 starts stayed dead after one reload, none after two). By build, because the new page can
+//     come from a server that still has the old one, which may need its own wait. The count lives in sessionStorage; without it, no reload.
 //   - The last look comes after the minute is over, so a phone that slept through the wait still gets its files. If one is
 //     still missing then, the page may be an old one after all: the first answer can have come from a server not yet updated.
+// THE NEXT PAGE'S START (#4772). It can lose a file too, and then only another new page helps. So after a failed start the new
+// page does not let Astro import the app until every startup file it names in a preload link is here, and it asks again for a
+// file that got lost. Never on a first try: holding made a start without losses 180 ms slower in WebKit, which otherwise works
+// through the files as they come in.
+//   - Astro has no hook for this. Its inline script assigns `Astro.only`, the function that starts a `client:only` island, so
+//     that property is defined here first and wraps what Astro assigns.
+//   - Also the renderer, which every start needs and no link names.
+//   - It holds the start for 20 s at most, then lets it go on as before. So it does after 5 tries for a file, 1.5 s.
 // `<html data-start-wait="waiting|stopped">` says where the wait stands, a signal a test can wait on.
 //
 // The function is SELF-CONTAINED on purpose: the Astro component inlines it with
@@ -105,6 +115,85 @@ export function installStaleDeployRecovery(win, opts) {
 			for (const r of mo.takeRecords()) for (const n of r.addedNodes) if (n.tagName === 'LINK' || n.tagName === 'SCRIPT') parsed.add(n);
 			mo.disconnect();
 		});
+		if (opts.waitForStart) holdStart();
+	}
+
+	function holdStart() {
+		// This start worked, so its page is a good one: the next reload is a first try again.
+		doc.addEventListener(
+			'astro:hydrate',
+			(ev) => {
+				if (ev.target !== islandOf()) return;
+				try {
+					win.sessionStorage.removeItem(guardKeyOf(startTag()));
+				} catch (_) {}
+			},
+			true,
+		);
+		const arrived = new WeakMap();
+		const note = (ev) => {
+			if (ev.target?.rel === 'modulepreload') arrived.set(ev.target, ev.type === 'load');
+		};
+		// On the document: a file's `load` event never reaches the window.
+		doc.addEventListener('load', note, true);
+		doc.addEventListener('error', note, true);
+		const heard = (link) =>
+			new Promise((ok) => {
+				link.addEventListener('load', () => ok(true), { once: true });
+				link.addEventListener('error', () => ok(false), { once: true });
+			});
+		// Ten files at a time, and after ten failed tries in a row no more: that is a server that refuses, which a link's error
+		// event cannot tell from a lost file.
+		const lanes = Array(10).fill(Promise.resolve());
+		let turn = 0;
+		let failed = 0;
+		const bring = (file) => {
+			const lane = turn++ % lanes.length;
+			lanes[lane] = lanes[lane].then(() => askAgain(file));
+			return lanes[lane];
+		};
+		// With a new link, not a fetch: WebKit does not give an import what a fetch brought, and asks once more.
+		const askAgain = async (file) => {
+			for (const ms of [0, 100, 200, 400, 800]) {
+				if (win.navigator.onLine === false || failed >= lanes.length) return;
+				if (ms) await new Promise((r) => win.setTimeout(r, ms));
+				const link = doc.createElement('link');
+				link.rel = 'modulepreload';
+				link.href = file;
+				const here = heard(link);
+				doc.head.append(link);
+				if (await here) {
+					failed = 0;
+					return;
+				}
+				failed++;
+			}
+		};
+		const filesHere = () => {
+			const links = [...doc.querySelectorAll('link[rel=modulepreload]')];
+			// An old Safari ignores these links and never says a word about them.
+			if (!links[0]?.relList?.supports?.('modulepreload')) return Promise.resolve();
+			const all = links.map(async (link) => (arrived.has(link) ? arrived.get(link) : await heard(link)) || bring(link.getAttribute('href')));
+			// Astro imports this one beside the app, and no link names it.
+			const renderer = islandOf()?.getAttribute('renderer-url');
+			if (renderer) all.push(bring(renderer));
+			return Promise.race([Promise.all(all), new Promise((r) => win.setTimeout(r, 20000))]);
+		};
+		let here;
+		let only;
+		win.Astro = win.Astro || {};
+		Object.defineProperty(win.Astro, 'only', {
+			configurable: true,
+			enumerable: true,
+			get: () => only,
+			set: (start) => {
+				only = async (...args) => {
+					const tried = startsTried(startTag());
+					if (tried && Number.isFinite(tried)) await (here ??= filesHere());
+					return start(...args);
+				};
+			},
+		});
 	}
 
 	function islandOf() {
@@ -113,6 +202,11 @@ export function installStaleDeployRecovery(win, opts) {
 		}
 		return null;
 	}
+
+	const startTag = () => {
+		const el = islandOf();
+		return `#start${el ? new URL(el.getAttribute('component-url'), loc.href).pathname : ''}`;
+	};
 
 	function hydrated() {
 		const el = islandOf();
@@ -151,13 +245,27 @@ export function installStaleDeployRecovery(win, opts) {
 		}
 	}
 
+	// How often a failed start of this build has already put a new page in this tab (see WHEN THE START FAILED). Infinite when
+	// that cannot be stored: then no page replaces itself.
+	const START_MS = 600000;
+	const START_TRIES = 2;
+	function startsTried(tag) {
+		try {
+			const [at, n] = (win.sessionStorage.getItem(guardKeyOf(tag)) || '0 0').split(' ');
+			return Date.now() - Number(at) < START_MS ? Number(n) || 1 : 0;
+		} catch (_) {
+			return Number.POSITIVE_INFINITY;
+		}
+	}
+
 	let leaving = false;
 	// Resolves true when it is swapping onto the fresh page, false when it is not. `beforeSwap`, when
 	// given, runs once the page is known stale and must settle first: the app makes its work durable
 	// there. If it rejects, nothing swaps.
 	function swapIfStale(tag, isStale, beforeSwap) {
 		const guardKey = guardKeyOf(tag);
-		if (swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
+		const isStart = tag.startsWith('#start');
+		if (isStart ? startsTried(tag) >= START_TRIES : swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
 		const fresh = new URL(loc.href);
 		fresh.searchParams.set(PARAM, String(Date.now()));
 		return win
@@ -169,7 +277,7 @@ export function installStaleDeployRecovery(win, opts) {
 				// No answer, not this page, or the live page still names what this page loaded: not stale.
 				if (!html?.includes(`/${opts.island}.`) || !isStale(html)) return false;
 				try {
-					win.sessionStorage.setItem(guardKey, String(Date.now()));
+					win.sessionStorage.setItem(guardKey, isStart ? `${Date.now()} ${startsTried(tag) + 1}` : String(Date.now()));
 				} catch (_) {
 					return false;
 				}
@@ -178,7 +286,7 @@ export function installStaleDeployRecovery(win, opts) {
 				// page was the right one: that would only leave more time for the connection to drop before the swap.
 				const plain = new URL(loc.href);
 				plain.searchParams.delete(PARAM);
-				const refresh = tag.startsWith('#start') || win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
+				const refresh = isStart || win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
 				const ready = typeof beforeSwap === 'function' ? Promise.resolve().then(beforeSwap) : Promise.resolve();
 				return Promise.all([ready, refresh]).then(
 					() => {
@@ -200,22 +308,27 @@ export function installStaleDeployRecovery(win, opts) {
 		// Only a script that did not load (each browser's words for it, chunk-load.ts). One that throws would throw again.
 		if (!el || ev.target !== el || !/dynamically imported module|importing a module script/i.test(ev.detail?.error?.message)) return;
 		const main = new URL(el.getAttribute('component-url'), loc.href).pathname;
-		const tag = `#start${main}`;
-		if (win.navigator.onLine === false || swappedWithin(tag, 600000)) return;
+		const tag = startTag();
+		if (win.navigator.onLine === false || startsTried(tag) >= START_TRIES) return;
 		const until = Date.now() + 60000;
 		const say = (state) => doc.documentElement.setAttribute('data-start-wait', state);
 		const missing = new Set([main, el.getAttribute('renderer-url')]);
 		for (const link of doc.querySelectorAll('link[rel=modulepreload]')) missing.add(link.getAttribute('href'));
 		// The first look takes what this browser already holds. Later ones ask the server, whatever a cache made of its 404.
 		let cache = 'default';
+		// A 404 needs the publish to go on, so 3 s. A lost request can be asked for at once, twice, before that is worth it too.
+		let quick = 2;
 		const look = () => {
 			const last = Date.now() >= until;
+			let lost = false;
 			const asked = [...missing].map((file) =>
 				win
 					.fetch(file, { cache })
 					// Read to the end, or the browser may not keep it.
 					.then((r) => r.blob().then(() => r.ok && /javascript/.test(r.headers.get('content-type')) && missing.delete(file)))
-					.catch(() => {}),
+					.catch(() => {
+						lost = true;
+					}),
 			);
 			cache = 'no-cache';
 			Promise.all(asked)
@@ -224,7 +337,7 @@ export function installStaleDeployRecovery(win, opts) {
 				.then((going) => {
 					if (going) return;
 					if (last) say('stopped');
-					else win.setTimeout(look, 3000);
+					else win.setTimeout(look, lost && quick-- > 0 ? 300 : 3000);
 				});
 		};
 		say('waiting');

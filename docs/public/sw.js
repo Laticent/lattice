@@ -322,6 +322,7 @@ const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).rep
 async function networkFirst(event) {
 	try {
 		const response = await fetch(event.request);
+		unanswered = 0;
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
 		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
 		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
@@ -331,7 +332,8 @@ async function networkFirst(event) {
 			event.waitUntil(put(PAGES, onlyDeck ? url.origin + url.pathname : event.request, response.clone()));
 		}
 		return response;
-	} catch {
+	} catch (e) {
+		if (e?.name !== 'AbortError') unanswered = SILENT;
 		// ignoreSearch: a query-stringed URL was deliberately not cached, but
 		// its base page may be — /studio/?code=… offline still gets /studio/.
 		const cached = await caches.match(event.request, { ignoreSearch: true });
@@ -438,15 +440,66 @@ async function cacheFirst(event, cacheName) {
 	// A miss: the cache is being written from here on, so learn what it already holds, ahead of this miss's put.
 	listOnce();
 	let response;
+	const asked = Date.now();
 	try {
-		response = await fetch(event.request);
+		response = await whole(event.request);
 	} catch (e) {
-		if (read) throw e;
-		return cachedOr(event.request, e);
+		const cached = read ? undefined : await caches.match(event.request);
+		if (cached) return cached;
+		response = await askAgain(event.request, e, asked);
 	}
 	if (!read && !response.ok) return cachedOr(event.request, response);
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
+}
+
+// A LOST FILE IS ASKED FOR AGAIN, HERE (#4772). A browser remembers a failed `import()` until the page goes, so one lost request
+// among the Studio's 180 startup files left it dead, and only a new page helped. On a first visit this worker takes over during
+// the start, and handed each loss on to the page. Measured in WebKit at iPhone size with 1 request in 10 lost: 13 of 40 starts
+// stayed dead; none with this.
+//   - Only a request that got no answer, or a script or stylesheet that broke off. A 404 is an answer. Anything else, and a file
+//     known to be over 1 MB, goes to the page as it arrives: it may be worth using early, and dear to fetch five times.
+//   - Not when it cannot help: offline, a request the page gave up, or a server that is silent. It counts as silent when it did
+//     not answer the last page load, or 10 more tries in a row, for any files, until it answers something. So offline a file
+//     that is not stored fails as fast as before, and a server that dies is asked about twice per file, not five times.
+//   - At most 4 more times, and all of it is over 10 s after the first try went out, also when a try hangs. A file all of
+//     that did not bring gets no more such tries for a minute, however often the page wants it.
+const ASK_AGAIN_AFTER = [100, 200, 400, 800];
+const ASK_AGAIN_UNTIL = 10000;
+const SILENT = 10;
+const WHOLE_UP_TO = 1e6;
+let unanswered = 0;
+const gaveUpAt = new Map();
+/** The answer, for a script or stylesheet once all of it is here. Else one that breaks off would reach the page as a good one. */
+async function whole(request) {
+	const response = await fetch(request);
+	unanswered = 0;
+	const { headers } = response;
+	if (response.ok && /javascript|css/.test(headers.get('content-type')) && !(Number(headers.get('content-length')) > WHOLE_UP_TO)) await response.clone().blob();
+	return response;
+}
+/** `asked`: when the first try, which ended in `lost`, went out. */
+async function askAgain(request, lost, asked) {
+	const givenUp = () => request.signal?.aborted || lost?.name === 'AbortError';
+	const left = () => asked + ASK_AGAIN_UNTIL - Date.now();
+	if (Date.now() - (gaveUpAt.get(request.url) ?? 0) < 60000) throw lost;
+	for (const ms of ASK_AGAIN_AFTER) {
+		if (unanswered >= SILENT || self.navigator?.onLine === false || givenUp()) throw lost;
+		if (left() <= ms) break;
+		await new Promise((r) => setTimeout(r, ms));
+		if (givenUp()) throw lost;
+		let late;
+		try {
+			return await Promise.race([whole(request), new Promise((_ok, no) => (late = setTimeout(no, left(), lost)))]);
+		} catch (e) {
+			unanswered++;
+			lost = e;
+		} finally {
+			clearTimeout(late);
+		}
+	}
+	gaveUpAt.set(request.url, Date.now());
+	throw lost;
 }
 
 // When an island's file fails to load, Astro asks for it once more under `?astro-retry=<time>`, an address no cache holds.

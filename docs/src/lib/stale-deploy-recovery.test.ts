@@ -341,6 +341,22 @@ describe('waitForStart', () => {
 		expect(f.fetch.mock.calls.some(([, init]) => init?.cache === 'reload')).toBe(false);
 	});
 
+	it('asks twice sooner for a file whose request was lost, then every 3 s', async () => {
+		const f = failedStart({ missing: [MAIN] });
+		f.fetch.mockImplementation(async (u: string) => {
+			if (u === MAIN) throw new TypeError('Load failed');
+			return { ok: true, redirected: false, headers: new Headers({ 'content-type': 'text/javascript' }), blob: async () => ({}), text: async () => '' } as never;
+		});
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(700);
+		expect(f.times(MAIN)).toBe(3);
+		await vi.advanceTimersByTimeAsync(2800);
+		expect(f.times(MAIN)).toBe(3);
+		await vi.advanceTimersByTimeAsync(300);
+		expect(f.times(MAIN)).toBe(4);
+	});
+
 	it('does not move to a page of another build while its own files are here', async () => {
 		const f = failedStart({ html: '<astro-island component-url="/_astro/StudioIsland.OTHER.js">' });
 		f.install();
@@ -430,19 +446,37 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
-	it('does not wait again within 10 minutes of a reload that did not help', async () => {
+	it('reloads up to twice in 10 minutes, then neither waits nor reloads until they are over', async () => {
 		const f = failedStart();
-		f.install();
-		f.fail();
-		await vi.advanceTimersByTimeAsync(100);
-		expect(f.replace).toHaveBeenCalledOnce();
+		const nextPage = async () => {
+			f.install(); // the next page, same tab
+			await vi.advanceTimersByTimeAsync(1000);
+			f.fail();
+			await vi.advanceTimersByTimeAsync(100);
+		};
+		for (const n of [1, 2]) {
+			await nextPage();
+			expect(f.replace).toHaveBeenCalledTimes(n);
+		}
 		const asked = f.fetch.mock.calls.length;
-		f.install(); // the next page, same tab
-		await vi.advanceTimersByTimeAsync(5000);
-		f.fail();
+		await nextPage();
 		await vi.advanceTimersByTimeAsync(120_000);
 		expect(f.fetch.mock.calls.length).toBe(asked);
-		expect(f.replace).toHaveBeenCalledOnce();
+		expect(f.replace).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(600_000);
+		await nextPage();
+		expect(f.replace).toHaveBeenCalledTimes(3);
+	});
+
+	it('counts the guard an earlier version of the page left as one reload', async () => {
+		const f = failedStart();
+		f.win.sessionStorage.setItem(`feybon:stale-deploy-swap:/studio/#start${MAIN}`, String(Date.now()));
+		for (let n = 0; n < 4; n++) {
+			f.install();
+			f.fail();
+			await vi.advanceTimersByTimeAsync(100);
+		}
+		expect(f.replace).toHaveBeenCalledTimes(1);
 	});
 
 	it('does nothing for a script that throws, another island, no network, no sessionStorage, or a page that did not ask for it', async () => {
