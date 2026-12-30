@@ -51,6 +51,7 @@ test('rewriteCss keeps the size a drawing had by itself: a density, or a plain s
     swap(`background:image-set(url('${PNG}${'A'.repeat(400)}') 1x, url('${PNG}') 2x);mask:url('${PNG}')`),
     `background:image-set(url("${NEW}") 1x, url("${NEW}") 2x);mask:image-set(url("${NEW}") 2x)`,
   );
+  assert.equal(swap(`--x:url(${PNG})`), `--x:url("${NEW}")`, 'a custom property may end up inside an image-set, which cannot hold another');
   assert.equal(rewriteCss(`mask:url(${PNG})`, () => null), `mask:url(${PNG})`);
 });
 

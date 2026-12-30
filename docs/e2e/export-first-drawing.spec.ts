@@ -93,12 +93,16 @@ const soft = (page: Page) =>
 		g.fillRect(0, 0, 500, 300);
 		return c.toDataURL('image/png').split(',')[1];
 	});
-type Case = { name: string; html: (url: string) => string; type?: string; body: string | Buffer; points: Array<[number, number, 'red' | 'blue' | 'gray' | 'dim']> };
-const background = (css: string) => (url: string) => `<div data-case style="${BOX};background-image:url(${url});background-repeat:no-repeat;${css}"></div>`;
+type Case = { name: string; html: (url: string) => string; type?: string; body: string | Buffer; points: Array<[number, number, 'red' | 'blue' | 'gray' | 'dim' | 'paper']> };
+const background = (css: string) => (url: string) => `<div style="${BOX};background-image:url(${url});background-repeat:no-repeat;${css}"></div>`;
 const cases = (glow: string): Case[] => [
 	{ name: 'one of two drawings that differ in a color', html: background(''), body: pair('#d01010'), points: [[0.5, 0.5, 'red']] },
 	{ name: 'the other of the two', html: background(''), body: pair('#1010d0'), points: [[0.5, 0.5, 'blue']] },
 	{ name: 'a drawing in a box of another shape', html: background('background-size:100% 100%'), body: pair('#1010d0'), points: [[0.5, 0.5, 'blue'], [0.5, 0.1, 'gray'], [0.5, 0.9, 'gray']] },
+	{ name: 'a drawing sized by a calc()', html: background('background-size:calc(100% - 20px) calc(100% - 20px)'), body: pair('#1010d0'), points: [[0.5, 0.45, 'blue'], [0.5, 0.08, 'gray'], [0.5, 0.9, 'gray']] },
+	{ name: 'a drawing named by a variable in an image-set()', html: (url) => `<div style="${BOX};--x:url(${url});background-image:image-set(var(--x) 1x);background-size:100% 100%"></div>`, body: pair('#1010d0'), points: [[0.5, 0.5, 'blue'], [0.5, 0.1, 'gray']] },
+	{ name: 'a drawing as a background and as the mask over it', html: (url) => background(`background-size:100% 100%;-webkit-mask:url(${url}) 0 0/100% 40% no-repeat;mask:url(${url}) 0 0/100% 40% no-repeat`)(url), body: pair('#1010d0'), points: [[0.5, 0.3, 'blue'], [0.5, 0.6, 'paper'], [0.05, 0.2, 'paper']] },
+	{ name: 'a drawing in two layers of one background', html: (url) => `<div style="${BOX};background-image:url(${url}),url(${url});background-size:100px 250px,200px 100px;background-position:0 0,100px 0;background-repeat:no-repeat"></div>`, body: pair('#1010d0'), points: [[0.16, 0.42, 'blue'], [0.16, 0.1, 'gray'], [0.66, 0.3, 'blue'], [0.66, 0.5, 'gray']] },
 	{ name: 'a drawing sized in millimeters', html: background(''), body: pair('#1010d0').replace('width="480" height="240" viewBox', 'width="50mm" height="25mm" viewBox'), points: [[0.4, 0.2, 'blue'], [0.8, 0.2, 'gray'], [0.4, 0.5, 'gray']] },
 	{ name: 'a large PNG served with no picture type', html: background('background-size:cover'), type: 'application/octet-stream', body: Buffer.from(P.bigPng.split(',')[1], 'base64'), points: [[0.7, 0.5, 'red']] },
 	{ name: 'a drawing whose picture is written on many lines', html: background('background-size:cover'), body: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="240">${RED_HALF.replace('#d01010', '#1010d0')}<image width="480" height="240" preserveAspectRatio="none" xlink:href="${P.redPng.replace(/(.{76})/g, '$1&#10;')}"/></svg>`, points: [[0.5, 0.5, 'red']] },
@@ -140,7 +144,8 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 						const [r, gr, b] = g.getImageData(Math.floor(x * canvas.width), Math.floor(y * canvas.height), 1, 1).data;
 						if (r > 150 && gr < 90 && b < 90) return 'red';
 						if (b > 150 && gr < 90 && r < 90) return 'blue';
-						return Math.max(r, gr, b) - Math.min(r, gr, b) > 12 ? `rgb(${r},${gr},${b})` : r < 200 ? 'dim' : 'gray';
+						if (Math.max(r, gr, b) - Math.min(r, gr, b) > 12) return `rgb(${r},${gr},${b})`;
+						return r > 245 ? 'paper' : r < 200 ? 'dim' : 'gray';
 					});
 				},
 				{ png: await zip.files[name].async('base64'), points: c.points.map(([x, y]) => [at.x + at.w * x, at.y + at.h * y] as const) },

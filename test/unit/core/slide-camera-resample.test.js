@@ -159,3 +159,32 @@ test('shrunkPicture: two captures that want one picture share one shrink, and a 
     await Promise.all([...others, newer]);
   });
 });
+
+test('layerSize: the size a layer draws a drawing at, as the browser works it out', async () => {
+  const { layerSize } = await load();
+  const box = { w: 300, h: 300 };
+  const own = { w: 480, h: 240, own: true, shape: true };
+  const shapeOnly = { ...own, own: false };
+  const neither = { ...own, own: false, shape: false };
+  assert.deepEqual(layerSize('auto', box, own), { w: 480, h: 240 });
+  assert.deepEqual(layerSize('auto', box, shapeOnly), { w: 300, h: 150 });
+  assert.deepEqual(layerSize('auto', box, neither), box);
+  assert.deepEqual(layerSize('cover', box, own), { w: 600, h: 300 });
+  assert.deepEqual(layerSize('contain', box, own), { w: 300, h: 150 });
+  assert.deepEqual(layerSize('cover', box, neither), box);
+  assert.deepEqual(layerSize('100% 100%', box, own), box);
+  assert.deepEqual(layerSize('calc(100% - 10px) calc(50% + 5px)', box, own), { w: 290, h: 155 });
+  assert.deepEqual(layerSize('120px', box, own), { w: 120, h: 60 });
+  assert.deepEqual(layerSize('auto 60px', box, own), { w: 120, h: 60 });
+  assert.deepEqual(layerSize('120px auto', box, neither), { w: 120, h: 300 });
+  assert.equal(layerSize('min(100%, 40px) auto', box, own), null, 'one it cannot work out keeps its drawing');
+});
+
+test('layerPicture: a url(), or an image-set() of one picture, with its density', async () => {
+  const { layerPicture } = await load();
+  assert.deepEqual(layerPicture('url("https://a.example/x.svg")'), { url: 'https://a.example/x.svg', density: 1 });
+  assert.deepEqual(layerPicture('image-set(url("https://a.example/x.svg") 2dppx)'), { url: 'https://a.example/x.svg', density: 2 });
+  assert.deepEqual(layerPicture('-webkit-image-set(url("https://a.example/x.svg") 1x type("image/svg+xml"))'), { url: 'https://a.example/x.svg', density: 1 });
+  assert.equal(layerPicture('image-set(url("https://a.example/x.svg") 1x, url("https://a.example/y.svg") 2x)'), null);
+  assert.equal(layerPicture('linear-gradient(red, blue)'), null);
+});

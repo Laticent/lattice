@@ -29,7 +29,9 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 
 - `oneLevel`: a drawing that holds a picture, another drawing or a font becomes a PNG at the size the slide shows it, innermost first. A plain drawing
   stays a drawing. A photo keeps the deck's own setting and is encoded once.
-  Where the slide stretches a drawing to a box of another shape, the bitmap has that box's shape, so the drawing keeps its own proportions.
+  Backgrounds and masks are placed by the host (`placeDrawings` in the camera): the bitmap takes one layer's place in the browser's COMPUTED value, with
+  its size written out in px, on the element itself. So a variable, a `calc()`, two layers of one drawing and a background with a mask over it each get
+  the size they are drawn at, and the drawing keeps its own proportions in a box of another shape.
 - `picturesUnder`: pictures are found in the slide's elements, inline styles and style sheets, never in its text.
 - `loadPicture`: the `load` event.
 - `drawWhole`: a strip under the slide, in the same image, shows one inked pixel of each bitmap. The slide is kept when all are there just before
@@ -42,15 +44,23 @@ Firefox and WebKit (Playwright's builds), explain every loss:
   about this one, and it ran only where a probe called the browser late.
 - **Wait a fixed time.** No time is right for every machine, and a slow one still loses.
 - **Keep a deeper drawing and redraw until it shows.** Chromium never shows it as a mask in the same image.
-
 - **Find the addresses in the slide's text.** A code block that showed one was changed, or named as a missing picture; one served with a generic type,
   or written over many lines as Inkscape does, was not found.
 - **Name a picture by a sample of its bytes.** Two logos around one photo that differ in a color got one name, and one was drawn for both. The name is
   now a hash of all of it.
 - **Take any pixel with ink as the witness.** In a soft shadow the first one is too faint to see, and a healthy slide waited 8 s. The witness is the most
   solid pixel.
+- **Rewrite the addresses in the author's CSS**, wherever they stand. A variable that held one could end up in an `image-set()`, where the rewritten
+  value is not allowed: the picture was gone and nothing said so.
 
-## 4. What it costs
+## 4. What it leaves alone
+
+A drawing that holds a picture keeps being drawn as a drawing where the camera cannot tell its size: `background-attachment: fixed`,
+`background-repeat: round`, a size in `min()` or `max()`, an `image-set()` of several pictures, a `border-image`, a list marker, `content`, and one inside
+an SVG `<pattern>` or `<symbol>`. It looks as it did before; Firefox can miss it in a page's first export, as before, and no notice says so. Bitmaps
+tried for a border, a marker and a pattern were each drawn wrong in at least one browser.
+
+## 5. What it costs
 
 A slide with such a drawing takes about 0.2 s longer in an image export, whose thumbnail needs a smaller bitmap and so an image of its own.
 Numbers against `main` are in PR #4793. A drawing that holds a picture is a bitmap in the export, at the slide's own resolution: it is no longer sharp

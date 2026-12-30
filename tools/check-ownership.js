@@ -9358,11 +9358,11 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
     file: 'lib/core/slide-camera.mjs',
     reads: ['text'],
-    sinks: { 'css-url': 3, 'property': 2, 'set-attribute': 4 },
+    sinks: { 'css-url': 4, 'property': 2, 'set-attribute': 4 },
     guards: 0,
     guard: 'none',
     why:
-      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The second property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it. The fourth attribute write is a small shot\'s `srcset`: the `data:` bytes of the smaller copy the camera drew itself, with its density, in place of the `src` it already wrote. The third `url()` write is `ownLayers`: an element\'s own computed background or mask, its addresses swapped for the bytes the host already read for them.',
+      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The second property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it. The fourth attribute write is a small shot\'s `srcset`: the `data:` bytes of the smaller copy the camera drew itself, with its density, in place of the `src` it already wrote. The other two `url()` writes are `placeDrawings`: an element\'s own computed background or mask, each address swapped for the bytes the host already read for it (`layerText`), or for a PNG the camera drew of a drawing that holds a picture.',
   },
   {
     file: 'lib/core/whole-draw.mjs',
