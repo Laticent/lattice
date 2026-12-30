@@ -784,6 +784,7 @@ function onLeave(): void {
 	} finally {
 		leaving = false;
 	}
+	ioMod?.leaveText(openDeckId());
 }
 const deckOf = (raw: string | null) => {
 	try {
@@ -840,6 +841,8 @@ export function acceptDeckText(id: string, text: string): void {
 	if (e && e.text === text) e.base = text;
 }
 
+/** What a tab leaves as it closes with a save in flight (deck-shelf-io `leaveText`): + its Web Lock's name. */
+export const LEFT_PREFIX = 'feybon-studio-left-';
 // The vault side, on first use.
 type ShelfIo = typeof import('./deck-shelf-io');
 let ioMod: ShelfIo | null = null;
@@ -947,6 +950,8 @@ export const shelfInternals = {
 	decksReady: () => decksReady(),
 	titleFromSource,
 	SRC_PREFIX,
+	LEFT_PREFIX,
+	saveCheckpointDurably: (id: string, text: string, label: string, ts: number) => saveCheckpointDurably(id, text, label, ts),
 	isKeeping: (id: string) => isKeeping(id),
 	doneKeeping: (id: string) => doneKeeping(id),
 };
@@ -973,6 +978,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	openedText.delete(id);
 	if (isNew) markVault(id, true);
 	writeBootCache(id);
+	ioMod?.leaveText(id);
 	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source), pages) });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
@@ -2042,7 +2048,7 @@ export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → str
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY, LEFT_PREFIX]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

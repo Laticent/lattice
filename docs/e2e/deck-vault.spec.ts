@@ -165,40 +165,40 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 	});
 });
 
+/** `n` tabs on the built-in deck `id`, never saved; and the text they all show. */
+async function tabsOn(profile: BrowserContext, n: number, id = 'welcome', title = ''): Promise<{ tabs: Page[]; shipped: string }> {
+	const tabs: Page[] = [];
+	for (let i = 0; i < n; i++) {
+		const page = await profile.newPage();
+		await openVaultStudio(page);
+		if (title) await switchDeck(page, title);
+		await neverSaved(page, id);
+		tabs.push(page);
+	}
+	const shipped = (await deckEditorText(tabs[0])) as string;
+	for (const page of tabs) expect(await deckEditorText(page)).toBe(shipped);
+	return { tabs, shipped };
+}
+/** Every tab shows `shipped` with each of `lines` added at its end once, in one order, now and after its reload. */
+async function allHold(tabs: Page[], shipped: string, lines: string[]): Promise<void> {
+	const added = async (page: Page) => {
+		const text = (await deckEditorText(page)) ?? '';
+		return text.startsWith(shipped) ? text.slice(shipped.length).split('\n').filter(Boolean).sort() : text;
+	};
+	const want = [...lines].sort();
+	for (const page of tabs) await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
+	await saved(tabs[0]);
+	for (const page of tabs) {
+		await page.reload();
+		await waitForStudioPaint(page);
+		await showEditor(page);
+		await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
+	}
+}
+
 // #4603: a built-in deck nothing has saved yet, open in more than one tab. The two everyday cases (one tab, then the other;
 // both at once) are in typed-text-invariant.spec.ts, on every PR; these are the rest.
 test.describe('a deck that was never saved, open in several tabs @crosswidth @webkit-phone @gecko', () => {
-	/** `n` tabs on the built-in deck `id`, never saved; and the text they all show. */
-	async function tabsOn(profile: BrowserContext, n: number, id = 'welcome', title = ''): Promise<{ tabs: Page[]; shipped: string }> {
-		const tabs: Page[] = [];
-		for (let i = 0; i < n; i++) {
-			const page = await profile.newPage();
-			await openVaultStudio(page);
-			if (title) await switchDeck(page, title);
-			await neverSaved(page, id);
-			tabs.push(page);
-		}
-		const shipped = (await deckEditorText(tabs[0])) as string;
-		for (const page of tabs) expect(await deckEditorText(page)).toBe(shipped);
-		return { tabs, shipped };
-	}
-	/** Every tab shows `shipped` with each of `lines` added at its end once, in one order, now and after its reload. */
-	async function allHold(tabs: Page[], shipped: string, lines: string[]): Promise<void> {
-		const added = async (page: Page) => {
-			const text = (await deckEditorText(page)) ?? '';
-			return text.startsWith(shipped) ? text.slice(shipped.length).split('\n').filter(Boolean).sort() : text;
-		};
-		const want = [...lines].sort();
-		for (const page of tabs) await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
-		await saved(tabs[0]);
-		for (const page of tabs) {
-			await page.reload();
-			await waitForStudioPaint(page);
-			await showEditor(page);
-			await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
-		}
-	}
-
 	for (const [id, title] of DECKS.filter((d) => d.id !== 'welcome').map((d) => [d.id, d.title] as const))
 		test(`the built-in ${id} keeps what two tabs type`, async ({ profile }) => {
 			const { tabs, shipped } = await tabsOn(profile, 2, id, title);
@@ -243,4 +243,68 @@ test.describe('a deck that was never saved, open in several tabs @crosswidth @we
 		await tabs[1].getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).first().click();
 		await allHold(tabs, shipped, ['- from tab A']);
 	});
+});
+
+/** The texts Version history keeps from closed tabs, read from its store (checkpoint-store.ts). */
+const closedTabVersions = (page: Page): Promise<string[]> =>
+	page.evaluate(
+		() =>
+			new Promise<string[]>((resolve, reject) => {
+				const open = indexedDB.open('feybon-studio-versions');
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const all = open.result.transaction('checkpoints').objectStore('checkpoints').getAll();
+					all.onerror = () => reject(all.error);
+					all.onsuccess = () => {
+						open.result.close();
+						resolve((all.result as { label: string; source: string }[]).filter((c) => c.label === 'Text from a closed tab').map((c) => c.source));
+					};
+				};
+			}),
+	);
+
+// #4617: a tab closed before its autosave leaves its last line only in the startup copy every tab shares. A tab already
+// open never reads that copy, and its next save overwrites it, so the closing tab leaves the text for it to take. When the
+// deck changed in that same moment, the text goes to Version history instead (merging both is #4617's later half). The save is cut off by the close, so nothing here waits
+// for one: the close follows the keystroke at once, as a person's Ctrl+W can.
+test.describe('a tab closed right after typing keeps its line @crosswidth @webkit-phone @gecko', () => {
+	const [A, B] = ['- from the closed tab', '- from tab B'];
+	for (const kind of ['saved before', 'never saved'] as const) {
+		/** Two tabs on one deck of this kind, both showing `shipped`. */
+		async function twoTabs(profile: BrowserContext): Promise<{ a: Page; b: Page; shipped: string }> {
+			const { tabs: [a, b], shipped } = await tabsOn(profile, 2);
+			if (kind === 'never saved') return { a, b, shipped };
+			await appendLine(a, '\n- saved before');
+			await saved(a);
+			await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toBe(`${shipped}\n- saved before`);
+			return { a, b, shipped: `${shipped}\n- saved before` };
+		}
+
+		test(`a deck ${kind}: the other tab types next`, async ({ profile }) => {
+			const { a, b, shipped } = await twoTabs(profile);
+			await appendLine(a, `\n${A}`);
+			await a.close();
+			await appendLine(b, `\n${B}`);
+			await allHold([b], shipped, [A, B]);
+		});
+
+		test(`a deck ${kind}: the other tab has typed too, not saved yet`, async ({ profile }) => {
+			const { a, b, shipped } = await twoTabs(profile);
+			await Promise.all([appendLine(a, `\n${A}`), appendLine(b, `\n${B}`)]);
+			await a.close();
+			await allHold([b], shipped, [A, B]);
+		});
+
+		test(`a deck ${kind}: both tabs close together, and each line is in the deck or in Version history`, async ({ profile }) => {
+			const { a, b } = await twoTabs(profile);
+			await Promise.all([appendLine(a, `\n${A}`), appendLine(b, `\n${B}`)]);
+			await Promise.all([a.close(), b.close()]);
+			const next = await profile.newPage();
+			await openVaultStudio(next);
+			const places = async () => [(await deckEditorText(next)) ?? '', ...(await closedTabVersions(next))];
+			for (const line of [A, B]) await expect.poll(async () => (await places()).some((t) => t.split('\n').includes(line)), { timeout: 30_000 }).toBe(true);
+			// Never both copies of one line in the deck.
+			for (const line of [A, B]) expect(((await deckEditorText(next)) ?? '').split('\n').filter((l) => l === line).length).toBeLessThanOrEqual(1);
+		});
+	}
 });

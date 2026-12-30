@@ -34,6 +34,8 @@ export function shelfEngine(): Promise<DeckVault | null> {
 	return engineP;
 }
 
+/** The boot cache's limit (studio-store `BOOT_CACHE_MAX`): a longer deck waits for the vault, here too. */
+const BOOT_CACHE_MAX = 512 * 1024;
 /** Each deck's vault writes, in order. A save waits for the one before it, so its base is what that one left. */
 const chains = new Map<string, Promise<void>>();
 /** A deck whose last write failed before its edit reached the doc: that write's base, which the next one diffs from,
@@ -77,6 +79,10 @@ export function reset(): void {
 	noFile.clear();
 	lastSeq.clear();
 	tabLock = undefined;
+	stopHearing?.();
+	stopHearing = null;
+	leftOf = null;
+	awaited.clear();
 	undone.clear();
 	stopWatch?.();
 	stopWatch = null;
@@ -162,6 +168,125 @@ function landedKept(id: string, source: string, merged: string, n: number): void
 	writeUnsaved(all);
 }
 
+/**
+ * WHAT A CLOSING TAB LEAVES (#4617). A tab that closes right after a keystroke cannot finish its save, and the boot cache
+ * holding its text is shared: a tab already open never reads it, and its next save overwrites it. So a tab that hides or
+ * closes with a save in flight leaves the text under its own key, `LEFT_PREFIX` (studio-store) + its Web Lock's name. The
+ * browser frees that lock when the tab is gone, and only then does another tab, or the next one opened, take the record
+ * (`takeLeft`).
+ * `base`: the hash of the text the first unconfirmed save was built on, as the boot cache's.
+ */
+type Left = { id: string; text: string; base?: string; at: number };
+/** Records at most, and how long one nothing could use is kept: the vault Trash's 7 days. */
+const LEFT_MAX = 16;
+const LEFT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+export const LEFT_LABEL = 'Text from a closed tab';
+/** The deck this tab's own record is of, while it has one. */
+let leftOf: string | null = null;
+let stopHearing: (() => void) | null = null;
+const leftKeys = (): string[] => {
+	try {
+		return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter((k) => k.startsWith(shelfOf().LEFT_PREFIX));
+	} catch {
+		return [];
+	}
+};
+/** Called as the page hides or closes (studio-store `onLeave`), and as a save made after that reaches the shelf, in the same
+ *  task: a closing page may run no other. Only localStorage: a hiding page starts no IndexedDB write of its own (#4314). */
+export function leaveText(id: string | undefined): void {
+	if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
+	const e = id === undefined ? undefined : shelfOf().shelf.get(id);
+	// In flight: queued, or handed over and not queued yet (its base is still unconfirmed).
+	if (!id || !e || (!chains.has(id) && e.fromSum == null)) return;
+	const by = heldTabLock();
+	if (!by) return;
+	const key = shelfOf().LEFT_PREFIX + by;
+	if (e.text.length > BOOT_CACHE_MAX || leftKeys().filter((k) => k !== key).length >= LEFT_MAX) return;
+	const left: Left = { id, text: e.text, ...(e.fromSum != null ? { base: e.fromSum } : {}), at: Date.now() };
+	if (shelfOf().writeOrError(key, JSON.stringify(left)) === null) leftOf = id;
+}
+/** A save of `id` landed and this page lives on: its record goes, or names what landed while a newer save is still out. */
+function leftLanded(id: string, n: number): void {
+	if (leftOf !== id) return;
+	shelfOf().remove(shelfOf().LEFT_PREFIX + tabLock);
+	leftOf = null;
+	if (lastSeq.get(id) !== n) leaveText(id);
+}
+/** Hear what other tabs leave. This tab's own lock is taken here, long before it may have to leave something. */
+function hearLeft(): void {
+	if (stopHearing || typeof document === 'undefined' || !heldTabLock()) return;
+	const heard = (e: StorageEvent) => {
+		if (e.key?.startsWith(shelfOf().LEFT_PREFIX) && e.newValue) takeWhenGone(e.key);
+	};
+	addEventListener('storage', heard);
+	stopHearing = () => removeEventListener('storage', heard);
+}
+const awaited = new Set<string>();
+/** Take the record at `key` once the tab that left it is gone. */
+function takeWhenGone(key: string): void {
+	const by = key.slice(shelfOf().LEFT_PREFIX.length);
+	if (awaited.has(key) || by === tabLock) return;
+	awaited.add(key);
+	void navigator.locks
+		.request(by, () => {})
+		.then(() => {
+			awaited.delete(key);
+			const id = shelfOf().read<Left>(key)?.id;
+			if (!id) return;
+			// On the deck's own queue, so it is in order with this tab's saves. A save queued behind it carries the merge
+			// to the editor, as for any other tab's change (`onChange`).
+			let own: Promise<void> | undefined;
+			const done = queue(id, (dv) => takeLeft(dv, key, () => chains.get(id) === own));
+			own = chains.get(id);
+			return done;
+		})
+		.catch((err) => console.warn('feybon: the text a closed tab left could not be saved yet', err));
+}
+/** Every record there is now, each once its tab is gone. */
+function takeAllLeft(): void {
+	if (tabLock) for (const key of leftKeys()) takeWhenGone(key);
+}
+/** As a page starts, before it reads the decks: what tabs already gone left, so the read finds it in the vault. */
+async function takeFree(dv: DeckVault): Promise<void> {
+	if (!tabLock) return;
+	for (const key of leftKeys())
+		await navigator.locks
+			.request(key.slice(shelfOf().LEFT_PREFIX.length), { ifAvailable: true }, (free) => (free ? takeLeft(dv, key, () => false) : undefined))
+			.catch((err) => console.warn('feybon: the text a closed tab left could not be saved yet', err));
+}
+/** Save the text a closed tab left, in one tab at a time, so once. A record nothing could use yet waits, up to `LEFT_KEEP_MS`. */
+function takeLeft(dv: DeckVault, key: string, last: () => boolean): Promise<void> {
+	return navigator.locks.request('feybon-left', async () => {
+		const left = shelfOf().read<Left>(key);
+		if (!left) return;
+		let done = Date.now() - left.at > LEFT_KEEP_MS;
+		try {
+			done = (await placeLeft(dv, left, last)) || done;
+		} finally {
+			if (done) shelfOf().remove(key);
+		}
+	});
+}
+/**
+ * Where a closed tab's text goes; true when its record is done with. A deck that still holds the text the
+ * closed tab started from takes it. One that changed since is not touched, because the text cannot say which lines the
+ * closed tab typed: it goes to Version history.
+ */
+async function placeLeft(dv: DeckVault, { id, text, base, at }: Left, last: () => boolean): Promise<boolean> {
+	// Deleted: not brought back, unless its Undo is still open.
+	if (!shelfOf().loadIndex().some((e) => e.id === id)) return !shelfOf().stagedIds().has(id);
+	if (shelfOf().hasLegacySource(id)) return false; // on its way in or out of the vault: the next page takes it
+	const cur = (await dv.fullText(id)) ?? text;
+	const takes = cur === text || shelfOf().fnv(cur) === base;
+	// Saved either way: a tab that closed partway through a save had put its edit in the deck's history and not yet in
+	// `deck.md`. Left behind, that file would hide the edit, or have the startup replay (`hydrate`) make it a second time.
+	const { merged } = await dv.save(id, cur, takes ? text : cur);
+	shelfOf().markVault(id, true);
+	if (takes && shelfOf().shelf.get(id)?.text === text) landed(id, text, merged);
+	if (!takes && !(await shelfOf().saveCheckpointDurably(id, text, LEFT_LABEL, at))) return false;
+	if (last()) heardDeck(id, merged);
+	return true;
+}
 /** The shelf's record of a save that landed: the vault holds `merged`, built from `source`. */
 function landed(id: string, source: string, merged: string): void {
 	failedBase.delete(id);
@@ -199,6 +324,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate && !chains.has(id) && !failedBase.has(id) && !held.has(id) && shelfOf().vaultText.get(id) === source) {
 		landed(id, source, source);
 		landedKept(id, source, source, n);
+		leftLanded(id, n);
 		if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 		return Promise.resolve(true);
 	}
@@ -214,6 +340,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			const { merged } = await dv.save(id, from, source);
 			landed(id, source, merged);
 			landedKept(id, source, merged, n);
+			leftLanded(id, n);
 			// The cache says so at once, even with a newer save still queued: its base moves with `fromSum`, so a reload
 			// that cuts the newer one off replays it onto what landed here.
 			if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
@@ -511,6 +638,8 @@ export async function hydrate(): Promise<void> {
 	});
 	stopWatch = stop;
 	readAgain = (id) => onChange(id);
+	hearLeft();
+	await takeFree(dv);
 	let read: Awaited<ReturnType<typeof dv.readAll>>;
 	try {
 		read = await dv.readAll();
@@ -580,6 +709,7 @@ export async function hydrate(): Promise<void> {
 	exposeShelfDrop();
 	live = true;
 	for (const id of heardEarly) onChange(id);
+	takeAllLeft();
 	if (!pagehideOn && typeof addEventListener === 'function') {
 		pagehideOn = true;
 		// With Drive on, this tab tells the tab that syncs when it is visible and used (drive-presence.ts, S6c).
