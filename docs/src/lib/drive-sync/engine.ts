@@ -769,31 +769,24 @@ export class SyncEngine {
 			state.remote[path] = { id: f.id, sha: remote, bytes: size };
 			return true;
 		}
-		const bytes = await this.api.download(f.id);
-		const answered = isNew && REVIEW_RE.test(path) && state.dropped?.[path] !== f.id && (await this.answeredHere(path, bytes, remote));
-		delete state.dropped?.[path];
-		const local = answered ? '' : (await this.d.vault.write(path, bytes)).sha256;
+		const answered = isNew && REVIEW_RE.test(path) && state.dropped?.[path] !== f.id && (await this.removedHere(path, remote));
+		const local = answered ? '' : (await this.d.vault.write(path, await this.api.download(f.id))).sha256;
 		state.files[path] = { id: f.id, remote, local, created: f.createdTime ?? '' };
+		// After the write: one that fails is tried again, and must still know that Drive took this file away.
+		delete state.dropped?.[path];
 		return !answered;
 	}
 
 	/** Drive no longer holds this review: this device's copy goes too. Its file is remembered: put back in Drive, it is asked again,
-	 *  where a removal of ours would read as an answer (`answeredHere`). */
+	 *  where a removal of ours would read as an answer (`takeFile`). */
 	private async dropReview(state: SyncState, path: string, id: string): Promise<void> {
 		state.dropped = { ...state.dropped, [path]: id };
 		await this.d.vault.remove(path, { trash: false }).catch(() => {});
 	}
 
-	/** This device asked the review in `bytes` and has removed that very record since: it was answered. Another device's
-	 *  question is not ours to close, nor is one that another device added a later edit to: that edit was never asked about. */
-	private async answeredHere(path: string, bytes: Uint8Array, sha: string): Promise<boolean> {
-		const removed = (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted && e.sha256 === sha);
-		if (!removed) return false;
-		try {
-			return (JSON.parse(new TextDecoder().decode(bytes)) as { by?: unknown } | null)?.by === this.device;
-		} catch {
-			return false;
-		}
+	/** This device removed this very record. A record another device has added a later edit to is another: that edit was never asked about. */
+	private async removedHere(path: string, sha: string): Promise<boolean> {
+		return (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted && e.sha256 === sha);
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {

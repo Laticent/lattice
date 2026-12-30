@@ -66,7 +66,9 @@ slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `O
   Before it applies, the device reads the record again and stands down if another device's claim replaced its own.
   Past 1,500 slides on either side there is no review: a record from Drive cannot ask for a quadratic pairing that
   stalls the Studio. "Keep Drive's version" changes
-  nothing. Either removes the record, here and, through sync, everywhere. Closing the dialog decides nothing: it asks
+  nothing. Either removes the record, here and, through sync, everywhere. A record that comes back from Drive exactly as it was
+  removed here was answered, and goes from Drive too: the tab can close before sync saves that the record went up. One
+  that Drive itself took away (`SyncState.dropped`) is asked again if it is put back. Closing the dialog decides nothing: it asks
   again the next time the deck opens on that device.
 
 ## Deletes

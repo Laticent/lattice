@@ -1300,37 +1300,6 @@ describe('sync engine: Library records (photos on other devices, the follow-on s
 });
 
 describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on slice)', () => {
-	it('the device that adopts first asks; the other keeps its claim; an answer closes the question on both', async () => {
-		const drive = fakeDrive();
-		const clock = manualClock();
-		const a = await device(drive, clock, 'a');
-		const b = await device(drive, clock, 'b');
-		a.engine.start();
-		b.engine.start();
-		await a.decks.save('d', '', lines('# A', '', '---', '', '# B'));
-		await a.decks.promoteAll();
-		await run(clock, a, b);
-		await run(clock, b);
-		const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
-		drive.web().update(md?.id as string, lines('# A', '', '---', '', '# B (typed in Drive)'));
-		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
-		await run(clock, a);
-		const ra = await a.decks.review('d');
-		expect(ra).toMatchObject({ deck: 'd', by: await a.vault.deviceId() });
-		expect(ra?.before).toContain('# B\n');
-		expect(ra?.after).toContain('# B (typed in Drive)');
-		await clock.advance(61_000);
-		await a.decks.promoteAll();
-		for (let i = 0; i < 3; i++) await run(clock, a, b);
-		expect((await b.decks.review('d'))?.by, 'B leaves the question to A').toBe(await a.vault.deviceId());
-		// A answers: the record goes from A, from Drive, and from B.
-		await a.decks.closeReview('d');
-		for (let i = 0; i < 3; i++) await run(clock, a, b);
-		expect(await a.decks.review('d')).toBeNull();
-		expect(await b.decks.review('d')).toBeNull();
-		expect(drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed)).toEqual([]);
-	});
-
 	/** Two devices, a deck both hold, and what the tests below do to it. */
 	const twoDevices = async () => {
 		const drive = fakeDrive();
@@ -1387,6 +1356,28 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 			},
 		};
 	};
+
+	it('the device that adopts first asks; the other keeps its claim; an answer closes the question on both', async () => {
+		const t = await twoDevices();
+		const { a, b, clock } = t;
+		t.outsideEdit('# B (typed in Drive)');
+		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
+		await run(clock, a);
+		const ra = await a.decks.review('d');
+		expect(ra).toMatchObject({ deck: 'd', by: await a.vault.deviceId() });
+		expect(ra?.before).toContain('# B\n');
+		expect(ra?.after).toContain('# B (typed in Drive)');
+		await clock.advance(61_000);
+		await a.decks.promoteAll();
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect((await b.decks.review('d'))?.by, 'B leaves the question to A').toBe(await a.vault.deviceId());
+		// A answers: the record goes from A, from Drive, and from B.
+		await a.decks.closeReview('d');
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect(await a.decks.review('d')).toBeNull();
+		expect(await b.decks.review('d')).toBeNull();
+		expect(t.question()).toBeUndefined();
+	});
 
 	it('an answer stays answered when the tab was closed before the sync noted that the question had gone up', async () => {
 		const t = await twoDevices();
@@ -1449,7 +1440,11 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		expect(await a.decks.review('d'), 'A dropped its copy').toBeNull();
 		drive.web().untrash(id);
-		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		// The first try to write it here fails (a full disk): the next one still knows that nobody answered.
+		const write = vi.spyOn(a.vault, 'write').mockRejectedValueOnce(new Error('disk full'));
+		for (let i = 0; i < 3; i++) await run(clock, a, b);
+		expect(write).toHaveBeenCalled();
+		write.mockRestore();
 		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
 	});
 
