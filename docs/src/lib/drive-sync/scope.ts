@@ -11,6 +11,7 @@
  *   · `.feybon/backups/`: the workspace backup holds a copy of every deck and photo (vault README).
  *   · `.feybon/decks/<id>/pending/`: one tab's edits since its last update file, rewritten on every save.
  *   · `.feybon/decks/<id>/head.json`: this device's stamp. Drive gets its own copy as `heads/<device>.json`.
+ *   · `.feybon/decks/<id>/answered.json`: the last review of an outside edit answered on this device.
  *   · `Library/Audio/`: in v1 it holds only the narration cache, which every device rebuilds; syncing it would trade
  *     an eviction for a Drive trash on every device.
  */
@@ -25,7 +26,7 @@ export const TOMB_RE = /^\.feybon\/deleted\/([^/]+)\.json$/;
 export const tombPath = (id: string) => `.feybon/deleted/${id}.json`;
 /** The open review of an edit made to a deck outside Feybon (`components/studio/outside-review.ts`): synced, so the
  *  device that adopted the edit first is the one that asks, and an answer on it closes the question everywhere. */
-export const REVIEW_RE = /^\.feybon\/reviews\/[^/]+\.json$/;
+export const REVIEW_RE = /^\.feybon\/reviews\/([^/]+)\.json$/;
 /** A Library photo or video's record: what another device needs to list it (`components/studio/media-sync.ts`). */
 export const MEDIA_RECORD_RE = /^\.feybon\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 
