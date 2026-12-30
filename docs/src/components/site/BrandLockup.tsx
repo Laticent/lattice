@@ -10,10 +10,11 @@ const even = (px: number) => 2 * Math.ceil(px / 2);
 /**
  * The name in the logo's own letters, in the color of the text around it. `cap` is the height of its
  * capital F in px; every other measure follows. The outline is a mask in the shared stylesheet
- * (styles/brand-name.generated.css), so no page and no script carries it.
+ * (styles/brand-name.generated.css), so no page and no script carries it. In a row whose inside is an odd
+ * number of px tall, like the Studio's bar, give an odd `height`, or Firefox puts the name half a pixel high.
  */
-export function BrandName({ cap, label, className = '' }: { cap: number; label?: string; className?: string }) {
-	return <span className={`brand-name ${className}`} style={{ width: Math.round((NAME_WIDTH * cap) / CAP), height: even((NAME_HEIGHT * cap) / CAP) }} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />;
+export function BrandName({ cap, height = even((NAME_HEIGHT * cap) / CAP), label, className = '' }: { cap: number; height?: number; label?: string; className?: string }) {
+	return <span className={`brand-name ${className}`} style={{ width: Math.round((NAME_WIDTH * cap) / CAP), height }} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />;
 }
 
 /**

@@ -9144,7 +9144,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		<div className="flex shrink-0 items-center gap-0.5">
 			<Tip label="Feybon — home">
 				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, !compact && 'sm:pr-[2.5px]')}>
-					<FeybonMark mode={mode} className={compact ? 'size-7' : 'size-6'} />
+					<FeybonMark mode={mode} className={compact ? 'size-7' : 'h-[25px] w-6'} />
 				</a>
 			</Tip>
 			<DropdownMenu>
@@ -9163,7 +9163,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    paid the feedback button's 44px straight out of the deck title (at
 						    1024 the title fell from `Markdo…` to `M…`). Same source of truth as
 						    every other gate in this header is what keeps that from recurring. */}
-						{!compact && <BrandName cap={15.14} className="text-[var(--text-heading)]" />}
+						{!compact && <BrandName cap={15.14} height={27} className="text-[var(--text-heading)]" />}
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</DropdownMenuTrigger>

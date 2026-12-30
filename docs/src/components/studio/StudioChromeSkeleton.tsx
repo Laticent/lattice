@@ -197,11 +197,11 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 					    `max-[1100px]` because Tailwind sorts `sm:` (rem) after `min-[1100px]:` (px), so
 					    a plain `sm:px-1.5` would win at desktop and set the name 7px too far right. */}
 					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:pl-1.5 sm:max-[1100px]:pr-1.5 min-[1100px]:pr-[2.5px]">
-						<FeybonMark mode="light" className="size-7 min-[1100px]:size-6 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 min-[1100px]:size-6 ssr-mark-dark" />
+						<FeybonMark mode="light" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-dark" />
 					</a>
 					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:pr-1.5 sm:max-[1100px]:pl-1.5 min-[1100px]:pl-[2.5px]">
 						{/* The wordmark rides the launcher only at !compact. */}
-						<BrandName cap={15.14} className="hidden text-[var(--text-heading)] min-[1100px]:block" />
+						<BrandName cap={15.14} height={27} className="hidden text-[var(--text-heading)] min-[1100px]:block" />
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</div>
