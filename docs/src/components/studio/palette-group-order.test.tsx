@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FileText } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LESSONS } from '@/lib/lesson-catalog';
-import type { CommandPaletteProps } from './CommandPaletteBody';
+import type { CommandPaletteProps, DeckHit } from './CommandPaletteBody';
 import { CommandPaletteBody } from './CommandPaletteBody';
 
 // THE BEST MATCH IS THE ONE ENTER RUNS (#4806), whichever group it is in, with the shipped lessons. The commands are the
@@ -17,10 +17,10 @@ const COMMANDS = [
 	command('import-deck', 'deck', 'Import deck…', ['open', 'upload', 'feybon', 'pdf', 'pptx', 'powerpoint', 'markdown']),
 ];
 const deck = { id: 'd1', title: 'Board review', source: '# Plan' } as unknown as CommandPaletteProps['decks'][number];
-const show = () =>
+const show = (deckSearch?: CommandPaletteProps['deckSearch']) =>
 	render(
 		<CommandPaletteBody
-			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={[deck]}
+			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={[deck]} deckSearch={deckSearch}
 			palettes={['indaco', 'onyx']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
 		/>,
 	);
@@ -62,6 +62,19 @@ describe('the search runs its best match', () => {
 		type('bar');
 		fireEvent.keyDown(field(), { key: 'Enter' });
 		expect(ran.mock.calls).toEqual([['lesson add-chart']]);
+	});
+
+	it('a deck found by its content arrives late, and the row Enter runs is still the one on top', async () => {
+		let answer!: (hits: DeckHit[]) => void;
+		show({ search: () => new Promise((r) => { answer = r; }) });
+		type('churn'); // scattered letters in a lesson; the whole word is only inside the deck
+		const top = () => document.querySelector('[cmdk-item]');
+		const before = top();
+		expect(before?.getAttribute('data-selected')).toBe('true');
+		await act(async () => answer([{ id: 'd1', line: 'Churn fell' }]));
+		expect(document.querySelector('[data-deck-hit]')).not.toBeNull();
+		expect(top()).toBe(before);
+		expect(top()?.getAttribute('data-selected')).toBe('true');
 	});
 
 	it('a cleared search puts every group back, each under its own rule', () => {

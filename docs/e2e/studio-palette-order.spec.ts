@@ -34,7 +34,9 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a deck typed by its title 
 	const hit = page.locator('[data-deck-hit]', { has: page.getByText('Q3 Board Review', { exact: true }) });
 	await expect(hit).toBeVisible();
 	await expect(hit).toHaveAttribute('data-selected', 'true');
-	await expect(field(page), 'a screen reader is told of the same row').toHaveAttribute('aria-activedescendant', (await hit.getAttribute('id')) ?? '');
+	// Both read at once: an answer to an earlier letter can still be replaced by the last one.
+	const same = () => page.evaluate(() => document.querySelector('[cmdk-input]')?.getAttribute('aria-activedescendant') === document.querySelector('[data-deck-hit][data-selected="true"]')?.id);
+	await expect.poll(same, 'a screen reader is told of the same row').toBe(true);
 	await page.keyboard.press('Enter');
 	await expect(field(page)).toBeHidden();
 	await expect(deckSwitcher(page)).toContainText('Q3 Board Review');
@@ -48,4 +50,18 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the list is back in its ow
 	await expect(chosen(page)).toHaveText(/^onyx/i);
 	await field(page).fill('');
 	await expect.poll(groups).toEqual(written);
+});
+
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the chosen row is on top and in view, also after a deck is found by its content', async ({ page }) => {
+	const list = page.locator('[cmdk-list]');
+	const onTop = async () => ({ scrolled: await list.evaluate((e) => e.scrollTop), chosen: await topRow(page).getAttribute('data-selected') });
+	for (const typed of ['a', 'o']) {
+		await field(page).fill('');
+		await field(page).pressSequentially(typed);
+		await expect.poll(onTop, `after "${typed}"`).toEqual({ scrolled: 0, chosen: 'true' });
+	}
+	await field(page).fill('');
+	await field(page).pressSequentially('churn');
+	await expect(page.locator('[data-deck-hit]').first()).toBeAttached();
+	expect(await onTop()).toEqual({ scrolled: 0, chosen: 'true' });
 });
