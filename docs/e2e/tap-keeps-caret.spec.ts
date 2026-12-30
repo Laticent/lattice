@@ -1,3 +1,4 @@
+import { devices } from '@playwright/test';
 import { deckEditorText, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // A TAP KEEPS ITS CARET on a busy phone (#4744, docs/src/components/studio/editor-tap-caret.ts). CodeMirror hears of a tap's
@@ -85,4 +86,55 @@ test('a tap keeps text the editor has not read from the page yet @webkit-phone',
 	await page.touchscreen.tap(end.x, end.y);
 	await expect.poll(() => page.evaluate('window.__released')).toBeGreaterThan(0);
 	await expect.poll(() => deckEditorText(page)).toContain('NEW');
+});
+
+// ANDROID (#4812): for a second after some touches CodeMirror leaves the page's caret alone, and letters typed in it went to the start
+// of the line (`bBody one.acdef`). `typingEndsPause` in editor-tap-caret.ts. Each test types at once after the touch, so it is inside
+// that second; a machine too slow for that tests nothing, and can't fail for it.
+test.describe('on Android', () => {
+	const { userAgent, viewport, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7'];
+	test.use({ userAgent, viewport, isMobile, hasTouch, deviceScaleFactor });
+	const LINE = 'Body one two.';
+	const open = async (page: import('@playwright/test').Page) => {
+		await gotoStudio(page);
+		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await expect(page.getByLabel('Deck source')).toBeVisible();
+		await setEditorContent(page, `# A deck\n\n${LINE}\n\nMore.`);
+		await expect.poll(() => deckEditorText(page)).toContain(LINE);
+	};
+	/** Select `from` to `to` in the line, in the editor and so in the page. */
+	const select = (page: import('@playwright/test').Page, from: number, to = from) =>
+		page.evaluate<{ x: number; y: number }>(`(() => {
+			const v = ${VIEW}, at = v.state.doc.toString().indexOf('${LINE}');
+			v.focus();
+			v.dispatch({ selection: { anchor: at + ${from}, head: at + ${to} } });
+			const r = v.coordsAtPos(at + ${to});
+			return { x: r.left, y: (r.top + r.bottom) / 2 };
+		})()`);
+
+	for (const [where, at] of [['start', 0], ['middle', 5], ['end', LINE.length]] as const) {
+		test(`letters typed after a tap on the caret, at the ${where} of a line, stay in order`, async ({ page }) => {
+			await open(page);
+			// The caret is there, and the editor is without the focus: the tap that gives it the focus moves nothing.
+			const spot = await select(page, at);
+			await page.evaluate(`(() => { ${VIEW}.contentDOM.blur(); getSelection().removeAllRanges(); })()`);
+			await page.evaluate(`addEventListener('click', () => { window.__tapped = true; }, { once: true })`);
+			await page.touchscreen.tap(spot.x + (at ? 0 : 1), spot.y);
+			await expect.poll(() => page.evaluate('window.__tapped')).toBe(true);
+			await page.keyboard.type('abcdef');
+			await expect.poll(async () => (await deckEditorText(page))?.length).toBe(`# A deck\n\n${LINE}\n\nMore.`.length + 6);
+			expect(await deckEditorText(page)).toContain(`\n${LINE.slice(0, at)}abcdef${LINE.slice(at)}\n`);
+		});
+	}
+
+	test('letters typed over a selection whose handle was just dragged replace it, in order', async ({ page }) => {
+		await open(page);
+		await select(page, 5);
+		// What a dragged handle does to the page: one end of the selection stays, the other moves.
+		await page.evaluate(`(() => { const v = ${VIEW}, at = v.state.doc.toString().indexOf('${LINE}'), a = v.domAtPos(at + 5), b = v.domAtPos(at + 8); getSelection().setBaseAndExtent(a.node, a.offset, b.node, b.offset); })()`);
+		await expect.poll(() => page.evaluate(`(() => { const s = ${VIEW}.state.selection.main; return s.to - s.from; })()`)).toBe(3);
+		await page.keyboard.type('abcdef');
+		await expect.poll(() => deckEditorText(page)).toContain('f two.');
+		expect(await deckEditorText(page)).toContain('\nBody abcdef two.\n');
+	});
 });
