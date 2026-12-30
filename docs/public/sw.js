@@ -455,12 +455,15 @@ async function cacheFirst(event, cacheName) {
 // stored copy may be the very file that failed. Only when the network has no good answer does the stored copy serve.
 // A good answer for the engine is stored, under the plain address: the first try failed, so nothing else may have stored it.
 // Under the retry's address it would count as a newer version, and evict the plain copy (`sweepEntries`). Workers before
-// 2026-12-29 did store it so, and such a copy answers at once, as it did for them. Only JavaScript is stored: a sign-in page of
+// 2026-12-29 did store it so, and such a copy answers at once, as it did for them. No copy was ever stored for an island's second try, so
+// that one asks the network without reading the cache, which may be the very thing that failed. Only JavaScript is stored: a sign-in page of
 // some network, answered with a 200, would replace the good copy.
 const RETRY_PARAMS = ['astro-retry', 'retry'];
 async function secondTry(event, url) {
-	if (await readsCache(event.request)) {
-		const own = await caches.match(event.request);
+	const engine = url.searchParams.has('retry');
+	const ownCopy = () => (engine ? caches.match(event.request) : undefined);
+	if (engine && (await readsCache(event.request))) {
+		const own = await ownCopy();
 		if (own) return own;
 	}
 	for (const param of RETRY_PARAMS) url.searchParams.delete(param);
@@ -474,7 +477,7 @@ async function secondTry(event, url) {
 	} catch (e) {
 		answer = e;
 	}
-	return (await caches.match(event.request)) || cachedOr(url.href, answer);
+	return (await ownCopy()) || cachedOr(url.href, answer);
 }
 
 self.addEventListener('fetch', (event) => {

@@ -12,11 +12,15 @@ const FILE = `${ORIGIN}/_astro/StudioIsland.abc123.js`;
 const ENGINE = `${ORIGIN}/playground/v/0123abcd/esm/engine.js`;
 
 /** The worker with `stored` in its cache. `ask` returns the answer to one page request. */
-function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone from the server' | 'offline' | 'silent') {
+function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone from the server' | 'offline' | 'silent', store: 'works' | 'fails' = 'works') {
 	const held = new Map(stored.map((url) => [url, { ok: true, from: 'cache', url }]));
 	const puts: string[] = [];
 	const urlOf = (r: string | { url: string }) => (typeof r === 'string' ? r : r.url);
-	const cache = { match: async (r: string) => held.get(urlOf(r)), keys: async () => [...held.keys()].map((url) => ({ url })), put: async (r: string) => void puts.push(urlOf(r)), delete: async () => false };
+	const match = async (r: string) => {
+		if (store === 'fails') throw new Error('the store failed');
+		return held.get(urlOf(r));
+	};
+	const cache = { match, keys: async () => [...held.keys()].map((url) => ({ url })), put: async (r: string) => void puts.push(urlOf(r)), delete: async () => false };
 	const caches = { open: async () => cache, keys: async () => ['feybon-v1-assets'], match: cache.match };
 	const fetch = async (r: { url: string }) => {
 		if (network === 'offline') throw new TypeError('offline');
@@ -43,6 +47,10 @@ describe("sw.js: Astro's second try for an island file", () => {
 		const sw = worker([FILE], 'up');
 		expect(await sw.ask(`${FILE}?astro-retry=1798494215212`)).toMatchObject({ from: 'network' });
 		expect(sw.puts).toEqual([]);
+	});
+
+	it('needs no working store when the network answers, for the store may be what failed', async () => {
+		expect(await worker([FILE], 'up', 'fails').ask(`${FILE}?astro-retry=1798494215212`)).toMatchObject({ from: 'network' });
 	});
 
 	it('is answered with the stored copy when the server no longer has the file', async () => {

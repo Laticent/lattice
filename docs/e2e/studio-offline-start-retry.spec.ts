@@ -85,6 +85,43 @@ const startsWithout = (dropped: 'entry' | 'import' | 'engine' | 'engine import')
 		server.close();
 	}
 };
+
+// Online the second try goes to the network, and its answer has to end up in the store under the plain address: under its own
+// it would push the plain copy out, and the next start without a network would find no engine.
+const drawsOnline = async ({ page }: { page: Page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await serveDist(DIST, dropUntilRetry);
+	const engines = () => page.evaluate(async () => {
+		const stores = await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).keys()));
+		return stores.flat().map((request) => request.url).filter((url) => new URL(url).pathname.endsWith('/esm/engine.js'));
+	});
+	const drawn = async (load: () => Promise<unknown>) => {
+		await load();
+		await waitForStudioPaint(page);
+		await page.waitForFunction(() => 'FeybonPlayground' in window);
+	};
+	try {
+		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+		await workerInControl(page);
+		await drawn(() => page.reload({ waitUntil: 'domcontentloaded' }));
+		await expect.poll(engines, { message: 'the engine is stored' }).toHaveLength(1);
+		const [plain] = await engines();
+		// The copy goes too, so only the second try can bring it back.
+		await page.evaluate(async (url) => { for (const name of await caches.keys()) await (await caches.open(name)).delete(url); }, plain);
+		await askWorker(page, { drop: new URL(plain).pathname });
+		await drawn(() => page.reload({ waitUntil: 'domcontentloaded' }));
+		const did = await askWorker(page, {});
+		expect(did.drops, `the worker's account: ${JSON.stringify(did)}`).toBeGreaterThan(0);
+		expect(did.secondTries, `the worker's account: ${JSON.stringify(did)}`).toBe(1);
+		await expect.poll(engines, { message: 'the engine is stored once, under its plain address' }).toEqual([plain]);
+
+		await cutNetwork(server);
+		await drawn(() => page.reload({ waitUntil: 'domcontentloaded' }));
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
 test('offline, the Studio starts though the browser dropped a file it imports @gecko', startsWithout('import'));
 test('offline, the Studio starts though the browser dropped its own file @gecko', startsWithout('entry'));
 // Only this case in WebKit: it remembers a failed import until the page reloads, so no second try can cure the other one.
@@ -92,3 +129,5 @@ test('offline, the Studio starts though the browser dropped its own file (WebKit
 test('offline, the slide is drawn though the browser dropped the engine @gecko', startsWithout('engine'));
 test('offline, the slide is drawn though the browser dropped a file the engine imports @gecko', startsWithout('engine import'));
 test('offline, the slide is drawn though the browser dropped the engine (WebKit) @webkit-tablet', startsWithout('engine'));
+test('online, the slide is drawn though the browser dropped the engine, and the next start needs no network @gecko', drawsOnline);
+test('online, the slide is drawn though the browser dropped the engine, and the next start needs no network (WebKit) @webkit-tablet', drawsOnline);
