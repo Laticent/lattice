@@ -55,11 +55,14 @@
 //     it. The files just fetched are in the browser's cache, and the new page starts from them. (Not in Safari's private
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
-//     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one but a page load. Only the server can.
+//     the worker (public/sw.js) never answers a `reload` request, nor a `__fresh` one but a page load. Only the server can.
+//   - THE NEW PAGE CANNOT GET LOST ON THE WAY. The page's own HTML is asked for with `reload`, which keeps the answer, and the
+//     browser then opens that copy without asking the server again. (Seen in Chromium, Firefox and WebKit on Linux. WebKit
+//     without a disk cache, as in a private window, does ask again.)
 //   - At most twice for a build and a tab until 10 minutes have passed, then no more waiting either: a release that never
-//     starts must not reload for ever. More than once because the new page can lose a file too (#4772: with 1 request in 10
-//     lost and no service worker, 1 of 40 starts stayed dead after one reload, none after two). By build, because the new page can
-//     come from a server that still has the old one, which may need its own wait. The count lives in sessionStorage; without it, no reload.
+//     starts must not reload for ever. The second time only if the first new page did not come over the network, or a lost page
+//     would leave a browser error where the placeholders and Reload were. By build, because the new page can come from a
+//     server that still has the old one, which may need its own wait. The count lives in sessionStorage; without it, no reload.
 //   - The last look comes after the minute is over, so a phone that slept through the wait still gets its files. If one is
 //     still missing then, the page may be an old one after all: the first answer can have come from a server not yet updated.
 // THE NEXT PAGE'S START (#4772). It can lose a file too, and then only another new page helps. So after a failed start the new
@@ -289,7 +292,16 @@ export function installStaleDeployRecovery(win, opts) {
 		}
 	}
 
-	// The same before the island is in the page, so for any build.
+	// The second reload only where the first one could not lose the page: it came out of the browser's cache or through the
+	// service worker, which holds a copy.
+	function mayReload(tag) {
+		const tried = startsTried(tag);
+		if (!tried) return true;
+		const load = win.performance?.getEntriesByType?.('navigation')[0];
+		// Out of the cache: no bytes for Chromium and Firefox, no body for WebKit.
+		return tried < START_TRIES && (load?.transferSize === 0 || load?.encodedBodySize === 0 || load?.workerStart > 0);
+	}
+	// Whether a start failed, asked before the island is in the page, so for any build.
 	function failedBefore() {
 		try {
 			const store = win.sessionStorage;
@@ -307,11 +319,11 @@ export function installStaleDeployRecovery(win, opts) {
 	function swapIfStale(tag, isStale, beforeSwap) {
 		const guardKey = guardKeyOf(tag);
 		const isStart = tag.startsWith('#start');
-		if (isStart ? startsTried(tag) >= START_TRIES : swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
+		if (isStart ? !mayReload(tag) : swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
 		const fresh = new URL(loc.href);
 		fresh.searchParams.set(PARAM, String(Date.now()));
 		return win
-			.fetch(fresh.pathname + fresh.search, { cache: 'no-store', credentials: 'same-origin' })
+			.fetch(fresh.pathname + fresh.search, { cache: isStart ? 'reload' : 'no-store', credentials: 'same-origin' })
 			// A redirect, or a page that is not this app (a captive portal answers 200 with its own sign-in
 			// page), says nothing about this site's deploy: never swap onto it.
 			.then((r) => (r.ok && !r.redirected ? r.text() : ''))
@@ -351,7 +363,7 @@ export function installStaleDeployRecovery(win, opts) {
 		if (!el || ev.target !== el || !/dynamically imported module|importing a module script/i.test(ev.detail?.error?.message)) return;
 		const main = new URL(el.getAttribute('component-url'), loc.href).pathname;
 		const tag = startTag();
-		if (win.navigator.onLine === false || startsTried(tag) >= START_TRIES) return;
+		if (win.navigator.onLine === false || !mayReload(tag)) return;
 		const until = Date.now() + 60000;
 		const say = (state) => doc.documentElement.setAttribute('data-start-wait', state);
 		const missing = new Set([main, el.getAttribute('renderer-url')]);

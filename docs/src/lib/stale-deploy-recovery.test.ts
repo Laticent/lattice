@@ -284,7 +284,7 @@ describe('waitForStart', () => {
 	const FILES = [MAIN, '/_astro/client.R.js', '/_astro/dep.D.js'];
 	const NOT_LOADED = 'Failed to fetch dynamically imported module: https://feybon.com/_astro/StudioIsland.NEW.js';
 
-	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string } = {}) {
+	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string; load?: object } = {}) {
 		const store = new Map<string, string>();
 		const missing = new Set(opts.missing ?? []);
 		const site = { main: MAIN, html: opts.html === undefined ? `<astro-island component-url="${MAIN}">` : opts.html };
@@ -304,6 +304,7 @@ describe('waitForStart', () => {
 			},
 			location: { href: `${ORIGIN}/studio/?new=1#s2`, origin: ORIGIN, replace },
 			navigator: { onLine: opts.online ?? true },
+			performance: { getEntriesByType: () => [opts.load ?? { transferSize: 0 }] },
 			sessionStorage: fakeStorage(store, opts.noStorage),
 			setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
 			fetch,
@@ -338,7 +339,7 @@ describe('waitForStart', () => {
 		await vi.advanceTimersByTimeAsync(120_000);
 		expect(f.replace).toHaveBeenCalledOnce();
 		// The page it had was the right one: no second fetch of it, which would only delay the move.
-		expect(f.fetch.mock.calls.some(([, init]) => init?.cache === 'reload')).toBe(false);
+		expect(f.fetch.mock.calls.some(([u, init]) => !u.includes(FRESH_PARAM) && init?.cache === 'reload')).toBe(false);
 	});
 
 	it('asks twice sooner for a file whose request was lost, then every 3 s', async () => {
@@ -418,7 +419,7 @@ describe('waitForStart', () => {
 		f.fail();
 		await vi.advanceTimersByTimeAsync(9500);
 		expect(f.replace).not.toHaveBeenCalled();
-		expect(f.fetch.mock.calls.filter(([u]) => u.includes(FRESH_PARAM)).every(([, init]) => init?.cache === 'no-store')).toBe(true);
+		expect(f.fetch.mock.calls.filter(([u]) => u.includes(FRESH_PARAM)).every(([, init]) => init?.cache === 'reload')).toBe(true);
 		f.site.html = `<astro-island component-url="${MAIN}">`;
 		await vi.advanceTimersByTimeAsync(3000);
 		expect(f.replace).toHaveBeenCalledOnce();
@@ -466,6 +467,22 @@ describe('waitForStart', () => {
 		await vi.advanceTimersByTimeAsync(600_000);
 		await nextPage();
 		expect(f.replace).toHaveBeenCalledTimes(3);
+	});
+
+	it.each([
+		['over the network', { transferSize: 90_300, encodedBodySize: 90_000, workerStart: 0 }, 1],
+		['in a browser that does not say how', {}, 1],
+		['through the service worker', { transferSize: 90_300, encodedBodySize: 90_000, workerStart: 1 }, 2],
+		['out of the cache', { transferSize: 0, encodedBodySize: 90_000, workerStart: 0 }, 2],
+		['out of the cache in WebKit', { transferSize: 300, encodedBodySize: 0, workerStart: 0 }, 2],
+	])('reloads a second time only where a page cannot get lost: the last one came %s', async (_how, load, reloads) => {
+		const f = failedStart({ load });
+		for (let n = 0; n < 4; n++) {
+			f.install();
+			f.fail();
+			await vi.advanceTimersByTimeAsync(66_000);
+		}
+		expect(f.replace).toHaveBeenCalledTimes(reloads);
 	});
 
 	it('counts the guard an earlier version of the page left as one reload', async () => {

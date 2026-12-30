@@ -157,8 +157,11 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 	}
 });
 
-inEveryBrowser('a release that never starts reloads twice, then stops and offers Reload', async ({ page }) => {
+inEveryBrowser('a release that never starts reloads twice, then stops and offers Reload', async ({ page, browserName }) => {
 	test.setTimeout(120_000);
+	// WebKit has no disk cache in a test, as in a private window, so its next page comes over the network and could get lost. There
+	// is no second reload then.
+	const pages = browserName === 'webkit' ? 2 : 3;
 	// The missing file is one the page does not name, so everything it names is here and the start still fails.
 	const site = await publishedSite({ page: () => PAGE.replace(`<link rel="modulepreload" href="${IMPORTED}">`, '') });
 	const loads = loadsOf(page);
@@ -170,13 +173,39 @@ inEveryBrowser('a release that never starts reloads twice, then stops and offers
 		site.gone.add(IMPORTED);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		// The last page fails as well, and its script has decided by then: it runs before Astro logs the failure.
-		await expect.poll(() => failures, { timeout: 60_000 }).toBe(3);
-		expect(loads.n).toBe(3);
+		await expect.poll(() => failures, { timeout: 60_000 }).toBe(pages);
+		expect(loads.n).toBe(pages);
 		await expect(page.locator('html')).not.toHaveAttribute('data-start-wait');
 		await expect(page.getByRole('status').getByRole('link', { name: 'Reload' })).toBeVisible({ timeout: 40_000 });
-		// The checks above wait, and a fourth page would pass them too.
-		expect([loads.n, failures]).toEqual([3, 3]);
+		// The checks above wait, and one more page would pass them too.
+		expect([loads.n, failures]).toEqual([pages, pages]);
 	} finally {
+		stop(site.server);
+	}
+});
+
+// The page checks that the server answers just before it leaves. A connection that drops after that answer must not leave the
+// person on the browser's error page (#4772).
+inEveryBrowser('the new page opens even when the server never answers for it again', async ({ playwright, browserName }, info) => {
+	test.setTimeout(120_000);
+	const site = await publishedSite();
+	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers: 'block' });
+	let lost = 0;
+	site.server.prependListener('request', (req) => {
+		if (!req.url?.includes('__fresh=') || !req.headers.accept?.includes('text/html')) return;
+		lost++;
+		req.socket.destroy();
+	});
+	try {
+		const page = context.pages()[0] ?? (await context.newPage());
+		site.gone.add(MAIN);
+		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitIs(page, 'waiting');
+		site.gone.delete(MAIN);
+		await waitForStudioPaint(page);
+		expect(lost, 'the browser did not ask for the page it already held').toBe(0);
+	} finally {
+		await context.close();
 		stop(site.server);
 	}
 });
