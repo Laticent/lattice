@@ -9,7 +9,7 @@ tags: []
 line: feat-brand-kit
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:12:08Z
+updated: 2026-12-30T10:14:56Z
 budget: 1 agent runs (Opus)
 goal: A brand kit in design/logo/ a stranger can use, and the logo's own letters on the site and in the Studio
 waits_on: "#4791 to land (one iPhone Simulator run, then the owner's merge), and the owner's look at the lettering (https://claude.ai/artifact/2738dVugtVhf9ZMAfLGVRY)"
@@ -29,7 +29,7 @@ Is the lettering right as shown in the before and after pictures? The command ce
 ## Next steps, in order
 1. **P1 · When #4791's Simulator run reports, get its regrade and repost its card**
    - why: the run is what kept its card at HIGH
-   - where: the "harness #N" comment on #4791, artifacts `mark-*.png` and `mark.log`
+   - where: the harness comment that follows the script on #4791, artifacts `mark-*.png` and `mark.log`
    - done when: the log says `MK VERDICT | 24 of 24 as expected` and the checker has regraded
    - evidence: the run's URL on the card
    - verify: open the pictures and read the log
