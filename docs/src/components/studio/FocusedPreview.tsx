@@ -22,6 +22,8 @@
 // the shell would hand it for that text: the same front matter, the same units and heading parts, the focus on the
 // shown slide, and no pane slides. Otherwise the preview waits for the commit, as before. A commit that pairs the shell
 // with the editor clears the lead; until then the lead's text stands, so a trailing commit never draws an older text.
+// The draw itself waits until that frame has been painted: the frame is the one that shows the typed letter, and a
+// draw inside it held the letter back (engineering/decisions/2026-12-27-compose-typing-transition.md).
 
 import * as React from 'react';
 import DeckPreview, { type DeckPreviewProps, type PreviewLead } from '@/components/DeckPreview';
@@ -76,7 +78,8 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 	const leads = !!lead;
 	React.useEffect(() => {
 		if (!leads) return;
-		return hub.subscribe(
+		let after: ReturnType<typeof setTimeout> | undefined;
+		const off = hub.subscribe(
 			(f) => f.rev,
 			() => {
 				const o = hub.outline();
@@ -88,10 +91,18 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 				const slides = o.units.map((_, i) => unitText(o, i));
 				const text = p.frontMatter + slides.join(SLIDE_SEP);
 				ahead.inputs = { sample: text, slideMarkdown: p.frontMatter + slides[f.unitIndex], drawn: hasDrawnFence(text), at: p.at };
-				ahead.run?.();
+				// A task queued in a frame runs after its paint. By then a commit may have drawn the text and cleared the lead.
+				clearTimeout(after);
+				after = setTimeout(() => {
+					if (ahead.inputs) ahead.run?.();
+				}, 0);
 			},
 			{ edits: true },
 		);
+		return () => {
+			clearTimeout(after);
+			off();
+		};
 	}, [hub, leads, ahead]);
 	const sections = index.units[chunk]?.parts.length ?? 1;
 	// A slide's panes split when it makes more pages than it has heading parts (Lente's `pageRuns`).
