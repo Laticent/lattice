@@ -106,7 +106,7 @@ jobs:
     # (owner's pick, "16 groups"): ~26 min a leg as planned and ~37 on a slow runner, against the 45-minute step.
     # By 2026-12-30 the suite had grown from 5,473 to 6,119 tests in five nights and leg 1, on a slow runner, was cut at
     # the step (run 52747721885). TWENTY legs from 2026-12-30 (owner's pick, "split to 20 parts"): ~23 min of tests a leg
-    # as planned; engineering/decisions/2026-12-23-nightly-legs-headroom.md. Each leg runs one time-balanced twentieth
+    # as planned and a ~36-minute step on a slow runner; engineering/decisions/2026-12-23-nightly-legs-headroom.md. Each leg runs one time-balanced twentieth
     # (E2E_SHARD=K/20) and uploads its own report and verdict, and the `e2e-report` job below reads all twenty and
     # files or stands down the ONE rolling issue. Re-derive the count
     # from a full run's per-leg times; if the legs drift past ~1.5x their mean, re-bless docs/e2e/shard-weights.json

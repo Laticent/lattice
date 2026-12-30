@@ -81,21 +81,29 @@ the nightly finishes later, nothing gets faster, and it is the option the owner 
 
 The owner picked twenty ("split to 20 parts"). The suite grew far faster than the 7 test-minutes a night the model
 above assumes: 5,473 to 6,119 tests and 832 to 932 test-minutes in the five scheduled nights from 12-26 to 12-30.
-Scheduled run 52747721885 had no failing test, but leg 1 drew a runner about 1.37× as slow as usual and was cut at the
-45-minute step with 341 tests passed. Tests that ran on all five nights took the same total time, so the growth is
-new tests.
+Scheduled run 52747721885 had no failing test, but leg 1 drew a slow runner and was cut at the 45-minute step with 341
+tests passed. Tests that ran on all five nights took the same total time, so the growth is new tests.
 
-The weights are re-blessed from the scheduled runs of 12-28, 12-29 and 12-30: 451 minutes of leg time in all, 28.2 a leg
-over sixteen and 22.6 over twenty.
+The weights are re-blessed from the scheduled runs of 12-28, 12-29 and 12-30. Six (project, spec) pairs landed after those
+runs; their weights come from the branch run below. `planLegs` over the committed weights gives 28.5 minutes of
+tests a leg with N = 16 and 22.8 with N = 20.
 
-| Legs | Tests per leg | Expected step | On a slow runner (1.4×) | Extra runner time a run |
+| Legs | Tests per leg | Step, usual runner | Step, slow runner (1.4×) | Extra runner time a run |
 |---|---:|---:|---:|---:|
-| 16 | 28.2 min | 31.5 min | 42.8 min | none |
-| **20** | **22.6 min** | **25.9 min** | **34.9 min** | **~+24 min** |
+| 16 | 28.5 min | 31.5 min | 44.3 min | none |
+| **20** | **22.8 min** | **25.8 min** | **36.3 min** | **~+24 min** |
+
+The step also builds the site: 3.0 minutes on a usual runner and 4.4 on a slow one (step time less test time, run
+52747721885). The slowest leg of the five nights ran 1.40× its tests' usual time (run 51939742871, leg 5).
+
+**On the branch** (dispatch run 52819455837, the whole suite): 6,210 tests ran, and the 20 steps took 21.8 to 36.1 minutes.
+The longest, leg 4, drew a runner 1.24× slow. One test failed there, `filo-live.spec.ts` in WebKit, in a test that
+landed the same day (#4769).
 
 At the pace of those five nights (about 25 test-minutes a night) a slow leg gains about 0.9 minutes a night and reaches
-the 45-minute step in about 11 nights. `test/unit/tools/e2e-shard-plan.test.js` fails at 90% of the step (40.5 min), but
-only once the weights are re-blessed: between re-blesses nothing reads the growth.
+the 45-minute step in about 10 nights. The estimate leaves out a runner slower than 1.4× (1.46× has been seen) and heavy specs
+slowing each other in one leg, so it can be sooner. `test/unit/tools/e2e-shard-plan.test.js` fails at 90% of the step
+(40.5 min), but it reads the committed weights: between re-blesses nothing reads the growth.
 
 ## Earlier calls
 

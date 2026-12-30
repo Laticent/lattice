@@ -152,13 +152,19 @@ test('the report job reads every leg the nightly runs, and no other', async () =
 });
 
 /** Minutes a leg's step should take on a slow runner: the site build, then its tests over 2 workers at the slow rate. */
-const SITE_BUILD_MIN = 3.3; // measured inside the step (engineering/decisions/2026-12-23-nightly-legs-headroom.md)
-const SLOW_RUNNER = 1.4; // run 52747721885's leg 1 ran 1.37x its usual time
-const slowLegMinutes = (seconds) => SITE_BUILD_MIN + (seconds / 2 / 60) * SLOW_RUNNER;
+const SLOW_SITE_BUILD_MIN = 4.4; // step time less test time on run 52747721885's two slow legs; 3.0 on a fast one
+const SLOW_RUNNER = 1.4; // the slowest leg of the five nights to 2026-12-30 (run 51939742871, leg 5)
+const slowLegMinutes = (seconds) => SLOW_SITE_BUILD_MIN + (seconds / 2 / 60) * SLOW_RUNNER;
+/** The slowest leg's minutes when that is past 90% of the step's limit, else null. */
+const tooLong = (loads, limit) => {
+	const worst = Math.max(...loads.map(slowLegMinutes));
+	return worst > 0.9 * limit ? worst : null;
+};
 
 test('no leg is expected past 90% of its step limit on a slow runner', async () => {
 	// The step cuts a leg at the limit, and the tests it had left never run. Red here at a re-bless: the suite outgrew
 	// its legs, so add legs or cut test time (both change CI or the suite: the owner's call), not this number.
+	// It reads measured weights only: a spec with no weight yet, or growth since the last re-bless, is not in it.
 	const { readFileSync } = await import('node:fs');
 	const { planLegs } = await load('docs/e2e/shard-plan.mjs');
 	const { e2e } = await nightly();
@@ -167,9 +173,13 @@ test('no leg is expected past 90% of its step limit on a slow runner', async () 
 	const pairs = Object.keys(weights).map((k) => k.split('|e2e/'));
 	const projects = [...new Set(pairs.map((p) => p[0]))].map((name) => ({ name }));
 	const specs = [...new Set(pairs.map((p) => p[1]))].sort();
-	const worst = (n) => Math.max(...planLegs({ projects, specs, weights, n }).map((l) => slowLegMinutes(l.load)));
-	const n = e2e.strategy.matrix.shard.length;
-	assert.ok(worst(n) <= 0.9 * limit, `a leg is expected to take ${worst(n).toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
-	// The check can fail: half as many legs would be cut.
-	assert.ok(worst(Math.floor(n / 2)) > 0.9 * limit);
+	const loads = planLegs({ projects, specs, weights, n: e2e.strategy.matrix.shard.length }).map((l) => l.load);
+	const worst = tooLong(loads, limit);
+	assert.equal(worst, null, `a leg is expected to take ${worst?.toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
+});
+
+test('the headroom check catches the load that was cut on 2026-12-30', () => {
+	// Sixteen legs planned 28.2 minutes of tests each, and the one on a slow runner reached the 45-minute step.
+	assert.ok(tooLong([20 * 120, 28.2 * 120], 45) > 40.5);
+	assert.equal(tooLong([20 * 120, 22.8 * 120], 45), null);
 });
