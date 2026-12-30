@@ -226,9 +226,9 @@ import { useRowFit } from './use-row-fit';
 import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
 import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
+import { useWaitingWordsNotice } from './use-waiting-words-notice';
 import { defaultVenue, familyForAspect, deckVenue as readDeckVenue, smallerVenue, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
 import { WebImagesNotice } from './WebImagesNotice';
-import { onWaitingWords, waitingWords } from './waiting-words';
 import { mayReferenceWebImage } from './web-image-hint';
 import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
@@ -8261,35 +8261,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [deckVisit, setDeckVisit] = React.useState<{ key: string; base: string; touched: Set<string> } | null>(null);
 	const settingsShows = useShowCount(settingsShown);
 	const deckShows = useShowCount(settingsShown && inspectorScope === 'deck');
-	const slideShows = useShowCount(settingsShown && inspectorScope === 'slide');
+	const slidePaneShown = settingsShown && inspectorScope === 'slide';
+	const slideShows = useShowCount(slidePaneShown);
 	// One VISIT per show of Deck settings on one deck: keyed by the show count AND the deck's id, so a
 	// deck switch with the pane open starts a fresh visit instead of comparing deck B with deck A's
 	// front matter (found by the checker on #3222: the reset then wrote A's settings into B). Moved during
 	// render, so no frame ever reads the old visit.
 	const deckVisitKey = `${deckShows}|${deck.id}`;
 	const deckPaneLive = settingsShown && inspectorScope === 'deck';
-	// Words typed for a slide someone deleted wait in the slide panel (slide-words.tsx). While it is not open, say that they do:
-	// when the deck opens, and when the panel closes on them. Nothing loads unless there are some.
-	const slidePaneShown = settingsShown && inspectorScope === 'slide';
-	React.useEffect(() => {
-		if (slidePaneShown) return;
-		// Sticky: any other notice after a reload would take the place of one that leaves by itself.
-		let up: NoticeHandle | null = null;
-		const say = () => {
-			const waiting = waitingWords(deck.id).some((w) => w.gone);
-			if (waiting && up === null) up = notifySticky('Your words for a deleted slide are kept in Slide settings.', { label: 'Show', onClick: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } });
-			if (!waiting && up !== null) {
-				dismissNotice(up);
-				up = null;
-			}
-		};
-		say();
-		const stop = onWaitingWords(deck.id, say);
-		return () => {
-			stop();
-			if (up !== null) dismissNotice(up);
-		};
-	}, [deck.id, slidePaneShown, revealCraftDock, setInspectorScope, setInspectorOpen]);
+	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); });
 	if (deckPaneLive && deckVisit?.key !== deckVisitKey) setDeckVisit({ key: deckVisitKey, base: source, touched: new Set() });
 	const liveVisit = deckVisit?.key === deckVisitKey ? deckVisit : null;
 	deckVisitRef.current = liveVisit;
@@ -8512,7 +8492,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
