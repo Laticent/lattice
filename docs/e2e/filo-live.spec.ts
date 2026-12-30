@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste, savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { appendToEditor, CHROME, deckEditorText, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 import { storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
@@ -274,6 +274,39 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
+/** The deck as Source shows it. `sourceOf` reads the first saved deck, which can be another one once there are two. */
+const shown = (page: Page) =>
+	page.locator('.cm-content').evaluate((el) => {
+		const copy = el.cloneNode(true) as HTMLElement;
+		for (const w of copy.querySelectorAll('[contenteditable="false"], .cm-ySelectionCaret')) w.remove();
+		return [...copy.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n');
+	});
+async function bothShow({ host, guest }: Pair, want: (s: string) => boolean, message: string): Promise<void> {
+	for (const [who, page] of [['host', host], ['guest', guest]] as const) await expect.poll(async () => want(await shown(page)), { message: `${who}: ${message}`, timeout: 20_000 }).toBe(true);
+}
+
+/** Source open, and the caret at the end of the line that reads `line`. The view can still scroll to the current slide as it
+ *  opens, under a click already aimed: the click counts once the caret is on the line. */
+async function caretInSource(page: Page, line: string): Promise<void> {
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await expect(async () => {
+		await page.locator('.cm-line', { hasText: line }).click();
+		await page.keyboard.press('End');
+		await expect(page.locator('.cm-activeLine')).toHaveText(line, { timeout: 1000 });
+	}).toPass({ timeout: 20_000 });
+}
+
+/** Decks in the deck list that a live session kept as a copy. */
+const copiesIn = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { title: string }[]).filter((d) => d.title.includes('(my copy)')).length);
+
+/** A session with both people in Source, each at the end of a line of their own, and the letters each will type. */
+async function twoInSource(browser: Browser, info: TestInfo) {
+	const pair = await liveSession(await sessionBrowser(browser), info);
+	await caretInSource(pair.host, 'Body two.');
+	await caretInSource(pair.guest, 'Body three.');
+	return { pair, ...pair, upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', lower: 'zyxwvutsrqponmlkjihgfedcba' };
+}
+
 /** Both pages hold `want` (the change crossed the session both ways). */
 async function bothHold(pair: Pair, want: (s: string) => boolean, message: string): Promise<void> {
 	await expect.poll(async () => want(await sourceOf(pair.host)), { message: `host: ${message}`, timeout: 20_000 }).toBe(true);
@@ -441,6 +474,79 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 			return [...line.slice('Body two.'.length)].filter((c) => letters.includes(c)).join('');
 		};
 		await bothHold(pair, (s) => kept(s, upper) === upper && kept(s, lower) === lower, 'Compose beside Source: a letter was lost, doubled or moved');
+	});
+
+	// #4759: on a machine that can't keep up, React refuses a redraw ("Maximum update depth exceeded") inside the editor's own
+	// update. CodeMirror then switched off the plugin that ties the editor to the session: that person typed alone, and
+	// their old text deleted the other person's letters. The e2e build's hook makes one such redraw fail, on any machine.
+	for (const at of ['typing', 'my presence']) test(`a redraw that fails while two people type in Source (${at}) loses and doubles nothing`, async ({ browser }, info) => {
+		const { pair, host, guest, upper, lower } = await twoInSource(browser, info);
+		await host.evaluate((x) => {
+			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = x;
+		}, at);
+		await Promise.all([host.keyboard.type(upper, { delay: 40 }), guest.keyboard.type(lower, { delay: 40 })]);
+		expect(await host.evaluate(() => (window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw), 'the redraw never failed').toBeUndefined();
+		await bothHold(pair, (s) => s.includes(`Body two.${upper}\n`) && s.includes(`Body three.${lower}`), 'a letter was lost or doubled');
+		// The host's editor is still tied to the session both ways: a delete, a word typed over, and the guest's next letters.
+		for (let i = 0; i < 3; i++) await host.keyboard.press('Backspace');
+		await host.keyboard.type('!');
+		await guest.keyboard.type('?');
+		await bothHold(pair, (s) => s.includes(`Body two.${upper.slice(0, -3)}!\n`) && s.includes(`Body three.${lower}?`), 'the editor was cut off from the session');
+		await expect(host.locator('.cm-line', { hasText: 'Body three.' })).toContainText(`${lower}?`);
+	});
+
+	// The same fault with nothing to catch it, so CodeMirror does switch the plugin off: the editor starts again from the
+	// session by itself, the person goes on typing, and every letter is in the deck.
+	test('a Source editor cut off from the session starts again, and nobody loses a letter', async ({ browser }, info) => {
+		const { pair, host, guest, upper, lower } = await twoInSource(browser, info);
+		await host.locator('.cm-editor').evaluate((el) => el.setAttribute('data-first', ''));
+		await host.evaluate(() => {
+			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = 'link';
+		});
+		await Promise.all([host.keyboard.type(upper, { delay: 40 }), guest.keyboard.type(lower, { delay: 40 })]);
+		await expect(host.locator('.cm-editor[data-first]'), 'the editor was never built again').toHaveCount(0);
+		await host.keyboard.type('!');
+		await bothShow(pair, (s) => s.includes(`Body two.${upper}!\n`) && s.includes(`Body three.${lower}`), 'a letter was lost, doubled or moved');
+		expect(await copiesIn(host), 'a copy was made').toBe(0);
+	});
+
+	// What is typed between the cut and the new editor: put in by hand here, in one task, so it is there on any machine. It
+	// goes into the deck. When it can't (made to fail here), it is a deck of its own, or, when that fails too, behind a button.
+	for (const how of ['goes into the deck', 'is a deck of its own when it cannot', 'waits behind a button when no copy can be saved']) test(`what is typed in a cut-off editor ${how}`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const inDeck = how === 'goes into the deck';
+		const full = how.startsWith('waits');
+		await caretInSource(host, 'Body two.');
+		await host.evaluate(async ([inDeck, full]) => {
+			const w = window as unknown as { __feybonFailDraw?: string; __copied?: string };
+			Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void (w.__copied = t) } });
+			// Each fails once, in this order: the link, putting the typing into the deck, saving a copy of it.
+			const faults = ['link', ...(inDeck ? [] : ['cut']), ...(full ? ['copy'] : [])];
+			Object.defineProperty(w, '__feybonFailDraw', { configurable: true, get: () => faults[0], set: () => void faults.shift() });
+			for (const c of 'QRS') {
+				document.execCommand('insertText', false, c);
+				for (let i = 0; i < 5; i++) await Promise.resolve(); // the editor reads each letter; the new editor waits for a task of its own
+			}
+		}, [inDeck, full]);
+		if (!inDeck && !full) await expectNotice(host, /It’s in a copy/);
+		await caretInSource(guest, 'Body three.');
+		await guest.keyboard.type('T');
+		await host.keyboard.type('!'); // at the same place, with no click
+		// Every letter once: what went into a copy, or behind the button, is not in the deck as well.
+		const typed = (s: string) => (s.match(/[QRS]/g) ?? []).join('');
+		await bothShow(pair, (s) => s.includes(inDeck ? 'Body two.QRS!\n' : 'Body two.Q!\n') && s.includes('Body three.T') && typed(s) === (inDeck ? 'QRS' : 'Q'), 'a letter was lost or doubled');
+		if (full) {
+			await pressNotice(host, /didn’t reach the session\. Copy it now/, 'Copy my text');
+			await expect.poll(() => host.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '')).toContain('Body two.QRS');
+		}
+		expect(await copiesIn(host)).toBe(inDeck || full ? 0 : 1);
+		if (inDeck || full) return;
+		await host.reload();
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
+		await expect(host.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
 	});
 
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its

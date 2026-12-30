@@ -23,6 +23,9 @@ export const PRODUCTION_ORIGIN = 'https://feybon.com';
  */
 export const NOINDEX_PREFIXES = Object.freeze([
 	'/gift/',
+	// Where Buttondown sends a reader back after the email form and after the confirm link (lib/newsletter.mjs).
+	'/news/check-your-inbox/',
+	'/news/confirmed/',
 	'/offline/',
 	'/proto/',
 	'/vetrina-exemplars/',

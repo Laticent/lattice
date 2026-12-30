@@ -41,6 +41,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, RETIRED_ROUTES, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
+import { emailPath, listEmails } from '../src/lib/newsletter.mjs';
 import { listVersions, releasePath } from '../src/lib/release-notes.mjs';
 import { STUDIO_URL } from '../src/lib/studio-home.mjs';
 import { layoutContractProblems } from './component-contract.mjs';
@@ -402,6 +403,8 @@ function pageSources() {
 	}
 	// One release page per notes file at the repo root (src/lib/release-notes.mjs).
 	for (const version of listVersions(path.join(DOCS, '..', 'release-notes'))) out.add(`/${releasePath(version)}`);
+	// One page per newsletter email (src/lib/newsletter.mjs).
+	for (const { slug } of listEmails(path.join(DOCS, 'newsletter'))) out.add(`/${emailPath(slug)}`);
 	return out;
 }
 

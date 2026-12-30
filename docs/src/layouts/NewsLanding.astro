@@ -1,0 +1,25 @@
+---
+// The two pages Buttondown sends a reader back to: "check your inbox" after the form, "you're in" after the confirm
+// link. Static words only: neither page shows or reads an address. In case Buttondown ever adds one to the link, the
+// page drops everything after the path before any other script runs, and sends no referrer to the next page.
+import CatalogLayout from './CatalogLayout.astro';
+
+const { title, heading, description } = Astro.props;
+---
+
+<CatalogLayout title={`${title} · Feybon newsletter`} description={description}>
+	<Fragment slot="head">
+		<meta name="robots" content="noindex" />
+		<meta name="referrer" content="no-referrer" />
+		<script is:inline>
+			if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+		</script>
+	</Fragment>
+	<div class="cat-learn-hero news-landing">
+		<div class="wrap"><div class="cat-learn-hero-inner">
+			<p class="cat-eyebrow">Newsletter</p>
+			<h1 class="cat-h1">{heading}</h1>
+			<slot />
+		</div></div>
+	</div>
+</CatalogLayout>

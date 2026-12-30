@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { DEFS_MARK, hoistDefs, restoreDefs } from './bake-defs.mjs';
+import { subresourceCspMeta } from '../../../../lib/core/subresource-csp.mjs';
+import { DEFS_MARK, hoistDefs, nameOrigin, restoreDefs } from './bake-defs.mjs';
 
 const require = createRequire(import.meta.url);
 const { texturePatternDefs } = require('../../../../lib/core/accessibility-textures.js');
@@ -71,5 +72,37 @@ describe('the home bake keeps one copy of the texture definitions', () => {
 		const out = hoistDefs({ one: doc('a', block), two: doc('b', block) });
 		expect(out.defs).toBe(block);
 		expect(out.slides.one).toBe(doc('a', DEFS_MARK));
+	});
+});
+
+describe('a baked slide names the site it is shown on', () => {
+	const SITE = 'https://feybon.com';
+	const policies = { scriptNonce: 'abcdefghijklmnopqrstuvwx' };
+	const page = (meta: string) => `<html><head>${meta}</head><body><p>font-src 'self' is a rule</p></body></html>`;
+	const rules = (html: string) =>
+		Object.fromEntries(
+			(/content="([^"]*)"/.exec(html)?.[1] ?? '').split(';').map((rule) => {
+				const [name, ...sources] = rule.trim().split(/\s+/);
+				return [name, sources.sort()];
+			}),
+		);
+
+	it('allows fonts from this site, as the live preview\'s own policy does, and changes no other rule', () => {
+		// The engine writes both policies, so a change to its wording that nameOrigin misses fails here.
+		const baked = page(subresourceCspMeta(policies));
+		const live = page(subresourceCspMeta({ ...policies, fontOrigins: [SITE] }));
+		expect(rules(live)['font-src']).toContain(SITE);
+		expect(rules(baked)['font-src']).not.toContain(SITE);
+		expect(rules(nameOrigin(baked, SITE))).toEqual({ ...rules(baked), 'font-src': rules(live)['font-src'] });
+	});
+
+	it('changes the policy only, never the slide\'s own words', () => {
+		expect(nameOrigin(page(subresourceCspMeta(policies)), SITE)).toContain("<p>font-src 'self' is a rule</p>");
+		expect(nameOrigin(page(''), SITE)).toBe(page(''));
+	});
+
+	it('adds nothing that is not a web origin', () => {
+		const baked = page(subresourceCspMeta(policies));
+		for (const bad of ['null', '', 'file://', "https://a.com; script-src *", 'https://a.com"><script>']) expect(nameOrigin(baked, bad), bad).toBe(baked);
 	});
 });

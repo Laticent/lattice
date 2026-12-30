@@ -1,5 +1,8 @@
 import 'fake-indexeddb/auto';
+import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { YSyncConfig, ySync } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
@@ -253,15 +256,14 @@ async function hostSession(over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().status === 'live', h);
 	return { h, notes: sh.notes };
 }
-async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
-	const sh = shell();
+/** `sh`'s browser opens the invite link, asks to join as `name`, and is let in. */
+async function enter(h: Ctl, sh: ReturnType<typeof shell>, name: string, d: LiveDeps) {
 	// Each guest is its own browser: no rejoin token left by the one before (jsdom shares storage).
 	localStorage.removeItem('feybon-live-links');
 	sessionStorage.removeItem('feybon-live-sids');
-	sessionStorage.removeItem('feybon-live-share');
 	location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 	takeLiveIntent();
-	const g = new Made(sh.host, deps(`${name}-deck`, over));
+	const g = new Made(sh.host, d);
 	await g.resume();
 	await until(() => g.lobby()?.stage === 'ready', h, g);
 	g.lobbyActions.setName(name);
@@ -269,7 +271,12 @@ async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().waiting.length > 0, h, g);
 	h.actions.admit(h.view().waiting[0].id);
 	await until(() => g.view().status === 'live', h, g);
-	return { g, notes: sh.notes };
+	return g;
+}
+async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
+	const sh = shell();
+	sessionStorage.removeItem('feybon-live-share');
+	return { g: await enter(h, sh, name, deps(`${name}-deck`, over)), notes: sh.notes };
 }
 
 // A member's records pass the theme gate, whose checker the Studio loads on first use (a dynamic import:
@@ -959,6 +966,7 @@ describe('what you share (2026-10-12)', () => {
 		const { ytext: y, doc, session } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc; session: { getState: () => { me: object } } };
 		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 		const hostShell = (h as any).host as LiveHost;
+		const editor = new YSyncConfig(y, null); // what the editor's binding names itself in a change
 		let studio = y.toString();
 		hostShell.setSource = (s) => {
 			studio = s;
@@ -975,12 +983,12 @@ describe('what you share (2026-10-12)', () => {
 			studio: () => studio,
 			/** Text typed in Source: the editor writes the shared text. */
 			type(at: number, text: string) {
-				y.insert(at, text);
+				doc.transact(() => y.insert(at, text), editor);
 				return y.toString();
 			},
 			/** Text deleted in Source. */
 			erase(at: number, n: number) {
-				y.delete(at, n);
+				doc.transact(() => y.delete(at, n), editor);
 				return y.toString();
 			},
 			/** A Studio write as the shell makes it: `edit` of the text `on` (the newest one, unless it says). True when it went in. */
@@ -996,15 +1004,15 @@ describe('what you share (2026-10-12)', () => {
 			/** The co-editor's edit, as their Studio makes it: the one stretch that differs. */
 			peerMakes(edit: (s: string) => string) {
 				const e = editOf(y.toString(), edit(y.toString()));
-				if (e) doc.transact(() => {
+				if (e) Y.transact(doc, () => {
 					if (e.to > e.from) y.delete(e.from, e.to - e.from);
 					if (e.insert) y.insert(e.from, e.insert);
-				}, 'peer');
+				}, 'peer', false);
 				return y.toString();
 			},
 			/** The co-editor's edit. */
 			peer(edit: (text: Y.Text) => void) {
-				doc.transact(() => edit(y), 'peer');
+				Y.transact(doc, () => edit(y), 'peer', false);
 				return y.toString();
 			},
 			viewOnly() {
@@ -1094,6 +1102,307 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.click(() => '# Mine\n', seen)).toBe(false);
 		expect(t.studio()).toBe(theirs);
 		expect(t.notes.at(-1)).toMatch(/clashed/);
+	});
+
+	// #4759: React refused a redraw inside the editor's own write ("Maximum update depth exceeded"), the error reached the
+	// CodeMirror plugin that carries this person's typing, and CodeMirror switched that plugin off for good.
+	it('a redraw that fails never reaches the writer, and the Studio is shown the newest text soon after', async () => {
+		const t = await typingHost();
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (t.h as any).host as LiveHost;
+		const land = hostShell.setSource;
+		let fails = 3;
+		let shown = t.studio();
+		hostShell.setSource = (s) => {
+			land(s); // the shell's ref moves first, then React throws
+			if (fails-- > 0) throw new Error('Maximum update depth exceeded');
+			shown = s;
+		};
+		expect(() => t.type(0, 'MINE ')).not.toThrow();
+		t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+		await until(() => shown === t.y.toString(), t.h);
+		expect(shown).toContain('MINE ');
+		expect(shown).toContain('THEIRS');
+	});
+
+	it('a redraw that fails for a presence change never reaches the writer either', async () => {
+		const t = await typingHost();
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (t.h as any).host as LiveHost;
+		let fails = 0;
+		hostShell.rerender = () => {
+			fails++;
+			throw new Error('Maximum update depth exceeded');
+		};
+		expect(() => t.type(0, 'MINE ')).not.toThrow(); // marks this person as editing
+		expect(fails).toBeGreaterThan(0);
+		hostShell.rerender = () => {};
+	});
+
+	/** A typing host, and the copies its shell was asked to keep. */
+	async function keepingCopies() {
+		const t = await typingHost();
+		const copies: { id?: string; text: string }[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		((t.h as any).host as LiveHost).keepCopy = (text, id) => {
+			copies.push({ id, text });
+			return 'copy';
+		};
+		return { ...t, copies };
+	}
+
+	describe('a text no writer sent, from an editor that has lost its link', () => {
+		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {
+			const t = await keepingCopies();
+			t.feed('# Q3 Board\n');
+			expect(t.y.toString()).toBe('# Q3 Board\n');
+			expect(t.copies).toEqual([]);
+		});
+
+		// #4759: this text went over the shared one and deleted every letter the co-editor had typed since.
+		it("with a co-editor's change on screen: theirs stays, mine is kept in a copy, and the editor starts again", async () => {
+			const t = await keepingCopies();
+			const was = t.h.collab()?.key;
+			const mine = `mine ${t.studio()}`;
+			const theirs = t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+			t.feed(theirs);
+			t.feed(mine);
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.studio()).toBe(theirs);
+			expect(t.copies).toEqual([{ id: undefined, text: mine }]);
+			expect(t.h.collab()?.key).not.toBe(was);
+			await until(() => /in a copy/.test(t.notes.at(-1) ?? ''), t.h);
+		});
+
+		it("the newest typing goes into the copy, not only what was drawn", async () => {
+			const t = await keepingCopies();
+			t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).setSource('mine, and more\n');
+			t.feed('mine\n');
+			expect(t.copies.map((c) => c.text)).toEqual(['mine, and more\n']);
+		});
+
+		it('refused because someone changed the same words: kept in a copy too', async () => {
+			const t = await keepingCopies();
+			const theirs = t.peer((y) => y.insert(6, 'THEIRS'));
+			t.feed('# Mine\n'); // written on the text before theirs, which is not drawn yet
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.copies.map((c) => c.text)).toEqual(['# Mine\n']);
+		});
+
+		it('when no copy can be saved, a notice that stays holds the text, and its button copies it', async () => {
+			const t = await keepingCopies();
+			const offers: { label: string; onClick: () => void }[] = [];
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			const shell = (t.h as any).host as LiveHost;
+			shell.keepCopy = () => undefined;
+			shell.notifySticky = (_m, o) => offers.push(o);
+			const copied: string[] = [];
+			let refuse = true;
+			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });
+			try {
+				t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
+				t.feed('mine\n');
+				await until(() => offers.length === 1, t.h);
+				offers[0].onClick(); // the browser says no: it is offered again
+				await until(() => offers.length === 2, t.h);
+				await vi.advanceTimersByTimeAsync(60_000); // another notice may have taken its place
+				expect(offers).toHaveLength(3);
+				refuse = false;
+				offers[2].onClick();
+				await until(() => copied.length > 0, t.h);
+				expect(copied).toEqual(['mine\n']);
+				await vi.advanceTimersByTimeAsync(120_000);
+				expect(offers).toHaveLength(3); // copied: not offered again
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it.each(['a click', 'an undo'])('%s does not count as proof that the editor has the shared text; its own typing does', async (what) => {
+			const t = await keepingCopies();
+			if (what === 'an undo') {
+				t.click((s) => `first ${s}`);
+				t.feed(t.studio());
+			}
+			t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
+			if (what === 'an undo') expect(t.h.collab()?.undo()).toBe(true);
+			else t.click((s) => `${s}clicked\n`);
+			t.feed(t.studio());
+			t.feed('mine\n');
+			expect(t.copies.map((c) => c.text)).toEqual(['mine\n']);
+			t.feed(t.type(0, 'typed '));
+			const all = t.y.toString();
+			t.feed(all.slice(1));
+			expect(t.y.toString()).toBe(all.slice(1));
+		});
+	});
+
+	describe('a Source editor whose link to the session is switched off', () => {
+		async function editing() {
+			const t = await keepingCopies();
+			const { copies } = t;
+			const view = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			const type = (text: string, from = 0) => view.dispatch({ changes: { from, insert: text } });
+			/** An error inside the editor's own update, as React's was (#4759). */
+			const cut = () => {
+				const fail = () => {
+					t.y.unobserve(fail);
+					throw new Error('Maximum update depth exceeded');
+				};
+				t.y.observe(fail);
+				type('x');
+			};
+			/** Someone deletes the words the cut-off editor then types in: that typing has no place in the session. */
+			const clash = (text: string) => {
+				t.peer((y) => y.delete(0, 6));
+				type(text, 3);
+			};
+			return { ...t, copies, view, type, cut, clash, key: () => t.h.collab()?.key };
+		}
+
+		it('is built again at once, and no copy is made when the session has all of it', async () => {
+			const t = await editing();
+			const was = t.key();
+			t.cut();
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toMatch(/^x/);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it.each(['nobody else types', 'a co-editor types elsewhere'])('puts what is typed before that into the session, once: %s', async (how) => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			t.cut();
+			t.type('b');
+			if (how !== 'nobody else types') t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+			t.feed(t.view.state.doc.toString()); // the Studio draws the old editor's text, which lacks their words
+			t.type('a');
+			t.type('!', 4);
+			t.feed(t.view.state.doc.toString());
+			await until(() => t.key() !== was, t.h);
+			const want = `abx${before[0]}!${before.slice(1)}`;
+			expect(t.y.toString()).toBe(how === 'nobody else types' ? want : `${want}THEIRS\n`);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it('puts in the change that never reached the session because the link broke first', async () => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
+			(t.view.plugin(ySync) as any).update = () => {
+				throw new Error('Maximum update depth exceeded');
+			};
+			t.type('x');
+			t.type('w');
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toBe(`wx${before}`);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it.each(['put into the session', 'kept in a copy: the words around it are gone', 'kept in a copy: writing it failed'])('does not put a cut-off editor\'s text in again when it is drawn after that editor is gone: %s', async (how) => {
+			const t = await editing();
+			const kept = how.startsWith('kept');
+			t.cut();
+			if (how.endsWith('failed')) vi.spyOn(t.y.doc as NonNullable<typeof t.y.doc>, 'transact').mockImplementationOnce(() => { throw new Error('forced'); });
+			if (how.endsWith('gone')) t.clash('b');
+			else t.type('b', 1);
+			const [drawn, shared] = [t.view.state.doc.toString(), t.y.toString()];
+			t.view.destroy(); // the new editor takes its place in the render that still brings the old one's text
+			t.feed(drawn);
+			expect(t.y.toString()).toBe(shared);
+			const next = new EditorView({ state: EditorState.create({ doc: t.y.toString(), extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			next.dispatch({ selection: { anchor: 1 } });
+			t.feed(drawn); // and once more, with the new one up
+			expect(t.y.toString()).toBe(shared);
+			expect(t.copies).toHaveLength(kept ? 1 : 0);
+			next.destroy();
+		});
+
+		it('puts in a deletion that never reached the session because the link broke first', async () => {
+			const t = await editing();
+			const was = t.key();
+			const before = t.y.toString();
+			t.type('x');
+			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
+			(t.view.plugin(ySync) as any).update = () => {
+				throw new Error('Maximum update depth exceeded');
+			};
+			t.view.dispatch({ changes: { from: 0, to: 1 } }); // back to a text the session has had
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toBe(before);
+			expect(t.copies).toEqual([]);
+			t.view.destroy();
+		});
+
+		it('keeps a newer text the Studio holds while a cut-off editor\'s older one is drawn', async () => {
+			const t = await editing();
+			t.cut();
+			t.clash('b'); // refused: it is in a copy
+			const drawn = t.view.state.doc.toString();
+			t.view.destroy();
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).setSource(`${drawn}NEWER`);
+			const deck = t.y.toString();
+			t.feed(drawn);
+			expect(t.copies.map((k) => k.text).filter((x) => x.includes('NEWER'))).toEqual([`${drawn}NEWER`]);
+			expect(t.y.toString()).toBe(deck);
+			expect(t.studio()).toBe(deck);
+		});
+
+		it('no longer holds back the text of another pane once the cut-off editor is off the page', async () => {
+			const t = await editing();
+			t.cut();
+			t.view.destroy(); // the person goes to Compose before a new Source editor is up
+			t.feed(t.y.toString());
+			t.feed(`late ${t.y.toString()}`); // drawn there before that pane knew of the session
+			expect(t.y.toString()).toMatch(/^late x/);
+		});
+
+		it('keeps what is typed in words someone else deleted in one copy, and their deletion stays', async () => {
+			const t = await editing();
+			const was = t.key();
+			t.cut();
+			t.clash('b');
+			const shared = t.y.toString();
+			t.type('a', 3);
+			t.feed(t.view.state.doc.toString());
+			await until(() => t.key() !== was, t.h);
+			expect(t.y.toString()).toBe(shared);
+			expect(t.copies.map((c) => [c.id, c.text.slice(3, 5)])).toEqual([[undefined, expect.stringMatching(/^b/)], ['copy', 'ab']]);
+			expect(t.notes.filter((n) => /in a copy/.test(n))).toHaveLength(1);
+			t.view.destroy();
+		});
+
+		it.each(['fails', 'throws'])('is still built again when keeping the copy %s, which is tried once, not at every letter', async (how) => {
+			const t = await editing();
+			const offers: string[] = [];
+			let tries = 0;
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			const shell = (t.h as any).host as LiveHost;
+			shell.keepCopy = () => {
+				tries++;
+				if (how === 'throws') throw new Error('Maximum update depth exceeded');
+				return undefined;
+			};
+			shell.notifySticky = (m) => offers.push(m);
+			const was = t.key();
+			t.cut();
+			t.clash('c');
+			for (const c of 'ba') t.type(c, 3);
+			await until(() => t.key() !== was && offers.length > 0, t.h);
+			expect(tries).toBe(1);
+			expect(offers).toHaveLength(1);
+			// biome-ignore lint/suspicious/noExplicitAny: what the notice's button copies.
+			expect(((t.h as any).unsaved as { text: string }[]).map((k) => k.text.slice(3, 6))).toEqual(['abc']);
+			t.view.destroy();
+		});
 	});
 
 	it('nothing a view-only member writes is sent', async () => {
@@ -1873,18 +2182,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		g.actions.follow(hostId);
 		h.update(deps('host-deck', { panel: 'library', view: 'compose' }));
@@ -1945,18 +2243,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		h.update(deps('host-deck', { panel: null, view: 'foundry' }));
 		await settle(h, g);
@@ -1992,18 +2279,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// An older tab: its awareness state has `doing` and no `view`.
 		// biome-ignore lint/suspicious/noExplicitAny: replaces the leader's presence with the older tab's shape.
@@ -2020,18 +2296,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		// This browser shows its own settings panel closed, as the Studio would report it.
 		followBus.setLocal('inspector', 'none');
@@ -2077,18 +2342,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		const seen: Array<{ idx: number; by: string } | null> = [];
 		const off = followBus.onApply((k, v) => {
@@ -2145,18 +2399,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 			asks.push(m);
 			joined = a.onClick;
 		};
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		const hostId = g.view().people.find((p) => p.role === 'host')?.id as string;
 		const seen: unknown[] = [];
 		const off = followBus.onApply((k, v) => k === 'present' && seen.push(v));
@@ -2548,18 +2791,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => false;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('feybon-live-links');
-		sessionStorage.removeItem('feybon-live-sids');
-		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
-		takeLiveIntent();
-		const g = new Made(sh.host, deps('g-deck'));
-		await g.resume();
-		await until(() => g.lobby()?.stage === 'ready', h, g);
-		g.lobbyActions.setName('Amina');
-		g.lobbyActions.knock();
-		await until(() => h.view().waiting.length > 0, h, g);
-		h.actions.admit(h.view().waiting[0].id);
-		await until(() => g.view().status === 'live', h, g);
+		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
 		(g as any).rt.ytext.insert(0, 'x');
