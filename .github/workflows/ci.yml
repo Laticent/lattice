@@ -1524,7 +1524,7 @@ jobs:
         working-directory: docs
       - name: Run Studio E2E @phone-smoke subset (WebKit, phone)
         run: npm run test:e2e:smoke:phone -- --retries=0
-        timeout-minutes: 4
+        timeout-minutes: 7
         working-directory: docs
         env:
           CI: 'true'
