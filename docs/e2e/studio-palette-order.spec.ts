@@ -58,9 +58,9 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chosen row is on top a
 		return { scrolled: document.querySelector('[cmdk-list]')?.scrollTop, chosen: top?.getAttribute('data-selected'), named: document.querySelector('[cmdk-input]')?.getAttribute('aria-activedescendant') === top?.id };
 	});
 	const right = { scrolled: 0, chosen: 'true', named: true };
-	for (const typed of ['a', 'o']) {
+	for (const typed of ['a', 'y', 'New deck']) {
 		await field(page).fill('');
-		await page.keyboard.press('ArrowDown'); // cmdk scrolls back to the row this chose, and goes on naming it to a screen reader
+		await page.keyboard.press('ArrowDown'); // cmdk goes on naming the row this chose to a screen reader
 		await field(page).pressSequentially(typed);
 		await expect.poll(onTop, `after "${typed}"`).toEqual(right);
 	}

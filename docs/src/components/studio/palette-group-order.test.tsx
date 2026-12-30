@@ -21,7 +21,7 @@ const show = (deckSearch?: CommandPaletteProps['deckSearch']) =>
 	render(
 		<CommandPaletteBody
 			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={[deck]} deckSearch={deckSearch}
-			palettes={['indaco', 'onyx']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
+			palettes={['indaco', 'onyx', 'shale']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
 		/>,
 	);
 const field = () => screen.getByRole('combobox');
@@ -49,8 +49,12 @@ describe('the search runs its best match', () => {
 	it.each([
 		['graph', 'lesson add-chart'],
 		['start', 'lesson new-deck'],
+		['ony', 'palette onyx'], // letters scattered over a command are no match for a palette's first ones
+		['ke', 'Keyboard shortcuts'],
+		['sh', 'Keyboard shortcuts'], // a word in a command, and a palette that starts with it: the command
+		['shale', 'palette shale'],
 		['pdf', 'Export as PDF…'], // an action and a lesson that match alike: the action, as written
-	])('"%s" still runs what it ran', (typed, expected) => {
+	])('"%s", then Enter', (typed, expected) => {
 		show();
 		type(typed);
 		fireEvent.keyDown(field(), { key: 'Enter' });

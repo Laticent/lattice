@@ -9,13 +9,23 @@ function place(group: HTMLElement) {
 }
 
 /**
+ * A group's best score, to the nearest tenth: 10 is a name that starts with the search, 9 a word further in, 8 the first
+ * letters of two words, and scattered letters are far below. A PALETTE'S NAME COUNTS AS 8 UNTIL IT IS TYPED IN FULL, so any of
+ * those in a command wins: "la" offers Library (its palettes & layouts), and does not recolor the Studio with laguna.
+ */
+function rank(group: HTMLElement, best: { row: Element; score: number } | undefined, search: string) {
+	const tenths = Math.round((best?.score ?? 0) * 10);
+	const typedInFull = best?.row.getAttribute('data-value')?.toLowerCase() === search.trim().toLowerCase();
+	return group.dataset.value === 'Palette' && !typedInFull ? Math.min(tenths, 8) : tenths;
+}
+
+/**
  * BEST GROUP FIRST. Put this inside the search's `CommandList`. "New deck" and Enter started the lesson "How do I start a
  * new deck?" (#4806): cmdk 1.1.1 means to sort the groups by their best row, but looks each one up by an internal id where
  * the page holds its heading, finds nothing, and leaves them as written. It sorts only the rows inside a group.
  *
- * So the groups are sorted here, from cmdk's own scores. To the nearest tenth: a full match (0.99) passes a word found
- * inside a longer line (0.9 or 0.89), and between two of those the written order holds, so "pdf" still offers Export
- * before its lesson.
+ * So the groups are sorted here, from cmdk's own scores (`rank`). Groups that match alike keep the written order, so "pdf"
+ * still offers Export before its lesson.
  *
  * The rows in a group are sorted too, for one case cmdk misses: it skips a row that is `disabled`, and the lessons still are
  * at the first change to the search, so pasted text left them as written.
@@ -44,7 +54,7 @@ export function BestGroupFirst() {
 			let block: Element = group;
 			while (block.parentElement && block.parentElement !== list) block = block.parentElement;
 			const rule = block.previousElementSibling;
-			return { block, rule: rule?.matches('[data-slot="command-separator"]') ? rule : null, best: search ? Math.round((byScore[0]?.score ?? 0) * 10) : 0, place: place(group) };
+			return { block, rule: rule?.matches('[data-slot="command-separator"]') ? rule : null, best: search ? rank(group, byScore[0], search) : 0, place: place(group) };
 		});
 		const sorted = [...groups].sort((a, b) => b.best - a.best || a.place - b.place);
 		if (sorted.every((g, i) => g === groups[i])) return;
