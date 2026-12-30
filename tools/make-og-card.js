@@ -7,7 +7,7 @@
  * WHY A RASTER. Link unfurlers (Slack, LinkedIn, X, iMessage, Discord) mostly refuse SVG and
  * some refuse WebP, so the card is a PNG at the 1200×630 size every one of them accepts.
  *
- * WHAT IS ON IT. Nothing invented: the brand lockup (design/logo/feybon-lockup.svg), the
+ * WHAT IS ON IT. Nothing invented: the brand lockup (design/logo/svg/feybon-lockup-on-light.svg), the
  * landing page's own promise, and three slides the real engine renders here, in cuoio, the
  * palette the home page opens in, so the card is on brand with the page it previews. In front,
  * the hero's waterfall (HeroWalkthrough.tsx: the same figures and the applied headline); behind
@@ -34,7 +34,7 @@ const { writtenSlides } = require('./lib/lente-views.mjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'public', 'og', 'feybon.png');
-const LOCKUP = path.join(ROOT, 'design', 'logo', 'feybon-lockup.svg');
+const LOCKUP = path.join(ROOT, 'design', 'logo', 'svg', 'feybon-lockup-on-light.svg');
 const FONTS = path.join(ROOT, 'docs', 'src', 'playground', 'fonts');
 const CLI = path.join(ROOT, 'dist', 'feybon.js');
 
