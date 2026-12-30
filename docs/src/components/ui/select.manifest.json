@@ -52,6 +52,7 @@
       "react"
     ],
     "ui": [
+      "keep-mounted",
       "tap-away"
     ]
   },

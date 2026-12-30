@@ -27,8 +27,10 @@ center, not this session.
 
 **Since 2026-11-27 the platform suites are dispatch-only** (owner: off the merge path,
 nightly paused). No PR run or nightly starts them, so there is no nightly red to read, and
-a suite is never a card-grade requirement. A device claim stays UNVERIFIED (#23) until a
-dispatched suite goes green or the owner checks it on the device. `.github/workflows/platform-suites.yml`'s
+a suite is never a card-grade requirement, except that a clean iPhone Simulator run in CI lifts
+a Studio UI card to VERY HIGH (owner, 2026-12-27). A device claim stays UNVERIFIED (#23) until a
+dispatched suite goes green or the owner checks it on the device. A real iPhone claim stays
+UNVERIFIED even after a green Simulator run: the run lifts the grade, not the claim. `.github/workflows/platform-suites.yml`'s
 header says how to turn the triggers back on; that is the owner's call, not this desk's.
 
 **The question this desk owns:** what have we only seen in a simulator, an emulator or a
@@ -45,9 +47,15 @@ whose surface was never reached.
    macOS or Windows runners, the warm `/harness` runner on a PR, or a real device only the
    owner holds.
 3. **Use the runners well.** macOS has 5 slots and is the bottleneck. A PR's own session
-   dispatches the warm harness once (`platform-suites.yml` with `harness=<PR>`) and then
-   drives it with `/harness` comments on its PR, which reruns in minutes instead of a full
-   suite dispatch: tell it to (`send_message`). A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
+   drives the warm harness with `/harness` comments on its PR, which reruns in minutes
+   instead of a full suite dispatch: tell it to (`send_message`). Neither it nor this desk
+   dispatches the harness. The session asks this desk or the command center for a run,
+   naming the PR, the branch and the `harness` input, once it can post `/harness` commands at
+   once (the harness stops after 15 idle minutes); this desk passes the ask on to the command
+   center. The command center keeps one queue per OS and dispatches each run only once the
+   previous run for that OS has left the waiting slot (it is in progress): the job keeps one running and one waiting job per OS
+   (`concurrency: group: platform-harness-<os>` in `.github/workflows/platform-suites.yml`),
+   and a new dispatch replaces the waiting one. A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
    the owner as a board action with its expected minutes.
 4. **Bring the owner one short real-device list** when only the owner can check: each item
    one line, what to do on the device, and what a pass looks like. Record the owner's answer

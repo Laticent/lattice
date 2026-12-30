@@ -58,12 +58,13 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 		await expect.poll(() => page.evaluate(() => (window as unknown as { __feybonShelfHeld?: boolean }).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
 		await expect.poll(() => deckEditorText(page)).toContain('keep me');
 
-		// Delete the open deck: the Studio waits for the shelf before showing the next one, so the editor empties.
+		// Delete the open deck: the Studio waits for the shelf before showing the next one, so there is no editor to type into.
 		await deckSwitcher(page).click();
 		await page.locator(`button[aria-label="Delete ${DOOMED.title}"]`).dispatchEvent('click');
 		await expectNotice(page, `Deleted “${DOOMED.title}”.`);
 		if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
-		await expect.poll(() => deckEditorText(page)).toBe('');
+		await expect(page.locator('[data-deck-wait]')).toHaveCount(1);
+		await expect(page.locator('#studio-pane-editor [contenteditable="true"]').filter({ visible: true })).toHaveCount(0);
 
 		// Undo, and the shelf's read settles in the same task, before the Undo's switch renders.
 		await page.evaluate((title) => {

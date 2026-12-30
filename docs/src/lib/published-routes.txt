@@ -266,6 +266,7 @@
 /libraries/vetrina/learn/
 /model/concepts/
 /model/form-model/
+/news/
 /ordito/
 /overview/
 /pentimento/
@@ -300,6 +301,7 @@
 /reference/front-matter/
 /reference/requirements/
 /reference/switches/
+/releases/1.0.0/
 /segno-languages/
 /segno/
 /spec/diagnostics/

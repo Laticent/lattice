@@ -2,16 +2,13 @@ import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { BakedSlide, liveSample, useHomeBake } from './baked-slides';
 import type { CloseScreen } from './close-slides';
+import { type EngineUrls, useEngineOptions } from './engine-options';
 import { whenIdle } from './when-idle';
 
-export type CloseScreensData = {
+export type CloseScreensData = EngineUrls & {
 	screens: CloseScreen[];
 	/** Where the build put the home page's baked slides (scripts/bake-home-slides.mjs). */
 	bakeBase: string;
-	themeBase: string;
-	runtimeUrl: string;
-	engineUrl: string;
-	dagreUrl: string;
 };
 
 // The close's three screens: each a real slide from a finished deck, in the reader's palette (it
@@ -52,10 +49,7 @@ export default function CloseScreens({ data, staged }: { data: CloseScreensData;
 			}),
 		[],
 	);
-	const options = React.useMemo(
-		() => ({ themeBase: data.themeBase, runtimeUrl: data.runtimeUrl, engineUrl: data.engineUrl, dagreUrl: data.dagreUrl }),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
-	);
+	const options = useEngineOptions(data);
 	const blank = <span className="block aspect-video w-full bg-card" />;
 	const screen = (sc: CloseScreen, i: number) => {
 		if (bake.kind === 'pending') return blank;
@@ -67,7 +61,7 @@ export default function CloseScreens({ data, staged }: { data: CloseScreensData;
 	return (
 		<>
 			{data.screens.map((sc, i) => (
-				// Decorative: the room links under the stage carry the same three decks, so the screens
+				// Decorative: the room links under the stage carry the same decks, so the screens
 				// stay out of the reading order instead of repeating them.
 				<div
 					key={sc.file}

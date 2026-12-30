@@ -254,7 +254,7 @@ the deck linter rather than silently rendering the baseline.
 
 The **[Studio](https://feybon.studio/)** and the **[Playground](/playground/)** both complete
 the deck vocabulary as you type, from the same catalog the layout reference
-and the linter use. Every suggestion is deterministic and offline;
+and the linter use. Every suggestion comes from fixed rules and works offline;
 `Ctrl-Space` summons any of them on demand.
 
 - **`palette:` in front matter** — the registered palette names. An unknown one
@@ -302,7 +302,7 @@ a fix is mechanical (the inline-bold card/ledger trap, a body-less split item, a
 retired gantt delimiter, an old `say:` note comment) the hover carries a **Quick
 fix** button that rewrites the line for you in one undoable step. When the deck has
 two or more findings of that rule, a **Fix all N in this deck** button sits beside
-it and fixes every one, also as one undoable step. It's the same deterministic engine as the
+it and fixes every one, also as one undoable step. It's the same rule-based engine as the
 Studio's **[Coach](https://feybon.studio/)** panel and the `lint-deck` CLI — just shown where
 your cursor is. This runs in **both** the [Studio](https://feybon.studio/) and the
 [Playground](/playground/).

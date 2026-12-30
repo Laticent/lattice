@@ -233,10 +233,10 @@ for (const c of PROVIDER_CASES.filter((p) => p.key === 'tiktok' || p.key === 'in
 	for (const signals of [false, true]) {
 		test(`the ${c.key} player ${signals ? 'that loads shows no notice' : 'that never loads gets the "didn\'t load" notice'}`, async ({ page }) => {
 			stubSignals = signals;
+			await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
 			const preview = await openDeck(page, deck(c.url));
 			await expect(preview.locator('a.video-poster')).toHaveAttribute('href', c.watch, { timeout: 30_000 });
 			await expect.poll(async () => page.evaluate(() => typeof ((document.querySelector('#preview') as HTMLIFrameElement | null)?.contentWindow as unknown as { __videoPlay?: unknown })?.__videoPlay), { timeout: 30_000 }).toBe('function');
-			await page.clock.install();
 			await page.evaluate(() => {
 				(window as unknown as { __heard: boolean }).__heard = false;
 				window.addEventListener('message', () => { (window as unknown as { __heard: boolean }).__heard = true; });
@@ -282,10 +282,10 @@ test('a tap on the backdrop closes the player, and a tap on the player does not'
 // On a short screen (a phone turned sideways) the notice and the link used to run over the bottom of the player.
 test('the "didn\'t load" notice stays clear of the player on a short screen', async ({ page }) => {
 	const c = PROVIDER_CASES.find((p) => p.key === 'tiktok')!;
+	await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
 	const preview = await openDeck(page, deck(c.url));
 	await expect(preview.locator('a.video-poster')).toHaveAttribute('href', c.watch, { timeout: 30_000 });
 	await expect.poll(async () => page.evaluate(() => typeof ((document.querySelector('#preview') as HTMLIFrameElement | null)?.contentWindow as unknown as { __videoPlay?: unknown })?.__videoPlay), { timeout: 30_000 }).toBe('function');
-	await page.clock.install();
 	await preview.locator('a.video-poster').click();
 	const modal = page.locator('.pg-video-modal[role="dialog"]');
 	await expect(modal.locator('iframe')).toBeVisible();

@@ -17,6 +17,18 @@
  * One global, `feybonComposeProbe()`, resolving to a plain JSON result. Plain browser JS on purpose: WebDriver's
  * execute-script sends source text, not a module.
  */
+/**
+ * Empty while Compose holds the first-visit deck (or no deck yet), else what it holds instead. A deck an earlier probe left
+ * behind takes the first-visit deck's place a moment after it shows, in the middle of a later step whose own message names
+ * nothing (#4726), so the probe asks at the start and again when a step fails.
+ */
+function composeWrongDeck() {
+	// The deck's title in docs/src/components/studio/decks.ts; test/unit/tools/ios-first-visit.test.js holds the two equal.
+	const FIRST_DECK = 'You tell the story. The room gets it.';
+	const heading = document.querySelector('#studio-pane-editor .cs-host .cs-slide :is(h1, h2, h3)')?.textContent.trim();
+	return heading && heading !== FIRST_DECK ? ` — and Compose now holds another deck, "${heading}": this page was not a first visit` : '';
+}
+
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
 async function feybonComposeProbe() {
 	const COMPOSE = 'Compose — rich editor';
@@ -166,6 +178,7 @@ async function feybonComposeProbe() {
 		};
 		const slides = () => [...pm().querySelectorAll(':scope > .cs-slide')];
 		await until(() => slides().length >= 1, 30000, 'a slide in Compose');
+		step('the deck is the first-visit deck', !composeWrongDeck(), composeWrongDeck());
 		// The first-visit deck (the runner stores none, so no earlier probe's deck reaches here): each slide's first heading,
 		// eyebrow line, plain paragraph and list item. A slide with two or more of them offers different styles at different
 		// stops, which is what made the toolbar move.
@@ -283,9 +296,10 @@ async function feybonComposeProbe() {
 		host.scrollTop += 40;
 		o = await offset();
 		step('the drawn caret scrolls with its text', onText(o) || !ghost(), where(o));
+		step('the deck is still the first-visit deck', !composeWrongDeck(), composeWrongDeck());
 		result.ok = true;
 	} catch (e) {
-		result.error = String(e?.message || e);
+		result.error = String(e?.message || e) + composeWrongDeck();
 	}
 	return result;
 }

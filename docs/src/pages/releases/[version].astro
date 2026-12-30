@@ -1,0 +1,43 @@
+---
+// One release's notes — /releases/<version>/, built from release-notes/<version>.md at the
+// repo root (the only source; src/lib/release-notes.mjs). Server-rendered prose in the catalog
+// shell: the page adds no island and no startup JavaScript of its own.
+import CatalogLayout from '../../layouts/CatalogLayout.astro';
+import { joinBase } from '../../lib/base-url.mjs';
+import { listVersions, readNotes, renderNotes } from '../../lib/release-notes.mjs';
+
+export function getStaticPaths() {
+	return listVersions().map((version) => ({ params: { version } }));
+}
+
+// Every file under release-notes/ the notes may show, emitted by the site build under /_astro/
+// (fingerprinted, served from our own origin), keyed by its path inside release-notes/.
+const files = import.meta.glob('../../../../release-notes/assets/*.{webp,png,jpg,jpeg,avif,svg}', { eager: true, import: 'default' });
+const assets = Object.fromEntries(Object.entries(files).map(([p, meta]) => [p.replace(/^.*\/release-notes\//, ''), meta]));
+
+const { version } = Astro.params;
+const url = (p) => joinBase(import.meta.env.BASE_URL, p);
+const notes = readNotes(version);
+const { html: body, headings } = await renderNotes(notes.body, { assets, url });
+const toc = headings.filter((h) => h.depth === 2);
+---
+
+<CatalogLayout title={`${notes.title} — release notes · Feybon`} description={`What's new in Feybon ${version}. ${notes.summary}`}>
+	<header class="cat-learn-hero rel-hero">
+		<div class="wrap"><div class="cat-learn-hero-inner">
+			<p class="cat-eyebrow"><span>Release notes</span><code>v{version}</code></p>
+			<h1 class="cat-h1">{notes.title}</h1>
+		</div></div>
+	</header>
+	<div class="wrap cat-learn rel-body">
+		<aside class="cat-toc" aria-label="On this page">
+			<p>On this page</p>
+			<ol>
+				{toc.map((h) => (
+					<li><a href={`#${h.slug}`}>{h.text}</a></li>
+				))}
+			</ol>
+		</aside>
+		<article class="cat-prose rel-prose" set:html={body} />
+	</div>
+</CatalogLayout>

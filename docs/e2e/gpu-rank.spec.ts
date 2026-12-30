@@ -32,6 +32,12 @@ test('@crosswidth @webkit-phone the GPU rank loads its table from our own origin
 	page.on('request', (r) => {
 		if (/unpkg\.com|jsdelivr|detect-gpu@/.test(r.url())) cdn.push(r.url());
 	});
+	// A first visit's glow waits for the rank, and each script here would be one more round trip before the table.
+	const scripts: string[] = [];
+	page.on('request', (r) => {
+		const file = new URL(r.url()).pathname.split('/').pop() ?? '';
+		if (/^(gpu-rank|detect-gpu|[dm]-(geforce|nvidia|apple)).*\.js$/.test(file)) scripts.push(file);
+	});
 	const table = page.waitForRequest((r) => stub.table.test(new URL(r.url()).pathname), { timeout: 150_000 });
 	await page.goto('/studio/?system&tier=full', { waitUntil: 'domcontentloaded' });
 	const req = await table;
@@ -41,6 +47,7 @@ test('@crosswidth @webkit-phone the GPU rank loads its table from our own origin
 	const rank = page.locator('[data-testid="system-overlay"] dt').filter({ hasText: /^GPU rank$/ }).locator('xpath=following-sibling::dd[1]');
 	await expect(rank).toHaveText(/^Tier [0-3] of 3$/, { timeout: 30_000 });
 	expect(cdn).toEqual([]);
+	expect(scripts, 'the rank needs one script, then its table').toHaveLength(1);
 });
 
 // A browser with WebGL turned off (headless Firefox has none either: "Exhausted GL driver options"). The test turns it off

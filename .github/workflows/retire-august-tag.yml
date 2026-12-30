@@ -1,10 +1,13 @@
 name: Retire the August tag
 
-# One-off, dispatch only: RELEASE.md release-day step 3 (issue #3449). Relabels the August
-# release so `v1.0.0` is free for the first npm release: creates tag v0.9.0 at the August
-# commit, moves GitHub Release 367506518 onto it as a pre-release named v0.9.0, then deletes
-# tag v1.0.0. tools/retire-august-tag.js holds every target as a constant, checks each one
-# before any write, and skips a step that is already done, so a second dispatch is a no-op.
+# One-off, dispatch only: RELEASE.md release-day step 3 (issue #3449). Deletes the August
+# release (GitHub Release 367506518) and then its tag v1.0.0, so `v1.0.0` is free for the first
+# npm release. The owner ruled on 2026-12-27 to delete it with no rename: GitHub refused both the
+# PAT and the repo token a new tag on the August commit (HTTP 403, runs 52121555797 and
+# 52129497888), most likely because its workflow files differ from main's. Before deleting, the
+# job saves the release's JSON, body and asset as a run artifact, the only copy kept. tools/retire-august-tag.js holds every target as a constant,
+# checks each one before any write, and skips a step that is already done, so a second dispatch
+# is a no-op.
 #
 # Why its own workflow and not a step in release.yml or release-publish.yml: both of those run
 # on every release (and release-publish on pushes to main), so a step there would sit on the
@@ -12,10 +15,8 @@ name: Retire the August tag
 # change and touches neither. Delete this file after the 1.0.0 release.
 #
 # Writes go through the REST API with the job's own `github.token` and `contents: write`, as
-# release-publish.yml does for its tags and Release. The first dispatch used AUTOMATION_PAT and
-# failed safely at its first write with HTTP 403 (run 52121555797). The repo token suits this
-# job: nothing here must start another workflow, which is the only reason release.yml needs the
-# PAT. The `automation` environment stays as the gate: it admits only `main`. No `git push`, no
+# release-publish.yml does for its tags and Release. Nothing here must start another workflow,
+# which is the only reason release.yml needs AUTOMATION_PAT. The `automation` environment stays as the gate: it admits only `main`. No `git push`, no
 # token in git config, no `npm ci`.
 on:
   workflow_dispatch:
@@ -25,13 +26,19 @@ on:
         type: boolean
         default: false
 
-# The same group as the two release workflows: never relabel while a release runs.
+# The same group as the two release workflows: never delete while a release runs.
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  contents: write # create and delete the tags, edit the Release
+  contents: write # delete the August release and its tag
+
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
 
 jobs:
   retire:
@@ -46,7 +53,46 @@ jobs:
         with:
           node-version: 22
 
-      - name: Retire v1.0.0 (create v0.9.0, move the release, delete v1.0.0)
+      # The release's body and asset die with it, and no bot can re-create its tag, so keep the only
+      # copy first: the JSON, the body and every asset, as a run artifact. Skipped on a dry run, and
+      # when the release is already gone (a re-run). The id must match RELEASE_ID in the tool (a test
+      # checks it).
+      - name: Keep a copy of the August release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: '367506518'
+        run: |
+          set -euo pipefail
+          mkdir -p august-release
+          if ! gh api "repos/$REPO/releases/$RELEASE_ID" > august-release/release.json 2> err.txt; then
+            if grep -q 'HTTP 404' err.txt; then
+              echo "release $RELEASE_ID is already gone; nothing to keep"
+              rm -rf august-release
+              exit 0
+            fi
+            cat err.txt
+            exit 1
+          fi
+          jq -r '.body // ""' august-release/release.json > august-release/body.md
+          jq -r '.assets[] | "\(.id)\t\(.name)"' august-release/release.json |
+            while IFS=$'\t' read -r id name; do
+              gh api -H 'Accept: application/octet-stream' "repos/$REPO/releases/assets/$id" > "august-release/$name"
+            done
+          ls -l august-release
+          echo "Kept release $RELEASE_ID ($(jq -r .name august-release/release.json)) and $(jq '.assets | length' august-release/release.json) asset(s) as the august-release artifact." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the copy
+        if: ${{ !inputs.dry_run && hashFiles('august-release/release.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: august-release
+          path: august-release/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Retire v1.0.0 (delete the August release, then its tag)
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}

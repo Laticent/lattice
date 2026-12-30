@@ -21,12 +21,27 @@ permissions:
 # No concurrency group: a stop is safe to run twice, and a group would cancel a pending stop when a third
 # one arrives (checker on the first cut).
 
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   stop:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            tools/stop-merges.mjs
+            tools/gh-pr-reader.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: |
             tools/stop-merges.mjs

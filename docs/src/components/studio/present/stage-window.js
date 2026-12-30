@@ -144,7 +144,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">' +
 		// A plugin's document stylesheet (KaTeX's), beside the runtime, only when the stage holds its output.
 		pluginStyleLinks(runtimeUrl, html) +
-		'<style>html,body{margin:0;padding:0;height:100%;background:' + bg + ';overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;}' +
+		'<style>html,body{margin:0;padding:0;height:100%;background:' + bg + ';overflow:hidden;touch-action:manipulation;}' +
 		'#fey-stage{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;}' +
 		'#fey-view{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}' +
 		'#fey-fit{overflow:hidden;}' +

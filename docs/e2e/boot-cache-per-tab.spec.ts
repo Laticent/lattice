@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { gotoStudio, setEditorContent } from './studio-fixture';
-import { appendLine, deckEditorText, newDeck, onVault, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
+import { appendLine, deckEditorText, newDeck, onVault, openVaultStudio, pinFullTier, saved, sha, storedDecks, switchDeck, test } from './vault-profile';
 
 // EACH TAB HAS ITS OWN BOOT TEXT. The boot cache (`feybon-studio-boot-src`) is one slot per origin and follows the deck
 // last used in any tab. Since each tab keeps its own open deck (open-deck-per-tab.spec.ts), a reload of tab A onto its
@@ -40,9 +40,6 @@ async function tabWithTwoDecks(profile: BrowserContext, deckO: string): Promise<
 	await saved(a);
 	return { a, o };
 }
-
-const sha = (page: Page, text: string) =>
-	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
 
 test(`a reload cut off mid-save, on a deck that is not the last used, paints its own text and ratio and replays the edit ${TAGS}`, async ({ profile }, info) => {
 	test.skip(!ENGINES.includes(info.project.name), 'one project per engine');

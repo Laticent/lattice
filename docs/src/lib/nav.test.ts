@@ -137,9 +137,13 @@ describe('nav model', () => {
 		const workspaces: string[] = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).workspaces;
 		// A `private` package is not published, so it has no page.
 		// The engine is a workspace too (packages/feybon, its publish folder), but it is the product, not a library page.
+		// So are the names that release with it in one Changesets `fixed` group (the unscoped `feybon` and `faybon`,
+		// owner 2026-12-27): the same CLI at the same version, not libraries.
+		const fixed: string[][] = JSON.parse(readFileSync(join(root, '.changeset', 'config.json'), 'utf8')).fixed ?? [];
+		const product = new Set(fixed.find((group) => group.includes('@laticent/feybon')) ?? ['@laticent/feybon']);
 		const published = workspaces
 			.map((dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')))
-			.filter((p) => !p.private && p.name !== '@laticent/feybon')
+			.filter((p) => !p.private && !product.has(p.name))
 			.map((p) => p.name);
 		// Published but WITHOUT a page yet. @laticent/feybon depends on each, so each publishes for a
 		// clean `npm i @laticent/feybon` (owner ruling 2026-11-22, first-npm-release §9). Every

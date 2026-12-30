@@ -195,7 +195,7 @@ rail (52px wide) does not widen. Captions stay on the rail (words-on-controls is
 reaches a touch laptop).
 
 **The phone bar's geometry is held on purpose.** The instant shell places everything under it from a frozen height
-(`PREVIEW_CHROME.mobileBarH`, 49px), and the @minfont cases in `studio-instant-shell.spec.ts` pin how the slide box
+(`PREVIEW_CHROME.mobileBarH`, 49px then, 49.4px since 2026-12-27), and the @minfont cases in `studio-instant-shell.spec.ts` pin how the slide box
 lands when a reader raises the minimum font. Giving the bar 16px icons or a 10px caption on a `leading-none` line
 moved that box 4px off. Note the trap that caused the second: `cn` (tailwind-merge) DROPS a line-height that
 precedes a font size, so the captions have always inherited the app's 1.6 line box; listing the size first kept

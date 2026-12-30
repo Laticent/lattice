@@ -1,4 +1,4 @@
-// Serve a built `dist/` over HTTP/2 with gzip, the way production (GitHub Pages, Cloudflare) does.
+// Serve a built `dist/` over HTTP/2 with gzip and the Studio host's cache headers, the way production (Cloudflare Pages) does.
 //
 // WHY THIS EXISTS. `docs/scripts/preview-e2e.mjs` (astro preview) speaks HTTP/1.1, where a browser opens 6 connections per host
 // and every extra request queues behind them. On the phone profile (80 ms latency added to each request) that makes the REQUEST COUNT
@@ -13,7 +13,12 @@
 // downloaded twice on every load, once by the prefetch and once by the preview frame. This server therefore writes its key's
 // SPKI hash to `<tmpdir>/feybon-h2-spki-<port>`, and `startup-bench.mjs` launches Chromium with
 // `--ignore-certificate-errors-spki-list`, which makes the certificate VALID for that browser, so caching behaves as it does in
-// production. Responses also carry production's `cache-control: max-age=600` (GitHub Pages sends it on every file).
+// production.
+//
+// THE CACHE HEADERS ARE THE STUDIO HOST'S (Cloudflare Pages, https://feybon.studio): `immutable` on what dist/_headers freezes,
+// `no-cache` on /sw.js, `max-age=0, must-revalidate` on the rest. As there, a file carries an ETag and a match gets a 304, but a
+// page carries none, so every visit downloads it whole. A repeat visit is decided by these: with one max-age on every file, as this
+// server used to send, a returning browser took the page itself from its cache and the bench never paid for the page's download.
 //
 // Usage:  node scripts/serve-h2.mjs [dist-dir=dist] [port=4430]
 //         URL=https://localhost:4430/studio/ npm run perf:startup
@@ -24,6 +29,7 @@ import http2 from 'node:http2';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { hostCacheControl } from './stage-studio-origin.mjs';
 
 const root = path.resolve(process.argv[2] || 'dist');
 const port = Number(process.argv[3] || 4430);
@@ -41,6 +47,8 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyo
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.wasm': 'application/wasm', '.md': 'text/markdown', '.txt': 'text/plain', '.xml': 'application/xml', '.ico': 'image/x-icon' };
 const COMPRESSIBLE = /text|json|svg|javascript|markdown|wasm|xml/;
 const cache = new Map();
+const headersFile = path.join(root, '_headers');
+const cacheControl = hostCacheControl(fs.existsSync(headersFile) ? fs.readFileSync(headersFile, 'utf8') : '');
 
 const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert), allowHTTP1: false }, (req, res) => {
 	const url = new URL(req.url, 'https://localhost');
@@ -63,12 +71,18 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 	if (!body) {
 		const raw = fs.readFileSync(file);
 		body = COMPRESSIBLE.test(type) ? { gz: true, bytes: zlib.gzipSync(raw) } : { gz: false, bytes: raw };
+		body.etag = `"${crypto.createHash('sha256').update(raw).digest('base64url').slice(0, 22)}"`;
 		cache.set(file, body);
 	}
 	// `access-control-allow-origin: *` on everything, as GitHub Pages sends it: the sandboxed (origin `null`) draw frame loads
 	// Mermaid's ES modules and the engine's fonts with CORS (docs/astro.config.mjs › drawFrameCors). Without it every diagram
 	// failed to draw under this server, so a bench measured a Studio whose diagrams errored out.
-	res.writeHead(200, { 'content-type': type, 'content-length': body.bytes.length, 'access-control-allow-origin': '*', 'cache-control': 'max-age=600', ...(body.gz ? { 'content-encoding': 'gzip' } : {}) });
+	const common = { 'access-control-allow-origin': '*', 'cache-control': cacheControl(url.pathname), ...(type.startsWith('text/html') ? {} : { etag: body.etag }) };
+	if (common.etag && req.headers['if-none-match'] === common.etag) {
+		res.writeHead(304, common).end();
+		return;
+	}
+	res.writeHead(200, { ...common, 'content-type': type, 'content-length': body.bytes.length, ...(body.gz ? { 'content-encoding': 'gzip' } : {}) });
 	res.end(body.bytes);
 });
 // The SPKI hash Chromium's `--ignore-certificate-errors-spki-list` takes: base64 of the SHA-256 of the DER public key.

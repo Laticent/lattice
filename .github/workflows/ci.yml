@@ -226,6 +226,12 @@ permissions:
 # decision note holds the numbers. Revert criterion: queue wall p50 not lower, or any gate
 # mis-attribution.
 
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   # ── Change classifier ──────────────────────────────────────────────────
   # Splits a change into two independent tiers:
@@ -265,12 +271,25 @@ jobs:
       # no macOS slot. `false` in the merge queue too.
       desktop_native: ${{ steps.filter.outputs.desktop_native == 'true' }}
     steps:
-      # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
-      # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
-      # median 1:32 (1:01-2:38 over five queue runs, 2026-10-12) before any gated job could start.
+      # The merge queue only. On a pull request `paths-filter` lists the changed files through the
+      # API and reads no checkout, so the 17 s full checkout there was dead weight on the gate every
+      # run waits for. In the queue the `mq` step diffs two commits, which needs trees and no file
+      # contents: a sparse checkout fetches with `--filter=blob:none`, and the base fetch below
+      # inherits that filter. `fetch-depth: 0` once pulled the whole history and took a median 1:32
+      # (1:01-2:38 over five queue runs, 2026-10-12) before any gated job could start.
+      # Sparse, so retried: the step after it (engineering/gotchas/ci.md, "A sparse checkout").
       - uses: actions/checkout@v4
+        id: checkout
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
         with:
           fetch-depth: 1
+          sparse-checkout: .github
+      - uses: actions/checkout@v4
+        if: github.event_name == 'merge_group' && steps.checkout.outcome == 'failure'
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github
       - name: Player files in the merge group
         id: mq
         if: github.event_name == 'merge_group'
@@ -278,10 +297,17 @@ jobs:
           BASE: ${{ github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE"
+          # Three tries, like actions/checkout's own fetch: under GIT_HTTP_LOW_SPEED_* a stalled fetch
+          # aborts in 60 s instead of hanging, and this retry turns the abort into a second try.
+          for try in 1 2 3; do
+            git fetch --no-tags --depth=1 origin "$BASE" && break
+            [ "$try" = 3 ] || sleep 15
+          done
           # Fail loudly if the base is still missing: a diff error inside the `if` below would read as "no player files".
           git cat-file -e "$BASE^{commit}"
-          files="$(git diff --name-only "$BASE" "$HEAD")"
+          # `--no-renames`: rename detection compares file contents, which this blobless clone
+          # would fetch one by one, outside any retry. The old path still lists as a delete.
+          files="$(git diff --name-only --no-renames "$BASE" "$HEAD")"
           if grep -qE '^(lib/export/|test/integration/export/player-no-js\.test\.js$|\.github/workflows/ci\.yml$|\.github/actions/)' <<<"$files"; then
             echo "player=true" >> "$GITHUB_OUTPUT"
           else
@@ -1800,6 +1826,12 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@v4 # for .github/scripts/*.js
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: .github/scripts
       - uses: actions/github-script@v7

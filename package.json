@@ -24,7 +24,9 @@
     "docs/src/lib/trama",
     "docs/src/lib/veduta",
     "docs/src/lib/vetrina",
-    "packages/feybon"
+    "packages/feybon",
+    "packages/feybon-alias",
+    "packages/faybon-alias"
   ],
   "scripts": {
     "build:gallery-jargon": "node feybon.js examples/gallery-jargon.md examples/gallery-jargon.pdf",
@@ -259,6 +261,7 @@
     "test:tap": "node --test --test-reporter=tap 'test/unit/**/*.test.js'",
     "test:watch": "node --test --watch 'test/unit/**/*.test.js'",
     "torture": "node tools/perf-torture/cli.mjs",
+    "browser-memory": "node tools/browser-memory/run.mjs",
     "bench": "node test/benchmark/engine-bench.mjs",
     "dom:bakeoff": "node tools/dom-bakeoff/correctness.mjs",
     "dom:bakeoff:speed": "node tools/dom-bakeoff/speed.mjs",
@@ -401,6 +404,7 @@
     "postcss": "^8.5.35",
     "puppeteer": "^26.0.0",
     "puppeteer-core": "^26.0.0",
+    "semver": "^7.8.6",
     "tinybench": "^6.2.5",
     "trystero": "0.26.0",
     "typescript": "^6.0.3",

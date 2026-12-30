@@ -65,6 +65,14 @@ passes capture's flags through; `tools/screenshot.js` writes one file at one wid
 | Layouts index | `…/layouts/` |
 | Libraries hub / a demo / its Learn page | `…/libraries/` · `…/libraries/suono/` · `…/libraries/suono/learn/` |
 | Plugins hub / a demo / its Learn page | `…/plugins/` · `…/plugins/math/` · `…/plugins/math/learn/` |
+| Release notes (one page per `release-notes/<version>.md`) | `…/releases/1.0.0/` |
+
+**The release pages.** `/releases/<version>/` renders `release-notes/<version>.md` at the repo
+root, read at build time with no copy under `docs/` (`docs/src/lib/release-notes.mjs`), so a new notes
+file gets its page with no code change. The site footers' "What's new" opens the newest release. The
+notes file is also the GitHub Release body, so its images name raw.githubusercontent.com; the page
+swaps each for the copy the site build emits under `/_astro/` and fails the build on an image it
+cannot serve itself. The page is server-rendered prose in `CatalogLayout`: no island of its own.
 
 **The catalog (libraries + plugins).** Each library and author-facing plugin is one Markdown
 file in `docs/src/content/catalog/<libraries|plugins>/<slug>.md`: its front matter feeds the
@@ -623,7 +631,7 @@ presence, or location**:
 4. Update **both** tiers — unit **and** e2e — and run `npm run test:e2e:smoke`
    (or the touched specs). State in the PR whether the e2e suite was actually run.
 
-The `@smoke`-tagged subset is the chrome sanity net: 213 tests on the desktop
+The `@smoke`-tagged subset is the chrome sanity net: 224 tests on the desktop
 project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
 PR also runs the `@phone-smoke` tests on `webkit-phone` in their own job,
 `studio-smoke-phone` (`npm run test:e2e:smoke:phone`, about 1.5 min, 11 tests on

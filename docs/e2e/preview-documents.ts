@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /**
  * Count every preview DOCUMENT the page creates: each `<iframe>` made, each `srcdoc` written, and each `src` set (a
- * capture shell: Print loads `feybon-capture-frame.html` and writes its document into it, docs/src/lib/capture-shell-open.js).
+ * capture shell: an export loads `feybon-capture-frame.html` and writes its document into it, docs/src/lib/capture-shell-open.js).
  * Call before the first navigation.
  *
  * Counting `iframe.live` elements cannot see the failure that matters on WebKit, which never frees

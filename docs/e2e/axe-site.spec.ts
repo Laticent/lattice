@@ -77,6 +77,9 @@ const ROUTES = [
 	'/model/concepts/',
 	'/spec/ffm/',
 	'/story/',
+	'/releases/1.0.0/',
+	'/news/',
+	'/news/confirmed/',
 	'/playground/',
 	'/studio/',
 ];

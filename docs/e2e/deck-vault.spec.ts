@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { DECKS } from '../src/components/studio/decks';
 import { capQuotaAtUsage } from './storage-quota';
 import { expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
 import { liveVaultRecord } from './vault-index';
-import { deckEditorText, onVault, test, type } from './vault-profile';
+import { appendLine, deckEditorText, edit, neverSaved, onVault, openVaultStudio, saved, showEditor, switchDeck, test, type } from './vault-profile';
 
 // Vault slice 3 on real engines: deck text moves from localStorage into the storage vault, survives a reload from
 // the vault alone, merges across two tabs, moves back on the undo path, and a full disk shows a notice
@@ -161,5 +162,85 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 		// timeout on Firefox under load (#33, the repeat run's root cause).
 		await type(page, `\n- ${'a line to save '.repeat(25)}`);
 		await expectNotice(page, /storage is full/, { timeout: 30_000 });
+	});
+});
+
+// #4603: a built-in deck nothing has saved yet, open in more than one tab. The two everyday cases (one tab, then the other;
+// both at once) are in typed-text-invariant.spec.ts, on every PR; these are the rest.
+test.describe('a deck that was never saved, open in several tabs @crosswidth @webkit-phone @gecko', () => {
+	/** `n` tabs on the built-in deck `id`, never saved; and the text they all show. */
+	async function tabsOn(profile: BrowserContext, n: number, id = 'welcome', title = ''): Promise<{ tabs: Page[]; shipped: string }> {
+		const tabs: Page[] = [];
+		for (let i = 0; i < n; i++) {
+			const page = await profile.newPage();
+			await openVaultStudio(page);
+			if (title) await switchDeck(page, title);
+			await neverSaved(page, id);
+			tabs.push(page);
+		}
+		const shipped = (await deckEditorText(tabs[0])) as string;
+		for (const page of tabs) expect(await deckEditorText(page)).toBe(shipped);
+		return { tabs, shipped };
+	}
+	/** Every tab shows `shipped` with each of `lines` added at its end once, in one order, now and after its reload. */
+	async function allHold(tabs: Page[], shipped: string, lines: string[]): Promise<void> {
+		const added = async (page: Page) => {
+			const text = (await deckEditorText(page)) ?? '';
+			return text.startsWith(shipped) ? text.slice(shipped.length).split('\n').filter(Boolean).sort() : text;
+		};
+		const want = [...lines].sort();
+		for (const page of tabs) await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
+		await saved(tabs[0]);
+		for (const page of tabs) {
+			await page.reload();
+			await waitForStudioPaint(page);
+			await showEditor(page);
+			await expect.poll(() => added(page), { timeout: 30_000 }).toEqual(want);
+		}
+	}
+
+	for (const [id, title] of DECKS.filter((d) => d.id !== 'welcome').map((d) => [d.id, d.title] as const))
+		test(`the built-in ${id} keeps what two tabs type`, async ({ profile }) => {
+			const { tabs, shipped } = await tabsOn(profile, 2, id, title);
+			await appendLine(tabs[0], '\n- from tab A');
+			await expect.poll(() => deckEditorText(tabs[1]), { timeout: 30_000 }).toContain('- from tab A');
+			await appendLine(tabs[1], '\n- from tab B');
+			await allHold(tabs, shipped, ['- from tab A', '- from tab B']);
+		});
+
+	test('three tabs typing at once keep all three lines', async ({ profile }) => {
+		const { tabs, shipped } = await tabsOn(profile, 3);
+		const lines = ['- from tab A', '- from tab B', '- from tab C'];
+		await Promise.all(tabs.map((page, i) => appendLine(page, `\n${lines[i]}`)));
+		await allHold(tabs, shipped, lines);
+	});
+
+	test('the same line changed in two tabs at once keeps both versions of it', async ({ profile }) => {
+		// The merge works by line: each tab's change deletes the old line and adds its own, so both stand, for the person
+		// to choose. A deck saved before merges the same way.
+		const { tabs } = await tabsOn(profile, 2);
+		const line = '## Where to start.';
+		await Promise.all([edit(tabs[0], { replace: line, with: '## Where to start, said A.' }), edit(tabs[1], { replace: line, with: '## Where to start, said B.' })]);
+		for (const page of tabs)
+			await expect.poll(async () => ((await deckEditorText(page)) ?? '').split('\n').filter((l) => l.startsWith('## Where to start')).sort(), { timeout: 30_000 }).toEqual(['## Where to start, said A.', '## Where to start, said B.']);
+	});
+
+	test('a tab that typed and closed: what it saved is kept when the other tab types', async ({ profile }) => {
+		const { tabs, shipped } = await tabsOn(profile, 2);
+		await appendLine(tabs[0], '\n- from tab A');
+		await saved(tabs[0]);
+		await tabs[0].close();
+		await appendLine(tabs[1], '\n- from tab B');
+		await allHold([tabs[1]], shipped, ['- from tab A', '- from tab B']);
+	});
+
+	test('Undo takes back this tab\'s own line and keeps the other tab\'s', async ({ profile }) => {
+		const { tabs, shipped } = await tabsOn(profile, 2);
+		await appendLine(tabs[0], '\n- from tab A');
+		await expect.poll(() => deckEditorText(tabs[1]), { timeout: 30_000 }).toBe(`${shipped}\n- from tab A`);
+		await appendLine(tabs[1], '\n- from tab B');
+		await expect.poll(() => deckEditorText(tabs[0]), { timeout: 30_000 }).toBe(`${shipped}\n- from tab A\n- from tab B`);
+		await tabs[1].getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).first().click();
+		await allHold(tabs, shipped, ['- from tab A']);
 	});
 });

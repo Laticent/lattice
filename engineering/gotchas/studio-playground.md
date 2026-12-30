@@ -1555,9 +1555,17 @@ never turn "passed in headless" into "works on iOS."
   that page no longer names the missing chunk, it refreshes the browser's copy and swaps to it
   once (at most once a minute per tab for a given page and chunk; never without sessionStorage).
   It reacts only to links and scripts in the page's own HTML, not to preloads Vite adds at run
-  time. If the fresh page still names it, the deploy is broken
-  or the reader is offline, and it does nothing. Measured on the same WebKit repro: the app is
+  time. If the fresh page still names it, a swap would change nothing (see the next bullet). Measured on the same WebKit repro: the app is
   up in about 2.7s, against never.
+- **The reverse gap, new page and missing script (#4651)** — for some seconds after a publish the
+  host can serve the NEW page while one of its scripts is still a 404. Measured on feybon.studio,
+  2026-12-28: 404s from 10 to 21 s after a publish, and one first visit in 127 never started, since
+  Astro's one second try also came too early. On the Studio (`waitForStart`) the same script then
+  asks for every startup file the page names, every 3 s for up to a minute, and replaces the page
+  once when all are there. `<html data-start-wait>` reads `waiting`, then `stopped` if it gave up.
+  If the connection drops at that moment, the service worker answers the page load with the stored
+  page (`public/sw.js`); it never answers the check before it.
+  Not covered: a request that hangs with no answer, and the Playground.
 - **Not fixed** — the window itself. Keeping the previous deploy's `/_astro/` files would
   close it for every page and every lazy chunk; that is the retention option in
   `engineering/decisions/2026-09-15-playground-asset-retention.md`, a deploy-workflow change
@@ -2397,7 +2405,7 @@ never turn "passed in headless" into "works on iOS."
   fed to `update()`, which lags a render. The guest's late render pushed its older copy (deleting the edit) and the next
   one put it back. The host's mirror set the Studio to the copy; before the host's next feed arrived, the change back
   came in, equal to the stale feed, and was skipped. The Studio kept the copy, and the feed that followed read as the
-  session's own echo (`fromY`), so nothing repaired it.
+  session's own echo, so nothing repaired it.
 - **Fix** — `LiveHost.currentSource()`: the shell's source ref, the text the Studio holds this moment. `mirror` compares
   against it. `live-controller.test.ts`, "a co-editor's change and its undo, both before the Studio's next feed".
 - **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render

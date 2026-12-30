@@ -660,6 +660,9 @@
 }
 .cat-prose a {
 	color: var(--accent);
+	/* Underlined: a link in running text must not differ by color alone (axe link-in-text-block;
+	   the site-wide `a { text-decoration: none }` in landing.css took it away). */
+	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 .cat-prose strong {
@@ -792,6 +795,14 @@
 	height: 13px;
 	color: var(--text-muted);
 }
+/* In high contrast an icon keeps a forced color only when its color is inherited (`.ico`,
+ * landing.css), so the two that set their own give it up there. */
+@media (forced-colors: active) {
+	.cat-trait .ico,
+	.cat-deeper .ico {
+		color: inherit;
+	}
+}
 .cat-pager {
 	display: grid;
 	width: 100%;
@@ -918,3 +929,51 @@
 		grid-column: 1;
 	}
 }
+
+/* ── Release notes (/releases/<version>/) ─────────────────────────────────
+   The curated notes file in the Learn page's prose, without its chapter numbers: release notes
+   are a read, not a teaching order. The hero image spans the prose column. */
+.rel-body {
+	padding-block-end: clamp(48px, 7vw, 96px);
+}
+/* A code sample is copied as typed: no ligature may turn <!-- into an arrow. */
+.rel-prose code {
+	font-variant-ligatures: none;
+}
+.rel-prose h2::before {
+	content: none;
+}
+.rel-prose > p:first-child {
+	text-wrap: balance;
+}
+.rel-prose > p:first-child strong {
+	font-family: var(--font-display);
+	font-size: clamp(22px, 2.8vw, 30px);
+	font-weight: 600;
+	line-height: 1.25;
+}
+.rel-prose img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--bg-alt);
+}
+
+/* ── Newsletter (/news/) ─────────────────────────────────────────────────── */
+/* The home page's form spaces itself with utilities this sheet's reset outranks. */
+.cat-learn-hero .st-form { display: grid; gap: 10px; width: 100%; }
+.cat-learn-hero .st-form :is(input, button) { font-family: inherit; }
+.news-notes { display: grid; gap: 24px 48px; align-items: center; }
+@media (min-width: 900px) { .news-notes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.news-notes img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.cat-section-head .cat-eyebrow { font-size: 12px; }
+.cat-eyebrow time { font-size: 14px; font-family: var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.news-email { padding-block-start: clamp(28px, 4vw, 48px); }
+.news-list { display: grid; gap: 28px; padding: 8px 0 0; list-style: none; }
+.news-list li { display: grid; gap: 4px; }
+.news-list time { font-size: 14px; color: var(--text-muted); }
+.news-list h3 { font-family: var(--font-display); font-size: 20px; line-height: 1.3; }
+.news-list a, .news-more a, .news-landing p a { font-weight: 600; color: var(--accent); }
+.news-landing { min-height: 56vh; border-bottom: 0; }

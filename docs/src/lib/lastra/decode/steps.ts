@@ -24,6 +24,7 @@ interface SchedulingGlobals {
   setImmediate?: (callback: () => void) => unknown;
   MessageChannel?: new () => { port1: PortLike; port2: PortLike };
   setTimeout?: (callback: () => void, ms: number) => unknown;
+  performance?: { now(): number };
 }
 
 const decodeScheduling = globalThis as unknown as SchedulingGlobals;
@@ -67,14 +68,22 @@ function abortReason(signal: AbortSignalLike): unknown {
   return signal.reason ?? new Error('lastra: the decode was aborted');
 }
 
-/** Run `make()`'s steps, yielding between them; an aborted `signal` rejects with its reason. */
-export async function runSteps<T>(make: () => Generator<void, T>, signal?: AbortSignalLike): Promise<T> {
+/**
+ * Run `make()`'s steps, yielding between them; an aborted `signal` rejects with its reason. With `holdMs`, it yields only once
+ * it has worked that long since its last turn.
+ */
+export async function runSteps<T>(make: () => Generator<void, T>, signal?: AbortSignalLike, holdMs = 0): Promise<T> {
   if (signal?.aborted) throw abortReason(signal);
+  const now = () => decodeScheduling.performance?.now() ?? Number.POSITIVE_INFINITY;
   const steps = make();
+  let since = holdMs > 0 ? now() : 0;
   for (;;) {
     const r = steps.next();
     if (r.done) return r.value;
-    await yieldToEventLoop();
+    if (holdMs <= 0 || !(now() - since < holdMs)) {
+      await yieldToEventLoop();
+      if (holdMs > 0) since = now();
+    }
     if (signal?.aborted) {
       steps.return(undefined as T);
       throw abortReason(signal);

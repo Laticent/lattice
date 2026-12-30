@@ -22,6 +22,9 @@ import { Check, LayoutTemplate } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { PersistentSurface, usePersistentIds } from '@/components/ui/persistent-surface';
+import { type HeldSlide, heldAt, holdSlide, isSwallowed } from '@/lib/compose/held-slide';
+import type { DeckIndex } from '@/lib/deck-outline';
+import { unitText } from '@/lib/fuoco/outline';
 import { notify, notifyAction } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -294,15 +297,32 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 // visit with, so the list does not reshuffle under the author's finger after each pick. It lived in StudioShell first, and put
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
-type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string };
+type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string;
+	slide: HeldSlide };
 
-export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
+/** A new visit: what the slide was, so the visit can be put back in one step. Null when the slide has no layout to read. */
+function visitOf(req: LayoutRequest, compose: ComposeHandle | null, deck: DeckIndex): Visit | null {
+	const index = req.slideIndex;
+	const info = compose?.layoutOf(index);
+	const slide = req.slide ?? holdSlide(deck, index);
+	return info && slide ? { req, index, original: info.original, start: unitText(deck, index), startCls: info.current, slide } : null;
+}
+
+/** The visit, on its slide wherever a co-editor's slides move it, or null when that slide was deleted. */
+function followed(v: Visit | null, deck: DeckIndex): Visit | null {
+	const at = v ? heldAt(v.slide, deck) : -1;
+	if (!v || at < 0) return null;
+	v.index = at;
+	return v;
+}
+
+export function LayoutMenuHost({ req, onDone, compose, deck, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
 	req: LayoutRequest | null;
 	onDone: () => void;
 	compose: React.RefObject<ComposeHandle | null>;
-	/** The deck's slides as source chunks, by full-deck index (Compose's index). */
-	slides: string[];
+	/** The deck. Its slides have the numbers Compose gives them. */
+	deck: DeckIndex;
 	components: LayoutEntry[];
 	frontMatter: string;
 	/** The vocabulary's exclusive axes: `applyVariant`'s fallback after a component's own. */
@@ -311,22 +331,20 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	preview: LayoutMenuProps['preview'];
 }) {
 	const visit = React.useRef<Visit | null>(null);
-	const slidesNow = React.useRef(slides);
-	slidesNow.current = slides;
-	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
-	if (req && visit.current?.req !== req) {
-		const info = compose.current?.layoutOf(req.slideIndex);
-		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current } : null;
-	}
-	const v = req ? visit.current : null;
+	const slides = React.useMemo(() => deck.units.map((_, i) => unitText(deck, i)), [deck]);
+	const now = React.useRef({ deck, slides });
+	now.current = { deck, slides };
+	if (req && visit.current?.req !== req) visit.current = visitOf(req, compose.current, deck);
+	const v = req ? followed(visit.current, deck) : null;
+	const swallowed = !!req && !v && !!visit.current && isSwallowed(visit.current.slide, deck);
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
 	React.useEffect(() => {
-		if (req && !v) onDone();
-	}, [req, v, onDone]);
+		if (req && !v && !swallowed) onDone();
+	}, [req, v, swallowed, onDone]);
 	const menu = React.useMemo(() => {
 		const c = compose.current;
 		if (!v || !c) return null;
-		const info = c.layoutOf(v.index);
+		const info = c.layoutOf(c.slideAt(v.slide));
 		if (!info) return null;
 		const chunk = slides[v.index] ?? '';
 		const byName = new Map(components.map((x) => [x.name, x]));
@@ -360,35 +378,37 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const present = new Set(tokens);
 		const looks = layoutLooks(variants, axes, variantAxes);
 		const anyOn = looks.some((l) => variantActive(present, l.token));
-		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
-	}, [v, slides, components, axes, frontMatter, compose]);
+		return { index: v.index, slide: v.slide, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
+	}, [v, v?.index, slides, components, axes, frontMatter, compose]);
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
 	const shown = React.useRef<{ menu: NonNullable<typeof menu>; anchor: HTMLElement } | null>(null);
 	if (menu && req) shown.current = { menu, anchor: req.anchor };
 	const onLook = (token: string) => {
 		if (!menu) return;
 		const next = applyVariant(menu.chunk, token, axes, menu.variants, menu.variantAxes, menu.variantRequires);
-		compose.current?.applyLayout(menu.index, { tokens: getClassTokens(next), skeleton: null });
+		const c = compose.current;
+		c?.applyLayout(c.slideAt(menu.slide), { tokens: getClassTokens(next), skeleton: null });
 	};
 	const onPick = (name: string, starts: boolean) => {
 		const target = components.find((x) => x.name === name);
 		if (!menu || !target) return;
 		const tokens = [name, ...keptModifiers(getClassTokens(menu.chunk), menu.cur)];
-		compose.current?.applyLayout(menu.index, { tokens, skeleton: starts ? target.skeleton : null });
+		const c = compose.current;
+		c?.applyLayout(c.slideAt(menu.slide), { tokens, skeleton: starts ? target.skeleton : null });
 	};
 	const onClose = () => {
 		const done = visit.current;
 		visit.current = null;
 		onDone();
-		if (!done) return;
-		const end = slidesNow.current[done.index];
+		if (!done || !followed(done, now.current.deck)) return;
+		const end = now.current.slides[done.index];
 		if (end === undefined || end === done.start) return;
 		const cls = getClassTokens(end)[0] ?? 'content';
 		notifyAction(`Slide ${done.index + 1} is now ${cls}.`, {
 			label: 'Undo',
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
-				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
+				const ok = followed(done, now.current.deck) && now.current.slides[done.index] === end && compose.current?.restoreLayout(compose.current.slideAt(done.slide), done.original);
 				if (!ok) notify("That slide changed, so the layout wasn't undone.");
 			},
 		});
@@ -398,7 +418,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	// Open while there is a request for a slide the menu can show. A render where Compose cannot read the slide for a moment
 	// (its view rebuilt, a resync after a save's echo) keeps the menu on the slide it is showing: closing and reopening for
 	// that one render would reset the open question under the author's finger (the menu treats each open as a new visit).
-	const holding = !!v && s.menu.index === v.index;
+	const holding = swallowed || (!!v && s.menu.index === v.index);
 	return (
 		<LayoutMenu
 			open={!!req && (!!menu || holding)}

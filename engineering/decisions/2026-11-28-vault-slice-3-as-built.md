@@ -170,6 +170,13 @@ hydration, which is harmless because a save from them is refused:
 - `StudioShell.tsx`: `deckSourceFor` on a deck delete, and the share import. Both run on a person's action, after
   hydration in practice.
 
+**A built-in deck nothing has saved (#4603, 2026-12-27).** It has no shelf entry, so nothing named the text a tab's
+editor derives from. A tab took the other tab's first save as its own base, never showed it, and deleted it with its
+next save. `deckSourceFor` now records the text this tab opened (`openedText`), and the first save and the first text
+heard merge from it. A saved deck this tab has not read has no text to record: `sourceToOpen` opens it as waiting, with
+no editor, and its saves are refused until `deckSourceFor` hands its text over (#4725). When the vault turns out to hold
+no file for it, the text handed over is its starter, recorded like any other.
+
 ## Storage desk D1: the one backup, refreshed
 
 Slice 2 wrote ONE backup, `.feybon/backups/before-vault.zip`, and it holds the decks as they were when the photos

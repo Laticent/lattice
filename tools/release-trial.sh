@@ -11,7 +11,7 @@
 #
 # Tags made in a worktree land in the shared clone, so the trap deletes every tag this run added; a
 # leftover `@laticent/feybon@1.0.0` would make a later real --prepare in this clone refuse. The last
-# step asks the registry for each package in the publish set, so the job log lists all thirteen.
+# step asks the registry for each package in the publish set, so the job log lists every one.
 set -euo pipefail
 root=$(pwd)
 work=$(mktemp -d)/release
@@ -32,6 +32,22 @@ if ! grep -qx "## $v" packages/feybon/CHANGELOG.md; then
   node tools/release.js --prepare --skip-checks
 else
   npm run -s build # --prepare builds; a later version's publish needs the same dist/ in this worktree
+fi
+# A publish-set package that has never been released (one added since the last release, like the
+# unscoped `feybon` and `faybon` names) has no CHANGELOG section until the next release PR's
+# `changeset version` writes it, and --publish refuses a package without one: that guard is what keeps
+# a real run off a non-release commit. This worktree is thrown away, so give each such package a
+# stand-in section here, and commit it, since --publish wants a clean tree.
+node -e "
+const path = require('node:path');
+const { prependChangelogSection } = require('./tools/release.js');
+for (const p of require('./tools/release-packages.js').publishable()) {
+  if (prependChangelogSection(path.join(p.dir, 'CHANGELOG.md'), p.name, p.version, '- Trial stand-in: not released yet.')) {
+    console.log('release-trial: stand-in CHANGELOG section for ' + p.name + '@' + p.version);
+  }
+}"
+if [ -n "$(git status --porcelain)" ]; then
+  git add -A && git commit -q -m "trial: stand-in CHANGELOG sections for unreleased packages"
 fi
 node tools/release.js --publish --skip-checks
 echo "release-trial: on the registry now"

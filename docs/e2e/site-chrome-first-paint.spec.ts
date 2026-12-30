@@ -1,4 +1,5 @@
 import { layoutSettled } from './barriers';
+import { headerReady } from './site-header';
 import { expect, test } from './studio-fixture';
 
 // ── The shared header's controls must not fill themselves in while you watch (#1592) ──────
@@ -109,12 +110,8 @@ for (const route of ['/', '/playground/', '/layouts/']) {
 		await page.goto(route, { waitUntil: 'domcontentloaded' });
 		// PAST HYDRATION, asked rather than guessed. The island is `client:idle` and under 6x
 		// throttle it landed as late as 5.1s before this was fixed — an interval long enough to
-		// cover that is a bet, and Astro publishes the answer: it server-renders
-		// `<astro-island … ssr>` and its client runtime REMOVES that attribute once the
-		// island component is hydrated.
-		await expect
-			.poll(() => page.evaluate(() => !!document.querySelector('astro-island[component-url*="NavActions"]:not([ssr])')), { timeout: 40_000 })
-			.toBe(true);
+		// cover that is a bet, and Astro publishes the answer (site-header.ts).
+		await headerReady(page);
 		// Then past the moment the correction pass the defect was would have run: it is a hydration
 		// effect, so React's scheduler (the effect, and the render it asks for), then two frames for
 		// that layout to reach the per-frame sampler. Was a 1500 ms dwell (HARD RULE #32).
@@ -164,11 +161,8 @@ test('the palette and mode controls still drive the site chrome after hydration'
 		);
 	await expect.poll(shownLabel).toBe('Burgundy');
 	// The trigger is server-rendered, so it is on screen and clickable before React has hydrated it. A click that lands
-	// first opens nothing and the option never appears (1 run in 20 under load). Astro drops the island's `ssr`
-	// attribute when hydration finishes; that is the moment the control can answer.
-	await expect
-		.poll(() => page.evaluate(() => !!document.querySelector('astro-island[component-url*="NavActions"]:not([ssr])')), { timeout: 40_000 })
-		.toBe(true);
+	// first opens nothing and the option never appears (1 run in 20 under load).
+	await headerReady(page);
 	await trigger.click();
 	await page.getByRole('option', { name: 'Laguna', exact: true }).click();
 	await expect.poll(shownLabel).toBe('Laguna');

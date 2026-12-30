@@ -46,6 +46,12 @@ concurrency:
   group: studio-startup-bench
   cancel-in-progress: false
 
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   bench:
     # Pinned for the same reason as ci.yml's player-webkit job (Playwright's supported images).

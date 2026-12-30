@@ -23,14 +23,17 @@ const PLAIN_PATH = /^\/[A-Za-z0-9._~\-/]*$/;
 const plainPath = (u: unknown): string | undefined => (typeof u === 'string' && PLAIN_PATH.test(u) && !u.startsWith('//') ? u : undefined);
 
 try {
-	const el = document.querySelector('script[data-studio-boot]');
-	const raw = JSON.parse(el?.textContent ?? '{}') as Record<string, unknown> | null;
-	const engineUrl = plainPath(raw?.engineUrl);
-	const themeBase = plainPath(raw?.themeBase);
-	const runtimeUrl = plainPath(raw?.runtimeUrl);
+	// Missing or null boot data throws here, which the catch below treats as malformed.
+	const raw = JSON.parse((document.querySelector('script[data-studio-boot]') as Element).textContent as string) as Record<string, unknown>;
+	const engineUrl = plainPath(raw.engineUrl);
+	const themeBase = plainPath(raw.themeBase);
+	const runtimeUrl = plainPath(raw.runtimeUrl);
+	const root = document.documentElement;
 	// A failure here is the preview's to report: its own `ensureEngine` call retries (the loader
 	// un-caches a failed import) and shows the error state.
-	if (engineUrl) void ensureEngine(engineUrl).catch(() => {});
+	// `data-late` (saved-slide.ts): a first visit whose slide is already up beside an editor. The engine's 50 files then shared
+	// the line with the editor's, and in WebKit the editor came 0.3 s later (#4601), so the preview starts the engine as it mounts.
+	if (engineUrl && !root.dataset.late) void ensureEngine(engineUrl).catch(() => {});
 	// The base theme sheet (about 1MB raw) is fetched into the fetcher's shared per-`themeBase` cache, the
 	// one the preview's own fetcher reads, so the preview finds it already arrived. Fetched only:
 	// registering it waits for the engine, and the preview does that.
@@ -48,7 +51,6 @@ try {
 	// The default deck (Cuoio, light or dark) renders its first slide from one build-composed sheet instead
 	// (single-slide-render.ts, theme-font-urls.mjs `PREPARED_PREVIEW_FILE`), so that file is the one to warm.
 	if (themeBase) {
-		const root = document.documentElement;
 		if (root.dataset.palette === 'cuoio') void preparePreviewCss(themeBase);
 		else void createThemeFetcher(themeBase).fetch('feybon').catch(() => {});
 	}
