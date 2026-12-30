@@ -12,10 +12,11 @@ build.
 The [Studio](https://feybon.studio/) runs in your browser tab. You don't need an account
 or an install, and your decks stay in that browser, on that device.
 
-1. **Open the [Studio](https://feybon.studio/)** and start a deck: press ⌘K (Ctrl+K on
-   Windows) and choose **New deck**. It opens in **Compose**, with a line to
+1. **Open the [Studio](https://feybon.studio/)** and start a deck: click the deck's
+   name at the top and choose **New deck**. It opens in **Compose**, with a line to
    write on and a choice of four starting slides.
-2. **Write like a memo.** Type a headline, then the points under it. Markdown you
+2. **Write like a memo.** Type `# ` and a headline, press Enter, then type `- ` and
+   your first point. Each Enter after that starts the next point. Markdown you
    paste into Compose arrives as slides.
 3. **Pick a layout.** The layout button above each slide lists the layouts
    that fit it, each with a note on when to use it. A pick applies at once, and Undo
