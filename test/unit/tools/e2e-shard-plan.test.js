@@ -61,8 +61,8 @@ test('specsRegExp matches exactly the listed spec paths, by whole file name', as
 	assert.ok(!specsRegExp([]).test('/w/docs/e2e/a.spec.ts'), 'an empty leg matches nothing');
 });
 
-test('the bless parser sums run tests per (project, spec) and skips what did not run', async () => {
-	const { parseReport, medianWeights } = await load('docs/scripts/e2e-shard-bless.mjs');
+test('the bless parser times each test that ran, and skips what did not', async () => {
+	const { parseReport } = await load('docs/scripts/e2e-shard-bless.mjs');
 	const text = [
 		'  ✓    2 [webkit-phone] › e2e/strip-drag.spec.ts:188:1 › @webkit-phone a long press (11.9s)',
 		'  ✓    3 [webkit-phone] › e2e/strip-drag.spec.ts:200:1 › Workspace › AI keeps it (1.1m)',
@@ -70,11 +70,23 @@ test('the bless parser sums run tests per (project, spec) and skips what did not
 		'  -    5 [desktop] › e2e/journeys/x.spec.ts:9:3 › skipped one',
 		'  396 passed (38.7m)',
 	].join('\n');
-	const got = parseReport(text);
-	assert.deepEqual(Object.keys(got).sort(), ['desktop|e2e/journeys/x.spec.ts', 'webkit-phone|e2e/strip-drag.spec.ts']);
-	assert.equal(Math.round(got['webkit-phone|e2e/strip-drag.spec.ts'] * 10) / 10, 77.9);
-	assert.equal(got['desktop|e2e/journeys/x.spec.ts'], 0.25);
-	assert.deepEqual(medianWeights([{ k: 10 }, { k: 30 }, { k: 20, j: 5 }]), { j: 5, k: 20 });
+	assert.deepEqual(parseReport(text), {
+		'webkit-phone|e2e/strip-drag.spec.ts|@webkit-phone a long press': 11.9,
+		'webkit-phone|e2e/strip-drag.spec.ts|Workspace › AI keeps it': 66,
+		'desktop|e2e/journeys/x.spec.ts|suite › fails': 0.25,
+	});
+});
+
+test("a weight is the newest run's tests, each at its median: a file that grew is not weighed at its old size", async () => {
+	const { pairWeights } = await load('docs/scripts/e2e-shard-bless.mjs');
+	// `grew` gains a 100 s test a night. The median of its totals would be 200; the next night runs all 300.
+	const grew = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`p|e2e/grew.spec.ts|t${i} | piped`, 100]));
+	const runs = [
+		{ ...grew(1), 'p|e2e/same.spec.ts|a': 10, 'p|e2e/gone.spec.ts|a': 5 },
+		{ ...grew(2), 'p|e2e/same.spec.ts|a': 30 },
+		{ ...grew(3), 'p|e2e/same.spec.ts|a': 20 },
+	];
+	assert.deepEqual(pairWeights(runs), { 'p|e2e/grew.spec.ts': 300, 'p|e2e/same.spec.ts': 20 });
 });
 
 test('a testMatch the planner cannot read throws instead of widening the project', async () => {
@@ -164,7 +176,7 @@ const tooLong = (loads, limit) => {
 test('no leg is expected past 90% of its step limit on a slow runner', async () => {
 	// The step cuts a leg at the limit, and the tests it had left never run. Red here at a re-bless: the suite outgrew
 	// its legs, so add legs or cut test time (both change CI or the suite: the owner's call), not this number.
-	// It reads measured weights only: a spec with no weight yet, or growth since the last re-bless, is not in it.
+	// It reads the committed weights only: a spec with no weight yet, or growth since the last re-bless, is not in it.
 	const { readFileSync } = await import('node:fs');
 	const { planLegs } = await load('docs/e2e/shard-plan.mjs');
 	const { e2e } = await nightly();
@@ -179,7 +191,7 @@ test('no leg is expected past 90% of its step limit on a slow runner', async () 
 });
 
 test('the headroom check catches the load that was cut on 2026-12-30', () => {
-	// Sixteen legs planned 28.2 minutes of tests each, and the one on a slow runner reached the 45-minute step.
-	assert.ok(tooLong([20 * 120, 28.2 * 120], 45) > 40.5);
-	assert.equal(tooLong([20 * 120, 22.8 * 120], 45), null);
+	// Sixteen legs held 30.8 minutes of tests each, and the one on a slow runner reached the 45-minute step.
+	assert.ok(tooLong([20 * 120, 30.8 * 120], 45) > 45);
+	assert.equal(tooLong([20 * 120, 24.7 * 120], 45), null);
 });

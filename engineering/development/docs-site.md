@@ -396,10 +396,11 @@ union is the unsharded `--list` with no duplicates (both need a site build in `d
 per-PR jobs run as before.
 
 **Re-bless the weights** when the legs drift past about 1.5x their mean. Download
-`studio-e2e-text-1` to `-20` from three or more recent **scheduled** runs (a dispatch can run a
-subset, and its pairs would read as cheap), unzip each into `r<run id>-<K>/`, then run
+`studio-e2e-text-1` to `-20` from three or more recent runs of the whole suite, scheduled or
+dispatched with `spec: e2e/` (a subset's pairs would read as cheap, and so would a leg cut in the newest run), unzip each into `r<run id>-<K>/`, then run
 `node scripts/e2e-shard-bless.mjs <dir>` from `docs/`. It prints each run's measured legs and the
-plan the new weights would give (test seconds over 2 workers), and `--write` rewrites the weights.
+plan the new weights would give (test seconds over 2 workers). A weight is each test's median over
+the runs, summed over the tests in the newest one, so a file that grew is weighed at its new size; `--write` rewrites the weights.
 `test/unit/tools/e2e-shard-plan.test.js` then fails if a leg, on a slow runner, is expected past 90% of the step's
 limit: the suite needs more legs or less work. It reads the committed weights, so it sees growth at a re-bless, not before.
 
