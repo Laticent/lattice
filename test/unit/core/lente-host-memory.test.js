@@ -105,6 +105,19 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
       assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
     });
   }
+  it('a saved deck asks for each slide\'s text once to remember it', () => {
+    // Each ask is a new piece of the deck, and a map hashes all of it: a second pass over eight photos cost Firefox about 5 ms.
+    const asks = (k) => {
+      const doc = openDeck(`# Trip ${'x'.repeat(k)}\n\n---\n\n# Two\n\n---\n\n# Three\n`);
+      let n = 0;
+      const unitText = doc.unitText.bind(doc);
+      Object.defineProperty(doc, 'unitText', { value: (/** @type {number} */ i) => (n++, unitText(i)) });
+      recordsFor(doc);
+      return n;
+    };
+    asks(1);
+    assert.equal(asks(2), 3);
+  });
   // A slide that moves, or gains a neighbor, keeps its id but not its text: the blank lines beside its `---` go with the place.
   for (const [what, how] of [['typed letters', ''], ['letters, each after the photo slide moved', 'move'], ['letters, each as a slide added before it goes', 'add']]) {
     it(`24 ${what}, each linked to the version before, keep no past copy of the photo slide`, () => {
