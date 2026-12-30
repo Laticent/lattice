@@ -104,6 +104,20 @@ describe("Android's pause", () => {
 		expect(input().androidSelection).toBe(-1);
 	});
 
+	it('is left alone while a move of a handle is still unread, so that the move is kept', () => {
+		const { node, offset } = view.domAtPos(line + 4);
+		const start = view.domAtPos(line + 2);
+		document.getSelection()?.setBaseAndExtent(start.node, start.offset, node, offset);
+		view.dispatch({ effects: mark.of({ from: DOC.length - 2, to: DOC.length }) });
+		expect(page()).toEqual([line + 2, line + 4]);
+		expect(input().androidSelection).not.toBe(-1);
+	});
+
+	it('is still kept where the extension looks for it', () => {
+		expect(input()).toMatchObject({ androidSelectionNeedsFlush: false });
+		expect((view as unknown as { observer: { selectionRange: object } }).observer.selectionRange).toMatchObject({ anchorOffset: expect.any(Number), focusOffset: expect.any(Number) });
+	});
+
 	it('is left alone by a selection that only moves', () => {
 		view.dispatch({ selection: { anchor: line + 2, head: line + 4 } });
 		expect(input().androidSelection).not.toBe(-1);
