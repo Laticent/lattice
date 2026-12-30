@@ -1,4 +1,4 @@
-import { useCommandState } from 'cmdk';
+import { defaultFilter, useCommandState } from 'cmdk';
 import { Columns2, FileText, GraduationCap, Palette, PanelLeftClose, PanelLeftOpen, PanelRightClose, Search } from 'lucide-react';
 import * as React from 'react';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command';
@@ -536,15 +536,16 @@ export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
 
 /**
  * The Switch deck rows. From two letters, each query also asks the deck index, and a deck whose CONTENT matches stays
- * in the list with the line that matched under its title. Its row's `keywords` then carry the query, so cmdk scores it
- * as a match. Not its `value`: that is how cmdk remembers the selected row, and Enter did nothing once it changed (#4806).
- * The hits render first, in the index's order, so cmdk's stable sort keeps the best content match above
- * the rest at an equal score.
+ * in the list with the line that matched under its title.
  *
- * A HIT ROW IS REMOUNTED (its key carries the query it answers). The answer comes from a worker, after cmdk filtered
- * for that query, and cmdk decides a group's visibility and its "No matches" count only when a row mounts or the
- * search changes: a row whose value merely changed was scored but sat in a hidden group (found by the e2e spec, which
- * types the moment ⌘K opens). Mounting registers it, so cmdk filters again.
+ * A DECK THE TITLE DOES NOT FIND gets a new row, first, in the index's order. Its `keywords` carry the query, so cmdk scores
+ * it as a match. Not its `value`: that is how cmdk remembers the selected row, and Enter did nothing once it changed (#4806).
+ * The row is new because the answer comes from a worker, after cmdk filtered for that query, and cmdk decides a group's
+ * visibility and its "No matches" count only when a row mounts or the search changes (found by the e2e spec, which types the
+ * moment ⌘K opens). Mounting registers it, so cmdk filters again.
+ *
+ * A DECK THE TITLE FINDS KEEPS ITS ROW. Replaced just as the next letter landed, it was missing while cmdk chose, so Enter
+ * ran another command, or nothing (1 search in 6 in Firefox).
  * The last hits stay up until the next answer lands, so a row does not blink out between keystrokes.
  */
 function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; onPick: (d: StudioDeck) => void }) {
@@ -567,14 +568,17 @@ function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSear
 	}, [search, deckSearch]);
 	const byId = new Map(decks.map((d) => [d.id, d]));
 	const hits = (found?.hits ?? []).filter((h) => byId.has(h.id));
-	const hitIds = new Set(hits.map((h) => h.id));
-	const rows = [...hits.map((h) => ({ d: byId.get(h.id) as StudioDeck, hit: h })), ...decks.filter((d) => !hitIds.has(d.id)).map((d) => ({ d, hit: null as DeckHit | null }))];
+	const hitOf = new Map(hits.map((h) => [h.id, h]));
+	const byContent = new Set(hits.filter((h) => !defaultFilter(byId.get(h.id)?.title ?? '', found?.q ?? '')).map((h) => h.id));
+	const rows = [...hits.filter((h) => byContent.has(h.id)).map((h) => byId.get(h.id) as StudioDeck), ...decks.filter((d) => !byContent.has(d.id))];
 	return (
 		<>
-			{rows.map(({ d, hit }) => {
+			{rows.map((d) => {
+				const hit = hitOf.get(d.id);
 				const line = hit?.line ?? null;
+				const late = byContent.has(d.id) && found;
 				return (
-					<CommandItem key={hit && found ? `${d.id}\u0000${found.q}` : d.id} data-deck-id={d.id} data-deck-hit={hit ? '' : undefined} value={d.title} keywords={hit && found ? [found.q] : undefined} description="Switches the Studio to this deck." onSelect={() => onPick(d)}>
+					<CommandItem key={late ? `${d.id}\u0000${late.q}` : d.id} data-deck-id={d.id} data-deck-hit={hit ? '' : undefined} value={d.title} keywords={late ? [late.q] : undefined} description="Switches the Studio to this deck." onSelect={() => onPick(d)}>
 						<FileText />
 						<span className="flex min-w-0 flex-col">
 							<span className="truncate">{d.title}</span>

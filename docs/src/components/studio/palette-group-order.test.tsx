@@ -94,6 +94,23 @@ describe('the search runs its best match', () => {
 		expect(field().getAttribute('aria-activedescendant')).toBe(document.querySelector('[data-selected="true"]')?.id);
 	});
 
+	// The index answers "Board" just as the next letter lands. The deck's row used to be replaced by a new one, which was not in
+	// the list yet when cmdk chose and the groups were sorted, so Enter ran a command, or nothing.
+	it('a deck typed by its title keeps its row when the index answers between two letters', async () => {
+		const answers: ((hits: DeckHit[]) => void)[] = [];
+		show({ search: () => new Promise((r) => answers.push(r)) } as unknown as CommandPaletteProps['deckSearch']);
+		type('Board');
+		const row = document.querySelector('[data-deck-id="d1"]');
+		await act(async () => {
+			answers[0]([{ id: 'd1', line: null } as unknown as DeckHit]);
+			await Promise.resolve();
+			type('Board r');
+		});
+		expect(document.querySelector('[data-deck-id="d1"]')).toBe(row);
+		expect(row?.getAttribute('data-selected')).toBe('true');
+		expect(document.querySelector('[cmdk-item]')).toBe(row);
+	});
+
 	it('a cleared search puts every group back, each under its own rule', () => {
 		show();
 		const written = order();
