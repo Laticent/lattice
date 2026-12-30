@@ -770,22 +770,22 @@ export class SyncEngine {
 			return true;
 		}
 		const bytes = await this.api.download(f.id);
-		const answered = isNew && REVIEW_RE.test(path) && (await this.answeredHere(path, bytes));
+		const answered = isNew && REVIEW_RE.test(path) && (await this.answeredHere(path, bytes, remote));
 		const local = answered ? '' : (await this.d.vault.write(path, bytes)).sha256;
 		state.files[path] = { id: f.id, remote, local, created: f.createdTime ?? '' };
 		return !answered;
 	}
 
-	/** This device asked the review at `path` and has removed it since: it was answered. Another device's question is not ours to close. */
-	private async answeredHere(path: string, bytes: Uint8Array): Promise<boolean> {
-		let by: unknown;
+	/** This device asked the review in `bytes` and has removed that very record since: it was answered. Another device's
+	 *  question is not ours to close, nor is one that another device added a later edit to: that edit was never asked about. */
+	private async answeredHere(path: string, bytes: Uint8Array, sha: string): Promise<boolean> {
+		const removed = (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted && e.sha256 === sha);
+		if (!removed) return false;
 		try {
-			by = (JSON.parse(new TextDecoder().decode(bytes)) as { by?: unknown } | null)?.by;
+			return (JSON.parse(new TextDecoder().decode(bytes)) as { by?: unknown } | null)?.by === this.device;
 		} catch {
 			return false;
 		}
-		if (by !== this.device) return false;
-		return (await this.d.vault.list(dirOf(path), { tombstones: true })).some((e) => e.path === path && e.deleted);
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {

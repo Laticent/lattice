@@ -1331,47 +1331,136 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed)).toEqual([]);
 	});
 
-	it('an answer stays answered when the tab was closed before the sync noted that the question had gone up', async () => {
+	/** Two devices, a deck both hold, and what the tests below do to it. */
+	const twoDevices = async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
 		const a = await device(drive, clock, 'a');
 		const b = await device(drive, clock, 'b');
-		const inDrive = () => drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed).length;
+		const { d } = a.engine as unknown as { d: ConstructorParameters<typeof SyncEngine>[0] };
+		// The last state A saved before its question went up.
+		let before: Parameters<typeof d.store.put>[0] | null = null;
+		const { put } = d.store;
+		d.store.put = async (st) => {
+			if (!st.files['.feybon/reviews/d.json']) before = structuredClone(st);
+			await put(st);
+		};
 		a.engine.start();
+		b.engine.start();
 		await a.decks.save('d', '', lines('# A', '', '---', '', '# B'));
 		await a.decks.promoteAll();
-		await run(clock, a);
-		const { d } = a.engine as unknown as { d: ConstructorParameters<typeof SyncEngine>[0] };
-		const before = await d.store.get(drive.permissionId('me'));
-		if (!before) throw new Error('the first sync saved no state');
-		const outsideEdit = async (from: Dev, text: string) => {
-			const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
-			drive.web().update(md?.id as string, lines('# A', '', '---', '', text));
-			await run(clock, from);
+		await run(clock, a, b);
+		await run(clock, b, a);
+		/** The question's file in Drive. */
+		const question = () => drive.files().find((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed);
+		return {
+			question,
+			drive,
+			clock,
+			a,
+			b,
+			outsideEdit(text: string) {
+				const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
+				drive.web().update(md?.id as string, lines('# A', '', '---', '', text));
+			},
+			/** B takes in the edit and sends the deck up as its own, so A never reads the edit from Drive itself. */
+			async bTakes(text: string) {
+				this.outsideEdit(text);
+				await run(clock, b);
+				await clock.advance(61_000);
+				await b.decks.promoteAll();
+				for (let i = 0; i < 2; i++) await run(clock, b);
+				expect(await b.decks.review('d'), "B added the edit to A's question").toMatchObject({ by: await a.vault.deviceId(), after: expect.stringContaining(text) });
+			},
+			/** A's tab closes with its question in Drive and that upload not saved. */
+			async closeTab() {
+				a.engine.stop();
+				if (!before) throw new Error('A saved no state before its question went up');
+				await put(before);
+			},
+			/** A opens again, in a new tab over the same vault. */
+			reopen(): Dev {
+				const engine = new SyncEngine(d);
+				engines.add(engine);
+				engine.start();
+				return { ...a, engine };
+			},
 		};
-		await outsideEdit(a, '# B (typed in Drive)');
-		expect(inDrive(), 'the question is in Drive').toBe(1);
-		// The tab closes with the question uploaded and that upload not saved in the sync state; the next visit answers it.
-		a.engine.stop();
-		await d.store.put(before);
+	};
+
+	it('an answer stays answered when the tab was closed before the sync noted that the question had gone up', async () => {
+		const t = await twoDevices();
+		const { a, b, clock } = t;
+		t.outsideEdit('# B (typed in Drive)');
+		await run(clock, a);
+		expect(t.question(), 'the question is in Drive').toBeDefined();
+		await t.closeTab();
 		await a.decks.closeReview('d');
-		const next = new SyncEngine(d);
-		engines.add(next);
-		next.start();
-		const again = { ...a, engine: next };
-		for (let i = 0; i < 3; i++) await run(clock, again);
+		const again = t.reopen();
+		for (let i = 0; i < 3; i++) await run(clock, again, b);
 		expect(await a.decks.review('d'), 'A is not asked again').toBeNull();
-		expect(inDrive(), 'the answered question left Drive').toBe(0);
-		// A later outside edit asks a new question, and one another device asks still arrives here, over this device's own answers.
-		await outsideEdit(again, '# B (typed again)');
+		expect(t.question(), 'the answered question left Drive').toBeUndefined();
+		// A later outside edit asks a new question, and one the other device asks still arrives, over this device's own answers.
+		t.outsideEdit('# B (typed again)');
+		await run(clock, again);
 		expect((await a.decks.review('d'))?.by).toBe(await a.vault.deviceId());
 		await a.decks.closeReview('d');
-		for (let i = 0; i < 3; i++) await run(clock, again);
-		b.engine.start();
+		for (let i = 0; i < 3; i++) await run(clock, again, b);
+		t.outsideEdit('# B (typed for the other device)');
 		for (let i = 0; i < 2; i++) await run(clock, b, again);
-		await outsideEdit(b, '# B (typed for the other device)');
-		for (let i = 0; i < 2; i++) await run(clock, again, b);
 		expect((await a.decks.review('d'))?.by, 'the question B asks is here').toBe(await b.vault.deviceId());
+	});
+
+	it('an answer closes only the question it answered, not one another device has added a later edit to', async () => {
+		const t = await twoDevices();
+		const { a, b, clock } = t;
+		t.outsideEdit('# B (edit one)');
+		await run(clock, a);
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await b.decks.review('d'), 'B holds the question').not.toBeNull();
+		await t.closeTab();
+		await t.bTakes('# B (edit two)');
+		await a.decks.closeReview('d');
+		const again = t.reopen();
+		for (let i = 0; i < 3; i++) await run(clock, again, b);
+		expect((await a.decks.review('d'))?.after, 'A is asked about edit two').toContain('edit two');
+	});
+
+	it("a device never closes a question another device asked, even one it has removed before", async () => {
+		const t = await twoDevices();
+		const { a, b, clock, drive } = t;
+		t.outsideEdit('# B (typed in Drive)');
+		await run(clock, a);
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		// Trashed in Drive by hand, then put back, with A away: B drops its copy, then takes it again.
+		drive.device('a').offline = true;
+		const id = t.question()?.id as string;
+		drive.web().trash(id);
+		for (let i = 0; i < 2; i++) await run(clock, b);
+		expect(await b.decks.review('d'), 'B dropped its copy').toBeNull();
+		drive.web().untrash(id);
+		for (let i = 0; i < 2; i++) await run(clock, b);
+		expect(t.question(), "A's question stays in Drive").toBeDefined();
+		drive.device('a').offline = false;
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await a.decks.review('d'), 'A still asks').not.toBeNull();
+	});
+
+	it("a question another device adds to while this one's answer goes up is asked", async () => {
+		const t = await twoDevices();
+		const { a, b, clock, drive } = t;
+		t.outsideEdit('# B (edit one)');
+		await run(clock, a);
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		drive.device('a').offline = true;
+		const refused = drive.fault({ device: 'b', path: new RegExp(`/upload/.*${t.question()?.id}`), status: 400, times: 1000 });
+		await t.bTakes('# B (edit two)');
+		await a.decks.closeReview('d');
+		drive.device('a').offline = false;
+		await run(clock, a);
+		refused.times = 0;
+		for (let i = 0; i < 3; i++) await run(clock, b, a);
+		expect((await a.decks.review('d'))?.after, 'A is asked about edit two').toContain('edit two');
 	});
 });
 
