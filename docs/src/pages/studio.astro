@@ -48,6 +48,9 @@ import { BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURE_ALIASES, POSTURES } fro
 import { BUILTIN_PALETTES } from '../components/studio/palettes';
 import { BLANK_DECK_RE, PHONE_PANE_KEY, START_TOP_FALLBACK, START_TOP_KEY } from '../components/studio/boot-pane';
 import { EmptyDeckStartSkeleton } from '../components/studio/EmptyDeckStart';
+import { EARLY_BUTTONS, installEarlyPress } from '../components/studio/early-press';
+import { LoadingPresentCover } from '../components/studio/LoadingPresentCover';
+import { HOST_KEY, JOIN_KEY } from '../components/studio/live/live-store';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -1199,6 +1202,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		</div>
 		<div role="status"><div class="studio-late"><span>The Studio is still loading. If nothing changes, reload the page.</span><a href="">Reload</a></div></div>
 		<script is:inline>document.querySelector(".studio-late a").onclick=()=>{location.reload();return false}</script>
+		{/* A press on Present before the app runs is kept, under the cover the app itself shows (early-press.ts). The live region
+		    is there, empty, from the start, for the reason `.studio-late` gives. After that bar, whose rule needs it next to the shell. */}
+		<div role="status"><div id="studio-early" style="display:none"><LoadingPresentCover quiet /></div></div>
+		<script is:inline set:html={`(${installEarlyPress.toString().replace(/^\t+/gm, '')})(${JSON.stringify(EARLY_BUTTONS)},${JSON.stringify([JOIN_KEY, HOST_KEY])});`}></script>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both
 		     downloads as soon as the island's code is in, instead of when the shell has mounted. -->
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>
