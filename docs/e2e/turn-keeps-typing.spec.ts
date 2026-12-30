@@ -1,0 +1,82 @@
+import type { Page } from '@playwright/test';
+import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+
+// A PHONE TURNED WHILE SOMEONE TYPES (#4792). Sideways the phone shows the slide alone, and `main` took the editor away for it: what was
+// typed next was lost, 95 letters of 150 on the iPhone Simulator. The editor now keeps its one place in the page and the focus
+// (StudioShell.tsx, use-turn-hold.ts). An engine here has no software keyboard: `inputmode` is what sends iOS's away, and the Simulator
+// is where that was seen.
+
+test.use({ hasTouch: true });
+
+const UP = { width: 393, height: 780 };
+const SIDE = { width: 780, height: 393 };
+const DECK = '# Turn\n\nBody one.\n\n---\n\n# Two\n\nBody two.';
+
+const line = (page: Page) => page.evaluate(() => (window as unknown as { __feybonFiloProbe?: () => { source: string } }).__feybonFiloProbe?.().source.split('\n').find((l) => l.startsWith('Body one')));
+/** The element that is typed in, kept to compare: the same one, still in the page and focused. */
+const mark = (page: Page) => page.evaluate(() => void Object.assign(window, { __typedIn: document.activeElement, __frame: document.querySelector('#studio-pane-preview iframe') }));
+const still = (page: Page) => page.evaluate(() => {
+	const w = window as unknown as { __typedIn: Element; __frame: Element };
+	return { editor: document.activeElement === w.__typedIn && w.__typedIn.isConnected, slide: document.querySelector('#studio-pane-preview iframe') === w.__frame };
+});
+const keyboard = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('inputmode') ?? 'shown');
+const cinema = (page: Page) => page.locator('[data-cinema-stage]');
+
+async function openAt(page: Page, mode: 'Source' | 'Compose') {
+	await page.setViewportSize(UP);
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await setEditorContent(page, DECK);
+	await expect.poll(() => line(page)).toBe('Body one.');
+	if (mode === 'Compose') {
+		await page.getByRole('button', { name: /^Compose/ }).first().click();
+		await page.locator('.cs-host .ProseMirror p', { hasText: 'Body one.' }).click();
+	} else await page.locator('.cm-line', { hasText: 'Body one.' }).click();
+	await page.keyboard.press('End');
+	await mark(page);
+}
+
+for (const mode of ['Source', 'Compose'] as const) {
+	test(`in ${mode}, a turn while typing keeps every letter, and the keyboard goes and comes back @mobile @webkit-phone @gecko`, async ({ page }) => {
+		await openAt(page, mode);
+		await page.keyboard.type('abcde');
+		await page.setViewportSize(SIDE);
+		await page.keyboard.type('fghij');
+		await expect(cinema(page)).toBeVisible();
+		await page.keyboard.type('klmno');
+		await expect.poll(() => line(page)).toBe('Body one.abcdefghijklmno');
+		await expect.poll(() => keyboard(page)).toBe('none');
+		// Typing that goes on after a pause is not lost either.
+		await page.keyboard.type('pq');
+		await expect.poll(() => line(page)).toBe('Body one.abcdefghijklmnopq');
+
+		await page.setViewportSize(UP);
+		await expect(cinema(page)).toHaveCount(0);
+		expect(await keyboard(page)).toBe('shown');
+		await page.keyboard.type('xyz');
+		await expect.poll(() => line(page)).toBe('Body one.abcdefghijklmnopqxyz');
+		expect(await still(page)).toEqual({ editor: true, slide: true });
+	});
+}
+
+test('turned with nobody typing, the hidden editor is out of reach, and no keyboard comes on the turn back @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Source');
+	await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	expect(await page.locator('[data-pane-role="editor"]').evaluate((e) => [(e as HTMLElement).inert, getComputedStyle(e).visibility])).toEqual([true, 'hidden']);
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test('a window that crosses the phone width keeps the editor, its caret and the slide @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Source');
+	await page.keyboard.type('ab');
+	for (const [i, size] of [{ width: 820, height: 1100 }, { width: 1440, height: 900 }, { width: 600, height: 900 }].entries()) {
+		await page.setViewportSize(size);
+		await page.keyboard.type(String(i));
+	}
+	await expect.poll(() => line(page)).toBe('Body one.ab012');
+	expect(await still(page)).toEqual({ editor: true, slide: true });
+});
