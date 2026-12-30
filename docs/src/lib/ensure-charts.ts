@@ -13,8 +13,14 @@
 
 import { chunkLoadMessage } from './chunk-load';
 import { SAFE_CHUNK, sameOriginAsset } from './engine-base';
-import { engineModuleBase, secondFolder } from './engine-module';
+import { engineModuleBase, secondFolder, secondTryFailed } from './engine-module';
 
+const importEntry = (href: string): Promise<unknown> => import(/* @vite-ignore */ href);
+let importModule = importEntry;
+/** For tests: stand in for the browser's module loading. `null` puts the real one back. */
+export function __setChartImportForTests(fn: ((href: string) => Promise<unknown>) | null): void {
+	importModule = fn ?? importEntry;
+}
 const loads = new Map<string, Promise<void>>();
 const CALLOUT_ENTRY = 'callout-place.js';
 const POSITIONAL_ENTRY = 'positional.js';
@@ -58,42 +64,55 @@ function chunkLoadError(cause: unknown): Error {
 	return err;
 }
 
-/**
- * The folder the charts come from once one of them was lost (engine-module.ts), or null for the engine's own. All of them, and the
- * callout layer, come from ONE folder: they share files that hold state, so when one moves the others are loaded again beside it.
- */
-let chartFolder: string | null = null;
+// WHERE EACH CHART CAME FROM. A lost chart is loaded from a second folder (engine-module.ts), beside the ones that already work, which
+// stay as they are. They all register with the one engine, but each folder has its own copy of the callout layer.
+const cameFrom = new Map<string, string>();
+/** The folder for what is lost from this one, so that several lost files share it. */
+const nextFolder = new Map<string, string>();
+/** Where the next chart is asked for: the last folder that worked, or null for the engine's own. */
+let home: string | null = null;
 
-/** Load these entries beside the engine, once each, and all charts once more from a second folder when one is lost. */
-async function ensureEntries(entries: readonly string[], second = true): Promise<void> {
-	const base = chartFolder ?? engineModuleBase();
-	if (!base) throw chunkLoadError(new Error('the engine has not loaded'));
-	const wanted = entries.map((entry) => {
-		let p = loads.get(entry);
-		if (!p) {
-			void preloadEntry(base, entry);
-			const url = /^[a-z0-9-]+\.js$/.test(entry) ? sameOriginAsset(base, `esm/${entry}`) : null;
-			p = url ? import(/* @vite-ignore */ url.href).then(() => undefined) : Promise.reject(new Error(`not an engine asset: ${entry}`));
-			loads.set(entry, p);
-		}
-		return p;
-	});
-	try {
-		await Promise.all(wanted);
-	} catch (cause) {
-		// Another caller moved the charts while this one waited.
-		if ((chartFolder ?? engineModuleBase()) !== base) return ensureEntries(entries, second);
-		const folder = second ? secondFolder(base) : null;
-		if (!folder) {
-			// Not kept: a later call (the preview's Retry) tries again.
-			for (const entry of entries) loads.delete(entry);
-			throw chunkLoadError(cause);
-		}
-		const all = [...new Set([...loads.keys(), ...entries])];
-		chartFolder = folder;
-		loads.clear();
-		return ensureEntries(all, false);
+function load(base: string, entry: string): Promise<void> {
+	const url = /^[a-z0-9-]+\.js$/.test(entry) ? sameOriginAsset(base, `esm/${entry}`) : null;
+	if (!url) return Promise.reject(new Error(`not an engine asset: ${entry}`));
+	let p = loads.get(url.href);
+	if (!p) {
+		void preloadEntry(base, entry);
+		p = importModule(url.href).then(() => undefined);
+		loads.set(url.href, p);
+		// Not kept: a later call tries again.
+		p.catch(() => loads.delete(url.href));
 	}
+	return p;
+}
+
+/** Load `entry` from `base`, or it and what has to be beside it from a second folder. Resolves to the folder it came from. */
+async function bring(entry: string, base: string, beside: readonly string[] = []): Promise<string> {
+	try {
+		await load(base, entry);
+		return base;
+	} catch (cause) {
+		const file = `esm/${entry}`;
+		const second = secondFolder(base + file)?.slice(0, -file.length);
+		if (!second) throw chunkLoadError(cause);
+		const folder = nextFolder.get(base) ?? second;
+		nextFolder.set(base, folder);
+		try {
+			await Promise.all([entry, ...beside].map((e) => load(folder, e)));
+		} catch (e) {
+			secondTryFailed(base + file);
+			nextFolder.delete(base);
+			throw chunkLoadError(e);
+		}
+		home = folder;
+		return folder;
+	}
+}
+
+function currentFolder(): string {
+	const base = home ?? engineModuleBase();
+	if (!base) throw chunkLoadError(new Error('the engine has not loaded'));
+	return base;
 }
 
 /**
@@ -102,7 +121,10 @@ async function ensureEntries(entries: readonly string[], second = true): Promise
  * when one will not load.
  */
 export async function ensureCharts(layouts: readonly string[]): Promise<void> {
-	if (layouts.length) await ensureEntries(layouts.map((layout) => `chart-${layout}.js`));
+	const missing = layouts.map((layout) => `chart-${layout}.js`).filter((entry) => !cameFrom.has(entry));
+	if (!missing.length) return;
+	const base = currentFolder();
+	await Promise.all(missing.map(async (entry) => cameFrom.set(entry, await bring(entry, base))));
 }
 
 /**
@@ -113,7 +135,13 @@ export async function ensureCharts(layouts: readonly string[]): Promise<void> {
  * confident wrong answer, the same as a chart drawn as its source list.
  */
 export async function ensureCalloutLayer(needed: boolean): Promise<void> {
-	if (needed) await ensureEntries([CALLOUT_ENTRY]);
+	if (!needed) return;
+	const folders = cameFrom.size ? new Set(cameFrom.values()) : [currentFolder()];
+	for (const base of folders) {
+		const charts = [...cameFrom].filter(([, from]) => from === base).map(([entry]) => entry);
+		const folder = await bring(CALLOUT_ENTRY, base, charts);
+		for (const entry of charts) cameFrom.set(entry, folder);
+	}
 }
 
 /**
@@ -123,13 +151,15 @@ export async function ensureCalloutLayer(needed: boolean): Promise<void> {
  * on the wrong slide would be a confident wrong answer.
  */
 export async function ensurePositional(needed: boolean): Promise<void> {
-	if (needed) await ensureEntries([POSITIONAL_ENTRY]);
+	if (needed) await bring(POSITIONAL_ENTRY, currentFolder());
 }
 
 /** For tests. */
 export function resetChartLoads(): void {
 	loads.clear();
-	chartFolder = null;
+	cameFrom.clear();
+	nextFolder.clear();
+	home = null;
 	preloaded.clear();
 	chunkList = null;
 }

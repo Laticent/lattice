@@ -23,11 +23,25 @@ const FOLDER = /\/playground\/(?:r\d+(?:e\d+)?\/)?v\//;
 let engineFolder: number | null = null;
 /** The last folder number asked for. Never used twice, so no failure is remembered there. */
 let lastFolder = 0;
+/** The files whose second try failed too, by plain address. Each gets one, or every edit would ask for 50 files again. */
+const spent = new Set<string>();
+
+const plain = (href: string) => href.replace(FOLDER, '/playground/v/');
 
 /** The address for a second try, in a folder this page has not asked yet, or null where there is none. */
 export function secondFolder(href: string): string | null {
-	if (!navigator.serviceWorker?.controller || !FOLDER.test(href)) return null;
+	if (!navigator.serviceWorker?.controller || !FOLDER.test(href) || spent.has(plain(href))) return null;
 	return href.replace(FOLDER, `/playground/r${++lastFolder}${engineFolder === null ? '' : `e${engineFolder}`}/v/`);
+}
+
+/** The second try for this file failed: no more of them, until the person asks (`allowSecondTries`). */
+export function secondTryFailed(href: string): void {
+	spent.add(plain(href));
+}
+
+/** The person pressed Retry. */
+export function allowSecondTries(): void {
+	spent.clear();
 }
 
 /** The engine came up from `href`: its charts have to come from the same folder. */
@@ -38,7 +52,7 @@ export function engineCameFrom(href: string): void {
 /** The directory the engine's sibling MODULES load from, or null before an engine is loaded. */
 export function engineModuleBase(): string | null {
 	const base = engineBase();
-	return base && base.replace(FOLDER, engineFolder ? `/playground/r${engineFolder}/v/` : '/playground/v/');
+	return base?.replace(FOLDER, engineFolder ? `/playground/r${engineFolder}/v/` : '/playground/v/') ?? null;
 }
 
 /** `load(href)`, and once more from a second folder when that fails. Rejects with the last failure. */
@@ -48,7 +62,10 @@ export async function withSecondFolder<T>(href: string, load: (href: string) => 
 	} catch (cause) {
 		const second = secondFolder(href);
 		if (!second) throw cause;
-		return load(second);
+		return await load(second).catch((e) => {
+			secondTryFailed(href);
+			throw e;
+		});
 	}
 }
 
@@ -56,4 +73,5 @@ export async function withSecondFolder<T>(href: string, load: (href: string) => 
 export function resetEngineFolders(): void {
 	engineFolder = null;
 	lastFolder = 0;
+	spent.clear();
 }

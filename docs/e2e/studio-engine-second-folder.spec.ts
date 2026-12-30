@@ -136,6 +136,13 @@ const chartGone = async ({ page }: { page: Page }) => {
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 		await setEditorContent(page, DECK);
 		await expect(card(page).first()).toContainText('Reload to continue');
+		// Pressed right after an edit, the reload waits until that edit is saved.
+		const again = page.waitForEvent('load');
+		await setEditorContent(page, DECK.replace('West', 'Far west'));
+		await card(page).first().getByRole('button', { name: 'Reload', exact: true }).click();
+		await again;
+		await expect(page.getByLabel('Deck source')).toContainText('Far west');
+		await expect(card(page).first()).toContainText('Reload to continue', { timeout: FIRST_PAINT_TIMEOUT });
 		const dialog = await enterPresent(page);
 		await expect(dialog.locator('.nacre-failed')).toContainText('Reload to continue');
 		// The file can be had again: the button brings the deck back, with its chart.

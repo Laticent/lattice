@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
-import { isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
+import { BEFORE_SWAP_MS, isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
 import { engineBaseFor } from '@/lib/engine-base';
+import { allowSecondTries } from '@/lib/engine-module';
 import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
 import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
@@ -1256,6 +1257,7 @@ export function DeckPreview({
 	// simply fail again; the point is to give the user agency instead of a dead blank box.
 	const retry = React.useCallback(() => {
 		retriedRef.current = true;
+		allowSecondTries();
 		issuedKeyRef.current = null;
 		setFailed(false);
 		setFailedOverSlide(false);
@@ -1271,8 +1273,10 @@ export function DeckPreview({
 		} catch {
 			/* storage unavailable: the reloaded page offers Reload again */
 		}
-		window.location.reload();
-	}, [reloadNeeded]);
+		// The last edit first. A save that fails or hangs does not hold the page: it writes on `pagehide` too.
+		const saved = Promise.resolve(beforeReload?.()).catch(() => {});
+		void Promise.race([saved, new Promise((ok) => window.setTimeout(ok, BEFORE_SWAP_MS))]).then(() => window.location.reload());
+	}, [reloadNeeded, beforeReload]);
 
 	// `m-0` neutralizes the `<figure>` UA default margin (`0 40px`) — Tailwind
 	// preflight doesn't reach inside the studio island, and that 40px inline margin

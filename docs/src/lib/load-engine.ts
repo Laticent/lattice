@@ -27,7 +27,7 @@
 // `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
 
 import { ENGINE_ENTRY, engineBaseFor, recordEngineUrl, scriptTagFor } from './engine-base';
-import { engineCameFrom, resetEngineFolders, secondFolder, withSecondFolder } from './engine-module';
+import { engineCameFrom, resetEngineFolders, secondFolder, secondTryFailed, withSecondFolder } from './engine-module';
 import { preloadEntry } from './ensure-charts';
 import { installPreviewDrawHost } from './preview-draw-host';
 
@@ -60,7 +60,11 @@ function importEngineFrom(src: string, failures: number): Promise<void> {
 	if (!failures) return withSecondFolder(src, from);
 	const again = () => from(`${src}${src.includes('?') ? '&' : '?'}retry=${failures}`);
 	const folder = secondFolder(src);
-	return folder ? from(folder).catch(again) : again();
+	if (!folder) return again();
+	return from(folder).catch(() => {
+		secondTryFailed(src);
+		return again();
+	});
 }
 
 /**

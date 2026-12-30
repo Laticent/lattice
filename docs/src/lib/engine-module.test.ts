@@ -1,7 +1,7 @@
 // @vitest-environment-options { "url": "https://example.test/" }
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { recordEngineUrl, resetEngineBase } from './engine-base';
-import { engineCameFrom, engineModuleBase, resetEngineFolders, withSecondFolder } from './engine-module';
+import { allowSecondTries, engineCameFrom, engineModuleBase, resetEngineFolders, withSecondFolder } from './engine-module';
 import { __setEngineImportForTests, ensureEngine } from './load-engine';
 
 // The engine's second folder (#4786): a module that failed is asked for once more where every file it imports is new to the page.
@@ -38,11 +38,13 @@ describe('withSecondFolder', () => {
 		expect(asked).toEqual([ENGINE]);
 	});
 
-	it('asks once more in a folder never used before', async () => {
+	it('asks once more, and after that only when the person asks, in a folder never used before', async () => {
 		const { asked, load } = loader((href) => href === r(2));
 		await expect(withSecondFolder(ENGINE, load)).rejects.toThrow();
+		await expect(withSecondFolder(ENGINE, load)).rejects.toThrow();
+		expect(asked).toEqual([ENGINE, r(1), ENGINE]);
+		allowSecondTries();
 		await expect(withSecondFolder(ENGINE, load)).resolves.toBe(r(2));
-		expect(asked).toEqual([ENGINE, r(1), ENGINE, r(2)]);
 	});
 
 	it('has no second folder without a service worker in charge, or for another address', async () => {
@@ -60,8 +62,10 @@ describe('withSecondFolder', () => {
 		const lint = ENGINE.replace('engine.js', 'lint.js');
 		await expect(withSecondFolder(lint, load)).rejects.toThrow();
 		engineCameFrom(ENGINE);
+		allowSecondTries();
 		await expect(withSecondFolder(lint, load)).rejects.toThrow();
 		engineCameFrom(r(1));
+		allowSecondTries();
 		await expect(withSecondFolder(lint.replace('/v/', '/r1/v/'), load)).rejects.toThrow();
 		expect(asked.filter((_, i) => i % 2).map((href) => /playground\/(.*)\/v\//.exec(href)?.[1])).toEqual(['r1', 'r2e0', 'r3e1']);
 	});
@@ -89,7 +93,7 @@ describe('the engine', () => {
 		const asked = install((href) => href === `${ENGINE}?retry=1`);
 		await expect(ensureEngine(ENGINE)).rejects.toThrow();
 		await ensureEngine(ENGINE);
-		expect(asked).toEqual([ENGINE, r(1), r(2), `${ENGINE}?retry=1`]);
+		expect(asked).toEqual([ENGINE, r(1), `${ENGINE}?retry=1`]);
 		expect(engineModuleBase()).toBe(HASH);
 	});
 

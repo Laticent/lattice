@@ -36,6 +36,8 @@ function failureText(failure: PreviewFailure): string {
 	if (failure.reloadNeeded) return lastWays(failure);
 	// Short, so the bar stays one row.
 	if (failure.overSlide) return failure.stalled ? 'The preview stopped loading, so edits will not show here.' : 'The slide engine did not load, so edits will not show here.';
+	// The usual words for a lost part ask for a reload, which would cost this host its work.
+	if (failure.partLost && !failure.canReload) return 'This preview couldn’t render — part of the app did not load; save your work, then Retry or reload the page.';
 	return failure.why ? `This preview couldn’t render — ${failure.why.replace(/\.$/, '')}.` : 'This preview couldn’t render.';
 }
 
