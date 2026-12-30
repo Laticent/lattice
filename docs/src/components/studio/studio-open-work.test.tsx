@@ -4,19 +4,24 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAuthoring } from '@/playground/authoring-door.js';
 
-const work = vi.hoisted(() => ({ renders: 0, fail: false, docs: 0, split: [] as string[] }));
+const work = vi.hoisted(() => ({ renders: 0, fail: false, docs: 0, split: [] as string[], task: 0, sheetTask: -1 }));
 
 vi.mock('@/lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => '' }),
 }));
 vi.mock('@/lib/load-engine', () => ({ ensureEngine: async () => {} }));
 vi.mock('@/lib/render-engine', () => ({
-	renderMarkdown: async () => {
+	renderMarkdown: async (_pg: unknown, source: string, _theme: string, opts?: { lateSheet?: boolean }) => {
 		work.renders++;
+		if (source === '# two tasks' && opts?.lateSheet) return { html: '<section></section>', css: '', restyle: () => { work.sheetTask = work.task; return '.late{}'; } };
 		if (work.fail) throw new Error('engine');
 		return { html: '<section data-feybon-slide="1" id="1"><h1>One</h1></section>', css: '.engine{background:url(https://cdn.example.org/x.png)}', width: 1280, height: 720 };
 	},
 }));
+vi.mock('@laticent/squadra', async (original) => {
+	const real = await original<typeof import('@laticent/squadra')>();
+	return { ...real, nextTask: async () => { await real.nextTask(); work.task++; } };
+});
 vi.mock('@/playground/font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 vi.mock('./present/stage-window.js', async (original) => {
 	const real = await original<typeof import('./present/stage-window.js')>();
@@ -38,7 +43,7 @@ const options = { themeBase: '/palettes/', engineUrl: '/e.js', runtimeUrl: '/r.j
 beforeAll(() => loadAuthoring());
 beforeEach(() => {
 	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { addThemes: () => {}, hasTheme: () => true, deckStyleCss: () => '' };
-	Object.assign(work, { renders: 0, fail: false, docs: 0, split: [] });
+	Object.assign(work, { renders: 0, fail: false, docs: 0, split: [], task: 0, sheetTask: -1 });
 });
 afterEach(() => localStorage.clear());
 
@@ -52,6 +57,11 @@ describe('the deck Present renders', () => {
 		await ask('# memo, edited', 'cuoio');
 		await ask('# memo, edited', 'cuoio', '/* a photo changed */');
 		expect(work.renders).toBe(4);
+	});
+
+	it('draws its slides and composes its sheet in two tasks', async () => {
+		expect((await liveDeckRender(options, '# two tasks', 'indaco', 'light')).css).toContain('.late{}');
+		expect(work.sheetTask).toBe(1);
 	});
 
 	it('is asked for again after a render that failed', async () => {

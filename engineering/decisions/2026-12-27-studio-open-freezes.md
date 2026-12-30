@@ -23,6 +23,7 @@ slowdown on the 40-slide list deck.
 | Present added and removed two sheets, one matching a bare attribute | Present, open and close, 65-75 ms each | one element, put in the page once (`present/present-styles.ts`) |
 | Present split the whole deck into sentences and planned its rehearsal | Present, 277 ms | a slide is split when something asks for it; the plan is made in rehearsal |
 | Present rendered the deck twice, and scanned 1.5 MB of our own CSS for web addresses | Present, 356 ms for the scan | one kept render (`liveDeckRender`); the scan reads only the CSS a person can write |
+| That one render drew every slide and composed the theme sheet in one go | Present, first open: up to 830 ms | two tasks: the engine's `lateSheet` leaves the sheet for `restyle()` (`buildDeckRender`, `inTwoTasks`) |
 | A slide's first draw ran on at the end of the commit that mounted it | Present, open and reopen | the first draw waits for a task of its own (`DeckPreview.tsx`) |
 | Whole-deck work paused by a count of items, not by the clock | narration, the saved slide | `lib/in-slices.ts`: a turn for the page every 8 ms |
 

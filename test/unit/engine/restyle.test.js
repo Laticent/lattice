@@ -60,6 +60,17 @@ describe('render().restyle()', { skip }, () => {
     assert.equal(first.restyle(), fresh);
   });
 
+  test('lateSheet: the slides are the same, `css` is empty, and restyle() is the sheet a plain render returns', () => {
+    for (const deck of [DECK, PANES]) {
+      const engine = freshEngine(LAYOUT);
+      const plain = engine.render(deck, 'indaco');
+      const late = engine.render(deck, 'indaco', { lateSheet: true });
+      assert.equal(late.css, '');
+      assert.equal(late.html, plain.html);
+      assert.equal(late.restyle(), plain.css);
+    }
+  });
+
   test('is not enumerable: a spread, JSON and structuredClone of the result do not carry it', () => {
     const out = freshEngine(LAYOUT).render(DECK, 'indaco');
     assert.equal(Object.keys(out).includes('restyle'), false);

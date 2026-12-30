@@ -4,6 +4,7 @@
 // refuses. share-export.ts re-exports the public half, so its callers are unchanged.
 
 import { splitSections } from '@laticent/ordito';
+import { nextTask } from '@laticent/squadra';
 import { ensureEngine } from '@/lib/load-engine';
 import type { FeybonPlaygroundEngine } from '@/lib/playground-global';
 import { pluginsUsed } from '@/lib/plugin-use';
@@ -158,10 +159,14 @@ export async function buildDeckRender(
 	extraCss?: string,
 	styles: 'scoped' | 'flat' = 'scoped',
 	photos: DeckPhotos = 'inline',
+	/** Draw the slides and compose the sheet in two tasks, so a press between them is answered. */
+	inTwoTasks = false,
 ): Promise<DeckRender> {
 	const PG = await ensureReady(options);
 	const theme = await ensureTheme(options, palette, mode, extra, source);
-	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}) });
+	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}), ...(inTwoTasks ? { lateSheet: true } : {}) });
+	if (inTwoTasks) await nextTask();
+	const sheet = inTwoTasks && out.restyle ? out.restyle() : out.css;
 	const { previewFontFaceCss } = await loadDeckRenderFonts();
 	// Every surface built from this render is a reader's view (an export, the print panel, the Article, narration), so a
 	// hidden slide leaves here, once, off the engine's own mark.
@@ -182,7 +187,7 @@ export async function buildDeckRender(
 		hidden: shown.hidden,
 		// Saved local-component CSS (extraCss) rides last so the deck's `.<name>`
 		// slides export with their styles — same composition as the live preview.
-		css: out.css + authorCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
+		css: sheet + authorCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
 		mode,
 		geom: { w: out.width || 1280, h: out.height || 720 },
 		runtimeUrl: options.runtimeUrl,
@@ -207,7 +212,7 @@ let live: { key: readonly unknown[]; render: Promise<DeckRender> } | null = null
 export function liveDeckRender(options: SingleSlideOptions, source: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, extraCss?: string): Promise<DeckRender> {
 	const key = [options, source, palette, mode, extra?.name, extra?.css, extraCss];
 	if (live && key.every((v, i) => v === live?.key[i])) return live.render;
-	const render = buildDeckRender(options, source, palette, mode, extra, extraCss, 'scoped', 'live');
+	const render = buildDeckRender(options, source, palette, mode, extra, extraCss, 'scoped', 'live', true);
 	const mine = { key, render };
 	live = mine;
 	// A failed render is not an answer to keep: the next ask tries again.
