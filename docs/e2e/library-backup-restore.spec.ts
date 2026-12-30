@@ -1,8 +1,7 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
+import { probeZip } from './probe-package';
 import { CHROME, expect, gotoStudio, keepNotices, openSettings, settingsSection, test } from './studio-fixture';
 import { restoreAndReload } from './workspace-restore';
 
@@ -18,21 +17,7 @@ import { restoreAndReload } from './workspace-restore';
 // asserts that as the contract (the tag marks "arrived from a package this session", not provenance for
 // life), so a change to it is a decision rather than a drift.
 
-const require = createRequire(import.meta.url);
-const spine = require('../../lib/packages/index.js');
-const ROOT = path.resolve(import.meta.dirname, '../..');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-
-async function probeZip(): Promise<Buffer> {
-	const dir = path.join(ROOT, 'lib/layouts/statement/content');
-	const files: Record<string, string> = {};
-	for (const f of ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']) files[f] = fs.readFileSync(path.join(dir, f), 'utf8');
-	const r = spine.readPackage(files, { type: 'component', strict: true });
-	const out = spine.writePackage({ ...r.pkg, name: 'probe-content', manifest: { ...r.pkg.manifest, name: 'probe-content' } });
-	const zip = new JSZip();
-	for (const [f, text] of Object.entries(out)) zip.file(`probe-content/${f}`, text as string);
-	return zip.generateAsync({ type: 'nodebuffer' });
-}
 
 async function openLibrary(page: Page) {
 	const width = page.viewportSize()?.width ?? 1440;
