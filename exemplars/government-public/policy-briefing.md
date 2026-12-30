@@ -2,11 +2,13 @@
 marp: true
 size: 4k
 palette: indaco
+theme: editorial
 pagination: true
 header: "Office of Wildfire Resilience · Policy Briefing"
+footer: "Sample deck · names and figures are invented"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{layout=title, class=silent cover-masthead} -->
 <!-- tier: short -->
 
 `Cabinet briefing · March 2027`
@@ -102,7 +104,7 @@ The interface has carried a *recommended* 30-meter guideline since 2019. Self-re
 3. Equitable burden
    - Cost must not fall hardest on the owners least able to bear it.
 4. Fundable within the envelope
-   - Total cost must fit the $340M resilience appropriation already authorised.
+   - Total cost must fit the $340M resilience appropriation already authorized.
 
 ---
 

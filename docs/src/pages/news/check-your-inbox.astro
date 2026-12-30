@@ -1,0 +1,12 @@
+---
+// Set in Buttondown: Settings, Subscribing, Redirects, "After subscribing". Renaming it breaks that setting.
+import NewsLanding from '../../layouts/NewsLanding.astro';
+import { joinBase } from '../../lib/base-url.mjs';
+
+const url = (p) => joinBase(import.meta.env.BASE_URL, p);
+---
+
+<NewsLanding title="Check your inbox" heading="Check your inbox to confirm." description="One more step: confirm your address from the email we sent.">
+	<p class="cat-lede">An email is on its way. Open it and confirm your address, and you're on the list.</p>
+	<p>Nothing after a few minutes? Look in your spam folder, or <a href={url('news/')}>sign up again</a>.</p>
+</NewsLanding>

@@ -123,11 +123,12 @@ describe('the site keeps no copy of the notes', () => {
 });
 
 describe('footers', () => {
-	it('every standalone footer links to the newest release', () => {
+	it('every standalone footer links to the newest release and the newsletter', () => {
 		for (const f of ['src/pages/index.astro', 'src/pages/features.astro', 'src/pages/comparison.astro', 'src/layouts/CatalogLayout.astro']) {
 			const text = readFileSync(join(docsRoot, f), 'utf8');
 			const footer = text.slice(text.indexOf('<footer'), text.indexOf('</footer>'));
 			expect(footer, f).toContain(`<a href={url(releasePath(latestVersion()))}>What's new</a>`);
+			expect(footer, f).toContain(`<a href={url('news/')}>Newsletter</a>`);
 		}
 	});
 });

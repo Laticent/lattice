@@ -3,6 +3,7 @@ import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { BakedSlide, liveSample, useHomeBake } from './baked-slides';
 import type { VenueScene } from './engine-facts';
+import { type EngineUrls, useEngineOptions } from './engine-options';
 import { LiveFrame } from './LiveFrame';
 import { VENUE_ONE, VENUE_SPLIT, VENUE_SPLIT_SLIDES, venueDeck } from './room-decks';
 import { registerExpand } from './slide-expand-bus';
@@ -18,12 +19,8 @@ import { registerExpand } from './slide-expand-bus';
 // time (engine-facts.ts `venueScene`), pinned by engine-facts.test.ts. lint's exact words ride in
 // the warning's title. The other rooms are one link away (the Studio's venue setting).
 
-export type VenueDemoData = {
+export type VenueDemoData = EngineUrls & {
 	scene: VenueScene;
-	themeBase: string;
-	runtimeUrl: string;
-	engineUrl: string;
-	dagreUrl: string;
 	/** Where the build put the home page's baked slides (scripts/bake-home-slides.mjs). */
 	bakeBase: string;
 };
@@ -33,15 +30,7 @@ const VENUE_BAKE_IDS = ['venue-one', ...VENUE_SPLIT_SLIDES.map((_, i) => `venue-
 
 export default function VenueDemo({ data }: { data: VenueDemoData }) {
 	const v = data.scene;
-	const options = React.useMemo(
-		() => ({
-			themeBase: data.themeBase,
-			runtimeUrl: data.runtimeUrl,
-			engineUrl: data.engineUrl,
-			dagreUrl: data.dagreUrl,
-		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
-	);
+	const options = useEngineOptions(data);
 	const meta = v.label.replace(/^A /, 'a ');
 	const bake = useHomeBake(data.bakeBase, VENUE_BAKE_IDS);
 	const oneDeck = venueDeck(v.venue, VENUE_ONE);
