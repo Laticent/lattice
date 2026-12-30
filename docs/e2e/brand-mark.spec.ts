@@ -86,7 +86,8 @@ for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet'
 	});
 
 	test.describe('without JavaScript', () => {
-		test.use({ javaScriptEnabled: false });
+		// No saved storage: seeding it opens the site first, and with script off Firefox never finishes that load.
+		test.use({ javaScriptEnabled: false, storageState: { cookies: [], origins: [] } });
 		// A script applies the site's setting, so without one this page is light on every system. The symbol must match it.
 		test(`${tags} the symbol matches the light page: system dark`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: 'dark' });
