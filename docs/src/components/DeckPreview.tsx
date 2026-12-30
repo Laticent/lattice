@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
-import { BEFORE_SWAP_MS, isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
+import { isChunkLoadError, recoverStaleDeploy, savedInTime } from '@/lib/chunk-load';
 import { engineBaseFor } from '@/lib/engine-base';
 import { allowSecondTries } from '@/lib/engine-module';
 import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
@@ -1273,9 +1273,10 @@ export function DeckPreview({
 		} catch {
 			/* storage unavailable: the reloaded page offers Reload again */
 		}
+		const go = () => window.location.reload();
 		// The last edit first. A save that fails or hangs does not hold the page: it writes on `pagehide` too.
-		const saved = Promise.resolve(beforeReload?.()).catch(() => {});
-		void Promise.race([saved, new Promise((ok) => window.setTimeout(ok, BEFORE_SWAP_MS))]).then(() => window.location.reload());
+		if (beforeReload) void savedInTime(beforeReload).then(go, go);
+		else go();
 	}, [reloadNeeded, beforeReload]);
 
 	// `m-0` neutralizes the `<figure>` UA default margin (`0 40px`) — Tailwind
