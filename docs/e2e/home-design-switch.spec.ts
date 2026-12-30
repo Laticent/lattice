@@ -584,10 +584,12 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 		await holds.hold();
 		await route.abort();
 	});
-	await page.goto('/');
+	// Not the `load` event: when WebKit asks for the held script before load, load waits for it and never comes.
+	await page.goto('/', { waitUntil: 'domcontentloaded' });
 	const { frame, stage } = await toScene(page);
 	await holds.held();
-	await page.evaluate(() => document.fonts.ready);
+	// Measure once the fonts are in. `document.fonts.ready` waits for load too in WebKit; the status does not.
+	await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
 	// On its way: the island holds its loader, out of sight over the drawing.
 	await expect(stage.locator('astro-island [aria-busy]')).toHaveCount(1);
 	await showsDrawing(page);
