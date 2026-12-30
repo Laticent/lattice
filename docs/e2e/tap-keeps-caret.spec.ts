@@ -89,8 +89,8 @@ test('a tap keeps text the editor has not read from the page yet @webkit-phone',
 });
 
 // ANDROID (#4812): for a second after some touches CodeMirror leaves the page's caret alone, and letters typed in it went to the start
-// of the line (`bBody one.acdef`). `typingEndsPause` in editor-tap-caret.ts. Each test types at once after the touch, so it is inside
-// that second; a machine too slow for that tests nothing, and can't fail for it.
+// of the line (`bBody one.acdef`). `redrawEndsPause` in editor-tap-caret.ts. `open` makes that second a minute, so that a slow
+// machine still types inside it.
 test.describe('on Android', () => {
 	const { userAgent, viewport, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7'];
 	test.use({ userAgent, viewport, isMobile, hasTouch, deviceScaleFactor });
@@ -101,6 +101,10 @@ test.describe('on Android', () => {
 		await expect(page.getByLabel('Deck source')).toBeVisible();
 		await setEditorContent(page, `# A deck\n\n${LINE}\n\nMore.`);
 		await expect.poll(() => deckEditorText(page)).toContain(LINE);
+		await page.evaluate(() => {
+			const later = window.setTimeout.bind(window);
+			window.setTimeout = ((f: TimerHandler, ms?: number, ...a: unknown[]) => later(f, ms === 1000 ? 60_000 : ms, ...a)) as typeof window.setTimeout;
+		});
 	};
 	/** Select `from` to `to` in the line, in the editor and so in the page. */
 	const select = (page: import('@playwright/test').Page, from: number, to = from) =>
@@ -150,6 +154,7 @@ test.describe('on Android', () => {
 		// What a dragged handle does to the page: one end of the selection stays, the other moves.
 		await page.evaluate(`(() => { const v = ${VIEW}, at = v.state.doc.toString().indexOf('${LINE}'), a = v.domAtPos(at + 5), b = v.domAtPos(at + 8); getSelection().setBaseAndExtent(a.node, a.offset, b.node, b.offset); })()`);
 		await expect.poll(() => page.evaluate(`(() => { const s = ${VIEW}.state.selection.main; return s.to - s.from; })()`)).toBe(3);
+		expect(await page.evaluate(`${VIEW}.inputState.androidSelection`), 'CodeMirror holds its caret back').toBeGreaterThan(-1);
 		await page.keyboard.type('abcdef');
 		await expect.poll(() => deckEditorText(page)).toContain('f two.');
 		expect(await deckEditorText(page)).toContain('\nBody abcdef two.\n');

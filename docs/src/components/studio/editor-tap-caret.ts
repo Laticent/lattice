@@ -15,15 +15,16 @@ import { EditorView, ViewPlugin } from '@codemirror/view';
 /** The part of CodeMirror's input state that holds its caret back on Android. Not in its types. */
 type Pause = { androidSelection: number; endAndroidSelection(): void; androidSelectionNeedsFlush: boolean };
 
-// TYPING ENDS ANDROID'S PAUSE (#4812). On Android Chrome, CodeMirror (6.44) stops writing its caret to the page for a second after a
-// tap where the caret already is, or after a selection's handle was dragged, so as not to break off a drag. A letter typed in that second
-// redraws its line, the page's caret falls to the start of the line, and CodeMirror takes that for the person's own move: the next letters
-// go in there. A change to the text is the end of any drag, so it ends the pause. A plugin hears of the change before CodeMirror draws
-// it, and the caret is then written as usual. 6.44.4 mends the tap and not the drag.
-const typingEndsPause = ViewPlugin.define((view) => ({
+// A REDRAW ENDS ANDROID'S PAUSE (#4812). On Android Chrome, CodeMirror (6.44) stops writing its caret to the page for a second after a
+// tap where the caret already is, or after a selection's handle was dragged, so as not to break off a drag. If the line is redrawn in
+// that second, the page's caret falls to the start of the line, and CodeMirror takes that for the person's own move: what is typed next
+// goes in there. So whatever can redraw a line ends the pause: a change to the text, the person's or another's, and an effect, which is how
+// a lint mark arrives. A plugin hears of it before CodeMirror draws, and the caret is then written as usual, only if the page's differs. A
+// selection that only moves leaves the pause alone, so a drag is as safe as before. 6.44.4 mends the tap and not the drag.
+const redrawEndsPause = ViewPlugin.define((view) => ({
 	update(u) {
 		const input = (view as unknown as { inputState: Pause }).inputState;
-		if (!u.docChanged || !(input.androidSelection > -1)) return;
+		if (!(input.androidSelection > -1) || !(u.docChanged || u.transactions.some((tr) => tr.effects.length))) return;
 		// Nothing left to write when the pause ends: this update writes the caret itself.
 		input.androidSelectionNeedsFlush = false;
 		input.endAndroidSelection();
@@ -45,5 +46,5 @@ export function tapKeepsCaret(): Extension {
 			view.contentDOM.ownerDocument.dispatchEvent(new Event('selectionchange'));
 		},
 	});
-	return [heard, typingEndsPause];
+	return [heard, redrawEndsPause];
 }
