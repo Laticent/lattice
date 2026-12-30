@@ -54,6 +54,14 @@ test('@crosswidth @webkit-phone Present opened over a panel answers the first ta
 		await page.locator('button[aria-label="Present"]').filter({ visible: true }).first().evaluate((el: HTMLElement) => el.click());
 		await expect(present).toBeVisible({ timeout: 1000 });
 	}).toPass();
+	// A touch on the slide is Present's: sideways it is what brings the controls back. It once went to the panel underneath.
+	const hit = () => page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-slot="persistent-surface"]'));
+	expect(await hit()).toBe(false);
+	await page.setViewportSize({ width: 874, height: 402 });
+	await page.mouse.click(437, 200);
+	await page.mouse.click(437, 200);
+	await expect(panel).toHaveCount(1);
+	await page.setViewportSize({ width: 402, height: 714 });
 	await present.getByRole('button', { name: 'Exit present' }).click();
 	await expect(present).toHaveCount(0);
 	await expect(panel).toBeVisible();
