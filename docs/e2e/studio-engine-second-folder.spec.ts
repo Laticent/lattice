@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { askWorker as ask, cutNetwork, DIST, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
+import { askWorker as ask, cutNetwork, DIST, type Host, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
 import { enterPresent, FIRST_PAINT_TIMEOUT, railButtons, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // THE ENGINE'S SECOND FOLDER (#4786). The engine imports some 50 files, and a browser can lose one of them. It remembers that failure
@@ -8,12 +9,13 @@ import { enterPresent, FIRST_PAINT_TIMEOUT, railButtons, setEditorContent, waitF
 // forgets. The file is one that the engine, the lint core (Present waits for it) and Compose's editors all import.
 test.use({ serviceWorkers: 'allow' });
 
-const loseOneFile = (source: string) => {
+/** `from`: files lost from the first request on. A browser may hold a file it once had in memory and ask no worker for it (WebKit does, also across a reload). */
+const loseOneFile = (from = '', everywhere = '') => (source: string) => {
 	const at = "self.addEventListener('fetch', (event) => {";
 	if (source.split(at).length !== 2) throw new Error('sw.js no longer has one fetch listener written this way: update this edit');
 	return source.replace(
 		at,
-		`const did = { lose: '', everywhere: '', lost: 0, second: 0 };
+		`const did = { lose: '${from}', everywhere: '${everywhere}', lost: 0, second: 0 };
 self.addEventListener('message', (event) => { Object.assign(did, event.data); event.ports[0].postMessage(did); });
 ${at}
 	const path = new URL(event.request.url).pathname;
@@ -21,14 +23,23 @@ ${at}
 	if (did.lose.split(' ').includes(did.everywhere ? path.replace(/\\/r[\\de]+\\//, '/') : path)) { did.lost++; return event.respondWith(Response.error()); }`,
 	);
 };
+/** A file only charts import, also the callout layer. */
+const { base: ESM, entries } = (() => {
+	const version = readdirSync(`${DIST}/playground/v`)[0];
+	const base = `/playground/v/${version}/esm/`;
+	return { base, entries: JSON.parse(readFileSync(`${DIST}${base}chunks.json`, 'utf8')).entries as Record<string, string[]> };
+})();
+const CHART_FILE = `${ESM}${entries['chart-bar.js'].find((f) => !entries['engine.js'].includes(f) && entries['callout-place.js'].includes(f))}`;
+/** Until the worker is in charge the page asks the server itself, and must not get the file there either. A worker's own fetch is no script. */
+const lostToPages: Host = { gone: (url, req) => url.pathname === CHART_FILE && req.headers['sec-fetch-dest'] === 'script', keeps: false };
 const askWorker = (page: Page, message: Record<string, string>) => ask<{ lost: number; second: number }>(page, message);
 
 const card = (page: Page) => page.locator('.nacre-failed');
 const slide = (page: Page) => page.locator('[aria-label="Live deck preview"] iframe.live').first();
 const engineUp = (page: Page) => page.evaluate(() => 'FeybonPlayground' in window).catch(() => false);
 
-/** A Studio whose worker has every file, the shared file to lose, and one that only charts import. */
-async function ready(page: Page, origin: string): Promise<{ file: string; chartFile: string }> {
+/** A Studio whose worker has every file of the engine, and one that they all share. */
+async function ready(page: Page, origin: string): Promise<string> {
 	await page.addInitScript(() => performance.setResourceTimingBufferSize(5000)); // it holds 250, and a start asks for more
 	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 	await workerInControl(page);
@@ -38,12 +49,11 @@ async function ready(page: Page, origin: string): Promise<{ file: string; chartF
 	const file = await page.evaluate(async () => {
 		const base = new URL('esm/', new URL(JSON.parse(document.querySelector('script[data-studio-boot]')?.textContent ?? '{}').engineUrl.replace(/esm\/.*/, ''), location.href));
 		const { entries } = (await (await fetch(new URL('chunks.json', base))).json()) as { entries: Record<string, string[]> };
-		for (const name of ['engine.js', 'lint.js', 'inline-editors.js', 'deck-facts.js', 'chart-bar.js', 'chart-piechart.js', 'callout-place.js']) for (const f of [name, ...entries[name]]) await fetch(new URL(f, base));
+		for (const name of ['engine.js', 'lint.js', 'inline-editors.js', 'deck-facts.js']) for (const f of [name, ...entries[name]]) await fetch(new URL(f, base));
 		const all = entries['engine.js'].filter((f) => entries['lint.js'].includes(f) && entries['inline-editors.js'].includes(f) && entries['chart-bar.js'].includes(f));
-		const own = entries['chart-bar.js'].filter((f) => !entries['engine.js'].includes(f) && entries['callout-place.js'].includes(f));
-		return { file: new URL(all[0], base).pathname, chartFile: new URL(own[0], base).pathname };
+		return new URL(all[0], base).pathname;
 	});
-	for (const path of [file.file, file.chartFile]) expect(path).toMatch(/^\/playground\/v\/\w+\/esm\/chunk-.+\.js$/);
+	expect(file).toMatch(/^\/playground\/v\/\w+\/esm\/chunk-.+\.js$/);
 	return file;
 }
 
@@ -61,9 +71,9 @@ const cards = (page: Page) => page.evaluate(() => (window as unknown as { __card
 
 const drawsOffline = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile);
+	const { server, origin } = await serveDist(DIST, loseOneFile());
 	try {
-		const { file } = await ready(page, origin);
+		const file = await ready(page, origin);
 		// The start asks for some 80 files on demand; `ClipNotice` is the warm-up's first, so the start is over by then.
 		await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/ClipNotice.'))), { timeout: 60_000 }).toBe(true);
 		await workerStoreSettled(page);
@@ -97,10 +107,10 @@ const DECK = `<!-- @meta{bar} -->
 /** Both ways a chart's own file can be lost: the engine is whole, or it came from the second folder itself. */
 const chartFile = (engineToo: boolean) => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile);
+	const { server, origin } = await serveDist(DIST, loseOneFile(CHART_FILE), lostToPages);
 	try {
-		const { file, chartFile: own } = await ready(page, origin);
-		await askWorker(page, { lose: engineToo ? `${file} ${own}` : own });
+		const file = await ready(page, origin);
+		if (engineToo) await askWorker(page, { lose: `${file} ${CHART_FILE}` });
 		await watchForCards(page);
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
@@ -129,13 +139,13 @@ test('a chart is drawn when the engine lost a file too (WebKit) @webkit-tablet',
 
 const chartGone = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile);
+	const { server, origin } = await serveDist(DIST, loseOneFile(CHART_FILE, 'yes'), lostToPages);
 	try {
-		const { chartFile: own } = await ready(page, origin);
-		await askWorker(page, { lose: own, everywhere: 'yes' });
+		await ready(page, origin);
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 		await setEditorContent(page, DECK);
 		await expect(card(page).first()).toContainText('Reload to continue');
+		expect((await askWorker(page, {})).lost, 'the file was lost').toBeGreaterThan(0);
 		// Pressed right after an edit, the reload waits until that edit is saved.
 		const again = page.waitForEvent('load');
 		await setEditorContent(page, DECK.replace('West', 'Far west'));
@@ -161,11 +171,11 @@ test('a chart that cannot be had says so, also in Present, and Reload brings it 
 
 const worksOn = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile);
+	const { server, origin } = await serveDist(DIST, loseOneFile());
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	try {
-		const { file } = await ready(page, origin);
+		const file = await ready(page, origin);
 		await askWorker(page, { lose: file });
 		await watchForCards(page);
 		await page.reload({ waitUntil: 'domcontentloaded' });
@@ -204,9 +214,9 @@ test('a chart, Compose and Present work after a start that lost a file they shar
 
 const saysSo = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile);
+	const { server, origin } = await serveDist(DIST, loseOneFile());
 	try {
-		const { file } = await ready(page, origin);
+		const file = await ready(page, origin);
 		await askWorker(page, { lose: file, everywhere: 'yes' });
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		const failed = card(page).filter({ visible: true }).first();
