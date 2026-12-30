@@ -7,8 +7,8 @@
 import { Check, MessageSquarePlus, RotateCcw, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { Tip } from '@/components/ui/tooltip';
-import { addComment, COMMENTS_EVENT, commentsForSlide, deleteComment, mayDeleteComment, setResolved } from './slide-comments';
-import { type Here, useWords, WordsArea } from './slide-words';
+import { COMMENTS_EVENT, commentsForSlide, deleteComment, mayDeleteComment, setResolved } from './slide-comments';
+import { putComment, type Words, WordsArea } from './slide-words';
 
 function timeAgo(ts: number, now: number): string {
 	const s = Math.max(0, Math.round((now - ts) / 1000));
@@ -20,7 +20,7 @@ function timeAgo(ts: number, now: number): string {
 	return `${Math.round(h / 24)}d ago`;
 }
 
-export function SlideComments({ deckId, slide, here, waiting }: { deckId: string; slide: number; here: Here; waiting: React.ComponentProps<typeof WordsArea>['waiting'] }) {
+export function SlideComments({ deckId, slide, words, waiting }: { deckId: string; slide: number; words: Words; waiting: React.ComponentProps<typeof WordsArea>['waiting'] }) {
 	// Re-read on any comment change (this or another view mutated the deck's comments).
 	const [tick, setTick] = React.useState(0);
 	React.useEffect(() => {
@@ -30,13 +30,12 @@ export function SlideComments({ deckId, slide, here, waiting }: { deckId: string
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read on tick (comment mutations) + slide change.
 	const comments = React.useMemo(() => commentsForSlide(deckId, slide), [deckId, slide, tick]);
-	const words = useWords('comment', '', 0, here);
 	const { draft } = words;
 	const now = Date.now();
 
 	const add = () => {
 		const at = words.place();
-		if (at >= 0 && addComment(deckId, at + 1, draft)) words.reset('');
+		if (at >= 0 && putComment(deckId, at, draft)) words.reset('');
 	};
 
 	const open = comments.filter((c) => !c.resolved);

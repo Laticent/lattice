@@ -766,8 +766,9 @@ describe('words typed for a slide that a co-editor deletes', () => {
 	beforeEach(() => localStorage.clear());
 
 	/** A deck of slides, each known by its heading, with the panel on slide `at`. A slide written to while `refuse` is on stays as it was. */
-	function deck(at = 1) {
-		let slides = [one, two, three];
+	function deck(at = 1, first = [one, two, three]) {
+		let query = '';
+		let slides = first;
 		let here = at;
 		let refuse = false;
 		const unit = (s: string) => s.split('\n')[0];
@@ -779,7 +780,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			return true;
 		});
 		const body = () => (
-			<SlideContextBody open deckId={DECK} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={unit(slides[here]) as UnitId} placeOf={(u) => slides.findIndex((s) => unit(s) === u)} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={vi.fn()} view="list" tier="advanced" onTierChange={vi.fn()} query="" />
+			<SlideContextBody open deckId={DECK} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={unit(slides[here]) as UnitId} placeOf={(u) => slides.findIndex((s) => unit(s) === u)} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={vi.fn()} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
 		);
 		let view: ReturnType<typeof render> | null;
 		function draw() {
@@ -791,6 +792,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			show: (n: number) => { here = n; draw(); },
 			set: (next: string[]) => { slides = next; here = Math.min(here, next.length - 1); draw(); },
 			refuse: (v: boolean) => { refuse = v; },
+			search: (q: string) => { query = q; draw(); },
 			close: () => { const v = view; view = null; v?.unmount(); },
 			reopen: () => { view = render(body()); },
 		};
@@ -846,6 +848,52 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(box('Handout for a deleted slide').value).toBe('about two');
 	});
 
+	it('keeps a comment the browser has no room for, and says so', () => {
+		const d = deck();
+		type('New comment for this slide', 'about two');
+		d.set([one, three]);
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+		try {
+			fireEvent.click(screen.getByRole('button', { name: 'Put on this slide' }));
+			expect(box('New comment for a deleted slide').value).toBe('about two');
+			expect(listComments(DECK)).toEqual([]);
+			fireEvent.change(box('New comment for a deleted slide'), { target: { value: 'about two!' } });
+			expect(screen.getByText(/until you close this tab/)).toBeTruthy();
+		} finally {
+			full.mockRestore();
+		}
+	});
+
+	it('puts them in place of the text they were made from, not after it', () => {
+		const mine = '# Two\n\n<!-- @say{A} -->';
+		const d = deck(1, [one, mine, three]);
+		type('Say (voice and captions) for this slide', 'A and B');
+		d.set([one, three]);
+		d.set([one, mine, three]);
+		expect(screen.queryByText(/has its own text/)).toBeNull();
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(d.slides()[1]).toContain('@say{A and B}');
+	});
+
+	it('does not say a slide was deleted when a comment was only not added yet', () => {
+		const d = deck();
+		type('New comment for this slide', 'about two');
+		d.close();
+		d.reopen();
+		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
+		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[2, 'about two']]);
+	});
+
+	it.each(FIELDS)('shows the words of %s whatever is searched for', (_, label) => {
+		const d = deck();
+		type(`${label} for this slide`, 'about two');
+		d.set([one, three]);
+		d.search('zebra');
+		expect(box(`${label} for a deleted slide`).value).toBe('about two');
+	});
+
 	it('discards them when asked', () => {
 		const d = deck();
 		type('Handout for this slide', 'about two');
@@ -883,6 +931,17 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.set([one, three]);
 		expect(box('Say (voice and captions) for a deleted slide').value).toBe('about two');
 		expect(saved(d, 'about two')).toEqual([]);
+	});
+
+	it('are kept when the slide cannot take them', () => {
+		const broken = '# Two\n\n<!-- @meta{layout=content}';
+		const d = deck(1, [one, broken, three]);
+		type('Say (voice and captions) for this slide', 'about two');
+		fireEvent.blur(box('Say (voice and captions) for this slide'));
+		expect(saved(d, 'about two')).toEqual([]);
+		d.show(0);
+		expect(box('Say (voice and captions) for another slide').value).toBe('about two');
+		expect(screen.queryByText(/was deleted/)).toBeNull();
 	});
 
 	it('are saved on their own slide when the panel goes to another slide, or closes, before the field is left', () => {

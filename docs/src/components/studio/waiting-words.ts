@@ -16,6 +16,10 @@ export type WaitingWords = {
 	text: string;
 	/** Their slide as it last was, to tell when it is back. */
 	slide: string;
+	/** The field's saved text when they were started. A slide that still has it gets the words in its place, not after it. */
+	was?: string;
+	/** Their slide was deleted. Otherwise the panel closed on words that were not saved. */
+	gone?: boolean;
 };
 
 const isWaiting = (x: unknown): x is WaitingWords => {
@@ -25,6 +29,9 @@ const isWaiting = (x: unknown): x is WaitingWords => {
 
 // What the browser refused to store (it is full) stays in memory, so the words live as long as the tab.
 const unsaved = new Map<string, WaitingWords[]>();
+
+/** Whether this deck's waiting words live only as long as the tab: the browser's storage is full. */
+export const onlyInThisTab = (deckId: string): boolean => unsaved.has(deckId);
 
 export function waitingWords(deckId: string): WaitingWords[] {
 	const held = unsaved.get(deckId);

@@ -2072,10 +2072,10 @@ export class LiveController {
 	}
 
 	/** Written slide `i` of `text`, as its number in the newest shared text: -1 when a co-editor deleted it. */
-	private slideNow(i: number, text = this.screen): number {
+	private slideNow(i: number, text = this.screen, quiet = false): number {
 		const view = this.carry?.viewOf(text);
 		const at = view && this.carry ? slideIn(view, this.carry.newest, i) : null;
-		if (at === null) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
+		if (at === null && !quiet) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
 		return at ?? -1;
 	}
 
@@ -2097,7 +2097,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

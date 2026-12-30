@@ -6931,7 +6931,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  under a new id: the session still finds it. */
 	const placeOfSlide = (unit: UnitId | undefined, start?: { on: string; at: number }) => {
 		const at = deckIndex.units.findIndex((u) => u.id === unit);
-		return at < 0 && start ? (live.collab?.slideNow(start.at, start.on) ?? -1) : at;
+		return at < 0 && start ? (live.collab?.slideNow(start.at, start.on, true) ?? -1) : at;
 	};
 
 	// Reshape — the current slide's component + the variant LOOKS it offers, for the
@@ -8268,7 +8268,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Sticky: any other notice after a reload would take the place of one that leaves by itself.
 		let up: NoticeHandle | null = null;
 		const say = () => {
-			const waiting = waitingWords(deck.id).length > 0;
+			const waiting = waitingWords(deck.id).some((w) => w.gone);
 			if (waiting && up === null) up = notifySticky('Your words for a deleted slide are kept in Slide settings.', { label: 'Show', onClick: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } });
 			if (!waiting && up !== null) {
 				dismissNotice(up);

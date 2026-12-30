@@ -334,7 +334,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	//   @alt      alt text, for someone who cannot see the slide
 	//   @handout  the handout PDF and the player's read view
 	// What is typed belongs to the slide it was started on, and waits when that slide is deleted (slide-words.tsx).
-	const { here, note, say, handout, alt, waiting } = usePanelWords(props, visit);
+	const { note, say, handout, alt, comment, waiting, terms } = usePanelWords(props, visit);
 	const curDescription = alt.saved;
 	// An AI-drafted description is UNCONFIRMED until the author acts on it: a wrong
 	// alt is worse than none, so a bare "Generate" then blur must NOT write it to the
@@ -820,7 +820,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const noteHint = (text: React.ReactNode) => <p className="mt-1 mb-2 text-[11px] leading-snug text-muted-foreground">{text}</p>;
 	const noteArea = 'w-full resize-none rounded-lg border bg-background p-3 text-[13px] leading-relaxed text-foreground outline-none focus:border-[var(--accent)]';
 	const noteBlock = (
-		<SettingsBlock terms="speaker notes note presenter present off-slide">
+		<SettingsBlock terms={terms('note', 'speaker notes note presenter present off-slide')}>
 			{noteHead(<Presentation className="size-3.5 text-[var(--accent)]" />, 'Speaker notes', 'for you, while you present')}
 			{/* Yours alone: the note is not a narration source. It used to be (it outranked the slide's own content),
 			    which is how a private remark reached a recipient's caption track; see narration-resolve.ts. */}
@@ -955,7 +955,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							{/* SAY — the voice and the captions. It REPLACES the generated narration rather than merging
 							    with it: say line → chart → projection, for read-aloud, read-along and the export `.vtt`.
 							    `caption` stays in the search terms: an author who knew the old key should still find it. */}
-							<SettingsBlock terms="say voice captions read aloud narration spoken vtt read-along caption" separated>
+							<SettingsBlock terms={terms('say', 'say voice captions read aloud narration spoken vtt read-along caption')} separated>
 								{noteHead(<Volume2 className="size-3.5 text-[var(--accent)]" />, 'Say', 'voice and captions')}
 								{noteHint(<>The exact words this slide speaks: read-aloud, read-along and the export <code className="font-mono">.vtt</code>. It replaces the narration generated from the slide; leave it empty to use that. Written as <code className="font-mono">@say{'{…}'}</code>.</>)}
 								<WordsArea
@@ -970,7 +970,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							{/* ALT TEXT — what is ON the slide, for someone who cannot see it: the PPTX image alt text and
 							    the HTML aria description. `description` stays in the search terms: an author who knew the
 							    old `describe:` key should still find the field that replaced it. */}
-							<SettingsBlock terms="alt text accessibility description screen reader wcag" separated>
+							<SettingsBlock terms={terms('alt', 'alt text accessibility description screen reader wcag')} separated>
 								<div className="flex items-center justify-between gap-2">
 									{noteHead(<SrDescriptionIcon className="size-3.5 text-[var(--accent)]" />, 'Alt text', 'for someone who cannot see the slide')}
 									{cloudReady ? (
@@ -1017,7 +1017,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 
 							{/* HANDOUT — for someone reading the deck alone, later: the handout PDF and the player's read
 							    view. `reader` stays in the search terms for an author who knew the old key. */}
-							<SettingsBlock terms="handout read view reader leave-behind" separated>
+							<SettingsBlock terms={terms('handout', 'handout read view reader leave-behind')} separated>
 								{noteHead(<BookOpen className="size-3.5 text-[var(--accent)]" />, 'Handout', 'for someone reading alone, later')}
 								{noteHint(<>Printed under the slide in the handout PDF and shown in the read view. Use it for what the slide leaves to you in the room. Written as <code className="font-mono">@handout{'{…}'}</code>.</>)}
 								<WordsArea
@@ -1240,7 +1240,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			body: () => (
 						<div className="py-2">
 							<TabIntro>Review notes on this slide — for you or a reviewer. They live with the deck in the app, never on the slide or in a shared PDF unless you opt in at export.</TabIntro>
-							<SettingsBlock terms="review comments reviewer thread"><SlideComments deckId={deckId} slide={slideNumber} here={here} waiting={waiting} /></SettingsBlock>
+							<SettingsBlock terms={terms('comment', 'review comments reviewer thread')}><SlideComments deckId={deckId} slide={slideNumber} words={comment} waiting={waiting} /></SettingsBlock>
 						</div>
 			),
 		}] : []),
