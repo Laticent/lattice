@@ -97,7 +97,7 @@ export default function NavActions({
 				className="hidden h-8 w-44 justify-start gap-2 px-3 text-muted-foreground xl:inline-flex"
 			>
 				<Search className="size-4" />
-				<span className="text-sm">Search the docs…</span>{' '}
+				<span className="text-sm">Search the docs…</span>
 				<Kbd className="ml-auto text-[10px]">⌘K</Kbd>
 			</Button>
 			<Button
@@ -143,7 +143,8 @@ export default function NavActions({
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">
-									<img src={`${homeHref}feybon-mark-min.svg`} alt="" width={26} height={26} />
+									{/* The header's own drawing (BrandMark.tsx), so the menu ships no second copy. */}
+									<svg viewBox="0 0 128 128" width={26} aria-hidden="true"><use href="#brand-mark" /></svg>
 									<SheetTitle className="font-display text-xl">Feybon</SheetTitle>
 								</a>
 							</SheetClose>

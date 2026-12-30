@@ -14,7 +14,7 @@ Emits four master assets into this directory:
 Palette is the Feybon brand axis: indaco navy (palettes/indaco.css) + cuoio
 gold (palettes/cuoio.css) + the cuoio spectrum ribbon. Run: python3 generate.py
 """
-import math, os
+import json, math, os
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 # ── Brand palette ──────────────────────────────────────────────────────
@@ -26,7 +26,8 @@ INK   = "#1E1A15"       # wordmark on light
 CREAM = "#FAF7F2"       # node halos on light
 DARKBG = "#15110D"      # node halos on dark
 SPEC = ["#5B86B8", "#7B72C0", "#A8628A", "#C45D5D", "#D08C42", "#B8A032"]
-WMFONT = "Fraunces,'Cormorant Garamond',Georgia,serif"
+# The name as an outline: live text would change with the viewer's fonts (source/outline-wordmark.py).
+WORDMARK = json.load(open(os.path.join(OUT, "source", "wordmark.json")))
 
 def _hx(c): c = c.lstrip('#'); return tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
 def _hex(t): return "#%02X%02X%02X" % t
@@ -85,15 +86,28 @@ def build(style="adaptive", minimal=False):
             p.append(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{rout:.1f}" fill="{col}"/>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">{"".join(p)}</svg>\n'
 
+# The lockup, the owner's pick of 2026-12-30: the symbol is 62 units tall and its middle sits on the middle
+# of the capital F, so it stands as far above the F as below the baseline. Two outer dots of space part
+# them, and the box leaves one outer dot around the whole.
+DOT, REACH = 16.0, 50 * _C + 8.0      # an outer dot's width; from the symbol's center to its edge
+CAP = 49.0                            # the capital's height at size 70 (the font's own figure)
+_x0, _, _x1, _foot = WORDMARK["bounds"]
+SYMBOL = 62.0                         # the symbol's height next to a name set at 70
+SCALE = SYMBOL / (2 * REACH)
+PAD = DOT * SCALE
+CENTER = PAD + REACH * SCALE          # the symbol's center, from the left and from the top
+BASELINE = CENTER + CAP / 2
+NAME_X = CENTER + REACH * SCALE + 2 * DOT * SCALE - _x0
+WIDTH, HEIGHT = NAME_X + _x1 + PAD, BASELINE + _foot + PAD
+
 def lockup(style):
     """style: light | dark."""
-    icon = build("light" if style == "light" else "dark")
-    inner = icon.split('fill="none">', 1)[1].rsplit('</svg>', 1)[0]
+    inner = build(style).split('fill="none">', 1)[1].rsplit('</svg>', 1)[0]
     txt = INK if style == "light" else CREAM
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 128" fill="none">'
-            f'<g transform="translate(4 4) scale(0.9375)">{inner}</g>'
-            f'<text x="156" y="66" dominant-baseline="central" font-family="{WMFONT}" '
-            f'font-size="70" font-weight="600" letter-spacing="-1" fill="{txt}">Feybon</text></svg>\n')
+    shift = CENTER - 64 * SCALE
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH:.2f} {HEIGHT:.2f}" fill="none">'
+            f'<g transform="translate({shift:.3f} {shift:.3f}) scale({SCALE:.4f})">{inner}</g>'
+            f'<path transform="translate({NAME_X:.2f} {BASELINE:.2f})" fill="{txt}" d="{WORDMARK["path"]}"/></svg>\n')
 
 def _w(name, s): open(os.path.join(OUT, name), "w").write(s)
 if __name__ == "__main__":

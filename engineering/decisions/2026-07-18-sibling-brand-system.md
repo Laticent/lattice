@@ -50,7 +50,8 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
   2026-10-28 relaxed that, see § Palette diversity.)
 - **Lockup:** mark + the wordmark in **Fraunces** (`font-family:Fraunces,'Cormorant Garamond',
   Georgia,serif`, size 70, weight 600, letter-spacing −1), mark scaled `0.9375` at `translate(4 4)`,
-  text baseline-centered — identical construction to `feybon-lockup.svg`.
+  text baseline-centered — the construction `feybon-lockup.svg` had until
+  2026-12-30, when its name became an outline and the symbol moved closer (`design/logo/generate.py`).
 - **Three assets per library:** `<name>-mark.svg` (full), `<name>-mark-min.svg` (favicon scale),
   `<name>-lockup.svg`.
 

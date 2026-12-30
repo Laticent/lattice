@@ -20,10 +20,10 @@ core. The rule the whole mark obeys: **structure is ink, color is signal.**
 | `generate.py` | Source of truth — regenerates all four | `python3 generate.py` |
 
 Web copies live in `docs/public/` (`favicon.svg`, `feybon-mark*.svg`,
-`feybon-lockup*.svg`). The site uses the adaptive SVGs everywhere: the
-browser-tab favicon is `favicon.svg` and the in-page header/footer logo is an
-`<img>` pointing at `feybon-mark-min.svg`. Both adapt to light/dark via
-`@media (prefers-color-scheme: dark)`. (The former PNG logo
+`feybon-lockup*.svg`). The browser-tab favicon is `favicon.svg`, which follows the
+visitor's system. The symbol in the site's header, menu and footers is
+`docs/src/components/site/BrandMark.tsx`, drawn inline so that it follows the site's own
+light or dark setting. (The former PNG logo
 — a 512² raster downscaled to a ~30px header logo, ~20× the bytes of the vector
 and unable to palette — was retired.)
 
@@ -43,8 +43,11 @@ and unable to palette — was retired.)
 - **Minimum size:** full mark to ~28px; below that use `feybon-mark-min.svg`.
 - **Dark mode:** the SVGs handle it via `@media (prefers-color-scheme: dark)` —
   bonds brighten, halos darken. Don't hand-recolour; ship the adaptive file.
-- **Wordmark font:** Fraunces / Cormorant Garamond (Georgia fallback), 600,
-  letter-spacing −1. Matches the deck display serif.
+- **Symbol beside the name:** the middle of the symbol sits on the middle of the
+  capital F, not on the tail of the y. It stands as far above the F as below the
+  baseline (62 units tall where the F is 49), and two outer dots of space part them.
+- **Name:** an outline of Fraunces 600, letter-spacing −1, so it looks the same
+  without the font. `source/outline-wordmark.py` draws it.
 - **Don't:** recolour the nodes off-spectrum, put color on the bonds, squish
   the aspect ratio, or add effects (shadows/gradients on the nodes).
 
