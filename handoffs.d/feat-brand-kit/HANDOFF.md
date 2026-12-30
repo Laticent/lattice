@@ -9,10 +9,10 @@ tags: []
 line: feat-brand-kit
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:19:12Z
+updated: 2026-12-30T13:34:55Z
 budget: 1 agent runs (Opus)
 goal: A brand kit, and the real lettering on the site
-waits_on: "#4791 to land, and the owner's look at the lettering"
+waits_on: "#4791 to land"
 unblocks: none
 ---
 
@@ -24,7 +24,7 @@ Checked locally: 14 of 14 kit unit tests; logo and Studio parity specs 49 of 49 
 #4791 (`fix/brand-faults`) is graded HIGH, its card is posted, and its Simulator run is third in the Mac line. Its script is comment 8210386181 there. Don't push to that branch until the run reports.
 
 ## Open questions
-Is the lettering right as shown in the before and after pictures? The command center asks the owner.
+None on the lettering: the owner typed "lettering approved" in this session on 2026-12-30, about the before and after pictures (https://claude.ai/artifact/2738dVugtVhf9ZMAfLGVRY). The final contact sheets still go to them before the card.
 
 ## Next steps, in order
 1. **P1 · Regrade #4791 after its Simulator run**
