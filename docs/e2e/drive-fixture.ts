@@ -2,7 +2,6 @@ import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, reloadAsNewTab } from './studio-fixture';
-import { storeValues } from './vault-index';
 import { showEditor as showVaultEditor } from './vault-profile';
 
 // Google, stubbed for the Drive specs (drive-auth.spec.ts, drive-sync.spec.ts): Google Identity Services at its real URL,
@@ -148,9 +147,6 @@ export async function resume(page: Page) {
 	await expect(page.getByRole('menu')).toHaveCount(0);
 	await closeLibrary(page);
 }
-
-/** The paths this browser has written down as synced (`feybon-sync`, drive-sync/store.ts). */
-export const syncedFiles = async (page: Page) => (await storeValues<{ files: Record<string, unknown> }>(page, 'feybon-sync', 'state')).flatMap((s) => Object.keys(s.files));
 
 /** Connect Drive in the Library; sync starts in this tab. */
 export async function connect(page: Page, shot = false) {
