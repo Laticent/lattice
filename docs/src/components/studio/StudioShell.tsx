@@ -7,6 +7,7 @@ import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { BrandName } from '@/components/site/BrandLockup';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
 import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/mastro-edits.js';
@@ -9142,15 +9143,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const brandLauncher = (
 		<div className="flex shrink-0 items-center gap-0.5">
 			<Tip label="Feybon — home">
-				<a href={HOME_HREF} aria-label="Feybon — home" className={BRAND_BOX}>
-					<FeybonMark mode={mode} className="size-7" />
+				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, !compact && 'sm:pr-[2.5px]')}>
+					<FeybonMark mode={mode} className={compact ? 'size-7' : 'size-6'} />
 				</a>
 			</Tip>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					{/* The chevron shows at EVERY width — below 1100 it is the whole trigger, and
 					    without it the compact launcher would be an invisible target beside the mark. */}
-					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2')} aria-label="Feybon — workspace launcher">
+					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2', !compact && 'sm:pl-[2.5px]')} aria-label="Feybon — workspace launcher">
 						{/* DESKTOP ONLY. Below 1100 the header is out of room — adding the feedback
 						    button pushed the ⋯ Menu clean off an 820px tablet — and 64px of
 						    decoration is the first thing to spend when the mark and the chevron
@@ -9162,7 +9163,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    paid the feedback button's 44px straight out of the deck title (at
 						    1024 the title fell from `Markdo…` to `M…`). Same source of truth as
 						    every other gate in this header is what keeps that from recurring. */}
-						{!compact && <span className="font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)]" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>}
+						{!compact && <BrandName cap={15.14} className="text-[var(--text-heading)]" />}
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</DropdownMenuTrigger>

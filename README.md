@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup-dark.svg">
-    <img alt="Feybon" src="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup.svg" width="393">
+    <img alt="Feybon" src="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup.svg" width="323">
   </picture>
 </p>
 

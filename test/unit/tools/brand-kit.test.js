@@ -106,12 +106,23 @@ test('beside the name, the symbol\'s middle is on the capital F\'s middle, two d
   }
 });
 
-test('the site\'s header symbol is the kit\'s small symbol, with its lines in the page\'s own color', () => {
+test('the site\'s symbol is the kit\'s small symbol, with its lines in the page\'s own color', () => {
   const kit = read(KIT, 'svg', 'feybon-mark-min-on-light.svg');
   const site = read(ROOT, 'docs', 'src', 'components', 'site', 'BrandMark.tsx');
   assert.equal(site.match(/<path className="brand-bond" d="([^"]+)"/)[1], kit.match(/<path fill="#003D66" d="([^"]+)"/)[1]);
   assert.deepEqual(circles(site), circles(kit));
   assert.match(read(ROOT, 'docs', 'src', 'styles', 'native-widgets.css'), /\.brand-bond\s*\{\s*fill: var\(--brand-bond\);/);
+});
+
+test('a page that points to the header\'s symbol has the header on it', () => {
+  const docs = (...p) => read(ROOT, 'docs', 'src', ...p);
+  const id = docs('components', 'site', 'BrandLockup.tsx').match(/<use href="#([\w-]+)"/)[1];
+  assert.ok(docs('components', 'site', 'BrandMark.tsx').includes(`<g id="${id}"`));
+  assert.match(docs('components', 'site', 'SiteHeader.astro'), /<HeaderLogo /);
+  for (const f of ['pages/index.astro', 'pages/features.astro', 'pages/comparison.astro', 'layouts/CatalogLayout.astro']) {
+    assert.match(docs(f), /<BrandLockup /, f);
+    assert.match(docs(f), /<SiteHeader /, f);
+  }
 });
 
 test('the Studio\'s inline symbol has the kit\'s dots, lines and line colors', () => {
@@ -133,4 +144,9 @@ test('the site\'s line color is navy on a light surface and sky on a dark one, i
   const blocks = paletteCss().match(/color-scheme:(?:light|dark);--brand-bond:#\w+/g);
   assert.ok(blocks.length > 20);
   for (const b of blocks) assert.ok(b === 'color-scheme:light;--brand-bond:#003D66' || b === 'color-scheme:dark;--brand-bond:#4FA8DA', b);
+});
+
+test('the share card was made from today\'s logo, address and slides', () => {
+  const { OUT, sourceHash, stampOf } = require('../../../tools/make-og-card');
+  assert.equal(stampOf(fs.readFileSync(OUT)), sourceHash(), 'run: npm run build && node tools/make-og-card.js');
 });

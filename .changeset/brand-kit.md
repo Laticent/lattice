@@ -2,6 +2,6 @@
 "@laticent/feybon": patch
 ---
 
-The Feybon logo looks the same on every machine, and Feybon has a brand kit.
+Feybon has a brand kit, and its website and Studio now show the name in the logo's own letters.
 
-`feybon-lockup.svg` and `feybon-lockup-dark.svg` held the name as text, so a viewer without the Fraunces font saw a Times-like face. The name is now an outline. On the website, the symbol now follows the site's light or dark setting in WebKit too, the engine Safari uses. Files, colors and rules for using the logo are in `design/logo/README.md`.
+`design/logo/` holds the logo, the small logo, the symbol, the name and an app tile as SVG and PNG, for light and dark backgrounds, with the colors and a guide to using them. On the website, in the Studio's header and in the notice for old browsers, the name beside the symbol used to be ordinary text in another font.

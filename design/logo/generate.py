@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "source"))
 from color import COLORS, FLOOR, GROUNDS, HEX, contrast, oklch_css  # noqa: E402
 from draw import C, FULL, MIN, WORDMARK, bonds, dots, n, reach, symbol  # noqa: E402
+from shorten import compact  # noqa: E402
 
 PUBLIC = os.path.join(HERE, "..", "..", "docs", "public")
 ON = {"light": dict(bond=HEX["navy"], name=HEX["ink"]), "dark": dict(bond=HEX["sky"], name=HEX["cream"])}
@@ -187,7 +188,48 @@ WEB = {
     "favicon.svg": "feybon-mark-min.svg",
     "feybon-lockup.svg": "feybon-lockup-on-light.svg",
     "feybon-lockup-dark.svg": "feybon-lockup-on-dark.svg",
+    "feybon-lockup-min.svg": "feybon-lockup-min-on-light.svg",
+    "feybon-lockup-min-dark.svg": "feybon-lockup-min-on-dark.svg",
 }
+
+
+DOCS = os.path.join(HERE, "..", "..", "docs", "src")
+
+
+def site():
+    """The site's own small lockup (docs/src/components/site/BrandLockup.tsx): its measures, and the name as a
+    mask in the shared stylesheet, so no page's HTML carries the outline."""
+    at, (x0, _top, x1, foot) = lockup_layout(small=True), WORDMARK["bounds"]
+    box = 128 * at["scale"]                   # the symbol's file, with its margin
+    tall = CAP + 2 * (foot + 0.6)             # as far above the F's middle as below it, and a sliver under the y
+    top = -CAP / 2 - tall / 2
+    outline = f"%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='{n(x0)} {n(top)} {n(x1 - x0)} {n(tall)}'%3E%3Cpath d='{compact(WORDMARK['path'])}'/%3E%3C/svg%3E"
+    return {
+        os.path.join(DOCS, "components", "site", "brand-lockup.generated.ts"): f"""// Written by design/logo/generate.py; do not edit.
+/** The small logo's measures, in units where the capital F is CAP tall. */
+export const CAP = {CAP};
+/** The symbol's box, which holds a margin around the symbol. */
+export const SYMBOL = {n(box)};
+/** From the symbol's box to the name. */
+export const GAP = {n(at["name_x"] + x0 - at["center"] - box / 2)};
+export const NAME_WIDTH = {n(x1 - x0)};
+/** The name's box, with the middle of the capital F on its middle. */
+export const NAME_HEIGHT = {n(tall)};
+""",
+        os.path.join(DOCS, "styles", "brand-name.generated.css"): f"""/* Written by design/logo/generate.py; do not edit. */
+/* The name in the logo's own letters, in the color of the text around it (components/site/BrandLockup.tsx).
+   preserve-parent-color: Windows contrast themes repaint a background, which would hide the name.
+   No display: every place is a flex row, and the Studio hides the name at small widths. */
+.brand-name {{
+	--brand-name: url("data:image/svg+xml,{outline}");
+	flex: none;
+	background: currentColor;
+	forced-color-adjust: preserve-parent-color;
+	-webkit-mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
+	mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
+}}
+""",
+    }
 
 
 def main():
@@ -196,6 +238,7 @@ def main():
     out.update({os.path.join(HERE, "tokens", k): v for k, v in tokens().items()})
     out[os.path.join(HERE, "README.md")] = guide()
     out.update({os.path.join(PUBLIC, k): made[v] for k, v in WEB.items()})
+    out.update(site())
     if "--check" in sys.argv[1:]:
         stale = [os.path.relpath(p) for p, v in out.items() if not os.path.exists(p) or open(p, newline="").read() != v]
         if stale:
@@ -206,7 +249,7 @@ def main():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", newline="") as fh:
             fh.write(v)
-    print(f"wrote {len(made)} vector files, the tokens, the guide's tables and {len(WEB)} copies in docs/public/")
+    print(f"wrote {len(made)} vector files, the tokens, the guide's tables and {len(WEB)} copies in docs/public/, and the site's own drawing")
 
 
 if __name__ == "__main__":

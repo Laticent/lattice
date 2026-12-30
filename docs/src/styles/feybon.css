@@ -24,6 +24,8 @@
 /* Topbar chrome glyphs (menu / moon / sun) — shared with the standalone pages
  * (landing.css) so the docs topbar can't drift from the rest of the site. */
 @import './chrome-icons.css';
+/* The logo's name (components/site/BrandLockup.tsx). */
+@import './brand-name.generated.css';
 /* Tailwind v4 + the shadcn ↔ Feybon token bridge (Preflight OFF, scoped to
  * `.lx-ui` island roots). Loaded here so Starlight docs pages can host shadcn
  * islands too; the bridge maps shadcn tokens onto the same palette tokens this

@@ -277,6 +277,10 @@ node tools/make-og-card.js                 # the site's own link preview; needs 
 
 `source/outline-wordmark.py` and `source/print.py` need extra downloads; each says how at its top.
 
+On Feybon's own site, use the component `BrandLockup` in `docs/src/components/site/BrandLockup.tsx`. Give it the
+height of the capital F and it works out the rest, from numbers `generate.py` writes. It follows the site's light or dark setting. `BrandName` draws the
+name alone.
+
 Two components hold copies of the small symbol: `docs/src/components/site/BrandMark.tsx`
 and `docs/src/components/studio/FeybonMark.tsx`. Update them by hand; a test fails if the dots, the lines or their colors differ.
 `lib/base/_logo/feybon-mark-min.svg` is the logo in rendered decks: changing it changes every deck that uses it.

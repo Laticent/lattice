@@ -99,11 +99,11 @@
 		// as the full accent (no color-mix(), so Tailwind's fallback is plain var(--accent)). `!important` and the ID beat a
 		// page's own `visibility:visible` (Tailwind's `visible`, `!visible`); the notice's own subtree stays visible.
 		'body>*:not(#ID),body>*:not(#ID) *{visibility:hidden!important}' +
-		// The site's top bar, as every page has it: the mark and the wordmark over a hairline, 61 px tall.
+		// The site's top bar, as every page has it: the logo over a hairline, 61 px tall. Its margins hang the
+		// file's own clear space outside the row and put the capital F on the row's middle. If the picture fails, its alt text shows the name instead.
 		'#ID .lob-bar{position:relative;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;height:61px;box-sizing:border-box;padding:0 40px;' +
 		'background:white;background:var(--bg,Canvas);border-bottom:' + RULE + '}' +
-		'#ID .lob-bar img{width:30px;height:30px}' +
-		'#ID .lob-bar span{padding:0 0 0 12px;font:400 26px/1 var(--font-display,Georgia,serif);color:var(--text-heading,CanvasText)}' +
+		'#ID .lob-bar img{width:126px;height:36px;margin:2px 0 0 -5px;font:400 26px/1 var(--font-display,Georgia,serif);color:var(--text-heading,CanvasText)}' +
 		'#ID .lob-stage{position:relative;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;' +
 		'-webkit-box-align:start;-webkit-align-items:flex-start;align-items:flex-start;min-height:100%;box-sizing:border-box;padding:48px 16px 48px}' +
 		// The site's card: 12 px corners, a hairline in --border, no shadow.
@@ -316,10 +316,10 @@
 		var bar = el('div', 'lob-bar');
 		bar.setAttribute('aria-hidden', 'true');
 		var mark = el('img');
-		mark.src = LOB.mark;
-		mark.alt = '';
+		// By the ground's own color: an accessibility palette is white in dark mode too.
+		mark.src = (bg ? parseInt(bg[0].charAt(1), 16) < 8 : dark) ? LOB.logo.dark : LOB.logo.light;
+		mark.alt = 'Feybon';
 		bar.appendChild(mark);
-		bar.appendChild(el('span', '', 'Feybon'));
 		screen.appendChild(bar);
 		var stage = el('div', 'lob-stage');
 		// An article: the notice is one self-contained piece, so its header and footer belong to it, not to the page (inside a
