@@ -36,6 +36,8 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 	if (!shell || !cover || !cancel) return;
 	const stop = new AbortController();
 	let down = '';
+	let from = { x: 0, y: 0, at: 0 };
+	let canceled = Number.NEGATIVE_INFINITY;
 	let late = false;
 	const drop = () => {
 		early.name = down = '';
@@ -75,19 +77,31 @@ export function installEarlyPress(names: string[], liveKeys: string[]): void {
 		// Cancel counts from the finger's landing: the app may take over before it lifts. The cover goes with the lift.
 		if (early.name && cancel.contains(e.target as Node)) early.name = '';
 		down = at(e);
+		from = { x: e.clientX, y: e.clientY, at: e.timeStamp };
 	});
-	on('pointerup', (e: PointerEvent) => {
+	const lift = (e: PointerEvent) => {
 		const name = down;
 		down = '';
 		if (name && at(e) === name) {
 			early.name = name;
 			cover.style.display = '';
 		} else if (!early.name) drop();
+	};
+	on('pointerup', lift);
+	// Safari can end a plain tap with a cancel while the page is still coming in: heard in the iPhone Simulator, on a first visit, at
+	// the very spot the finger landed. That is a press. These are not, though a cancel ends them too: a finger that moved (a scroll or a
+	// gesture), one held as long as a long press, a pinch (the second finger's pointerdown clears `down`), and a finger on the page when
+	// another app or a system panel takes the screen, which the blur or the hidden page around the cancel shows.
+	const moved = (e: PointerEvent) => Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8;
+	on('pointermove', (e: PointerEvent) => {
+		if (e.pointerType === 'touch' && moved(e)) down = '';
 	});
-	on('pointercancel', () => {
-		down = '';
-		if (!early.name) drop();
+	on('pointercancel', (e: PointerEvent) => {
+		if (moved(e) || e.timeStamp - from.at > 450) down = '';
+		if (down) canceled = e.timeStamp;
+		lift(e);
 	});
+	on('blur', (e: Event) => (down || e.timeStamp - canceled < 1000) && drop(), window);
 	on('click', drop, cancel);
 	on('keydown', (e: KeyboardEvent) => {
 		if (!early.name) return;

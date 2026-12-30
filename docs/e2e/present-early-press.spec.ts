@@ -117,6 +117,28 @@ test(`@gecko @webkit-tablet a finger that lands on Cancel counts, though the Stu
 	await expect(present(page)).toHaveCount(0);
 });
 
+test(`${ALL} a tap the browser ends with a cancel on the spot opens Present, and a long press it cancels does not`, async ({ page }) => {
+	const release = await openLoading(page);
+	const at = await middleOf(page, 'Present');
+	// No driver can make a browser cancel a tap, so the two events are sent as the iPhone Simulator reported them.
+	const canceled = (held: number) =>
+		page.evaluate(([x, y, ms]) => {
+			const send = (type: string, timeStamp: number) => {
+				const e = new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, isPrimary: true, pointerType: 'touch' });
+				Object.defineProperty(e, 'timeStamp', { value: timeStamp });
+				document.body.dispatchEvent(e);
+			};
+			send('pointerdown', 1000);
+			send('pointercancel', 1000 + ms);
+		}, [at.x, at.y, held] as const);
+	await canceled(700);
+	await expect(cover(page)).toBeHidden();
+	await canceled(187);
+	await expect(cover(page)).toBeVisible();
+	await release();
+	await expect(present(page)).toBeVisible({ timeout: 60_000 });
+});
+
 test(`${ALL} a press elsewhere, and a slide off the button, do nothing`, async ({ page }) => {
 	const release = await openLoading(page);
 	const share = await middleOf(page, 'Share');

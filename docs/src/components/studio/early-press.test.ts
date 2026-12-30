@@ -4,9 +4,11 @@ import { installEarlyPress } from './early-press';
 // The browser behavior is e2e/present-early-press.spec.ts. Here: what a press is, and that `end` leaves nothing behind.
 const box = { left: 10, right: 60, top: 10, bottom: 50, width: 50, height: 40, x: 10, y: 10, toJSON: () => ({}) };
 const none = { ...box, right: 10, width: 0 };
-const fire = (type: string, x = 20, y = 20, init: PointerEventInit = {}, on: Element = document.body) => {
+const fire = (type: string, x = 20, y = 20, init: PointerEventInit & { at?: number } = {}, on: Element | Window = document.body) => {
 	const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, ...init });
 	Object.defineProperty(e, 'isPrimary', { value: init.isPrimary ?? true });
+	Object.defineProperty(e, 'pointerType', { value: init.pointerType ?? 'touch' });
+	Object.defineProperty(e, 'timeStamp', { value: init.at ?? 0 });
 	on.dispatchEvent(e);
 };
 const press = (x?: number, y?: number, init?: PointerEventInit) => {
@@ -41,6 +43,36 @@ describe('installEarlyPress', () => {
 		press(20, 20, { button: 2 });
 		fire('pointerdown');
 		fire('pointerup', 20, 300);
+		expect(window.__studioEarly?.name).toBe('');
+		expect(cover()?.style.display).toBe('none');
+	});
+	it('keeps a tap that Safari ends with a cancel on the spot', () => {
+		fire('pointerdown');
+		fire('pointermove', 22, 20);
+		fire('pointercancel', 28, 20, { at: 187 });
+		expect(window.__studioEarly?.name).toBe('Present');
+		expect(cover()?.style.display).toBe('');
+		fire('blur', 0, 0, { at: 5000 }, window);
+		expect(window.__studioEarly?.name).toBe('Present');
+	});
+	it.each<[string, () => void]>([
+		['a finger that ended elsewhere', () => fire('pointercancel', 20, 29)],
+		['a cancel that names no place', () => fire('pointercancel', 0, 0)],
+		['a finger that moved and came back', () => { fire('pointermove', 20, 40); fire('pointercancel'); }],
+		['a long press', () => fire('pointercancel', 20, 20, { at: 500 })],
+		['a pinch', () => { fire('pointerdown', 22, 22, { isPrimary: false }); fire('pointercancel'); }],
+		['a system panel that takes the focus after the cancel', () => { fire('pointercancel', 20, 20, { at: 100 }); fire('blur', 0, 0, { at: 300 }, window); }],
+		['a system panel that takes the focus before the cancel', () => { fire('blur', 0, 0, {}, window); fire('pointercancel'); }],
+		['another app in front after the cancel', () => {
+			fire('pointercancel');
+			Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+			Reflect.deleteProperty(document, 'hidden');
+		}],
+	])('does not keep a canceled press: %s', (_what, end) => {
+		fire('pointerdown');
+		end();
+		fire('pointerup');
 		expect(window.__studioEarly?.name).toBe('');
 		expect(cover()?.style.display).toBe('none');
 	});
