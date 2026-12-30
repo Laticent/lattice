@@ -17,7 +17,7 @@ export function useWaitingWordsNotice(deckId: string, shown: boolean, open: () =
 		let up: NoticeHandle | null = null;
 		const say = () => {
 			const waiting = waitingWords(deckId).some((w) => w.gone);
-			if (waiting && up === null) up = notifySticky('Your words for a moved or deleted slide are kept in Slide settings.', { label: 'Show', onClick: () => show.current() });
+			if (waiting && up === null) up = notifySticky('Your words without a slide are kept in Slide settings.', { label: 'Show', onClick: () => show.current() });
 			if (!waiting && up !== null) {
 				dismissNotice(up);
 				up = null;

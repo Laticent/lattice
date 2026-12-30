@@ -19,7 +19,7 @@ describe('the notice for waiting words', () => {
 		expect(notifySticky).not.toHaveBeenCalled();
 		act(() => keepWords('deck', words('one')));
 		act(() => { keepWords('deck', words('two')); keepWords('deck', { ...words('three'), field: 'say' }); });
-		expect(vi.mocked(notifySticky).mock.calls.map(([text]) => text)).toEqual(['Your words for a moved or deleted slide are kept in Slide settings.']);
+		expect(vi.mocked(notifySticky).mock.calls.map(([text]) => text)).toEqual(['Your words without a slide are kept in Slide settings.']);
 		act(() => { dropWords('deck', 'one'); dropWords('deck', 'two'); });
 		expect(dismissNotice).not.toHaveBeenCalled();
 		act(() => dropWords('deck', 'three'));

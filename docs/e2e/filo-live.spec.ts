@@ -1223,7 +1223,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await deleteTwo(host);
 		await expect(guest.getByLabel('Handout for a moved or deleted slide')).toBeFocused();
 		await guest.reload();
-		await pressNotice(guest, 'Your words for a moved or deleted slide are kept', 'Show');
+		await pressNotice(guest, 'Your words without a slide are kept', 'Show');
 		await expect(guest.getByLabel('Handout for a moved or deleted slide')).toHaveValue('for the reader');
 		await studioUndo(host).click();
 		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
