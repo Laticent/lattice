@@ -228,6 +228,20 @@ export const NAME_HEIGHT = {n(tall)};
 	-webkit-mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 	mask: var(--brand-name) 0 0 / 100% 100% no-repeat;
 }}
+/* On paper the name is text: browsers leave backgrounds out by default, and darken text that was light. */
+@media print {{
+	.brand-name {{
+		container-type: size;
+		background: none;
+		-webkit-mask: none;
+		mask: none;
+	}}
+	.brand-name::after {{
+		content: "Feybon";
+		font: 700 82cqh/100cqh var(--font-display, Georgia, serif);
+		white-space: nowrap;
+	}}
+}}
 """,
     }
 

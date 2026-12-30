@@ -99,6 +99,19 @@ for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet'
 		});
 	}
 
+	test(`${tags} the printed footer shows the name as text`, async ({ page }) => {
+		// The mask paints a background, and browsers leave backgrounds off paper by default.
+		await page.goto('/features/');
+		await page.emulateMedia({ media: 'print' });
+		const name = await page.locator('.foot .brand-name').evaluate((el) => {
+			const box = getComputedStyle(el), text = getComputedStyle(el, '::after');
+			return { mask: box.maskImage || box.webkitMaskImage, content: text.content, size: Number.parseFloat(text.fontSize) / el.getBoundingClientRect().height };
+		});
+		expect(name.mask).toBe('none');
+		expect(name.content).toBe('"Feybon"');
+		expect(name.size, 'the text fills the name box').toBeCloseTo(0.82, 1);
+	});
+
 	test(`${tags} the logo in the phone menu follows the site: system light, site dark`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await visit(page, '/features/', CASES[0]);

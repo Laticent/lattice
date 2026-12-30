@@ -655,6 +655,9 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
 
+/** The logo in the bar: beside the name on desktop, the symbol alone below 1100 px. */
+const brandClasses = (compact: boolean) => (compact ? { home: '', symbol: 'size-7', menu: '' } : { home: 'sm:pr-[2.5px]', symbol: 'h-[25px] w-6', menu: 'sm:pl-[2.5px]' });
+
 export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The layout catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
@@ -9197,18 +9200,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// keyboard user meets the Studio.
 	const BRAND_BOX =
 		'flex h-8 shrink-0 items-center rounded-md px-1 outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_9%,transparent)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-1.5';
+	const brand = brandClasses(compact);
 	const brandLauncher = (
 		<div className="flex shrink-0 items-center gap-0.5">
 			<Tip label="Feybon — home">
-				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, !compact && 'sm:pr-[2.5px]')}>
-					<FeybonMark mode={mode} className={compact ? 'size-7' : 'h-[25px] w-6'} />
+				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, brand.home)}>
+					<FeybonMark mode={mode} className={brand.symbol} />
 				</a>
 			</Tip>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					{/* The chevron shows at EVERY width — below 1100 it is the whole trigger, and
 					    without it the compact launcher would be an invisible target beside the mark. */}
-					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2', !compact && 'sm:pl-[2.5px]')} aria-label="Feybon — workspace launcher">
+					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2', brand.menu)} aria-label="Feybon — workspace launcher">
 						{/* DESKTOP ONLY. Below 1100 the header is out of room — adding the feedback
 						    button pushed the ⋯ Menu clean off an 820px tablet — and 64px of
 						    decoration is the first thing to spend when the mark and the chevron

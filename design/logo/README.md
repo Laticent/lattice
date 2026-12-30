@@ -98,7 +98,7 @@ text, no edge, no other logo.
 
 These are measured on a 1x screen (`source/minsize.js`). At each size, every outer line of the symbol
 still reaches 3:1 against its ground, and the six letters of the name stay whole and apart. Under 30 px,
-switch to the small symbol. A tile draws the symbol smaller than the file, so the small tile needs more
+switch to the small symbol. The small tile draws the symbol smaller than the file, so it needs more
 room than the small symbol. Under 122 px wide, switch from the logo to the small logo. Print has not been tested: ask your printer for a proof of
 any small use.
 
@@ -275,11 +275,14 @@ node design/logo/source/contact-sheet.js   # the two sheets
 node tools/make-og-card.js                 # the site's own link preview; needs npm run build first
 ```
 
+A new browser version can shift a PNG's colors by a level or two. If you did not change the drawing, don't
+commit new PNGs.
+
 `source/outline-wordmark.py` and `source/print.py` need extra downloads; each says how at its top.
 
 On Feybon's own site, use the component `BrandLockup` in `docs/src/components/site/BrandLockup.tsx`. Give it the
 height of the capital F and it works out the rest, from numbers `generate.py` writes. It follows the site's light or dark setting. `BrandName` draws the
-name alone.
+name alone. On paper both show the name as text in the page's display font, because browsers don't print backgrounds by default.
 
 Two components hold copies of the small symbol: `docs/src/components/site/BrandMark.tsx`
 and `docs/src/components/studio/FeybonMark.tsx`. Update them by hand; a test fails if the dots, the lines or their colors differ.

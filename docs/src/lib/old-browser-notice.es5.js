@@ -284,6 +284,14 @@
 		return wrap;
 	}
 
+	/** The logo for the ground it stands on. By the ground's own color: an accessibility palette is white in dark mode too. */
+	function logo(bg, dark) {
+		var img = el('img');
+		img.src = (bg ? parseInt(bg[0].charAt(1), 16) < 8 : dark) ? LOB.logo.dark : LOB.logo.light;
+		img.alt = 'Feybon';
+		return img;
+	}
+
 	function show() {
 		if (document.getElementById(ID)) return;
 		var root = document.documentElement;
@@ -315,11 +323,7 @@
 		// assistive technology skips it.
 		var bar = el('div', 'lob-bar');
 		bar.setAttribute('aria-hidden', 'true');
-		var mark = el('img');
-		// By the ground's own color: an accessibility palette is white in dark mode too.
-		mark.src = (bg ? parseInt(bg[0].charAt(1), 16) < 8 : dark) ? LOB.logo.dark : LOB.logo.light;
-		mark.alt = 'Feybon';
-		bar.appendChild(mark);
+		bar.appendChild(logo(bg, dark));
 		screen.appendChild(bar);
 		var stage = el('div', 'lob-stage');
 		// An article: the notice is one self-contained piece, so its header and footer belong to it, not to the page (inside a
