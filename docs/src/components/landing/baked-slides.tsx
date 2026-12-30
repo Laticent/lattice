@@ -4,7 +4,7 @@ import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
 import { timeoutSignal } from '@/lib/timeout-signal';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
 import { slideEdgeK } from '../../../../lib/core/slide-frame.mjs';
-import { restoreDefs } from './bake-defs.mjs';
+import { nameOrigin, restoreDefs } from './bake-defs.mjs';
 
 // THE HOME PAGE'S SLIDES ARE BAKED, NOT BOOTED (engineering/decisions/2026-12-05-home-bake.md).
 //
@@ -167,8 +167,9 @@ export function BakedSlide({
 	const frameRef = React.useRef<HTMLIFrameElement>(null);
 	const [scale, setScale] = React.useState(0);
 	// The first palette and mode go into the srcdoc; later ones are written into the live document.
-	// The slide's texture definitions go back first: the bake keeps one copy for all its slides.
-	const [srcdoc] = React.useState(() => doc && restoreDefs(doc, state.bake.defs).replace('</head>', () => `${themeStyles(state.bake.css, state.palette, state.mode)}</head>`));
+	// The slide's texture definitions go back first: the bake keeps one copy for all its slides. Then this site is
+	// named in the slide's policy, or Firefox refuses its fonts.
+	const [srcdoc] = React.useState(() => doc && nameOrigin(restoreDefs(doc, state.bake.defs), location.origin).replace('</head>', () => `${themeStyles(state.bake.css, state.palette, state.mode)}</head>`));
 	// Writes the current palette and mode into the frame's document. Run on a change and again on load:
 	// a change that lands before the frame loads finds only the blank document the frame starts with.
 	const theme = React.useRef({ palette: state.palette, mode: state.mode });

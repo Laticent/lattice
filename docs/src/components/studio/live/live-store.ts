@@ -66,8 +66,13 @@ export type LiveHost = {
 	goToSlide: (fullIndex: number) => void;
 	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;
+	/** Keep `source` as a deck of its own in the list, without opening it: this person's text, when it can't go into the session.
+	 *  `deckId`: into this copy, made a moment ago. Returns the copy's deck id, or undefined when it could not be saved. */
+	keepCopy?: (source: string, deckId?: string) => string | undefined;
 	notify: (message: string) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
+	/** Stays until the person closes it or presses its button. */
+	notifySticky?: (message: string, opts: { label: string; onClick: () => void }) => void;
 	rerender: () => void;
 	/** Each front-matter key's text (deck-reset.ts). Passed in: importing it here would move it out of the Studio's own chunk,
 	 *  and the page would load more at startup. */
@@ -93,7 +98,7 @@ export type LiveHost = {
 };
 
 /** What the shell hands the session each render: its state, and what the session may do to it. */
-export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
+export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction' | 'notifySticky'>;
 
 /** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are all on screen. */
 export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, exact?: 'exact') => T;
