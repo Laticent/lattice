@@ -65,7 +65,7 @@ describe('PersistentSurface', () => {
 
 	// Safari hides all that is outside an `aria-modal` box from VoiceOver, a notice and its Undo included.
 	it('leaves a notice raised over it to a screen reader, and only that', () => {
-		render(<><Harness initial /><section aria-live="polite"><button type="button">Undo</button></section></>);
+		render(<><Harness initial /><section aria-live="polite" data-react-aria-top-layer="true"><button type="button">Undo</button></section></>);
 		expect(document.querySelector('[aria-modal]')).toBeNull();
 		expect(screen.getByText('Undo').closest('[inert], [aria-hidden="true"]')).toBeNull();
 		expect(screen.getByText('launch').closest('[inert]')).not.toBeNull();
@@ -82,6 +82,31 @@ describe('PersistentSurface', () => {
 		fireEvent.click(screen.getByText('close'));
 		expect(page.hasAttribute('inert'), 'the page stayed inert after close').toBe(false);
 		await waitFor(() => expect(document.activeElement).toBe(launch));
+	});
+
+	// Turning a phone mounts the slide's own controls beside a live region, behind the open panel.
+	it('keeps out what mounts behind it while open, but not a window opened over it', async () => {
+		const page = document.createElement('main');
+		page.innerHTML = '<p aria-live="polite">Slide 1 of 6</p>';
+		document.body.append(page);
+		render(<Harness initial />);
+		const late = document.createElement('button');
+		page.append(late);
+		const list = document.createElement('div');
+		document.body.append(list);
+		await waitFor(() => expect(late.hasAttribute('inert')).toBe(true));
+		expect(list.hasAttribute('inert'), 'a list opened from the panel was blocked').toBe(false);
+		fireEvent.click(screen.getByText('close'));
+		expect(late.hasAttribute('inert'), 'it stayed blocked after the close').toBe(false);
+		page.remove();
+		list.remove();
+	});
+
+	it('keeps out a control in a live region that is not a notice, and leaves the region to speak', () => {
+		render(<><Harness initial /><section aria-live="polite">Previewing<button type="button">Apply</button></section></>);
+		const apply = screen.getByText('Apply');
+		expect(apply.hasAttribute('inert')).toBe(true);
+		expect(apply.parentElement?.closest('[inert]')).toBeNull();
 	});
 
 	it('does not take focus back from something that claimed it during the close', async () => {

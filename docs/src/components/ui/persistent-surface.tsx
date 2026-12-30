@@ -105,7 +105,10 @@ export function usePersistentIds() {
  * reachable so a toast raised while the surface is open is still announced. That is the rule Radix's
  * own `hideOthers` follows for `aria-hidden`. The walk goes down only along the path to a kept node
  * and marks that path's siblings, so an element that merely CONTAINS a live region is not marked
- * whole. Returns what it marked, to be unmarked on close.
+ * whole. A control in a live region other than the toaster (the AI draft's Apply) is marked on its own.
+ *
+ * It keeps marking while the surface is open: turning a phone mounts controls behind it. A child added to `<body>`
+ * itself is a window opened over the surface, a list or a dialog, and is left alone. Returns the undo, for the close.
  *
  * A body child marked `data-modal-exempt` is skipped whole: an overlay that must stay usable ABOVE
  * this surface. Vetrina's stage is the one today. Its narration is a live region, so without the
@@ -113,24 +116,48 @@ export function usePersistentIds() {
  * inert: a lesson that opened the Share sheet painted an Exit no click could reach, and the click
  * fell through to the share row underneath (measured on the built Studio, 2026-10-06).
  */
-function inertOthers(keep: Element): Element[] {
-  const kept = [keep, ...document.querySelectorAll("[aria-live]")].filter((el) => !keep.contains(el) || el === keep)
-  const onPath = new Set<Element>()
-  for (const k of kept) for (let n: Element | null = k; n && n !== document.body; n = n.parentElement) onPath.add(n)
-  const marked: Element[] = []
-  const walk = (parent: Element) => {
-    for (const child of parent.children) {
-      if (kept.includes(child) || child.hasAttribute("data-modal-exempt")) continue
-      if (onPath.has(child)) walk(child)
-      else if (!child.hasAttribute("inert")) {
-        child.setAttribute("inert", "")
-        marked.push(child)
+function inertOthers(keep: Element): () => void {
+  const atOpen = new Set<Element>(document.body.children)
+  const marked = new Set<Element>()
+  const mark = (el: Element) => {
+    if (el.hasAttribute("inert")) return
+    el.setAttribute("inert", "")
+    marked.add(el)
+  }
+  const markAll = () => {
+    const live = [...document.querySelectorAll("[aria-live]")].filter((el) => !keep.contains(el))
+    const kept = new Set<Element>([keep, ...live])
+    const onPath = new Set<Element>()
+    for (const k of kept) for (let n: Element | null = k; n && n !== document.body; n = n.parentElement) onPath.add(n)
+    const walk = (parent: Element) => {
+      for (const child of parent.children) {
+        if (kept.has(child) || child.hasAttribute("data-modal-exempt") || (parent === document.body && !atOpen.has(child))) continue
+        if (onPath.has(child)) walk(child)
+        else mark(child)
       }
     }
+    walk(document.body)
+    for (const el of live) {
+      if (el.matches(TOASTER) || el.closest("[data-modal-exempt]") || !inPage(el)) continue
+      for (const control of el.querySelectorAll(CONTROL)) mark(control)
+    }
   }
-  walk(document.body)
-  return marked
+  /** Not in a window opened over the surface since. */
+  const inPage = (el: Element) => [...atOpen].some((top) => top !== keep && top.contains(el))
+  markAll()
+  const watch = new MutationObserver((changes) => {
+    if (changes.some(({ target, addedNodes }) => addedNodes.length > 0 && target instanceof Element && !target.closest(`[inert], ${TOASTER}`) && inPage(target))) markAll()
+  })
+  watch.observe(document.body, { childList: true, subtree: true })
+  return () => {
+    watch.disconnect()
+    for (const el of marked) el.removeAttribute("inert")
+  }
 }
+
+/** Sonner's own mark on its live region (ui/sonner.tsx): a notice's button is for use over a surface. */
+const TOASTER = "[data-react-aria-top-layer]"
+const CONTROL = 'a[href], button, input, select, textarea, [contenteditable="true"], [tabindex]'
 
 export function PersistentSurface({
   open,
@@ -253,11 +280,11 @@ export function PersistentSurface({
     // bookkeeping still balances when it closes.
     const hiddenBy = root.getAttribute("aria-hidden")
     if (hiddenBy !== null) root.removeAttribute("aria-hidden")
-    const others = inertOthers(root)
+    const release = inertOthers(root)
     // Into the dialog, unless the caller already put focus somewhere inside it.
     if (!box.contains(document.activeElement)) box.focus({ preventScroll: true })
     return () => {
-      for (const el of others) el.removeAttribute("inert")
+      release()
       if (hiddenBy !== null && root.isConnected) root.setAttribute("aria-hidden", hiddenBy)
     }
   }, [open])
