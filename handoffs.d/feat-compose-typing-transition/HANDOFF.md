@@ -9,26 +9,26 @@ tags: []
 line: perf-compose-typing
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:16:55Z
+updated: 2026-12-30T16:48:07Z
 budget: 2 agent runs (Opus)
 goal: a letter typed in Compose shows at once, and nothing typed is lost
-waits_on: "#4782 to merge"
+waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-The branch has main merged in up to d4a8e21d. Two tests are new: a deck switch and a tab close right after a letter in Compose. #4601 made typing slow on main, and #4782 fixes that, so this PR's gain must be measured again on top of #4782. The timings in the PR body and the note (`engineering/decisions/2026-12-27-compose-typing-transition.md`) are older than both and are not proof any more. Step two (the deck text out of the shell's render) is still not built (issue 4591).
+Main is merged in up to 4266d11c9, with #4782. The gain is still there, but Firefox got slower: the preview drew inside the letter's own frame. `FocusedPreview.tsx` now draws right after that frame, and typing in both editors is faster than on main. Browser tests pass, 137, and 220 more under load. The timings in the PR body and the note are the old ones. The owner's approved plan has this before the release (S14, issue 4591). Step two (the deck text out of the shell's render) is not built.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Measure the gain again once #4782 has merged**
-   - why: if the gain is gone, close this PR
-   - where: this branch, with main merged in
-   - done when: 40 and 120 slides timed, 3 browsers, phone size
+1. **P1 · Final timings, main against this branch**
+   - why: the card needs them, with when the slide is done changing
+   - where: this branch, 40 and 120 slides, 3 browsers, phone size
+   - done when: the note and the PR body carry the new tables
    - evidence: the table in the PR body
-   - verify: no letter lost, doubled or out of order
+   - verify: the slide is not done later than on main
 2. **P2 · Grade and card**
    - why: the owner merges from the card
    - where: the PR
@@ -38,7 +38,6 @@ None.
 
 ## Gotchas met
 - Check typing with Undo, an input method, a deck switch and a tab close. Close this folder and take the PR out of draft before the card.
-- One reading to check: Firefox, 120 slides, 24 against 40 ms in one early round.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
