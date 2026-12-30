@@ -94,3 +94,46 @@ test('a selection, and what was undone with, outlast a turn @mobile @webkit-phon
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect.poll(() => line(page)).toBe('Body one.');
 });
+
+// Once the typing is over the phone's own keyboard is gone: a key comes from a hardware one, and sideways it is for the slide.
+for (const mode of ['Source', 'Compose'] as const) {
+	test(`in ${mode}, sideways after typing, arrows turn the slides and Backspace takes nothing away unseen @mobile @webkit-phone @gecko`, async ({ page }) => {
+		await openAt(page, mode);
+		await page.keyboard.type('ab');
+		await page.setViewportSize(SIDE);
+		await expect.poll(() => keyboard(page)).toBe('none');
+		const live = page.locator('[data-cinema-stage] [aria-live="polite"]').last();
+		await page.keyboard.press('Backspace');
+		await expect(live).toHaveText('Slide 1 of 2');
+		await page.keyboard.press('ArrowRight');
+		await expect(live).toHaveText('Slide 2 of 2');
+		await page.keyboard.press('ArrowLeft');
+		await expect(live).toHaveText('Slide 1 of 2');
+		expect(await line(page)).toBe('Body one.ab');
+	});
+}
+
+test('sideways after typing, none of the hidden editor\'s controls can be reached @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose');
+	await page.setViewportSize(SIDE);
+	await expect.poll(() => keyboard(page)).toBe('none');
+	const editor = page.locator('[data-pane-role="editor"]');
+	expect(await editor.locator('button').count()).toBeGreaterThan(5);
+	await expect(editor.getByRole('button')).toHaveCount(0);
+	// On a button when the phone turns, the person was not typing: nothing is held.
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	await editor.getByRole('button', { name: 'Delete slide' }).first().focus();
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test('a menu that is open when the phone turns does not stay over the slide @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose');
+	await page.locator('[data-pane-role="editor"]').getByRole('button', { name: 'Insert', exact: true }).click();
+	await expect(page.getByRole('menu')).toBeVisible();
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect(page.getByRole('menu')).toHaveCount(0);
+});

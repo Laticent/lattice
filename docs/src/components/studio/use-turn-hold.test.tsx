@@ -7,7 +7,7 @@ import { useTurnHold } from './use-turn-hold';
 function Pane({ sideways }: { sideways: boolean }) {
 	const pane = React.useRef<HTMLDivElement | null>(null);
 	const held = useTurnHold(sideways, pane);
-	return <><div ref={pane} data-held={held}><input id="in" /><input id="in2" inputMode="search" /></div><input id="out" /></>;
+	return <><div ref={pane} data-held={held}><input id="in" /><input id="in2" inputMode="search" /><button id="btn" type="button">x</button></div><input id="out" /></>;
 }
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
 const held = () => el('in').parentElement?.dataset.held;
@@ -43,6 +43,10 @@ it('gives a field back the keyboard it asked for', () => {
 it('holds nothing when nobody types in the pane, and lets go when the focus leaves it', () => {
 	const { rerender } = render(<Pane sideways={false} />);
 	el('out').focus();
+	rerender(<Pane sideways />);
+	expect(held()).toBe('false');
+	rerender(<Pane sideways={false} />);
+	el('btn').focus();
 	rerender(<Pane sideways />);
 	expect(held()).toBe('false');
 	rerender(<Pane sideways={false} />);
