@@ -1,5 +1,5 @@
-// THE HOME BAKE: every slide the home page shows in a frame (the venue demo's three, the close's three),
-// drawn once at build time so the page needs no engine and no 1.4 MB stylesheet to show them
+// THE HOME BAKE: every slide the home page shows in a frame (the venue demo's three, the Thursday scene's
+// one slide in three layouts, the close's three), drawn once at build time so the page needs no engine and no 1.4 MB stylesheet to show them
 // (engineering/decisions/2026-12-05-home-bake.md; the page's half is src/components/landing/baked-slides.tsx).
 //
 // After `astro build`, this opens the built home page in headless Chrome with its slides forced live
@@ -27,6 +27,14 @@
 //      palette and mode captured to within 0.01% of its pixels (92 of a 1280x720 slide; scripts/lib/
 //      pixel-slack.mjs): text antialiasing differs by machine, and a real drift moves thousands. A style
 //      difference, a different size or more pixels off than that fails the build.
+//   6. SHARE. Every document carries the same hidden block of texture definitions, about 41 KB that a
+//      palette block points into. The bake keeps one copy and a marker in each slide, and the page puts
+//      it back (src/components/landing/bake-defs.mjs). The build fails unless the document the page
+//      rebuilds is the one the gate passed, byte for byte, and unless nothing in the file runs: no
+//      script, no event handler, and no stylesheet the sanitizer would change (scripts/lib/bake-inert.mjs).
+//   7. CEILING. The page loads `bake.json` whole before its first baked slide shows, and no route budget
+//      counts it (check-route-budget.mjs measures a route's HTML and script). So it has a ceiling of its
+//      own (scripts/lib/bake-ceiling.mjs), gzipped the way the route budget gzips. Over it, the build fails.
 //
 // Writes `playground/v/<hash>/home-bake/bake.json` and `home-bake/palettes/<name>.css` under the built
 // site. Needs Chrome (scripts/lib/chrome-path.mjs). Run by `npm run build` and `build:e2e`.
@@ -38,6 +46,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { hoistDefs, restoreDefs } from '../src/components/landing/bake-defs.mjs';
+import { BAKE_GZ_CEILING, gzBytes, overCeiling } from './lib/bake-ceiling.mjs';
+import { notInert, readMarkup } from './lib/bake-inert.mjs';
 import { chromePath } from './lib/chrome-path.mjs';
 import { allowedPixels, pixelsOff, withinSlack } from './lib/pixel-slack.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
@@ -66,7 +77,7 @@ const CAPTURES = [
 // At most this many more captures to break token ties, before the bake gives up and names them.
 const MAX_TIEBREAKS = 4;
 
-const BAKE_IDS = ['venue-one', 'venue-split-0', 'venue-split-1', 'close-0', 'close-1', 'close-2'];
+const BAKE_IDS = ['venue-one', 'venue-split-0', 'venue-split-1', 'design-waterfall', 'design-bars', 'design-table', 'close-0', 'close-1', 'close-2'];
 
 function fail(msg) {
 	console.error(`✗ home bake: ${msg}`);
@@ -508,6 +519,35 @@ async function tokenize(caps, { tokensOf, siteTokens, captureMore, prefer }) {
 	return out;
 }
 
+// 6. SHARE: every slide's document carries the same block of texture definitions, so the bake keeps one
+// copy and a marker in each slide; the page puts it back (src/components/landing/bake-defs.mjs).
+// The documents the gates passed are the ones the page rebuilds, or nothing ships.
+async function shareDefs(page, frames, origin) {
+	const drawn = Object.fromEntries(frames.map((f) => [f.id, f.doc.replaceAll(origin, '')]));
+	const shared = hoistDefs(drawn);
+	for (const [id, doc] of Object.entries(drawn)) {
+		if (restoreDefs(shared.slides[id], shared.defs) !== doc) fail(`${id}: the document the page rebuilds from the shared texture definitions is not the one the gates passed`);
+	}
+	// The page writes these documents into frames that run no script. Hold them to that too, whole, as the page
+	// rebuilds them, and the shared block on its own (HARD RULE #22).
+	for (const [name, markup] of [['the shared texture definitions', shared.defs], ...Object.entries(drawn)]) {
+		const runs = notInert(name, await page.evaluate(readMarkup, markup), sanitizeStyleText);
+		if (runs) fail(`${runs}; nothing in a baked frame may run`);
+	}
+	return shared;
+}
+
+// 7. CEILING: the bake as the file holds it. A bake over the ceiling, or one that names this script's own
+// server, ships nothing.
+function sealBake(bake) {
+	const json = JSON.stringify(bake);
+	const at = json.indexOf('127.0.0.1');
+	if (at >= 0) fail(`the bake names the local server; it would break on the site: …${json.slice(at - 120, at + 80)}…`);
+	const heavy = overCeiling(bake);
+	if (heavy) fail(heavy);
+	return json;
+}
+
 async function main() {
 	const started = Date.now();
 	const exe = chromePath();
@@ -680,17 +720,14 @@ async function main() {
 		fs.rmSync(out, { recursive: true, force: true });
 		fs.mkdirSync(path.join(out, 'palettes'), { recursive: true });
 		for (const [p, block] of blocks) fs.writeFileSync(path.join(out, 'palettes', `${p}.css`), sanitizeStyleText(block));
-		const bake = { v: 2, css: sanitizeStyleText(absCss), slides: Object.fromEntries(frames.map((f) => [f.id, f.doc.replaceAll(origin, '')])), palettes: [...blocks.keys()] };
-		const json = JSON.stringify(bake);
-		if (json.includes('127.0.0.1')) {
-			const at = json.indexOf('127.0.0.1');
-			fail(`the bake names the local server; it would break on the site: …${json.slice(at - 120, at + 80)}…`);
-		}
+		const shared = await shareDefs(page, frames, origin);
+		const bake = { v: 3, css: sanitizeStyleText(absCss), defs: shared.defs, slides: shared.slides, palettes: [...blocks.keys()] };
+		const json = sealBake(bake);
 		fs.writeFileSync(path.join(out, 'bake.json'), json);
 		const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 		const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
 		console.log(
-			`home bake: base sheet ${kb(baseCss.length)} → ${kb(css.length)} (${pruned.keptRules}/${pruned.totalRules} rules); bake.json ${kb(json.length)}; palette blocks ${kb(Math.max(...[...blocks.values()].map((b) => b.length)))} at most; ${shots} slides match live in ${combos.map((c) => c.join(' ')).join(', ')} (${nearlyExact.length ? `${shots - nearlyExact.length} exactly, ${nearlyExact.length} within the pixel slack, at most ${worstOff} off: ${nearlyExact.join('; ')}` : 'every one exactly'}); ${sec(Date.now() - started)} (captures ${sec(captured - started)}, tokens ${sec(tokensDone - captured)}, prune ${sec(prunedAt - tokensDone)}, style gate ${sec(styleGated - prunedAt)}, pixel gate ${sec(Date.now() - styleGated)})`,
+			`home bake: base sheet ${kb(baseCss.length)} → ${kb(css.length)} (${pruned.keptRules}/${pruned.totalRules} rules); bake.json ${kb(json.length)} (${gzBytes(json)} B gzipped of ${BAKE_GZ_CEILING} allowed; texture definitions ${shared.defs ? `shared, one copy of ${kb(shared.defs.length)} for ${frames.length} slides` : 'NOT shared, a copy in each slide'}; nothing in it runs); palette blocks ${kb(Math.max(...[...blocks.values()].map((b) => b.length)))} at most; ${shots} slides match live in ${combos.map((c) => c.join(' ')).join(', ')} (${nearlyExact.length ? `${shots - nearlyExact.length} exactly, ${nearlyExact.length} within the pixel slack, at most ${worstOff} off: ${nearlyExact.join('; ')}` : 'every one exactly'}); ${sec(Date.now() - started)} (captures ${sec(captured - started)}, tokens ${sec(tokensDone - captured)}, prune ${sec(prunedAt - tokensDone)}, style gate ${sec(styleGated - prunedAt)}, pixel gate ${sec(Date.now() - styleGated)})`,
 		);
 	} finally {
 		await browser.close();

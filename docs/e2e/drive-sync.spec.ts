@@ -4,6 +4,8 @@ import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CADENCE, chip, closeLibrary, connect, deckText, mdText as driveText, ID, livePair, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
 import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
+import { liveVaultRecord } from './vault-index';
+import { heldOpen, release, reopenWithoutCopy } from './vault-profile';
 
 // DRIVE SYNC ON THE REAL STUDIO (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §10's proof):
 // two persistent browser contexts are two devices on one Google account, each routed to the fake Drive server
@@ -227,6 +229,49 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await closeLibraryImages(a);
 		await openLibraryImages(a);
 		await expect(a.locator('[data-media-card="synced-trash-photo"]')).toHaveCount(1);
+		expect(drive.transportErrors).toEqual([]);
+	});
+
+	test('a Drive review still open at a reload waits for the deck\'s text, and its answer is kept', async ({ devices }) => {
+		const drive = fakeDrive();
+		await stubGoogle(devices.a, drive, undefined, 'a');
+		const md = () => drive.files().find((f) => f.path === `Feybon/Decks/${ID}.md` && !f.trashed);
+		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
+		const a = await devices.a.newPage();
+		await seedDeck(a);
+		await connect(a);
+		await closeLibrary(a);
+		await expect.poll(mdText, CADENCE).toContain('- first line');
+		drive.web().update(md()?.id as string, mdText().replace('- first line', '- first line, changed in Drive'));
+		await a.evaluate(() => window.dispatchEvent(new Event('focus')));
+		const dialog = a.locator('[data-outside-review]');
+		await expect(dialog).toBeVisible(CADENCE);
+		// Whether the question was ever on screen while the deck had no text to apply its answer to.
+		await a.addInitScript(() => {
+			new MutationObserver(() => {
+				if (document.querySelector('[data-deck-wait]') && document.querySelector('[data-outside-review]')) (window as unknown as { __askedTooSoon?: boolean }).__askedTooSoon = true;
+			}).observe(document, { childList: true, subtree: true });
+		});
+		await reopenWithoutCopy(a, 'held');
+		await heldOpen(a);
+		await expect(a.locator('[data-deck-wait="loading"]')).toHaveCount(1);
+		await release(a);
+		await expect(dialog).toBeVisible(CADENCE);
+		expect(await a.evaluate(() => (window as unknown as { __askedTooSoon?: boolean }).__askedTooSoon ?? false)).toBe(false);
+		await a.locator('[data-review-apply]').click();
+		await expect(dialog).toHaveCount(0);
+		await expect.poll(() => deckText(a)).not.toContain('changed in Drive');
+		expect(await deckText(a)).toContain('- first line');
+		// Kept: the answer goes up to Drive, once sync is resumed after the reload, and the next visit opens on it without asking again.
+		await resume(a);
+		await expect.poll(mdText, CADENCE).not.toContain('changed in Drive');
+		await expect.poll(() => drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed).length, CADENCE).toBe(0);
+		expect(mdText()).toContain('- first line');
+		expect(await liveVaultRecord(a, `.feybon/reviews/${ID}.json`)).toBeUndefined();
+		await reloadAsNewTab(a, ID);
+		await expect.poll(() => deckText(a), { timeout: 30_000 }).toContain('- first line');
+		expect(await deckText(a)).not.toContain('changed in Drive');
+		await expect(dialog).toHaveCount(0);
 		expect(drive.transportErrors).toEqual([]);
 	});
 
