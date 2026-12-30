@@ -35,8 +35,8 @@ function carry(read: string, at: number, landed: string): number {
  * It is asked once per beat, so the light never moves inside a sentence, and it holds no React state: the narration
  * record's identity is what auto-advance runs on, and a new record mid-read can end the chain (#904, #1394).
  *
- * It is NOT taken when the slide already shows the Guide's light, when its key beat has been read, or when no sentence
- * being read starts where the key beat does (the quick reading ran it into the one before): that slide plays on as it
+ * It is NOT taken when the slide already shows the Guide's light, when it has no key beat or has read it, or when no
+ * sentence being read starts where the key beat does (the quick reading ran it into the one before): that slide plays on as it
  * began, and the next one is bound from its start.
  */
 export function createLateBinding() {
@@ -45,17 +45,18 @@ export function createLateBinding() {
 	let lit = false;
 	/** The sentence last left unbound: a pause, or the Stage opening, asks about it again partway through. */
 	let refused = -1;
+	/** Another slide, or this one's next Play: nothing is lit or bound yet. */
+	const start = (record: object) => {
+		of = record;
+		taken = null;
+		lit = false;
+		refused = -1;
+	};
 	return {
 		/** The binding this beat plays with. `at` is its sentence's offset in `record.text`, or -1 once the reading has
 		 *  ended; `starts` are the offsets of every sentence in it. */
 		take(record: { text: string }, landed: Landed, at: number, starts: readonly number[], section: Element | null): Bound | null {
-			if (of !== record || at < 0) {
-				// Another slide, or this one's next Play: nothing is lit or bound yet.
-				of = record;
-				taken = null;
-				lit = false;
-				refused = -1;
-			}
+			if (of !== record || at < 0) start(record);
 			if (at < 0) return null;
 			if (!taken) {
 				if (at === refused) return null;
@@ -64,17 +65,17 @@ export function createLateBinding() {
 				const scene = sceneOf(section);
 				if (!scene) return null;
 				const key = landed.refs[keyIndex(landed.refs, scene.key)];
-				if (key) {
-					const keyWord = wordAt(landed.text, key.start);
-					if (keyWord < wordAt(record.text, at) || !starts.some((s) => wordAt(record.text, s) === keyWord)) return null;
-				}
+				if (!key) return null;
+				const keyWord = wordAt(landed.text, key.start);
+				if (keyWord < wordAt(record.text, at) || !starts.some((s) => wordAt(record.text, s) === keyWord)) return null;
 				taken = landed;
 			}
 			return { refs: taken.refs as readonly SceneRef[], at: carry(record.text, at, taken.text) };
 		},
-		/** Told after each beat whether the Guide is on something. */
+		/** Told after each beat, in every delivery, whether the Guide is on something: the deck can turn to somber mid-slide. */
 		after(record: object, aimed: boolean) {
-			if (of === record && aimed) lit = true;
+			if (of !== record) start(record);
+			if (aimed) lit = true;
 		},
 	};
 }

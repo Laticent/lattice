@@ -1330,7 +1330,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (step === 'replay') readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
-	midReadRef.current = reader.guideCue >= 0;
+	midReadRef.current = !bookend && reader.guideCue >= 0; // a greeting's sentences are not the slide's
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
 	// across every transition — that flicker would be a new jank the beat itself introduced.

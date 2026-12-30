@@ -41,6 +41,17 @@ describe('late-binding — a binding that lands while its slide is read', () => 
 		expect(places).toEqual(['Steps', 'Draft', 'One', 'Review', 'Ship'].map((w) => text.indexOf(w)));
 	});
 
+	it('is left alone on a slide with no key beat', () => {
+		const { late, record, section } = setup();
+		expect(late.take(record, { text: full, refs: refs.slice(0, 1) }, 0, STARTS, section)).toBeNull();
+	});
+
+	it('is left alone when the deck turns to somber with a light already up', () => {
+		const { late, record, section } = setup();
+		late.after(record, true); // another delivery's beat: `take` was never asked
+		expect(late.take(record, landed, ONE, STARTS, section)).toBeNull();
+	});
+
 	it('is left alone when the key beat starts partway through a sentence being read', () => {
 		const { late, section } = setup();
 		const read = 'Title One. Two.';

@@ -68,24 +68,26 @@ async function record(page: Page): Promise<() => Promise<Step[]>> {
 		const w = window as unknown as { __steps: { slide: string; page: string; cue: number; lit: string }[] };
 		w.__steps = [];
 		let watched: Document | null = null;
-		const read = () => {
+		const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? '';
+		/** The bullets standing out while others are dimmed. */
+		const litIn = (doc: Document | null) => {
+			const items = [...(doc?.querySelectorAll('li') ?? [])].filter((li) => !li.parentElement?.closest('li'));
+			const up = items.filter((li) => !li.classList.contains('fey-guide-dim'));
+			return up.length < items.length ? up.map(text).join(' | ') : '';
+		};
+		const said = () => {
 			const dialog = document.querySelector('[role="dialog"][data-narration]');
+			const now = dialog?.querySelector('[data-cue][data-state="now"]');
+			return { page: /(\d) \/ 2/.exec(text(dialog))?.[1] ?? '', cue: now ? Number(now.getAttribute('data-cue')) : -1 };
+		};
+		const read = () => {
 			const doc = document.querySelector<HTMLIFrameElement>('[aria-label="Presented slide"] iframe.live')?.contentDocument ?? null;
 			if (doc?.body && doc !== watched) {
 				watched = doc;
 				new MutationObserver(read).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 			}
-			const items = [...(doc?.querySelectorAll('li') ?? [])].filter((li) => !li.parentElement?.closest('li'));
-			const dimmed = items.some((li) => li.classList.contains('fey-guide-dim'));
-			const now = dialog?.querySelector('[data-cue][data-state="now"]');
-			const step = {
-				slide: doc?.querySelector('h2')?.textContent?.trim() ?? '',
-				page: /(\d) \/ 2/.exec(dialog?.textContent ?? '')?.[1] ?? '',
-				cue: now ? Number(now.getAttribute('data-cue')) : -1,
-				lit: dimmed ? items.filter((li) => !li.classList.contains('fey-guide-dim')).map((li) => li.textContent?.trim()).join(' | ') : '',
-			};
-			const last = w.__steps.at(-1);
-			if (!last || last.slide !== step.slide || last.page !== step.page || last.cue !== step.cue || last.lit !== step.lit) w.__steps.push(step);
+			const step = { slide: text(doc?.querySelector('h2')), ...said(), lit: litIn(doc) };
+			if (JSON.stringify(step) !== JSON.stringify(w.__steps.at(-1))) w.__steps.push(step);
 		};
 		new MutationObserver(read).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state', 'data-cue', 'data-narration', 'class'] });
 		read();
@@ -208,6 +210,27 @@ test(`somber: paused as the full narration lands, the slide goes on from its sen
 	// The caption marks no sentence while paused, so only the sentences are compared here.
 	readsOnce(seen.filter((s) => s.cue >= 0), '1', 4);
 	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
+});
+
+test(`paused in the greeting as the full narration lands, the first slide is read from it ${TAGS}`, async ({ page }) => {
+	const letIn = await holdNarration(page);
+	await page.clock.install();
+	const dialog = await openPresent(page, deck('restrained').replace('delivery: restrained', 'delivery: restrained\ngreeting: Good morning, everyone.'));
+	await pauseFrames(page);
+	const steps = await record(page);
+	const play = dialog.getByRole('button', { name: 'Play the presentation' });
+	await play.click();
+	const greeting = dialog.locator('[data-cue]').filter({ hasText: 'Good morning' });
+	await stepUntil(page, async () => (await greeting.count()) > 0, 5);
+	await expect(greeting.first()).toBeVisible();
+	await stepFrame(page, 10);
+	await dialog.getByRole('button', { name: 'Pause' }).click();
+	await letIn(dialog);
+	await play.click();
+	await stepUntil(page, async () => (await dialog.locator('[data-cue]').filter({ hasText: KEY }).count()) > 0, 5);
+	await expect(dialog, 'the slide is read from the full narration').toHaveAttribute('data-narration', 'projected');
+	await readToEnd(page, dialog);
+	expect(litOn(await steps(), TITLE)[0]).toContain(KEY);
 });
 
 test(`somber: Highlight turned on, off and on again while the slide is read ${TAGS}`, async ({ page }) => {
