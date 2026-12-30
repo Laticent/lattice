@@ -655,6 +655,9 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
 
+/** A phone shows one of its two panes (the CSS is in studio.astro). The other can't be reached, except the editor while it is held. */
+const paneOff = (off: boolean, held = false) => (off ? { 'data-pane-off': held ? 'held' : '', inert: held ? undefined : true } : {});
+
 export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The layout catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
@@ -4603,8 +4606,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// mobile the Edit/Preview pane swap owns visibility, and in Foundry the
 	// Compose grid isn't rendered; state is retained across both.
 	const splitUsable = !mobile && view === 'compose';
-	/** Panels dock beside the panes; on a phone they are sheets. A phone turned sideways is as wide as a small tablet, so the width can't say it. */
-	const docks = !mobile;
+	// What docks beside the panes, each said once for the list of panel ids below and for the markup. On a phone they are all sheets, and
+	// one turned sideways is as wide as a small tablet, so the width alone can't say it.
+	const desktopDocks = desktop && !mobile;
+	const tabletDocks = bp === 'tablet' && !mobile;
+	const craftDocks = desktopDocks && effectiveStop === 'craft';
+	const settingsDocked = craftDocks && inspectorOpen;
+	const assistantDocked = craftDocks && assistantOpen;
+	const tabletInspectorDocked = tabletDocks && effectiveStop === 'craft' && inspectorOpen;
 	// What lies BEHIND every phone panel, named for its back chevron. Two answers, because
 	// the header and the ⋯ menu render in BOTH views — a flat "Deck" would be a lie inside
 	// Foundry, which is the same class of mistake as the "‹ Studio" this replaces.
@@ -4631,19 +4640,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	//     `clientOnlyPanelIds` because that seed is only safe on an island that never
 	//     server-renders — this one is `client:only` (studio.astro). The Playground, which
 	//     hydrates, deliberately does not pass it (#1553).
-	// `splitConfigKey` is DERIVED from this list, so those two cannot drift. Be precise about
-	// what that does and does not buy: it does NOT tie the list to the JSX below, which stays a
-	// second hand-maintained copy of the same four conditions ~2,200 lines away. A panel added
-	// to the render and not to this list is worse than a missed restore — `configKey` would not
-	// change either, so the restore effect never re-runs on that toggle, and the seed can render
-	// another config's saved share (the library rejects an incomplete `defaultLayout` in its init
-	// path but not in `getPanelStyles`). Every reachable combination was enumerated and agrees
-	// today; keep them in step by hand, and treat this note as the reason to.
+	// `splitConfigKey` is DERIVED from this list, and the list and the markup read the same names, so they cannot drift. A panel added to
+	// the render and not to this list is worse than a missed restore: `configKey` would not change either, so the restore effect never
+	// re-runs on that toggle, and the seed can render another config's saved share (the library rejects an incomplete `defaultLayout`
+	// in its init path but not in `getPanelStyles`).
 	const splitPanelIds = [
-		...(docks && desktop && effectiveStop === 'craft' && inspectorOpen ? ['studio-settings'] : []),
-		...(docks && desktop && effectiveStop === 'craft' && assistantOpen ? [libraryOpen ? 'studio-library' : 'studio-assistant'] : []),
+		...(settingsDocked ? ['studio-settings'] : []),
+		...(assistantDocked ? [libraryOpen ? 'studio-library' : 'studio-assistant'] : []),
 		...STUDIO_SPLIT_PANEL_IDS,
-		...(docks && bp === 'tablet' && effectiveStop === 'craft' && inspectorOpen ? ['studio-tablet-inspector'] : []),
+		...(tabletInspectorDocked ? ['studio-tablet-inspector'] : []),
 	];
 	const splitConfigKey = splitPanelIds.join(',');
 	const split = useResizableSplit({
@@ -9973,7 +9978,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				   never a remount. The split always contributes FIVE children so track lists can't
 				   drift (#721 zero-void invariant). */
 				<div className="relative flex min-h-0 flex-1">
-					{docks && desktop && effectiveStop === 'craft' && activityBar}
+					{craftDocks && activityBar}
 					{/* The skip-link target and the ONE `main` landmark of this document (ADR
 					    §5). It wraps the split rather than retagging it — `ResizablePanelGroup`
 					    renders react-resizable-panels' own `div` and exposes no tag prop, so a
@@ -10045,7 +10050,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						)}
 						{/* Before the group on desktop, where the column is the first one; after it on
 						    tablet, where it is the last — so the tab order still follows the screen. */}
-						{docks && desktop && settingsDock}
+						{desktopDocks && settingsDock}
 					<ResizablePanelGroup
 						className="group/split min-h-0 flex-1"
 						data-studio-split=""
@@ -10060,7 +10065,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{/* Settings — docks next to the bar (desktop-Craft) as a resizable Panel.
 						    react-resizable-panels enforces the px min itself; close = the Panel is
 						    simply not rendered (the activity-bar icon reopens it). */}
-						{docks && desktop && effectiveStop === 'craft' && inspectorOpen && (
+						{settingsDocked && (
 							<>
 								<ResizablePanel id="studio-settings" data-studio-pane="" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-r border-border bg-background">
 									{/* Empty: the settings are drawn over this box by `settingsDock`, which outlives it. */}
@@ -10073,7 +10078,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    to the editor (desktop-Craft) as a resizable Panel. Mutually exclusive;
 						    close = the launcher toggle. This is the Coach/Library/Chat resize the
 						    2026-07-19 migration adds. */}
-						{docks && desktop && effectiveStop === 'craft' && assistantOpen && (
+						{assistantDocked && (
 							<>
 								{/* Library keeps its own panel id so switching the assistant slot
 								    Coach→Library is a fresh panel identity, and each keeps its own
@@ -10126,7 +10131,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{/* Editor pane — collapsible to its rail (46px). Hidden at the Read stop so
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
-						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" data-pane-off={!mobile || effPane === 'edit' ? undefined : editorHeld ? 'held' : ''} inert={mobile && effPane !== 'edit' && !editorHeld ? true : undefined} minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" {...paneOff(mobile && effPane !== 'edit', editorHeld)} minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{editorPane}
 							{splitRailA}
 						</ResizableSplitPanel>
@@ -10134,14 +10139,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{/* Preview pane — collapsible to its rail (46px); fills the surface at Read
 						    (the editor Panel's OUTER div is hidden by id in studio.astro's is:global
 						    block; a Tailwind class lands on the inner div and can't shrink the outer). */}
-						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" data-pane-off={mobile && effPane !== 'preview' ? '' : undefined} inert={mobile && effPane !== 'preview' ? true : undefined} minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" {...paneOff(mobile && effPane !== 'preview')} minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{previewPane}
 							{splitRailB}
 						</ResizableSplitPanel>
 
 						{/* Tablet-Craft: the Inspector docks on the RIGHT as a resizable Panel (no
 						    activity bar below desktop; the in-panel Slide/Deck segment is its scope). */}
-						{docks && bp === 'tablet' && effectiveStop === 'craft' && inspectorOpen && (
+						{tabletInspectorDocked && (
 							<>
 								<ResizableHandle aria-label="Resize inspector panel" />
 								<ResizablePanel id="studio-tablet-inspector" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-l border-border bg-background">
@@ -10150,7 +10155,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							</>
 						)}
 					</ResizablePanelGroup>
-					{docks && bp === 'tablet' && settingsDock}
+					{tabletDocks && settingsDock}
 					{landscapePhone && (
 						<>
 							<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
