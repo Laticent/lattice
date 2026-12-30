@@ -283,7 +283,7 @@ commit new PNGs.
 On Feybon's own site, use `BrandLockup` from `docs/src/components/site/BrandLockup.tsx`. Give it the
 height of the capital F and it works out the rest, from numbers `generate.py` writes. It follows the site's light or dark setting. `BrandName` draws the
 name alone. Printed from a dark page, the name is
-gray, because the paper may be white or dark.
+gray, because the paper may be white or dark. That is the only place the name may be gray.
 
 Two files hold copies of the small symbol: `docs/src/components/site/BrandMark.tsx`
 and `docs/src/components/studio/FeybonMark.tsx`. Update them by hand; a test fails if the dots, the lines or their colors differ.

@@ -234,9 +234,16 @@ export const NAME_HEIGHT = {n(tall)};
 	.brand-name {{
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
+		/* The mask reaches past the color, or a PDF shows a hairline where their edges meet. */
+		box-sizing: content-box;
+		padding: 2px;
+		margin: -2px;
+		background-clip: content-box;
+		-webkit-mask-origin: content-box;
+		mask-origin: content-box;
 	}}
 	[data-mode="dark"] .brand-name {{
-		background: gray;
+		background-color: gray;
 	}}
 }}
 """,
