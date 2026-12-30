@@ -68,8 +68,8 @@
 // THE NEXT PAGE'S START (#4772). It can lose a file too, and then only another new page helps. So after a failed start the new
 // page does not let Astro import the app until every startup file it names in a preload link is here, and it asks again for a
 // file that got lost. Not on a first try: holding made a start without losses 180 ms slower in WebKit, which otherwise works
-// through the files as they come in. Unless the browser offers no service worker (an app’s built-in browser on an iPhone, for one): nothing else asks again
-// there, and the reload is a request that can get lost as well. In 7 of 7 starts that stayed dead without a worker it did.
+// through the files as they come in. Unless no service worker can run (an app’s built-in browser on an iPhone, for one, or blocked
+// storage): nothing else asks again there, and the reload is a request that can get lost as well. In 7 of 7 starts that stayed dead without a worker it did.
 //   - Astro has no hook for this. Its inline script assigns `Astro.only`, the function that starts a `client:only` island, so
 //     that property is defined here first and wraps what Astro assigns.
 //   - Also the renderer, which every start needs and no link names.
@@ -193,7 +193,7 @@ export function installStaleDeployRecovery(win, opts) {
 		let only;
 		const held = [];
 		// No service worker will ever ask again for a lost file here, so the first page does (see THE NEXT PAGE'S START).
-		const alone = !win.navigator.serviceWorker;
+		const alone = noWorker();
 		if (alone || failedBefore()) {
 			const hold = new win.MutationObserver((records) => {
 				for (const { addedNodes } of records)
@@ -282,6 +282,15 @@ export function installStaleDeployRecovery(win, opts) {
 			return Date.now() - (Number(win.sessionStorage.getItem(guardKeyOf(tag))) || 0) < ms;
 		} catch (_) {
 			return true; // no storage, no guard: never risk a reload loop
+		}
+	}
+
+	// Whether no service worker can run here. A browser that blocks storage refuses to register one, and throws at these names.
+	function noWorker() {
+		try {
+			return !win.navigator.serviceWorker || !win.sessionStorage;
+		} catch (_) {
+			return true;
 		}
 	}
 

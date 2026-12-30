@@ -76,13 +76,6 @@ describe('after a failed start, the next one waits for the files the page names'
 		expect([p.again, p.fetch.mock.calls]).toEqual([[], []]);
 	});
 
-	it('never waits where the browser stores nothing: no page can tell there that a start failed', async () => {
-		const p = page({ blocked: true });
-		void p.astro.only?.('app');
-		await soon();
-		expect(p.started).toHaveBeenCalledOnce();
-	});
-
 	it('holds nothing for a failed start more than 10 minutes ago', async () => {
 		const p = page({ failedBefore: `${Date.now() - 600_001} 1` });
 		const script = document.head.appendChild(Object.assign(document.createElement('script'), { type: 'module', src: '/_astro/page.3.js' }));
@@ -209,8 +202,12 @@ describe('after a failed start, the next one waits for the files the page names'
 	});
 
 	// An app's built-in browser on an iPhone, for one: no worker will ask again there, and a reload can get lost.
-	it.each([false, true])('waits on a first try as well where the browser offers no service worker (storage blocked: %s)', async (blocked) => {
-		const p = page({ failedBefore: false, worker: false, blocked });
+	// Blocked storage means no worker either, and no reload: nothing could count it.
+	it.each([
+		['offers no service worker', { worker: false }],
+		['blocks storage', { blocked: true }],
+	])('waits on a first try as well where the browser %s', async (_, how) => {
+		const p = page({ failedBefore: false, ...how });
 		const script = document.createElement('script');
 		script.type = 'module';
 		script.src = '/_astro/page.3.js';
