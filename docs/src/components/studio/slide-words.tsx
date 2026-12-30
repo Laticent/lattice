@@ -25,8 +25,9 @@ export type Here = {
 	chunk: string;
 	source: string;
 	slideNumber: number;
-	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
-	pin?: (source: string) => void;
+	/** In a live session: keep `source` findable, one for each `who`, so an edit started on it still lands on its slide
+	 *  (live-controller.ts). */
+	pin?: (source: string, who?: string) => void;
 	/** The place in the deck of the slide `unit`, or -1 when it was deleted. */
 	placeOf: (unit: UnitId | undefined, start?: Start) => number;
 };
@@ -51,11 +52,11 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	const place = () => {
 		const o = owner.current;
 		if (!o) return here.slideNumber - 1;
-		return o.deckId === here.deckId ? here.placeOf(o.unit, o.from) : -1;
+		return o.deckId === here.deckId ? here.placeOf(o.unit, here.pin && o.from) : -1;
 	};
 	const begin = () => {
 		if (unsaved(owner.current)) return;
-		here.pin?.(here.source);
+		here.pin?.(here.source, field);
 		const from = { on: here.source, at: here.slideNumber - 1, slide: here.chunk };
 		owner.current = { unit: here.unit, number: here.slideNumber, deckId: here.deckId, slide: here.chunk, was: saved, from: here.pin ? from : undefined };
 	};
@@ -68,8 +69,12 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		owner.current = undefined;
 		setDraft(text);
 	};
+	/** The slides whose words wait although nobody deleted them, to say so when somebody does. */
+	const alive = React.useRef(new Map<string, Owner>());
 	const wait = (o: Owner) => {
-		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone: place() < 0 });
+		const gone = o.deckId === here.deckId && place() < 0;
+		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone });
+		if (!gone) alive.current.set(key, o);
 		owner.current = undefined;
 	};
 	/** Save the words on their slide. False: they are still unsaved. */
@@ -78,11 +83,19 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		if (!write || (o ? !unsaved(o) : draft === saved)) return true;
 		const at = place();
 		if (at < 0) return false; // the effect below keeps them
-		if (!write(draft, o?.from ?? (o && !isHere(o) ? { on: here.source, at, slide: o.slide } : undefined))) return false;
+		if (!write(draft, (here.pin && o?.from) ?? (o && !isHere(o) ? { on: here.source, at, slide: o.slide } : undefined))) return false;
 		owner.current = undefined;
 		// The panel shows another slide by now: the field is that slide's again.
 		if (o && !isHere(o)) setDraft(saved);
 		return true;
+	};
+	/** The author left the field. A save that was refused waits in a box of its own, where a reload keeps it. */
+	const leave = () => {
+		const o = owner.current;
+		if (commit() || !o || place() < 0) return;
+		wait(o);
+		setKey(newKey());
+		setDraft(saved);
 	};
 	const leaving = React.useRef(() => {});
 	React.useLayoutEffect(() => {
@@ -90,6 +103,12 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			const o = owner.current;
 			if (o && unsaved(o) && (!write || !commit())) wait(o);
 		};
+		for (const [id, w] of alive.current) {
+			if (w.deckId !== here.deckId || here.placeOf(w.unit, here.pin && w.from) >= 0) continue;
+			alive.current.delete(id);
+			const words = waitingWords(w.deckId).find((x) => x.id === id);
+			if (words) keepWords(w.deckId, { ...words, gone: true });
+		}
 		const o = owner.current;
 		if (!o || !unsaved(o)) return;
 		if (isHere(o)) {
@@ -112,12 +131,23 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	});
 	// The panel closed, or was built again in another shape (a phone was turned), with words in the field.
 	React.useEffect(() => () => leaving.current(), []);
-	// Another slide, or new text on this one: show it, unless the field still holds words of a slide that was moved away.
+	// Another slide, or new text on this one: show it, unless the field still holds words of a slide that was moved away, or
+	// the author has just followed that slide.
+	const seen = React.useRef(visit);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new slide or new saved text fills the field again.
 	React.useEffect(() => {
-		if (write && !(owner.current && !isHere(owner.current) && unsaved(owner.current))) reset(saved);
+		const o = owner.current;
+		const followed = seen.current !== visit;
+		seen.current = visit;
+		if (!write || (o && unsaved(o) && (followed || !isHere(o)))) return;
+		// Someone else's text came into this field while the author typed: the author's waits beside it.
+		if (o && unsaved(o)) {
+			wait(o);
+			setKey(newKey());
+		}
+		reset(saved);
 	}, [saved, visit]);
-	return { field, saved, draft, key, set, reset, begin, commit, place };
+	return { field, saved, draft, key, set, reset, begin, commit, leave, place };
 }
 export type Words = ReturnType<typeof useWords>;
 
@@ -146,9 +176,10 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 		const landed = onMutate((c) => {
 			const text = make(c);
 			const next = setSlideNote(c, name, text);
-			took = next !== c && (!text.trim() || !!slideNote(next, name));
+			took = !text.trim() || !!slideNote(next, name);
 			return took ? next : c;
 		}, from);
+		if (landed !== false && !took) notify("The words could not be saved: this slide's markup is broken.");
 		return took && landed !== false;
 	};
 	const saves = (name: NoteName) => (text: string, from?: Start) => writeNote(name, () => text, from);
@@ -232,7 +263,7 @@ type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: Wa
 function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut }: WaitingProps, props: AreaProps, label: string) {
 	// Flat, and keyed by where the words were typed: the box someone is typing in stays the same element when its slide goes.
 	return list.map((w) => ({ w, back: slideBack(slides, w) })).flatMap(({ w, back }) => [
-		<textarea key={w.id} {...props} aria-label={`${label} for ${w.gone ? 'a deleted' : 'another'} slide`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
+		<textarea key={w.id} {...props} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
 		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} />,
 	]);
 }
@@ -246,7 +277,7 @@ export function WordsArea({ words, waiting, label, onText, onLeave, ...rest }: {
 			{[
 				...waitingFields(kept, waiting, { className: rest.className }, label),
 				kept.length > 0 && <span key="own" aria-hidden="true" className="pt-1 text-[11px] font-semibold text-muted-foreground">On this slide</span>,
-				<textarea key={words.key} aria-label={`${label} for this slide`} {...rest} value={words.draft} onFocus={words.begin} onChange={(e) => (onText ?? words.set)(e.target.value)} onBlur={onLeave ?? words.commit} />,
+				<textarea key={words.key} aria-label={`${label} for this slide`} {...rest} value={words.draft} onFocus={words.begin} onChange={(e) => (onText ?? words.set)(e.target.value)} onBlur={onLeave ?? words.leave} />,
 			]}
 		</div>
 	);

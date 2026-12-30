@@ -15,7 +15,12 @@ why now   — found while proving #4711. The author leaves a slide panel field, 
             the slide around them, so they end up on the slide before. Nothing is lost and nobody is told. The window is the
             network's delay, usually well under a second. The same holds for typing in Source or Compose.
 where     — docs/src/components/studio/live/live-controller.ts (where a co-editor's change arrives)
+            How long: the network's one-way delay plus about 15 ms, before or after the save (measured in Chromium: 18 ms,
+            62 ms and 163 ms with 0, 50 and 150 ms added). From the code, not tried: a dropped connection makes it as long as the drop.
+            Order, agreed with the session that holds this code: after #4769, before slice L3 of #4759. Reuse
+            `TextCarry.changed` from #4769, which sees each change with who made it.
 done when — own words inserted inside a slide that a co-editor deleted at the same time do not stay on another slide: they
-            wait for their author, as words typed for a deleted slide do (waiting-words.ts).
+            wait for their author, as words typed for a deleted slide do (waiting-words.ts). Undo right after the delete
+            does not bring them back twice.
 evidence  — a two-person test with both sides' data-channel messages held back: red on main in Chromium, Firefox and WebKit.
 verify    — hold RTCDataChannel.send on both pages, save a field on one, delete its slide on the other, release both

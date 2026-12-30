@@ -7,6 +7,7 @@ import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
 import { listComments } from './slide-comments';
+import { waitingWords } from './waiting-words';
 
 // The module under test reads the lint core synchronously; in the app, its loader awaits this first.
 beforeAll(() => loadAuthoring());
@@ -771,6 +772,9 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		let slides = first;
 		let here = at;
 		let refuse = false;
+		let live = true;
+		let id = DECK;
+		const pin = vi.fn();
 		const unit = (s: string) => s.split('\n')[0];
 		const onMutate = vi.fn((fn: (c: string) => string, from?: { at: number }) => {
 			if (refuse) return false;
@@ -780,7 +784,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			return true;
 		});
 		const body = () => (
-			<SlideContextBody open deckId={DECK} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={unit(slides[here]) as UnitId} placeOf={(u) => slides.findIndex((s) => unit(s) === u)} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={vi.fn()} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
+			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={unit(slides[here]) as UnitId} placeOf={(u) => slides.findIndex((s) => unit(s) === u)} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
 		);
 		let view: ReturnType<typeof render> | null;
 		function draw() {
@@ -792,6 +796,9 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			show: (n: number) => { here = n; draw(); },
 			set: (next: string[]) => { slides = next; here = Math.min(here, next.length - 1); draw(); },
 			refuse: (v: boolean) => { refuse = v; },
+			pin,
+			open: (deckId: string) => { id = deckId; draw(); },
+			endSession: () => { live = false; draw(); },
 			search: (q: string) => { query = q; draw(); },
 			close: () => { const v = view; view = null; v?.unmount(); },
 			reopen: () => { view = render(body()); },
@@ -894,6 +901,72 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(box(`${label} for a deleted slide`).value).toBe('about two');
 	});
 
+	it('have a hold on their start of their own, so a press in the panel does not take it', () => {
+		const d = deck();
+		type('Say (voice and captions) for this slide', 'about two');
+		expect(d.pin).toHaveBeenCalledWith(join([one, two, three]), 'say');
+		fireEvent.click(box('Say (voice and captions) for this slide'));
+		expect(d.pin.mock.lastCall?.[1]).toBeUndefined();
+		fireEvent.blur(box('Say (voice and captions) for this slide'));
+		expect(d.slides()[1]).toContain('@say{about two}');
+	});
+
+	it('count as saved when only a space or an empty line was added', () => {
+		const mine = '# Two\n\n<!-- @say{about two} -->';
+		const d = deck(1, [one, mine, three]);
+		type('Say (voice and captions) for this slide', 'about two\n');
+		fireEvent.blur(box('Say (voice and captions) for this slide'));
+		d.show(0);
+		expect(document.querySelector('[data-waiting-words]')).toBeNull();
+		expect(d.slides()[1]).toBe(mine);
+	});
+
+	it('wait where a reload keeps them when the save is refused, and say so when their slide goes after that', () => {
+		const d = deck();
+		type('Say (voice and captions) for this slide', 'about two');
+		d.refuse(true);
+		fireEvent.blur(box('Say (voice and captions) for this slide'));
+		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		d.close();
+		d.reopen();
+		expect(box('Say (voice and captions), not saved').value).toBe('about two');
+		type('Handout for this slide', 'for two');
+		fireEvent.blur(box('Handout for this slide'));
+		d.set([one, three]);
+		expect(box('Handout for a deleted slide').value).toBe('for two');
+	});
+
+	it('are saved on their own slide after the session has ended and a slide above is gone', () => {
+		const d = deck();
+		type('Say (voice and captions) for this slide', 'about two');
+		d.set([two, three]);
+		d.show(0);
+		d.endSession();
+		fireEvent.blur(box('Say (voice and captions) for this slide'));
+		expect(saved(d, 'about two').map((s) => s.split('\n')[0])).toEqual(['# Two']);
+	});
+
+	it('of a comment not added are not said to be for a deleted slide when another deck opens', () => {
+		const d = deck();
+		type('New comment for this slide', 'about two');
+		d.open('other-deck');
+		expect(waitingWords(DECK).filter((w) => w.gone)).toEqual([]);
+		d.open(DECK);
+		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
+	});
+
+	it('wait beside the other text when a co-editor saves the same field first', () => {
+		const d = deck();
+		type('Say (voice and captions) for this slide', 'mine');
+		const typing = box('Say (voice and captions) for this slide');
+		d.set([one, '# Two\n\n<!-- @say{theirs} -->', three]);
+		expect(box('Say (voice and captions) for this slide').value).toBe('theirs');
+		expect(box('Say (voice and captions), not saved')).toBe(typing);
+		expect(typing.value).toBe('mine');
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
+	});
+
 	it('discards them when asked', () => {
 		const d = deck();
 		type('Handout for this slide', 'about two');
@@ -940,7 +1013,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		fireEvent.blur(box('Say (voice and captions) for this slide'));
 		expect(saved(d, 'about two')).toEqual([]);
 		d.show(0);
-		expect(box('Say (voice and captions) for another slide').value).toBe('about two');
+		expect(box('Say (voice and captions), not saved').value).toBe('about two');
 		expect(screen.queryByText(/was deleted/)).toBeNull();
 	});
 
@@ -961,6 +1034,18 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		fireEvent.change(box('Say (voice and captions) for this slide'), { target: { value: '' } });
 		d.set([one, two]);
 		expect(screen.queryByText(/was deleted/)).toBeNull();
+	});
+
+	it('an AI draft is saved by "Use it" after the author has been in its field', async () => {
+		vi.mocked(generateDescription).mockResolvedValueOnce({ status: 'ok', text: 'A bar chart.' });
+		const d = deck();
+		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
+		const use = await screen.findByRole('button', { name: /use it/i });
+		fireEvent.focus(box('Alt text for this slide'));
+		fireEvent.blur(box('Alt text for this slide'));
+		expect(d.slides()[1]).toBe(two);
+		fireEvent.click(use);
+		expect(d.slides()[1]).toContain('@alt{A bar chart.}');
 	});
 
 	it('an AI draft of the alt text goes with its slide', async () => {

@@ -848,6 +848,54 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
+	test('a click in a panel field while a co-editor types does not cost the author their words', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await host.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(1).click();
+		await openSlideSettings(host);
+		await openSection(host, CHROME.slideTab.notes);
+		await guest.locator('.cm-line', { hasText: 'Body three' }).first().click();
+		await guest.keyboard.press('End');
+		/** The guest types a few times on the last slide, and the host has each before the next. */
+		const guestTypes = async (words: string[]) => {
+			for (const w of words) {
+				await guest.keyboard.insertText(w);
+				await expect.poll(async () => (await sourceOf(host)).includes(w)).toBe(true);
+			}
+		};
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.scrollIntoViewIfNeeded();
+		const box = await say.boundingBox();
+		if (!box) throw new Error('the Say field has no box');
+		// The guest's words arrive between the press and the release, and again before a second click in the same field.
+		await host.mouse.move(box.x + 40, box.y + 20);
+		await host.mouse.down();
+		await expect(say).toBeFocused();
+		await guestTypes([' one1', ' two2', ' three3', ' four4']);
+		await host.mouse.up();
+		await host.keyboard.insertText('about two');
+		await guestTypes([' five5', ' six6', ' seven7', ' eight8']);
+		await say.click();
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await bothHold(pair, (x) => /# Two[^#]*@say\{about two\}/.test(x), 'leaving the field did not save the words on their slide');
+
+		// The guest saves the same field while the host types in it: the host's words wait beside the guest's.
+		await say.click();
+		await host.keyboard.press('ControlOrMeta+End');
+		await host.keyboard.insertText(' mine');
+		await guest.locator('.cm-line', { hasText: '@say{about two}' }).first().click();
+		await guest.keyboard.press('End');
+		for (let i = 0; i < '} -->'.length; i++) await guest.keyboard.press('ArrowLeft');
+		await guest.keyboard.insertText(' theirs');
+		const waiting = host.getByLabel(/^Say \(voice.*, not saved$/);
+		await expect(waiting).toBeFocused();
+		await expect(waiting).toHaveValue('about two mine');
+		await expect(say).toHaveValue('about two theirs');
+		await host.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => x.includes('@say{about two theirs\n\nabout two mine}'), "one side's words were lost");
+	});
+
 	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;

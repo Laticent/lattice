@@ -97,7 +97,7 @@ export type SlideContextBodyProps = {
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
 	onMutate: WriteSlide;
 	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
-	pin?: (source: string) => void;
+	pin?: (source: string, who?: string) => void;
 	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
 	unit?: UnitId;
 	/** Where the slide `unit` is in the deck now, or -1 when it was deleted. `start`: where an edit of it began. */
@@ -305,7 +305,8 @@ function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk, unit }
 		visit: shown.current.visit,
 		slide: shown.current.slide,
 		onMutate(fn: (chunk: string) => string) {
-			write(fn, editOn.current);
+			// Once the session has ended, its number for the slide says nothing.
+			write(fn, pin ? editOn.current : undefined);
 			editOn.current = undefined;
 		},
 		/** Entering a control, or pressing one, starts an edit of the slide shown NOW. */
@@ -348,8 +349,8 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// An AI draft describes one slide: it goes when the panel shows another, or when the slide's own text changes.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only another slide or new saved text ends the draft.
 	React.useEffect(() => { if (descAiDraft) alt.reset(curDescription); setDescAiDraft(false); setDescMsg(''); }, [curDescription, visit, props.unit]);
-	const commitDescription = () => { if (!descAiDraft) alt.commit(); };
-	const confirmDescription = () => { setDescAiDraft(false); alt.commit(); };
+	const commitDescription = () => { if (!descAiDraft) alt.leave(); };
+	const confirmDescription = () => { setDescAiDraft(false); alt.set(alt.draft); alt.leave(); };
 	const generateDesc = async () => {
 		const about = props.unit;
 		setDescBusy(true); setDescMsg('');
