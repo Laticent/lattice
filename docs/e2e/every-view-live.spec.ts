@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 import { addPhoto, openLibraryImages } from './library-fixture';
-import { CHROME, deckSwitcher, expectNotice, isPhone, livePreview, railButtons, setEditorContent } from './studio-fixture';
+import { closeSheets, deckSwitcher, expectNotice, isPhone, livePreview, openHistory, railButtons, setEditorContent } from './studio-fixture';
 import { activeId, deckEditorText, edit, newDeck, openVaultStudio, saved, showEditor, test } from './vault-profile';
 
 // EVERY VIEW IS LIVE (#4264). Once a view is open in tab A, an edit made in tab B shows in it, with no reload and no
@@ -59,34 +59,6 @@ async function showCompose(page: Page): Promise<void> {
 /** The phone shows one pane at a time: show the preview (the slide and its rail). */
 async function showPreview(page: Page): Promise<void> {
 	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-}
-
-/** Open the Version history panel, from the header or, on a phone, from its menu. */
-async function openHistory(page: Page): Promise<Locator> {
-	const direct = page.getByRole('button', { name: CHROME.versionHistory, exact: true }).filter({ visible: true });
-	if (await direct.count()) await direct.first().click();
-	else {
-		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
-		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Version history/ }).click();
-	}
-	const save = page.getByRole('button', { name: 'Save a version' });
-	await expect(save).toBeVisible();
-	return save;
-}
-
-/** Close every open sheet and dialog (on a phone, History opens over the Menu sheet), each Escape waiting for its
- *  sheet to go. */
-async function closeSheets(page: Page): Promise<void> {
-	const open = page.getByRole('dialog').filter({ visible: true });
-	for (let i = 0; i < 4 && (await open.count()); i++) {
-		const n = await open.count();
-		await page.keyboard.press('Escape');
-		// WebKit's phone Menu sheet can keep Escape from reaching it: then a tap on the dimmed page above it closes it.
-		const gone = await expect(open).toHaveCount(n - 1, { timeout: 3000 }).then(() => true, () => false);
-		if (!gone) await (isPhone(page) ? page.touchscreen.tap(8, 8) : page.mouse.click(8, 8));
-		await expect(open).toHaveCount(n - 1);
-	}
-	await expect(open).toHaveCount(0);
 }
 
 /** Tab A makes a deck titled `title` (its text set to `deck` in one edit when given, since a typed `---` would be indented
