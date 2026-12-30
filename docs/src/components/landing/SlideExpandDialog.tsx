@@ -29,8 +29,10 @@ const PAN_KEYS: Record<string, [number, number]> = {
 // ZOOM (owner, #3765): on a portrait phone the dialog is no wider than the frame, so the slide's
 // text stays about 4px tall. The Studio's own pinch zoom (lib/preview-zoom.ts, the kernel in
 // present-transport.mjs) is attached to the slide: a pinch, Ctrl+scroll or a trackpad pinch zooms
-// up to 4x, and a drag pans. The keys +, - and 0 zoom as they do in the Studio, and the arrows pan. The slide's iframe takes no pointer events here (it is a static
-// slide), so the gesture reaches the zoom surface instead of the slide's own document.
+// up to 4x, and a drag pans. The keys +, - and 0 zoom as they do in the Studio, and the arrows pan.
+// The slide's iframe takes no pointer events here (it is a static slide), so the gesture reaches the
+// zoom surface instead of the slide's own document. That is a class here, not a rule in landing.css:
+// the Craft Lab opens this dialog on pages that do not load landing.css.
 
 // The renderer's own option fields, so a docs lab can pass its options straight through.
 export type SlideExpandDialogData = EngineOptions & {
@@ -105,7 +107,7 @@ export default function SlideExpandDialog({
 				<DialogTitle className="absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5">
 					{slide.title}
 				</DialogTitle>
-				<div ref={setView} className={`slide-zoom relative overflow-hidden ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+				<div ref={setView} className={`slide-zoom relative overflow-hidden [&_iframe]:pointer-events-none ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}>
 					{bake.kind === 'ready' && slide.bakeId ? (
 						<BakedSlide state={bake} id={slide.bakeId} deck={slide.sample} title={`${slide.title}, rendered by Feybon`} frame="stage" className="live-host is-live relative m-0 aspect-video w-full overflow-hidden" />
 					) : bake.kind === 'pending' ? (

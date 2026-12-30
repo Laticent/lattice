@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { drawnContrast } from './drawn-pixels';
-import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
+import { controlReady, FIRST_PAINT_TIMEOUT } from './studio-fixture';
 
 // ZOOM IN THE HOME PAGE'S EXPAND VIEW (#3765).
 //
@@ -112,6 +112,35 @@ test('@parity @gecko @webkit-tablet the keyboard zooms the expanded slide and mo
 	await page.keyboard.press('0');
 	expect(await at()).toEqual({ scale: 1, x: 0, y: 0 });
 	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toHaveCount(0);
+});
+
+test('@parity @gecko @webkit-tablet the Craft Lab’s enlarged slide takes the same drag and keys', async ({ page }) => {
+	await page.goto('/craft/components/anatomy/');
+	const open = page.getByRole('button', { name: /^Expand the slide:/ }).first();
+	await open.scrollIntoViewIfNeeded();
+	await controlReady(open);
+	await open.click();
+	const view = page.getByRole('dialog').locator('.slide-zoom');
+	const slide = view.locator('iframe').first();
+	await expect(slide).toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
+	const scaleAndX = () => view.locator(':scope > *').first().evaluate((el) => {
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return [m.a, Math.round(m.e)];
+	});
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	const [scale, x] = await scaleAndX();
+	expect(scale).toBeGreaterThan(1.2);
+	const box = (await view.boundingBox()) as NonNullable<Awaited<ReturnType<typeof view.boundingBox>>>;
+	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 40, cy, { steps: 3 });
+	await page.mouse.up();
+	expect(Math.abs((await scaleAndX())[1] - (x - 40)), 'the drag reached the slide').toBeLessThanOrEqual(1);
+	// The press left the keys with the dialog.
+	await page.keyboard.press('0');
+	expect(await scaleAndX()).toEqual([1, 0]);
 });
 
 const THURSDAY = 'Slide two. They get it in seconds.';

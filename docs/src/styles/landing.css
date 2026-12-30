@@ -660,9 +660,6 @@ html[data-device-tier='lite'] *::after {
 /* The close's screens are decoration, out of the reading order (CloseScreens.tsx): they keep the placeholder, and
  * the card behind it goes, or the keyboard would stop at a button nobody can see. */
 .cl-glass .nacre-failed { display: none; }
-/* The expand dialog's zoom surface (SlideExpandDialog): the slide's iframe takes no pointer
- * events, so a pinch or a drag reaches the zoom surface, not the slide's own document. */
-.slide-zoom iframe { pointer-events: none; }
 /* On a phone, the expand button says what it does: a slide's text is too small to read in the
  * frame, so the cue to open it large is words, not only an icon. The word is "Expand" because the
  * accessible name ("Expand the slide: X") must contain the visible label (WCAG 2.5.3). */
