@@ -1310,7 +1310,9 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		// The last state A saved before its question went up.
 		let before: Parameters<typeof d.store.put>[0] | null = null;
 		const { put } = d.store;
+		let closed = false;
 		d.store.put = async (st) => {
+			if (closed) throw new Error('the tab is closed');
 			if (!st.files['.feybon/reviews/d.json']) before = structuredClone(st);
 			await put(st);
 		};
@@ -1328,14 +1330,19 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 			clock,
 			a,
 			b,
-			outsideEdit(text: string) {
+			/** An edit made in Drive that `dev` takes in first: the other device is away meanwhile. */
+			async outsideEdit(dev: Dev, text: string) {
 				const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
 				drive.web().update(md?.id as string, lines('# A', '', '---', '', text));
+				const other = drive.device(dev.name === 'a' ? 'b' : 'a');
+				const was = other.offline;
+				other.offline = true;
+				await run(clock, dev);
+				other.offline = was;
 			},
 			/** B takes in the edit and sends the deck up as its own, so A never reads the edit from Drive itself. */
 			async bTakes(text: string) {
-				this.outsideEdit(text);
-				await run(clock, b);
+				await this.outsideEdit(b, text);
 				await clock.advance(61_000);
 				await b.decks.promoteAll();
 				for (let i = 0; i < 2; i++) await run(clock, b);
@@ -1347,8 +1354,19 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 				if (!before) throw new Error('A saved no state before its question went up');
 				await put(before);
 			},
+			/** A's tab closes at once when it next removes a file: nothing it does after that is saved. */
+			closeAtRemoval() {
+				const { remove } = a.vault;
+				const spy = vi.spyOn(a.vault, 'remove').mockImplementation(async (...args) => {
+					await remove(...args);
+					closed = true;
+					a.engine.stop();
+				});
+				return () => spy.mockRestore();
+			},
 			/** A opens again, in a new tab over the same vault. */
 			reopen(): Dev {
+				closed = false;
 				const engine = new SyncEngine(d);
 				engines.add(engine);
 				engine.start();
@@ -1360,9 +1378,8 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 	it('the device that adopts first asks; the other keeps its claim; an answer closes the question on both', async () => {
 		const t = await twoDevices();
 		const { a, b, clock } = t;
-		t.outsideEdit('# B (typed in Drive)');
 		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
-		await run(clock, a);
+		await t.outsideEdit(a, '# B (typed in Drive)');
 		const ra = await a.decks.review('d');
 		expect(ra).toMatchObject({ deck: 'd', by: await a.vault.deviceId() });
 		expect(ra?.before).toContain('# B\n');
@@ -1382,8 +1399,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 	it('an answer stays answered when the tab was closed before the sync noted that the question had gone up', async () => {
 		const t = await twoDevices();
 		const { a, b, clock } = t;
-		t.outsideEdit('# B (typed in Drive)');
-		await run(clock, a);
+		await t.outsideEdit(a, '# B (typed in Drive)');
 		expect(t.question(), 'the question is in Drive').toBeDefined();
 		await t.closeTab();
 		await a.decks.closeReview('d');
@@ -1392,12 +1408,11 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(await a.decks.review('d'), 'A is not asked again').toBeNull();
 		expect(t.question(), 'the answered question left Drive').toBeUndefined();
 		// A later outside edit asks a new question, and one the other device asks still arrives, over this device's own answers.
-		t.outsideEdit('# B (typed again)');
-		await run(clock, again);
+		await t.outsideEdit(again, '# B (typed again)');
 		expect((await a.decks.review('d'))?.by).toBe(await a.vault.deviceId());
 		await a.decks.closeReview('d');
 		for (let i = 0; i < 3; i++) await run(clock, again, b);
-		t.outsideEdit('# B (typed for the other device)');
+		await t.outsideEdit(b, '# B (typed for the other device)');
 		for (let i = 0; i < 2; i++) await run(clock, b, again);
 		expect((await a.decks.review('d'))?.by, 'the question B asks is here').toBe(await b.vault.deviceId());
 	});
@@ -1405,8 +1420,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 	it('an answer closes only the question it answered, not one another device has added a later edit to', async () => {
 		const t = await twoDevices();
 		const { a, b, clock } = t;
-		t.outsideEdit('# B (edit one)');
-		await run(clock, a);
+		await t.outsideEdit(a, '# B (edit one)');
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		expect(await b.decks.review('d'), 'B holds the question').not.toBeNull();
 		await t.closeTab();
@@ -1420,8 +1434,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 	it("a question trashed in Drive and put back is asked again, and no other device closes it", async () => {
 		const t = await twoDevices();
 		const { a, b, clock, drive } = t;
-		t.outsideEdit('# B (typed in Drive)');
-		await run(clock, a);
+		await t.outsideEdit(a, '# B (typed in Drive)');
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		// Trashed in Drive by hand, then put back, with A away: B drops its copy, then takes it again.
 		drive.device('a').offline = true;
@@ -1448,11 +1461,29 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
 	});
 
+	it('a question trashed in Drive is asked again when put back, even if the tab closed while its copy here was removed', async () => {
+		const t = await twoDevices();
+		const { a, clock, drive } = t;
+		drive.device('b').offline = true;
+		await t.outsideEdit(a, '# B (typed in Drive)');
+		await run(clock, a);
+		const id = t.question()?.id as string;
+		drive.web().trash(id);
+		const restore = t.closeAtRemoval();
+		await run(clock, a);
+		restore();
+		expect(await a.decks.review('d'), 'A dropped its copy').toBeNull();
+		const again = t.reopen();
+		await run(clock, again);
+		drive.web().untrash(id);
+		for (let i = 0; i < 2; i++) await run(clock, again);
+		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
+	});
+
 	it("a question another device adds to while this one's answer goes up is asked", async () => {
 		const t = await twoDevices();
 		const { a, b, clock, drive } = t;
-		t.outsideEdit('# B (edit one)');
-		await run(clock, a);
+		await t.outsideEdit(a, '# B (edit one)');
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		drive.device('a').offline = true;
 		const refused = drive.fault({ device: 'b', path: new RegExp(`/upload/.*${t.question()?.id}`), status: 400, times: 1000 });

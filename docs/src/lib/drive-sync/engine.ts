@@ -682,14 +682,11 @@ export class SyncEngine {
 				if (!it.file) {
 					if (state.remote[it.path]?.id === it.id) delete state.remote[it.path];
 					if (!mine || mine.id !== it.id) continue;
-					delete state.files[it.path];
-					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
-					// Only the record this device last synced: a newer one written here (a later outside edit) stays and goes up.
 					if (cur && REVIEW_RE.test(it.path)) {
-						if (cur.sha256 === mine.local) await this.dropReview(state, it.path, it.id);
-						else again(it.path);
+						await this.reviewGone(state, it.path, mine, cur);
 						continue;
 					}
+					delete state.files[it.path];
 					// A doc file another device compacted away (§6.4): decided after every download of this pull, so the new
 					// base is here first even when its name sorts after the file it replaces (the checker's finding 4).
 					if (deck && cur && DOC_FILE_RE.test(it.path) && this.decks?.dropCompacted) {
@@ -777,11 +774,17 @@ export class SyncEngine {
 		return !answered;
 	}
 
-	/** Drive no longer holds this review: this device's copy goes too. Its file is remembered: put back in Drive, it is asked again,
-	 *  where a removal of ours would read as an answer (`takeFile`). */
-	private async dropReview(state: SyncState, path: string, id: string): Promise<void> {
-		state.dropped = { ...state.dropped, [path]: id };
-		await this.d.vault.remove(path, { trash: false }).catch(() => {});
+	/** A review left Drive: answered on the device that asked it, so closed here too, and a later edit starts a fresh one. Only the
+	 *  record this device last synced: a newer one written here (a later outside edit) stays and goes up. The file is remembered,
+	 *  and saved before the removal: put back in Drive it is asked again, where a removal alone would read as an answer
+	 *  (`takeFile`), also when the tab closes in between. */
+	private async reviewGone(state: SyncState, path: string, mine: Synced, cur: Entry): Promise<void> {
+		if (cur.sha256 === mine.local) {
+			state.dropped = { ...state.dropped, [path]: mine.id };
+			await this.d.store.put(state);
+			await this.d.vault.remove(path, { trash: false }).catch(() => {});
+		} else this.markDirty(state, path);
+		delete state.files[path];
 	}
 
 	/** This device removed this very record. A record another device has added a later edit to is another: that edit was never asked about. */
