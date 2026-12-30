@@ -51,6 +51,7 @@ import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
 import { attachLinkPress } from '../../playground/link-press';
 import { SLIDE_SEP } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
+import { createLateBinding } from './late-binding';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { WakeKeeper } from './live/live-wake';
 import { narrationDeck, resolveNarration } from './narration-resolve';
@@ -714,6 +715,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// slide's text only while it is NOT being read — otherwise the swap would rebuild
 	// the track, stop playback, and (worst) hang autoplay on the slide, since the
 	// teardown fires no onFinish. The projection is picked up on the next slide instead.
+	// Somber takes its BINDING, without the text, on the slide being read (late-binding.ts).
 	//
 	// It is a RECORD — `{ idx, text }` — not a bare string, and that is load-bearing (#1394).
 	// The auto-advance effect below needs a signal meaning "the reader is now ready for the
@@ -755,6 +757,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		[],
 	);
 	const playingRef = React.useRef(false);
+	/** A sentence of this slide has been started and the reading has not ended: playing, or paused partway. */
+	const midReadRef = React.useRef(false);
 	// Autoplay intent (chain across slides) + a per-advance flag. Declared HERE (read by
 	// the projection-upgrade guard below) though set later; the guard runs post-commit
 	// when both reflect the live state. `autoAdvanceRef` is true across the whole
@@ -810,9 +814,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// and tear the reader down WITHOUT firing onFinish, hanging the chain — the #904
 	// regression. Every navigation already adopts projection text via the effect above
 	// once `projected` has landed, so autoplay loses nothing by skipping the in-place swap.
+	// PAUSED PARTWAY IS NOT IDLE: the swap would start the slide again at its first sentence on the next Play.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: projection-landing upgrade; reads clamped/narrationAt/intent via refs by design.
 	React.useEffect(() => {
-		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current) return;
+		if (playingRef.current || midReadRef.current || autoplayRef.current || autoAdvanceRef.current) return;
 		setNarrationText(narrationAtRef.current(clamped));
 	}, [projected]);
 
@@ -1325,6 +1330,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (step === 'replay') readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
+	midReadRef.current = reader.guideCue >= 0;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
 	// across every transition — that flicker would be a new jank the beat itself introduced.
@@ -1776,6 +1782,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// document; in the console it is an iframe. The conductor asks through this, never directly.
 	const guideWhereRef = React.useRef<{ onStage: boolean; doc: () => Document | null; frame: () => HTMLIFrameElement | null } | null>(null);
 	const setGuideAimingRef = React.useRef<(on: boolean) => void>(() => {});
+	const lateBinding = React.useMemo(createLateBinding, []);
+	const guideSectionRef = React.useRef((): Element | null => {
+		const w = guideWhereRef.current;
+		if (!w) return null;
+		try {
+			const found = w.onStage ? shownSlideSection(w.doc()) : (w.frame()?.contentDocument?.querySelector('section') ?? null);
+			return found && 'classList' in found ? found : null;
+		} catch {
+			return null;
+		}
+	});
 	// THE CONDUCTOR (guide-conductor.ts): the plan, the rest, the hold, the walk, the focus and the
 	// ink, one set of rules shared with the exported player (HARD RULE #1). This component feeds it
 	// beats and owns only the stage's lifetime and where the slide is.
@@ -1793,16 +1810,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				},
 				onAiming: (on) => setGuideAimingRef.current(on),
 				// A BOUND SENTENCE's scene reads the shown slide's section and draws on known parts.
-				section: () => {
-					const w = guideWhereRef.current;
-					if (!w) return null;
-					try {
-						const found = w.onStage ? shownSlideSection(w.doc()) : (w.frame()?.contentDocument?.querySelector('section') ?? null);
-						return found && 'classList' in found ? found : null;
-					} catch {
-						return null;
-					}
-				},
+				section: () => guideSectionRef.current(),
 				sceneCue: (section, els, kind, strength) => {
 					const w = guideWhereRef.current;
 					return !w ? null : sceneCue(w.onStage ? null : w.frame, section, els, kind, strength);
@@ -1941,9 +1949,14 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle } | undefined>)[delivery.name]?.express;
 		// While a bookend (greeting, closing) speaks, the text being read is not the slide's, so the
 		// slide's binding does not apply.
-		const scene = !bookend && narration.refs && style ? { refs: narration.refs, at: cueAt, style } : null;
+		// The slide being read may have started before its binding landed (late-binding.ts). Somber alone needs it: it lights
+		// one part of a slide and holds it, where the others light each bullet from its own words.
+		const late = delivery.name === 'somber' && !bookend && !narration.refs ? lateBinding.take(narration, narrationAtRef.current(narration.idx), cueAt, guideSectionRef.current()) : null;
+		const bound = narration.refs ? { refs: narration.refs, at: cueAt } : late;
+		const scene = !bookend && bound && style ? { ...bound, style } : null;
 		const before = guide.aimed();
 		guide.beat({ slide: narration.idx, cue: activeCue, texts: reader.track.cues.map(cueDisplayText), track: reader.track, delivering: guideDelivering, delivery, scene });
+		if (!bookend) lateBinding.after(narration, !!guide.aimed());
 		// THE LEAD'S CALIBRATION: when this beat's focus reached the screen, reported back to the reader,
 		// which sizes the lead from how long this device takes to get there (read-aloud.ts `guideLeadFor`).
 		// Only a beat that MOVED the focus is a sample: a rest changes nothing on screen and would pull
@@ -3059,7 +3072,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				data-wake={wakeState}
 				// WHICH TEXT the captions read, as observable state: `projected` once the DOM projection for
 				// this set has landed AND the reader has adopted its resolution for this slide (it alone carries
-				// the emphasis spans and the scene refs), `flatten` until then. The projection renders the deck
+				// the emphasis spans and the scene refs), `landed` once it is here but this slide is still read from the
+				// quick text, `flatten` until then. The projection renders the deck
 				// asynchronously and the adoption is a later effect (the debug overlay's "landed, not adopted"),
 				// so a test that presses Play first can time the flatten's cues and see no emphasis hold at all
 				// (present-emphasis.spec.ts, 1 in 10 under 4 workers). Publish it rather than guess, as `data-beat` does.
@@ -3067,7 +3081,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// The text AND its emphasis: a landing projection can resolve the same string as the flatten,
 					// with spans the flatten lacks (the comparison `narrationEmphasis` above makes for the same reason).
 					const at = narrationAt(clamped);
-					return projected.set === set && narrationText === at.text && narrationEmphasis === at.emphasis ? 'projected' : 'flatten';
+					if (projected.set !== set) return 'flatten';
+					return narrationText === at.text && narrationEmphasis === at.emphasis ? 'projected' : 'landed';
 				})()}
 				className="lx-ui pointer-events-none fixed inset-0 z-[102] flex flex-col items-center overflow-x-hidden"
 			>
