@@ -57,7 +57,8 @@ async function openPresent(page: Page, text: string, highlight = true) {
 	await page.keyboard.press('ControlOrMeta+Home'); // Present opens on the cursor's slide
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog.getByText('1 / 2', { exact: true })).toBeVisible();
+	// A hang guard, not a speed check: with every core busy, Present's own files took up to 20 s to load here.
+	await expect(dialog.getByText('1 / 2', { exact: true })).toBeVisible({ timeout: 60_000 });
 	if (highlight) await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
 	return dialog;
 }
@@ -297,6 +298,16 @@ test('somber, with a voice: the same, and the deck reads on to its end @webkit-t
 		if (url.includes('/models')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: selection.model, name: 'Kokoro', pricing: { prompt: '0.0000006', completion: '0' }, architecture: { output_modalities: ['speech'] }, supported_voices: ['af_bella'] }] }) });
 		return route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":{}}' });
 	});
+	// Every sound the page starts, so a sentence said twice shows. The silent ones that wake the audio up do not count.
+	await page.addInitScript(() => {
+		const w = window as unknown as { __said: number };
+		w.__said = 0;
+		const start = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (...at: Parameters<typeof start>) {
+			if ((this.buffer?.duration ?? 0) > 0.5) w.__said++;
+			return start.apply(this, at);
+		};
+	});
 	const letIn = await holdNarration(page);
 	await page.clock.install();
 	const dialog = await openPresent(page, deck('somber'));
@@ -325,13 +336,8 @@ test('somber, with a voice: the same, and the deck reads on to its end @webkit-t
 	expect(lit).toHaveLength(1);
 	expect(lit[0]).toContain(KEY);
 	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
-	// The reader moves a caption when a clip's measured start arrives late, so under load one can step back a sentence.
-	// A restart goes further: back to no sentence, or to the first.
-	for (const page of ['1', '2']) {
-		const cues = seen.filter((s) => s.page === page).map((s) => s.cue);
-		const from = cues.findIndex((c) => c > 0);
-		const to = cues.lastIndexOf(3);
-		expect(from >= 0 && to > from, `slide ${page} is read to its last sentence`).toBe(true);
-		expect(cues.slice(from, to).filter((c) => c < 1), `slide ${page} is not started again`).toEqual([]);
-	}
+	// The sounds, not the captions: the reader moves a caption when a clip's measured start arrives late, so one can step
+	// back a sentence while nothing is said twice. A slide started again says its sentences again.
+	expect(await page.evaluate(() => (window as unknown as { __said: number }).__said), 'each of the eight sentences is said once').toBe(8);
+	for (const page of ['1', '2']) expect(seen.filter((s) => s.page === page).map((s) => s.cue), `slide ${page} is read to its last sentence`).toContain(3);
 });
