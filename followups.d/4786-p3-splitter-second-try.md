@@ -4,7 +4,8 @@ priority: P3
 recorded: 2026-12-30
 area: engine
 severity: low
-deferred: off-path, it needs a change to the engine's own bundle, which #4786 leaves byte for byte as it was
+swimlane: engineering/decisions/2026-10-14-engine-spine.md
+deferred: off-path — it needs a change to the engine's own bundle, which #4786 leaves byte for byte as it was
 source: https://github.com/Laticent/feybon/issues/4786
 ---
 # Ask again for the engine's own lazy files when one gets lost
