@@ -105,8 +105,8 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
       assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
     });
   }
-  // A slide that moves keeps its id but not its text: the blank lines beside its `---` go with the place, not the slide.
-  for (const [what, moves] of [['typed letters', false], ['letters, each after the photo slide moved', true]]) {
+  // A slide that moves, or gains a neighbor, keeps its id but not its text: the blank lines beside its `---` go with the place.
+  for (const [what, how] of [['typed letters', ''], ['letters, each after the photo slide moved', 'move'], ['letters, each as a slide added before it goes', 'add']]) {
     it(`24 ${what}, each linked to the version before, keep no past copy of the photo slide`, () => {
       const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
       const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}${Array.from({ length: 100 }, (_, n) => `\n\n---\n\n# Slide ${n}\n\nWords.`).join('')}\n`));
@@ -118,8 +118,9 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
       const swapped = (text) => `${text.trim().split('\n\n---\n\n').reverse().join('\n\n---\n\n')}\n`;
       const type = (n) => {
         for (let k = 0; k < n; k++) {
-          if (moves) step(swapped(facts.doc.text));
-          step(facts.doc.text.replace('# Trip', '# Tripx'));
+          if (how === 'move') step(swapped(facts.doc.text));
+          if (how === 'add') step(`# New\n\nWords.\n\n---\n\n${facts.doc.text}`);
+          step(facts.doc.text.replace(/^# New[\s\S]*?---\n\n/, '').replace('# Trip', '# Tripx'));
         }
       };
       facts.get('words.shown');
@@ -129,7 +130,7 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
       const base = live();
       type(24);
       const grown = live() - base;
-      if (!moves) assert.equal(factsStats.reads - reads, 24, 'a letter read a slide no one had typed in');
+      if (!how) assert.equal(factsStats.reads - reads, 24, 'a letter read a slide no one had typed in');
       assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
     });
   }
