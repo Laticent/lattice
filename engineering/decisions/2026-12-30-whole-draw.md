@@ -63,5 +63,6 @@ tried for a border, a marker and a pattern were each drawn wrong in at least one
 ## 5. What it costs
 
 A slide with such a drawing takes about 0.2 s longer in an image export, whose thumbnail needs a smaller bitmap and so an image of its own.
-Numbers against `main` are in PR #4793. A drawing that holds a picture is a bitmap in the export, at the slide's own resolution: it is no longer sharp
+Numbers against `main` are in PR #4793. The camera needs to know which declaration an address sits in; the CSS reader works that out only in a rule that
+holds one, because doing it for every rule froze the page for 50 to 130 ms more on the first slide. A drawing that holds a picture is a bitmap in the export, at the slide's own resolution: it is no longer sharp
 beyond that, which it never was, because the page is one picture.
