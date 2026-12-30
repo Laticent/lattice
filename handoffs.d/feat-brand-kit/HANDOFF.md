@@ -9,9 +9,9 @@ tags: []
 line: feat-brand-kit
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:17:04Z
+updated: 2026-12-30T10:19:12Z
 budget: 1 agent runs (Opus)
-goal: A brand kit in design/logo/ a stranger can use, and the logo's own letters on the site and in the Studio
+goal: A brand kit, and the real lettering on the site
 waits_on: "#4791 to land, and the owner's look at the lettering"
 unblocks: none
 ---
