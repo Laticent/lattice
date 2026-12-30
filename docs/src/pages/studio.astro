@@ -604,6 +604,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
+			/* Unlayered, so it beats a heading's margin utility: the Settings headings carry margins that
+			   have never applied here, and would move. Other pages reset in the base layer (landing.css). */
+			h1, h2, h3 { margin: 0; }
 			/* How far the Studio's toasts rise over the slide strip; the strip sets it inline while it is
 			   on screen (components/studio/toast-lift.ts, #3782 A5). At rest, nothing to rise over. */
 			:root { --studio-toast-lift: 0px; }

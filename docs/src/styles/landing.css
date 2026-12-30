@@ -257,7 +257,16 @@ h3 {
 	color: var(--text-heading);
 	letter-spacing: -0.02em;
 	line-height: 1.08;
-	margin: 0;
+}
+/* The margin reset sits in the base layer, so a heading's own margin utility (`mb-3`) wins. Unlayered, it beat
+ * every utility and headings touched the text under them (#3771). The Studio keeps its own unlayered reset
+ * (pages/studio.astro): its Settings headings would move. */
+@layer base {
+	h1,
+	h2,
+	h3 {
+		margin: 0;
+	}
 }
 /* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
    narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this

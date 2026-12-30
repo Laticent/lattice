@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 // stack.tsx — the one way to space a run of things: a flex column or row with a `gap`.
 //
 // Why `gap` and never `space-y-*` or a child's own `mt-*`: this site loads no global Preflight, and
-// landing.css resets every h1-h3 to `margin: 0` OUTSIDE any layer, which beats a Tailwind margin
+// the Studio resets every h1-h3 to `margin: 0` OUTSIDE any layer (pages/studio.astro), which beats a Tailwind margin
 // utility. So margin-based spacing silently vanishes under a heading (a Settings heading sat flush
 // on the card below it, reported from a real iPhone, 2026-12-12). `gap` is not a margin: no reset,
 // global or browser default, can take it away. shadcn ships no layout primitives, so this is ours

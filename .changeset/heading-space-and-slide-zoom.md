@@ -1,0 +1,6 @@
+---
+---
+
+Headings on the comparison, features and layout pages have their space back, and the enlarged slide on the home page zooms from the keyboard.
+
+Press + or - to zoom the enlarged slide and 0 to fit it. Once zoomed, drag it with the mouse or use the arrow keys to move around.
