@@ -61,7 +61,14 @@ describe('PersistentSurface', () => {
 		render(<Harness initial />);
 		const id = dialog()?.getAttribute('aria-labelledby');
 		expect(id && document.getElementById(id)?.textContent).toBe('Add a slide');
-		expect(dialog()?.getAttribute('aria-modal')).toBe('true');
+	});
+
+	// Safari hides all that is outside an `aria-modal` box from VoiceOver, a notice and its Undo included.
+	it('leaves a notice raised over it to a screen reader, and only that', () => {
+		render(<><Harness initial /><section aria-live="polite"><button type="button">Undo</button></section></>);
+		expect(document.querySelector('[aria-modal]')).toBeNull();
+		expect(screen.getByText('Undo').closest('[inert], [aria-hidden="true"]')).toBeNull();
+		expect(screen.getByText('launch').closest('[inert]')).not.toBeNull();
 	});
 
 	it('makes the rest of the page inert only while open, and returns focus', async () => {

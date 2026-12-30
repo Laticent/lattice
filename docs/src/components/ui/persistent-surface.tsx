@@ -336,7 +336,9 @@ export function PersistentSurface({
             data-slot="persistent-surface-box"
             {...(drawn
               ? // Named, not described: VoiceOver repeated a dialog's description after every control (ui/sheet.tsx).
-                { role: "dialog", "aria-modal": true, "aria-labelledby": titleId }
+                // And no `aria-modal`: Safari then hides everything outside the box from VoiceOver, the notices with it, so an
+                // Undo raised over the panel could not be reached. `inertOthers` keeps the page behind out and spares them.
+                { role: "dialog", "aria-labelledby": titleId }
               : {})}
             tabIndex={-1}
             data-state={state}
