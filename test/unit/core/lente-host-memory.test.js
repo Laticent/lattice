@@ -105,22 +105,29 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
       assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
     });
   }
-  it('24 typed letters, each linked to the version before, keep no past copy of the photo slide', () => {
-    const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
-    const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}\n\n---\n\n# Two\n\n${photo}\n`));
-    const type = (n) => {
-      for (let k = 0; k < n; k++) {
-        const { doc, change } = facts.doc.type(facts.doc.text.replace('# Trip', '# Tripx'));
+  // A slide that moves keeps its id but not its text: the blank lines beside its `---` go with the place, not the slide.
+  for (const [what, moves] of [['typed letters', false], ['letters, each after the photo slide moved', true]]) {
+    it(`24 ${what}, each linked to the version before, keep no past copy of the photo slide`, () => {
+      const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
+      const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}\n\n---\n\n# Two\n\nWords.\n`));
+      const step = (text) => {
+        const { doc, change } = facts.doc.type(text);
         facts.advance(doc, change);
         facts.get('words.shown');
-      }
-    };
-    type(10);
-    const reads = factsStats.reads;
-    const base = live();
-    type(24);
-    const grown = live() - base;
-    assert.equal(factsStats.reads - reads, 24);
-    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
-  });
+      };
+      const swapped = (text) => `${text.trim().split('\n\n---\n\n').reverse().join('\n\n---\n\n')}\n`;
+      const type = (n) => {
+        for (let k = 0; k < n; k++) {
+          if (moves) step(swapped(facts.doc.text));
+          step(facts.doc.text.replace('# Trip', '# Tripx'));
+        }
+      };
+      type(10);
+      const base = live();
+      type(24);
+      const grown = live() - base;
+      assert.equal(facts.get('slides.written').value, 2);
+      assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
+    });
+  }
 });
