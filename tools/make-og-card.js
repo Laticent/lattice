@@ -15,9 +15,10 @@
  * kept (close-slides.ts). The light variant throughout: a link preview sits on a chat or feed
  * surface we do not control, and the cream card reads on both a light and a dark one.
  *
- * Committed, like the PWA icons, with a hash of its sources inside; a unit test fails when they
- * change and the card does not. Re-run after a change to the lockup, the promise, the hero's
- * figures or the exemplar slides it uses. It renders through the built CLI, so build first:
+ * Committed, like the PWA icons, with a hash inside (sourceHash). A unit test fails when the lockup, a
+ * font, an exemplar slide it uses or the text and layout in this file changes and the card does not. The
+ * hash can't see the home page, the engine or the palette: re-run by hand after a change to the promise,
+ * the hero's figures or how cuoio renders. It renders through the built CLI, so build first:
  *
  *   npm run build && node tools/make-og-card.js
  *
@@ -120,7 +121,8 @@ ${font('Outfit', 'outfit-500.woff2', 500)}
 html,body{margin:0;width:${WIDTH}px;height:${HEIGHT}px;background:${CREAM};overflow:hidden}
 .card{position:relative;width:100%;height:100%;display:grid;grid-template-columns:560px 1fr}
 .copy{position:relative;z-index:1;padding:52px 0 48px 64px;display:flex;flex-direction:column;gap:22px}
-.lockup{height:62px;width:auto;display:block;align-self:flex-start}
+/* The lockup's own clear space hangs outside the text, so the symbol lines up with the text's left edge. */
+.lockup{height:69px;width:auto;display:block;align-self:flex-start;margin:-6px 0 0 -8.3px}
 h1{font:700 60px/1.05 'Playfair Display',serif;color:${INK};letter-spacing:-0.015em;margin:auto 0 0}
 p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 .url{font:500 22px/1 'Outfit',sans-serif;color:${INK};letter-spacing:0.02em;padding-top:18px;border-top:1px solid ${RULE};margin-top:8px}
@@ -136,7 +138,8 @@ p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 </div></body></html>`;
 }
 
-/** Everything the card is made from, as one hash: the page around the slides and each slide's deck. */
+/** The card's own inputs as one hash: this page with its fonts and lockup, and each slide's deck. Not the
+ *  engine or the palette that render those decks. */
 const sourceHash = () => crypto.createHash('sha256').update([html([]), ...SLIDES.map(slideDeck)].join('\0')).digest('hex');
 
 const KEY = 'feybon-sources';

@@ -24,6 +24,33 @@ print(json.dumps({"feybon-mark.svg": build(), "feybon-mark-min.svg": build(minim
   for (const [f, svg] of Object.entries(made)) for (const dir of [LOGO, PUBLIC]) assert.equal(read(dir, f), svg, path.relative(ROOT, path.join(dir, f)));
 });
 
+test('beside the name, the symbol\'s middle is on the capital F\'s middle, two dots away, with nothing cut off', () => {
+  for (const f of ['feybon-lockup.svg', 'feybon-lockup-dark.svg']) {
+    const svg = read(LOGO, f);
+    const num = re => svg.match(re).slice(1).map(Number);
+    const [w, h] = num(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    const [gx, gy, k] = num(/<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)"/);
+    const [nx, baseline] = num(/<path transform="translate\(([\d.]+) ([\d.]+)\)"/);
+    const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.1, // the drawing's own rounding
+      `${f}: ${what}: ${a.toFixed(2)}, wanted ${b.toFixed(2)}`);
+    const circles = dots(svg).filter(d => !/#(?:FAF7F2|15110D)$/.test(d)).map(d => d.split(',').map(Number)); // not the ground-colored rings
+    const xs = circles.map(([x, , r]) => [gx + (x - r) * k, gx + (x + r) * k]), ys = circles.map(([, y, r]) => [gy + (y - r) * k, gy + (y + r) * k]);
+    const [left, right, top, bottom] = [Math.min(...xs.flat()), Math.max(...xs.flat()), Math.min(...ys.flat()), Math.max(...ys.flat())];
+    const name = svg.match(/<path transform="[^"]+" fill="[^"]+" d="([^"]+)"/)[1];
+    // The F is the first letter: its outline starts on its flat top and its lowest point is the baseline.
+    const capTop = Number(name.match(/^M[\d.]+ (-?[\d.]+)/)[1]);
+    near((top + bottom) / 2, baseline + capTop / 2, 'the symbol\'s middle against the F\'s');
+    const { bounds: [x0, , x1, y1] } = JSON.parse(read(LOGO, 'source', 'wordmark.json'));
+    near(bottom - top, 62 / 49 * -capTop, 'the symbol\'s height against the F\'s');
+    const dot = 16 * k;
+    near(nx + x0 - right, 2 * dot, 'the gap');
+    near(left, dot, 'clear space left');
+    near(top, dot, 'clear space above');
+    near(w - (nx + x1), dot, 'clear space right');
+    near(h - (baseline + y1), dot, 'clear space below');
+  }
+});
+
 /** The dots of a drawing as "cx,cy,r,color", without the gap circles around them. */
 const dots = text => [...text.matchAll(/<circle [^>]+>/g)].map(m => m[0]).filter(c => /(?:fill|stroke)="#/.test(c) && !/class="halo"/.test(c))
   .map(c => ['cx', 'cy', 'r'].map(a => Number(c.match(new RegExp(` ${a}="([\\d.]+)"`))[1]).toFixed(1)).concat(c.match(/(?:fill|stroke)="(#\w+)"/)[1]).join());
@@ -35,6 +62,9 @@ test('the site\'s symbol and the Studio\'s have the logo\'s dots, and the site\'
   assert.deepEqual(dots(site), logo);
   assert.deepEqual(dots(read(ROOT, 'docs', 'src', 'components', 'studio', 'FeybonMark.tsx')), logo);
   assert.match(site, /<path className="brand-bond"/);
+  // The phone menu draws the header's symbol by its id: without the id it would be blank.
+  const id = read(ROOT, 'docs', 'src', 'components', 'site', 'NavActions.tsx').match(/<use href="#([\w-]+)"/)[1];
+  assert.ok(read(ROOT, 'docs', 'src', 'components', 'site', 'SiteHeader.astro').includes(` id="${id}" />`));
   assert.match(read(ROOT, 'docs', 'src', 'styles', 'native-widgets.css'), /\.brand-bond\s*\{\s*fill: var\(--brand-bond\);/);
 });
 

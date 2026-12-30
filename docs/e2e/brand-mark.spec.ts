@@ -12,8 +12,8 @@ import { expect, test } from './studio-fixture';
 const NAVY = [0, 61, 102];
 const SKY = [79, 168, 218];
 
-/** The color on the middle of the symbol's upper right line, read from a copy of it drawn at 256 px. */
-async function lineColor(page: Page, selector: string) {
+/** The color on the middle of each of the symbol's four lines, read from a copy of it drawn at 256 px. */
+async function lineColors(page: Page, selector: string) {
 	await page.locator(selector).first().evaluate(async (el) => {
 		document.querySelector('#mark-under-test')?.remove();
 		const copy = el.cloneNode(true) as HTMLElement | SVGElement;
@@ -24,8 +24,11 @@ async function lineColor(page: Page, selector: string) {
 	});
 	const shot = await page.locator('#mark-under-test').screenshot();
 	const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-	const at = (Math.round((40.65 / 128) * info.height) * info.width + Math.round((87.35 / 128) * info.width)) * info.channels;
-	return [...data.subarray(at, at + 3)];
+	const near = 40.65 / 128, far = 87.35 / 128;
+	return [[far, near], [far, far], [near, far], [near, near]].map(([x, y]) => {
+		const at = (Math.round(y * info.height) * info.width + Math.round(x * info.width)) * info.channels;
+		return [...data.subarray(at, at + 3)];
+	});
 }
 
 const CASES = [
@@ -49,8 +52,7 @@ async function visit(page: Page, path: string, c: Case) {
 }
 
 async function expectLine(page: Page, place: string, want: readonly number[]) {
-	const got = await lineColor(page, place);
-	for (const i of [0, 1, 2]) expect(Math.abs(got[i] - want[i]), `${place} line is rgb(${got}), wanted rgb(${want})`).toBeLessThan(12);
+	for (const got of await lineColors(page, place)) for (const i of [0, 1, 2]) expect(Math.abs(got[i] - want[i]), `${place} line is rgb(${got}), wanted rgb(${want})`).toBeLessThan(12);
 }
 
 // Two titles, because the `desktop` project skips every title that names a WebKit project.
@@ -73,10 +75,10 @@ for (const tags of ['@smoke @gecko', '@phone-smoke @webkit-phone @webkit-tablet'
 	test(`${tags} the symbol in the phone menu follows the site: system light, site dark`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await visit(page, '/features/', CASES[0]);
-		const symbol = page.getByRole('dialog').locator('[data-brand-mark], img').first();
+		const symbol = page.getByRole('dialog').locator('svg, img').first();
 		// The button is in the page before its script is: click until the menu answers.
 		await expect(async () => {
-			if (!(await symbol.isVisible())) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			if (!(await symbol.isVisible())) await page.locator('header').getByRole('button', { name: 'Menu', exact: true }).click();
 			await expect(symbol).toBeVisible({ timeout: 1000 });
 		}).toPass();
 		await symbol.evaluate((el) => el.setAttribute('data-in-menu', ''));
