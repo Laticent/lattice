@@ -2,8 +2,8 @@
 //
 // The camera draws a slide by serializing it into an SVG `<foreignObject>`, loading that SVG as an
 // `<img>`, and calling `drawImage` once (html-to-image, which this replaced, did the same). Every picture on the slide rides inside the SVG as a base64
-// `data:` URL. Chromium and Firefox decode those nested pictures before the SVG's `load` fires. WebKit
-// does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
+// `data:` URL. Chromium decodes those nested pictures before the SVG's `load` fires, and Firefox does except
+// for a nested SVG (`needsTurnForDrawings`, below). WebKit does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
 // finishes some time later, and no event, no `img.decode()` and no wait before that first draw tells you
 // when. So the one draw html-to-image makes came out with the text and NO pictures, and the export
 // shipped it (followups.d/2640). Measured in Playwright's WebKit: a 640x360 PNG is
@@ -27,6 +27,12 @@
 // The ENGINE is detected, not sniffed from the user agent: `needsDecodePriming` draws an SVG holding a
 // 512px PNG once and reads a pixel back. The PNG carries one random pixel, so the probe can never hit
 // the decode cache. On Chromium and Firefox the pixel is there, and `settleSlideDraw` is one plain draw.
+//
+// FIREFOX: A NESTED SVG IS ONE TURN LATE. `img.decode()` on the slide resolves before an SVG inside it (a logo, a tick drawn as a
+// CSS mask) can be drawn, so the first export of a page shipped a logo wall with no logos. It is ready after exactly one turn of
+// the event loop, whatever its size (1 to 6,000 paths, as a mask, a background or an <img>, six new drawings each), and a bitmap
+// needs none. A drawing seen once is kept, which is why a second export had it. `needsTurnForDrawings` asks the engine once, by
+// drawing a new nested SVG at once and reading a pixel, and `settleSlideDraw` then waits that turn before the slide is drawn.
 
 import { decodePicture } from '../../../../../lib/core/slide-camera.mjs';
 
@@ -116,6 +122,40 @@ export function needsDecodePriming() {
 		})();
 	}
 	return primingProbe;
+}
+
+let turnProbe;
+
+/** One turn of the event loop. A message, not a timer: a hidden tab holds timers back for a second. */
+function turn() {
+	return new Promise((resolve) => {
+		const { port1, port2 } = new MessageChannel();
+		port1.onmessage = () => {
+			port1.close();
+			resolve();
+		};
+		port2.postMessage(0);
+	});
+}
+
+/**
+ * Does this engine need a turn after `img.decode()` before an SVG nested in the slide can be drawn? Asked once per page, with a drawing
+ * it has never seen (the random id), so a kept one cannot answer for it. Any failure answers "no": one plain draw, as before.
+ */
+export function needsTurnForDrawings() {
+	turnProbe ??= (async () => {
+		try {
+			const n = 8;
+			const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><rect id="p${Math.random().toString(36).slice(2)}" width="${n}" height="${n}"/></svg>`;
+			const img = new Image();
+			img.src = svgUrlOf(`<img xmlns="http://www.w3.org/1999/xhtml" src="data:image/svg+xml,${encodeURIComponent(drawing)}" style="display:block;width:${n}px;height:${n}px"/>`, n, n);
+			await img.decode();
+			return !opaqueAt(img, n, n, [n >> 1, n >> 1]);
+		} catch (_e) {
+			return false;
+		}
+	})();
+	return turnProbe;
 }
 
 /** The distinct base64 pictures inside an SVG data URL, decoded to plain `data:` URLs, fonts left out. */
@@ -209,7 +249,7 @@ async function solo(url) {
  * The slide camera's draw, which on a priming engine waits for the slide's pictures.
  *
  * `svg` is the slide's SVG text, as the camera (lib/core/slide-camera.mjs) built it, with every picture inlined as a base64
- * `data:` URL; `drawSlide()` draws it into a new canvas. On Chromium and Firefox this is one `drawSlide()`.
+ * `data:` URL; `drawSlide()` draws it into a new canvas. On Chromium this is one `drawSlide()`, and on Firefox one after a turn.
  * `log` is the export's image-failure log (`createImageFailureLog`).
  *
  * @param {string} svg
@@ -217,6 +257,7 @@ async function solo(url) {
  * @param {{ count: number }} [log]
  */
 export async function settleSlideDraw(svg, drawSlide, log) {
+	if (await needsTurnForDrawings()) await turn();
 	if (!(await needsDecodePriming())) return drawSlide();
 	// One at a time, not `Promise.all`: each prepare decodes a picture in full (48 MB for 12 megapixels),
 	// and a slide of photos must not hold every one at once on a phone.

@@ -1650,7 +1650,7 @@ function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamili
 			// The toast cannot name this one (`createImageFailureLog`), so the console does: which address, and why.
 			console.warn(`[deck-export] the capture could not read ${logName(url)}: ${err?.message ?? err ?? 'no reader for it'}`);
 		},
-		// WebKit decodes a picture nested in the slide's SVG only after the first draw; this waits for them (settled-canvas.js).
+		// WebKit and Firefox decode some pictures nested in the slide's SVG late; this waits for them (settled-canvas.js).
 		settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide, log),
 	});
 }
