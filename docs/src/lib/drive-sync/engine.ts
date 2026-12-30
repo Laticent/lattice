@@ -686,7 +686,7 @@ export class SyncEngine {
 					// A review answered on the device that asked it: closed here too, so a later edit starts a fresh one.
 					// Only the record this device last synced: a newer one written here (a later outside edit) stays and goes up.
 					if (cur && REVIEW_RE.test(it.path)) {
-						if (cur.sha256 === mine.local) await this.d.vault.remove(it.path, { trash: false }).catch(() => {});
+						if (cur.sha256 === mine.local) await this.dropReview(state, it.path, it.id);
 						else again(it.path);
 						continue;
 					}
@@ -770,10 +770,18 @@ export class SyncEngine {
 			return true;
 		}
 		const bytes = await this.api.download(f.id);
-		const answered = isNew && REVIEW_RE.test(path) && (await this.answeredHere(path, bytes, remote));
+		const answered = isNew && REVIEW_RE.test(path) && state.dropped?.[path] !== f.id && (await this.answeredHere(path, bytes, remote));
+		delete state.dropped?.[path];
 		const local = answered ? '' : (await this.d.vault.write(path, bytes)).sha256;
 		state.files[path] = { id: f.id, remote, local, created: f.createdTime ?? '' };
 		return !answered;
+	}
+
+	/** Drive no longer holds this review: this device's copy goes too. Its file is remembered: put back in Drive, it is asked again,
+	 *  where a removal of ours would read as an answer (`answeredHere`). */
+	private async dropReview(state: SyncState, path: string, id: string): Promise<void> {
+		state.dropped = { ...state.dropped, [path]: id };
+		await this.d.vault.remove(path, { trash: false }).catch(() => {});
 	}
 
 	/** This device asked the review in `bytes` and has removed that very record since: it was answered. Another device's

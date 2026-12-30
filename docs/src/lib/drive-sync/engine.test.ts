@@ -1426,7 +1426,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		expect((await a.decks.review('d'))?.after, 'A is asked about edit two').toContain('edit two');
 	});
 
-	it("a device never closes a question another device asked, even one it has removed before", async () => {
+	it("a question trashed in Drive and put back is asked again, and no other device closes it", async () => {
 		const t = await twoDevices();
 		const { a, b, clock, drive } = t;
 		t.outsideEdit('# B (typed in Drive)');
@@ -1444,6 +1444,13 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		drive.device('a').offline = false;
 		for (let i = 0; i < 2; i++) await run(clock, a, b);
 		expect(await a.decks.review('d'), 'A still asks').not.toBeNull();
+		// The same with A here: Drive took the question away, nobody answered it, so A asks again when it is put back.
+		drive.web().trash(id);
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await a.decks.review('d'), 'A dropped its copy').toBeNull();
+		drive.web().untrash(id);
+		for (let i = 0; i < 2; i++) await run(clock, a, b);
+		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
 	});
 
 	it("a question another device adds to while this one's answer goes up is asked", async () => {
