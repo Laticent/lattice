@@ -1118,20 +1118,20 @@ describe('sync engine: seeded merge property test', () => {
 	}
 });
 
-describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
-	const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(f.path));
-	const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
+const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(f.path));
+const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
 
-	/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
-	async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
-		for (let i = 0; i < n; i++) {
-			await edit(d, id, (t) => `${t}${tag}${i}\n`);
-			await clock.advance(61_000);
-			await d.decks.promoteAll();
-			await run(clock, d, ...others);
-		}
+/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
+async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
+	for (let i = 0; i < n; i++) {
+		await edit(d, id, (t) => `${t}${tag}${i}\n`);
+		await clock.advance(61_000);
+		await d.decks.promoteAll();
+		await run(clock, d, ...others);
 	}
+}
 
+describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 	it(`compacts a deck past ${COMPACT_AT} update files into one base; the other device drops its copies; a new device walks a few files`, async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
@@ -1354,10 +1354,11 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 				if (!before) throw new Error('A saved no state before its question went up');
 				await put(before);
 			},
-			/** A's tab closes at once when it next removes a file: nothing it does after that is saved. */
+			/** A's tab closes at once when it next removes a file: it removes and saves nothing after that. */
 			closeAtRemoval() {
 				const { remove } = a.vault;
 				const spy = vi.spyOn(a.vault, 'remove').mockImplementation(async (...args) => {
+					if (closed) throw new Error('the tab is closed');
 					await remove(...args);
 					closed = true;
 					a.engine.stop();
@@ -1478,6 +1479,38 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		drive.web().untrash(id);
 		for (let i = 0; i < 2; i++) await run(clock, again);
 		expect(await a.decks.review('d'), 'A asks again').not.toBeNull();
+	});
+
+	it('a tab that closes while an answered question is removed still drops the files another device compacted away', async () => {
+		const t = await twoDevices();
+		const { a, b, clock, drive } = t;
+		await t.outsideEdit(b, '# B (typed in Drive)');
+		await editMany(clock, b, 'd', COMPACT_AT - 2, 'b', a);
+		expect((await a.decks.review('d'))?.by, 'B asks').toBe(await b.vault.deviceId());
+		// With A away, B compacts the deck and answers: A hears of both in one pull.
+		drive.device('a').offline = true;
+		await editMany(clock, b, 'd', 4, 'c');
+		await run(clock, b);
+		await b.decks.closeReview('d');
+		for (let i = 0; i < 2; i++) await run(clock, b);
+		const inDrive = docFiles(drive, 'd')
+			.map((f) => f.path)
+			.sort();
+		expect(inDrive.length, 'B compacted').toBeLessThan(COMPACT_AT / 2);
+		drive.device('a').offline = false;
+		const restore = t.closeAtRemoval();
+		await run(clock, a);
+		restore();
+		expect(await a.decks.review('d'), 'the tab closed at the removal').toBeNull();
+		const again = t.reopen();
+		for (let i = 0; i < 3; i++) await run(clock, again, b);
+		expect(
+			docFiles(drive, 'd')
+				.map((f) => f.path)
+				.sort(),
+			'A sent no compacted file back',
+		).toEqual(inDrive);
+		expect(await a.decks.fullText('d')).toBe(await b.decks.fullText('d'));
 	});
 
 	it("a question another device adds to while this one's answer goes up is asked", async () => {

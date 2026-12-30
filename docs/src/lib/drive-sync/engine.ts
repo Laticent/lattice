@@ -777,11 +777,13 @@ export class SyncEngine {
 	/** A review left Drive: answered on the device that asked it, so closed here too, and a later edit starts a fresh one. Only the
 	 *  record this device last synced: a newer one written here (a later outside edit) stays and goes up. The file is remembered,
 	 *  and saved before the removal: put back in Drive it is asked again, where a removal alone would read as an answer
-	 *  (`takeFile`), also when the tab closes in between. */
+	 *  (`takeFile`), also when the tab closes in between. Only that note is saved, on the last whole state: this pull is half done,
+	 *  and a tab that closes now must run all of it again. */
 	private async reviewGone(state: SyncState, path: string, mine: Synced, cur: Entry): Promise<void> {
 		if (cur.sha256 === mine.local) {
 			state.dropped = { ...state.dropped, [path]: mine.id };
-			await this.d.store.put(state);
+			const saved = (await this.d.store.get(state.account)) ?? emptyState(state.account);
+			await this.d.store.put({ ...saved, dropped: state.dropped });
 			await this.d.vault.remove(path, { trash: false }).catch(() => {});
 		} else this.markDirty(state, path);
 		delete state.files[path];
