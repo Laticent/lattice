@@ -192,6 +192,18 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		expect(at()).toEqual([0, 0]);
 	});
 
+	it('with `dragPans`, a reset ends a drag still held, so the next zoom does not jump', () => {
+		const { surface, target, handle } = harness({ dragPans: true });
+		handle.stepBy(1);
+		surface.dispatchEvent(mouse('mousedown', 500, 300, 0, 1));
+		handle.reset();
+		window.dispatchEvent(mouse('mousemove', 300, 200, 0, 1));
+		handle.stepBy(1);
+		const before = target.style.transform;
+		window.dispatchEvent(mouse('mousemove', 290, 195, 0, 1));
+		expect(target.style.transform).toBe(before);
+	});
+
 	it('without `dragPans`, a left drag leaves a zoomed slide where it is', () => {
 		const { surface, target, handle } = harness();
 		handle.stepBy(1);

@@ -447,7 +447,11 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	}
 
 	return {
-		reset: () => zoom.reset(),
+		reset() {
+			// A drag still held ends here. At fit its moves count for nothing, and the next zoom would take them all at once.
+			if (opts.dragPans) endPan();
+			zoom.reset();
+		},
 		stepBy(dir) {
 			const f = frame();
 			// One notch is deliberately coarser than a wheel notch: a key press is a
