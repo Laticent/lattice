@@ -46,8 +46,8 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	const [key, setKey] = React.useState(newKey);
 	const owner = React.useRef<Owner | undefined>(undefined);
 	const isHere = (o: Owner) => o.unit === here.unit && o.deckId === here.deckId;
-	/** Whether the field holds words of `o` that are not on its slide yet. */
-	const unsaved = (o?: Owner) => !!o?.typed && !(isHere(o) && draft === saved);
+	/** Whether the field holds words of `o` that are not on its slide yet. A letter typed and deleted again is none. */
+	const unsaved = (o?: Owner) => !!o?.typed && draft !== o.was && !(isHere(o) && draft === saved);
 	/** The slide these words belong to, or -1 when it was deleted. */
 	const place = () => {
 		const o = owner.current;
@@ -80,10 +80,18 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	/** Save the words on their slide. False: they are still unsaved. */
 	const commit = (): boolean => {
 		const o = owner.current;
-		if (!write || (o ? !unsaved(o) : draft === saved)) return true;
+		if (!write) return true;
+		if (o ? !unsaved(o) : draft === saved) {
+			owner.current = undefined; // nothing was typed, so the field shows what comes next
+			return true;
+		}
 		const at = place();
 		if (at < 0) return false; // the effect below keeps them
-		if (!write(draft, (here.pin && o?.from) ?? (o && !isHere(o) ? { on: here.source, at, slide: o.slide } : undefined))) return false;
+		// A slide the deck knows by its id is written in the text on screen. The text the edit began on won't do: to the session,
+		// a slide that someone moved since is a deleted one and a new one.
+		const from = here.pin && o?.from;
+		const known = o && here.placeOf(o.unit) >= 0;
+		if (!write(draft, known && (from || !isHere(o)) ? { on: here.source, at, slide: o.slide } : from)) return false;
 		owner.current = undefined;
 		// The panel shows another slide by now: the field is that slide's again.
 		if (o && !isHere(o)) setDraft(saved);
@@ -104,8 +112,10 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			if (o && unsaved(o) && (!write || !commit())) wait(o);
 		};
 		for (const [id, w] of alive.current) {
-			if (w.deckId !== here.deckId || here.placeOf(w.unit, here.pin && w.from) >= 0) continue;
+			const known = w.deckId === here.deckId;
+			if (known && here.placeOf(w.unit, here.pin && w.from) >= 0) continue;
 			alive.current.delete(id);
+			if (!known) continue; // another deck: when this one opens again, its slides have new ids
 			const words = waitingWords(w.deckId).find((x) => x.id === id);
 			if (words) keepWords(w.deckId, { ...words, gone: true });
 		}

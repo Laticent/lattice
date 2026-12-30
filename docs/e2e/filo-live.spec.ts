@@ -848,6 +848,24 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
+	test('words typed in a panel field are saved on their slide after a co-editor moved it', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+		await rail(host, 1).click();
+		await openSlideSettings(host);
+		await openSection(host, CHROME.slideTab.notes);
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.click();
+		await host.keyboard.insertText('about two');
+		await rail(guest, 1).click({ button: 'right' });
+		await guest.getByRole('menuitem', { name: /^Move After/ }).click();
+		await expect.poll(async () => (await sourceOf(host)).match(/^# .*/gm)).toEqual(['# Live deck', '# Three', '# Two']);
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await bothHold(pair, (x) => /# Two[^#]*@say\{about two\}/.test(x), 'the words are not on the slide that moved');
+		await expect(host.getByLabel(/^Say \(voice.*, not saved$/)).toHaveCount(0);
+	});
+
 	test('a click in a panel field while a co-editor types does not cost the author their words', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;

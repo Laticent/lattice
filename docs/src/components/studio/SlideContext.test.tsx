@@ -677,7 +677,7 @@ describe('a field left open in a live session', () => {
 		const pin = vi.fn();
 		const onResetChange = vi.fn();
 		const at = (chunk: string, slideNumber: number, source: string, unit = chunk.split('\n')[0]) => (
-			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} placeOf={(u) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} placeOf={(u, start) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u ?? start?.slide)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
 		);
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
@@ -694,7 +694,7 @@ describe('a field left open in a live session', () => {
 		expect(p.say().value).toBe('about mine');
 		fireEvent.blur(p.say());
 		expect(p.pin).toHaveBeenCalledWith(mine);
-		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: mine, at: 0 }));
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: both, at: 1 }));
 	});
 
 	it('empties the field and starts again when the author goes to another slide', async () => {
@@ -726,7 +726,7 @@ describe('a field left open in a live session', () => {
 		p.show(theirs, 1, both);
 		fireEvent.click(p.say());
 		fireEvent.blur(p.say());
-		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ at: 0, slide: mine }));
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: both, at: 1, slide: mine }));
 	});
 
 	it('has nothing to reset on the slide that took the place of a deleted one', async () => {
@@ -774,8 +774,10 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		let refuse = false;
 		let live = true;
 		let id = DECK;
+		let opened = 0;
 		const pin = vi.fn();
-		const unit = (s: string) => s.split('\n')[0];
+		// A deck that is opened again has new ids.
+		const unit = (s: string) => `${opened} ${s.split('\n')[0]}`;
 		const onMutate = vi.fn((fn: (c: string) => string, from?: { at: number }) => {
 			if (refuse) return false;
 			const n = from?.at ?? here;
@@ -797,7 +799,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			set: (next: string[]) => { slides = next; here = Math.min(here, next.length - 1); draw(); },
 			refuse: (v: boolean) => { refuse = v; },
 			pin,
-			open: (deckId: string) => { id = deckId; draw(); },
+			open: (deckId: string) => { id = deckId; opened++; draw(); },
 			endSession: () => { live = false; draw(); },
 			search: (q: string) => { query = q; draw(); },
 			close: () => { const v = view; view = null; v?.unmount(); },
@@ -944,6 +946,36 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.endSession();
 		fireEvent.blur(box('Say (voice and captions) for this slide'));
 		expect(saved(d, 'about two').map((s) => s.split('\n')[0])).toEqual(['# Two']);
+	});
+
+	it('are none when a letter was typed and deleted again, whatever happens to the slide next', () => {
+		const [was, now] = ['# Two\n\n<!-- @say{two says} -->\n\nBody.', '# Two\n\n<!-- @say{two says more} -->\n\nBody.'];
+		for (const leaves of [true, false]) {
+			for (const next of [[one, now, three], [one, three]]) {
+				const d = deck(1, [one, was, three]);
+				type('Say (voice and captions) for this slide', 'two saysx');
+				type('Say (voice and captions) for this slide', 'two says');
+				if (leaves) fireEvent.blur(box('Say (voice and captions) for this slide'));
+				d.set(next);
+				d.show(0);
+				expect(waitingWords(DECK)).toEqual([]);
+				expect(d.slides(), 'and nothing is written').toEqual(next);
+				d.close();
+			}
+		}
+	});
+
+	it('are saved on their slide when a co-editor moved it, though the session lost it', () => {
+		for (const follow of [true, false]) {
+			const d = deck();
+			type('Say (voice and captions) for this slide', 'about two');
+			d.set([one, three, two]);
+			if (follow) d.show(2);
+			fireEvent.blur(box('Say (voice and captions) for this slide'));
+			expect(d.slides()).toEqual([one, three, expect.stringContaining('@say{about two}')]);
+			expect(waitingWords(DECK)).toEqual([]);
+			d.close();
+		}
 	});
 
 	it('of a comment not added are not said to be for a deleted slide when another deck opens', () => {
