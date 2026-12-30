@@ -1080,7 +1080,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		for (const page of [host, guest, third]) await expect.poll(() => sourceOf(page)).not.toMatch(/# Two|HOSTW|GUESTW/);
 		for (const [page, mine, theirs] of [[host, 'HOSTW', 'GUESTW'], [guest, 'GUESTW', 'HOSTW']] as const) {
 			await openSlideSettings(page);
-			const waiting = page.getByLabel(/ for a deleted slide$/);
+			const waiting = page.getByLabel(/ for a moved or deleted slide$/);
 			await expect(waiting).toHaveCount(1);
 			await expect(waiting).toHaveValue(new RegExp(mine));
 			await expect(waiting).not.toHaveValue(new RegExp(theirs));
@@ -1201,7 +1201,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		// The host is still typing when the guest deletes the slide. The caret stays, and leaving the field saves nothing, twice.
 		await typeOnTwo(host, /^Say \(voice/, 'about two');
 		await deleteTwo(guest);
-		const say = host.getByLabel(/^Say .* for a deleted slide$/);
+		const say = host.getByLabel(/^Say .* for a moved or deleted slide$/);
 		await expect(say).toBeFocused();
 		await host.keyboard.insertText(', and more');
 		await expect(say).toHaveValue('about two, and more');
@@ -1221,10 +1221,10 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (x) => x.includes('# Two'), 'the deleted slide did not come back');
 		await typeOnTwo(guest, /^Handout for/, 'for the reader');
 		await deleteTwo(host);
-		await expect(guest.getByLabel('Handout for a deleted slide')).toBeFocused();
+		await expect(guest.getByLabel('Handout for a moved or deleted slide')).toBeFocused();
 		await guest.reload();
-		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
-		await expect(guest.getByLabel('Handout for a deleted slide')).toHaveValue('for the reader');
+		await pressNotice(guest, 'Your words for a moved or deleted slide are kept', 'Show');
+		await expect(guest.getByLabel('Handout for a moved or deleted slide')).toHaveValue('for the reader');
 		await studioUndo(host).click();
 		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
 		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');

@@ -19,8 +19,23 @@ export type Seen = ReadonlyMap<number, Readonly<Record<string, number>>>;
 /** A slide deleted around my words: the slide without them, the words, and where their letters are in the text now. */
 export type LeftBehind = { slide: string; words: { field: WordsField; text: string; was: string }[]; now: Range[] };
 
+/** Where the letters are that the slides put in at `added` stand next to, by their ids: whoever put one in had those letters, though
+ *  they may say so only after their change. */
+function besideNew(ytext: Y.Text, added: readonly Range[]): number[] {
+	const ids: Y.ID[] = [];
+	const items: { id: Y.ID; length: number; at: number }[] = [];
+	let at = 0;
+	for (let item = ytext._start; item && added.length; item = item.right) {
+		if (item.deleted || !item.countable) continue;
+		items.push({ id: item.id, length: item.length, at });
+		if (added.some((a) => a.from < at + item.length && a.to > at)) for (const id of [item.origin, item.rightOrigin]) if (id && id.client !== item.id.client) ids.push(id);
+		at += item.length;
+	}
+	return ids.flatMap((id) => items.filter((x) => x.id.client === id.client && x.id.clock <= id.clock && id.clock < x.id.clock + x.length).map((x) => x.at + id.clock - x.id.clock));
+}
+
 /** The letters from `from` to `to` of `ytext` that some browser had not received, each run with who typed it. */
-function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen): (Range & { by: number })[] {
+function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, had: readonly number[]): (Range & { by: number })[] {
 	const out: (Range & { by: number })[] = [];
 	let at = 0;
 	for (let item = ytext._start; item && at < to; item = item.right) {
@@ -31,7 +46,7 @@ function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen): (Range & { by
 		for (const [who, clocks] of seen) if (who !== by) has = Math.min(has, clocks[by] ?? 0);
 		const start = Math.max(from, at + Math.max(0, Math.min(item.length, has - item.id.clock)));
 		const end = Math.min(to, at + item.length);
-		if (start < end) out.push({ from: start, to: end, by });
+		if (start < end && !had.some((x) => x >= start && x < end)) out.push({ from: start, to: end, by });
 		at += item.length;
 	}
 	return out;
@@ -74,6 +89,8 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 	const gone: Range[] = [];
 	// What stays of `before`, and where it is now.
 	const stays: (Range & { now: number })[] = [];
+	/** What the change put in, where it is now. */
+	const added: Range[] = [];
 	let [was, now] = [0, 0];
 	const stay = (n: number) => {
 		if (n > 0) stays.push({ from: was, to: was + n, now });
@@ -85,12 +102,37 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		else if (op.delete) {
 			gone.push({ from: was, to: was + op.delete });
 			was += op.delete;
-		} else if (typeof op.insert === 'string') now += op.insert.length;
+		} else if (typeof op.insert === 'string') {
+			added.push({ from: now, to: now + op.insert.length });
+			now += op.insert.length;
+		}
 	}
 	// A slide goes with a separator or its heading, never a letter at a time.
 	if (!gone.some(({ from, to }) => to - from > 1 && /---|#/.test(before.slice(from, to)))) return [];
 	stay(before.length - was);
+	// Typed text is another matter: they can have typed it beside letters that came in after their delete.
+	const had = besideNew(ytext, added.filter((a) => /---|#/.test(ytext.toString().slice(a.from, a.to))));
 	const { units } = buildDeckIndex(before);
+	/** Whether nobody can have seen all that is left of `before` from `from` to `to`. */
+	const newOnly = (from: number, to: number) => stays.every((s) => {
+		const [a, b] = [Math.max(s.from, from), Math.min(s.to, to)];
+		if (a >= b) return true;
+		const now = { from: s.now + a - s.from, to: s.now + b - s.from };
+		return !cut(ytext.toString().slice(now.from, now.to), unseenIn(ytext, now, seen, had).map((r) => ({ from: r.from - now.from, to: r.to - now.from }))).trim();
+	});
+	/** The separator deleted with the slide from `start` to `end` can be further on: past a slide the other person had not seen. */
+	const tookFar = (start: number, end: number) => {
+		const cuts = gone.filter((g) => g.from < end && g.to > start);
+		const [first, last] = [cuts[0], cuts.at(-1)];
+		if (!first || !last) return false;
+		const [above, below] = [gone[gone.indexOf(first) - 1], gone[gone.indexOf(last) + 1]];
+		return [[below, last.to, below?.from], [above, above?.to, first.from]].some(([g, from, to]) => g && before.slice((g as Range).from, (g as Range).to).includes('---') && newOnly(from as number, to as number));
+	};
+	/** Whether the same change put the slide `text` in somewhere else: it was moved, whatever became of its separators. */
+	const moved = (text: string) => {
+		const after = ytext.toString();
+		return added.some((a) => after.slice(a.from, a.to).includes(text)) && buildDeckIndex(after).units.some((u) => after.slice(u.start, u.end).trim() === text && added.some((a) => a.from < u.end && a.to > u.start));
+	};
 	const took = (from: number, to: number) => gone.some((g) => g.from < to && g.to > from && before.slice(Math.max(g.from, from), Math.min(g.to, to)).includes('---'));
 	return units.flatMap(({ start, end }, i) => {
 		const left = stays.flatMap((s) => {
@@ -99,14 +141,10 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		});
 		const size = left.reduce((n, x) => n + x.to - x.from, 0);
 		if (!size || size === end - start) return [];
-		// With both its separators still there the slide is only empty, and the words are where they belong.
-		const [above, below] = [units[i - 1]?.end ?? start, units[i + 1]?.start ?? end];
-		const split = (from: number, to: number) => before.slice(from, to).includes('---');
-		if ((split(above, start) || split(end, below)) && !took(above, start) && !took(end, below)) return [];
 		const letters: Range[] = [];
 		const places: Range[] = [];
 		for (const x of left) {
-			const runs = unseenIn(ytext, { from: x.now, to: x.now + x.to - x.from }, seen);
+			const runs = unseenIn(ytext, { from: x.now, to: x.now + x.to - x.from }, seen, had);
 			// Any other letter that stays was left there on purpose: the slide was joined to another, not deleted.
 			if (cut(ytext.toString().slice(x.now, x.now + x.to - x.from), runs.map((r) => ({ from: r.from - x.now, to: r.to - x.now }))).trim()) return [];
 			for (const r of runs) {
@@ -119,6 +157,15 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		const theirs = cut(slide, letters);
 		// All of it is new: a slide I added or moved here, next to the one they deleted.
 		if (!theirs.trim()) return [];
+		// Letters that hold a slide's end are a slide I moved, not words, and letters inside a word that stays would split it.
+		const text = ytext.toString();
+		const inWord = (at: number) => /\w/.test(text[at - 1] ?? '') && /\w/.test(text[at] ?? '');
+		const edges = (at: number) => places.some((x) => x.from === at) !== places.some((x) => x.to === at);
+		if (letters.some((x) => /^---$/m.test(slide.slice(x.from, x.to))) || places.some((x) => [x.from, x.to].some((at) => edges(at) && inWord(at)))) return [];
+		// With both its separators still there the slide is only empty, and the words are where they belong.
+		const [above, below] = [units[i - 1]?.end ?? start, units[i + 1]?.start ?? end];
+		const split = (from: number, to: number) => before.slice(from, to).includes('---');
+		if ((split(above, start) || split(end, below)) && !took(above, start) && !took(end, below) && !tookFar(start, end) && !moved(theirs.trim())) return [];
 		const words = wordsIn(slide, letters);
 		return words.length ? [{ slide: theirs, words, now: places }] : [];
 	});

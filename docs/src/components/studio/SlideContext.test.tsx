@@ -819,7 +819,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type(`${label} for this slide`, 'about two');
 		const typedIn = box(`${label} for this slide`);
 		d.set([one, three]);
-		const kept = box(`${label} for a deleted slide`);
+		const kept = box(`${label} for a moved or deleted slide`);
 		expect(kept, 'the same element, so the caret and the keyboard stay').toBe(typedIn);
 		expect(kept.value).toBe('about two');
 		// Typing goes on; leaving, coming back and leaving again save nothing.
@@ -831,11 +831,11 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.show(0);
 		d.close();
 		d.reopen();
-		expect(box(`${label} for a deleted slide`).value).toBe('about two, more');
+		expect(box(`${label} for a moved or deleted slide`).value).toBe('about two, more');
 		expect(saved(d, 'about two')).toEqual([]);
 		fireEvent.click(screen.getByRole('button', { name: 'Put on this slide' }));
 		expect(saved(d, 'about two, more')).toHaveLength(1);
-		expect(screen.queryByRole('textbox', { name: `${label} for a deleted slide` })).toBeNull();
+		expect(screen.queryByRole('textbox', { name: `${label} for a moved or deleted slide` })).toBeNull();
 	});
 
 	it("puts them after the slide's own text, and shows that text beside them", () => {
@@ -854,7 +854,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.set([one, three]);
 		d.refuse(true);
 		fireEvent.click(screen.getByRole('button', { name: 'Put on this slide' }));
-		expect(box('Handout for a deleted slide').value).toBe('about two');
+		expect(box('Handout for a moved or deleted slide').value).toBe('about two');
 	});
 
 	it('keeps a comment the browser has no room for, and says so', () => {
@@ -864,9 +864,9 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
 		try {
 			fireEvent.click(screen.getByRole('button', { name: 'Put on this slide' }));
-			expect(box('New comment for a deleted slide').value).toBe('about two');
+			expect(box('New comment for a moved or deleted slide').value).toBe('about two');
 			expect(listComments(DECK)).toEqual([]);
-			fireEvent.change(box('New comment for a deleted slide'), { target: { value: 'about two!' } });
+			fireEvent.change(box('New comment for a moved or deleted slide'), { target: { value: 'about two!' } });
 			expect(screen.getByText(/until you close this tab/)).toBeTruthy();
 		} finally {
 			full.mockRestore();
@@ -889,7 +889,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type('New comment for this slide', 'about two');
 		d.close();
 		d.reopen();
-		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
+		expect(screen.queryByText(/moved or deleted|is now slide/)).toBeNull();
 		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
 		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[2, 'about two']]);
@@ -900,7 +900,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type(`${label} for this slide`, 'about two');
 		d.set([one, three]);
 		d.search('zebra');
-		expect(box(`${label} for a deleted slide`).value).toBe('about two');
+		expect(box(`${label} for a moved or deleted slide`).value).toBe('about two');
 	});
 
 	it('have a hold on their start of their own, so a press in the panel does not take it', () => {
@@ -935,7 +935,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type('Handout for this slide', 'for two');
 		fireEvent.blur(box('Handout for this slide'));
 		d.set([one, three]);
-		expect(box('Handout for a deleted slide').value).toBe('for two');
+		expect(box('Handout for a moved or deleted slide').value).toBe('for two');
 	});
 
 	it('are saved on their own slide after the session has ended and a slide above is gone', () => {
@@ -984,7 +984,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.open('other-deck');
 		expect(waitingWords(DECK).filter((w) => w.gone)).toEqual([]);
 		d.open(DECK);
-		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
+		expect(screen.queryByText(/moved or deleted|is now slide/)).toBeNull();
 	});
 
 	it('wait beside the other text when a co-editor saves the same field first', () => {
@@ -1004,7 +1004,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type('Handout for this slide', 'about two');
 		d.set([one, three]);
 		fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
-		expect(screen.queryByRole('textbox', { name: 'Handout for a deleted slide' })).toBeNull();
+		expect(screen.queryByRole('textbox', { name: 'Handout for a moved or deleted slide' })).toBeNull();
 		expect(localStorage.length).toBe(0);
 		expect(saved(d, 'about two')).toEqual([]);
 	});
@@ -1034,7 +1034,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		fireEvent.blur(box('Say (voice and captions) for this slide'));
 		d.refuse(false);
 		d.set([one, three]);
-		expect(box('Say (voice and captions) for a deleted slide').value).toBe('about two');
+		expect(box('Say (voice and captions) for a moved or deleted slide').value).toBe('about two');
 		expect(saved(d, 'about two')).toEqual([]);
 	});
 

@@ -243,12 +243,12 @@ function whyWaiting({ gone }: WaitingWords, back: number, own: boolean, tabOnly:
 	const slide = back < 0 ? 'This slide' : `Slide ${back + 1}`;
 	const why = !gone
 		? back < 0 ? 'These words were not saved on the slide you wrote them for.' : `These words are not saved on slide ${back + 1} yet.`
-		: back < 0 ? 'The slide you wrote this for was deleted.' : `The slide you wrote this for is back, as slide ${back + 1}.`;
+		: back < 0 ? 'The slide you wrote this for was moved or deleted.' : `The slide you wrote this for is now slide ${back + 1}.`;
 	const kept = tabOnly ? "Your words are kept until you close this tab, because this browser's storage is full." : 'Your words are kept here.';
 	return [why, kept, own && `${slide} has its own text, so yours would go after it.`].filter(Boolean).join(' ');
 }
 
-/** What the words of a deleted slide wait for, under their field: two buttons, and nothing happens until one is pressed. */
+/** What the words of a slide that went wait for, under their field: two buttons, and nothing happens until one is pressed. */
 function WaitingBar({ words, deckId, back, own, onPut }: { words: WaitingWords; deckId: string; back: number; own: boolean; onPut: PutWords }) {
 	const put = (at?: number) => {
 		if (!onPut(words, at)) return;
@@ -279,7 +279,7 @@ type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: Wa
 function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut }: WaitingProps, props: AreaProps, label: string) {
 	// Flat, and keyed by where the words were typed: the box someone is typing in stays the same element when its slide goes.
 	return list.map((w) => ({ w, back: slideBack(slides, w) })).flatMap(({ w, back }) => [
-		<textarea key={w.id} {...props} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
+		<textarea key={w.id} {...props} aria-label={w.gone ? `${label} for a moved or deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
 		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} />,
 	]);
 }

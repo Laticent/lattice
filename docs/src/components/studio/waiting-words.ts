@@ -18,7 +18,7 @@ export type WaitingWords = {
 	slide: string;
 	/** The field's saved text when they were started. A slide that still has it gets the words in its place, not after it. */
 	was?: string;
-	/** Their slide was deleted. Otherwise the panel closed on words that were not saved. */
+	/** Their slide was deleted, or moved while they were typed. Otherwise the panel closed on words that were not saved. */
 	gone?: boolean;
 };
 
