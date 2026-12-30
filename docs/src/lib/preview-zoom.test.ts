@@ -166,6 +166,50 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		expect(handle.scale()).toBe(1);
 	});
 
+	it('with `dragPans`, a left drag moves a zoomed slide, and only a zoomed one', () => {
+		const { surface, target, handle } = harness({ dragPans: true });
+		const drag = (type: string, x: number, y: number, buttons = 1) => mouse(type, x, y, 0, buttons);
+		surface.dispatchEvent(drag('mousedown', 500, 300));
+		window.dispatchEvent(drag('mousemove', 400, 250));
+		window.dispatchEvent(drag('mouseup', 400, 250, 0));
+		expect(target.style.transform, 'at fit').toBe('');
+
+		handle.stepBy(1);
+		handle.stepBy(1);
+		handle.stepBy(1);
+		const at = () => target.style.transform.match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/)?.slice(1).map(Number) as number[];
+		const [x, y] = at();
+		surface.dispatchEvent(drag('mousedown', 500, 300));
+		window.dispatchEvent(drag('mousemove', 480, 290));
+		expect(at()[0]).toBeCloseTo(x - 20);
+		expect(at()[1]).toBeCloseTo(y - 10);
+		// A long drag stops at the slide's edge.
+		window.dispatchEvent(drag('mousemove', 5000, 5000));
+		expect(at()).toEqual([0, 0]);
+		// The button came up where this window could not hear it: bare movement must not drag.
+		window.dispatchEvent(drag('mousemove', 100, 100, 0));
+		window.dispatchEvent(drag('mousemove', 50, 50));
+		expect(at()).toEqual([0, 0]);
+	});
+
+	it('without `dragPans`, a left drag leaves a zoomed slide where it is', () => {
+		const { surface, target, handle } = harness();
+		handle.stepBy(1);
+		const before = target.style.transform;
+		surface.dispatchEvent(mouse('mousedown', 500, 300, 0, 1));
+		window.dispatchEvent(mouse('mousemove', 400, 250, 0, 1));
+		expect(target.style.transform).toBe(before);
+	});
+
+	it('`panBy` moves a zoomed slide to its edge and no further, and does nothing at fit', () => {
+		const { target, handle } = harness();
+		handle.panBy(-80, 0);
+		expect(target.style.transform).toBe('');
+		handle.stepBy(1);
+		handle.panBy(9999, 9999);
+		expect(target.style.transform).toContain('translate(0px, 0px)');
+	});
+
 	it('claims the touch stream so the browser cannot zoom the page under it', () => {
 		const { surface } = harness();
 		expect(surface.style.touchAction).toBe('none');

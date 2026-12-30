@@ -2,6 +2,7 @@ import { XIcon } from 'lucide-react';
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { zoomKeyAction } from '@/lib/deck-nav';
 import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
 import { slideFrameStyle } from '@/lib/slide-frame';
 import { BakedSlide, useHomeBake } from './baked-slides';
@@ -9,6 +10,15 @@ import { type EngineOptions, useEngineOptions } from './engine-options';
 import type { ExpandSlide } from './slide-expand-bus';
 
 const NO_IDS: readonly string[] = [];
+/** Pixels an arrow key moves the zoomed slide. */
+const KEY_PAN = 80;
+/** The arrow shows more of the slide on its own side, so the slide moves the other way. */
+const PAN_KEYS: Record<string, [number, number]> = {
+	ArrowLeft: [KEY_PAN, 0],
+	ArrowRight: [-KEY_PAN, 0],
+	ArrowUp: [0, KEY_PAN],
+	ArrowDown: [0, -KEY_PAN],
+};
 
 // The expanded slide: the site's shared dialog (#15), the slide drawn large by the engine, never a
 // picture: on the home page the build's own drawing of it (baked-slides.tsx, `bakeId`), elsewhere
@@ -19,7 +29,7 @@ const NO_IDS: readonly string[] = [];
 // ZOOM (owner, #3765): on a portrait phone the dialog is no wider than the frame, so the slide's
 // text stays about 4px tall. The Studio's own pinch zoom (lib/preview-zoom.ts, the kernel in
 // present-transport.mjs) is attached to the slide: a pinch, Ctrl+scroll or a trackpad pinch zooms
-// up to 4x, and a drag pans. The slide's iframe takes no pointer events here (it is a static
+// up to 4x, and a drag pans. The keys +, - and 0 zoom as they do in the Studio, and the arrows pan. The slide's iframe takes no pointer events here (it is a static
 // slide), so the gesture reaches the zoom surface instead of the slide's own document.
 
 // The renderer's own option fields, so a docs lab can pass its options straight through.
@@ -49,6 +59,7 @@ export default function SlideExpandDialog({
 		const handle = attachPreviewZoom(view, {
 			viewport: () => view,
 			target: () => (view.firstElementChild as HTMLElement | null) ?? null,
+			dragPans: true,
 			onZoom: (scale) => setZoomed(scale > 1.01),
 		});
 		zoomRef.current = handle;
@@ -57,6 +68,17 @@ export default function SlideExpandDialog({
 			handle.dispose();
 		};
 	}, [view]);
+	const onKeyDown = (e: React.KeyboardEvent) => {
+		const handle = zoomRef.current;
+		if (!handle || e.defaultPrevented) return;
+		// No target to judge: the helper stands down inside any dialog, and this one has no field to type in.
+		const act = zoomKeyAction(e, null);
+		if (act === 'reset') handle.reset();
+		else if (act) handle.stepBy(act === 'in' ? 1 : -1);
+		else if (PAN_KEYS[e.key] && handle.scale() > 1 && !e.metaKey && !e.ctrlKey && !e.altKey) handle.panBy(...PAN_KEYS[e.key]);
+		else return;
+		e.preventDefault();
+	};
 	// The width is capped by the window's HEIGHT too: the slide is 16:9 and the dialog's own
 	// chrome (title row, hint row, padding) is under 8rem, so a phone held sideways (844x390)
 	// fits the whole slide instead of pushing the title and close button off the screen. On a
@@ -67,6 +89,7 @@ export default function SlideExpandDialog({
 		<Dialog open onOpenChange={(o) => !o && onClose()}>
 			<DialogContent
 				className="max-h-dvh max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px,calc((100dvh_-_8rem)_*_16_/_9))] sm:p-5 sm:pt-12 [@media(max-height:30rem)]:max-w-[min(92vw,calc((100dvh_-_3.5rem)_*_16_/_9))] [@media(max-height:30rem)]:p-2 [@media(max-height:30rem)]:pt-10"
+				onKeyDown={onKeyDown}
 				onCloseAutoFocus={(e) => e.preventDefault()}
 				showCloseButton={false}
 			>
@@ -82,7 +105,7 @@ export default function SlideExpandDialog({
 				<DialogTitle className="absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5">
 					{slide.title}
 				</DialogTitle>
-				<div ref={setView} className="slide-zoom relative overflow-hidden">
+				<div ref={setView} className={`slide-zoom relative overflow-hidden ${zoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}>
 					{bake.kind === 'ready' && slide.bakeId ? (
 						<BakedSlide state={bake} id={slide.bakeId} deck={slide.sample} title={`${slide.title}, rendered by Feybon`} frame="stage" className="live-host is-live relative m-0 aspect-video w-full overflow-hidden" />
 					) : bake.kind === 'pending' ? (
@@ -108,7 +131,7 @@ export default function SlideExpandDialog({
 				</div>
 				<div className={`flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground ${zoomed ? '' : '[@media(max-height:30rem)]:hidden'}`}>
 					<span>
-						<span className="pointer-coarse:hidden">Ctrl + scroll or pinch to zoom.</span>
+						<span className="pointer-coarse:hidden">{zoomed ? 'Drag or use the arrow keys to move.' : 'Press + or - to zoom, or use Ctrl + scroll.'}</span>
 						<span className="hidden pointer-coarse:inline">Pinch to zoom; drag to move.</span>
 					</span>
 					{zoomed ? (

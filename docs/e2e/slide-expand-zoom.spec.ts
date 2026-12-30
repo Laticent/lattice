@@ -69,6 +69,51 @@ test('@parity a trackpad pinch (Ctrl + wheel) zooms the expanded slide', async (
 	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toBeVisible();
 });
 
+test('@parity @gecko @webkit-tablet the keyboard zooms the expanded slide and moves it, and a mouse drag moves it', async ({ page }) => {
+	const { dialog, box } = await openExpanded(page);
+	const slide = dialog.locator('.slide-zoom > *').first();
+	const at = () => slide.evaluate((el) => {
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return { scale: m.a, x: Math.round(m.e), y: Math.round(m.f) };
+	});
+	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+
+	// At fit, a drag does nothing.
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 60, cy - 30);
+	await page.mouse.up();
+	expect(await at()).toEqual({ scale: 1, x: 0, y: 0 });
+
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	const zoomed = await at();
+	expect(zoomed.scale).toBeGreaterThan(1.5);
+	await page.keyboard.press('-');
+	expect((await at()).scale).toBeLessThan(zoomed.scale);
+	await page.keyboard.press('+');
+
+	await page.keyboard.press('ArrowRight');
+	expect((await at()).x, 'the right arrow shows more of the right side').toBe(zoomed.x - 80);
+	await page.keyboard.press('ArrowLeft');
+
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 60, cy - 30, { steps: 3 });
+	await page.mouse.up();
+	const dragged = await at();
+	expect(Math.abs(dragged.x - (zoomed.x - 60))).toBeLessThanOrEqual(1);
+	expect(Math.abs(dragged.y - (zoomed.y - 30))).toBeLessThanOrEqual(1);
+	// Released: the pointer moves alone.
+	await page.mouse.move(cx, cy);
+	expect(await at()).toEqual(dragged);
+
+	await page.keyboard.press('0');
+	expect(await at()).toEqual({ scale: 1, x: 0, y: 0 });
+	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toHaveCount(0);
+});
+
 const THURSDAY = 'Slide two. They get it in seconds.';
 /** Neither the file of baked slides nor the engine loads, so no slide on the page can be drawn. */
 const BAKES = /\/home-bake\/bake\.json$/;
