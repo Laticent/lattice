@@ -113,6 +113,13 @@ worker blocked, 0 with the origin named).
 `test.use({ serviceWorkers: 'allow' })`, after one navigation: `site-csp.spec.ts` "under the service
 worker" is the guard, and it is red without the named origins.
 
+**The same refusal in a frame baked at build time.** The frame carries a second, stricter policy of its own
+(`lib/core/subresource-csp.mjs`), and naming the origin in the page's policy does not loosen that one. A live
+preview names `location.origin` there (`previewCspMeta`); the home page's bake cannot, because one build is
+served from several sites, so all nine home slides fell back to a stand-in serif in Firefox, with no service
+worker involved (found live 2026-12-30: 4 to 9 refused faces a slide). The page adds its origin when it writes
+the frame (`nameOrigin`, `docs/src/components/landing/bake-defs.mjs`). `home-slide-fonts.spec.ts` is the guard.
+
 **The same refusal from a build made for another origin.** `npm run build` names
 `https://feybon.com` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
 Gecko cell meets this refusal for real, and it used to show only as a 30 s timeout on the font gate.

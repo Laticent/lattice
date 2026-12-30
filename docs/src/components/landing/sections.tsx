@@ -372,12 +372,13 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 }
 
 // ── The close: Thursday, 9:40 AM ──────────────────────────────────────────────
-// The payoff, then the turn to every room (the board is the example, not the audience), three
+// The payoff, then the turn to every room (the board is the example, not the audience), four
 // finished decks, one button. The decks are the exemplars sync-portal.mjs stages at /examples/.
 export const CLOSE_DECKS: [string, string][] = [
 	['sales-deck', 'a sales deck'],
 	['lecture', 'a lecture'],
 	['impact-annual-report', 'an impact report'],
+	['policy-briefing', 'a policy briefing'],
 ];
 
 // The close: "the room, after". It plays once when it scrolls into view (index.astro adds `cl-on`):
@@ -452,8 +453,8 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 
 // ── Email list form: releases and features, Studio Desktop first ────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
-// opens Buttondown's confirmation page in a new tab, so the landing page stays
-// put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
+// opens the answer in a new tab, so the page with the form stays put: Buttondown's
+// own page, or /news/check-your-inbox/ once its settings name it (lib/newsletter.mjs). The hidden `embed=1` field is Buttondown's embeddable-form marker. The
 // list lives at buttondown.com/feybon; endpoint per docs.buttondown.com.
 // What it sends is described in privacy.md §The email list: a new field here changes that section too.
 export function WaitlistForm({ url }: { url: (p: string) => string }) {

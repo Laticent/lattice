@@ -5,7 +5,7 @@ import { STUDIO_ASSETS } from '../../../../lib/plugins/assets.generated.mjs';
 import { recordEngineUrl, resetEngineBase } from '../../lib/engine-base';
 import { PREPARED_THEME_FILE } from '../../lib/theme-font-urls.mjs';
 import { lazyPanel, type Warmable, warmPanels } from './lazy-panel';
-import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
+import { startStudioWarmUp, WARM_FONT_FILES, warmable, warmFilesOf } from './studio-warm';
 
 // The chart loader the warm-up reaches through a dynamic import, as spies (vitest hoists both above the imports).
 const charts = vi.hoisted(() => ({ ensureCharts: vi.fn(async (_kinds: readonly string[]) => {}), ensureCalloutLayer: vi.fn(async (_needed: boolean) => {}), ensurePositional: vi.fn(async (_needed: boolean) => {}) }));
@@ -40,12 +40,12 @@ afterEach(() => {
 });
 
 describe('startStudioWarmUp', () => {
-	it('warms the clip notice, Hide/Show, Compose, Present, the reading view and the deck’s chart kernels; not Foundry for a browser that never opened it', () => {
-		expect(queueFor({})).toHaveLength(6);
+	it('warms the clip notice, Hide/Show, Compose, Present, the reading view, the deck’s chart kernels, backup and restore; not Foundry for a browser that never opened it', () => {
+		expect(queueFor({})).toHaveLength(8);
 	});
 
 	it('adds Foundry once this browser has opened it', () => {
-		expect(queueFor({ foundryUsed: true })).toHaveLength(7);
+		expect(queueFor({ foundryUsed: true })).toHaveLength(9);
 	});
 
 	it('adds the browser library of a plugin the deck uses outside code, and fetches it without running it', async () => {
@@ -53,13 +53,13 @@ describe('startStudioWarmUp', () => {
 		vi.stubGlobal('fetch', fetch);
 		recordEngineUrl('/playground/v/abc/feybon-playground.js');
 		const queue = queueFor({ source: 'Euler: $e^{i\\pi}+1=0$' });
-		expect(queue).toHaveLength(7);
+		expect(queue).toHaveLength(9);
 		await queue[6].load();
 		// The library's script, read from the plugin table, beside the engine.
 		const script = STUDIO_ASSETS.find((a) => a.script)?.script;
 		expect(fetch).toHaveBeenCalledWith(`/playground/v/abc/${script}`);
 		// A deck that only quotes the syntax in code warms nothing for it.
-		expect(queueFor({ source: 'Write `$x$` for math.' })).toHaveLength(6);
+		expect(queueFor({ source: 'Write `$x$` for math.' })).toHaveLength(8);
 	});
 
 	it('adds the diagram library — the Mermaid plugin\'s payload, beside the runtime — and fetches it without running it', async () => {
@@ -68,7 +68,7 @@ describe('startStudioWarmUp', () => {
 		const fetch = vi.fn(async () => new Response(''));
 		vi.stubGlobal('fetch', fetch);
 		const queue = queueFor({ diagramRuntimeUrl: '/playground/v/abc/feybon-runtime.js' });
-		expect(queue).toHaveLength(7);
+		expect(queue).toHaveLength(9);
 		await queue[6].load();
 		expect(fetch).toHaveBeenCalledWith('/playground/v/abc/mermaid.min.js');
 	});
@@ -100,15 +100,65 @@ describe('startStudioWarmUp', () => {
 		expect(charts.ensurePositional).toHaveBeenCalledWith(false);
 	});
 
-	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Foundry for a browser that asked for it', () => {
-		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js' })).toHaveLength(2);
-		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
+	it('fetches the backup files last, after the theme and every font', async () => {
+		const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response(''));
+		vi.stubGlobal('fetch', fetch);
+		const queue = queueFor({ source: '$x$', foundryUsed: true, themeBase: '/playground/v/last/palettes/' });
+		await queue[queue.length - 3].load();
+		expect(fetch).toHaveBeenLastCalledWith(expect.stringContaining(`${WARM_FONT_FILES[WARM_FONT_FILES.length - 1]}.woff2`), expect.anything());
+		await queue[queue.length - 2].load();
+		expect(fetch.mock.calls.some(([url]) => url.includes('workspace-backup-warm'))).toBe(true);
+		await queue[queue.length - 1].load();
+		expect(fetch.mock.calls.some(([url]) => url.includes('workspace-restore-warm'))).toBe(true);
 	});
 
-	it('on a LITE device keeps only the clip notice, Hide/Show and the export shells: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(3);
-		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/palettes/' }).length).toBeGreaterThan(7);
+	it('under Save-Data keeps only the clip notice, Hide/Show and backup, plus Foundry for a browser that asked for it', () => {
+		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+		expect(queueFor({ source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js' })).toHaveLength(3);
+		expect(queueFor({ foundryUsed: true })).toHaveLength(4);
+	});
+
+	it('on a LITE device keeps only the clip notice, Hide/Show, the export shells and backup: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
+		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(4);
+		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/palettes/' }).length).toBeGreaterThan(9);
+	});
+});
+
+// #4712: backup and restore are fetched, not imported, so a download that is cut off leaves nothing behind.
+describe('warmFilesOf', () => {
+	const here = 'https://feybon.test/_astro/workspace-backup-warm.abc123.js';
+	const built = 'const d=["_astro/zip-read.D-_x1.js","_astro/dialog.B2.css"];import{t}from"./preload-helper.C3.js";t(()=>import(`./jszip.min.D4.js`),[0,1]);t(()=>import("./zip-read.D-_x1.js"))';
+	const serve = (answer: (url: string) => Response | Promise<Response>) => {
+		const fetch = vi.fn(async (url: string, _init?: RequestInit) => answer(url));
+		vi.stubGlobal('fetch', fetch);
+		return () => fetch.mock.calls.map(([url]) => url.replace('https://feybon.test/_astro/', ''));
+	};
+	const load = vi.fn(async () => {});
+	afterEach(() => load.mockClear());
+
+	it('fetches each file the built module names once, and runs none', async () => {
+		const asked = serve((url) => new Response(url === here ? built : ''));
+		await warmFilesOf({ here, load });
+		expect(asked()).toEqual(['workspace-backup-warm.abc123.js', 'zip-read.D-_x1.js', 'dialog.B2.css', 'preload-helper.C3.js', 'jszip.min.D4.js']);
+		expect(load).not.toHaveBeenCalled();
+	});
+
+	it('goes on when one file fails', async () => {
+		const asked = serve((url) => (url.includes('zip-read') ? Promise.reject(new TypeError('cut')) : new Response(url === here ? built : '')));
+		await expect(warmFilesOf({ here, load })).resolves.toBeDefined();
+		expect(asked()).toHaveLength(5);
+	});
+
+	it('runs the imports on the dev server, whose module names no built file', async () => {
+		serve(() => new Response('export const load = () => import("/src/components/studio/workspace-backup.ts")'));
+		await warmFilesOf({ here, load });
+		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it('imports nothing when its own file cannot be read', async () => {
+		serve(() => new Response('gone', { status: 404 }));
+		await expect(warmFilesOf({ here, load })).rejects.toThrow('404');
+		expect(load).not.toHaveBeenCalled();
 	});
 });
 
@@ -132,10 +182,10 @@ describe('startStudioWarmUp — fonts', () => {
 		expect(new Set(WARM_FONT_FILES).size).toBe(WARM_FONT_FILES.length);
 	});
 
-	it('appends one step per font, after every other warm-up, fetching the frame\'s own URL at low priority', async () => {
+	it('appends one step per font, after the surfaces, fetching the frame\'s own URL at low priority', async () => {
 		const fetch = fetchStub();
 		const queue = queueFor({ themeBase: '/playground/v/f1/palettes/' });
-		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
+		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);
 		await queue[8].load();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		expect(fetch.mock.calls[0][0]).toBe(`/playground/v/f1/palettes/fonts/${WARM_FONT_FILES[0]}.woff2`);
@@ -149,7 +199,7 @@ describe('startStudioWarmUp — fonts', () => {
 			show = r;
 		});
 		const queue = queueFor({ themeBase: '/playground/v/f2/palettes/', firstSlide });
-		const loading = Promise.all(queue.slice(8).map((w) => w.load()));
+		const loading = Promise.all(queue.slice(8, -2).map((w) => w.load()));
 		// Drain the microtasks the loaders queued: none may reach fetch while the slide is still pending.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(fetch).not.toHaveBeenCalled();
@@ -212,23 +262,23 @@ describe('startStudioWarmUp — fonts', () => {
 		}
 	});
 
-	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
+	it('queues the theme step after the surfaces and before the fonts, since it waits for a quiet moment', async () => {
 		const fetch = fetchStub();
 		recordEngineUrl('/playground/v/s2/feybon-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/palettes/', source: '$x$', foundryUsed: true });
-		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
-		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);
+		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, one step per font, then backup and restore.
+		expect(queue).toHaveLength(12 + WARM_FONT_FILES.length);
 		await queue[9].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/palettes/${PREPARED_THEME_FILE}`);
 	});
 
 	it('warms no font under Save-Data', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ themeBase: '/playground/v/f3/palettes/' })).toHaveLength(3);
+		expect(queueFor({ themeBase: '/playground/v/f3/palettes/' })).toHaveLength(4);
 	});
 
 	it('warms no font without a themeBase', () => {
-		expect(queueFor({ themeBase: null })).toHaveLength(6);
+		expect(queueFor({ themeBase: null })).toHaveLength(8);
 	});
 });
 

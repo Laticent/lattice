@@ -189,6 +189,8 @@ export type DeckPreviewProps = {
 	 * is ready (never a blank-preview gap).
 	 */
 	onFirstRender?: () => void;
+	/** Told, before the paint, whether the failure card is up: at mount, whenever that changes, and `false` as the preview leaves. */
+	onFailed?: (failed: boolean) => void;
 	/**
 	 * Fired after each render that actually committed (unlike `onFirstRender`, once) — a deferred
 	 * inactive-host render that bails fires nothing. Lets a parent that hosts its own parent-side
@@ -329,6 +331,7 @@ export function DeckPreview({
 	frame,
 	role,
 	onFirstRender,
+	onFailed,
 	onRender,
 	onPaint,
 	step,
@@ -471,6 +474,11 @@ export function DeckPreview({
 	// firing it never enters `render`'s dependency list.
 	const onFirstRenderRef = React.useRef(onFirstRender);
 	onFirstRenderRef.current = onFirstRender;
+	// A preview that leaves takes its card with it, so its host hears `false` then too.
+	React.useLayoutEffect(() => {
+		onFailed?.(failed);
+		return () => { onFailed?.(false); };
+	}, [failed, onFailed]);
 	const firstRenderFiredRef = React.useRef(false);
 	// Every-paint signal (Present re-pins its chart-detail hit-surface here). Ref-held so it never
 	// enters the render closure's dependency list.
