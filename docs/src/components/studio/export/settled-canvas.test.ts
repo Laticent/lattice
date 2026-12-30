@@ -138,9 +138,9 @@ describe('settleSlideDraw — the turn a nested SVG needs in Firefox', () => {
 		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 	});
-	const drawnBeforeATurn = async (opaque: boolean) => {
+	const drawnBeforeATurn = async (opaque: boolean, decode = async () => {}) => {
 		vi.resetModules();
-		vi.stubGlobal('Image', class { decode = async () => {}; set onload(_f: unknown) {} set onerror(f: () => void) { f?.(); } });
+		vi.stubGlobal('Image', class { decode = decode; set onload(_f: unknown) {} set onerror(f: () => void) { f?.(); } });
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({ data: [0, 0, 0, opaque ? 255 : 0] }) } as never);
 		vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
 		const { settleSlideDraw } = await import('./settled-canvas.js');
@@ -157,5 +157,11 @@ describe('settleSlideDraw — the turn a nested SVG needs in Firefox', () => {
 	});
 	it('draws at once when the probe finds it', async () => {
 		expect(await drawnBeforeATurn(true)).toBe(true);
+	});
+	it('draws the slide, without waiting, when the probe itself fails', async () => {
+		const failed = async () => {
+			throw new Error('decode');
+		};
+		expect(await drawnBeforeATurn(false, failed)).toBe(true);
 	});
 });

@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-12-30
 area: engine
 severity: low
-swimlane: lib/samples
+swimlane: lib/samples/logo-acme.svg
 deferred: off-path — the sample artwork, seen while comparing Firefox's exports; the export fix does not touch it
 ---
 
