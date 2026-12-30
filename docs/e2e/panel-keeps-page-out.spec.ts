@@ -40,3 +40,21 @@ for (const { tag, from, to, late } of [
 		await expect(page.locator('[inert]').filter({ has: page.locator('.cm-content') })).toHaveCount(0);
 	});
 }
+
+// A live session can start Present for someone who has a panel open. Pressed by script here: the panel covers the button.
+test('@crosswidth @webkit-phone Present opened over a panel answers the first tap', async ({ page }) => {
+	await page.setViewportSize({ width: 402, height: 714 });
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
+	const panel = page.locator('[data-slot="persistent-surface-box"][role="dialog"]');
+	await expect(panel.getByText('Present link')).toBeVisible();
+	const present = page.getByRole('dialog', { name: 'Present', exact: true });
+	// Nothing opens while the Studio is still opening the deck.
+	await expect(async () => {
+		await page.locator('button[aria-label="Present"]').filter({ visible: true }).first().evaluate((el: HTMLElement) => el.click());
+		await expect(present).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await present.getByRole('button', { name: 'Exit present' }).click();
+	await expect(present).toHaveCount(0);
+	await expect(panel).toBeVisible();
+});

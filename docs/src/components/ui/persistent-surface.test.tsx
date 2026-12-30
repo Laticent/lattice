@@ -367,4 +367,31 @@ describe('PersistentSurface', () => {
 		stage.remove();
 		plain.remove();
 	});
+
+	it('leaves a full-screen dialog that opens inside the page usable: Present, when a live session starts it', async () => {
+		const page = document.body.appendChild(document.createElement('div'));
+		page.innerHTML = '<span aria-live="polite"></span><div id="pane"><button>edit</button></div>';
+		render(<Harness initial />);
+		const present = document.createElement('div');
+		present.setAttribute('role', 'dialog');
+		present.setAttribute('aria-modal', 'true');
+		present.innerHTML = '<div aria-live="polite"><button>Exit present</button></div>';
+		const late = document.createElement('div');
+		page.append(present, late);
+		await waitFor(() => expect(late.hasAttribute('inert')).toBe(true));
+		expect(present.querySelector('button')?.closest('[inert]'), 'Exit present went inert').toBeNull();
+		page.remove();
+	});
+
+	it('marks a pane whose own inert the page takes off while it is open', async () => {
+		const page = document.body.appendChild(document.createElement('div'));
+		page.innerHTML = '<span aria-live="polite"></span><div inert></div>';
+		const pane = page.lastElementChild as HTMLElement;
+		render(<Harness initial />);
+		pane.removeAttribute('inert');
+		await waitFor(() => expect(pane.hasAttribute('inert')).toBe(true));
+		fireEvent.click(screen.getByText('close'));
+		expect(pane.hasAttribute('inert')).toBe(false);
+		page.remove();
+	});
 });

@@ -108,7 +108,8 @@ export function usePersistentIds() {
  * whole. A control in a live region other than the toaster (the AI draft's Apply) is marked on its own.
  *
  * It keeps marking while the surface is open: turning a phone mounts controls behind it. A child added to `<body>`
- * itself is a window opened over the surface, a list or a dialog, and is left alone. Returns the undo, for the close.
+ * itself is a window opened over the surface, a list or a dialog, and is left alone. So is a modal dialog that opens inside
+ * the page (Present, when a live session starts it). Returns the undo, for the close.
  *
  * A body child marked `data-modal-exempt` is skipped whole: an overlay that must stay usable ABOVE
  * this surface. Vetrina's stage is the one today. Its narration is a live region, so without the
@@ -118,6 +119,7 @@ export function usePersistentIds() {
  */
 function inertOthers(keep: Element): () => void {
   const atOpen = new Set<Element>(document.body.children)
+  const dialogsAtOpen = new Set<Element>(document.querySelectorAll(DIALOG))
   const marked = new Set<Element>()
   const mark = (el: Element) => {
     if (el.hasAttribute("inert")) return
@@ -126,7 +128,8 @@ function inertOthers(keep: Element): () => void {
   }
   const markAll = () => {
     const live = [...document.querySelectorAll("[aria-live]")].filter((el) => !keep.contains(el))
-    const kept = new Set<Element>([keep, ...live])
+    const over = [...document.querySelectorAll(DIALOG)].filter((el) => !dialogsAtOpen.has(el) && !keep.contains(el))
+    const kept = new Set<Element>([keep, ...live, ...over])
     const onPath = new Set<Element>()
     for (const k of kept) for (let n: Element | null = k; n && n !== document.body; n = n.parentElement) onPath.add(n)
     const walk = (parent: Element) => {
@@ -138,7 +141,7 @@ function inertOthers(keep: Element): () => void {
     }
     walk(document.body)
     for (const el of live) {
-      if (el.matches(TOASTER) || el.closest("[data-modal-exempt]") || !inPage(el)) continue
+      if (el.matches(TOASTER) || el.closest("[data-modal-exempt]") || !inPage(el) || over.some((dialog) => dialog.contains(el))) continue
       for (const control of el.querySelectorAll(CONTROL)) mark(control)
     }
   }
@@ -146,9 +149,10 @@ function inertOthers(keep: Element): () => void {
   const inPage = (el: Element) => [...atOpen].some((top) => top !== keep && top.contains(el))
   markAll()
   const watch = new MutationObserver((changes) => {
-    if (changes.some(({ target, addedNodes }) => addedNodes.length > 0 && target instanceof Element && !target.closest(`[inert], ${TOASTER}`) && inPage(target))) markAll()
+    // An added element, or one whose own `inert` the page took off.
+    if (changes.some(({ type, target, addedNodes }) => (type === "attributes" || addedNodes.length > 0) && target instanceof Element && !target.closest(`[inert], ${TOASTER}`) && inPage(target))) markAll()
   })
-  watch.observe(document.body, { childList: true, subtree: true })
+  watch.observe(document.body, { childList: true, subtree: true, attributeFilter: ["inert"] })
   return () => {
     watch.disconnect()
     for (const el of marked) el.removeAttribute("inert")
@@ -157,6 +161,7 @@ function inertOthers(keep: Element): () => void {
 
 /** Sonner's own mark on its live region (ui/sonner.tsx): a notice's button is for use over a surface. */
 const TOASTER = "[data-react-aria-top-layer]"
+const DIALOG = '[role="dialog"][aria-modal="true"]'
 const CONTROL = 'a[href], button, input, select, textarea, [contenteditable="true"], [tabindex]'
 
 export function PersistentSurface({
