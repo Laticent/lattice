@@ -11,7 +11,7 @@ function Pane({ sideways }: { sideways: boolean }) {
 }
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
 const held = () => el('in').parentElement?.dataset.held;
-const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const moveFakeClock = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -22,7 +22,7 @@ it('holds the field that is typed in, sends its keyboard away once it is quiet, 
 	rerender(<Pane sideways />);
 	expect(held()).toBe('true');
 	expect(el('in').getAttribute('inputmode')).toBeNull();
-	wait(1000);
+	moveFakeClock(1000);
 	expect(el('in').getAttribute('inputmode')).toBe('none');
 	expect(document.activeElement).toBe(el('in'));
 	rerender(<Pane sideways={false} />);
@@ -34,7 +34,7 @@ it('gives a field back the keyboard it asked for', () => {
 	const { rerender } = render(<Pane sideways={false} />);
 	el('in2').focus();
 	rerender(<Pane sideways />);
-	wait(1000);
+	moveFakeClock(1000);
 	expect(el('in2').getAttribute('inputmode')).toBe('none');
 	rerender(<Pane sideways={false} />);
 	expect(el('in2').getAttribute('inputmode')).toBe('search');
@@ -48,9 +48,9 @@ it('holds nothing when nobody types in the pane, and lets go when the focus leav
 	rerender(<Pane sideways={false} />);
 	el('in').focus();
 	rerender(<Pane sideways />);
-	wait(1000);
+	moveFakeClock(1000);
 	act(() => el('out').focus());
-	wait(10);
+	moveFakeClock(10);
 	expect(held()).toBe('false');
 	expect(el('in').getAttribute('inputmode')).toBeNull();
 });
