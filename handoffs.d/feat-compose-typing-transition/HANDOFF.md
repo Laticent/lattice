@@ -9,7 +9,7 @@ tags: []
 line: perf-compose-typing
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:14:28Z
+updated: 2026-12-30T10:16:55Z
 budget: 2 agent runs (Opus)
 goal: a letter typed in Compose shows at once, and nothing typed is lost
 waits_on: "#4782 to merge"
@@ -24,19 +24,20 @@ None.
 
 ## Next steps, in order
 1. **P1 · Measure the gain again once #4782 has merged**
-   - why: if the gain is gone on today's main, the advice is to close this PR
+   - why: if the gain is gone, close this PR
    - where: this branch, with main merged in
-   - done when: Compose is timed against main on 40 and 120 slides in three browsers, and at phone size
+   - done when: 40 and 120 slides timed, 3 browsers, phone size
    - evidence: the table in the PR body
-   - verify: no letter lost, doubled or out of order, with Undo, an input method, a deck switch and a tab close
+   - verify: no letter lost, doubled or out of order
 2. **P2 · Grade and card**
    - why: the owner merges from the card
    - where: the PR
-   - done when: checker, iPhone Simulator run with real taps, this folder closed, PR out of draft, card posted
+   - done when: graded, run on the Simulator, card posted
    - evidence: the card
    - verify: `npm run queue:precheck`
 
 ## Gotchas met
+- Check typing with Undo, an input method, a deck switch and a tab close. Close this folder and take the PR out of draft before the card.
 - One reading to check: Firefox, 120 slides, 24 against 40 ms in one early round.
 
 ## Do not
