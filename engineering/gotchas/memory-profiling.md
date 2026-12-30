@@ -166,6 +166,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   3. **`text.slice(…)` kept in a cache or a history.** From 13 characters up, V8 keeps the whole string behind the slice.
      A map keyed by slide text does the same (#4687): use `slideMemo` (`docs/src/lib/slide-memo.ts`), which keeps the last
      deck only, or in `lib/core` the pair `memoGet` and `memoSet` (`meta-memo.mjs`), which copy the key and count characters.
+     Do not use that pair for the slides of a whole deck: read in order, once they add up to more than the limit, each slide
+     drops the one asked for next, and nothing is ever found. Keep the last deck instead, as `deckMemo` in `deck-facts.mjs` does.
 - **Mitigation** — (1) make one of the two hold nothing: a plain function when nothing memoized receives it, a function made
   outside the render function from the values it needs (`posterKeys`, StudioMap.tsx), or a stable callback that reads a ref.
   (2) Make a new promise each time. (3) `structuredClone` the slice before you keep it (`unsliced`, `lib/filo/patch.ts`).
