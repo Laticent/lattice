@@ -19,7 +19,7 @@ import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
-import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
@@ -97,7 +97,7 @@ const writeLink = (room: string, patch: Linked) => {
 
 /** What a hosting tab keeps in sessionStorage. The secret and the tokens are sealed; the signing key
  *  lives in IndexedDB as a non-extractable CryptoKey (`putHostPrivateKey`), never in this record. */
-type HostSave = { room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
+type HostSave = { ended?: boolean; room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
 
 /** The session's look as this browser would freeze it: a saved theme is not shared, so it freezes as
  *  null (the default palette), never by name. */
@@ -150,11 +150,6 @@ const readHostSave = (): HostSave | null => {
 	} catch {
 		return null;
 	}
-};
-const clearHostSave = () => {
-	try {
-		sessionStorage.removeItem(HOST_KEY);
-	} catch {}
 };
 
 /**
@@ -337,6 +332,16 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	if (note === null) return null;
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
+const clearHostSave = () => {
+	try {
+		sessionStorage.removeItem(HOST_KEY);
+	} catch {}
+};
+
+/** How long a host that ended its session right after a reload waits for the others, to tell them. Less than the 20 s after
+ *  which one of them takes over. */
+const GOODBYE_MS = 15_000;
+const SWITCHED = 'You switched decks, so the live session ended.';
 
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
  *  would otherwise resume as a second host of the same room (inversion round 2, item 4). Resolves
@@ -568,9 +573,6 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 	return new LiveController(host, shell.current);
 }
 
-/** What a host is asked before the session ends, with nobody else in it or before it has resumed. */
-const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
-const ENDED = 'Live session ended. The deck stays as it is.';
 
 export class LiveController {
 	private rt: Runtime | null = null;
@@ -977,7 +979,7 @@ export class LiveController {
 	resume(): Promise<void> {
 		// Bound while its deck waits for its text, the Studio's empty stand-in would go into the session as this host's own
 		// change and wipe it for everyone.
-		if (this.deps.awaitingText && (this.resumeHeld || (!hasFreshJoin() && readHostSave()?.deckId === this.deps.deckId))) {
+		if (this.deps.awaitingText && (this.resumeHeld || (!hasFreshJoin() && hostsSaved(this.deps.deckId)))) {
 			this.resumeHeld = true;
 			// A link pasted meanwhile is refused: joining would drop this host's own session, which has no Leave button yet.
 			if (takeFreshJoin()) this.host.notify('You still host a session here. Open the link in a new tab.');
@@ -992,6 +994,33 @@ export class LiveController {
 			this.resuming = null;
 		});
 		return this.resuming;
+	}
+
+	/**
+	 * A session its host ended before it was back after a reload: only the host can tell the others, so it goes back in for
+	 * that alone, with no deck. It ends once everyone it had let in is back, or after `GOODBYE_MS`.
+	 */
+	private sayGoodbye(save: HostSave, opened: HostSealed, key: HostKey, release: () => void): void {
+		const session = createSession({
+			transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
+			// Nothing of the deck goes either way: everyone keeps the text they have.
+			doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
+			host: { name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
+		});
+		const end = () => {
+			clearTimeout(timer);
+			unsub();
+			// Back too late, someone else hosts by now: the session is theirs.
+			if (session.getState().isHost) session.end();
+			else session.leave();
+			release();
+		};
+		const timer = setTimeout(end, GOODBYE_MS);
+		const unsub = session.subscribe(() => {
+			const s = session.getState();
+			if (!s.isHost || s.members.length > opened.tokens.length) end();
+		});
+		if (!opened.tokens.length) end();
 	}
 
 	private resumeHeldHost(): void {
@@ -1011,7 +1040,7 @@ export class LiveController {
 			return;
 		}
 		const hosting = readHostSave();
-		if (!fresh && hosting && hosting.deckId === this.deps.deckId) {
+		if (!fresh && hosting && (hosting.ended || hosting.deckId === this.deps.deckId)) {
 			const release = await holdHostLock(hosting.room);
 			if (!release) {
 				clearHostSave();
@@ -1023,6 +1052,13 @@ export class LiveController {
 				const priv = await getHostPrivateKey(hosting.room);
 				if (!opened || !priv) throw new Error('nothing to resume');
 				const key = await hostKeyFrom(priv, fromBase64Url(hosting.pub));
+				// Ended, or left for another deck, before it was back: it must not start on the deck that is open now.
+				if (!hostsSaved(this.deps.deckId)) {
+					if (!readHostSave()?.ended) this.host.notify(SWITCHED);
+					clearHostSave();
+					this.sayGoodbye(hosting, opened, key, release);
+					return;
+				}
 				this.chat = (opened.chat ?? []).map(cleanLine).filter((l): l is ChatLine => !!l);
 				this.cmts = new Map((opened.cmts ?? []).map(cleanComment).filter((c): c is SessionComment => !!c).map((c) => [c.id, c]));
 				this.seq = this.chat.reduce((m, l) => Math.max(m, l.seq), 0);
@@ -1867,7 +1903,7 @@ export class LiveController {
 		// Studio → Y push below, or the deck switched TO is pushed into everyone's document
 		// (red-team finding 6). The shell asked first (`leaveQuestion`).
 		if (r && s && this.bound && this.boundDeck !== null && this.boundDeck !== deps.deckId) {
-			this.host.notify(s.isHost ? 'You switched decks, so the live session ended.' : 'You switched decks, so you left the live session.');
+			this.host.notify(s.isHost ? SWITCHED : 'You switched decks, so you left the live session.');
 			this.teardown(s.isHost ? 'end' : 'leave');
 			return;
 		}
@@ -2017,7 +2053,7 @@ export class LiveController {
 	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
 	 *  browser's OK box, and calls `leaveNow` on a yes. */
 	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
-		if (this.resumeHeld) return END_QUESTION;
+		if (!this.rt && hostsSaved(this.deps.deckId)) return END_QUESTION; // a reload is bringing it back
 		const s = this.rt?.session.getState();
 		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
@@ -2029,10 +2065,11 @@ export class LiveController {
 	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
 	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
 	leaveNow(): void {
-		if (this.resumeHeld) {
+		if (!this.rt && hostsSaved(this.deps.deckId)) {
 			this.resumeHeld = false;
-			clearHostSave();
+			endSaved();
 			this.host.notify(ENDED);
+			void this.resume(); // to tell the others; one already running sees the mark
 			return;
 		}
 		const s = this.rt?.session.getState();

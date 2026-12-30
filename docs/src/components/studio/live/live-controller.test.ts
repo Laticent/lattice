@@ -1906,7 +1906,40 @@ describe('LiveController: the session look', () => {
 		reloaded.leaveNow();
 		expect(sh.notes).toContain('Live session ended. The deck stays as it is.');
 		expect(reloaded.leaveQuestion()).toBeNull();
+		await until(() => sessionStorage.getItem('feybon-live-host') === null, reloaded);
+	});
+
+	// A slow machine takes seconds to bring a reloaded session back. A switch of deck in that time ended it without a question.
+	for (const how of ['ends it', 'switches decks unasked']) it(`a host who leaves while a reload is still bringing the session back is asked, it stays gone, and the guest is told (${how})`, async () => {
+		const { h } = await hostSession();
+		const { g, notes: told } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const sh = shell();
+		const drawn: string[] = [];
+		sh.host.setSource = (t) => void drawn.push(String(t));
+		const reloaded = new Made(sh.host, deps('host-deck'));
+		expect(reloaded.leaveQuestion()?.verb, 'asked before the resume begins').toBe('End session');
+		const back = reloaded.resume();
+		expect(reloaded.view().status, 'witness: it is not back yet').not.toBe('live');
+		expect(reloaded.leaveQuestion()?.verb, 'asked while it runs').toBe('End session');
+		if (how === 'ends it') {
+			reloaded.leaveNow();
+			expect(sh.notes).toContain('Live session ended. The deck stays as it is.');
+			expect(reloaded.leaveQuestion()).toBeNull();
+		}
+		reloaded.update(deps('other-deck', { source: '# Another deck\n' }));
+		await back;
+		expect(sh.notes.includes('You switched decks, so the live session ended.')).toBe(how !== 'ends it');
+		expect(reloaded.view().status, 'the session came back on another deck').not.toBe('live');
+		expect(sh.notes).not.toContain('Your live session is back.');
+		expect(drawn, 'the shared text went into another deck').toEqual([]);
 		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
+		await until(() => told.length > 0 && g.view().status !== 'live', reloaded, g);
+		expect(told, 'the guest was not told').toContain('The host ended the session, but your copy of the deck stays.');
+		reloaded.dispose();
 	});
 
 	it('a host that reloads keeps the look it froze, not its palette now', async () => {
