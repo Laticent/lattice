@@ -96,8 +96,9 @@ const writeLink = (room: string, patch: Linked) => {
 };
 
 /** What a hosting tab keeps in sessionStorage. The secret and the tokens are sealed; the signing key
- *  lives in IndexedDB as a non-extractable CryptoKey (`putHostPrivateKey`), never in this record. */
-type HostSave = { ended?: boolean; room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
+ *  lives in IndexedDB as a non-extractable CryptoKey (`putHostPrivateKey`), never in this record.
+ *  `at`: when the session last ran here. `ended`: its host ended it before a reload had brought it back. */
+type HostSave = { at?: number; ended?: boolean; room: string; sealed: string; pub: string; name: string; deckId: string; doc: string; startedAt: number; look?: LiveLook | null };
 
 /** The session's look as this browser would freeze it: a saved theme is not shared, so it freezes as
  *  null (the default palette), never by name. */
@@ -150,6 +151,11 @@ const readHostSave = (): HostSave | null => {
 	} catch {
 		return null;
 	}
+};
+const clearHostSave = () => {
+	try {
+		sessionStorage.removeItem(HOST_KEY);
+	} catch {}
 };
 
 /**
@@ -332,14 +338,8 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	if (note === null) return null;
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
-const clearHostSave = () => {
-	try {
-		sessionStorage.removeItem(HOST_KEY);
-	} catch {}
-};
-
-/** How long a host that ended its session right after a reload waits for the others, to tell them. Less than the 20 s after
- *  which one of them takes over. */
+/** How long after a host's page went away it may still end the session for the others. Then it is theirs: one of them takes
+ *  over at 20 s. */
 const GOODBYE_MS = 15_000;
 const SWITCHED = 'You switched decks, so the live session ended.';
 
@@ -996,31 +996,50 @@ export class LiveController {
 		return this.resuming;
 	}
 
+	private async openSave(save: HostSave): Promise<{ opened: HostSealed; key: HostKey }> {
+		const opened = JSON.parse((await unseal(save.sealed)) ?? 'null') as HostSealed | null;
+		const priv = await getHostPrivateKey(save.room);
+		if (!opened || !priv) throw new Error('nothing to resume');
+		return { opened, key: await hostKeyFrom(priv, fromBase64Url(save.pub)) };
+	}
+
 	/**
-	 * A session its host ended before it was back after a reload: only the host can tell the others, so it goes back in for
-	 * that alone, with no deck. It ends once everyone it had let in is back, or after `GOODBYE_MS`.
+	 * A session its host ended before a reload had brought it back: only the host can tell the others, so it goes back in for
+	 * that alone, with no deck. It ends once everyone it had let in is back, or `GOODBYE_MS` after it last ran here. Later
+	 * than that it does nothing: a host who comes back takes the session from whoever took it over.
 	 */
-	private sayGoodbye(save: HostSave, opened: HostSealed, key: HostKey, release: () => void): void {
-		const session = createSession({
-			transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
-			// Nothing of the deck goes either way: everyone keeps the text they have.
-			doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
-			host: { name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
-		});
-		const end = () => {
-			clearTimeout(timer);
-			unsub();
-			// Back too late, someone else hosts by now: the session is theirs.
-			if (session.getState().isHost) session.end();
-			else session.leave();
+	private async sayGoodbye(save: HostSave, held?: () => void): Promise<void> {
+		const release = held ?? (await holdHostLock(save.room));
+		if (!release) return; // it runs in another tab
+		const done = () => {
 			release();
+			void deleteHostPrivateKey(save.room).catch(() => {});
 		};
-		const timer = setTimeout(end, GOODBYE_MS);
-		const unsub = session.subscribe(() => {
-			const s = session.getState();
-			if (!s.isHost || s.members.length > opened.tokens.length) end();
-		});
-		if (!opened.tokens.length) end();
+		try {
+			const { opened, key } = await this.openSave(save);
+			const left = (save.at ?? 0) + GOODBYE_MS - Date.now();
+			if (left <= 0 || !opened.tokens.length) return done();
+			const session = createSession({
+				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
+				// Nothing of the deck goes either way: everyone keeps the text they have.
+				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
+				host: { name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
+			});
+			const end = () => {
+				clearTimeout(timer);
+				unsub();
+				if (session.getState().isHost) session.end();
+				else session.leave(); // a later host's session
+				done();
+			};
+			const timer = setTimeout(end, left);
+			const unsub = session.subscribe(() => {
+				const s = session.getState();
+				if (!s.isHost || s.members.length > opened.tokens.length) end();
+			});
+		} catch {
+			done();
+		}
 	}
 
 	private resumeHeldHost(): void {
@@ -1039,8 +1058,13 @@ export class LiveController {
 			if (fresh) this.host.notify('Leave this live session before joining another.');
 			return;
 		}
-		const hosting = readHostSave();
-		if (!fresh && hosting && (hosting.ended || hosting.deckId === this.deps.deckId)) {
+		let hosting = readHostSave();
+		if (hosting?.ended) {
+			clearHostSave();
+			void this.sayGoodbye(hosting);
+			hosting = null;
+		}
+		if (!fresh && hosting && hosting.deckId === this.deps.deckId) {
 			const release = await holdHostLock(hosting.room);
 			if (!release) {
 				clearHostSave();
@@ -1048,15 +1072,15 @@ export class LiveController {
 				return;
 			}
 			try {
-				const opened = JSON.parse((await unseal(hosting.sealed)) ?? 'null') as HostSealed | null;
-				const priv = await getHostPrivateKey(hosting.room);
-				if (!opened || !priv) throw new Error('nothing to resume');
-				const key = await hostKeyFrom(priv, fromBase64Url(hosting.pub));
-				// Ended, or left for another deck, before it was back: it must not start on the deck that is open now.
-				if (!hostsSaved(this.deps.deckId)) {
-					if (!readHostSave()?.ended) this.host.notify(SWITCHED);
-					clearHostSave();
-					this.sayGoodbye(hosting, opened, key, release);
+				const { opened, key } = await this.openSave(hosting);
+				// Ended, or left for another deck, before it was back: it must not start on the deck, or over the session, open now.
+				const now = readHostSave();
+				if (this.rt || now?.room !== hosting.room || !hostsSaved(this.deps.deckId)) {
+					if (now?.room === hosting.room) {
+						if (!now.ended) this.host.notify(SWITCHED);
+						clearHostSave();
+					}
+					void this.sayGoodbye(hosting, release);
 					return;
 				}
 				this.chat = (opened.chat ?? []).map(cleanLine).filter((l): l is ChatLine => !!l);
@@ -1069,7 +1093,7 @@ export class LiveController {
 				this.host.notify('Your live session is back.');
 			} catch {
 				release();
-				clearHostSave();
+				if (readHostSave()?.room === hosting.room) clearHostSave();
 			}
 			this.host.rerender();
 			return;
@@ -1581,7 +1605,7 @@ export class LiveController {
 	private writeHostSave(r: Runtime): boolean {
 		const s = r.session.getState();
 		if (!r.key || !s.isHost || s.stage !== 'live' || this.lastSealed?.room !== r.room) return false;
-		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), startedAt: r.startedAt, look: this.look };
+		const save: HostSave = { at: Date.now(), room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), startedAt: r.startedAt, look: this.look };
 		try {
 			sessionStorage.setItem(HOST_KEY, JSON.stringify(save));
 			return true;

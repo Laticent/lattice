@@ -16,7 +16,8 @@ import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
 import { followBus } from './follow-bus';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
-import { NO_RECORDS, takeLiveIntent } from './live-store';
+import { endSaved, NO_RECORDS, takeLiveIntent } from './live-store';
+import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
 import { editOf } from './text-carry';
 
 // The Studio's controller over the in-memory network: the real controller, Tavola and Yjs, with
@@ -1940,6 +1941,118 @@ describe('LiveController: the session look', () => {
 		await until(() => told.length > 0 && g.view().status !== 'live', reloaded, g);
 		expect(told, 'the guest was not told').toContain('The host ended the session, but your copy of the deck stays.');
 		reloaded.dispose();
+	});
+
+	/** A hosted session with guests in it, whose host reloaded and ended it before it was back. */
+	async function endedEarly(...names: string[]) {
+		const { h } = await hostSession();
+		const guests: Awaited<ReturnType<typeof guestOf>>[] = [];
+		for (const n of names) guests.push(await guestOf(h, n));
+		await until(() => guests.every(({ g }) => g.view().status === 'live') && guests[0].g.view().heir === 'you', h, ...guests.map(({ g }) => g));
+		// biome-ignore lint/suspicious/noExplicitAny: the host's private state: its save, and its room.
+		const hp = h as any;
+		await hp.saveHost();
+		const room: string = hp.rt.room;
+		const self = hp.rt.session.getState().selfId;
+		h.dispose();
+		net.current?.drop(self);
+		endSaved();
+		const save = sessionStorage.getItem('feybon-live-host') as string;
+		const key = (await getHostPrivateKey(room)) as CryptoKey;
+		/** The host's tab again. Everyone here shares one browser's storage, so it gets the host's own save and key back. */
+		const comeBack = async () => {
+			sessionStorage.clear();
+			sessionStorage.setItem('feybon-live-host', save);
+			await putHostPrivateKey(room, key);
+			const back = new Made(shell().host, deps('other-deck'));
+			await back.resume();
+			return back;
+		};
+		return { room, guests, comeBack };
+	}
+	const TOLD = 'The host ended the session, but your copy of the deck stays.';
+
+	it('a session ended before it was back is ended for everyone in it', async () => {
+		const { guests, comeBack } = await endedEarly('Amina', 'Chen');
+		const back = await comeBack();
+		await until(() => guests.every((x) => x.notes.includes(TOLD)), back, ...guests.map(({ g }) => g));
+		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
+		back.dispose();
+	});
+
+	it('when nobody comes back, it ends 15 s after the reload and its key is deleted', async () => {
+		const { room, guests, comeBack } = await endedEarly('Amina');
+		guests[0].g.dispose();
+		const left = net.leaves.length;
+		const back = await comeBack();
+		await tick(13_000);
+		expect(net.leaves.length, 'witness: still waiting for them').toBe(left);
+		expect(await getHostPrivateKey(room), 'witness: the key is there').toBeTruthy();
+		await tick(3000);
+		expect(net.leaves.length).toBe(left + 1);
+		await vi.waitFor(async () => expect(await getHostPrivateKey(room), 'the key was kept').toBeFalsy());
+		back.dispose();
+	});
+
+	it('a host who comes back too late leaves the session to the guest who took it over', async () => {
+		const { guests, comeBack } = await endedEarly('Amina', 'Chen');
+		const [{ g: amina, notes }, { g: chen, notes: chenNotes }] = guests;
+		await until(() => amina.view().isHost && !chen.view().hostAway, amina, chen);
+		await tick(20_000);
+		const back = await comeBack();
+		for (let i = 0; i < 20; i++) await settle(back, amina, chen).then(() => tick(1000));
+		expect([...notes, ...chenNotes]).not.toContain(TOLD);
+		expect(notes.some((n) => n.includes('no longer hosting'))).toBe(false);
+		expect([amina.view().status, chen.view().status]).toEqual(['live', 'live']);
+		expect(sessionStorage.getItem('feybon-live-host')).toBeNull();
+		back.dispose();
+	});
+
+	it('a session ended while it was being opened does not replace the one its host started meanwhile', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const sh = shell();
+		const reloaded = new Made(sh.host, deps('host-deck'));
+		let open: () => void = () => {};
+		const gate = new Promise<void>((done) => {
+			open = done;
+		});
+		// biome-ignore lint/suspicious/noExplicitAny: hold the step a slow machine takes seconds over.
+		const priv = reloaded as any;
+		const openSave = priv.openSave.bind(priv);
+		priv.openSave = async (save: unknown) => {
+			await gate;
+			return openSave(save);
+		};
+		const back = reloaded.resume();
+		reloaded.leaveNow();
+		reloaded.update(deps('other-deck', { source: '# Another deck\n' }));
+		reloaded.actions.start('Sharmarke');
+		await until(() => reloaded.view().status === 'live', reloaded);
+		await priv.saveHost();
+		const room = priv.rt.room;
+		open();
+		await back;
+		expect(priv.rt.room, 'the old session replaced the new one').toBe(room);
+		expect(reloaded.collab()?.seed()).toBe('# Another deck\n');
+		expect(sh.notes).not.toContain('Your live session is back.');
+		expect(JSON.parse(sessionStorage.getItem('feybon-live-host') ?? 'null')?.room, 'the new session lost its save').toBe(room);
+		reloaded.dispose();
+	});
+
+	it('an ended session still to be told does not keep this tab from the session it had joined', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		g.dispose();
+		expect(sessionStorage.getItem('feybon-live-join'), 'witness: a join to take up again').toBeTruthy();
+		sessionStorage.setItem('feybon-live-host', JSON.stringify({ room: 'gone', deckId: 'x', ended: true }));
+		const back = new Made(shell().host, deps('Amina-deck'));
+		await back.resume();
+		await until(() => back.view().status === 'live', h, back);
+		back.dispose();
 	});
 
 	it('a host that reloads keeps the look it froze, not its palette now', async () => {
