@@ -46,8 +46,20 @@ const chains = new Map<string, Promise<void>>();
 const waiting = new Map<string, { edits: Edit[]; done: Promise<boolean> }>();
 /** Each deck's work queued that is not a landing (a delete, an Undo): an edit typed after it goes in after it. */
 const others = new Map<string, number>();
-/** Each deck's landings that have not started: one that ends before them lacks what they carry, so it tells the editor nothing. */
-const coming = new Map<string, Set<object>>();
+/** Each deck's landings that have not started. One that ends before them can lack what they carry (`lacks`). */
+const coming = new Map<string, Set<{ edits: Edit[] }>>();
+/** Whether `text`, just landed for `id`, lacks an edit made here: then it tells the editor nothing, and the landing that
+ *  carries the edit does. An edit already in the doc when this one read it is no reason to wait: the wait can be long. */
+const lacks = (dv: DeckVault, id: string, text: string | null): boolean => {
+	const later = coming.get(id);
+	if (!later?.size && !dv.hasWaiting(id)) return false;
+	return dv.textOf(id) !== text || [...(later ?? [])].some((l) => l.edits.length > 0);
+};
+/** Decks with a `landRecords` queued that has not started: it takes in every record there is by then. */
+const taking = new Set<string>();
+/** Decks that changed in the vault while this page's own work on them was out. That work can have read them before the change,
+ *  so they are read once it ends. */
+const missed = new Set<string>();
 /** Edits whose landing never started: the vault did not open. They go in with the next one. */
 const unsent = new Map<string, Edit[]>();
 /** Each deck's text as this tab last saved it. */
@@ -69,7 +81,9 @@ function queue(id: string, op: (dv: DeckVault) => Promise<void>, landing = false
 	});
 	chains.set(id, settledP);
 	void settledP.then(() => {
-		if (chains.get(id) === settledP) chains.delete(id);
+		if (chains.get(id) !== settledP) return;
+		chains.delete(id);
+		if (missed.delete(id)) readAgain?.(id);
 	});
 	return p;
 }
@@ -84,6 +98,8 @@ export function reset(): void {
 	others.clear();
 	unsent.clear();
 	coming.clear();
+	taking.clear();
+	missed.clear();
 	lastSaved.clear();
 	rereading.clear();
 	reads.clear();
@@ -145,6 +161,29 @@ export async function learnState(id: string): Promise<void> {
 	shelfOf().early().know(id, text, { on: { head }, runs: [], from: '' });
 	if (shelfOf().shelf.get(id)?.text === text) shelfOf().writeBootCache(id); // the startup copy says so too
 }
+/** The startup copy of `id`, when this page has its text. */
+const cache = (id: string): void => {
+	if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
+};
+/** A save with no edit while a landing is out needs none of its own: the text is this tab's last save, or the vault's own. The
+ *  Studio saves so each time the page hides, and the editor after each text it hears. Counted as something newer, it kept
+ *  another tab's lines off the screen (`coming`), for good where the system stops the page every time it hides (iOS; #4693). */
+function ridesWithOut(id: string, base: string, source: string): Promise<boolean> | undefined {
+	if (base !== source || others.get(id) || unsent.has(id)) return;
+	if (lastSaved.get(id) !== source && shelfOf().vaultText.get(id) !== source) return;
+	return chains.get(id)?.then(() => {
+		if (!engine?.hasWaiting(id)) return !!engine;
+		// The vault refused it (a full disk, perhaps for a moment): this save tries again. Once: nothing is out by then.
+		return lastSaved.get(id) === source ? queueSave(id, source, source) : false;
+	});
+}
+/** Show what a save's landing gave, `merged`, unless it lacks something typed here since. */
+function showLanded(dv: DeckVault, id: string, merged: string): void {
+	const shown = shelfOf().shelf.get(id)?.text;
+	if (lacks(dv, id, merged)) {
+		if (!coming.get(id)?.size) landRecords(dv, id); // no landing waits that could carry it
+	} else if (shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? shown)) heardDeck(id, merged, shown);
+}
 /**
  * Save `source` over `base`. The edit goes into this page's doc and its record at once, in this turn, when the doc is open
  * (deck-vault `edit`); the vault is written behind it. Resolves true when it landed there.
@@ -158,11 +197,13 @@ export async function learnState(id: string): Promise<void> {
  */
 export function queueSave(id: string, base: string, source: string, early?: Edit['early']): Promise<boolean> {
 	const e: Edit = { base, next: source, early };
+	const rides = ridesWithOut(id, base, source);
 	lastSaved.set(id, source);
+	if (rides) return rides;
 	const now = engine && !others.get(id) ? engine : null;
 	const w = waiting.get(id);
 	if (!chains.has(id) && !now?.hasWaiting(id) && shelfOf().vaultText.get(id) === source && base === source) {
-		if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
+		cache(id);
 		return Promise.resolve(true);
 	}
 	if (now && !w?.edits.length) {
@@ -171,7 +212,7 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 	} else if (w) w.edits.push(e);
 	if (w) return w.done;
 	const mine = { edits: now ? [] : [e], done: Promise.resolve(true) };
-	const later = coming.get(id) ?? new Set();
+	const later = coming.get(id) ?? new Set<{ edits: Edit[] }>();
 	coming.set(id, later.add(mine));
 	mine.done = queue(
 		id,
@@ -186,10 +227,8 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 			const merged = await dv.land(id);
 			if (merged === null) return; // the deck is gone and nothing was typed for it: nothing to tell
 			shelfOf().vaultText.set(id, merged);
-			if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
-			// With a newer save waiting, its landing tells the editor.
-			const shown = shelfOf().shelf.get(id)?.text;
-			if (!later.size && shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? source)) heardDeck(id, merged, shown);
+			cache(id);
+			showLanded(dv, id, merged);
 		},
 		true,
 	).then(
@@ -206,19 +245,28 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 	waiting.set(id, mine);
 	return mine.done;
 }
+/** A listed deck this page has no text of. With a record waiting, it is a new deck whose page closed before its first save:
+ *  the record is all there is of it. A deleted deck is not listed. */
+const unborn = (id: string): boolean => !shelfOf().shelf.has(id) && !leavingList(id, shelfOf().stagedIds()) && shelfOf().loadIndex().some((x) => x.id === id);
 /** Land what other pages left waiting for `id`, behind this page's own work on it, and show the result. */
 function landRecords(dv: DeckVault, id: string): void {
+	if (taking.has(id)) return;
+	taking.add(id);
+	let started = false;
 	void queue(
 		id,
 		async () => {
+			taking.delete(id);
+			started = true;
 			const text = await dv.land(id);
+			if (text !== null && !shelfOf().isVaultDeck(id)) shelfOf().markVault(id, true); // a new deck, saved here first
 			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text);
 			if (lines && (await dv.textWith(id, lines)) === null) return; // older than the screen (`onChange`)
 			const shown = shelfOf().shelf.get(id)?.text;
-			if (text !== null && !coming.get(id)?.size && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
+			if (text !== null && !lacks(dv, id, text) && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
 		},
 		true,
-	).catch(() => {}); // the records stay where they are for the next landing
+	).catch(() => void (started || taking.delete(id))); // the records stay where they are for the next landing
 }
 /** Pages with something waiting that were open when last seen. */
 const awaited = new Set<string>();
@@ -235,7 +283,7 @@ function awaitPages(dv: DeckVault, pages: Iterable<string>): void {
 			.request(TAB_LOCK + page, { mode: 'shared' }, () => {})
 			.then(() => {
 				awaited.delete(page);
-				for (const id of dv.recordDecks(page)) if (shelfOf().shelf.has(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+				for (const id of dv.recordDecks(page)) if ((shelfOf().shelf.has(id) || unborn(id)) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
 			})
 			.catch(() => {});
 	}
@@ -283,6 +331,7 @@ export function deckUndoSettled(id: string): Promise<UndoneFiles> {
  */
 export function bringBackDeck(id: string, listed: string): Promise<UndoneFiles> {
 	let out: UndoneFiles = 'kept';
+	missed.add(id); // a deck on its way to the Trash shows nothing it hears
 	const done = queue(id, async (dv) => {
 		if (await dv.readDeck(id).then((t) => t !== null, () => true)) return; // its files are where they were
 		try {
@@ -432,6 +481,7 @@ function startRead(id: string): number {
  *  instead. When none is out and a read that returned text was dropped for this one, the deck is read again, so it is
  *  never left on an older text until the next change. */
 function settleRead(id: string, n: number, ok: boolean): boolean {
+	if (ok && chains.has(id)) missed.add(id);
 	const e = reads.get(id);
 	if (!e?.out.has(n)) return false;
 	const newest = n > e.done && n === Math.max(...e.out);
@@ -474,13 +524,41 @@ async function showRead(dv: DeckVault, id: string, text: string, { recorded, aga
 	if (chains.has(id)) return;
 	// The text shown may be one another page could not save: the landing puts it in the vault, and shows the result.
 	if (recorded.has(id) && shelf.has(id)) return;
+	// This page has the deck open already, without what this text holds: it is read as any change is (`hear`), into the doc first.
+	if ((dv.textOf(id) ?? text) !== text) return void again.add(id);
 	const shown = shelf.get(id)?.text;
 	const lines = shown === text ? undefined : early().borrowed(id, shown);
 	if (!lines) return heardDeck(id, text);
 	// Read before the lines on the screen were saved, perhaps: then the files are read again, here or later.
-	const now = await dv.textWith(id, lines).catch(() => null);
+	const now = await dv.textWith(id, lines).then((t) => (t === null ? null : dv.hear(id))).catch(() => null);
 	if (now === null) again.add(id);
 	else if (!chains.has(id) && shelf.get(id)?.text === shown) heardDeck(id, now ?? text);
+}
+
+/** For a read of every deck that starts now: whether the `text` it gave for `id` can be from before a save made here since. */
+function savedSinceNow(): (id: string, text: string) => boolean {
+	const saving = new Set(chains.keys());
+	const before = new Map([...shelfOf().shelf].map(([id, e]) => [id, e.text]));
+	return (id, text) => {
+		const shown = shelfOf().shelf.get(id)?.text;
+		return shown !== undefined && shown !== text && !chains.has(id) && (saving.has(id) || shown !== before.get(id));
+	};
+}
+
+/** Take the vault's mark off the decks in `index` it has no file of. True when there was one. */
+function unmarkGone(dv: DeckVault, index: ReturnType<ReturnType<typeof shelfOf>['loadIndex']>, { texts, unreadable }: Awaited<ReturnType<DeckVault['readAll']>>): boolean {
+	let changed = false;
+	const left = new Set(dv.recordDecks());
+	// A mark with no file: the deck was deleted in another tab, or never written. An unreadable file keeps its mark.
+	for (const e of index) {
+		// Not one saved while the vault was being read (it has a shelf entry or a write in flight): its file is coming.
+		// Nor one with a record waiting: that is a new deck's first text (`unborn`).
+		if (e.vault && !texts.has(e.id) && !left.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
+			delete e.vault;
+			changed = true;
+		}
+	}
+	return changed;
 }
 
 const OLDER = Symbol('older than the screen');
@@ -497,6 +575,7 @@ export async function hydrate(): Promise<void> {
 	let live = false;
 	const onChange = (id: string, op: Change['op'] = 'write', outside = false) => {
 		noFile.delete(id); // its file changed: a lost deck may be read again
+		if (chains.has(id)) missed.add(id);
 		if (inFlight(id)) return; // this tab's own save is in flight (its result carries the merge), or the deck is on its way to the Trash
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
@@ -518,7 +597,7 @@ export async function hydrate(): Promise<void> {
 		// This page can show lines another page is still saving. Files without them are older than the screen: their save, or
 		// the record they are in, comes as another change.
 		const borrowed = shelfOf().early().borrowed(id, seen);
-		void (borrowed ? dv.textWith(id, borrowed).then((t) => (t === undefined ? dv.hear(id) : (t ?? OLDER))) : dv.hear(id))
+		void (borrowed ? dv.textWith(id, borrowed).then<string | null | typeof OLDER>((t) => (t === null ? OLDER : dv.hear(id))) : dv.hear(id))
 			.then((t) => {
 				if (t === OLDER) return void settleRead(id, n, false);
 				const gate = readGate(id, t);
@@ -535,6 +614,7 @@ export async function hydrate(): Promise<void> {
 	});
 	stopWatch = stop;
 	readAgain = (id) => onChange(id);
+	const older = savedSinceNow();
 	let read: Awaited<ReturnType<typeof dv.readAll>>;
 	try {
 		read = await dv.readAll();
@@ -562,14 +642,7 @@ export async function hydrate(): Promise<void> {
 			changed = true;
 		}
 	}
-	// A mark with no file: the deck was deleted in another tab, or never written. An unreadable file keeps its mark.
-	for (const e of index) {
-		// Not one saved while the vault was being read (it has a shelf entry or a write in flight): its file is coming.
-		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
-			delete e.vault;
-			changed = true;
-		}
-	}
+	if (unmarkGone(dv, index, { texts, unreadable })) changed = true;
 	if (changed) {
 		shelfOf().saveIndex(index);
 		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
@@ -577,10 +650,13 @@ export async function hydrate(): Promise<void> {
 	await takeOldKept();
 	const recorded = new Set(dv.recordDecks());
 	await shelfHold();
-	for (const [id, text] of texts) await showRead(dv, id, text, { recorded, again: heardEarly });
+	for (const [id, text] of texts) {
+		if (older(id, text)) heardEarly.add(id);
+		else await showRead(dv, id, text, { recorded, again: heardEarly });
+	}
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
 	for (const id of recorded)
-		if (!texts.has(id)) void dv.expireRecords(id);
+		if (!texts.has(id) && (unreadable.includes(id) || !unborn(id))) void dv.expireRecords(id);
 		else if (!shelfOf().hasLegacySource(id)) landRecords(dv, id);
 	awaitPages(dv, dv.recordPages());
 	if (!onEntry && typeof addEventListener === 'function') {
@@ -611,12 +687,26 @@ export async function hydrate(): Promise<void> {
 	}
 }
 
+/** The page is shown again. A hidden page can be stopped, as iOS does, and miss what another tab said meanwhile: its decks
+ *  are read again, and so are the entries of pages that closed. An edit the vault refused is tried again. */
+function comeBack(dv: DeckVault): Promise<void> {
+	const open = shelfOf().openDeckId();
+	const look = (id: string) => {
+		if (dv.hasWaiting(id)) landRecords(dv, id);
+		readAgain?.(id);
+	};
+	if (open) look(open);
+	for (const id of shelfOf().shelf.keys()) if (id !== open) look(id);
+	awaitPages(dv, dv.recordPages());
+	return dv.promoteAll();
+}
+
 /** The shelf's part in the page's visibility (#4314): the device id, slot and leftovers taken now, while the page is
- *  visible, not by a save as it hides; and promotion on the page's return. */
+ *  visible, not by a save as it hides; and a new look and promotion on the page's return. */
 function wireShelfVisibility(): void {
 	if (typeof document === 'undefined') return;
 	if (document.visibilityState !== 'hidden') void shelfEngine().then((e) => e?.warm()).catch(() => {});
-	promoteOnReturn(document, () => void shelfEngine().then((e) => e?.promoteAll()).catch(() => {}));
+	promoteOnReturn(document, () => void shelfEngine().then((e) => e && comeBack(e)).catch(() => {}));
 }
 
 /**

@@ -294,6 +294,15 @@ function changeOf(doc: Y.Doc, fn: () => void): Uint8Array | null {
 /** Apply another page's update: `delta` is what it changed here, null when `doc` held all of it. */
 export const applied = (doc: Y.Doc, update: Uint8Array): { delta: Uint8Array | null } => ({ delta: changeOf(doc, () => Y.applyUpdate(doc, update)) });
 
+/** Apply `update` to `doc`, and the text `doc` had, less the letters `update` both puts in and takes out. */
+export function lessTakenBack(doc: Y.Doc, update: Uint8Array): string {
+	const was = Y.snapshot(doc);
+	const own = clocksOf(update);
+	Y.applyUpdate(doc, update);
+	const parts = doc.getText(DECK_TEXT).toDelta(Y.snapshot(doc), was, (type, id) => ({ type, own: own.has(id.client) })) as { insert: string; attributes?: { ychange?: { type: 'added' | 'removed'; own: boolean } } }[];
+	return parts.map(({ insert, attributes: a }) => (a?.ychange && (a.ychange.type === 'added' || a.ychange.own) ? '' : insert)).join('');
+}
+
 /** Whether `doc` holds everything `update` was typed on. Tried on a copy: an update that does not fit stays parked in a doc. */
 export function fits(doc: Y.Doc, update: Uint8Array): boolean {
 	const copy = deckDoc(LOADING_CLIENT);

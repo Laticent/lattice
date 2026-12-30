@@ -16,7 +16,7 @@ test.beforeEach(async ({ profile }, info) => {
 	test.skip(!ENGINES.includes(info.project.name), 'one project per engine');
 	await pinFullTier(profile);
 	await profile.addInitScript(() => {
-		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean; __waits?: boolean };
+		const w = window as unknown as { __held?: Promise<void> | null; __letGo?: () => void; __hold: () => void; __pause: () => void; __paused?: boolean; __stopped?: boolean; __waits?: boolean; __deaf?: boolean };
 		w.__hold = () => {
 			w.__waits = w.__stopped = false;
 			w.__held = new Promise<void>((go) => {
@@ -31,6 +31,12 @@ test.beforeEach(async ({ profile }, info) => {
 		};
 		if (sessionStorage.getItem('hold-from-start')) w.__hold();
 		if (sessionStorage.getItem('pause-from-start')) w.__pause();
+		// `__deaf`: this tab misses what other tabs say, as a tab the system stopped can.
+		const listen = BroadcastChannel.prototype.addEventListener;
+		BroadcastChannel.prototype.addEventListener = function (this: BroadcastChannel, type: string, fn: (e: MessageEvent) => void) {
+			listen.call(this, type, ((e: MessageEvent) => (w.__deaf && type === 'message' ? undefined : fn(e))) as EventListener);
+		} as typeof listen;
+		window.addEventListener('storage', (e) => w.__deaf && e.stopImmediatePropagation(), true);
 		const locks = navigator.locks;
 		const request = locks?.request.bind(locks) as ((...a: unknown[]) => Promise<unknown>) | undefined;
 		if (request) {
@@ -73,6 +79,18 @@ const handedOver = (page: Page, line: string) =>
 			{ timeout: 30_000, message: `"${line}" was handed over to be saved` },
 		)
 		.toBe(true);
+/** The system stops the tab, hidden, and starts it again when it is back in front: what other tabs said meanwhile is lost. */
+const deaf = async (page: Page, on: boolean) => {
+	await page.evaluate((on) => {
+		(window as unknown as { __deaf?: boolean }).__deaf = on;
+	}, on);
+	await shown(page, !on);
+};
+const shown = (page: Page, yes: boolean) =>
+	page.evaluate((state) => {
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+		document.dispatchEvent(new Event('visibilitychange'));
+	}, yes ? 'visible' : 'hidden');
 /** Type `line` at the end of the deck, and wait until the tab saves it. In a held tab, that save must really stand still. */
 async function typed(page: Page, line: string): Promise<void> {
 	await appendLine(page, `\n- ${line}\n`);
@@ -183,6 +201,105 @@ test(`moved to another deck before the save lands, then reloaded ${TAGS}`, async
 	await typed(a, 'after the switch');
 	await ends(profile, [a], ['before the switch', 'after the switch', 'first line']);
 });
+
+test(`a tab that missed what the others did shows it when it is in front again ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Two');
+	const b = await tab(profile);
+	const c = await tab(profile);
+	await deaf(a, true);
+	await typed(b, 'typed meanwhile');
+	await saved(b);
+	await b.close();
+	await hold(c);
+	await typed(c, 'from a closed tab'); // no other tab is there to save it
+	await c.close();
+	expect(await deckEditorText(a)).not.toContain('typed meanwhile');
+	await deaf(a, false);
+	await expect.poll(() => deckEditorText(a)).toContain('typed meanwhile');
+	await expect.poll(() => deckEditorText(a)).toContain('from a closed tab');
+	await typed(a, 'typed next');
+	await ends(profile, [a], ['typed meanwhile', 'from a closed tab', 'typed next', 'first line']);
+});
+
+test(`a tab stopped in its save each time it hides still shows what the others typed ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Two');
+	const b = await tab(profile);
+	await stopMidSave(a);
+	await typed(a, 'from tab one');
+	await stopped(a);
+	await shown(a, false); // it saves again as it hides, with nothing new
+	await typed(b, 'from tab two');
+	await stopMidSave(a); // and is stopped again, should it start another save
+	await letGo(a);
+	await expect.poll(() => deckEditorText(a)).toContain('from tab two');
+	await a.evaluate(() => {
+		(window as unknown as { __paused?: boolean }).__paused = false;
+	});
+	await letGo(a);
+	await shown(a, true);
+	await ends(profile, [a, b], ['from tab one', 'from tab two', 'first line']);
+});
+
+test(`a line another tab saved shows while this tab still has a save to make ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Two');
+	const b = await tab(profile);
+	await stopMidSave(b);
+	await typed(b, 'from tab two');
+	await stopped(b);
+	await stopMidSave(a);
+	await typed(a, 'one, being saved'); // its save waits for the other tab's
+	await typed(a, 'two, to be saved'); // and this one for that
+	await letGo(b);
+	await stopped(a);
+	await a.evaluate(() => {
+		const w = window as unknown as { __letGo: () => void; __pause: () => void };
+		w.__letGo();
+		w.__pause(); // the first save ends, and the tab stops in the second
+	});
+	await expect.poll(() => deckEditorText(a)).toContain('from tab two');
+	await letGo(a);
+	await ends(profile, [a, b], ['from tab two', 'one, being saved', 'two, to be saved', 'first line']);
+});
+
+for (const [deck, title, text] of [['a new deck', 'Fresh', '# Fresh\n\n- only here\n'], ['a built-in deck', 'You tell the story', '']] as const)
+	for (const next of ['a tab open on another deck', 'the next tab, on another deck'] as const)
+		test(`${deck} closed before its first save is there in ${next} ${TAGS}`, async ({ profile }) => {
+			const b = await tab(profile);
+			await newDeck(b, 'Other');
+			const other = await activeId(b);
+			const a = await tab(profile);
+			await hold(a);
+			await deckSwitcher(a).click();
+			await a.getByRole('menuitem', { name: text ? 'New deck' : title }).click();
+			await expect.poll(() => activeId(a)).not.toBe(other);
+			if (text) await setEditorContent(a, text);
+			else await appendLine(a, '\n- only here\n');
+			await handedOver(a, 'only here');
+			let c = b;
+			if (next !== 'a tab open on another deck') await b.close();
+			await a.close();
+			if (c.isClosed()) {
+				c = await profile.newPage();
+				await c.goto('/');
+				// The startup copy holds the text too, until another deck is used: here it is gone.
+				await c.evaluate((id) => {
+					localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: id }));
+					localStorage.removeItem('feybon-studio-boot-src');
+				}, other);
+				await openVaultStudio(c);
+			}
+			await appendLine(c, '\n- typed elsewhere\n');
+			// It can take the page a moment to see that the tab closed; until then the Studio says to try again.
+			await expect(async () => {
+				await deckSwitcher(c).click();
+				await c.getByRole('menu').getByRole('menuitem').filter({ hasText: title }).first().click();
+				await expect.poll(() => deckEditorText(c), { timeout: 3000 }).toContain('only here');
+			}).toPass({ timeout: 45_000 });
+			await ends(profile, [c], ['only here']);
+		});
 
 // The deck opens on its saved text, while its undo history already ends at the line the reload cut off. The line then arrives,
 // and the next key must be saved: the history once threw there, before the save (#4693). Under load this was 3 runs in 100.

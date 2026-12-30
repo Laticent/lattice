@@ -5,11 +5,12 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
+import { random } from '@/test/seeded';
 import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, stageDeckDelete } from './studio-store';
 import { earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
@@ -20,6 +21,8 @@ const mem = installMemoryStorage();
 const T = '# Alpha\n\n- one\n- two\n';
 const T2 = '# Beta\n\n- three\n';
 let vault: VaultHandle;
+/** The page's document, one for the whole file: the store listens to it once. */
+const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 // Web Locks shared by "tabs"; a closed tab's locks go.
 type W = { tab: object; go: () => void };
 type Hold = (lock: object | null) => unknown;
@@ -93,9 +96,15 @@ async function other(name: string, slot: number, stop: (p: string) => boolean) {
 	return { dv, close: () => closeTab(tab), stop: (f: typeof stop) => (stop = f) };
 }
 beforeEach(async () => {
+	vi.stubGlobal('document', doc);
+	vi.stubGlobal('addEventListener', globalThis.addEventListener ?? (() => {}));
 	mem.clear();
 	held = new Map();
 	vault = await openMemoryVault();
+	await twoDecks();
+});
+/** Decks a and b in the vault, read by this page, with a open. */
+async function twoDecks() {
 	pinStudioVault(vault as never);
 	load();
 	mem.set(
@@ -113,7 +122,7 @@ beforeEach(async () => {
 	await decksReady();
 	await deckVaultSettled();
 	saveActiveDeck('deck-a', 0);
-});
+}
 afterEach(() => {
 	pinStudioVault(undefined);
 	vi.unstubAllGlobals();
@@ -862,3 +871,205 @@ it('another tab moves the deck, and this one types on before its editor hears of
 	await deckVaultSettled();
 	expect((await text()).match(/- [ab]\d/g)?.sort()).toEqual(['- a1', '- a2', '- b1']);
 });
+
+// ── A deck with no file yet, whose page closed before its first save: its record is all there is ──
+const NEW = '# New\n\n- typed first\n';
+/** A listed deck `id` with no file; each of `pages` typed its texts in turn, from the first one on, and closed. */
+const unsaved = (id: string, pages: Record<string, string[]>) => {
+	mem.set('feybon-studio-deck-index', JSON.stringify([...JSON.parse(mem.get('feybon-studio-deck-index') as string), { id, title: 'New', builtin: false, vault: true }]));
+	for (const [page, texts] of Object.entries(pages)) {
+		const early = earlyTyped(page, { local: localStorage });
+		for (const [i, t] of texts.slice(1).entries()) early.note(id, texts[i], t);
+	}
+};
+it.each([
+	['a new deck', ['', NEW, `${NEW}- typed next\n`], ['- typed first', '- typed next']],
+	['a built-in deck', [T, `${T}- a1\n`, `${T}- a1\n- a2\n`], ['- one', '- two', '- a1', '- a2']],
+])('%s, closed before its first save, is there in the next page, each line once, and again after a reload', async (_, texts, want) => {
+	unsaved('deck-n', { gone: texts });
+	for (let i = 0; i < 2; i++) {
+		load();
+		await decksReady();
+		await deckVaultSettled();
+		expect(loadSource('deck-n')).toBe(texts[texts.length - 1]);
+		expect(want.map((l) => lines(loadSource('deck-n') as string, l))).toEqual(want.map(() => 1));
+		expect(await text('deck-n')).toBe(loadSource('deck-n'));
+	}
+});
+it('a built-in deck typed in by two pages that both closed before a first save: both lines are there', async () => {
+	unsaved('deck-n', { one: [T, `${T}- a1\n`], two: [T, `${T}- b1\n`] });
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	expect((await text('deck-n')).match(/- .+/g)?.sort()).toEqual(['- a1', '- b1', '- one', '- two']);
+});
+it('a deck that is not listed (deleted) is not made again from a closed page’s record', async () => {
+	const index = mem.get('feybon-studio-deck-index') as string;
+	unsaved('deck-n', { gone: ['', NEW] });
+	mem.set('feybon-studio-deck-index', index);
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	await expect(text('deck-n')).rejects.toThrow();
+	expect(loadSource('deck-n')).toBeNull();
+});
+
+// ── Any order of what a person does here, another tab's saves, hiding, a delete and its Undo, with slow or refused writes ──
+/** This page on a vault whose every step waits for `step`, with the shell's part played by `ed`, the editor's text. */
+async function slowPage() {
+	const steps: ((full: boolean) => void)[] = [];
+	const mine = new Map<string, number>();
+	let slow = false;
+	const slowly = (op: 'list' | 'read' | 'nextSeq' | 'write' | 'remove') => ({
+		value: async (...a: unknown[]) => {
+			// biome-ignore lint/suspicious/noExplicitAny: five methods, passed through as they are.
+			const run = () => (vault as any)[op](...a);
+			const writes = op === 'write' || op === 'remove';
+			const full = slow && (await new Promise<boolean>((go) => steps.push(go)));
+			if (full && writes) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+			const at = writes ? (a[0] as string) : '';
+			mine.set(at, (mine.get(at) ?? 0) + 1);
+			try {
+				return await run();
+			} finally {
+				mine.set(at, (mine.get(at) ?? 1) - 1);
+			}
+		},
+	});
+	const watch: VaultHandle['watch'] = (fn) => vault.watch((all) => fn(all.filter((c) => !mine.get(c.path)).map((c) => ({ ...c, origin: 'remote' }))));
+	pinStudioVault(Object.create(vault, { list: slowly('list'), read: slowly('read'), nextSeq: slowly('nextSeq'), write: slowly('write'), remove: slowly('remove'), watch: { value: watch } }));
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	slow = true;
+	const on = { deck: 'deck-a', ed: loadSource('deck-a') as string, saved: loadSource('deck-a') as string };
+	const save = () => {
+		saveSource(on.deck, on.ed, { fromShell: true });
+		on.saved = on.ed;
+	};
+	const off = onDeckMerged(({ deckId, from, text: t }) => {
+		if (deckId !== on.deck) return;
+		if (on.ed !== t && on.ed !== from) return save();
+		on.ed = on.saved = t;
+		acceptDeckText(deckId, t);
+	});
+	const step = async (full = false) => {
+		steps.shift()?.(full);
+		await turns(3);
+	};
+	return {
+		on,
+		save,
+		step,
+		off,
+		leave: () => on.ed !== on.saved && save(),
+		open: (deck: string) => {
+			saveActiveDeck(deck, 0);
+			Object.assign(on, { deck, ed: loadSource(deck), saved: loadSource(deck) });
+		},
+		idle: async () => {
+			for (let quiet = 0; quiet < 4; quiet++) {
+				await turns(12);
+				if (steps.length) quiet = -1;
+				while (steps.length) steps.shift()?.(false);
+			}
+		},
+	};
+}
+const show = (state: string) => {
+	doc.visibilityState = state;
+	doc.dispatchEvent(new Event('visibilitychange'));
+};
+it.each([...Array(12).keys()])('a line another tab saves while this deck is deleted shows after the Undo, %s steps later', async (n) => {
+	await twoDecks();
+	const p = await slowPage();
+	stageDeckDelete('deck-a');
+	const { dv } = await other('bbb', 9, () => false);
+	await dv.save('deck-a', T, `${T}- b1\n`);
+	for (let i = 0; i < n; i++) await p.step();
+	restoreDeckDelete('deck-a');
+	p.open('deck-a');
+	await p.idle();
+	expect(p.on.ed).toBe(`${T}- b1\n`);
+	p.off();
+});
+/** 1047 and 10133 each brought a deleted line back before its fix (#4693). `ORDERS=3000 ORDERS_FROM=0` runs others. */
+const FROM = Number(process.env.ORDERS_FROM ?? 1040);
+const ORDERS = [10133, ...Array.from({ length: Number(process.env.ORDERS ?? 120) }, (_, i) => FROM + i)];
+it.each([false, true])('no order of events loses a typed line, brings a deleted one back or leaves the screen behind the store (writes refused at times: %s)', async (refusing) => {
+	const bad: string[] = [];
+	for (const seed of ORDERS) {
+		const r = random(seed * 2 + (refusing ? 1 : 0) + 991);
+		mem.clear();
+		held = new Map();
+		vault = await openMemoryVault();
+		await twoDecks();
+		const p = await slowPage();
+		const { on } = p;
+		const b = await other('bbb', 9, () => false);
+		const typed: Record<string, Set<string>> = { 'deck-a': new Set(), 'deck-b': new Set() };
+		const cut: typeof typed = { 'deck-a': new Set(), 'deck-b': new Set() };
+		let theirs: Promise<unknown> = Promise.resolve();
+		let waits = 0;
+		let staged = false;
+		const undo = () => {
+			restoreDeckDelete(on.deck);
+			p.open(on.deck);
+			staged = false;
+		};
+		for (let i = 0; i < 80; i++) {
+			const x = r();
+			if (staged && x < 0.4) undo();
+			else if (staged) await p.step();
+			else if (x < 0.15) {
+				on.ed += `- a${i}\n`;
+				typed[on.deck].add(`- a${i}`);
+			} else if (x < 0.19) {
+				const all = on.ed.split('\n').filter((l) => /^- [ab]\d/.test(l));
+				const gone = all[Math.floor(r() * all.length)];
+				if (!gone) continue;
+				on.ed = on.ed.replace(`${gone}\n`, '');
+				typed[on.deck].delete(gone);
+				cut[on.deck].add(gone);
+			} else if (x < 0.34) p.save();
+			else if (x < 0.44 && waits < 2) {
+				const id = r() < 0.7 ? 'deck-a' : 'deck-b';
+				typed[id].add(`- b${i}`);
+				waits++;
+				theirs = theirs.then(async () => {
+					const base = (await b.dv.hear(id)) as string;
+					await b.dv.save(id, base, `${base}- b${i}\n`);
+					waits--;
+				});
+			} else if (x < 0.48) {
+				p.leave();
+				show('hidden');
+				for (let n = 0; n < 3; n++) await p.step();
+				show('visible');
+			} else if (x < 0.53) {
+				p.leave();
+				p.open(on.deck === 'deck-a' ? 'deck-b' : 'deck-a');
+			} else if (x < 0.55) {
+				p.leave();
+				stageDeckDelete(on.deck);
+				staged = true;
+			} else for (let n = 1 + Math.floor(r() * 6); n > 0; n--) await p.step(refusing && r() < 0.03);
+			await turns(2);
+		}
+		if (staged) undo();
+		p.leave();
+		await p.idle();
+		await theirs;
+		await p.idle();
+		show('visible');
+		await p.idle();
+		for (const id of ['deck-a', 'deck-b']) {
+			const now = await text(id);
+			for (const l of typed[id]) if (lines(now, l) !== 1) bad.push(`${seed}: ${id} "${l}" x${lines(now, l)}`);
+			for (const l of cut[id]) if (lines(now, l)) bad.push(`${seed}: ${id} "${l}" was deleted and is back`);
+			if ((id === on.deck ? on.ed : loadSource(id)) !== now) bad.push(`${seed}: ${id} shows another text than it saved`);
+		}
+		p.off();
+	}
+	expect(bad).toEqual([]);
+}, 600_000);

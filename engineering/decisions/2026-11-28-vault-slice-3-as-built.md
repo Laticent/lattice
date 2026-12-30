@@ -199,11 +199,24 @@ or in the doc files, and it is removed either way.
 **Going back to an older version** hides what is only in a record: that version does not read them. On the next start of
 this version the line is there again, unless its record stopped fitting and 7 days have gone by.
 
+**A page that comes back to the front looks again** (`comeBack` in `deck-shelf-io.ts`). iOS stops a hidden tab, so it can
+miss what another tab said. Each deck is read again, an edit the vault refused is tried again, and the records of pages that
+closed meanwhile are waited for.
+
+**A line is on the screen only once the page's own doc has it** (`hear`). A line shown straight from a file, with the doc
+still without it, could not be deleted: the delete found nothing to take out, and the line came back with the next read.
+
+**What a page hears while it can't show it is read later, never dropped.** A landing can have read the vault before the
+change, and a deck on its way to the Trash shows nothing. Both note the deck in `missed`, and it is read when that work ends.
+
+**A listed deck with no file is made from its closed pages' records** (`unborn`, `fromRecords`), by whichever page starts
+next, on that deck or another.
+
 **What stays:** two tabs that type at the same spot at the same moment keep both lines, in either order. In a browser
 without Web Locks every page looks closed, so a record can be taken in early.
 
 Held by `two-tabs-start.test.ts`, `deck-vault-beside.test.ts` and `deck-vault-tabs.test.ts` (random orders of up to three
-tabs), and by `docs/e2e/two-tabs-one-text.spec.ts` in Chromium, WebKit and Firefox.
+tabs, with hiding, deletes, Undo and refused writes), and by `docs/e2e/two-tabs-one-text.spec.ts` in Chromium, WebKit and Firefox.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 

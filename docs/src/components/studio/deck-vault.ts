@@ -24,7 +24,7 @@ import { b64, unb64 } from '@/lib/base64';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 import { type Early, stepOf, sumOf } from './typed-early';
@@ -156,11 +156,12 @@ function onlyAdds(from: string, to: string): boolean {
 	return to.length > from.length && to.endsWith(from.slice(a));
 }
 /** `update` holds only what the vault's text has already: what to apply after it so the text stays as the vault has it. Never
- *  "delete what `update` added": some of its letters can be the vault's own copy (#4693, the plan's review). */
+ *  "delete what `update` added": some of its letters can be the vault's own copy (#4693, the plan's review). A line
+ *  `update` puts in and takes out again stays out: another page can have saved it in between. */
 function alreadySaved(vault: VaultText, update: Uint8Array): Uint8Array | null {
 	if (!fits(vault.doc, update)) return null;
-	yApply(vault.doc, update);
-	return localSave(vault.doc, docText(vault.doc), vault.text).delta;
+	const want = lessTakenBack(vault.doc, update);
+	return localSave(vault.doc, docText(vault.doc), want).delta;
 }
 
 /**
@@ -382,6 +383,38 @@ export class DeckVault {
 			}
 		}
 	}
+	/** Give the deck the first version `text`, and `open` its doc. */
+	private async startOn(id: string, open: Open, mine: string, text: string): Promise<void> {
+		await this.writeFirst(id, text, text);
+		const { doc, seen, base } = await this.loadOpen(id, mine);
+		Object.assign(open, { doc, seen, base });
+	}
+	/** A deck with no file, whose pages closed before its first save: their records are all there is of it. Its first version is
+	 *  the text they typed on. A new deck has none: what was typed first is it. A record that names a state is of a deck that
+	 *  had files, so it was deleted, and starts nothing. */
+	private async fromRecords(id: string, open: Open, mine: string): Promise<void> {
+		const found = (await this.records?.closed(id)) ?? [];
+		const texts = found.flatMap((r) => (r.steps?.length && 'text' in r.steps[0].on ? [{ r, steps: r.steps, on: r.steps[0].on.text }] : []));
+		if (!texts.length) return;
+		const { doc } = this.nothing();
+		const empty = headOf(doc);
+		const news = texts.filter((t) => !t.on);
+		for (const { steps } of news) {
+			const u = playSteps(doc, empty, steps[0].runs);
+			if (u) yApply(doc, u);
+		}
+		const first = docText(doc) || texts.find((t) => t.on)?.on;
+		if (!first) return;
+		await this.startOn(id, open, mine, first);
+		// The first version holds these steps now: they are not played again.
+		const taken = this.taken.get(id) ?? new Map<string, string>();
+		this.taken.set(id, taken);
+		for (const { r, steps } of news) {
+			if (steps.length === 1) taken.set(r.key, r.raw);
+			else this.records?.restate(r, steps.slice(1));
+		}
+		await this.takeRecords(id, open);
+	}
 	/** Put a record's updates in the doc. `vault`: what the vault holds, when the updates are all of the record. */
 	private takeRecord(id: string, open: Open, r: TypedRecord, updates: Uint8Array[], vault: VaultText | null): void {
 		// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
@@ -439,7 +472,8 @@ export class DeckVault {
 	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell. */
 	async textWith(id: string, early: Early): Promise<string | null | undefined> {
 		if ('text' in early.on) await this.firstOf(id, early.on.text);
-		const { doc } = await this.loadOpen(id, '');
+		// A file can be promoted or compacted away between the listing and its read: look again.
+		const { doc } = await this.loadOpen(id, '').catch(() => this.loadOpen(id, ''));
 		const head = this.headOn(id, doc, early.on);
 		const u = head && playSteps(doc, head, early.runs);
 		if (!u) return undefined;
@@ -862,6 +896,7 @@ export class DeckVault {
 				const state = early.on.text ? await this.headAt(id, early.on.text) : null;
 				if (state && typedOn(unb64(state), early.runs)) early.on = { head: state };
 			}
+			if (!open.seen.size && !open.own.length && !this.early.has(id) && md === null) await this.fromRecords(id, open, mine);
 			// From here to `takeEarly` nothing is waited for unless a first version is made: an edit typed in between would go in without it.
 			const early = this.early.get(id)?.[0];
 			const first = early?.base || early?.next;
@@ -870,16 +905,13 @@ export class DeckVault {
 				// that opened the same text makes the same first version (#4660). So is a deck whose files are gone (another
 				// device deleted it while this tab had it open, S6c): with no history to merge against, a three-way merge from
 				// `base` would keep only the lines typed since, so the whole text the person sees is saved.
-				await this.writeFirst(id, first, first);
-				const fresh = await this.loadOpen(id, mine);
-				open.doc = fresh.doc;
-				open.seen = fresh.seen;
-				open.base = fresh.base;
+				await this.startOn(id, open, mine, first);
 				await this.takeRecords(id, open);
 			}
 			this.takeEarly(id, open, true);
 			if (!open.seen.size && !open.own.length) return null; // no such deck, and nothing typed: write nothing
-			this.firsts.clear(); // each holds a whole text
+			// Each holds a whole text. Only this deck's: another deck's landing can stand between `firstOf` and its use.
+			for (const k of [...this.firsts.keys()]) if (k.startsWith(`${id} `)) this.firsts.delete(k);
 			const text = await this.landLocked(id, open, mine);
 			if (!this.hidden() && this.isDue(open)) await this.promoteLocked(id, open, me.device, mine);
 			return text;
