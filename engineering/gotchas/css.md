@@ -1022,8 +1022,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   measures the caret at each key and so waits for that layout.
 - **Cause:** a rule such as `:root:has(.x) .y` makes the browser re-check the page root whenever a node `.x` might match
   comes or goes, and then restyle everything under it. ProseMirror swaps an icon at every letter and CodeMirror redraws its line, so every letter pays. The
-  rule does not have to match, and the `.x` node does not have to exist. Six of them from #4601 cost 120 ms a letter in
-  Chromium with the CPU slowed 4x.
+  rule does not have to match, and the `.x` node does not have to exist. Six of them from #4601 cost each letter in Compose about 120 ms on 40
+  slides and 340 ms or more on 120, in Chromium with the CPU slowed 4x. Firefox and WebKit showed no slowdown.
 - **Find it:** trace with `disabled-by-default-devtools.timeline.invalidationTracking` and look for
   `ScheduleStyleInvalidationTracking` on `HTML` with `pseudo`. Removing the rules later does not help: Chromium keeps the
   root marked, so Compose stayed as slow after the `<style>` had left the page. Serve the page without them to compare.
