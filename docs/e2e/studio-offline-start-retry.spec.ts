@@ -5,7 +5,7 @@ import { waitForStudioPaint } from './studio-fixture';
 // A browser can drop a file it was loading (seen in Chromium, 2026-12-28: three startup files ended in net::ERR_ABORTED on
 // an offline reload that had worked seconds before). Astro then asks for the island once more under a new address. The worker has
 // to know that address, or the Studio stays on its placeholders. The drop is forced here: once told to, the worker fails
-// one startup file until that second try arrives. The engine that draws the slide asks again too, as `?retry=<n>`. Only tries after
+// one startup file until that second try arrives. The engine that draws the slide asks again too, in a second folder (engine-module.ts). Only tries after
 // the drop count: a page cut short by the reload before it can ask again as well (seen in Firefox).
 test.use({ serviceWorkers: 'allow' });
 
@@ -22,7 +22,7 @@ self.addEventListener('message', (event) => {
 });
 ${at}
 	if (did.armed && /\\/_astro\\/|\\/esm\\//.test(event.request.url)) did.modules++;
-	if (did.armed && /[?&](astro-)?retry=/.test(event.request.url)) { did.secondTries++; dropped = ''; }
+	if (did.armed && /[?&](astro-)?retry=|\\/playground\\/r\\d+\\/v\\/.*\\/engine\\.js/.test(event.request.url)) { did.secondTries++; dropped = ''; }
 	if (dropped && new URL(event.request.url).pathname === dropped) { did.drops++; return event.respondWith(Response.error()); }`,
 	);
 };

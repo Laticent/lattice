@@ -5,13 +5,15 @@
 // engine's render is synchronous, so the kernels a deck needs are loaded ABOVE it, in renderMarkdown,
 // the way KaTeX and the fence grammars are.
 //
-// A failure is never quiet. The browser caches a failed `import()` for the page's lifetime, so a tab
-// that outlived a deploy (each deploy replaces `/playground/v/<hash>/`) cannot get the kernel back, and
+// A failure is never quiet. The browser caches a failed `import()` for the page's lifetime, so a lost file is asked for once
+// more in a second folder (engine-module.ts). A tab that outlived a deploy (each deploy replaces `/playground/v/<hash>/`)
+// cannot get the kernel back even so, and
 // drawing the chart as its source list would be a confident wrong answer. So a failed load throws a
 // ChunkLoadError, which the hosts already turn into "part of the app didn't load" with a reload offer.
 
 import { chunkLoadMessage } from './chunk-load';
-import { engineBase, SAFE_CHUNK, sameOriginAsset } from './engine-base';
+import { SAFE_CHUNK, sameOriginAsset } from './engine-base';
+import { engineModuleBase, secondFolder } from './engine-module';
 
 const loads = new Map<string, Promise<void>>();
 const CALLOUT_ENTRY = 'callout-place.js';
@@ -57,32 +59,50 @@ function chunkLoadError(cause: unknown): Error {
 }
 
 /**
+ * The folder the charts come from once one of them was lost (engine-module.ts), or null for the engine's own. All of them, and the
+ * callout layer, come from ONE folder: they share files that hold state, so when one moves the others are loaded again beside it.
+ */
+let chartFolder: string | null = null;
+
+/** Load these entries beside the engine, once each, and all charts once more from a second folder when one is lost. */
+async function ensureEntries(entries: readonly string[], second = true): Promise<void> {
+	const base = chartFolder ?? engineModuleBase();
+	if (!base) throw chunkLoadError(new Error('the engine has not loaded'));
+	const wanted = entries.map((entry) => {
+		let p = loads.get(entry);
+		if (!p) {
+			void preloadEntry(base, entry);
+			const url = /^[a-z0-9-]+\.js$/.test(entry) ? sameOriginAsset(base, `esm/${entry}`) : null;
+			p = url ? import(/* @vite-ignore */ url.href).then(() => undefined) : Promise.reject(new Error(`not an engine asset: ${entry}`));
+			loads.set(entry, p);
+		}
+		return p;
+	});
+	try {
+		await Promise.all(wanted);
+	} catch (cause) {
+		// Another caller moved the charts while this one waited.
+		if ((chartFolder ?? engineModuleBase()) !== base) return ensureEntries(entries, second);
+		const folder = second ? secondFolder(base) : null;
+		if (!folder) {
+			// Not kept: a later call (the preview's Retry) tries again.
+			for (const entry of entries) loads.delete(entry);
+			throw chunkLoadError(cause);
+		}
+		const all = [...new Set([...loads.keys(), ...entries])];
+		chartFolder = folder;
+		loads.clear();
+		return ensureEntries(all, false);
+	}
+}
+
+/**
  * Load the kernels for these chart layouts. Resolves at once for none (every deck without a chart,
  * and every page on the single-file engine, which carries them all). Rejects with a ChunkLoadError
  * when one will not load.
  */
-export function ensureCharts(layouts: readonly string[]): Promise<void> {
-	if (!layouts.length) return Promise.resolve();
-	const base = engineBase();
-	if (!base) return Promise.reject(chunkLoadError(new Error('the engine has not loaded')));
-	return Promise.all(
-		layouts.map((layout) => {
-			let p = loads.get(layout);
-			if (!p) {
-				const entry = `chart-${layout}.js`;
-				void preloadEntry(base, entry);
-				const url = /^chart-[a-z0-9-]+\.js$/.test(entry) ? sameOriginAsset(base, `esm/${entry}`) : null;
-				p = (url ? import(/* @vite-ignore */ url.href) : Promise.reject(new Error(`not an engine asset: ${entry}`))).then(
-					() => undefined,
-					(e) => {
-						throw chunkLoadError(e);
-					},
-				);
-				loads.set(layout, p);
-			}
-			return p;
-		}),
-	).then(() => undefined);
+export async function ensureCharts(layouts: readonly string[]): Promise<void> {
+	if (layouts.length) await ensureEntries(layouts.map((layout) => `chart-${layout}.js`));
 }
 
 /**
@@ -92,24 +112,8 @@ export function ensureCharts(layouts: readonly string[]): Promise<void> {
  * needed. Rejects with a ChunkLoadError: a chart drawn without the callouts its author wrote is a
  * confident wrong answer, the same as a chart drawn as its source list.
  */
-export function ensureCalloutLayer(needed: boolean): Promise<void> {
-	if (!needed) return Promise.resolve();
-	const base = engineBase();
-	if (!base) return Promise.reject(chunkLoadError(new Error('the engine has not loaded')));
-	let p = loads.get(CALLOUT_ENTRY);
-	if (!p) {
-		void preloadEntry(base, CALLOUT_ENTRY);
-		const url = sameOriginAsset(base, `esm/${CALLOUT_ENTRY}`);
-		p = (url ? import(/* @vite-ignore */ url.href) : Promise.reject(new Error(`not an engine asset: ${CALLOUT_ENTRY}`))).then(
-			() => undefined,
-			(e) => {
-				loads.delete(CALLOUT_ENTRY);
-				throw chunkLoadError(e);
-			},
-		);
-		loads.set(CALLOUT_ENTRY, p);
-	}
-	return p;
+export async function ensureCalloutLayer(needed: boolean): Promise<void> {
+	if (needed) await ensureEntries([CALLOUT_ENTRY]);
 }
 
 /**
@@ -118,29 +122,14 @@ export function ensureCalloutLayer(needed: boolean): Promise<void> {
  * on the single-file engine, which carries it. Rejects with a ChunkLoadError when it will not load: a positional rule
  * on the wrong slide would be a confident wrong answer.
  */
-export function ensurePositional(needed: boolean): Promise<void> {
-	if (!needed) return Promise.resolve();
-	const base = engineBase();
-	if (!base) return Promise.reject(chunkLoadError(new Error('the engine has not loaded')));
-	let p = loads.get(POSITIONAL_ENTRY);
-	if (!p) {
-		void preloadEntry(base, POSITIONAL_ENTRY);
-		const url = sameOriginAsset(base, `esm/${POSITIONAL_ENTRY}`);
-		p = (url ? import(/* @vite-ignore */ url.href) : Promise.reject(new Error(`not an engine asset: ${POSITIONAL_ENTRY}`))).then(
-			() => undefined,
-			(e) => {
-				loads.delete(POSITIONAL_ENTRY);
-				throw chunkLoadError(e);
-			},
-		);
-		loads.set(POSITIONAL_ENTRY, p);
-	}
-	return p;
+export async function ensurePositional(needed: boolean): Promise<void> {
+	if (needed) await ensureEntries([POSITIONAL_ENTRY]);
 }
 
 /** For tests. */
 export function resetChartLoads(): void {
 	loads.clear();
+	chartFolder = null;
 	preloaded.clear();
 	chunkList = null;
 }

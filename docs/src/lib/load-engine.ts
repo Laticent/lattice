@@ -27,6 +27,7 @@
 // `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
 
 import { ENGINE_ENTRY, engineBaseFor, recordEngineUrl, scriptTagFor } from './engine-base';
+import { engineCameFrom, resetEngineFolders, secondFolder, withSecondFolder } from './engine-module';
 import { preloadEntry } from './ensure-charts';
 import { installPreviewDrawHost } from './preview-draw-host';
 
@@ -44,9 +45,23 @@ export function __setEngineImportForTests(fn: ((src: string) => Promise<unknown>
 	importModule = fn ?? importEngine;
 	failedImports.clear();
 	loaders.clear();
+	resetEngineFolders();
 }
 
 const POLL_MS = 50;
+
+/** Import the engine module, by the ways left after `failures` earlier calls failed. */
+function importEngineFrom(src: string, failures: number): Promise<void> {
+	const from = async (href: string) => {
+		await importModule(href);
+		if (!window.FeybonPlayground) throw new Error(`feybon engine loaded but did not register: ${href}`);
+		engineCameFrom(href);
+	};
+	if (!failures) return withSecondFolder(src, from);
+	const again = () => from(`${src}${src.includes('?') ? '&' : '?'}retry=${failures}`);
+	const folder = secondFolder(src);
+	return folder ? from(folder).catch(again) : again();
+}
 
 /**
  * Ensure the engine bundle at `url` is loaded; resolve once
@@ -87,18 +102,12 @@ export function ensureEngine(url: string): Promise<void> {
 	const base = engineBaseFor(url);
 	if (base && url.endsWith(ENGINE_ENTRY)) {
 		void preloadEntry(base, 'engine.js');
-		// A FAILED import() IS CACHED BY THE BROWSER for the page's lifetime (the module map keeps the failure), so
-		// importing the same URL again rejects at once without a fetch: measured on Chromium, WebKit and Gecko, the
-		// preview's Retry made no request at all (PR #3385). So a retry asks for a URL the module map has not seen:
-		// `?retry=N` on the entry. That recovers a failed ENTRY on every engine. A failed SUB-FILE (the entry's static
-		// chunk imports keep their URLs) comes back on a retry only where the browser's build fetches it again, and some
-		// builds keep it until a reload or a new tab, so after a failed Retry the preview offers Reload and names a new tab
-		// (DeckPreview `reloadNeeded`). Measured on PR #3385.
+		// Asked for twice in one call when a service worker is in charge, the second time in a folder that is new to the page
+		// (engine-module.ts), so a file lost on the way does not show as a failure first. A later call starts with a folder
+		// as well, then falls back to `?retry=<n>` on the entry: that recovers a lost ENTRY where there is no worker, or an older one that
+		// does not know the folder. When all fail the preview offers Retry, then Reload (DeckPreview `reloadNeeded`).
 		const failures = failedImports.get(url) ?? 0;
-		const src = failures ? `${safeSrc}${safeSrc.includes('?') ? '&' : '?'}retry=${failures}` : safeSrc;
-		const m = importModule(src).then(() => {
-			if (!window.FeybonPlayground) throw new Error(`feybon engine loaded but did not register: ${url}`);
-		});
+		const m = importEngineFrom(safeSrc, failures);
 		// Un-cache our own promise too, so a later call does not wait on a settled failure.
 		m.catch(() => {
 			loaders.delete(url);

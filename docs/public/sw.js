@@ -459,6 +459,36 @@ async function cacheFirst(event, cacheName) {
 // its address holds the time. So that one asks the network without reading the cache, which may be the very thing that failed. Only JavaScript is stored: a sign-in page of
 // some network, answered with a 200, would replace the good copy.
 const RETRY_PARAMS = ['astro-retry', 'retry'];
+// THE ENGINE'S SECOND FOLDER. A new address for `engine.js` alone does not help when one of the 50 files it imports was
+// lost: those keep their addresses, and Safari remembers that one failed until the page goes. So the engine is asked for
+// again as `/playground/r<n>/v/<hash>/...` (src/lib/engine-module.ts), where every file it imports is new to the page too. Only this
+// worker knows the folder: it answers from the stored plain copy, or the network's, and stores under the plain address alone.
+// `r<n>e<m>` is for a file lost once the engine runs, a chart's for one: there the files the engine imported are the engine's own
+// modules, from its folder `m`, so the chart registers with that engine.
+const SECOND_FOLDER = /^\/playground\/r\d+(?:e(\d+))?\/v\//;
+async function plainCopy(event, plain) {
+	const stored = await caches.match(plain);
+	if (stored) return stored;
+	const answer = await fetch(plain);
+	if (answer.ok && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, plain, answer.clone()));
+	return answer;
+}
+async function fromSecondFolder(event, url) {
+	const path = url.pathname.replace(SECOND_FOLDER, '/playground/v/');
+	const engine = SECOND_FOLDER.exec(url.pathname)[1];
+	const file = path.slice(path.lastIndexOf('/') + 1);
+	if (engine && file.startsWith('chunk-')) {
+		const { entries } = await (await plainCopy(event, new URL('chunks.json', url.origin + path).href)).json();
+		if (entries['engine.js'].includes(file)) {
+			const running = engine === '0' ? path : path.replace('/v/', `/r${engine}/v/`);
+			return new Response(`export * from ${JSON.stringify(running)};`, { headers: { 'content-type': 'text/javascript' } });
+		}
+	}
+	const answer = await plainCopy(event, new URL(path, url).href);
+	// An answer of its own: the browser takes a module's address from its answer, and the plain one would lead its imports
+	// back to the first folder.
+	return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers: answer.headers });
+}
 async function secondTry(event, url) {
 	const engine = url.searchParams.has('retry');
 	const ownCopy = () => (engine ? caches.match(event.request) : undefined);
@@ -507,6 +537,10 @@ self.addEventListener('fetch', (event) => {
 	}
 
 	if (url.origin === self.location.origin) {
+		if (SECOND_FOLDER.test(url.pathname)) {
+			event.respondWith(fromSecondFolder(event, url));
+			return;
+		}
 		if (SKIP_EXTENSIONS.test(url.pathname)) return;
 		// Content-hashed assets are IMMUTABLE: the hash IS the version, so a byte change ships
 		// under a NEW path (→ a cache miss → fetched fresh). Two families qualify — OUR
