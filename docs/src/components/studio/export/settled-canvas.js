@@ -2,7 +2,8 @@
 //
 // The camera draws a slide by serializing it into an SVG `<foreignObject>`, loading that SVG as an
 // `<img>`, and calling `drawImage` once (html-to-image, which this replaced, did the same). Every picture on the slide rides inside the SVG as a base64
-// `data:` URL. Chromium decodes those nested pictures before the SVG's `load` fires, and Firefox does except
+// `data:` URL. Chromium decodes those nested pictures before the SVG's `load` fires (but not a
+// picture inside a nested SVG: followups.d/4793), and Firefox does except
 // for a nested SVG (`needsTurnForDrawings`, below). WebKit does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
 // finishes some time later, and no event, no `img.decode()` and no wait before that first draw tells you
 // when. So the one draw html-to-image makes came out with the text and NO pictures, and the export
@@ -29,9 +30,10 @@
 // the decode cache. On Chromium and Firefox the pixel is there, and `settleSlideDraw` is one plain draw.
 //
 // FIREFOX: A NESTED SVG IS ONE TURN LATE. `img.decode()` on the slide resolves before an SVG inside it (a logo, a tick drawn as a
-// CSS mask) can be drawn, so the first export of a page shipped a logo wall with no logos. It is ready after exactly one turn of
+// CSS mask) can be drawn, so the first export of a page shipped a logo wall with no logos. It is ready after one turn of
 // the event loop, whatever its size (1 to 6,000 paths, as a mask, a background or an <img>, six new drawings each), and a bitmap
-// needs none. A drawing seen once is kept, which is why a second export had it. `needsTurnForDrawings` asks the engine once, by
+// needs none. A NEW picture inside the drawing would need one more turn per level; one turn is enough here because the live slide
+// has already loaded what its drawings hold. A drawing seen once is kept, which is why a second export had it. `needsTurnForDrawings` asks the engine once, by
 // drawing a new nested SVG at once and reading a pixel, and `settleSlideDraw` then waits that turn before the slide is drawn.
 
 import { decodePicture } from '../../../../../lib/core/slide-camera.mjs';
