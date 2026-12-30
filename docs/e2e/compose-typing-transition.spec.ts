@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { openDeckInCompose, savedDeck } from './compose-insert';
-import { editorFocusSettled, expect, pressSettled, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { deckSwitcher, editorFocusSettled, expect, pressSettled, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
-// COMPOSE'S TYPING IS A TRANSITION (StudioShell.tsx setSourceFromCompose), as Source's is (studio-typing-transition.spec.ts):
+// COMPOSE'S TYPING IS A TRANSITION (StudioShell.tsx takeTyping), as Source's is (studio-typing-transition.spec.ts):
 // the letter is on screen before the shell renders it, and the shell's `source` can trail the editor by a few keys. The first
 // test pins the CAUSE of the speed, never a time: a key leaves the shell with the text still pending. The rest pin what
 // that must not cost: a lost or reordered letter, a moved caret, a changed undo step, an action on older text.
@@ -39,6 +39,10 @@ async function typeThenPress(el: Element, text: string): Promise<void> {
 	el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
 	(el as HTMLElement).click();
 }
+
+/** Every deck's saved text, by its storage key. */
+const savedDecks = (page: Page) =>
+	page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).map((k) => [k, JSON.parse(localStorage.getItem(k) as string) as string])));
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in flight ${tag}`, () => {
 	test('a key does not wait for the shell: its text is still pending when the letter is in the editor', async ({ page }) => {
@@ -194,6 +198,36 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 			window.dispatchEvent(new Event('pagehide'));
 		});
 		expect(await savedDeck(page)).toContain('Body two. SAVEME');
+	});
+
+	test('switching decks right after typing keeps the last keys in the deck they were typed in, and only there', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await expect.poll(() => savedDeck(page)).toBe(DECK);
+		const [mine] = Object.entries(await savedDecks(page)).find(([, text]) => text === DECK) as [string, string];
+		await caretInBody(page, 1);
+		await deckSwitcher(page).evaluate(typeThenPress, ' KEEPME');
+		await page.getByRole('menuitem', { name: 'New deck' }).click();
+		await expect(deckSwitcher(page)).toContainText('Untitled deck');
+		await expect.poll(async () => (await savedDecks(page))[mine], { timeout: 20_000 }).toBe(DECK.replace('Body two.', 'Body two. KEEPME'));
+		await expect(page.locator('.cs-host .ProseMirror')).not.toContainText('KEEPME');
+		const { [mine]: _, ...others } = await savedDecks(page);
+		expect(Object.values(others).filter((text) => text.includes('KEEPME')), 'the last keys were saved in another deck').toEqual([]);
+	});
+
+	test('closing the tab right after a letter keeps the letter', async ({ page, context, browserName }) => {
+		await openDeckInCompose(page, DECK);
+		await expect.poll(() => savedDeck(page)).toBe(DECK);
+		await caretInBody(page, 1);
+		await throttled(page, browserName);
+		await page.keyboard.type(' LAST');
+		// `runBeforeUnload` closes it as a person does, with the page's leaving handlers run. Without it the page is dropped.
+		page.on('dialog', (d) => void d.accept());
+		const closed = page.waitForEvent('close');
+		await page.close({ runBeforeUnload: true });
+		await closed;
+		const next = await context.newPage();
+		await next.goto('/404.html'); // the same storage, and no Studio to write to it
+		expect(await savedDeck(next)).toBe(DECK.replace('Body two.', 'Body two. LAST'));
 	});
 });
 
