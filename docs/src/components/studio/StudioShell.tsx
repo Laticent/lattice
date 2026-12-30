@@ -65,7 +65,7 @@ import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
-import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
+import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useScreenShape } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
 import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '@/playground/single-slide-render';
@@ -2466,14 +2466,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (undo && source !== undo.next) { dismissNotice(undo.id); setUndo(null); }
 	}, [source, undo]);
 
-	useBreakpoint();
-	const bp = readBreakpoint();
+	const { bp, landscapePhone } = useScreenShape();
 	// A phone in landscape is wide enough to fall into the two-pane 'tablet' layout but
 	// far too SHORT to edit in (the keyboard buries the caret). Fold it into the mobile
 	// single-pane shell, then lock that pane to PREVIEW below — a full-bleed, read-only
 	// deck with no editor and therefore no keyboard (2026-07-20 landscape-phone salvage).
-	useLandscapePhone();
-	const landscapePhone = readLandscapePhone();
 	// TRIAL for #4792: the editor stays through a phone's turn, so letters still on their way reach it. Let go of it, and so of
 	// iOS's keyboard, once the page has caught up: no letter for LET_GO_MS and nothing late, or, on a page that stays slow, none
 	// for four times as long. Letters waiting behind a standstill come between two ticks, so the ticks since the last one count too.
