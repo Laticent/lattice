@@ -38,8 +38,8 @@ const MIME: Record<string, string> = {
  *  `probes` records only the requests that carry `PROBE_HEADER`: a test's own fetches, and any network fetch the
  *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
  *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading.
- *  `host`: answer as https://feybon.studio does (docs/public/_headers): `/_astro/` files are kept for good, a page for
- *  10 minutes, and a missing file is a 404 no cache keeps. `gone` names the files that host does not have yet, `page` edits a page on its way out. */
+ *  `host`: answer as https://feybon.studio does (docs/public/_headers): `/_astro/` files are kept for good, a page is
+ *  asked for again each time, and a missing file is a 404 no cache keeps. `gone` names the files that host does not have yet, `page` edits a page on its way out. */
 export interface Host {
 	gone: (url: URL) => boolean;
 	page?: (html: string, url: URL) => string;
@@ -70,7 +70,7 @@ export function serveDist(root = DIST, editWorker?: (source: string) => string, 
 			if (editWorker && pathname === '/sw.js') body = Buffer.from(editWorker(body.toString('utf8')));
 			if (host?.page && pathname.endsWith('/')) body = Buffer.from(host.page(body.toString('utf8'), url));
 			const keeps = host && host.keeps !== false;
-			const kept = keeps && pathname.startsWith('/_astro/') ? 'public, max-age=31536000, immutable' : keeps && pathname.endsWith('/') ? 'public, max-age=600' : 'no-store';
+			const kept = keeps && pathname.startsWith('/_astro/') ? 'public, max-age=31536000, immutable' : keeps && pathname.endsWith('/') ? 'public, max-age=0, must-revalidate' : 'no-store';
 			// `access-control-allow-origin: *` as the real host sends it (GitHub Pages on everything; docs/public/_headers,
 			// preview-e2e.mjs and serve-h2.mjs match it). The sandboxed draw frame has origin `null` and imports Mermaid's
 			// module graph from `frames/`, so without the header no diagram draws here even online.

@@ -100,6 +100,21 @@ describe('a fingerprinted file whose request is lost', () => {
 		expect(w.fetch).toHaveBeenCalledOnce();
 	});
 
+	it('is not fetched again once 1 MB of it is here, when the host does not say how large it is', async () => {
+		const large = (size: number) => () => Promise.resolve(new Response(new ReadableStream({
+			start(c) {
+				for (let i = 0; i < size; i += 1e5) c.enqueue(new Uint8Array(1e5));
+			},
+			pull: (c) => c.error(new TypeError('Load failed')),
+		}, { highWaterMark: 0 }), { headers: { 'content-type': 'text/javascript' } }));
+		const w = worker([large(2e6), good]);
+		expect((await settled(w.get(FILE))).said).toEqual({ failed: 'TypeError' });
+		expect(w.fetch).toHaveBeenCalledOnce();
+		const small = worker([large(9e5), good]);
+		expect((await settled(small.get(FILE))).said).toMatchObject({ status: 200, text: 'export {}' });
+		expect(small.fetch).toHaveBeenCalledTimes(2);
+	});
+
 	it('is asked for again after the person canceled a page load, which says nothing about the server', async () => {
 		const w = worker([() => Promise.reject(new DOMException('gone', 'AbortError')), lost, good]);
 		w.store.set(`${ORIGIN}/studio/`, new Response('the stored page'));

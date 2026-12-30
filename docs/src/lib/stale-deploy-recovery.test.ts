@@ -284,7 +284,7 @@ describe('waitForStart', () => {
 	const FILES = [MAIN, '/_astro/client.R.js', '/_astro/dep.D.js'];
 	const NOT_LOADED = 'Failed to fetch dynamically imported module: https://feybon.com/_astro/StudioIsland.NEW.js';
 
-	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string; load?: object } = {}) {
+	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string; worker?: boolean } = {}) {
 		const store = new Map<string, string>();
 		const missing = new Set(opts.missing ?? []);
 		const site = { main: MAIN, html: opts.html === undefined ? `<astro-island component-url="${MAIN}">` : opts.html };
@@ -303,8 +303,7 @@ describe('waitForStart', () => {
 				querySelectorAll: (q: string) => (q.startsWith('link') ? [MAIN, FILES[2]].map((f) => ({ getAttribute: () => f })) : [island]),
 			},
 			location: { href: `${ORIGIN}/studio/?new=1#s2`, origin: ORIGIN, replace },
-			navigator: { onLine: opts.online ?? true },
-			performance: { getEntriesByType: () => [opts.load ?? { transferSize: 0 }] },
+			navigator: { onLine: opts.online ?? true, serviceWorker: { controller: (opts.worker ?? true) ? {} : null } },
 			sessionStorage: fakeStorage(store, opts.noStorage),
 			setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
 			fetch,
@@ -470,13 +469,10 @@ describe('waitForStart', () => {
 	});
 
 	it.each([
-		['over the network', { transferSize: 90_300, encodedBodySize: 90_000, workerStart: 0 }, 1],
-		['in a browser that does not say how', {}, 1],
-		['through the service worker', { transferSize: 90_300, encodedBodySize: 90_000, workerStart: 1 }, 2],
-		['out of the cache', { transferSize: 0, encodedBodySize: 90_000, workerStart: 0 }, 2],
-		['out of the cache in WebKit', { transferSize: 300, encodedBodySize: 0, workerStart: 0 }, 2],
-	])('reloads a second time only where a page cannot get lost: the last one came %s', async (_how, load, reloads) => {
-		const f = failedStart({ load });
+		['in charge', true, 2],
+		['absent, so the next page comes over the network and could get lost', false, 1],
+	])('reloads a second time only with the service worker in charge: it is %s', async (_how, worker, reloads) => {
+		const f = failedStart({ worker });
 		for (let n = 0; n < 4; n++) {
 			f.install();
 			f.fail();

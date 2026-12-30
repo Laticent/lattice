@@ -157,21 +157,29 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 	}
 });
 
-inEveryBrowser('a release that never starts reloads twice, then stops and offers Reload', async ({ page, browserName }) => {
+// Without the service worker the next page comes over the network and could get lost, so there is no second reload then.
+for (const [who, serviceWorkers, pages] of [
+	['reloads once, then stops and offers Reload', 'block', 2],
+	['reloads twice with the service worker in charge, then stops and offers Reload', 'allow', 3],
+] as const)
+inEveryBrowser(`a release that never starts ${who}`, async ({ playwright, browserName }, info) => {
 	test.setTimeout(120_000);
-	// WebKit has no disk cache in a test, as in a private window, so its next page comes over the network and could get lost. There
-	// is no second reload then.
-	const pages = browserName === 'webkit' ? 2 : 3;
 	// The missing file is one the page does not name, so everything it names is here and the start still fails.
 	const site = await publishedSite({ page: () => PAGE.replace(`<link rel="modulepreload" href="${IMPORTED}">`, '') });
-	const loads = loadsOf(page);
-	let failures = 0;
-	page.on('console', (m) => {
-		if (m.text().includes('Error hydrating')) failures++;
-	});
+	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers });
 	try {
-		site.gone.add(IMPORTED);
+		const page = context.pages()[0] ?? (await context.newPage());
+		const loads = loadsOf(page);
+		let failures = 0;
+		page.on('console', (m) => {
+			if (m.text().includes('Error hydrating')) failures++;
+		});
+		// The named main script is missing first, so the page waits until the test has the worker it wants.
+		site.gone.add(IMPORTED).add(MAIN);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitIs(page, 'waiting');
+		if (serviceWorkers === 'allow') await workerInControl(page);
+		site.gone.delete(MAIN);
 		// The last page fails as well, and its script has decided by then: it runs before Astro logs the failure.
 		await expect.poll(() => failures, { timeout: 60_000 }).toBe(pages);
 		expect(loads.n).toBe(pages);
@@ -180,20 +188,17 @@ inEveryBrowser('a release that never starts reloads twice, then stops and offers
 		// The checks above wait, and one more page would pass them too.
 		expect([loads.n, failures]).toEqual([pages, pages]);
 	} finally {
+		await context.close();
 		stop(site.server);
 	}
 });
 
 // The page checks that the server answers just before it leaves. A connection that drops after that answer must not leave the
 // person on the browser's error page (#4772).
-for (const [who, serviceWorkers] of [
-	['the browser kept it', 'block'],
-	['the service worker held it', 'allow'],
-] as const)
-inEveryBrowser(`the new page opens even when the server never answers for it again: ${who}`, async ({ playwright, browserName }, info) => {
+inEveryBrowser('the new page opens even when the server never answers for it again: the service worker held it', async ({ playwright, browserName }, info) => {
 	test.setTimeout(120_000);
 	const site = await publishedSite();
-	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers });
+	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers: 'allow' });
 	let lost = 0;
 	site.server.prependListener('request', (req) => {
 		if (!req.url?.includes('__fresh=') || !req.headers.accept?.includes('text/html')) return;
@@ -205,7 +210,7 @@ inEveryBrowser(`the new page opens even when the server never answers for it aga
 		site.gone.add(MAIN);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		await waitIs(page, 'waiting');
-		if (serviceWorkers === 'allow') await workerInControl(page);
+		await workerInControl(page);
 		site.gone.delete(MAIN);
 		await waitForStudioPaint(page);
 		expect(lost, 'the browser did not ask for the page it already held').toBe(0);

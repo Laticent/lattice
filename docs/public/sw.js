@@ -470,9 +470,10 @@ async function cacheFirst(event, cacheName) {
 // A LOST FILE IS ASKED FOR AGAIN, HERE (#4772). A browser remembers a failed `import()` until the page goes, so one lost request
 // among the Studio's 180 startup files left it dead, and only a new page helped. On a first visit this worker takes over during
 // the start, and handed each loss on to the page. Measured in WebKit at iPhone size with 1 request in 10 lost: 13 of 40 starts
-// stayed dead; none with this.
+// stayed dead.
 //   - Only a request that got no answer, or a script or stylesheet that broke off. A 404 is an answer. Anything else, and a file
-//     known to be over 1 MB, goes to the page as it arrives: it may be worth using early, and dear to fetch five times.
+//     over 1 MB, goes to the page as it arrives: it may be worth using early, and dear to fetch five times. The host does not
+//     always say the size, so then the bytes are counted, and a file goes on once 1 MB of it is here.
 //   - Not when it cannot help: offline, a request the page gave up, or a server that is silent. It counts as silent when it did
 //     not answer the last page load, or 10 more tries in a row, for any files, until it answers something. So offline a file
 //     that is not stored fails as fast as before, and a server that dies is asked about twice per file, not five times.
@@ -489,7 +490,15 @@ async function whole(request) {
 	const response = await fetch(request);
 	unanswered = 0;
 	const { headers } = response;
-	if (response.ok && /javascript|css/.test(headers.get('content-type')) && !(Number(headers.get('content-length')) > WHOLE_UP_TO)) await response.clone().blob();
+	if (response.ok && /javascript|css/.test(headers.get('content-type')) && !(Number(headers.get('content-length')) > WHOLE_UP_TO)) {
+		const reader = response.clone().body.getReader();
+		for (let left = WHOLE_UP_TO; left >= 0; ) {
+			const { done, value } = await reader.read();
+			if (done) return response;
+			left -= value.length;
+		}
+		reader.cancel().catch(() => {});
+	}
 	return response;
 }
 /** `asked`: when the first try, which ended in `lost`, went out. */

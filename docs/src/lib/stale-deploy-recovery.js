@@ -56,13 +56,12 @@
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
 //     the worker (public/sw.js) never answers a `reload` request or a `__fresh` check from its store. Only the server can.
-//   - THE NEW PAGE CANNOT GET LOST ON THE WAY. The page's own HTML is asked for with `reload`, which keeps the answer, and the
-//     browser then opens that copy without asking the server again. (Seen in Chromium, Firefox and WebKit on Linux. WebKit
-//     does ask again when the service worker is in charge, so the worker hands it the same answer, `heldPage`. Without a
-//     worker and a disk cache, as in a private window, it asks the server.)
+//   - WITH THE SERVICE WORKER IN CHARGE THE NEW PAGE CANNOT GET LOST ON THE WAY: the worker hands the browser the answer the
+//     page just got (`heldPage`). Without one the browser asks the server once more, because feybon.studio sends its pages
+//     with `max-age=0, must-revalidate`.
 //   - At most twice for a build and a tab until 10 minutes have passed, then no more waiting either: a release that never
-//     starts must not reload for ever. The second time only if the first new page did not come over the network, or a lost page
-//     would leave a browser error where the placeholders and Reload were. By build, because the new page can come from a
+//     starts must not reload for ever. The second time only if the service worker is in charge, or a lost page
+//     could leave a browser error where the placeholders and Reload were. By build, because the new page can come from a
 //     server that still has the old one, which may need its own wait. The count lives in sessionStorage; without it, no reload.
 //   - The last look comes after the minute is over, so a phone that slept through the wait still gets its files. If one is
 //     still missing then, the page may be an old one after all: the first answer can have come from a server not yet updated.
@@ -95,6 +94,8 @@ export function installStaleDeployRecovery(win, opts) {
 	const PARAM = '__fresh';
 	const GUARD_PREFIX = 'feybon:stale-deploy-swap:';
 	const GUARD_MS = 60000;
+	const START_MS = 600000;
+	const START_TRIES = 2;
 	const doc = win.document;
 	const loc = win.location;
 
@@ -126,13 +127,14 @@ export function installStaleDeployRecovery(win, opts) {
 	}
 
 	function holdStart() {
-		// This start worked, so its page is a good one: the next reload is a first try again.
+		// This start worked, so its page is a good one: the next reload is a first try again. The counts of other builds go too, or
+		// a release that never started would hold every start of the next one in this tab.
 		doc.addEventListener(
 			'astro:hydrate',
 			(ev) => {
 				if (ev.target !== islandOf()) return;
 				try {
-					win.sessionStorage.removeItem(guardKeyOf(startTag()));
+					for (const key of startGuards()) win.sessionStorage.removeItem(key);
 				} catch (_) {}
 			},
 			true,
@@ -282,8 +284,6 @@ export function installStaleDeployRecovery(win, opts) {
 
 	// How often a failed start of this build has already put a new page in this tab (see WHEN THE START FAILED). Infinite when
 	// that cannot be stored: then no page replaces itself.
-	const START_MS = 600000;
-	const START_TRIES = 2;
 	function startsTried(tag) {
 		try {
 			const [at, n] = (win.sessionStorage.getItem(guardKeyOf(tag)) || '0 0').split(' ');
@@ -293,24 +293,22 @@ export function installStaleDeployRecovery(win, opts) {
 		}
 	}
 
-	// The second reload only where the first one could not lose the page: it came out of the browser's cache or through the
-	// service worker, which holds a copy.
+	// The second reload only where the page cannot get lost: a service worker is in charge, and will hold a copy.
 	function mayReload(tag) {
 		const tried = startsTried(tag);
 		if (!tried) return true;
-		const load = win.performance?.getEntriesByType?.('navigation')[0];
-		// Out of the cache: no bytes for Chromium and Firefox, no body for WebKit.
-		return tried < START_TRIES && (load?.transferSize === 0 || load?.encodedBodySize === 0 || load?.workerStart > 0);
+		return tried < START_TRIES && !!win.navigator.serviceWorker?.controller;
 	}
 	// Whether a start failed, asked before the island is in the page, so for any build.
 	function failedBefore() {
 		try {
-			const store = win.sessionStorage;
-			for (let i = 0; i < store.length; i++) if (store.key(i).startsWith(guardKeyOf('#start'))) return true;
-			return false;
+			return startGuards().some((key) => startsTried(key.slice(guardKeyOf('').length)));
 		} catch (_) {
 			return false;
 		}
+	}
+	function startGuards() {
+		return Object.keys(win.sessionStorage).filter((key) => key.startsWith(guardKeyOf('#start')));
 	}
 
 	let leaving = false;

@@ -6,11 +6,12 @@ import { installStaleDeployRecovery } from './stale-deploy-recovery.js';
 
 const FILES = ['/_astro/a.1.js', '/_astro/b.2.js'];
 
-function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean; renderer?: string; blocked?: boolean; waitForStart?: boolean } = {}) {
+function page(opts: { bring?: (file: string) => boolean; supports?: boolean; links?: string[]; onLine?: boolean; failedBefore?: boolean | string; renderer?: string; blocked?: boolean; waitForStart?: boolean } = {}) {
 	document.head.innerHTML = (opts.links ?? FILES).map((f) => `<link rel="modulepreload" href="${f}">`).join('');
 	document.body.innerHTML = `<astro-island component-url="/_astro/StudioIsland.1.js" ${opts.renderer ? `renderer-url="${opts.renderer}"` : ''} ssr></astro-island>`;
 	sessionStorage.clear();
-	if (opts.failedBefore ?? true) sessionStorage.setItem('feybon:stale-deploy-swap:/studio/#start/_astro/StudioIsland.1.js', `${Date.now()} 1`);
+	const guard = typeof opts.failedBefore === 'string' ? opts.failedBefore : opts.failedBefore !== false && `${Date.now()} 1`;
+	if (guard) sessionStorage.setItem('feybon:stale-deploy-swap:/studio/#start/_astro/StudioIsland.1.js', guard);
 	const links = [...document.head.querySelectorAll('link')];
 	for (const l of links) Object.defineProperty(l, 'relList', { value: { supports: () => opts.supports ?? true } });
 	/** What the page asked for again, each with a link of its own. `bring` says whether it comes. */
@@ -80,6 +81,25 @@ describe('after a failed start, the next one waits for the files the page names'
 		void p.astro.only?.('app');
 		await soon();
 		expect(p.started).toHaveBeenCalledOnce();
+	});
+
+	it('holds nothing for a failed start more than 10 minutes ago', async () => {
+		const p = page({ failedBefore: `${Date.now() - 600_001} 1` });
+		const script = document.head.appendChild(Object.assign(document.createElement('script'), { type: 'module', src: '/_astro/page.3.js' }));
+		void p.astro.only?.('app');
+		await soon();
+		expect(script.type).toBe('module');
+		expect(p.started).toHaveBeenCalledOnce();
+	});
+
+	it('forgets the failed starts of every build once the app has started, and nothing else', async () => {
+		page();
+		const other = 'feybon:stale-deploy-swap:/studio/#start/_astro/StudioIsland.0.js';
+		sessionStorage.setItem(other, `${Date.now()} 2`);
+		sessionStorage.setItem('feybon:stale-deploy-swap:/playground/#start/_astro/P.1.js', 'x');
+		sessionStorage.setItem('feybon:stale-deploy-swap:/studio/#lazy', 'x');
+		document.querySelector('astro-island')?.dispatchEvent(new Event('astro:hydrate', { bubbles: true }));
+		expect(Object.keys(sessionStorage).sort()).toEqual(['feybon:stale-deploy-swap:/playground/#start/_astro/P.1.js', 'feybon:stale-deploy-swap:/studio/#lazy']);
 	});
 
 	it('asks again for a lost file, once for all islands, before any of them starts', async () => {
