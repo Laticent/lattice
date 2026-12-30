@@ -5,19 +5,21 @@ type Landed = { text: string; refs?: readonly SceneRef[] };
 /** What a beat plays with: the refs, and where its sentence starts in THEIR text. */
 type Bound = { refs: readonly SceneRef[]; at: number };
 
-const words = (text: string) => text.trim().split(/\s+/).join(' ');
+const WORD = /[\p{L}\p{N}\p{M}]+/gu;
+const words = (text: string) => text.match(WORD) ?? [];
+/** How many words come before `offset`: a place in the text that a different stop, colon or space cannot shift. */
+const wordAt = (text: string, offset: number) => words(text.slice(0, offset)).length;
 
-/**
- * Where `at` in `read` falls in `landed`, two texts with the same words and different spacing: the quick reading runs
- * a slide together with spaces, the full one breaks its paragraphs. Counted in characters that are not space.
- */
+function sameWords(a: string, b: string): boolean {
+	const one = words(a);
+	const two = words(b);
+	return one.length === two.length && one.every((w, i) => w === two[i]);
+}
+
+/** Where the word at `at` in `read` starts in `landed`, two texts with the same words in the same order. */
 function carry(read: string, at: number, landed: string): number {
-	let left = read.slice(0, at).replace(/\s/g, '').length;
-	for (let i = 0; i < landed.length; i++) {
-		if (/\s/.test(landed[i])) continue;
-		if (left === 0) return i;
-		left--;
-	}
+	let left = wordAt(read, at);
+	for (const m of landed.matchAll(WORD)) if (left-- === 0) return m.index;
 	return landed.length;
 }
 
@@ -26,13 +28,16 @@ function carry(read: string, at: number, landed: string): number {
  *
  * Present opens on a quick reading of the Markdown; the full one, which knows which sentence is which bullet, lands
  * about half a second later. A Play pressed before that kept the slide unbound to its end, and somber then lit the
- * slide's biggest figure instead of its key beat. When the words are the same, the binding can still be taken.
+ * slide's biggest figure instead of its key beat. When the words are the same, in the same
+ * order, the binding can still be taken. The two readings may punctuate differently ("Draft." against "Draft:"), so a
+ * place is carried from one to the other by counting words, never sentences or characters.
  *
  * It is asked once per beat, so the light never moves inside a sentence, and it holds no React state: the narration
  * record's identity is what auto-advance runs on, and a new record mid-read can end the chain (#904, #1394).
  *
- * It is NOT taken when the slide already shows the Guide's light, or when its key beat has been read: that slide plays
- * on as it began, and the next one is bound from its start.
+ * It is NOT taken when the slide already shows the Guide's light, when its key beat has been read, or when no sentence
+ * being read starts where the key beat does (the quick reading ran it into the one before): that slide plays on as it
+ * began, and the next one is bound from its start.
  */
 export function createLateBinding() {
 	let of: object | null = null;
@@ -41,8 +46,9 @@ export function createLateBinding() {
 	/** The sentence last left unbound: a pause, or the Stage opening, asks about it again partway through. */
 	let refused = -1;
 	return {
-		/** The binding this beat plays with. `at` is its sentence's offset in `record.text`, or -1 once the reading has ended. */
-		take(record: { text: string }, landed: Landed, at: number, section: Element | null): Bound | null {
+		/** The binding this beat plays with. `at` is its sentence's offset in `record.text`, or -1 once the reading has
+		 *  ended; `starts` are the offsets of every sentence in it. */
+		take(record: { text: string }, landed: Landed, at: number, starts: readonly number[], section: Element | null): Bound | null {
 			if (of !== record || at < 0) {
 				// Another slide, or this one's next Play: nothing is lit or bound yet.
 				of = record;
@@ -54,11 +60,14 @@ export function createLateBinding() {
 			if (!taken) {
 				if (at === refused) return null;
 				refused = at;
-				if (lit || !landed.refs?.length || words(landed.text) !== words(record.text)) return null;
+				if (lit || !landed.refs?.length || !sameWords(landed.text, record.text)) return null;
 				const scene = sceneOf(section);
 				if (!scene) return null;
 				const key = landed.refs[keyIndex(landed.refs, scene.key)];
-				if (key && key.start < carry(record.text, at, landed.text)) return null;
+				if (key) {
+					const keyWord = wordAt(landed.text, key.start);
+					if (keyWord < wordAt(record.text, at) || !starts.some((s) => wordAt(record.text, s) === keyWord)) return null;
+				}
 				taken = landed;
 			}
 			return { refs: taken.refs as readonly SceneRef[], at: carry(record.text, at, taken.text) };

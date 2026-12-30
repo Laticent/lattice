@@ -1951,7 +1951,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// slide's binding does not apply.
 		// The slide being read may have started before its binding landed (late-binding.ts). Somber alone needs it: it lights
 		// one part of a slide and holds it, where the others light each bullet from its own words.
-		const late = delivery.name === 'somber' && !bookend && !narration.refs ? lateBinding.take(narration, narrationAtRef.current(narration.idx), cueAt, guideSectionRef.current()) : null;
+		const late = delivery.name === 'somber' && !bookend && !narration.refs ? lateBinding.take(narration, narrationAtRef.current(narration.idx), cueAt, reader.track.cues.map((c) => c.charOffset), guideSectionRef.current()) : null;
 		const bound = narration.refs ? { refs: narration.refs, at: cueAt } : late;
 		const scene = !bookend && bound && style ? { ...bound, style } : null;
 		const before = guide.aimed();

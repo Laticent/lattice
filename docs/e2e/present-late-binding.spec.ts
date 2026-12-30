@@ -7,8 +7,9 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // already being read it was never used, so somber lit the slide's biggest figure instead of its key beat to the end.
 //
 // That file is held here, so every run is the early press. Nothing depends on how fast the machine is: the silent
-// reader runs on a stepped clock that stands on the title until the file has landed, and with a voice the key beat's
-// own sentence is held until then.
+// reader runs on a stepped clock that stands on the title until the file has landed. With a voice, the page's clock stands
+// still from Play until then too: the reader gives a voice 2.5 s to get ready and then reads on without it, and a loaded
+// machine can spend that before the file is let in.
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -74,7 +75,7 @@ async function record(page: Page): Promise<() => Promise<Step[]>> {
 				watched = doc;
 				new MutationObserver(read).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 			}
-			const items = [...(doc?.querySelectorAll('ul > li') ?? [])];
+			const items = [...(doc?.querySelectorAll('li') ?? [])].filter((li) => !li.parentElement?.closest('li'));
 			const dimmed = items.some((li) => li.classList.contains('fey-guide-dim'));
 			const now = dialog?.querySelector('[data-cue][data-state="now"]');
 			const step = {
@@ -143,6 +144,27 @@ for (const [delivery, first] of [
 		readsOnce(seen, '2', 4);
 	});
 }
+
+test(`somber: the two readings split the key bullet's sentences differently ${TAGS}`, async ({ page }) => {
+	const letIn = await holdNarration(page);
+	await page.clock.install();
+	// A label with a line under it: the quick text reads "Hiring. Continued…", the full one "Hiring: Continued…".
+	const cards = `<!-- _class: list-steps -->\n\n## ${TITLE}\n\n1. Hiring\n   - Continued on plan across every team.\n2. Sales\n   - ARR closed at $48.6M, ahead of plan.\n`;
+	const dialog = await openPresent(page, `---\nmarp: true\npalette: indaco\ndelivery: somber\n---\n\n${cards}\n---\n\n## What comes next\n\n- ${NEXT_KEY}.\n- Spending falls to $12.4M.\n`);
+	await pauseFrames(page);
+	const steps = await record(page);
+	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
+	await stepFrame(page, 10);
+	await letIn(dialog);
+	await readToEnd(page, dialog);
+	const seen = await steps();
+	const lit = litOn(seen, TITLE);
+	expect(lit, 'one light, held').toHaveLength(1);
+	expect(lit[0]).toContain('Hiring');
+	expect(lit[0]).not.toContain('Sales');
+	readsOnce(seen, '1', 5);
+	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
+});
 
 test(`somber: a key beat already read is left alone, and the next slide is right ${TAGS}`, async ({ page }) => {
 	const letIn = await holdNarration(page);
@@ -214,8 +236,8 @@ test(`somber: Highlight turned on, off and on again while the slide is read ${TA
 	readsOnce(seen, '1', 4);
 });
 
-/** A second of silence as a mono 24 kHz WAV. */
-function silence(): Buffer {
+/** A second of a 220 Hz tone as a mono 24 kHz WAV: the reader places each caption by where the sound in its clip starts. */
+function tone(): Buffer {
 	const data = 48_000;
 	const b = Buffer.alloc(44 + data);
 	b.write('RIFF', 0);
@@ -230,6 +252,7 @@ function silence(): Buffer {
 	b.writeUInt16LE(16, 34);
 	b.write('data', 36);
 	b.writeUInt32LE(data, 40);
+	for (let i = 0; i < data / 2; i++) b.writeInt16LE(Math.round(6000 * Math.sin((2 * Math.PI * 220 * i) / 24_000)), 44 + i * 2);
 	return b;
 }
 
@@ -240,38 +263,52 @@ test('somber, with a voice: the same, and the deck reads on to its end @webkit-t
 		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-0000000000000000');
 		localStorage.setItem('feybon-studio-voice-selection', sel);
 	}, JSON.stringify(selection));
-	let landed = () => {};
-	const ready = new Promise<void>((r) => {
-		landed = r;
-	});
 	const spoken: string[] = [];
 	await page.route('https://openrouter.ai/**', async (route) => {
 		const url = route.request().url();
 		if (url.includes('/audio/speech')) {
 			const said = String(JSON.parse(route.request().postData() || '{}').input ?? '');
 			spoken.push(said);
-			if (said.includes(KEY)) await ready;
-			return route.fulfill({ status: 200, contentType: 'audio/wav', body: silence() });
+			return route.fulfill({ status: 200, contentType: 'audio/wav', body: tone() });
 		}
 		if (url.includes('/models')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: selection.model, name: 'Kokoro', pricing: { prompt: '0.0000006', completion: '0' }, architecture: { output_modalities: ['speech'] }, supported_voices: ['af_bella'] }] }) });
 		return route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":{}}' });
 	});
 	const letIn = await holdNarration(page);
+	await page.clock.install();
 	const dialog = await openPresent(page, deck('somber'));
 	const voice = dialog.getByRole('button', { name: /^Narration (on|off)/ });
 	if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
+	await pauseFrames(page);
 	const steps = await record(page);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-	await expect.poll(() => spoken.some((s) => s.includes(KEY)), { timeout: 60_000 }).toBe(true);
+	await expect.poll(() => spoken.some((s) => s.includes(TITLE)), { timeout: 60_000 }).toBe(true);
 	await letIn(dialog);
-	landed();
-	await expect(dialog.getByText('2 / 2', { exact: true })).toBeVisible({ timeout: 60_000 });
-	await expect(dialog.getByRole('button', { name: 'Play the presentation' })).toBeVisible({ timeout: 60_000 });
+	// The sound runs on its own clock, so the page is stepped until the reader says it has moved on.
+	const stepTo = (what: Locator) =>
+		expect
+			.poll(
+				async () => {
+					await stepFrame(page, 2);
+					return what.isVisible();
+				},
+				{ timeout: 80_000, intervals: [0] },
+			)
+			.toBe(true);
+	await stepTo(dialog.getByText('2 / 2', { exact: true }));
+	await stepTo(dialog.getByRole('button', { name: 'Play the presentation' }));
 	const seen = await steps();
 	const lit = litOn(seen, TITLE);
 	expect(lit).toHaveLength(1);
 	expect(lit[0]).toContain(KEY);
 	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
-	readsOnce(seen, '1', 4);
-	readsOnce(seen, '2', 4);
+	// The reader moves a caption when a clip's measured start arrives late, so under load one can step back a sentence.
+	// A restart goes further: back to no sentence, or to the first.
+	for (const page of ['1', '2']) {
+		const cues = seen.filter((s) => s.page === page).map((s) => s.cue);
+		const from = cues.findIndex((c) => c > 0);
+		const to = cues.lastIndexOf(3);
+		expect(from >= 0 && to > from, `slide ${page} is read to its last sentence`).toBe(true);
+		expect(cues.slice(from, to).filter((c) => c < 1), `slide ${page} is not started again`).toEqual([]);
+	}
 });
