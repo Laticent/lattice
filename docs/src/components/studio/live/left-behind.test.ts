@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { seeded } from '@/test/seeded';
+import { addSlideAfter, deleteSlide, moveSlide } from '../deck-apply';
+import type { DeckOpResult } from '../deck-ops';
 import { type LeftBehind, leftBehind } from './left-behind';
+import { TextCarry } from './text-carry';
 
 const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\n';
 
@@ -32,6 +35,12 @@ function people(n = 2, deck = DECK) {
 		found,
 		meet,
 		add: (i: number, after: string, words: string) => text(i).insert(text(i).toString().indexOf(after) + after.length, words),
+		edit: (i: number, edits: ReturnType<typeof studioEdits>) => docs[i].transact(() => {
+			for (const { from, to, insert } of edits) {
+				text(i).delete(from, to - from);
+				text(i).insert(from, insert);
+			}
+		}),
 		cut: (i: number, from: string, to?: string) => {
 			const s = text(i).toString();
 			const at = s.indexOf(from);
@@ -97,6 +106,8 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		['the slide is only emptied', (p) => { p.add(1, 'beta', ' MINE'); p.cut(0, '# Two', '\n\n---\n\n# Three'); }],
 		['a part of the text goes', (p) => { p.add(1, 'beta', ' MINE'); p.cut(0, 'beta', '\n\n---\n\n# Three'); }],
 		['another slide goes', (p) => { p.add(1, 'beta', ' MINE'); p.cut(0, '\n---\n\n# Three'); }],
+		['a slide is added next to the one that goes', (p) => { p.add(1, 'beta\n', '\n---\n\n# New\n\nMINE\n'); p.cut(0, '\n---\n\n# Three'); }],
+		['a slide is added after the one that goes', (p) => { p.add(1, 'gamma', '\n\n---\n\n# New\n\nMINE'); p.cut(0, '\n---\n\n# Three'); }],
 		['the new letters are only spaces', (p) => { p.add(1, 'beta', '  \n'); p.cut(0, '# Two', '# Three'); }],
 	] as [string, (p: ReturnType<typeof people>) => void][])('are not looked for when %s', (_, act) => {
 		const p = people();
@@ -106,14 +117,44 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 	});
 });
 
+/** What the Studio writes for a slide op on `text`. */
+function studioEdits(text: string, { source, moved, active: slide }: DeckOpResult) {
+	return new TextCarry(text).viewOf(text)?.placeKnown(source, true, { slide, moved })?.edits ?? [];
+}
+
+describe('one person types while another adds, moves or deletes one slide', () => {
+	const NAMES = ['A', 'B', 'C', 'D'];
+	const ops: [string, (deck: string) => DeckOpResult][] = NAMES.flatMap((h, n) => [
+		[`deletes ${h}`, (deck: string) => deleteSlide(deck, n)] as [string, (deck: string) => DeckOpResult],
+		[`adds after ${h}`, (deck: string) => addSlideAfter(deck, n, '# E\n\nbody E.')] as [string, (deck: string) => DeckOpResult],
+		...NAMES.flatMap((_, to) => (to === n ? [] : [[`moves ${h} to ${to}`, (deck: string) => moveSlide(deck, n, to)] as [string, (deck: string) => DeckOpResult]])),
+	]);
+	it.each(ops)('%s', (what, op) => {
+		const wrong: string[] = [];
+		for (const end of ['', '\n']) for (const author of [0, 1]) for (const h of NAMES) for (const [where, after, words] of [['in a line', `body ${h}`, 'MINE'], ['at the end', `body ${h}.`, ' MINE'], ['as a note', `body ${h}.`, '\n\n<!-- @say{MINE} -->']]) {
+			// Nothing follows the last slide of such a deck, so a slide put in after it is in the same place as what is typed there.
+			if (!end && h === 'D' && where !== 'in a line' && /after D|to 3/.test(what)) continue;
+			const p = people(2, NAMES.map((x) => `# ${x}\n\nbody ${x}.`).join('\n\n---\n\n') + end);
+			p.add(author, after, words);
+			p.edit(author ? 0 : 1, studioEdits(p.text(author ? 0 : 1), op(p.text(author ? 0 : 1))));
+			p.meet();
+			const deck = cleaned(p.text(author), p.found[author]);
+			const on = deck.split('---').filter((x) => x.includes('MINE')).map((x) => x.match(/# \w/g)?.join());
+			const waits = p.found[author].length;
+			if (on.length + waits !== 1 || (on.length && on[0] !== `# ${h}`) || p.found[author ? 0 : 1].length) wrong.push(`${where} of ${h}, by ${author}${end && ', deck ends in a line break'}: on ${on}, waits ${waits}`);
+		}
+		expect(wrong, what).toEqual([]);
+	});
+});
+
 /**
  * People who add words, delete and move slides and undo, while each one's messages reach each other one in any order. Returns,
  * for every word that went wrong, what happened to it. `rescue` off: what the shared text does by itself.
  */
-function session(rnd: (n: number) => number, people: number, rescue = true) {
+function session(rnd: (n: number) => number, people: number, rescue = true, moves = false) {
 	const docs = Array.from({ length: people }, (_, i) => Object.assign(new Y.Doc(), { clientID: i + 1 }));
 	const text = (i: number) => docs[i].getText('t');
-	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n'));
+	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n').concat('\n'));
 	const seen = docs.map(() => new Map<number, Record<string, number>>());
 	const boxes: string[][] = docs.map(() => []);
 	const undo = docs.map((_, i) => new Y.UndoManager(text(i), { captureTimeout: 0 }));
@@ -140,6 +181,7 @@ function session(rnd: (n: number) => number, people: number, rescue = true) {
 	const words: { word: string; by: number; slide: string }[] = [];
 	const slides = (i: number) => text(i).toString().split('\n\n---\n\n');
 	const log: string[] = [];
+	const studio = (i: number, op: DeckOpResult) => docs[i].transact(() => { for (const { from, to, insert } of studioEdits(text(i).toString(), op)) { text(i).delete(from, to - from); text(i).insert(from, insert); } });
 	// Words go at the end of a slide, or inside it when people undo: a slide put back right after them can take words at the end.
 	const undoes = rnd(2) === 1;
 	for (let step = 0; step < 14; step++) {
@@ -157,8 +199,12 @@ function session(rnd: (n: number) => number, people: number, rescue = true) {
 			text(i).insert(end, rnd(2) ? ` ${word}` : `\n\n<!-- @say{${word}} -->`);
 			log.push(`${i} adds ${word} to ${head}`);
 		} else if (what < 5 && all.length > 1) {
-			docs[i].transact(() => text(i).delete(n ? at - 7 : at, all[n].length + 7));
+			studio(i, deleteSlide(had, n));
 			log.push(`${i} deletes ${head}`);
+		} else if (what < 6 && moves && all.length > 1) {
+			const to = (n + 1 + rnd(all.length - 1)) % all.length;
+			studio(i, moveSlide(had, n, to));
+			log.push(`${i} moves ${head} to ${to}`);
 		} else if (what < 6 && undoes) {
 			undo[i].undo();
 			log.push(`${i} undoes`);
@@ -190,10 +236,10 @@ function session(rnd: (n: number) => number, people: number, rescue = true) {
 }
 
 describe('in any order of adding, deleting and undoing', () => {
-	it.each([2, 3])('no word ends up on another slide, with %i people', (people) => {
+	it.each([[2, false], [3, false], [2, true], [3, true]])('no word ends up on another slide, with %i people, moving slides too: %s', (people, moves) => {
 		const run = (rescue: boolean) => {
 			const rnd = seeded(people);
-			return Array.from({ length: 600 }, () => session(rnd, people, rescue)).flat();
+			return Array.from({ length: 600 }, () => session(rnd, people, rescue, moves)).flat();
 		};
 		const [alone, wrong] = [run(false), run(true)];
 		expect(wrong.filter((w) => /is lost|differ|waits twice|someone else/.test(w))).toEqual([]);
@@ -201,6 +247,7 @@ describe('in any order of adding, deleting and undoing', () => {
 		// whether someone kept the words on purpose.
 		const placed = (all: string[]) => all.filter((w) => / is on | is there twice/.test(w)).length;
 		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(200);
-		expect(placed(wrong)).toBeLessThan(placed(alone) / 50);
+		// A move is "take out here, put in there": of several that cross, some still leave words behind (#4767).
+		expect(placed(wrong)).toBeLessThan(placed(alone) / (moves ? 4 : 50));
 	});
 });

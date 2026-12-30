@@ -86,8 +86,11 @@ export function editOf(a: string, b: string, slide = -1): Span | null {
 		// Nothing was replaced, only put in or taken out.
 		const [long, size] = [a.length > b.length ? a : b, Math.abs(a.length - b.length)];
 		const start = lineStart(long, slide < 0 ? p : slideStart(long, p, size, slide), size);
-		s += p - start;
-		p = start;
+		// A slide put in goes past the line break it starts with: what someone else types at the end of the slide above at that
+		// moment is then in another place, and stays there.
+		const past = long === b && long.startsWith('\n\n---\n', start) && long[start + size] === '\n' ? 1 : 0;
+		s += p - start - past;
+		p = start + past;
 	}
 	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
 	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;

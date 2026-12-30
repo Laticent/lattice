@@ -81,7 +81,8 @@ describe('editOf', () => {
 		const [one, two] = ['<!-- @meta{layout=content} -->\n\n# One', '<!-- @meta{layout=content} -->\n\n# Two'];
 		const sep = '\n\n---\n\n';
 		const [a, b] = [one + sep + two, one + sep + one + sep + two];
-		expect(editOf(a, b)).toEqual({ from: one.length, to: one.length, insert: sep + one });
+		// Put in: past the first line break, so that what someone types at the end of the slide above stays on it.
+		expect(editOf(a, b)).toEqual({ from: one.length + 1, to: one.length + 1, insert: `${(sep + one).slice(1)}\n` });
 		expect(editOf(b, a)).toEqual({ from: one.length, to: one.length + (sep + one).length, insert: '' });
 	});
 });

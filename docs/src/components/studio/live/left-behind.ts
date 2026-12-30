@@ -115,7 +115,10 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, me: numb
 			}
 		}
 		const slide = before.slice(start, end);
+		const theirs = cut(slide, mine);
+		// All of it is new: a slide I added or moved here, next to the one they deleted.
+		if (!theirs.trim()) return [];
 		const words = wordsIn(slide, mine);
-		return words.length ? [{ slide: cut(slide, mine), words, now: places }] : [];
+		return words.length ? [{ slide: theirs, words, now: places }] : [];
 	});
 }
