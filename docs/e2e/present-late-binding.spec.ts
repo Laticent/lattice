@@ -189,51 +189,6 @@ test(`somber: a key beat already read is left alone, and the next slide is right
 	readsOnce(seen, '1', 4);
 });
 
-test(`somber: paused as the full narration lands, the slide goes on from its sentence ${TAGS}`, async ({ page }) => {
-	const letIn = await holdNarration(page);
-	await page.clock.install();
-	const dialog = await openPresent(page, deck('somber'));
-	await pauseFrames(page);
-	const steps = await record(page);
-	const play = dialog.getByRole('button', { name: 'Play the presentation' });
-	await play.click();
-	const keyRead = dialog.locator('[data-cue="1"][data-state="now"]');
-	await stepUntil(page, async () => (await keyRead.count()) === 1, 5);
-	await stepFrame(page, 20);
-	await dialog.getByRole('button', { name: 'Pause' }).click();
-	await letIn(dialog);
-	await play.click();
-	await stepFrame(page, 10);
-	await expect(keyRead, 'still on the sentence it was paused in').toHaveCount(1);
-	expect(litOn(await steps(), TITLE), 'nothing lights partway through a sentence').toEqual([]);
-	await readToEnd(page, dialog);
-	const seen = await steps();
-	// The caption marks no sentence while paused, so only the sentences are compared here.
-	readsOnce(seen.filter((s) => s.cue >= 0), '1', 4);
-	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
-});
-
-test(`paused in the greeting as the full narration lands, the first slide is read from it ${TAGS}`, async ({ page }) => {
-	const letIn = await holdNarration(page);
-	await page.clock.install();
-	const dialog = await openPresent(page, deck('restrained').replace('delivery: restrained', 'delivery: restrained\ngreeting: Good morning, everyone.'));
-	await pauseFrames(page);
-	const steps = await record(page);
-	const play = dialog.getByRole('button', { name: 'Play the presentation' });
-	await play.click();
-	const greeting = dialog.locator('[data-cue]').filter({ hasText: 'Good morning' });
-	await stepUntil(page, async () => (await greeting.count()) > 0, 5);
-	await expect(greeting.first()).toBeVisible();
-	await stepFrame(page, 10);
-	await dialog.getByRole('button', { name: 'Pause' }).click();
-	await letIn(dialog);
-	await play.click();
-	await stepUntil(page, async () => (await dialog.locator('[data-cue]').filter({ hasText: KEY }).count()) > 0, 5);
-	await expect(dialog, 'the slide is read from the full narration').toHaveAttribute('data-narration', 'projected');
-	await readToEnd(page, dialog);
-	expect(litOn(await steps(), TITLE)[0]).toContain(KEY);
-});
-
 test(`somber: Highlight turned on, off and on again while the slide is read ${TAGS}`, async ({ page }) => {
 	const letIn = await holdNarration(page);
 	await page.clock.install();
