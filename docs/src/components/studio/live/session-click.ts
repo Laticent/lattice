@@ -7,6 +7,7 @@ import { setFrontMatterTerms, stripFrontMatter, type TermEntry } from '@/lib/fro
 import { partText, unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
 import { editOf, type Span, sharedEnd, sharedStart, type View } from './text-carry';
+import { rebase } from './text-rebase';
 
 /** A written slide, and the heading part of it when the slide renders as several. */
 type At = number | { unit: number; part: number; on?: string };
@@ -118,6 +119,10 @@ export function onMovedSlide(view: View, now: string, next: string): Span | null
 	const by = now.indexOf(mine, b.units[to].from) - from;
 	return { from: edit.from + by, to: edit.to + by, insert: edit.insert };
 }
+
+/** The change that made `next` from `on`, where it goes in the newest text. Without a `view` the text is from before the session,
+ *  or older than anything on screen: the words around the change say where it goes. */
+export const editWhereItIs = (view: View | null | undefined, on: string, now: string, next: string): Span | null => (view ? onMovedSlide(view, now, next) : rebase(on, next, now));
 
 /** Whether going from `a` to `b` takes out and puts in the same words as going from `c` to `d`. */
 function sameEdit(a: string, b: string, c: string, d: string): boolean {

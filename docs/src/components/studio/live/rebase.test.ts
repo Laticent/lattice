@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flat, heapHeld } from '@/lib/heap-held.test-helper';
-import { rebase } from './live-controller';
-import { applyOnto } from './text-rebase';
+import { applyOnto, rebase } from './text-rebase';
 
 // `rebase` places an outside write (Compose, AI apply, settings) onto a shared text that may have
 // moved on since the writer read it. Applying its result to `cur` must keep the remote change AND

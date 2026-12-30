@@ -164,11 +164,26 @@ describe('one person types while another adds, moves or deletes one slide', () =
 	});
 });
 
-/**
- * People who add words, delete and move slides and undo, while each one's messages reach each other one in any order. Returns,
- * for every word that went wrong, what happened to it. `rescue` off: what the shared text does by itself.
- */
-function session(rnd: (n: number) => number, people: number, rescue = true, moves = false) {
+type Word = { word: string; by: number; slide: string };
+/** What went wrong with a word: `end` is the deck's slides, `boxes` what waits for each person, `chosen` that someone took it out. */
+function wrongOf({ word, by, slide }: Word, end: string[], boxes: string[][], chosen: boolean): string[] {
+	// The heading above the word: when each of two people took a separator, two slides are one, each word still under its own.
+	// Words alone on a slide are on no other: someone emptied it, and its separators stayed.
+	const on = end.flatMap((x) => x.split(word).slice(0, -1).map((above) => above.match(/# \w/g)?.at(-1)?.[2] ?? (/body|#/.test(x) ? 'no slide' : slide)));
+	const waits = boxes[by].filter((x) => x.includes(word)).length;
+	const checks: [boolean, string][] = [
+		[on.some((x) => x !== slide), `is on ${on}, not ${slide}`],
+		[!on.length && !waits && !chosen, 'is lost'],
+		[on.length > 0 && waits > 0, 'is in the deck and waits'],
+		[on.length > 1, 'is there twice'],
+		[waits > 1, 'waits twice'],
+		[boxes.some((b, i) => i !== by && b.some((x) => x === word)), 'waits for someone else'],
+	];
+	return checks.filter(([bad]) => bad).map(([, what]) => `${word} ${what}`);
+}
+
+/** `people` copies of one deck of four slides, with what waits for each person. `send` takes one's changes to another. */
+function crowd(people: number, rescue: boolean) {
 	const docs = Array.from({ length: people }, (_, i) => Object.assign(new Y.Doc(), { clientID: i + 1 }));
 	const text = (i: number) => docs[i].getText('t');
 	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n').concat('\n'));
@@ -194,61 +209,68 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 			if (places.length) d.once('afterAllTransactions', () => d.transact(() => { for (const { from, to } of places) text(i).delete(from, to - from); }, 'left-behind'));
 		});
 	});
+	return { docs, text, boxes, undo, send, all };
+}
+
+/**
+ * People who add words, delete and move slides and undo, while each one's messages reach each other one in any order. Returns,
+ * for every word that went wrong, what happened to it. `rescue` off: what the shared text does by itself.
+ */
+function session(rnd: (n: number) => number, people: number, rescue = true, moves = false) {
+	const { docs, text, boxes, undo, send, all } = crowd(people, rescue);
 	const out = new Set<string>();
-	const words: { word: string; by: number; slide: string }[] = [];
+	const words: Word[] = [];
 	const slides = (i: number) => text(i).toString().split('\n\n---\n\n');
 	const log: string[] = [];
 	const studio = (i: number, op: DeckOpResult) => docs[i].transact(() => { for (const { from, to, insert } of studioEdits(text(i).toString(), op)) { text(i).delete(from, to - from); text(i).insert(from, insert); } });
 	// Words go at the end of a slide, or inside it when people undo: a slide put back right after them can take words at the end.
 	const undoes = rnd(2) === 1;
-	for (let step = 0; step < 14; step++) {
-		const i = rnd(people);
+	/** Slide `n` of person `i`'s deck: its heading, its text, and where it starts. */
+	const slideOf = (i: number, n: number) => {
 		const all = slides(i);
-		const n = rnd(all.length);
-		const head = /^# (\w)/m.exec(all[n])?.[1];
-		const at = all.slice(0, n).join('\n\n---\n\n').length + (n ? 7 : 0);
+		return { head: /^# (\w)/m.exec(all[n])?.[1], slide: all[n], count: all.length, at: all.slice(0, n).join('\n\n---\n\n').length + (n ? 7 : 0) };
+	};
+	const types = (i: number, n: number) => {
+		const { head, slide, at } = slideOf(i, n);
+		const word = `w${words.length}w`;
+		words.push({ word, by: i, slide: head as string });
+		text(i).insert(at + (undoes ? slide.indexOf('.') : slide.trimEnd().length), rnd(2) ? ` ${word}` : `\n\n<!-- @say{${word}} -->`);
+		log.push(`${i} adds ${word} to ${head}`);
+	};
+	const changes = (i: number, n: number, moving: boolean) => {
+		const { head, count } = slideOf(i, n);
+		const to = moving ? (n + 1 + rnd(count - 1)) % count : null;
+		studio(i, to === null ? deleteSlide(text(i).toString(), n) : moveSlide(text(i).toString(), n, to));
+		log.push(`${i} ${to === null ? 'deletes' : 'moves'} ${head}${to === null ? '' : ` to ${to}`}`);
+	};
+	/** Person `i` does one thing. False when they only sent what they have. */
+	const turn = (i: number): boolean => {
+		const n = rnd(slides(i).length);
+		const { head, count } = slideOf(i, n);
 		const what = rnd(10);
-		const had = text(i).toString();
-		if (what < 3 && head) {
-			const word = `w${words.length}w`;
-			words.push({ word, by: i, slide: head });
-			const end = undoes ? at + all[n].indexOf('.') : at + all[n].trimEnd().length;
-			text(i).insert(end, rnd(2) ? ` ${word}` : `\n\n<!-- @say{${word}} -->`);
-			log.push(`${i} adds ${word} to ${head}`);
-		} else if (what < 5 && all.length > 1) {
-			studio(i, deleteSlide(had, n));
-			log.push(`${i} deletes ${head}`);
-		} else if (what < 6 && moves && all.length > 1) {
-			const to = (n + 1 + rnd(all.length - 1)) % all.length;
-			studio(i, moveSlide(had, n, to));
-			log.push(`${i} moves ${head} to ${to}`);
-		} else if (what < 6 && undoes) {
+		if (what < 3 && head) types(i, n);
+		else if (what < 5 && count > 1) changes(i, n, false);
+		else if (what < 6 && moves && count > 1) changes(i, n, true);
+		else if (what < 6 && undoes) {
 			undo[i].undo();
 			log.push(`${i} undoes`);
 		} else {
 			const to = (i + 1 + rnd(people - 1)) % people;
 			send(i, to);
 			log.push(`${i} to ${to}`);
+			return false;
 		}
+		return true;
+	};
+	for (let step = 0; step < 14; step++) {
+		const i = rnd(people);
+		const had = text(i).toString();
 		// Words a person had and took out are not lost: they chose to.
-		if (what < 6) for (const { word } of words) if (had.includes(word) && !text(i).toString().includes(word)) out.add(word);
+		if (turn(i)) for (const { word } of words) if (had.includes(word) && !text(i).toString().includes(word)) out.add(word);
 	}
 	all();
-	const wrong: string[] = [];
-	const end = slides(0);
-	if (docs.some((_, i) => text(i).toString() !== text(0).toString())) wrong.push('the decks differ');
-	for (const { word, by, slide } of words) {
-		// The heading above the word: when each of two people took a separator, two slides are one, each word still under its own.
-		// Words alone on a slide are on no other: someone emptied it, and its separators stayed.
-		const on = end.flatMap((x) => x.split(word).slice(0, -1).map((above) => above.match(/# \w/g)?.at(-1)?.[2] ?? (/body|#/.test(x) ? 'no slide' : slide)));
-		if (on.some((x) => x !== slide)) wrong.push(`${word} of ${slide} is on ${on}`);
-		const waits = boxes[by].filter((x) => x.includes(word)).length;
-		if (!on.length && !waits && !out.has(word)) wrong.push(`${word} is lost`);
-		if (on.length && waits) wrong.push(`${word} is in the deck and waits`);
-		if (on.length > 1) wrong.push(`${word} is there twice`);
-		if (waits > 1) wrong.push(`${word} waits twice`);
-		if (boxes.some((b, i) => i !== by && b.some((x) => x === word))) wrong.push(`${word} waits for someone else`);
-	}
+	const differ = docs.some((_, i) => text(i).toString() !== text(0).toString());
+	const wrong = [...(differ ? ['the decks differ'] : []), ...words.flatMap((w) => wrongOf(w, slides(0), boxes, out.has(w.word)))];
 	return wrong.map((w) => `${w} [${log.join('; ')}]`);
 }
 

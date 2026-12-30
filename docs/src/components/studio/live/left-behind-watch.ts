@@ -1,0 +1,118 @@
+// Watches a live session for words of mine that someone's delete left behind (left-behind.ts), takes them out of the deck, and
+// keeps them for me (waiting-words.ts). It also tells the others how much of their typing this browser has, which is how each
+// browser knows what a delete could not have seen.
+
+import type { Awareness } from 'y-protocols/awareness';
+import * as Y from 'yjs';
+import type { Session } from '@/lib/tavola/session';
+import { dropWords, keepWords, onlyInThisTab } from '../waiting-words';
+import { type LeftBehind, leftBehind, type Seen } from './left-behind';
+import type { Delta } from './text-carry';
+
+type Counts = Record<string, number>;
+/** How long a browser waits before it says what it has: one message for all that comes in meanwhile. */
+const SEEN_MS = 1000;
+
+/** `seen`, as a peer sent it: counts by client id. */
+export function cleanSeen(v: unknown): Counts | undefined {
+	if (!v || typeof v !== 'object') return undefined;
+	const all = Object.entries(v);
+	return all.length <= 256 && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
+}
+
+export class LeftBehindWatch {
+	/** This browser's Yjs client ids in the session: a reload starts another one. */
+	readonly wroteAs: readonly number[];
+	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
+	private readonly seen = new Map<number, Counts>();
+	/** The last change to the text, someone else's, while a member has not said what they had: after a reload that comes later. */
+	private unchecked: { before: string; delta: Delta } | null = null;
+	private telling: ReturnType<typeof setTimeout> | undefined;
+	private told = '';
+
+	/** `deck`: where my words wait, or null while the session is bound to none. `before`: my client ids from before a reload. */
+	constructor(private readonly ytext: Y.Text, private readonly aw: Awareness, private readonly session: Session, private readonly deck: () => string | null, before: readonly number[] = []) {
+		this.wroteAs = [...new Set([...before, aw.clientID])];
+	}
+
+	/** Starts telling the others what this browser has. Returns what stops it. */
+	start(): () => void {
+		const onEdit = (_e: unknown, tr: Y.Transaction) => {
+			if (!tr.local) this.tellSoon();
+		};
+		this.ytext.observe(onEdit);
+		// Also when someone comes in: a browser with none of their typing says that too.
+		const off = this.session.subscribe(() => this.tellSoon());
+		return () => {
+			this.ytext.unobserve(onEdit);
+			off();
+			clearTimeout(this.telling);
+		};
+	}
+
+	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. */
+	changed(before: string | null, delta: Delta): void {
+		this.unchecked = before === null ? null : { before, delta };
+		this.check();
+	}
+
+	/** Presence, or who is here, changed. */
+	heard(): void {
+		for (const [client, state] of this.aw.getStates()) {
+			const said = (state as { seen?: Counts }).seen;
+			if (client !== this.aw.clientID && said) this.seen.set(client, said);
+		}
+		this.check();
+	}
+
+	private tellSoon(): void {
+		this.telling ??= setTimeout(() => {
+			this.telling = undefined;
+			// Everyone who ever typed here: a browser that reloads types on under another id.
+			const all = [...Y.decodeStateVector(Y.encodeStateVector(this.ytext.doc as Y.Doc))].filter(([client]) => client !== this.aw.clientID);
+			const now = JSON.stringify(all);
+			if (now !== this.told) this.aw.setLocalStateField('seen', Object.fromEntries(all));
+			this.told = now;
+		}, SEEN_MS);
+	}
+
+	/** What each other member has, or null when someone has not said (they just came in, or run an older Studio): then no letter
+	 *  is surely one they did not have. */
+	private seenByAll(): Seen | null {
+		const others = this.session.getState().members.map((m) => m.client).filter((client) => client !== this.aw.clientID);
+		const said = new Map<number, Counts>();
+		for (const client of others) {
+			const seen = client === undefined ? undefined : this.seen.get(client);
+			if (client === undefined || !seen) return null;
+			said.set(client, seen);
+		}
+		return said;
+	}
+
+	private check(): void {
+		const last = this.unchecked;
+		const seen = last && this.seenByAll();
+		if (!last || !seen) return;
+		this.unchecked = null;
+		this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen));
+	}
+
+	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
+	private keep(found: LeftBehind[]): void {
+		const deck = this.deck();
+		if (!deck || !found.length) return;
+		// Kept first, then taken out. Where they can't be stored, they stay in the deck.
+		const kept = found.flatMap(({ slide, words }) => words.map((w) => ({ id: crypto.randomUUID(), ...w, slide, gone: true })));
+		for (const w of kept) keepWords(deck, w);
+		if (onlyInThisTab(deck)) {
+			for (const w of kept) dropWords(deck, w.id);
+			return;
+		}
+		const doc = this.ytext.doc as Y.Doc;
+		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
+		// Not mine to undo: Undo would put the letters back without their slide.
+		const takeOut = () => doc.transact(() => { for (const { from, to } of places) this.ytext.delete(from, to - from); }, 'left-behind');
+		if (doc._transaction) doc.once('afterAllTransactions', takeOut);
+		else takeOut();
+	}
+}

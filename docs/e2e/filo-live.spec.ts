@@ -29,7 +29,7 @@ async function undoChord(page: Page): Promise<void> {
 	await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
 }
 
-type Pair = { host: Page; guest: Page; relayed: () => number };
+type Pair = { host: Page; guest: Page; relayed: () => number; third: () => Promise<Page> };
 
 // Each test's two contexts, closed after it: a live Studio left running would keep its peer
 // connection and its relay routes alive and load every later test in the worker.
@@ -251,7 +251,25 @@ async function liveSession(
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
 	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
-	return { host, guest, relayed: () => relay.events };
+	/** One more person, let in the same way. */
+	const third = async () => {
+		const c = await browser.newContext(opts);
+		open.push(c);
+		await relay.attach(c);
+		if (webkit || browser.browserType().name() === 'firefox') await c.addInitScript(captureFakeMic);
+		if (setup) await setup(c, 'guest');
+		const page = await c.newPage();
+		await gotoStudio(page);
+		await page.goto('about:blank');
+		await page.goto(link);
+		await page.locator('#live-lobby-name').fill('Third', { timeout: 60_000 });
+		await page.getByRole('button', { name: 'Ask to join' }).click();
+		await host.locator('button[aria-label="Admit Third"]').click({ timeout: 30_000 });
+		await page.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
+		await expect.poll(() => sourceOf(page), { message: 'the third person never received the deck', timeout: 30_000 }).toBe(await sourceOf(host));
+		return page;
+	};
+	return { host, guest, relayed: () => relay.events, third };
 }
 
 /**
@@ -954,22 +972,30 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
-	for (const what of ['a panel field', 'the slide itself'] as const) test(`words saved in ${what} as a co-editor deletes the slide wait for their author, once`, async ({ browser }, info) => {
-		// Each side's messages can be held back, as a slow or dropped connection does.
-		type Held = { __hold: boolean; __letGo: () => void };
-		const holdable = () => {
-			const w = window as unknown as Held;
-			const held: (() => void)[] = [];
-			const send = RTCDataChannel.prototype.send as (this: RTCDataChannel, data: string) => void;
-			RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: string) {
-				if (w.__hold) held.push(() => send.call(this, data));
-				else send.call(this, data);
-			} as RTCDataChannel['send'];
-			w.__letGo = () => {
-				w.__hold = false;
-				for (const f of held.splice(0)) f();
-			};
+	/** What a drop leaves behind, apart: each page's messages wait from `hold` to `letGo`, as on a slow or dropped connection. */
+	type Held = { __hold: boolean; __letGo: () => void };
+	const holdable = () => {
+		const w = window as unknown as Held;
+		const held: (() => void)[] = [];
+		const send = RTCDataChannel.prototype.send as (this: RTCDataChannel, data: string) => void;
+		RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: string) {
+			if (w.__hold) held.push(() => send.call(this, data));
+			else send.call(this, data);
+		} as RTCDataChannel['send'];
+		w.__letGo = () => {
+			w.__hold = false;
+			// A channel whose other end left meanwhile is closed: what waited on it is lost, as in a real drop.
+			for (const f of held.splice(0)) try { f(); } catch { /* closed */ }
 		};
+	};
+	const hold = (...pages: Page[]) => Promise.all(pages.map((page) => page.evaluate(() => { (window as unknown as Held).__hold = true; })));
+	const letGo = (...pages: Page[]) => Promise.all(pages.map((page) => page.evaluate(() => (window as unknown as Held).__letGo())));
+	const slideMenu = async (page: Page, n: number, ...picks: RegExp[]) => {
+		await page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n).click({ button: 'right' });
+		for (const name of picks) await page.getByRole('menuitem', { name }).click();
+	};
+
+	for (const what of ['a panel field', 'the slide itself'] as const) test(`words saved in ${what} as a co-editor deletes the slide wait for their author, once`, async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
 		const { host, guest } = pair;
 		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
@@ -981,7 +1007,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 			await guest.getByLabel(/^Say \(voice.* for this slide$/).click();
 			await guest.keyboard.insertText('about two');
 		} else await toSourceIfCompose(guest);
-		for (const page of [host, guest]) await page.evaluate(() => { (window as unknown as Held).__hold = true; });
+		await hold(host, guest);
 		if (what === 'a panel field') await guest.evaluate(() => (document.activeElement as HTMLElement).blur());
 		else {
 			await guest.locator('.cm-line', { hasText: 'Body two' }).first().click();
@@ -989,11 +1015,9 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 			await guest.keyboard.insertText(' about two');
 		}
 		await expect.poll(() => sourceOf(guest)).toContain('about two');
-		await rail(host, 1).click({ button: 'right' });
-		await host.getByRole('menuitem', { name: /^Delete/ }).click();
-		await host.getByRole('menuitem', { name: /^Confirm Delete/ }).click();
+		await slideMenu(host, 1, /^Delete/, /^Confirm Delete/);
 		await expect.poll(() => sourceOf(host)).not.toContain('# Two');
-		for (const page of [host, guest]) await page.evaluate(() => (window as unknown as Held).__letGo());
+		await letGo(host, guest);
 		await bothHold(pair, (x) => !x.includes('# Two') && !x.includes('about two'), 'the words are on another slide');
 		await expect(guest.locator('[data-waiting-words]')).toHaveCount(1);
 		await expect(host.locator('[data-waiting-words]')).toHaveCount(0);
@@ -1003,6 +1027,66 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (x) => x.includes('# Two') && !x.includes('about two'), 'Undo did not bring the slide back alone');
 		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
 		await bothHold(pair, (x) => /# Two[^#]*about two/.test(x) && x.split('about two').length === 2, 'the words are not on their slide once');
+	});
+
+	test('words typed in Compose stay on their slide when a co-editor moves it at that moment', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		await openCompose(guest);
+		await caretInCompose(guest, 1);
+		await hold(host, guest);
+		await guest.keyboard.insertText(' MINE');
+		await expect.poll(() => sourceOf(guest)).toContain('MINE');
+		await slideMenu(host, 1, /^Move After/);
+		await expect.poll(async () => (await sourceOf(host)).indexOf('# Two') > (await sourceOf(host)).indexOf('# Three')).toBe(true);
+		await letGo(host, guest);
+		await bothHold(pair, (x) => x.indexOf('# Two') > x.indexOf('# Three'), 'the slide did not move');
+		await openSlideSettings(guest);
+		// On its slide, or waiting for its author: never on another slide, never both.
+		await expect.poll(async () => (await sourceOf(guest)) === (await sourceOf(host)) && (await sourceOf(host)).split('\n---\n').filter((x) => x.includes('MINE')).length + (await guest.locator('[data-waiting-words]').count())).toBe(1);
+		expect((await sourceOf(host)).split('\n---\n').filter((x) => x.includes('MINE') && !x.includes('# Two'))).toEqual([]);
+	});
+
+	test('words typed by a host who reloads before the co-editor\'s delete arrives wait for them, once', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		await caretInSource(host, 'Body two.');
+		await hold(host, guest);
+		await host.keyboard.insertText(' MINE');
+		await expect.poll(() => sourceOf(host)).toContain('MINE');
+		await slideMenu(guest, 1, /^Delete/, /^Confirm Delete/);
+		await expect.poll(() => sourceOf(guest)).not.toContain('# Two');
+		await host.reload();
+		await letGo(guest);
+		await expect(host.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
+		await bothHold(pair, (x) => !x.includes('# Two') && !x.includes('MINE'), 'the words are on another slide');
+		await openSlideSettings(host);
+		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+	});
+
+	test('two people type on a slide that a third deletes at that moment: each gets their own words back', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		const third = await pair.third();
+		await caretInSource(host, 'Body two.');
+		await caretInSource(guest, '# Two');
+		await hold(host, guest, third);
+		await host.keyboard.insertText(' HOSTW');
+		await guest.keyboard.insertText(' GUESTW');
+		await slideMenu(third, 1, /^Delete/, /^Confirm Delete/);
+		await expect.poll(() => sourceOf(third)).not.toContain('# Two');
+		await letGo(third, guest, host);
+		for (const page of [host, guest, third]) await expect.poll(() => sourceOf(page)).not.toMatch(/# Two|HOSTW|GUESTW/);
+		for (const [page, mine, theirs] of [[host, 'HOSTW', 'GUESTW'], [guest, 'GUESTW', 'HOSTW']] as const) {
+			await openSlideSettings(page);
+			const waiting = page.getByLabel(/ for a deleted slide$/);
+			await expect(waiting).toHaveCount(1);
+			await expect(waiting).toHaveValue(new RegExp(mine));
+			await expect(waiting).not.toHaveValue(new RegExp(theirs));
+		}
+		await openSlideSettings(third);
+		await expect(third.locator('[data-waiting-words]')).toHaveCount(0);
 	});
 
 	for (const saved of [false, true]) test(`a field saved while a co-editor types at the end of the slide leaves their words together, ${saved ? 'over an old note' : 'as its first note'}`, async ({ browser }, info) => {

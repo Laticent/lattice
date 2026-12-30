@@ -13,10 +13,9 @@ import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
-import { dropWords, keepWords, onlyInThisTab } from '../waiting-words';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
-import { type LeftBehind, leftBehind, type Seen } from './left-behind';
+import { cleanSeen, LeftBehindWatch } from './left-behind-watch';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
@@ -24,9 +23,8 @@ import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
-import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { type Delta, type Known, type Span, TextCarry } from './text-carry';
-import { rebase } from './text-rebase';
+import { editWhereItIs, mergeTerms, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
+import { type Known, type Span, TextCarry } from './text-carry';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
 // (use-live-session.ts holds the tiny always-loaded half). It turns a Tavola session plus a Yjs
@@ -358,7 +356,7 @@ function holdHostLock(room: string): Promise<(() => void) | null> {
 			.catch(() => resolve(() => {}));
 	});
 }
-type AwState = { seen?: Record<string, number>; peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
+type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
 /** The panels and views presence may name (live-model.ts types them; the lists live here, with the lazy code). */
 const LIVE_PANELS: readonly LiveDoing['panel'][] = ['coach', 'lenses', 'library', 'live'];
 const LIVE_VIEWS: readonly LiveDoing['view'][] = ['compose', 'foundry', 'article'];
@@ -489,14 +487,13 @@ type Runtime = {
 	/** The host's document has arrived (a guest may not open the deck before it has). */
 	gotDoc: boolean;
 	disposers: Array<() => void>;
+	leftBehind: LeftBehindWatch;
 	/** The host lock (`navigator.locks`), held while this tab hosts. */
 	release: (() => void) | null;
 };
 
 /** A y-codemirror caret position, kept only in the shape y-codemirror can read: one bad field there
  *  throws inside CodeMirror and turns off everyone's remote carets (red-team round 2, finding 5). */
-export { rebase };
-
 export function cleanRelPos(x: unknown): Record<string, unknown> | null {
 	if (!x || typeof x !== 'object') return null;
 	const p = x as Record<string, unknown>;
@@ -537,14 +534,6 @@ const AWARENESS_FIELDS: Readonly<Record<string, FieldCleaner>> = {
 	doing: (v) => cleanDoing(v),
 	seen: cleanSeen,
 };
-/** How long a browser waits before it says what it has: one message for all that comes in meanwhile. */
-const SEEN_MS = 1000;
-/** `seen`, as a peer sent it: counts by client id. */
-function cleanSeen(v: unknown): Record<string, number> | undefined {
-	if (!v || typeof v !== 'object') return undefined;
-	const all = Object.entries(v);
-	return all.length <= 256 && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
-}
 /** The name and color a member shows under, from the roster: never from what the peer sent. */
 const awarenessIdentity = (m: { name: string; color: LiveColor }) => ({ user: { name: m.name, color: liveColor(m.color), colorLight: liveColorLight(m.color) } });
 
@@ -1093,7 +1082,6 @@ export class LiveController {
 		this.lookTheme = args.host?.lookTheme ?? null;
 		this.asked = new Set(this.shared);
 		const doc = new Y.Doc();
-		this.wroteAs = new Set([...(args.host?.wroteAs ?? []), doc.clientID]);
 		const ytext = doc.getText('source');
 		if (args.host?.doc) Y.applyUpdate(doc, fromB64(args.host.doc));
 		else if (args.host) ytext.insert(0, d.source);
@@ -1170,7 +1158,7 @@ export class LiveController {
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
 		// The link is this page's address WITHOUT its query: a query can carry anything the host's
 		// address bar happened to hold (inversion round 2, item 6).
-		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, disposers: [], release: args.release ?? null };
+		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, leftBehind: new LeftBehindWatch(ytext, aw, session, () => this.boundDeck, args.host?.wroteAs), disposers: [], release: args.release ?? null };
 		rt.disposers.push(() => {
 			rt?.release?.();
 			if (rt) rt.release = null;
@@ -1347,8 +1335,7 @@ export class LiveController {
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			this.unchecked = this.bound && !e.transaction.local && this.carry ? { before: this.carry.newest, delta: e.delta } : null;
-			this.checkLeftBehind();
+			r.leftBehind.changed(this.bound && !e.transaction.local && this.carry ? this.carry.newest : null, e.delta);
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
@@ -1359,30 +1346,7 @@ export class LiveController {
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
-		// Say how much of the others' typing is here (`left-behind.ts`), at most once a second.
-		let telling: ReturnType<typeof setTimeout> | undefined;
-		const tell = () => {
-			telling = undefined;
-			const all = Y.decodeStateVector(Y.encodeStateVector(doc));
-			// Everyone who ever typed here: a browser that reloads types on under another id.
-			const seen = Object.fromEntries([...all].filter(([client]) => client !== doc.clientID));
-			const now = JSON.stringify(seen);
-			if (now !== told) aw.setLocalStateField('seen', seen);
-			told = now;
-		};
-		let told = '';
-		const tellSoon = () => {
-			telling ??= setTimeout(tell, SEEN_MS);
-		};
-		const onTheirEdit = (_e: unknown, tr: Y.Transaction) => {
-			if (!tr.local) tellSoon();
-		};
-		ytext.observe(onTheirEdit);
-		// Also when someone comes in: a browser with none of their typing says that too.
-		r.disposers.push(session.subscribe(tellSoon), () => {
-			ytext.unobserve(onTheirEdit);
-			clearTimeout(telling);
-		});
+		r.disposers.push(r.leftBehind.start());
 		// My typing, for the "editing" mark.
 		let lastEdit = 0;
 		const onLocalEdit = (_e: unknown, tr: Y.Transaction) => {
@@ -1583,7 +1547,7 @@ export class LiveController {
 	private writeHostSave(r: Runtime): boolean {
 		const s = r.session.getState();
 		if (!r.key || !s.isHost || s.stage !== 'live' || this.lastSealed?.room !== r.room) return false;
-		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), wroteAs: [...this.wroteAs], startedAt: r.startedAt, look: this.look };
+		const save: HostSave = { room: r.room, sealed: this.lastSealed.sealed, pub: toBase64Url(r.key.publicRaw), name: s.me?.name ?? 'Host', deckId: this.boundDeck ?? this.deps.deckId, doc: toB64(Y.encodeStateAsUpdate(r.doc)), wroteAs: [...r.leftBehind.wroteAs], startedAt: r.startedAt, look: this.look };
 		try {
 			sessionStorage.setItem(HOST_KEY, JSON.stringify(save));
 			return true;
@@ -1971,8 +1935,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !s || s.stage !== 'live') return;
-		for (const [client, state] of r.aw.getStates()) if (client !== r.aw.clientID && (state as AwState).seen) this.seen.set(client, (state as AwState).seen as Record<string, number>);
-		this.checkLeftBehind();
+		r.leftBehind.heard();
 		const byPeer = this.awByPeer();
 		this.scanChanged(byPeer.keys());
 		this.syncLeader();
@@ -2104,8 +2067,7 @@ export class LiveController {
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
 		const view = this.carry.viewOf(on);
-		// From before the session, or older than anything on screen: the words around the change say where it goes.
-		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
+		const edit = view && who ? null : editWhereItIs(view, on, r.ytext.toString(), next);
 		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
 		if (!placed) {
 			this.refused(who);
@@ -2313,46 +2275,6 @@ export class LiveController {
 		} catch (e) {
 			console.error('[live] typing from a cut-off editor failed', e);
 		}
-	}
-
-	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
-	private seen = new Map<number, Record<string, number>>();
-	/** This browser's Yjs client ids in the session: a reload starts another one. */
-	private wroteAs = new Set<number>();
-	private seenBy(aw: Awareness): Seen | null {
-		const others = this.rt?.session.getState().members.flatMap((m) => (m.client === aw.clientID ? [] : [this.seen.get(m.client ?? -1)])) ?? [];
-		// Someone has not said (they just came in, or run an older Studio): then no letter is surely one they did not have.
-		if (others.includes(undefined)) return null;
-		return new Map([...this.seen].filter(([client]) => this.rt?.session.getState().members.some((m) => m.client === client)));
-	}
-
-	/** The last change to the text, someone else's, while a member has not said what they had: after a reload that comes later. */
-	private unchecked: { before: string; delta: Delta } | null = null;
-	private checkLeftBehind(): void {
-		const [r, last] = [this.rt, this.unchecked];
-		const seen = r && last && this.seenBy(r.aw);
-		if (!r || !last || !seen) return;
-		this.unchecked = null;
-		this.keepLeftBehind(leftBehind(last.before, last.delta, r.ytext, this.wroteAs, seen));
-	}
-
-	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
-	private keepLeftBehind(found: LeftBehind[]): void {
-		const r = this.rt;
-		const deck = this.boundDeck;
-		if (!r || !deck || !found.length) return;
-		// Kept first, then taken out. Where they can't be stored, they stay in the deck.
-		const kept = found.flatMap(({ slide, words }) => words.map((w) => ({ id: crypto.randomUUID(), ...w, slide, gone: true })));
-		for (const w of kept) keepWords(deck, w);
-		if (onlyInThisTab(deck)) {
-			for (const w of kept) dropWords(deck, w.id);
-			return;
-		}
-		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
-		// Not mine to undo: Undo would put the letters back without their slide.
-		const takeOut = () => r.doc.transact(() => { for (const { from, to } of places) r.ytext.delete(from, to - from); }, 'left-behind');
-		if (r.doc._transaction) r.doc.once('afterAllTransactions', takeOut);
-		else takeOut();
 	}
 
 	private push(r: Runtime, edits: readonly Span[], next: string): void {
