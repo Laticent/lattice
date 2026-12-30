@@ -205,6 +205,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
 		const [mine] = Object.entries(await savedDecks(page)).find(([, text]) => text === DECK) as [string, string];
 		await caretInBody(page, 1);
+		// The 400 ms autosave (use-local-save.ts) is held from here on, so the switch itself is the only thing that can save the letter.
+		await page.evaluate(() => {
+			const later = window.setTimeout.bind(window);
+			window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => later(fn, ms === 400 ? 2 ** 31 - 1 : ms, ...args)) as typeof window.setTimeout;
+		});
 		await deckSwitcher(page).evaluate(typeThenPress, ' KEEPME');
 		await page.getByRole('menuitem', { name: 'New deck' }).click();
 		await expect(deckSwitcher(page)).toContainText('Untitled deck');
