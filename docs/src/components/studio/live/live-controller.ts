@@ -1,9 +1,9 @@
 import type { Extension } from '@codemirror/state';
-import { keymap } from '@codemirror/view';
-import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
+import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
+import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { notify, notifyAction } from '@/lib/notify';
+import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
@@ -46,6 +46,17 @@ import { rebase } from './text-rebase';
 declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build: a write the session was not told about fails the test there. */
 const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
+/** Typing that did not reach the session, and the deck it is kept in. No deck: it could not be saved. */
+type Kept = { text: string; id?: string };
+/** A Source editor that lost its link. `on`: the text its next letters are typed on, as long as they still reach the session. */
+type Dead = { view: EditorView; on?: string; kept?: Kept };
+/** For the end-to-end tests: `window.__feybonFailDraw = 'typing'` makes that redraw fail once, as React does under load. */
+function failDraw(at: string): void {
+	const w = window as unknown as { __feybonFailDraw?: string };
+	if (w.__feybonFailDraw !== at) return;
+	w.__feybonFailDraw = undefined;
+	throw new Error('Maximum update depth exceeded (forced by a test)');
+}
 
 /** localStorage: room → { deckId, token }, so a guest's linked copy and rejoin token survive a
  *  reload. The token is a credential, so it is stored SEALED (secret-box.ts). */
@@ -405,6 +416,8 @@ const CLIP_RATE = 4;
 const CLIP_WINDOW_MS = 1000;
 /** The host keeps this many answered clips for the run, so four members asking costs one compression. */
 const CLIP_SERVED_KEEP = 128;
+/** Texts of a cut-off editor remembered: far more than a render is ever behind. */
+const MAX_CUT_TEXTS = 200;
 /** What an mp3's first frame header says, or null for anything that is not MPEG audio layer III at a rate a
  *  voice clip has. A member reads this before it decodes: a clip is bounded by its bitrate and length, not by its
  *  bytes, and 1.5 MB at 8 kbps decodes to 25 minutes of audio (about 265 MB). */
@@ -537,6 +550,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		currentSource: () => shell.current.currentSource?.() ?? shell.current.source,
 		goToSlide: (i) => shell.current.goToSlide(i),
 		openSharedDeck: (o) => shell.current.openSharedDeck(o),
+		keepCopy: (t, id) => shell.current.keepCopy?.(t, id),
 		followDoing: (d) => shell.current.followDoing?.(d),
 		canFollowDoing: () => shell.current.canFollowDoing?.() ?? false,
 		actionBusy: () => shell.current.actionBusy?.() ?? false,
@@ -548,6 +562,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		keys: (s) => shell.current.keys(s),
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
+		notifySticky: (m, o) => notifySticky(m, o),
 		rerender,
 	};
 	return new LiveController(host, shell.current);
@@ -599,6 +614,16 @@ export class LiveController {
 	private carry: TextCarry | null = null;
 	/** The shared deck's text on screen. */
 	private screen: string;
+	/** Goes up when the Source editor has to be built again from the shared text (`checkLink`). */
+	private rebuilt = 0;
+	/** The Source editor that lost its link to the session, until another one is on screen. */
+	private dead: Dead | null = null;
+	/** What cut-off editors showed since they were: put in or kept already, and a render can still bring it once they are gone. */
+	private readonly cutTexts = new Set<string>();
+	/** Typing that no copy could be saved of, until the person has copied it. */
+	private readonly unsaved: Kept[] = [];
+	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
+	private offerTimer: ReturnType<typeof setTimeout> | null = null;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
 	private boundDeck: string | null = null;
@@ -1128,7 +1153,7 @@ export class LiveController {
 		// The binding brings its own undo manager, scoped to THIS browser's changes, in place of
 		// CodeMirror's history (which would put everyone's edits on your undo stack).
 		const um = new Y.UndoManager(ytext);
-		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap)];
+		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
 		// The link is this page's address WITHOUT its query: a query can carry anything the host's
@@ -1299,22 +1324,24 @@ export class LiveController {
 				this.host.rerender();
 			}),
 		);
-		const onAw = () => {
-			this.onAwareness();
-			this.host.rerender();
-		};
+		const onAw = (_c: unknown, origin: unknown) =>
+			this.guarded(origin === 'local' ? 'my presence' : 'presence', () => {
+				this.onAwareness();
+				this.host.rerender();
+			});
 		aw.on('change', onAw);
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			this.carry?.changed(e.delta, next);
+			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
+			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
 			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
 			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
 			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
-			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.host.setSource(next);
+			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.guarded(e.transaction.local ? 'typing' : 'text', () => this.host.setSource(next));
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
@@ -1383,6 +1410,7 @@ export class LiveController {
 		else if (linger) setTimeout(() => r.session.leave(), 300);
 		else r.session.leave();
 		for (const d of r.disposers) d();
+		this.dropRedraw();
 		r.aw.destroy();
 		this.endCall();
 		this.rt = null;
@@ -1477,6 +1505,7 @@ export class LiveController {
 		// host reseals at once on every removal, so that blob never holds a revoked token for long).
 		this.writeHostSave(r);
 		r.session.leave();
+		this.dropRedraw();
 		for (const d of r.disposers) d();
 		if (this.ticker) clearInterval(this.ticker);
 	}
@@ -1846,9 +1875,7 @@ export class LiveController {
 		// made before the shell knew it was bound (typing while the session starts), or a writer that does not call it.
 		if (r && this.bound && deps.source === this.screen && !this.carry?.viewOf(deps.source)) {
 			if (E2E_HOOKS && this.settled) console.error('[live] the Studio drew a text no writer put into the session');
-			this.write(this.carry?.screen ?? '', deps.source, 'late');
-			const cur = r.ytext.toString();
-			if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
+			this.takeLate(r, deps.source);
 		} else this.settled = this.bound;
 		if (!r || !s) return;
 		// Presence: my slide.
@@ -2041,7 +2068,7 @@ export class LiveController {
 		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
 		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
 		if (!placed) {
-			this.host.notify(CLASH);
+			this.refused(who);
 			return false;
 		}
 		if (placed.edits.length) this.push(r, placed.edits, next);
@@ -2079,6 +2106,175 @@ export class LiveController {
 		return at ?? -1;
 	}
 
+	/** A late text, or one from an editor that lost its link, is kept in a copy, which says so itself. */
+	private refused(who: string): void {
+		if (who !== 'late' && who !== 'cut') this.host.notify(CLASH);
+	}
+
+	/** Put `drawn`, a text no writer put into the session, into it. Where it may lack a co-editor's change, keep a copy instead.
+	 *  Then show the shared text. */
+	private takeLate(r: Runtime, drawn: string): void {
+		const carry = this.carry;
+		// The Studio can hold newer typing than it drew.
+		const held = () => this.host.currentSource?.() ?? drawn;
+		// An editor that lost its link has put its text in, or kept it (`checkLink`): put in here too, its letters would double.
+		// Off the page, it draws no more: another one may never come (the person went to Compose).
+		if (!this.dead?.view.dom.isConnected && !this.cutTexts.has(drawn) && (carry?.unseen || !this.write(carry?.screen ?? '', drawn, 'late')) && r.session.getState().me?.role !== 'view') {
+			const now = held();
+			this.keepMine(carry?.viewOf(now) ? drawn : now);
+			this.rebuilt++;
+		}
+		// Newer than what such an editor drew, and from no writer: the shared text is about to replace it.
+		else if (this.cutTexts.has(drawn) && !this.cutTexts.has(held()) && !carry?.viewOf(held())) this.keepMine(held());
+		const cur = r.ytext.toString();
+		if (held() !== cur) this.host.setSource(cur);
+	}
+
+	/**
+	 * Run `draw`, which hands something to React from inside an observer of the shared text or of presence. Those run inside
+	 * the Source editor's own update, where an error makes CodeMirror switch off the plugin that ties the editor to the
+	 * session, for good: that person then types alone, and their old text can delete everyone else's (#4759). React throws
+	 * there on a machine that can't keep up ("Maximum update depth exceeded"). So the error stops here, and the Studio is
+	 * drawn again from the shared text a moment later.
+	 */
+	private guarded(at: string, draw: () => void): void {
+		try {
+			if (E2E_HOOKS) failDraw(at);
+			draw();
+		} catch (e) {
+			console.error(`[live] a redraw failed (${at}); drawing again`, e);
+			this.redraw();
+		}
+	}
+
+	private dropRedraw(): void {
+		if (this.redrawTimer) clearTimeout(this.redrawTimer);
+		this.redrawTimer = null;
+		this.dead = null;
+		this.cutTexts.clear();
+	}
+
+	/** Show the Studio the shared text, until it takes it. Not compared with `currentSource`: the shell's ref moves before React throws. */
+	private redraw(wait = 50): void {
+		if (this.redrawTimer) return;
+		this.redrawTimer = setTimeout(() => {
+			this.redrawTimer = null;
+			const r = this.rt;
+			if (!r) return;
+			try {
+				if (this.bound && this.boundDeck === this.deps.deckId) this.host.setSource(r.ytext.toString());
+				this.onAwareness(); // the one that failed may have been presence
+				this.host.rerender();
+			} catch (e) {
+				console.error('[live] a redraw failed again', e);
+				// Seven tries take about six seconds. The next change starts over.
+				if (wait <= 1600) this.redraw(Math.max(50, wait * 2));
+				else this.host.notify('The Studio can’t keep up. Reload this page.');
+			}
+		}, wait);
+	}
+
+	/**
+	 * `text` is this person's, and it may lack a co-editor's change, so written over the shared text it could delete that. It
+	 * is kept as a deck of its own: `kept` once more, when that text went on. When it can't be saved, it stays in memory
+	 * behind a notice that waits, with a button that copies it.
+	 */
+	private keepMine(text: string, kept?: Kept): Kept {
+		const mine = kept ?? { text };
+		const save = !kept || kept.id !== undefined;
+		if (kept?.text === text) return mine;
+		mine.text = text;
+		if (save) {
+			try {
+				if (E2E_HOOKS) failDraw('copy');
+				mine.id = this.host.keepCopy?.(text, mine.id);
+			} catch (e) {
+				console.error('[live] keeping a copy failed', e);
+				mine.id = undefined;
+			}
+			// Not from inside the editor's update: a notice draws.
+			if (mine.id === undefined) {
+				this.unsaved.push(mine);
+				setTimeout(() => this.offerUnsaved(), 0);
+			} else if (!kept) setTimeout(() => this.host.notify('Your typing didn’t reach the session. It’s in a copy.'), 0);
+		}
+		return mine;
+	}
+
+	/** Offer the unsaved text, and again each minute until it is copied: another notice that waits can take this one's place. */
+	private offerUnsaved(): void {
+		if (this.offerTimer) clearTimeout(this.offerTimer);
+		this.offerTimer = this.unsaved.length ? setTimeout(() => this.offerUnsaved(), 60_000) : null;
+		if (!this.unsaved.length) return;
+		this.host.notifySticky?.('Your typing didn’t reach the session. Copy it now.', {
+			label: 'Copy my text',
+			onClick: () => {
+				const mine = this.unsaved.splice(0);
+				const text = mine.map((k) => k.text).join('\n\n');
+				navigator.clipboard.writeText(text).then(
+					() => this.host.notify('Copied. Paste it somewhere safe.'),
+					() => {
+						this.unsaved.unshift(...mine);
+						this.offerUnsaved();
+					},
+				);
+			},
+		});
+	}
+
+	/**
+	 * After every update of a Source editor: is the plugin that ties it to the shared text still on? CodeMirror switches a plugin
+	 * off for good at its first error, and says so only in the console. The editor is then built again from the shared
+	 * text. Until it is, what is typed in the old one goes into the session from here, or into a copy where it can't.
+	 */
+	private checkLink(u: ViewUpdate): void {
+		const { view } = u;
+		if (view.plugin(ySync)) {
+			if (this.dead && this.dead.view !== view) {
+				this.dead = null;
+				this.carry?.unpin('cut');
+			}
+			return;
+		}
+		const r = this.rt;
+		if (!r || !this.bound || r.session.getState().me?.role === 'view') return;
+		const dead = this.dead?.view === view ? this.dead : this.lostLink(u, r);
+		const text = view.state.doc.toString();
+		this.cutTexts.add(text);
+		if (this.cutTexts.size > MAX_CUT_TEXTS) for (const oldest of this.cutTexts) if (this.cutTexts.delete(oldest)) break;
+		if (dead.on !== undefined) this.typedCutOff(dead, dead.on, text);
+		if (dead.on === undefined && text !== r.ytext.toString()) dead.kept = this.keepMine(text, dead.kept);
+	}
+
+	private lostLink(u: ViewUpdate, r: Runtime): Dead {
+		// The last text it shared: what it shows now, or, when this very change did not get out, what it showed before it.
+		const on = this.carry?.latest(u.state.doc.toString(), u.startState.doc.toString());
+		if (on !== undefined) this.carry?.pin('cut', on);
+		const dead: Dead = { view: u.view, on };
+		this.dead = dead;
+		// Not from inside the editor's update.
+		setTimeout(() => {
+			if (this.rt !== r || this.dead !== dead) return;
+			this.rebuilt++;
+			this.redraw(0);
+		}, 0);
+		return dead;
+	}
+
+	/** Put what a cut-off editor changed since `on` into the session. Refused once (someone deleted the words around it), all of its text goes into a copy. */
+	private typedCutOff(dead: Dead, on: string, text: string): void {
+		if (text === on) return;
+		dead.on = undefined;
+		try {
+			if (E2E_HOOKS) failDraw('cut');
+			if (!this.write(on, text, 'cut')) return;
+			this.carry?.pin('cut', text);
+			dead.on = text;
+		} catch (e) {
+			console.error('[live] typing from a cut-off editor failed', e);
+		}
+	}
+
 	private push(r: Runtime, edits: readonly Span[], next: string): void {
 		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
 		// on both sides of it, as each op is one step of Filo's history outside Live.
@@ -2097,7 +2293,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the
