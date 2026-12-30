@@ -100,9 +100,9 @@
       "hubModules": 2
     },
     "site": {
-      "clones": 125,
-      "duplicatedLines": 2210,
-      "complexOver15": 374,
+      "clones": 126,
+      "duplicatedLines": 2230,
+      "complexOver15": 375,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45101,
+      "clones": 2552,
+      "duplicatedLines": 45271,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -524,7 +524,7 @@
     "docs/src/lib/device-tier.ts::apply#0": 26,
     "docs/src/lib/drive-auth/account-store.ts::parseAccount#0": 17,
     "docs/src/lib/drive-sync/drive-api.ts::req#0": 21,
-    "docs/src/lib/drive-sync/engine.ts::apply#0": 74,
+    "docs/src/lib/drive-sync/engine.ts::apply#0": 76,
     "docs/src/lib/drive-sync/engine.ts::compactOne#0": 15,
     "docs/src/lib/drive-sync/engine.ts::cycle#0": 30,
     "docs/src/lib/drive-sync/engine.ts::pull#0": 24,
