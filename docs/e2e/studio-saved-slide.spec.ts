@@ -207,10 +207,24 @@ test('a missing engine: Present shows its own card, not the bar of a slide it do
 	await expect.poll(async () => (await height(stage.locator('.nacre-failed'))) / (await height(stage)), 'the card does not cover the stage').toBeGreaterThan(0.95);
 });
 
-test('a missing engine: on a phone held sideways Retry can still be pressed @gecko @webkit-phone', async ({ page }) => {
+test('a missing engine: on a phone held sideways Retry can be pressed, and stays put when the live slide takes over @crosswidth @gecko @webkit-phone', async ({ page, browser, baseURL, hasTouch, isMobile, deviceScaleFactor }) => {
 	await page.setViewportSize({ width: 844, height: 390 });
 	await failOverCopy(page, 'missing');
 	expect(await page.locator(CARD).locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2) === b); })).toBe(true);
+	// Left alone, the live slide (the build's own copy, with the engine still missing) takes over within about a second, and brings
+	// the preview's own bar. Retry sat at the left on the first bar and at the right on this one, so a tap in between hit the
+	// words. Read on a second first visit, with only the engine missing.
+	const at = async (on: typeof page) => (await on.locator(CARD).locator('.nacre-failed__retry').boundingBox()) as { x: number; y: number };
+	const first = await at(page);
+	const visit = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch, isMobile, deviceScaleFactor });
+	const second = await visit.newPage();
+	await second.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort());
+	await second.goto('/studio/');
+	await expect(second.locator(CARD)).toHaveClass(/nacre-failed--bar/, { timeout: 30_000 });
+	await expect(second.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+	const then = await at(second);
+	await visit.close();
+	for (const k of ['x', 'y'] as const) expect(Math.abs(then[k] - first[k]), `Retry moved on ${k}`).toBeLessThanOrEqual(2);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
