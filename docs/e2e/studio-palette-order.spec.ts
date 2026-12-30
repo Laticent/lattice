@@ -52,16 +52,20 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the list is back in its ow
 	await expect.poll(groups).toEqual(written);
 });
 
-test('@crosswidth @webkit-phone @webkit-tablet @gecko the chosen row is on top and in view, also after a deck is found by its content', async ({ page }) => {
-	const list = page.locator('[cmdk-list]');
-	const onTop = async () => ({ scrolled: await list.evaluate((e) => e.scrollTop), chosen: await topRow(page).getAttribute('data-selected') });
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the chosen row is on top and in view, after an arrow key and after a deck is found by its content', async ({ page }) => {
+	const onTop = () => page.evaluate(() => {
+		const top = document.querySelector('[cmdk-item]');
+		return { scrolled: document.querySelector('[cmdk-list]')?.scrollTop, chosen: top?.getAttribute('data-selected'), named: document.querySelector('[cmdk-input]')?.getAttribute('aria-activedescendant') === top?.id };
+	});
+	const right = { scrolled: 0, chosen: 'true', named: true };
 	for (const typed of ['a', 'o']) {
 		await field(page).fill('');
+		await page.keyboard.press('ArrowDown'); // cmdk scrolls back to the row this chose, and goes on naming it to a screen reader
 		await field(page).pressSequentially(typed);
-		await expect.poll(onTop, `after "${typed}"`).toEqual({ scrolled: 0, chosen: 'true' });
+		await expect.poll(onTop, `after "${typed}"`).toEqual(right);
 	}
 	await field(page).fill('');
 	await field(page).pressSequentially('churn');
 	await expect(page.locator('[data-deck-hit]').first()).toBeAttached();
-	expect(await onTop()).toEqual({ scrolled: 0, chosen: 'true' });
+	expect(await onTop()).toEqual(right);
 });

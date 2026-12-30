@@ -30,6 +30,7 @@ export function BestGroupFirst() {
 	const scores = useCommandState((s) => s.filtered.items); // one Map, changed in place
 	const matched = useCommandState((s) => s.filtered.groups); // new on every filter pass
 	const named = useCommandState((s) => s.selectedItemId);
+	const value = useCommandState((s) => s.value); // the chosen row; it can change while `named` stays, because cmdk names it late
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per search, as above. cmdk has scored every row by then.
 	React.useLayoutEffect(() => {
@@ -53,13 +54,13 @@ export function BestGroupFirst() {
 	// Two things cmdk does for the row it chose before the sort. It scrolls to that row, which is now further down, so the
 	// list opened past its own top. And it goes on naming a deck's old row to a screen reader once the deck index has
 	// answered and a new row is in its place: it looks again only when a different row is chosen.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checked again after each filter pass, and each time cmdk names a row.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: checked again after each filter pass, and each time cmdk chooses or names a row.
 	React.useLayoutEffect(() => {
 		const list = at.current?.closest('[cmdk-list]');
 		const chosen = list?.querySelector('[cmdk-item][data-selected="true"]');
 		if (!list || !chosen) return;
 		if (chosen === list.querySelector('[cmdk-item]')) list.scrollTop = 0;
 		list.closest('[cmdk-root]')?.querySelector('[cmdk-input]')?.setAttribute('aria-activedescendant', chosen.id);
-	}, [matched, named]);
+	}, [matched, named, value]);
 	return <span ref={at} hidden />;
 }
