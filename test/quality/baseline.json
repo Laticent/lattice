@@ -1091,7 +1091,7 @@
     "lib/core/segno-edit.js::expected#0": 19,
     "lib/core/settings-block-fold.js::foldSettingsBlock#0": 15,
     "lib/core/shape-glyphs.js::certainFencedLines#0": 24,
-    "lib/core/slide-camera.mjs::captureSlideCanvas#0": 48,
+    "lib/core/slide-camera.mjs::captureSlideCanvas#0": 45,
     "lib/core/slide-camera.mjs::classesNeeded#0": 16,
     "lib/core/slide-camera.mjs::stripXmlIllegal#0": 18,
     "lib/core/slide-class-spans.js::slideClassSpans#0": 41,
