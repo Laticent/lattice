@@ -186,10 +186,14 @@ inEveryBrowser('a release that never starts reloads twice, then stops and offers
 
 // The page checks that the server answers just before it leaves. A connection that drops after that answer must not leave the
 // person on the browser's error page (#4772).
-inEveryBrowser('the new page opens even when the server never answers for it again', async ({ playwright, browserName }, info) => {
+for (const [who, serviceWorkers] of [
+	['the browser kept it', 'block'],
+	['the service worker held it', 'allow'],
+] as const)
+inEveryBrowser(`the new page opens even when the server never answers for it again: ${who}`, async ({ playwright, browserName }, info) => {
 	test.setTimeout(120_000);
 	const site = await publishedSite();
-	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers: 'block' });
+	const context = await playwright[browserName].launchPersistentContext(info.outputPath('profile'), { viewport: { width: 1180, height: 703 }, serviceWorkers });
 	let lost = 0;
 	site.server.prependListener('request', (req) => {
 		if (!req.url?.includes('__fresh=') || !req.headers.accept?.includes('text/html')) return;
@@ -201,6 +205,7 @@ inEveryBrowser('the new page opens even when the server never answers for it aga
 		site.gone.add(MAIN);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		await waitIs(page, 'waiting');
+		if (serviceWorkers === 'allow') await workerInControl(page);
 		site.gone.delete(MAIN);
 		await waitForStudioPaint(page);
 		expect(lost, 'the browser did not ask for the page it already held').toBe(0);

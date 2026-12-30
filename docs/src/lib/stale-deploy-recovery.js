@@ -55,10 +55,11 @@
 //     it. The files just fetched are in the browser's cache, and the new page starts from them. (Not in Safari's private
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
-//     the worker (public/sw.js) never answers a `reload` request, nor a `__fresh` one but a page load. Only the server can.
+//     the worker (public/sw.js) never answers a `reload` request or a `__fresh` check from its store. Only the server can.
 //   - THE NEW PAGE CANNOT GET LOST ON THE WAY. The page's own HTML is asked for with `reload`, which keeps the answer, and the
 //     browser then opens that copy without asking the server again. (Seen in Chromium, Firefox and WebKit on Linux. WebKit
-//     without a disk cache, as in a private window, does ask again.)
+//     does ask again when the service worker is in charge, so the worker hands it the same answer, `heldPage`. Without a
+//     worker and a disk cache, as in a private window, it asks the server.)
 //   - At most twice for a build and a tab until 10 minutes have passed, then no more waiting either: a release that never
 //     starts must not reload for ever. The second time only if the first new page did not come over the network, or a lost page
 //     would leave a browser error where the placeholders and Reload were. By build, because the new page can come from a
