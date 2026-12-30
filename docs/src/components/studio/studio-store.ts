@@ -740,6 +740,11 @@ function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 
 function originOf(id: string, text: string): Early | undefined {
 	const head = ioMod?.stateOf(id, text);
 	if (head) early.know(id, text, { on: { head }, runs: [], from: '' });
+	const known = early.originOf(id, text);
+	if (known) return known;
+	// Heard from the tab that saved it: that tab's copy says it, and this one goes over it.
+	const theirs = read<BootSlot>(BOOT_SRC_LS);
+	if (theirs?.early && theirs.id === id && theirs.text === text) early.know(id, text, theirs.early);
 	return early.originOf(id, text);
 }
 /** What a boot slot says of `id`; null when this tab has no text of it. */
@@ -1001,7 +1006,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	if (isNew) markVault(id, true);
 	// In this turn, for the page may be stopped after it: into the doc when it is open here, else into this page's record.
 	const io = uncalled.size ? null : ioMod;
-	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, base, source);
+	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, isNew ? null : base, source);
 	if (io) void io.queueSave(id, base, source, kept);
 	else toIo((m) => m.queueSave(id, base, source, kept));
 	writeBootCache(id);

@@ -189,8 +189,18 @@ shows another tab's unsaved line uses this for two things:
 
 **An edit names the state it was typed on, never only the text.** Two states can read the same: a line deleted and put
 back has new letters. A page that does not know the state names the text, and the first page to put the edit in works the
-state out: deck.md if it still is that text, else the deck's first version. The record then names that state. A state that
+state out: deck.md if it still is that text, else the deck's first version. It notes that state in an entry of its own,
+`feybon-studio-early-at-<page>-<deck>`. It never writes the closed page's own entry again: Firefox and WebKit can show
+that page's last words up to 1.5 s late, and a second write would lose them. A state that
 already has the edit's own letters is never the one: another tab took the edit in and its line was deleted since.
+
+**A new deck starts empty, and is saved at once.** Its first version is the empty text, and what is typed first goes on top
+as steps, like any later edit. Before, the text typed first was the first version, so two pages that began one new deck
+made two, and text deleted since could come back. An empty first version still has one letter, put in and taken out: the
+edits hang on it, so they fit this deck and no other history. Text typed on an empty deck by two pages goes on lines of
+its own.
+
+**A delete clears only the records it saved to the Trash with the deck.** One that shows here only after that stays.
 
 **Copies an older version left** (`base`, no `v`, and `feybon-studio-unsaved`) have only text, so they cannot be put in
 twice safely. The first landing asks each one once: it goes in if the deck still is the text it was typed on, in deck.md

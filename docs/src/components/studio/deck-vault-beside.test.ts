@@ -11,7 +11,7 @@ import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
 import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, stageDeckDelete } from './studio-store';
-import { earlyTyped, sumOf } from './typed-early';
+import { EARLY_PREFIX, earlyTyped, type Step, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
@@ -779,6 +779,70 @@ it('a deck begun again and stopped before its stamp: a restore of the old one do
 	await c.dv.restore('deck-a');
 	await c.dv.save('deck-a', `${T}- first\n`, `${T}- first\n- more\n`);
 	expect(await text()).toBe(`${T}- first\n- more\n`);
+});
+
+it('deleted on another device while a line typed here is not saved, and this page closed before it is: the next page has the line', async () => {
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- first\n`);
+	a.dv.edit('deck-a', { base: `${T}- first\n`, next: `${T}- first\n- second\n` });
+	await a.dv.syncRemove('deck-a');
+	a.close();
+	const b = await other('bbb', 9, () => false);
+	await b.dv.land('deck-a');
+	expect(await text()).toBe(`${T}- first\n- second\n`);
+});
+
+it('a deck deleted here with one closed page’s line saved first, and another’s showing only after that: an Undo has both lines', async () => {
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- first\n`);
+	const head = (await a.dv.headAt('deck-a', `${T}- first\n`)) as string;
+	const late = `${EARLY_PREFIX}zzz-deck-a`;
+	let shows = false;
+	const keys = vi.spyOn(localStorage, 'key').mockImplementation((i) => [...mem.keys()].map((k) => (k === late && !shows ? 'not yet' : k))[i] ?? null);
+	for (const page of ['yyy', 'zzz']) {
+		const p = earlyTyped(page, { local: localStorage });
+		p.know('deck-a', `${T}- first\n`, { on: { head }, runs: [], from: '' });
+		p.note('deck-a', `${T}- first\n`, `${T}- first\n- of ${page}\n`);
+	}
+	const write = vault.write.bind(vault);
+	const writes = vi.spyOn(vault, 'write').mockImplementation(async (...x) => {
+		const done = await write(...x);
+		if (x[0] === 'Decks/deck-a.md') shows = true; // the first line is in the deck, on its way to the Trash
+		return done;
+	});
+	await a.dv.remove('deck-a');
+	writes.mockRestore();
+	await a.dv.restore('deck-a');
+	const deck = await a.dv.land('deck-a');
+	keys.mockRestore();
+	expect(deck?.split('\n').filter((l) => l.startsWith('- of')).sort()).toEqual(['- of yyy', '- of zzz']);
+});
+
+it('a closed page’s last line shows here late: taking in what shows already does not write over it', async () => {
+	const key = `${EARLY_PREFIX}zzz-deck-a`;
+	const entry = (steps: Step[]) => JSON.stringify({ v: 1, at: Date.now(), sum: '', list: [{ on: { text: T }, runs: [{ by: 2 ** 40, steps }], from: sumOf(T) }] });
+	const [one, two]: Step[] = [[T.length, 0, '- one more\n'], [T.length + 11, 0, '- the last\n']];
+	mem.set(key, entry([one, two]));
+	const seen = vi.spyOn(localStorage, 'getItem').mockImplementation((k) => (k === key ? entry([one]) : (mem.get(k) ?? null)));
+	const a = await other('aaa', 8, () => false);
+	expect(await a.dv.land('deck-a')).toBe(`${T}- one more\n`);
+	seen.mockRestore();
+	a.close();
+	const b = await other('bbb', 9, () => false);
+	expect(await b.dv.land('deck-a')).toBe(`${T}- one more\n- the last\n`);
+});
+
+it('a line heard here once its file was folded away, then deleted here: it stays deleted, also when the deck read so before', async () => {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	await a.dv.save('deck-a', T, `${T}- zero\n`);
+	await b.dv.save('deck-a', `${T}- zero\n`, `${T}- zero\n- one more\n`);
+	await a.dv.hear('deck-a');
+	await b.dv.save('deck-a', `${T}- zero\n- one more\n`, T);
+	await b.dv.save('deck-a', T, `${T}- later\n`);
+	await b.dv.promoteAll(); // b's file is gone, and what it held is in another
+	expect(await a.dv.hear('deck-a')).toBe(`${T}- later\n`);
+	await a.dv.save('deck-a', `${T}- later\n`, T);
+	expect(await text()).toBe(T);
 });
 
 // ── A new deck whose text is still in its localStorage key: the vault was slow to open, and two tabs have typed in it ──

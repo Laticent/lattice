@@ -55,9 +55,10 @@ function lockTable() {
 	};
 }
 
-type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; changing?: () => void; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'>; early: EarlyTyped };
+type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; changing?: () => void; changes?: number; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'>; early: EarlyTyped };
 
-async function run(seed: number, o: { steps: number; first: boolean; more?: boolean }): Promise<string[]> {
+/** `first`: nobody has opened the deck before. `empty`: it is a new one, made here with nothing in it, and now and then emptied. */
+async function run(seed: number, o: { steps: number; first: boolean; more?: boolean; empty?: boolean }): Promise<string[]> {
 	const r = random(seed);
 	vi.spyOn(Math, 'random').mockImplementation(random(seed ^ 0x5eed)); // page ids: Yjs orders two inserts at one place by id
 	const log = (...a: unknown[]) => process.env.TABS_LOG && console.log(...a);
@@ -70,8 +71,8 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 	const changed = () => void past.push({ at: clock, was: new Map(local) });
 	const locks = lockTable();
 	let tabs: Tab[] = [];
-	let replaced = false;
-	const want = new Map<string, 'in' | 'out' | 'any'>([['x', 'in'], ['y', 'in']]);
+	let replaced = 0;
+	const want = new Map<string, 'in' | 'out' | 'any'>(o.empty ? [] : [['x', 'in'], ['y', 'in']]);
 	let [names, lines, seq, revision, clock, noRoom] = [0, 0, 0, 0, 1_000_000, false];
 	const md = () => (files.has(deckPath(ID)) ? new TextDecoder().decode(files.get(deckPath(ID))?.data) : null);
 	/** The state deck.md was written from. */
@@ -163,7 +164,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			records: typedRecords({ early: tab.early, pages: async () => new Set(tabs.map((t) => t.name)), local: storage as never, now: () => clock }),
 		});
 		vi.unstubAllGlobals();
-		tab.text = tab.base = md() ?? START;
+		tab.text = tab.base = md() ?? (o.empty ? '' : START);
 		// The Studio learns the state of the text it shows, from its startup copy or the stamp.
 		const head = stamped();
 		if (head) tab.early.know(ID, tab.text, { on: { head }, runs: [], from: '' });
@@ -188,8 +189,10 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		t.handed = new Map(t.unsure);
 		// In its doc and record, or, before the doc is open, in a record that names the state it was typed on.
 		const taken = t.dv.edit(ID, e);
-		const early = t.early.originOf(ID, t.text);
-		if ((taken || (early && 'head' in early.on)) && !noRoom) sure(t, t.text);
+		// Nothing is a state every page knows.
+		const early = JSON.parse(local.get(`${EARLY_PREFIX}${t.name}-${ID}`) ?? 'null') as { list: Early[] } | null;
+		const placed = early?.list.every(({ on }) => 'head' in on || ('text' in on && !on.text));
+		if ((taken || placed) && !noRoom) sure(t, t.text);
 	};
 	const land = (t: Tab) => {
 		if (t.saving) return;
@@ -242,6 +245,13 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 
 	/** What else changes a deck beside the tabs that type in it. */
 	const more = (t: Tab) => {
+		// The deck is deleted, brought back from the Trash, or given a new history. Which of the lines from before are left
+		// depends on who typed them where; none may be doubled, and what is typed from here on counts as before.
+		const unsay = () => {
+			replaced++;
+			for (const l of want.keys()) want.set(l, 'any');
+			for (const x of tabs) x.unsure.clear();
+		};
 		const only = process.env.TABS_ONLY;
 		const k = only ? Number(only) : r();
 		if (k < 0.35) void t.dv.syncCompact(ID).catch(() => {});
@@ -254,21 +264,21 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			want.set(l, 'any');
 			const head = stamped();
 			if (!head) return;
-			void t.dv.syncAdopt(ID, [{ text: text.replace('## S2\n', `## S2\n${l}\n`), key: l }], head).then(() => want.set(l, 'in'), () => {});
+			const history = replaced;
+			void t.dv.syncAdopt(ID, [{ text: text.replace('## S2\n', `## S2\n${l}\n`), key: l }], head).then(() => {
+				// The state it was made on went with the old history: its text stands, and the person is asked (outside-review).
+				if (replaced !== history) unsay();
+				want.set(l, 'in');
+			}, () => {});
 		} else if (k < 0.9 || !tabs.some((x) => x !== t && x.dv.hasWaiting(ID))) {
-			// The deck is deleted, brought back from the Trash, or given a new history. Which of the lines from before are left
-			// depends on who typed them where; none may be doubled, and what is typed from here on counts as before.
-			const unsay = () => {
-				for (const l of want.keys()) want.set(l, 'any');
-				for (const x of tabs) x.unsure.clear();
-			};
 			unsay();
 			t.changing = unsay;
-			replaced = true;
+			t.changes = (t.changes ?? 0) + 1;
 			log(t.name, k < 0.8 ? 'syncRemove' : k < 0.9 ? 'restore' : 'dropHistory');
 			void (k < 0.8 ? t.dv.syncRemove(ID) : k < 0.9 ? t.dv.restore(ID) : t.dv.dropHistory(ID)).catch(() => {}).then(() => {
 				unsay();
-				t.changing = undefined;
+				t.changes = (t.changes ?? 1) - 1;
+				if (!t.changes) t.changing = undefined;
 			});
 		}
 	};
@@ -281,7 +291,8 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 	const type = (t: Tab) => {
 		const l = `l${lines++}`;
 		const at = pick(['# A\n', '## S1\n', '## S2\n']);
-		t.text = t.text.replace(at, `${at}${l}\n`);
+		if (o.empty) t.text = r() < 0.5 ? `${l}\n${t.text}` : `${t.text}${l}\n`;
+		else t.text = t.text.replace(at, `${at}${l}\n`);
 		want.set(l, 'any');
 		t.unsure.set(l, 'in');
 	};
@@ -293,6 +304,14 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		want.set(l, 'any');
 		for (const x of tabs) x.unsure.delete(l);
 		t.unsure.set(l, 'out');
+	};
+	const clear = (t: Tab) => {
+		for (const l of t.text.split('\n').filter((x) => want.has(x))) {
+			want.set(l, 'any');
+			for (const x of tabs) x.unsure.delete(l);
+			t.unsure.set(l, 'out');
+		}
+		t.text = '';
 	};
 	/** What a step does, each up to its share of the draw. */
 	const acts: [below: number, act: (t: Tab) => void][] = [
@@ -334,6 +353,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		const k = r();
 		clock += Math.floor(r() * 1500);
 		acts.find(([below]) => k < below)?.[1](t);
+		if (o.empty && r() < 0.03 && tabs.includes(t) && !t.asleep) clear(t);
 		if (o.more && r() < 0.03 && tabs.includes(t) && !t.asleep) more(t);
 		await drain();
 	};
@@ -353,7 +373,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		for (const t of [...tabs]) close(t);
 		clock += 1500;
 		const last = open();
-		// Once to take the records in, once to clear them, and once more for a record the first landing restated.
+		// Once to take the records in, once to clear them, and once more for one whose last words came late.
 		for (const wait of [0, SETTLE_MS, SETTLE_MS]) {
 			clock += wait;
 			land(last);
@@ -381,9 +401,11 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 	const text = md() ?? '';
 	const bad = [...want].map(([l, w]) => wrongWith(l, w, count(text, l))).filter((x) => x !== null);
 	if (text !== last.dv.textOf(ID)) bad.push('deck.md trails the doc');
-	if (count(text, '# A') !== 1) bad.push(`the deck is there ${count(text, '# A')} times`);
+	if (!o.empty && count(text, '# A') !== 1) bad.push(`the deck is there ${count(text, '# A')} times`);
 	// Steps typed on a text no state is known for go in only while deck.md still is that text, as on `main`.
-	const stuck = [...local].filter(([k, v]) => !(k.startsWith(EARLY_PREFIX) && JSON.parse(v).list.some((e: Early) => 'text' in e.on)));
+	const AT = `${EARLY_PREFIX}at-`;
+	const waits = (k: string) => !!(JSON.parse(local.get(k) ?? '{}').list as Early[] | undefined)?.some((e) => 'text' in e.on && e.on.text);
+	const stuck = [...local.keys()].filter((k) => !k.startsWith(EARLY_PREFIX) || !waits(k.replace(AT, EARLY_PREFIX)));
 	if (stuck.length && !replaced) bad.push(`${stuck.length} records left`);
 	return bad;
 }
@@ -394,10 +416,11 @@ describe('several tabs on one deck, in random orders', () => {
 		{ first: false, more: false },
 		{ first: true, more: false },
 		{ first: false, more: true },
-	])('every accepted line once, every deleted line gone (first visit: $first, other changes: $more)', async ({ first, more }) => {
+		{ first: true, more: false, empty: true },
+	])('every accepted line once, every deleted line gone (first visit: $first, other changes: $more, a new empty deck: $empty)', async ({ first, more, empty }) => {
 		const wrong: string[] = [];
 		for (let s = from; s < from + n; s++) {
-			const bad = await run(s, { steps: 160, first, more });
+			const bad = await run(s, { steps: 160, first, more, empty });
 			if (bad.length) wrong.push(`${s}: ${bad.join(', ')}`);
 		}
 		if (process.env.TABS_ALL) console.log(wrong.join("\n"));

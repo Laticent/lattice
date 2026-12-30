@@ -17,7 +17,8 @@ export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 /** `from`: the text the page's waiting edits started on, `sum`: its whole text with them in it, both as `sumOf` gives them. */
 export type Waiting = { update: Uint8Array; from: string; sum: string };
 /** Another page's entry: its updates, or what it typed before it had the doc (typed-early.ts), as steps. */
-export type TypedRecord = { key: string; page: string; raw: string; at: number; from: string; sum: string } & ({ update: Uint8Array; steps?: undefined } | { update?: undefined; steps: Early[] });
+/** `placed`: the state each of a closed page's `steps` was put on, the first time a page did. */
+export type TypedRecord = { placed?: (string | null)[]; key: string; page: string; raw: string; at: number; from: string; sum: string } & ({ update: Uint8Array; steps?: undefined } | { update?: undefined; steps: Early[] });
 export type TypedRecords = {
 	/** Keep `w` as all this page has waiting for `deck`; null when nothing waits. False when the browser had no room. */
 	keep(deck: string, w: Waiting | null): boolean;
@@ -33,12 +34,14 @@ export type TypedRecords = {
 	taken(r: TypedRecord): Promise<void>;
 	/** `r`, of a closed page, does not fit: it goes once it is too old (`KEEP_MS`). */
 	expire(r: TypedRecord): void;
-	/** Say `r`'s steps, of a closed page, in this way from now on. What the entry holds then, or null when there was no room. */
-	restate(r: TypedRecord, steps: readonly Early[]): string | null;
+	/** Remember where the steps of `r`, of a closed page, went. In an entry of its own: the page's last words can still be on
+	 *  their way here (SETTLE_MS), and writing its entry again would lose them. */
+	place(r: TypedRecord, placed: (string | null)[]): void;
 	/** This page's edits that no doc has yet. */
 	early: EarlyTyped;
-	/** `deck` was deleted: every page's entry for it goes. A page that still holds text for it writes its own again. */
-	clear(deck: string): void;
+	/** `deck` was deleted, and `saved` is what other pages had waiting for it: that goes, and this page's own. A page that still
+	 *  holds text for it writes its own again. One whose last words show here only now keeps them. */
+	clear(deck: string, saved: readonly TypedRecord[]): void;
 };
 
 // One character per byte: base64 would make a pasted picture a third bigger.
@@ -49,7 +52,18 @@ const toText = (u: Uint8Array) => {
 };
 const toBytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 
-const nameOf = (key: string) => /^feybon-studio-(?:typed|early)-([a-z0-9]+)-(.+)$/.exec(key);
+/** `<prefix><page>-<deck id>`: the `placed` of that page's steps. */
+const AT_PREFIX = `${EARLY_PREFIX}at-`;
+const atKey = (key: string) => key.replace(EARLY_PREFIX, AT_PREFIX);
+const nameOf = (key: string) => (key.startsWith(AT_PREFIX) ? null : /^feybon-studio-(?:typed|early)-([a-z0-9]+)-(.+)$/.exec(key));
+function placedOf(raw: string | null): (string | null)[] | undefined {
+	try {
+		const list = JSON.parse(raw ?? 'null');
+		return Array.isArray(list) ? list : undefined;
+	} catch {
+		return undefined;
+	}
+}
 function parse(key: string, raw: string): TypedRecord | null {
 	const page = nameOf(key)?.[1];
 	if (!page) return null;
@@ -100,12 +114,29 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 		}
 		return [...out];
 	};
-	const others = (deck: string) => found(deck).flatMap(([k, raw]) => parse(k, raw) ?? []);
 	const get = (key: string) => session?.getItem(key) ?? local.getItem(key);
+	const others = (deck: string) =>
+		found(deck).flatMap(([k, raw]) => {
+			const r = parse(k, raw);
+			return r ? { ...r, placed: r.steps && placedOf(get(atKey(k))) } : [];
+		});
+	const drop = (key: string): void => {
+		dropText(stores, key);
+		if (key.startsWith(EARLY_PREFIX)) dropText(stores, atKey(key));
+	};
+	/** The `placed` entries of `deck` whose steps are gone: a page can still see steps for a moment that another one dropped. */
+	const orphans = (deck: string) =>
+		[local, session].flatMap((s) => Array.from({ length: s?.length ?? 0 }, (_, i) => s?.key(i) ?? '')).filter((k) => k.startsWith(AT_PREFIX) && k.endsWith(`-${deck}`) && get(k.replace(AT_PREFIX, EARLY_PREFIX)) === null);
+	const settled = (what: string) => {
+		const since = closedAt.get(what) ?? now();
+		closedAt.set(what, since);
+		return now() - since >= SETTLE_MS;
+	};
 	return {
 		early,
 		others,
 		async closed(deck) {
+			for (const k of orphans(deck)) if (settled(k)) dropText(stores, k);
 			const all = others(deck);
 			if (!all.length) return all;
 			const open = await pages();
@@ -119,24 +150,23 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 			return keepText(stores, mine + deck, `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`);
 		},
 		expire(r) {
-			if (now() - r.at > KEEP_MS) dropText(stores, r.key);
+			if (now() - r.at > KEEP_MS) drop(r.key);
 		},
-		restate(r, steps) {
-			const raw = JSON.stringify({ v: VERSION, at: r.at, sum: r.sum, list: steps });
-			return keepText(stores, r.key, raw) ? raw : null;
+		place(r, placed) {
+			r.placed = placed;
+			keepText(stores, atKey(r.key), JSON.stringify(placed));
 		},
-		clear(deck) {
+		clear(deck, saved) {
 			early.drop(deck);
-			for (const k of [mine + deck, ...found(deck).map(([k]) => k)]) dropText(stores, k);
+			const done = new Set(saved.map((r) => r.raw));
+			for (const k of [mine + deck, ...found(deck).flatMap(([k, raw]) => (done.has(raw) || !parse(k, raw) ? k : [])), ...orphans(deck)]) drop(k);
 		},
 		pages: () => new Set(found().flatMap(([k]) => nameOf(k)?.[1] ?? [])),
 		decks: (of) => [...new Set(found().flatMap(([k]) => (of === undefined || nameOf(k)?.[1] === of ? (nameOf(k)?.[2] ?? []) : [])))],
 		async taken(r) {
-			if (isOld(r)) return void (get(r.key) === r.raw && dropText(stores, r.key));
+			if (isOld(r)) return void (get(r.key) === r.raw && drop(r.key));
 			if ((await pages()).has(r.page)) return void closedAt.delete(r.page);
-			const since = closedAt.get(r.page) ?? now();
-			closedAt.set(r.page, since);
-			if (now() - since >= SETTLE_MS && get(r.key) === r.raw) dropText(stores, r.key);
+			if (settled(r.page) && get(r.key) === r.raw) drop(r.key);
 		},
 	};
 }

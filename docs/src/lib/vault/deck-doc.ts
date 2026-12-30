@@ -314,11 +314,13 @@ export function fits(doc: Y.Doc, update: Uint8Array): boolean {
 /**
  * A deck's first version, as one base: `first` (the text it started from), then `text` when the person had changed it.
  * Both steps are named by their texts, so every tab and device that starts from the same text makes the same items, and
- * sync merges them as one (the vault inversion review's finding 2; #4660).
+ * sync merges them as one (the vault inversion review's finding 2; #4660). An empty one has a letter too, put in and taken
+ * out: what is typed on it hangs on that letter, so it fits this deck and no other with the same id.
  */
 export function firstVersion(id: string, first: { text: string; sha: string }, next: { text: string; sha: string }): Uint8Array {
 	const doc = deckDoc(clientIdFor(`genesis:${id}:${first.sha}`));
-	localSave(doc, '', first.text);
+	localSave(doc, '', first.text || '\n');
+	if (!first.text) localSave(doc, '\n', '');
 	if (next.text !== first.text) {
 		doc.clientID = clientIdFor(`edited:${id}:${first.sha}:${next.sha}`);
 		localSave(doc, first.text, next.text);

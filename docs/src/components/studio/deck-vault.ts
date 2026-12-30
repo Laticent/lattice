@@ -150,6 +150,13 @@ export type DeckWrite = {
 /** Whether `runs` can have been typed on `head`: not when their letters are in it already. Its text can read as before them
  *  all the same, once another tab took them in and deleted them. */
 const typedOn = (head: Uint8Array, runs: Early['runs']): boolean => !headHas(head, runs.map((r) => r.by));
+const onNothing = (on: Early['on']): boolean => 'text' in on && !on.text;
+/** What was typed on nothing goes beside what is there: on a line of its own. The text with that line break, or null. */
+const besideLine = (was: string, now: string): string | null => {
+	if (now.startsWith(was) && was && !was.endsWith('\n') && now.length > was.length) return `${was}\n${now.slice(was.length)}`;
+	const add = now.endsWith(was) ? now.slice(0, now.length - was.length) : '';
+	return was && add && !add.endsWith('\n') ? `${add}\n${was}` : null;
+};
 type VaultText = { doc: DeckDoc; text: string; texts: string[] };
 /** Whether `to` is `from` with one stretch put in. */
 function onlyAdds(from: string, to: string): boolean {
@@ -366,7 +373,7 @@ export class DeckVault {
 	/** Take in what closed pages typed and could not save: their text is this page's to save now. An open page saves its own,
 	 *  unless `everyPage` (the deck is being deleted). A record that does not fit this deck's history is left where it is. */
 	private async takeRecords(id: string, open: Open, everyPage = false): Promise<void> {
-		const found = everyPage ? this.records?.others(id) : await this.records?.closed(id);
+		const found = everyPage ? this.records?.others(id) : await this.leftFor(id, open);
 		if (!found?.length) return;
 		const vault = await this.vaultNow(id);
 		const stamped = await this.stamped(id);
@@ -385,6 +392,11 @@ export class DeckVault {
 			}
 		}
 	}
+	/** What closed pages left for `open`. Nothing yet for a deck with no file: it starts with its first version (`land`), for
+	 *  without one its files read as strays of a deleted deck once it is emptied. */
+	private async leftFor(id: string, open: Open): Promise<TypedRecord[] | undefined> {
+		return open.seen.size || open.own.length ? this.records?.closed(id) : undefined;
+	}
 	/** Give the deck the first version `text`, and `open` its doc. */
 	private async startOn(id: string, open: Open, mine: string, text: string): Promise<void> {
 		await this.writeFirst(id, text, text);
@@ -392,40 +404,33 @@ export class DeckVault {
 		Object.assign(open, { doc, seen, base });
 	}
 	/** A deck with no file, whose pages closed before its first save: their records are all there is of it. Its first version is
-	 *  the text they typed on. A new deck has none: what was typed first is it. A record that names a state is of a deck that
-	 *  had files, so it was deleted, and starts nothing. */
+	 *  the text they typed on. A record that names a state is of a deck that had files, so it was deleted, and starts nothing. */
 	private async fromRecords(id: string, open: Open, mine: string): Promise<void> {
 		const found = (await this.records?.closed(id)) ?? [];
-		const texts = found.flatMap((r) => (r.steps?.length && 'text' in r.steps[0].on ? [{ r, steps: r.steps, on: r.steps[0].on.text }] : []));
-		if (!texts.length) return;
-		const { doc } = this.nothing();
-		const empty = headOf(doc);
-		const news = texts.filter((t) => !t.on);
-		for (const { steps } of news) {
-			const u = playSteps(doc, empty, steps[0].runs);
-			if (u) yApply(doc, u);
-		}
-		const first = docText(doc) || texts.find((t) => t.on)?.on;
-		if (!first) return;
-		await this.startOn(id, open, mine, first);
-		// The first version holds these steps now: they are not played again.
-		const taken = this.taken.get(id) ?? new Map<string, string>();
-		this.taken.set(id, taken);
-		for (const { r, steps } of news) {
-			if (steps.length === 1) taken.set(r.key, r.raw);
-			else this.records?.restate(r, steps.slice(1));
-		}
+		const on = found.flatMap((r) => (r.steps && 'text' in r.steps[0].on && !r.placed?.[0] ? [r.steps[0].on.text] : []));
+		if (!on.length) return;
+		await this.startOn(id, open, mine, on.includes('') ? '' : on[0]);
 		await this.takeRecords(id, open);
 	}
 	/** Put a record's updates in the doc. `vault`: what the vault holds, when the updates are all of the record. */
 	private takeRecord(id: string, open: Open, r: TypedRecord, updates: Uint8Array[], vault: VaultText | null): void {
 		// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
 		const back = vault && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
-		for (const u of [...updates, back]) this.takeIn(id, open, u);
+		const beside = r.steps?.some(({ on }) => onNothing(on));
+		for (const u of [...updates, back]) beside ? this.takeBeside(id, open, u) : this.takeIn(id, open, u);
 	}
 	/** Another page's update, in this doc now: what it adds here is this page's to save. */
 	private takeIn(id: string, open: Open, update: Uint8Array | null): void {
 		const { delta } = update ? applied(open.doc, update) : { delta: null };
+		if (delta) this.hold(id, open, delta);
+	}
+	/** The same for what was typed on nothing. */
+	private takeBeside(id: string, open: Open, update: Uint8Array | null): void {
+		const was = docText(open.doc);
+		this.takeIn(id, open, update);
+		const now = docText(open.doc);
+		const apart = besideLine(was, now);
+		const { delta } = apart === null ? { delta: null } : localSave(open.doc, now, apart);
 		if (delta) this.hold(id, open, delta);
 	}
 	/** What `r` adds to `open`'s doc. `whole`: that is all of it, so the entry can go once this is saved. */
@@ -453,23 +458,28 @@ export class DeckVault {
 		const u = playSteps(doc, head, [{ by: clientIdFor(`old:${id}:${r.from}:${r.sum}:${sumOf(on)}`), steps: [stepOf(on, text)] }]);
 		return u ? { updates: [files, u], whole: true } : { updates: [], whole: false };
 	}
-	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. A closed page's
-	 *  record then names that state in place of the text, so it makes the same letters whenever it is played again, also after
-	 *  the deck went back to that text. */
+	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. For a closed page
+	 *  that state is remembered (typed-records `place`), so its steps make the same letters whenever they are played again, also
+	 *  after the deck went back to the text they were typed on. */
 	private played(id: string, open: Open, r: TypedRecord, steps: readonly Early[], stamped: { text: string; head: Uint8Array } | null, closed: boolean): { updates: Uint8Array[]; whole: boolean } {
 		const updates: Uint8Array[] = [];
-		const named = [...steps];
-		for (const [i, { on, runs, from }] of steps.entries()) {
-			// With no state named, a deck.md that still is the text they were typed on says it, else the deck's first version.
-			const same = stamped && 'text' in on && on.text === stamped.text && typedOn(stamped.head, runs);
-			const head = 'head' in on ? unb64(on.head) : same ? stamped.head : this.headOn(id, open.doc, on);
-			const u = head && playSteps(open.doc, head, runs);
+		const placed = steps.map((_, i) => r.placed?.[i] ?? null);
+		for (const [i, { on, runs }] of steps.entries()) {
+			const at = placed[i] ?? this.placeOf(id, open.doc, on, runs, stamped);
+			const u = at && playSteps(open.doc, unb64(at), runs);
 			if (!u) continue;
 			updates.push(u);
-			if ('text' in on) named[i] = { on: { head: b64(head) }, runs, from };
+			if (!('head' in on)) placed[i] = at;
 		}
-		if (closed && named.some((s, i) => s !== steps[i])) r.raw = this.records?.restate(r, named) ?? r.raw;
+		if (closed && placed.some((p, i) => p && p !== r.placed?.[i])) this.records?.place(r, placed);
 		return { updates, whole: updates.length === steps.length };
+	}
+	/** The state steps go on. With none named, a deck.md that still is the text they were typed on says it, else the deck's
+	 *  first version. */
+	private placeOf(id: string, doc: DeckDoc, on: Early['on'], runs: Early['runs'], stamped: { text: string; head: Uint8Array } | null): string | null {
+		const same = stamped && 'text' in on && on.text === stamped.text && typedOn(stamped.head, runs);
+		const head = 'head' in on ? unb64(on.head) : same ? stamped.head : this.headOn(id, doc, on);
+		return head && b64(head);
 	}
 	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell. */
 	async textWith(id: string, early: Early): Promise<string | null | undefined> {
@@ -490,7 +500,7 @@ export class DeckVault {
 	/** What the first version of `id` from `text` is, for `headOn`. */
 	private async firstOf(id: string, text: string): Promise<void> {
 		const key = `${id} ${text}`;
-		if (!text || this.firsts.has(key)) return;
+		if (this.firsts.has(key)) return;
 		const it = { text, sha: await shaText(text) };
 		const { doc } = loadDoc(pageClient(), firstVersion(id, it, it), []);
 		this.firsts.set(key, { doc, head: headOf(doc) });
@@ -659,7 +669,9 @@ export class DeckVault {
 		// stamp's state, as a client named by the text, so two tabs adopting it create the same items.
 		// Keyed by the base AND the text: two devices adopting one text from different bases must not share item ids (the
 		// inversion review's finding 3).
-		const adopted = head ? adoptOutside(open.doc, unb64(head.head), md, `${id}:${await shaText(head.head)}:${mdSha}`) : null;
+		// Emptied, with a stop before deck.md: that is the text of `prev`, and nothing was changed outside.
+		const on = head?.sha256 !== mdSha && head?.prev?.sha256 === mdSha ? head.prev : head;
+		const adopted = on ? adoptOutside(open.doc, unb64(on.head), md, `${id}:${await shaText(on.head)}:${mdSha}`) : null;
 		const res = adopted ?? localSave(open.doc, cur, md);
 		if (res.delta) {
 			this.hold(id, open, res.delta);
@@ -760,7 +772,8 @@ export class DeckVault {
 	}
 	/** Edits no doc can take now: they wait here, and in this page's record. */
 	private wait(id: string, edits: readonly Edit[], first = false): void {
-		const now = edits.map((e) => ({ ...e, early: e.early ?? this.records?.early.note(id, e.base, e.next) }));
+		const typed = this.records?.early;
+		const now = edits.map((e) => ({ ...e, early: e.early ?? typed?.note(id, e.base, e.next) ?? typed?.made(id, e.next) }));
 		const early = this.early.get(id) ?? [];
 		this.early.set(id, first ? [...now, ...early] : [...early, ...now]);
 	}
@@ -796,13 +809,14 @@ export class DeckVault {
 		if (!u && !landing && 'head' in early.on) return 'later';
 		const how = u ? 'steps' : (was ?? 'text');
 		this.went.set(early, how);
+		const beside = onNothing(early.on);
 		if (u && head) early.on = { head: b64(head) }; // named from here on: what is typed next stands on it
-		this.takeIn(id, open, u);
+		beside ? this.takeBeside(id, open, u) : this.takeIn(id, open, u);
 		return how;
 	}
 	/** Steps typed on a text whose first version is not made yet: only a landing makes it (`firstOf`), and drops it after. */
 	private lacksFirst(id: string, on: Early['on'], landing: boolean): boolean {
-		return 'text' in on && on.text !== '' && (!landing || !this.firsts.has(`${id} ${on.text}`));
+		return 'text' in on && (!landing || !this.firsts.has(`${id} ${on.text}`));
 	}
 	/**
 	 * The deck's text after another tab or device saved it, for this tab to show. With the doc open here, the change goes into
@@ -835,8 +849,9 @@ export class DeckVault {
 		if (known && ![known.sha256, known.prev?.sha256].includes(sha)) return { text: await this.land(id) };
 		const typed = this.typed(open);
 		if (typed && savedSince([...(known?.texts ?? []), sumOf(md)], typed)) return { text: await this.land(id) }; // it has this page's lines already
-		if (gone(open, files, mine) || rewritten(open, fresh, bytes)) await this.reread(id, open, mine);
-		else if (all && fits(open.doc, all)) {
+		if (gone(open, files, mine) || rewritten(open, fresh, bytes)) {
+			if (await this.reread(id, open, mine)) rebase(open);
+		} else if (all && fits(open.doc, all)) {
 			yApply(open.doc, all); // as one: two files can each need the other (#4696)
 			markRead(open, fresh, bytes);
 			rebase(open);
@@ -895,14 +910,14 @@ export class DeckVault {
 				await this.firstOf(id, early.on.text);
 				// Typed on a text whose state this page did not know. deck.md can be that text, and says it best: the first version can
 				// have read the same, with letters that are gone since.
-				const state = early.on.text ? await this.headAt(id, early.on.text) : null;
+				const state = await this.headAt(id, early.on.text);
 				if (state && typedOn(unb64(state), early.runs)) early.on = { head: state };
 			}
 			if (!open.seen.size && !open.own.length && !this.early.has(id) && md === null) await this.fromRecords(id, open, mine);
 			// From here to `takeEarly` nothing is waited for unless a first version is made: an edit typed in between would go in without it.
 			const early = this.early.get(id)?.[0];
-			const first = early?.base || early?.next;
-			if (first && !open.seen.size && !open.own.length && docText(open.doc) === '') {
+			const first = early?.early && onNothing(early.early.on) ? '' : early?.base || early?.next;
+			if (first !== undefined && !open.seen.size && !open.own.length && docText(open.doc) === '') {
 				// A new deck: its first version is the text this tab opened, and the edit goes on top, so another tab or device
 				// that opened the same text makes the same first version (#4660). So is a deck whose files are gone (another
 				// device deleted it while this tab had it open, S6c): with no history to merge against, a three-way merge from
@@ -1056,10 +1071,11 @@ export class DeckVault {
 			const open = this.opened.get(id);
 			const typed = options.elsewhere && open?.ready && open.behind ? docText(open.doc) : null;
 			// What pages typed and could not save goes to the Trash with the deck. A disk that is full must not keep the deck.
-			if (options.trash !== false && this.records?.others(id).length) await this.landAll(id, mine).catch(() => {});
+			const theirs = this.records?.others(id) ?? [];
+			if (options.trash !== false && theirs.length) await this.landAll(id, mine).catch(() => {});
 			const early = this.early.get(id) ?? [];
 			this.forget(id, true);
-			this.records?.clear(id);
+			this.records?.clear(id, theirs);
 			// Deleted on another device while text typed here waits: the whole text starts the deck again with the next landing.
 			const again = [...(typed === null ? [] : [{ base: typed, next: typed }]), ...early.map(({ base, next }) => ({ base, next }))];
 			if (options.elsewhere && again.length) this.wait(id, again);

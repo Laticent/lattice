@@ -55,6 +55,8 @@ export function bothTyped(base: string, theirs: string, mine: string): string {
 	return `${before}${before && !before.endsWith('\n') ? '\n' : ''}${added}\n${theirs.slice(end)}`;
 }
 
+/** Who wrote the letters of one run: an id as deck-doc `pageClient` makes them. */
+const newLetters = () => 2 ** 32 + Math.floor(Math.random() * (2 ** 53 - 2 ** 32));
 export const newPageName = () => `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 
 export type Stores = {
@@ -104,9 +106,7 @@ export function earlyTyped(page: string, stores: Stores) {
 		/** How to make `text`, for the startup copy; undefined while that is not known. */
 		originOf(deck: string, text: string): Early | undefined {
 			const t = typed.get(deck);
-			const on = t?.list[0].on;
-			// A new deck's own text is no state another page could start from.
-			if (t?.text === text && t.list.length === 1 && on && !('text' in on && !on.text)) return t.list[0];
+			if (t?.text === text && t.list.length === 1) return t.list[0];
 			const k = known.get(deck);
 			return k?.text === text ? k.early : undefined;
 		},
@@ -115,16 +115,25 @@ export function earlyTyped(page: string, stores: Stores) {
 			const k = known.get(deck);
 			return k?.text === text && k?.early.runs.length ? k.early : undefined;
 		},
+		/** `deck` starts here with `text` in it, new or after it was deleted elsewhere: that is its first version, and what is
+		 *  typed next stands on it. */
+		made(deck: string, text: string): Early | undefined {
+			if (typed.has(deck)) return undefined;
+			const early: Early = { on: { text }, runs: [{ by: newLetters(), steps: [] }], from: sumOf('') };
+			typed.set(deck, { list: [early], text });
+			write(page, deck, [early], sumOf(text));
+			return early;
+		},
 		/** An edit of `deck` from `base` to `next` that no doc takes yet: keep it. Every edit of one run gives the same object
-		 *  back, which holds them all. */
-		note(deck: string, base: string, next: string): Early | undefined {
+		 *  back, which holds them all. `base` null: a new deck. */
+		note(deck: string, base: string | null, next: string): Early | undefined {
+			if (base === null) return next ? this.made(deck, next) : this.note(deck, '', next);
 			let t = typed.get(deck);
 			if (base === next && t?.text !== base) return undefined;
 			if (!t || t.text !== base) {
 				const k = known.get(deck);
 				const from = k?.text === base ? k.early : { on: { text: base }, runs: [] };
-				// The id is as deck-doc `pageClient` makes them.
-				const run = { by: 2 ** 32 + Math.floor(Math.random() * (2 ** 53 - 2 ** 32)), steps: [] };
+				const run = { by: newLetters(), steps: [] };
 				t = { list: [...(t?.list ?? []), { on: from.on, runs: [...from.runs.map((r) => ({ by: r.by, steps: [...r.steps] })), run], from: sumOf(base) }], text: base };
 				typed.set(deck, t);
 			}
