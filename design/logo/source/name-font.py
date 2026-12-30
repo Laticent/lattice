@@ -42,7 +42,7 @@ def build(top, tall):
     font.setupHorizontalMetrics({g: (round((x1 - x0) * k) if g == letters[0] else 0, 0) for g in names})
     font.setupHorizontalHeader(ascent=half, descent=-half)
     font.setupNameTable({"familyName": "Feybon Name", "styleName": "Regular", "licenseDescription": LICENSE})
-    font.setupOS2(sTypoAscender=half, sTypoDescender=-half, sTypoLineGap=0, usWinAscent=half, usWinDescent=half, fsSelection=0x40)
+    font.setupOS2(fsType=0, sTypoAscender=half, sTypoDescender=-half, sTypoLineGap=0, usWinAscent=half, usWinDescent=half, fsSelection=0x40)
     font.setupPost(keepGlyphNames=False)
     font.font["head"].created = font.font["head"].modified = 2082844800  # 1970: the same bytes on every run
     font.font.recalcTimestamp = False

@@ -248,7 +248,7 @@ export const NAME_HEIGHT = {n(tall)};
    a solid bar, and only text is darkened when a dark page prints on white. */
 @font-face {{
 	font-family: "Feybon Name";
-	src: url("data:font/woff2;base64,{name_font()}") format("woff2");
+	src: url(data:font/woff2;base64,{name_font()}) format("woff2");
 }}
 @media print {{
 	.brand-name {{
