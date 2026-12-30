@@ -29,9 +29,12 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 
 - `oneLevel`: a drawing that holds a picture, another drawing or a font becomes a PNG at the size the slide shows it, innermost first. A plain drawing
   stays a drawing. A photo keeps the deck's own setting and is encoded once.
+  Where the slide stretches a drawing to a box of another shape, the bitmap has that box's shape, so the drawing keeps its own proportions.
+- `picturesUnder`: pictures are found in the slide's elements, inline styles and style sheets, never in its text.
 - `loadPicture`: the `load` event.
 - `drawWhole`: a strip under the slide, in the same image, shows one inked pixel of each bitmap. The slide is kept when all are there just before
-  and just after it is drawn. After 8 s it ships without the missing one, and the export's notice names it.
+  and just after it is drawn. After 8 s it ships without the missing one, and the export's notice (or
+  the command line's warning) names it. A bitmap that used up that wait once gets half a second on later slides.
 
 ## 3. What was tried and dropped
 
@@ -40,7 +43,15 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 - **Wait a fixed time.** No time is right for every machine, and a slow one still loses.
 - **Keep a deeper drawing and redraw until it shows.** Chromium never shows it as a mask in the same image.
 
+- **Find the addresses in the slide's text.** A code block that showed one was changed, or named as a missing picture; one served with a generic type,
+  or written over many lines as Inkscape does, was not found.
+- **Name a picture by a sample of its bytes.** Two logos around one photo that differ in a color got one name, and one was drawn for both. The name is
+  now a hash of all of it.
+- **Take any pixel with ink as the witness.** In a soft shadow the first one is too faint to see, and a healthy slide waited 8 s. The witness is the most
+  solid pixel.
+
 ## 4. What it costs
 
+A slide with such a drawing takes about 0.2 s longer in an image export, whose thumbnail needs a smaller bitmap and so an image of its own.
 Numbers against `main` are in PR #4793. A drawing that holds a picture is a bitmap in the export, at the slide's own resolution: it is no longer sharp
 beyond that, which it never was, because the page is one picture.

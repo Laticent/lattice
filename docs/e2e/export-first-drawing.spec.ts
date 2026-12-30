@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import pictures from './fixtures/export-pictures.json' with { type: 'json' };
-import { downloadShareExport, expect, expectNotice, livePreview, railButtons, shareExport, test, writeDeck } from './studio-fixture';
+import { downloadShareExport, expect, expectNotice, livePreview, noNotice, railButtons, shareExport, test, writeDeck } from './studio-fixture';
 
 // THE FIRST EXPORT OF A PAGE CARRIES EVERY PICTURE (lib/core/whole-draw.mjs). Browsers differ in when a picture inside a slide's SVG can be drawn,
 // and most keep one once it has been seen, so only a page's first export lost them. Before whole-draw.mjs, a logo wall lost every logo in Firefox,
@@ -77,7 +77,83 @@ async function redPoints(page: Page, slide: number, count: number) {
 	return (await read()).sort((a, b) => a.kind - b.kind);
 }
 
+// PICTURES A SHORT CUT GETS WRONG. Each was drawn wrong, or named as missing, by an earlier version of whole-draw.mjs. `points` are shares of the box the
+// picture is in, with the color the live slide shows there.
+const BOX = 'width:300px;height:300px;background-color:#e0e0e0';
+const RED_HALF = '<rect width="480" height="240" fill="#d01010"/>';
+const pair = (color: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240"><rect width="480" height="240" fill="${color}"/><image width="60" height="60" href="${P.redPng}"/></svg>`;
+const soft = (page: Page) =>
+	page.evaluate(() => {
+		const c = Object.assign(document.createElement('canvas'), { width: 500, height: 300 });
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		const glow = g.createRadialGradient(250, 150, 0, 250, 150, 140);
+		glow.addColorStop(0, 'rgba(0,0,0,0.35)');
+		glow.addColorStop(1, 'rgba(0,0,0,0)');
+		g.fillStyle = glow;
+		g.fillRect(0, 0, 500, 300);
+		return c.toDataURL('image/png').split(',')[1];
+	});
+type Case = { name: string; html: (url: string) => string; type?: string; body: string | Buffer; points: Array<[number, number, 'red' | 'blue' | 'gray' | 'dim']> };
+const background = (css: string) => (url: string) => `<div data-case style="${BOX};background-image:url(${url});background-repeat:no-repeat;${css}"></div>`;
+const cases = (glow: string): Case[] => [
+	{ name: 'one of two drawings that differ in a color', html: background(''), body: pair('#d01010'), points: [[0.5, 0.5, 'red']] },
+	{ name: 'the other of the two', html: background(''), body: pair('#1010d0'), points: [[0.5, 0.5, 'blue']] },
+	{ name: 'a drawing in a box of another shape', html: background('background-size:100% 100%'), body: pair('#1010d0'), points: [[0.5, 0.5, 'blue'], [0.5, 0.1, 'gray'], [0.5, 0.9, 'gray']] },
+	{ name: 'a drawing sized in millimeters', html: background(''), body: pair('#1010d0').replace('width="480" height="240" viewBox', 'width="50mm" height="25mm" viewBox'), points: [[0.4, 0.2, 'blue'], [0.8, 0.2, 'gray'], [0.4, 0.5, 'gray']] },
+	{ name: 'a large PNG served with no picture type', html: background('background-size:cover'), type: 'application/octet-stream', body: Buffer.from(P.bigPng.split(',')[1], 'base64'), points: [[0.7, 0.5, 'red']] },
+	{ name: 'a drawing whose picture is written on many lines', html: background('background-size:cover'), body: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="240">${RED_HALF.replace('#d01010', '#1010d0')}<image width="480" height="240" preserveAspectRatio="none" xlink:href="${P.redPng.replace(/(.{76})/g, '$1&#10;')}"/></svg>`, points: [[0.5, 0.5, 'red']] },
+	{ name: 'a soft shadow with no solid pixel', html: background('background-size:300px 180px'), type: 'image/png', body: Buffer.from(glow, 'base64'), points: [[0.5, 0.3, 'dim'], [0.5, 0.9, 'gray']] },
+];
+
 for (const tag of [' @gecko', ' @webkit-tablet']) {
+	test(`an export draws a picture as the slide shows it, and names none that is there${tag}`, async ({ page }) => {
+		test.setTimeout(240_000);
+		const list = cases(await soft(page));
+		await page.route('**/pictures/case-*', (route) => {
+			const c = list[Number(route.request().url().match(/case-(\d+)/)?.[1])];
+			return route.fulfill({ contentType: c.type ?? 'image/svg+xml', body: c.body });
+		});
+		const words = '```\n<img src="data:image/png;base64,iVBORw0KGgo" alt="x">\n```\n';
+		await writeDeck(page, ['---\npalette: indaco\ncolor-mode: light\n---\n\n## First\n\nWords.\n', ...list.map((c, i) => `## Case\n\n${c.html(`/pictures/case-${i}`)}\n`), `## Words\n\n${words}`].join('\n---\n\n'), list.length + 2);
+		await railButtons(page).nth(1).click();
+		const box = () =>
+			livePreview(page).locator('.feybon > section').first().evaluate((el) => {
+				const o = el.getBoundingClientRect();
+				const e = el.querySelector('[style*="/pictures/case-"]')?.getBoundingClientRect();
+				return e ? { x: (e.x - o.x) / o.width, y: (e.y - o.y) / o.height, w: e.width / o.width, h: e.height / o.height } : null;
+			});
+		await expect.poll(box, { timeout: 60_000 }).not.toBeNull();
+		const at = (await box()) as { x: number; y: number; w: number; h: number };
+		const zip = await JSZip.loadAsync(readFileSync(await downloadShareExport(page, 'images', 'zip')));
+		const wrong: string[] = [];
+		for (const [i, c] of list.entries()) {
+			const name = Object.keys(zip.files).find((n) => new RegExp(`-0*${i + 2}\\.png$`).test(n) && !/thumb/.test(n)) as string;
+			const seen = await page.evaluate(
+				async ({ png, points }) => {
+					const img = new Image();
+					img.src = `data:image/png;base64,${png}`;
+					await img.decode();
+					const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+					const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+					g.drawImage(img, 0, 0);
+					return points.map(([x, y]) => {
+						const [r, gr, b] = g.getImageData(Math.floor(x * canvas.width), Math.floor(y * canvas.height), 1, 1).data;
+						if (r > 150 && gr < 90 && b < 90) return 'red';
+						if (b > 150 && gr < 90 && r < 90) return 'blue';
+						return Math.max(r, gr, b) - Math.min(r, gr, b) > 12 ? `rgb(${r},${gr},${b})` : r < 200 ? 'dim' : 'gray';
+					});
+				},
+				{ png: await zip.files[name].async('base64'), points: c.points.map(([x, y]) => [at.x + at.w * x, at.y + at.h * y] as const) },
+			);
+			c.points.forEach(([x, y, want], k) => {
+				if (seen[k] !== want) wrong.push(`${c.name}: ${seen[k]} at ${x}, ${y}, not ${want}`);
+			});
+		}
+		expect(wrong).toEqual([]);
+		await expectNotice(page, / ready\b/);
+		expect(await noNotice(page, /could not load every image/), 'nothing that is there is named as missing').toBe(true);
+	});
+
 	test(`the first image export of a page has every kind of picture in every use, full size and in the thumbnail${tag}`, async ({ page }) => {
 		test.setTimeout(300_000);
 		await servePictures(page);

@@ -162,8 +162,9 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 			fontCss: fonts.css,
 			hostFamilies: fonts.vendored,
 			toDataUri: readDataUri,
-			onImageError: (url: string) => {
-				if (drawnBySlide(section, url)) missing = true;
+			// A picture that was read but that the browser never drew is the same hole in the live tile, so the still is kept.
+			onImageError: (url: string, err?: unknown) => {
+				if (!(err as { undrawn?: boolean } | undefined)?.undrawn && drawnBySlide(section, url)) missing = true;
 			},
 		});
 		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
