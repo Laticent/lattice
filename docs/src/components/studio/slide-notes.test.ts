@@ -114,3 +114,18 @@ describe('the body round-trips whatever the author types', () => {
 		expect(setSlideNote(slide, 'note', 'real')).toBe(`${slide}\n\n<!-- @note{real} -->`);
 	});
 });
+
+describe('everything but the note stays as it was', () => {
+	const typing = '# Hi  \n\n\n\nBody and ';
+	it.each([
+		['a note at the end is written in place', `${typing}\n\n<!-- @say{old} -->`, 'new', `${typing}\n\n<!-- @say{new} -->`],
+		['a note at the end is taken out', `${typing}\n\n<!-- @say{old} -->`, '', typing],
+		['a note in the middle moves to the end', `${typing}\n\n<!-- @say{old} -->\n\nMore. `, 'new', `${typing}\n\nMore. \n\n<!-- @say{new} -->`],
+		['a note at the start is taken out', '<!-- @say{old} -->\n\n    code\n\n\nBody ', '', '    code\n\n\nBody '],
+		['a note inside a line is taken out', 'One <!-- @say{old} --> two \nthree', '', 'One  two \nthree'],
+		['a code sample keeps its blank lines', '```\ncode   \n\n\nmore\n```\n\n<!-- @say{old} -->\n\nBody', '', '```\ncode   \n\n\nmore\n```\n\nBody'],
+		['a slide that is only a note', '<!-- @say{old} -->', '', ''],
+	])('%s', (_, slide, text, want) => {
+		expect(setSlideNote(slide, 'say', text)).toBe(want);
+	});
+});

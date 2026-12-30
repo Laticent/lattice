@@ -12,25 +12,34 @@
 // a panes marker. The grammar is the engine's (lib/core/note-grammar.mjs, through slide-directives.ts), and the scan
 // is the shared fence-aware `comments()`, so a comment shown inside a code sample is content, never a note.
 
-import { comments, type NoteName, readNoteBody, tidyOutsideFences, writeNoteComment } from '../../lib/slide-directives';
+import { comments, type NoteName, readNoteBody, writeNoteComment } from '../../lib/slide-directives';
 
 export type { NoteName };
 
+/** `src` without its characters from `start` to `end`, a note, and without the blank lines that only it needed. Every other
+ *  character stays, spaces at the end of a line too: in a live session someone can be typing right there. */
+function withoutNote(src: string, start: number, end: number): string {
+	const [above, below] = [src.slice(0, start), src.slice(end)];
+	const text = above.replace(/\n\s*$/, '');
+	const rest = below.replace(/^(?:[ \t]*\n)+/, '');
+	if (!below.trim()) return text;
+	if (!above.trim()) return rest;
+	return text !== above && rest !== below ? `${text}\n\n${rest}` : above + below;
+}
+
 /**
- * Set (or clear, with empty text) the slide's note named `name`: remove every `@name{…}` comment on the slide, then
- * append one, written by the engine's `writeNote`. Every other comment (plain comments, the other three notes,
- * directives, records, panes markers) and everything inside a fenced code block is left as it was.
+ * Set (or clear, with empty text) the slide's note named `name`. A note that ends the slide is written where it is. Else every
+ * `@name{…}` comment on the slide is removed and one is added at the end, written by the engine's `writeNote`. Everything else
+ * is left as it was: other comments (plain comments, the other three notes, directives, records, panes markers), fenced code
+ * blocks, and the slide's own text.
  */
 export function setSlideNote(chunk: string, name: NoteName, text: string): string {
 	const src = String(chunk ?? '');
-	const ranges = comments(src)
-		.filter((c) => readNoteBody(c.body)?.name === name)
-		.map((c) => [c.start, c.end] as [number, number]);
-	let out = src;
-	for (let i = ranges.length - 1; i >= 0; i--) out = out.slice(0, ranges[i][0]) + out.slice(ranges[i][1]);
-	// Tidy only the gaps a removed note left (a run of blank lines, the tail), never a fenced code block's interior.
-	if (ranges.length) out = tidyOutsideFences(out);
-	out = out.trim();
 	const t = String(text ?? '').trim();
-	return t ? `${out}\n\n${writeNoteComment(name, t)}` : out;
+	const old = comments(src).filter((c) => readNoteBody(c.body)?.name === name);
+	const [only] = old;
+	if (t && old.length === 1 && !src.slice(only.end).trim()) return src.slice(0, only.start) + writeNoteComment(name, t);
+	const out = old.reduceRight((s, c) => withoutNote(s, c.start, c.end), src);
+	if (!t) return out;
+	return out.trim() ? `${out.replace(/\n\s*$/, '')}\n\n${writeNoteComment(name, t)}` : writeNoteComment(name, t);
 }

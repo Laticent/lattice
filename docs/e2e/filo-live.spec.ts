@@ -954,6 +954,28 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
+	for (const saved of [false, true]) test(`a field saved while a co-editor types at the end of the slide leaves their words together, ${saved ? 'over an old note' : 'as its first note'}`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, saved ? { deck: DECK.replace('Body two.', 'Body two.\n\n<!-- @say{old} -->') } : {});
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await host.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(1).click();
+		await openSlideSettings(host);
+		await openSection(host, CHROME.slideTab.notes);
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.click();
+		await host.keyboard.press('ControlOrMeta+a');
+		await host.keyboard.insertText('mine now');
+		// They stop for a moment after a space.
+		await guest.locator('.cm-line', { hasText: 'Body two.' }).first().click();
+		await guest.keyboard.press('End');
+		await guest.keyboard.type(' And ');
+		await expect.poll(() => sourceOf(host)).toContain('Body two. And ');
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await expect.poll(() => sourceOf(guest)).toContain('@say{mine now}');
+		await guest.keyboard.type('more');
+		await bothHold(pair, (x) => x.includes('Body two. And more\n\n<!-- @say{mine now} -->\n'), 'the words are apart, or the note is not on its slide');
+	});
+
 	test('words typed in a panel field are saved on their slide after a co-editor moved it', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;

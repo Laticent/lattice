@@ -24,3 +24,7 @@ done when — own words inserted inside a slide that a co-editor deleted at the 
             does not bring them back twice.
 evidence  — a two-person test with both sides' data-channel messages held back: red on main in Chromium, Firefox and WebKit.
 verify    — hold RTCDataChannel.send on both pages, save a field on one, delete its slide on the other, release both
+
+The same happens when the other person MOVES the slide at that moment: to the shared text a move is a delete and a new
+slide. Seen within about 30 ms of leaving the field, on `main` and on #4797. Words that replaced an old note can then be on
+no slide.
