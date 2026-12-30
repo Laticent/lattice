@@ -608,7 +608,7 @@ describe('appliedApart: two pages’ words on one empty line', () => {
 		const on = start('');
 		const updates = [page(on, 1001, 'one'), page(on, 1002, 'two')];
 		const d = into(on, ...updates);
-		const joined = docText(d).replace('\n', ' ');
+		const joined = docText(d).replaceAll('\n', ' ');
 		localSave(d, docText(d), joined);
 		for (const u of updates) appliedApart(d, u);
 		expect(docText(d)).toBe(joined);
