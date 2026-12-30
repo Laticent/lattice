@@ -9,10 +9,10 @@ tags: []
 line: feat-brand-kit
 state: working
 checkpoint: 25% (kirk)
-updated: 2026-12-30T10:14:56Z
+updated: 2026-12-30T10:17:04Z
 budget: 1 agent runs (Opus)
 goal: A brand kit in design/logo/ a stranger can use, and the logo's own letters on the site and in the Studio
-waits_on: "#4791 to land (one iPhone Simulator run, then the owner's merge), and the owner's look at the lettering (https://claude.ai/artifact/2738dVugtVhf9ZMAfLGVRY)"
+waits_on: "#4791 to land, and the owner's look at the lettering"
 unblocks: none
 ---
 
@@ -27,16 +27,22 @@ Checked locally: 14 of 14 kit unit tests; logo and Studio parity specs 49 of 49 
 Is the lettering right as shown in the before and after pictures? The command center asks the owner.
 
 ## Next steps, in order
-1. **P1 · When #4791's Simulator run reports, get its regrade and repost its card**
+1. **P1 · Regrade #4791 after its Simulator run**
    - why: the run is what kept its card at HIGH
-   - where: the harness comment that follows the script on #4791, artifacts `mark-*.png` and `mark.log`
-   - done when: the log says `MK VERDICT | 24 of 24 as expected` and the checker has regraded
+   - where: the harness comment on #4791, `mark.log`
+   - done when: 24 of 24 as expected, and regraded
    - evidence: the run's URL on the card
-   - verify: open the pictures and read the log
-2. **P1 · When #4791 has landed, merge `main` into this branch, then CI, the repeat runs, the grade and the card**
-   - why: until then this branch's diff shows #4791's changes too
-   - where: `design/logo/`, `docs/src/components/site/`, `docs/e2e/brand-mark.spec.ts`; in a conflict with #4791's files, keep this branch's version
-   - done when: `ci:run` is green, `studio-e2e-nightly.yml` passes with `spec=e2e/brand-mark.spec.ts` at repeat 10 and again at repeat 5 with 4 workers, and the card is on the PR
+   - verify: open the pictures, read the log
+2. **P1 · Merge main in once #4791 lands**
+   - why: until then the diff shows #4791's changes too
+   - where: `design/logo/`, `docs/src/components/site/`
+   - done when: `ci:run` is green on the new head
+   - evidence: the run URL in the PR body
+   - verify: the diff shows only the kit
+3. **P1 · Repeat runs, grade, card**
+   - why: the logo spec must hold in every engine
+   - where: `studio-e2e-nightly.yml`, the brand-mark spec
+   - done when: 10 repeats, then 5 with 4 workers, pass
    - evidence: the run URLs in the PR body
    - verify: read each project's shard
 
@@ -46,6 +52,7 @@ Is the lettering right as shown in the before and after pictures? The command ce
 - The name's outline must not go in the HTML: the getting-started page has under 1 KB left below its ceiling. It is a mask in `docs/src/styles/brand-name.generated.css`.
 - In Firefox the footer logo can sit half a pixel off on sharp screens. The footer's position depends on the text above it, so it stays, and the card says so.
 - PNG icons differ slightly between Chromium builds: don't commit a re-run of `tools/make-pwa-icons.js` when the symbol hasn't changed.
+- Where this branch conflicts with #4791's files, keep this branch's version.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
