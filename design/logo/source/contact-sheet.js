@@ -19,7 +19,7 @@ const groundOf = (name, scheme) => {
   return scheme === 'dark' ? NIGHT : CREAM;
 };
 const GROUPS = [
-  ['Symbol', 'Two sizes of drawing: the full grid, and the small one for 32 px and under. A bare name adapts to the viewer; the rest are fixed.', n => /^feybon-mark/.test(n)],
+  ['Symbol', 'Two sizes of drawing: the full grid, and the small one for sizes under 30 px. A bare name adapts to the viewer; the rest are fixed.', n => /^feybon-mark/.test(n)],
   ['Name, and symbol plus name', 'Outlined, so they look the same with or without the font.', n => /^feybon-(wordmark|lockup)/.test(n)],
   ['Tile', 'The symbol with its own ground, for gray, color and photos. Shown on mid gray, where the plain symbol fails.', n => /^feybon-tile/.test(n)],
   ['Single color', 'For one-ink printing, engraving and icons that take the text color. The currentColor files are shown in cream on navy.', n => /^single-color/.test(n)],

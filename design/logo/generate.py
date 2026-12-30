@@ -5,15 +5,16 @@ A crystal grid (the structure) whose dots carry the spectrum ribbon (the color) 
 core. Structure is ink, color is signal. README.md is the guide; source/draw.py holds the shape
 and source/color.py the colors.
 
-    python3 design/logo/generate.py            write svg/ and the copies in docs/public/
+    python3 design/logo/generate.py            write svg/, tokens/, the guide's tables and docs/public/
     python3 design/logo/generate.py --check    exit 1 if any committed file differs
 
-Needs only Python. The name's outline comes from source/wordmark.json.
+Needs only Python. The name's outline, the print values and the smallest sizes come from the JSON
+files in source/, each written by the script beside it.
 """
-import os, sys
+import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "source"))
-from color import HEX  # noqa: E402
+from color import COLORS, FLOOR, GROUNDS, HEX, contrast, oklch_css  # noqa: E402
 from draw import C, FULL, MIN, WORDMARK, bonds, dots, n, reach, symbol  # noqa: E402
 
 PUBLIC = os.path.join(HERE, "..", "..", "docs", "public")
@@ -95,7 +96,72 @@ def files():
     return f
 
 
-# The site's copies. The first five addresses are linked from outside the repository (the README
+PRINT = json.load(open(os.path.join(HERE, "source", "print.json")))["cmyk"]
+SMALLEST = json.load(open(os.path.join(HERE, "source", "minsize.json")))["smallest"]
+
+
+def tokens():
+    css = ["/* Feybon's brand colors. Written by design/logo/generate.py; do not edit.",
+           "   Each fixed color, then two that follow the viewer's system. On a page with its own theme",
+           "   switch, set --feybon-bond and --feybon-name from the page's theme instead. */", ":root {"]
+    for k, (h, role) in COLORS.items():
+        css.append(f"  --feybon-{k}: {h}; /* {oklch_css(h)}; {role}; {contrast(h, HEX['cream']):.2f}:1 on cream, {contrast(h, HEX['night']):.2f}:1 on night */")
+    css += ["  --feybon-bond: var(--feybon-navy);", "  --feybon-name: var(--feybon-ink);", "  --feybon-ground: var(--feybon-cream);", "}",
+            "@media (prefers-color-scheme: dark) {", "  :root {", "    --feybon-bond: var(--feybon-sky);", "    --feybon-name: var(--feybon-cream);",
+            "    --feybon-ground: var(--feybon-night);", "  }", "}", ""]
+    data = {k: {"hex": h, "oklch": oklch_css(h), "role": role, "cmyk": PRINT[k],
+                "contrast": {"cream": round(contrast(h, HEX["cream"]), 2), "night": round(contrast(h, HEX["night"]), 2)}} for k, (h, role) in COLORS.items()}
+    return {"tokens.css": "\n".join(css), "tokens.json": json.dumps(data, indent=2) + "\n"}
+
+
+def table(head, rows):
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows])
+
+
+def ratio(a, b):
+    v = contrast(a, b)
+    return f"**{v:.2f}**" if v >= FLOOR else f"{v:.2f}"
+
+
+def guide_tables():
+    """The guide's measured tables, by marker name."""
+    drawn = {False: 2 * FULL["dot"], True: 2 * MIN["dot"]}
+    spare = {small: C - reach(small) for small in (False, True)}
+    drawn_colors = {d[4] for small in (False, True) for d in dots(small)}
+    low = lambda g: min((contrast(h, g), h) for h in drawn_colors)
+    def ground(name, g):
+        fmt = lambda v: f"**{v:.2f}**" if v >= FLOOR else f"{v:.2f}"
+        return [f"{name} `{g}`", ratio(HEX["navy"], g), ratio(HEX["sky"], g), f"{fmt(low(g)[0])} (`{low(g)[1]}`)", ratio(HEX["cream"], g), ratio(HEX["night"], g)]
+    space = [
+        ("Symbol", "feybon-mark", drawn[False], spare[False], 128),
+        ("Small symbol", "feybon-mark-min", drawn[True], spare[True], 128),
+        ("Symbol plus name", "feybon-lockup", drawn[False] * SCALE, INSET, 128),
+        ("Name", "feybon-wordmark", drawn[False] * SCALE, 0, WORDMARK["bounds"][3] - WORDMARK["bounds"][1]),
+    ]
+    pct = lambda v: f"{v * 100:.1f}".rstrip("0").rstrip(".") + "%"
+    return {
+        "colors": table(["Color", "Hex", "OKLCH", "Role", "On cream", "On night"],
+                        [[k, f"`{h}`", f"`{oklch_css(h)}`", role, ratio(h, HEX["cream"]), ratio(h, HEX["night"])] for k, (h, role) in COLORS.items()]),
+        "print": table(["Color", "C", "M", "Y", "K", "Total ink"], [[k, *map(str, v), f"{sum(v)}%"] for k, v in PRINT.items()]),
+        "grounds": table(["Ground", "Navy lines", "Sky lines", "Weakest dot", "Cream tile's edge", "Night tile's edge"], [ground(*g) for g in GROUNDS]),
+        "clear-space": table(["Drawing", "Clear space, as a share of the file's height", "Already inside the file", "Add around the file"],
+                             [[label, pct(d / h), pct(room / h), "nothing" if room >= d else pct((d - room) / h)] for label, _f, d, room, h in space]),
+        "smallest": table(["Drawing", "Smallest width on screen"], [[label, f"{SMALLEST[k]} px"] for label, k in
+                          (("Symbol", "mark"), ("Small symbol", "mark-min"), ("Name", "wordmark"), ("Symbol plus name", "lockup"))]),
+    }
+
+
+def guide():
+    """README.md with its measured tables rewritten in place."""
+    text = open(os.path.join(HERE, "README.md"), newline="").read()
+    for name, body in guide_tables().items():
+        text, hits = re.subn(rf"(<!-- table: {name} -->\n).*?(<!-- /table -->)", lambda m: m[1] + body + "\n" + m[2], text, flags=re.S)
+        if hits != 1:
+            sys.exit(f"README.md needs one <!-- table: {name} --> block")
+    return text
+
+
+# The site's copies. These addresses are linked from outside the repository (the README
 # header, decks, bookmarks), so they keep their names.
 WEB = {
     "feybon-mark.svg": "feybon-mark.svg",
@@ -103,26 +169,26 @@ WEB = {
     "favicon.svg": "feybon-mark-min.svg",
     "feybon-lockup.svg": "feybon-lockup-on-light.svg",
     "feybon-lockup-dark.svg": "feybon-lockup-on-dark.svg",
-    "feybon-mark-min-on-light.svg": "feybon-mark-min-on-light.svg",
-    "feybon-mark-min-on-dark.svg": "feybon-mark-min-on-dark.svg",
 }
 
 
 def main():
     made = files()
     out = {os.path.join(HERE, "svg", k): v for k, v in made.items()}
+    out.update({os.path.join(HERE, "tokens", k): v for k, v in tokens().items()})
+    out[os.path.join(HERE, "README.md")] = guide()
     out.update({os.path.join(PUBLIC, k): made[v] for k, v in WEB.items()})
     if "--check" in sys.argv[1:]:
         stale = [os.path.relpath(p) for p, v in out.items() if not os.path.exists(p) or open(p, newline="").read() != v]
         if stale:
             sys.exit("out of date, run python3 design/logo/generate.py:\n  " + "\n  ".join(stale))
-        print(f"{len(out)} vector files match")
+        print(f"{len(out)} files match")
         return
     for p, v in out.items():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", newline="") as fh:
             fh.write(v)
-    print(f"wrote {len(made)} files to svg/ and {len(WEB)} copies to docs/public/")
+    print(f"wrote {len(made)} vector files, the tokens, the guide's tables and {len(WEB)} copies in docs/public/")
 
 
 if __name__ == "__main__":

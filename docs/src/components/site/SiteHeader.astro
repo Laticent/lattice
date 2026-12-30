@@ -27,6 +27,7 @@
 //   mobileMenu  boolean   — render our hamburger+Sheet (standalone). False in the
 //                           docs zone, where Starlight owns the mobile menu (it
 //                           also carries the page TOC).
+import { BrandMark } from '@/components/site/BrandMark';
 import NavActions from './NavActions.tsx';
 // The React-free label derivation (#1592). `palette-label.ts` imports only the generated
 // theme catalog, so pulling it in here costs this page's module graph nothing — the point of
@@ -144,7 +145,7 @@ const paletteLabelCss = seedablePalettes
 <Wrapper class:list={['site-header', { 'is-standalone': standalone }]}>
 	<div class:list={['site-header-inner', { wide }]}>
 		<a class="sh-brand" href={homeHref} aria-label="Feybon — home">
-			<img class="sh-brand-logo" src={url('feybon-mark-min.svg')} alt="" width="30" height="30" />
+			<BrandMark size={30} className="sh-brand-logo" />
 			<span class="sh-brand-mark">Feybon</span>
 		</a>
 

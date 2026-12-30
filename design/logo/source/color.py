@@ -7,19 +7,19 @@ import math
 
 # hex, role. These are the symbol's colors as drawn; nothing here is new.
 COLORS = {
-    "navy":      ("#003D66", "bonds on a light ground"),
-    "sky":       ("#4FA8DA", "bonds on a dark ground"),
+    "navy":      ("#003D66", "lines on a light ground"),
+    "sky":       ("#4FA8DA", "lines on a dark ground"),
     "gold":      ("#C8A040", "the core"),
     "gold-deep": ("#7A5A10", "the core's inner ring"),
     "ink":       ("#1E1A15", "the name on a light ground"),
     "cream":     ("#FAF7F2", "the light ground, and the name on a dark ground"),
     "night":     ("#15110D", "the dark ground"),
-    "blue":      ("#5B86B8", "node 1"),
-    "violet":    ("#7B72C0", "node 2"),
-    "plum":      ("#A8628A", "node 3"),
-    "red":       ("#C45D5D", "node 4"),
-    "amber":     ("#D08C42", "node 5"),
-    "olive":     ("#B8A032", "node 6"),
+    "blue":      ("#5B86B8", "dot 1 of the spectrum"),
+    "violet":    ("#7B72C0", "dot 2 of the spectrum"),
+    "plum":      ("#A8628A", "dot 3 of the spectrum"),
+    "red":       ("#C45D5D", "dot 4 of the spectrum"),
+    "amber":     ("#D08C42", "dot 5 of the spectrum"),
+    "olive":     ("#B8A032", "dot 6 of the spectrum"),
 }
 HEX = {name: value for name, (value, _role) in COLORS.items()}
 SPECTRUM = ["blue", "violet", "plum", "red", "amber", "olive"]
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     for n, h in HEX.items():
         print(f"{n:<10}{h:<9}{oklch_css(h):<28}{contrast(h, HEX['cream']):>9.2f}{contrast(h, HEX['night']):>10.2f}")
     dots = SPECTRUM + ["gold"]
-    print(f"\n{'ground':<13}{'navy bond':>10}{'sky bond':>10}{'dots, low':>11}{'dots, high':>11}{'cream edge':>12}{'night edge':>12}")
+    print(f"\n{'ground':<13}{'navy line':>10}{'sky line':>10}{'dots, low':>11}{'dots, high':>11}{'cream edge':>12}{'night edge':>12}")
     for n, g in GROUNDS:
         d = [contrast(HEX[x], g) for x in dots]
         print(f"{n:<13}{contrast(HEX['navy'], g):>10.2f}{contrast(HEX['sky'], g):>10.2f}{min(d):>11.2f}{max(d):>11.2f}"

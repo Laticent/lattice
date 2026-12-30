@@ -1,5 +1,6 @@
 import { Menu, MessageSquareHeart, Search } from 'lucide-react';
 import * as React from 'react';
+import { BrandMark } from '@/components/site/BrandMark';
 import { CommandMenu, GithubIcon, type NavLink } from '@/components/site/CommandMenu';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import PaletteControls from '@/components/site/PaletteControls';
@@ -143,7 +144,7 @@ export default function NavActions({
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">
-									<img src={`${homeHref}feybon-mark-min.svg`} alt="" width={26} height={26} />
+									<BrandMark size={26} />
 									<SheetTitle className="font-display text-xl">Feybon</SheetTitle>
 								</a>
 							</SheetClose>
