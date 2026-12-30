@@ -2,10 +2,11 @@
 status: in-progress
 summary: >
   A key typed in Compose no longer waits for the whole Studio to redraw. An edit typed in its text now reaches the shell as a
-  React transition, through the same function and echo list as Source. At 4x CPU the wait for the letter falls
-  from 160 to 104 ms at 40 slides and from 232 to 176 at 120, and from 64 to 40 ms at 120 slides unthrottled. Live sessions,
-  and every write made while the text does not have the focus, still render at once. Taking the deck text out of the shell's render is
-  a separate step, sized here.
+  React transition, through the same function and echo list as Source, and the live preview draws right after the letter is
+  painted, ahead of React's render of the shell. At 4x CPU the wait for the letter falls from 180 to 72 ms at 40 slides and
+  from 276 to 128 at 120; in Source from 84 to 40 and from 108 to 40. The price is in Source in Chrome: the slide is done
+  changing 14 to 42 ms later at 4x. Live sessions, and every write made while the text does not have the focus, still render at
+  once. Taking the deck text out of the shell's render is a separate step, sized here.
 ---
 
 # Compose typing is a transition
@@ -36,24 +37,45 @@ screen, and is the clock used below.
 
 ## Result
 
-Key to the frame that shows it, from the browser's Event Timing (8 ms steps). One machine, arms alternated, 30 keys per
-run, one key per 400 ms. Each cell gives every round's median, then every round's p90, in ms.
+Measured 2026-12-30: `main` at 4266d11c9 against this branch, four rounds, builds alternated, one machine, 20 keys a run.
+Each cell is the median of the rounds' medians, `main` → this branch, in ms. "4x" is Chrome with its CPU slowed four times;
+the other rows are unthrottled.
 
-| Editor, deck, CPU | Before: median | After: median | Before: p90 | After: p90 |
-|---|---|---|---|---|
-| Compose, 120 slides, 4x | 232 / 232 / 240 | 176 / 152 / 176 | 272 / 264 / 496 | 288 / 240 / 304 |
-| Compose, 40 slides, 4x | 160 / 160 / 152 | 104 / 96 / 104 | 208 / 192 / 168 | 160 / 120 / 160 |
-| Compose, 120 slides, 1x | 64 / 64 | 40 / 40 | 88 / 72 | 48 / 48 |
-| Compose, 40 slides, 1x | 32 / 32 | 32 / 32 | 48 / 40 | 32 / 32 |
-| Source, 120 slides, 4x | 88 / 104 | 112 / 88 | 152 / 240 | 152 / 144 |
-| Source, 40 slides, 4x | 88 / 80 | 80 / 88 | 120 / 104 | 112 / 120 |
-| Source, 120 slides, 1x | 32 / 32 | 32 / 32 | 40 / 40 | 40 / 40 |
-| Source, 40 slides, 1x | 32 / 24 | 24 / 24 | 32 / 32 | 32 / 32 |
+- **Letter shows**: the key to the frame that shows it (Event Timing, 8 ms steps).
+- **Slide starts**, **on screen**, **done**: the key to the preview's first change, to the next frame after it, and to its last
+  change before the next key. Keys come 400 ms apart, and 110 ms apart in the last column.
 
-The medians in the first three rows never overlap. The p90 at 120 slides and 4x does: one round before was much worse, and
-one after was slightly worse. At a typing pace (one key per 110 ms) the same holds, except one round at 40 slides and 4x that
-went the other way (136 before, 152 after). Source is unchanged within its noise. The target of 100 ms at 4x and 40 slides is
-met or missed by one 8 ms step.
+| Editor, browser, slides | Letter shows | Slide starts | Slide on screen | Slide done, one key at a time | Slide done, fast typing |
+|---|---|---|---|---|---|
+| Compose, Chrome, 4x, 40 | 180 → 72 | 136 → 103 | 193 → 145 | 306 → 295 | 142 → 150 |
+| Compose, Chrome, 4x, 120 | 276 → 128 | 216 → 176 | 318 → 251 | 392 → 387 | 384 → 238 |
+| Compose, Chrome at iPhone size, 4x, 40 | 200 → 176 | not measured | not measured | not measured | not measured |
+| Compose, Chrome at iPhone size, 4x, 120 | 504 → 420 | not measured | not measured | not measured | not measured |
+| Compose, Chrome, 40 | 40 → 24 | 28 → 28 | 40 → 40 | 182 → 183 | 31 → 46 |
+| Compose, Chrome, 120 | 60 → 32 | 46 → 42 | 66 → 58 | 201 → 197 | 50 → 60 |
+| Compose, Firefox, 40 | 16 → 24 | 58 → 26 | 68 → 34 | 215 → 184 | 70 → 33 |
+| Compose, Firefox, 120 | 24 → 24 | 82 → 38 | 92 → 46 | 238 → 198 | 90 → 45 |
+| Compose, WebKit, 40 | 48 → 24 | 44 → 38 | 91 → 74 | 198 → 191 | 48 → 68 |
+| Compose, WebKit, 120 | 80 → 40 | 75 → 65 | 146 → 107 | 228 → 219 | 78 → 97 |
+| Markdown, Chrome, 4x, 40 | 84 → 40 | 48 → 62 | 87 → 97 | 230 → 247 | 71 → 103 |
+| Markdown, Chrome, 4x, 120 | 108 → 40 | 65 → 72 | 108 → 122 | 260 → 274 | 93 → 135 |
+| Markdown, Chrome, 40 | 28 → 16 | 16 → 24 | 28 → 37 | 170 → 179 | 18 → 36 |
+| Markdown, Chrome, 120 | 32 → 16 | 20 → 26 | 31 → 39 | 175 → 182 | 22 → 38 |
+| Markdown, Firefox, 40 | 24 → 20 | 20 → 22 | 38 → 28 | 176 → 178 | 40 → 28 |
+| Markdown, Firefox, 120 | 32 → 24 | 22 → 28 | 42 → 34 | 180 → 185 | 40 → 32 |
+| Markdown, WebKit, 40 | 32 → 16 | 26 → 29 | 82 → 57 | 180 → 183 | 31 → 52 |
+| Markdown, WebKit, 120 | 40 → 16 | 29 → 32 | 90 → 57 | 183 → 187 | 33 → 56 |
+
+- **The letter** shows sooner everywhere but Firefox in Compose, where it moves by one 8 ms step or not at all. At iPhone size
+  the tool saw no slide change while typing, so only the letter is measured. The gain there is smaller, and its p90s overlap.
+- **The slide in Compose** starts sooner or at the same time. With keys 400 ms apart it is done no later. With fast typing
+  it is done 8 to 20 ms later in five cases, and sooner in the other three.
+- **The slide in Source** pays for the letter. In Chrome it is on screen 8 to 14 ms later, and done 7 to 17 ms later with keys
+  400 ms apart, 16 to 42 ms later with fast typing. In Firefox and WebKit it is on screen 8 to 33 ms
+  sooner, and WebKit's last change under fast typing comes about 22 ms later.
+- **Bringing the end back.** The first version left the draw behind React's render of the shell, and Source at 4x and 120 slides
+  began to change at 123 ms, against 69 on `main`. Giving the draw priority brought that to 73. The rest is the order itself:
+  the letter is painted first, and the slide lands in the next frame.
 
 ## What changed
 
@@ -66,6 +88,9 @@ met or missed by one 8 ms step.
 - **`ComposeView.tsx` takes `latestValue`**, as the Markdown editor does. A render that trails the typing is not an outside
   change, so it is skipped. A view built while `source` trails starts from the newest text.
 - **The live preview's lead** (`2026-12-22-preview-from-hub.md`) now serves Compose too, because it reads the same echo list.
+- **The lead draws after the letter's frame, not inside it** (`afterPaint`, `FocusedPreview.tsx`). It drew in that frame and
+  held the letter back, in both editors. It now runs as a `scheduler.postTask` task of `user-blocking` priority, ahead of React's
+  slices. Without `postTask` it is a timer, which React's slices can get ahead of.
 - **While typing is in flight, any render of an older text is skipped** by the undo history and the focus hub
   (`isStaleSource`), whoever wrote it.
   They used to skip only the editor's own earlier texts. A note's save rendered alone, just before a key typed after it, was
@@ -118,4 +143,4 @@ shell's copy of the text is still pending, and the next plain key does not force
 this change, and the undo and note tests fail when their protection is removed.
 Two fixes have no test of their own: Chat's refusal of a stale Auto edit, and text in flight as a live session begins. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
 undo steps, a note saved as a press takes its focus, switching editors, undo, leaving the page, and an IME composition
-(Chromium only). `ComposeView.commit-sync.test.tsx` covers the trailing render, what counts as typing, and the fallback.
+(Chromium only). `FocusedPreview.lead.test.tsx` covers the draw after the frame, its priority and its timer. `ComposeView.commit-sync.test.tsx` covers the trailing render, what counts as typing, and the fallback.
