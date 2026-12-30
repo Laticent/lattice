@@ -468,7 +468,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 * When the reader last MOVED THE DECK, as opposed to naming a slide.
 	 *
 	 * `userInputAtRef` above conflates two opposite intents, and a land has to tell them
-	 * apart. A wheel or a drag says "I am here now" — the index must follow the deck, and a
+	 * apart. A wheel, a drag or a key the browser scrolls for (Space) says "I am here now" — the index must follow the deck, and a
 	 * land that finishes would scroll the reader off the position they chose. A step (Prev /
 	 * Next, an arrow key, Home / End, the Step list, a swipe) says the opposite: "put me on
 	 * slide N" — the deck must follow the index, and the land is the thing that will do it.
@@ -2717,7 +2717,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// A key the browser scrolls the frame for on its own (no shell action claims it) is the reader moving the
 			// deck too, and a walk scroll still on its way must stand down for it (`walkEnRoute`).
 			// Only inside the frame: the same key on the page outside it scrolls the page, not the deck.
-			if (NATIVE_SCROLL_KEYS.has(e.key) && (e.target as Node | null)?.ownerDocument !== document) userInputAtRef.current = Date.now();
+			const scrolls = NATIVE_SCROLL_KEYS.has(e.key) && (e.target as Node | null)?.ownerDocument !== document;
+			if (scrolls) userInputAtRef.current = Date.now();
 			// Shift+Arrow jumps a whole component. Checked ahead of the kernel because the
 			// shell rule refuses every modified chord — correctly, since it cannot know
 			// which chords this surface has claimed.
@@ -2730,7 +2731,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				return;
 			}
 			const action = shellKeyAction(e, e.target as Element | null);
-			if (!action) return;
+			if (!action) {
+				// The browser scrolls the deck for this one, as it does for a wheel: a land must not take it back.
+				if (scrolls) driveAtRef.current = Date.now();
+				return;
+			}
 			e.preventDefault();
 			userInputAtRef.current = Date.now();
 			if (action === 'next') stepWalk(1);
@@ -2775,8 +2780,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const onDeckDrive = React.useCallback(() => {
 		const now = Date.now();
 		userInputAtRef.current = now;
-		// The ONE site that is a drive rather than a step, which is why the split costs one
-		// line here and nothing anywhere else.
+		// A drive, not a step. The two others: a key the browser scrolls for by itself (`onDeckKey`) and a scroll under a
+		// held press (`onDeckScroll`).
 		driveAtRef.current = now;
 	}, []);
 	const onDeckTouchEnd = React.useCallback(
@@ -2906,7 +2911,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const scrollRafRef = React.useRef<number | null>(null);
 	const onDeckScroll = React.useCallback(() => {
 		// A scroll under a press that is a drag is the reader dragging the deck (`onDeckPress`).
-		if (pressRef.current?.drag) userInputAtRef.current = Date.now();
+		if (pressRef.current?.drag) userInputAtRef.current = driveAtRef.current = Date.now();
 		if (scrollRafRef.current != null) return; // one read per frame
 		scrollRafRef.current = requestAnimationFrame(() => {
 			scrollRafRef.current = null;

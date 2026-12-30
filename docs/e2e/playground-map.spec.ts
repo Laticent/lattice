@@ -25,6 +25,19 @@ async function mapOn(page: Page) {
 	await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 30_000 });
 }
 
+/** `pending` while the page places the deck on the walk's slide, `done` after (PlaygroundApp.tsx, `landWalk`). */
+const land = (page: Page) => page.evaluate(() => document.documentElement.dataset.pgLand);
+
+/** The map open, and the deck placed again in the narrower pane. A jump made before that is placed again too. */
+async function mapOnAndLanded(page: Page) {
+	const lands = () => page.evaluate(() => Number(document.documentElement.dataset.pgLands));
+	await expect.poll(() => land(page)).toBe('done');
+	const before = await lands();
+	await mapOn(page);
+	await expect.poll(lands).toBeGreaterThan(before);
+	await expect.poll(() => land(page)).toBe('done');
+}
+
 const current = (page: Page) => page.locator(`${RAIL} button[aria-current="true"]`).getAttribute('data-unit');
 const walkPos = async (page: Page) => (await page.locator('#pg-walk .pg-walk-pos').textContent())?.trim() ?? '';
 
@@ -388,6 +401,67 @@ async function barFollowsReader(page: Page, total: number) {
 		.toBe('follows');
 }
 
+/** Keeps the deck in the preview hidden, over what the page sets itself, and gives back the way to show it. A land waits for a hidden deck. */
+async function hideDeck(page: Page) {
+	const rule = await page.locator('#preview').contentFrame().locator('head').evaluateHandle((head) => {
+		const style = document.createElement('style');
+		style.textContent = '.feybon { visibility: hidden !important; }';
+		head.append(style);
+		return style;
+	});
+	return () => rule.evaluate((style) => style.remove());
+}
+
+/** A land is placing the deck and stays at it until the deck is shown, with what this returns. The page's date stands still, so the land's own
+ *  time limit cannot pass; its timers and frames run on. The caller installs the clock before the page loads (`jumpAndRest`). */
+async function landHeld(page: Page) {
+	await expect.poll(() => land(page)).toBe('done');
+	const now = Date.now() + 1000;
+	await page.clock.setFixedTime(now);
+	const show = await hideDeck(page);
+	const size = page.viewportSize() as { width: number; height: number };
+	await page.setViewportSize({ width: size.width - 120, height: size.height });
+	await expect.poll(() => land(page), { message: 'the resize starts a land' }).toBe('pending');
+	await page.clock.setFixedTime(now + 50); // the reader acts after the land began, not in the same millisecond
+	return show;
+}
+
+const previewScroll = (page: Page) => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentWindow?.scrollY ?? 0);
+
+/** The reader's own ways to scroll the preview that are no wheel and no touch. */
+const READER_SCROLLS: Record<string, (page: Page) => Promise<void>> = {
+	key: (page) => page.keyboard.press(' '),
+	// Any press that has moved, as on the scrollbar: a scroll that comes while it is down is the reader's.
+	drag: async (page) => {
+		const box = (await page.locator('#preview').boundingBox()) as { x: number; y: number };
+		await page.mouse.move(box.x + 200, box.y + 200);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 200, box.y + 240, { steps: 4 });
+		await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentWindow?.scrollBy({ top: 600, behavior: 'instant' }));
+	},
+};
+for (const [by, scroll] of Object.entries(READER_SCROLLS)) {
+	test(`a ${by} that scrolls the preview while the deck is being placed is not undone`, async ({ page }) => {
+		await page.clock.install();
+		await openExplore(page);
+		const show = await landHeld(page);
+		const scrolled = await page.evaluateHandle(() => {
+			const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window;
+			w.focus();
+			return { over: new Promise((resolve) => w.document.addEventListener('scrollend', resolve, { once: true })) };
+		});
+		await scroll(page);
+		await scrolled.evaluate(async ({ over }) => void (await over));
+		const chosen = await previewScroll(page);
+		expect(chosen, 'the preview scrolled').toBeGreaterThan(200);
+		await page.mouse.up();
+		await show();
+		await expect.poll(() => land(page)).toBe('done');
+		expect(await previewScroll(page), 'the land left the reader where they went').toBe(chosen);
+		expect((await walkPos(page)).split('/')[0].trim(), 'the bar names the slide they went to').toBe(await slideInView(page));
+	});
+}
+
 test('a key that scrolls the preview mid-jump hands the walk to the reader, not to the jump', async ({ page }) => {
 	// THE READER OUTRANKS A JUMP STILL ON ITS WAY. The walk's guard holds while its own smooth scroll is between where
 	// it started and where it is going (`walkEnRoute`, PlaygroundApp.tsx), so a loaded page cannot rename the walk from
@@ -396,7 +470,7 @@ test('a key that scrolls the preview mid-jump hands the walk to the reader, not 
 	// with the clock frozen (`jumpAndRest`), without that stamp the bar stays on the last slide for good.
 	await page.clock.install(); // before the page loads: see `jumpAndRest`
 	await openExplore(page);
-	await mapOn(page);
+	await mapOnAndLanded(page);
 	const total = await jumpAndRest(page);
 	await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentWindow?.focus());
 	// Shift+Space scrolls UP, away from the jump's target: a scroll that reached the target would release the guard by
@@ -417,7 +491,7 @@ test('a drag on the preview scrollbar mid-jump hands the walk to the reader, not
 		const page = await context.newPage();
 		await page.clock.install(); // before the page loads: see `jumpAndRest`
 		await openExplore(page);
-		await mapOn(page);
+		await mapOnAndLanded(page);
 		const total = await jumpAndRest(page);
 		// The scrollbar's thumb, in page coordinates: right of the document's client width, at the frame's offset.
 		const thumb = await page.evaluate(() => {
