@@ -133,3 +133,43 @@ test('every weight in the committed file names a spec that exists', async () => 
 	const missing = [...new Set(Object.keys(weights).filter((k) => k.includes('|')).map((k) => k.slice(k.indexOf('|') + 1)))].filter((spec) => !existsSync(path.join(root, 'docs', spec)));
 	assert.deepEqual(missing, [], 'weights name specs that no longer exist: rename or drop their keys');
 });
+
+/** The nightly's e2e job and report job, as the workflow declares them. */
+async function nightly() {
+	const { readFileSync } = await import('node:fs');
+	const { default: YAML } = await import('yaml');
+	const { jobs } = YAML.parse(readFileSync(path.join(root, '.github/workflows/studio-e2e-nightly.yml'), 'utf8'));
+	return { e2e: jobs.e2e, report: jobs['e2e-report'] };
+}
+
+test('the report job reads every leg the nightly runs, and no other', async () => {
+	// A leg past LEGS is never read, so its failures go unreported; a LEGS past the matrix reads as a leg that never ran.
+	const { e2e, report } = await nightly();
+	const legs = e2e.strategy.matrix.shard;
+	assert.deepEqual(legs, Array.from({ length: legs.length }, (_, i) => i + 1));
+	assert.equal(report.env.LEGS, legs.length);
+	assert.ok(e2e.name.endsWith(`/${legs.length})`), e2e.name);
+});
+
+/** Minutes a leg's step should take on a slow runner: the site build, then its tests over 2 workers at the slow rate. */
+const SITE_BUILD_MIN = 3.3; // measured inside the step (engineering/decisions/2026-12-23-nightly-legs-headroom.md)
+const SLOW_RUNNER = 1.4; // run 52747721885's leg 1 ran 1.37x its usual time
+const slowLegMinutes = (seconds) => SITE_BUILD_MIN + (seconds / 2 / 60) * SLOW_RUNNER;
+
+test('no leg is expected past 90% of its step limit on a slow runner', async () => {
+	// The step cuts a leg at the limit, and the tests it had left never run. Red here at a re-bless: the suite outgrew
+	// its legs, so add legs or cut test time (both change CI or the suite: the owner's call), not this number.
+	const { readFileSync } = await import('node:fs');
+	const { planLegs } = await load('docs/e2e/shard-plan.mjs');
+	const { e2e } = await nightly();
+	const limit = e2e.steps.find((s) => s.id === 'e2e')['timeout-minutes'];
+	const weights = JSON.parse(readFileSync(path.join(root, 'docs/e2e/shard-weights.json'), 'utf8'));
+	const pairs = Object.keys(weights).map((k) => k.split('|e2e/'));
+	const projects = [...new Set(pairs.map((p) => p[0]))].map((name) => ({ name }));
+	const specs = [...new Set(pairs.map((p) => p[1]))].sort();
+	const worst = (n) => Math.max(...planLegs({ projects, specs, weights, n }).map((l) => slowLegMinutes(l.load)));
+	const n = e2e.strategy.matrix.shard.length;
+	assert.ok(worst(n) <= 0.9 * limit, `a leg is expected to take ${worst(n).toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
+	// The check can fail: half as many legs would be cut.
+	assert.ok(worst(Math.floor(n / 2)) > 0.9 * limit);
+});

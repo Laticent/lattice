@@ -4,7 +4,7 @@ summary: >
   The Studio nightly's legs hit the 45-minute step on slow runners, not because tests got slow: on 2026-12-23 the
   suite measured 862 test-minutes against 874 planned, but legs on slow runners ran 72 to 84 test-minutes and legs on
   fast runners 54 to 67. Sixteen legs would put the worst slow-runner leg near 37 min, for about 20 more
-  runner-minutes a night.
+  runner-minutes a night. On 2026-12-30 the suite had grown 12% in five nights and a leg was cut again: twenty legs.
 ---
 
 # Studio nightly: legs at the 45-minute step on slow runners (2026-12-23)
@@ -76,6 +76,26 @@ manual dispatches of the same workflow (five on 12-23) pay the same per run.
 
 A longer step (55 min, with the job's 60 raised to match) leaves the 12-leg worst case (~47 min) about 8 minutes of headroom at no runner cost, but
 the nightly finishes later, nothing gets faster, and it is the option the owner turned down on 2026-12-04.
+
+## 2026-12-30: twenty legs
+
+The owner picked twenty ("split to 20 parts"). The suite grew far faster than the 7 test-minutes a night the model
+above assumes: 5,473 to 6,119 tests and 832 to 932 test-minutes in the five scheduled nights from 12-26 to 12-30.
+Scheduled run 52747721885 had no failing test, but leg 1 drew a runner about 1.37× as slow as usual and was cut at the
+45-minute step with 341 tests passed. Tests that ran on all five nights took the same total time, so the growth is
+new tests.
+
+The weights are re-blessed from the scheduled runs of 12-28, 12-29 and 12-30: 451 minutes of leg time in all, 28.2 a leg
+over sixteen and 22.6 over twenty.
+
+| Legs | Tests per leg | Expected step | On a slow runner (1.4×) | Extra runner time a run |
+|---|---:|---:|---:|---:|
+| 16 | 28.2 min | 31.5 min | 42.8 min | none |
+| **20** | **22.6 min** | **25.9 min** | **34.9 min** | **~+24 min** |
+
+At the pace of those five nights (about 25 test-minutes a night) a slow leg gains about 0.9 minutes a night and reaches
+the 45-minute step in about 11 nights. `test/unit/tools/e2e-shard-plan.test.js` fails at 90% of the step (40.5 min), but
+only once the weights are re-blessed: between re-blesses nothing reads the growth.
 
 ## Earlier calls
 
