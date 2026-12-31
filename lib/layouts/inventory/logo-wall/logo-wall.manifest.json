@@ -94,7 +94,7 @@
     },
     {
       "title": "Mismatched raster art",
-      "body": "The mark is rendered as a silhouette (a CSS mask / inline SVG), so it must be clean vector with real transparency — a raster PNG or a logo whose negative space is a white fill won't read. Source SVG marks drawn as filled shapes; color is supplied by the palette token, not the file."
+      "body": "The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo on a white fill, shows as a solid box. Use filled shapes in an SVG, or a PNG or WebP with a clear background; color is supplied by the palette token, not the file."
     }
   ],
   "related": [

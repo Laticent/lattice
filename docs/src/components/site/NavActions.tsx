@@ -1,5 +1,6 @@
 import { Menu, MessageSquareHeart, Search } from 'lucide-react';
 import * as React from 'react';
+import { BrandLockup } from '@/components/site/BrandLockup';
 import { CommandMenu, GithubIcon, type NavLink } from '@/components/site/CommandMenu';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import PaletteControls from '@/components/site/PaletteControls';
@@ -97,7 +98,7 @@ export default function NavActions({
 				className="hidden h-8 w-44 justify-start gap-2 px-3 text-muted-foreground xl:inline-flex"
 			>
 				<Search className="size-4" />
-				<span className="text-sm">Search the docs…</span>{' '}
+				<span className="text-sm">Search the docs…</span>
 				<Kbd className="ml-auto text-[10px]">⌘K</Kbd>
 			</Button>
 			<Button
@@ -143,8 +144,8 @@ export default function NavActions({
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">
-									<img src={`${homeHref}feybon-mark-min.svg`} alt="" width={26} height={26} />
-									<SheetTitle className="font-display text-xl">Feybon</SheetTitle>
+									<BrandLockup cap={15} />
+									<SheetTitle className="sr-only">Feybon</SheetTitle>
 								</a>
 							</SheetClose>
 						</SheetHeader>

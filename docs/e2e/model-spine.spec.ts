@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, pressAcrossPopoverClose, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -200,6 +200,40 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 	await closeChat(page);
 	const ws = await openWorkspaceAi(page);
 	await expect(ws.chat.getByTestId('chat-model-card-name')).toHaveText('Big Model');
+});
+
+// Typing right after a pick was lost: the menu was still leaving when the box was pressed, and then took the focus back to
+// its button (seen once in the test above, Send stayed off). The rule is in ui/popover.tsx; menu-close-keeps-focus.spec.ts
+// has the popovers beside the deck source.
+async function openMockedChat(page: Page) {
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await mockOpenRouter(page);
+	await gotoStudio(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+	return { box: page.getByRole('textbox', { name: 'Message Mastro' }), panel: page.locator('[data-slot="popover-content"]') };
+}
+test('@crosswidth @webkit-tablet @gecko a press on the message box while the model menu closes keeps what is typed', async ({ page }) => {
+	const { box, panel } = await openMockedChat(page);
+	await page.getByTestId('chat-model-chip-name').click();
+	await page.getByRole('tab', { name: 'All', exact: true }).click();
+	const pick = page.getByRole('radio', { name: /Big Model/ });
+	await expect(pick).toBeVisible();
+	await pressAcrossPopoverClose(page, panel, () => pick.click(), box, 'again');
+	await expect(box).toHaveValue('again');
+	await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+});
+test('@crosswidth @webkit-tablet @gecko a press on the message box while the cost panel closes keeps what is typed', async ({ page }) => {
+	const { box, panel } = await openMockedChat(page);
+	const opener = page.getByRole('button', { name: /^Chat metrics:/ });
+	await opener.click();
+	await expect(panel).toBeVisible();
+	await pressAcrossPopoverClose(page, panel, () => page.keyboard.press('Escape'), box, 'again');
+	await expect(box).toHaveValue('again');
+	// Escape alone still gives the button its focus back.
+	await opener.click();
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	await expect(opener).toBeFocused();
 });
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every source: a saved provider and the on-device models', async ({ page }) => {

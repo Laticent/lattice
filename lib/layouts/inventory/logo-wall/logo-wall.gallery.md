@@ -166,7 +166,7 @@ A grid of customer, partner, or funder logos as social proof.
 - Logos nobody recognizes
   - A wall of unknown marks proves nothing and asks the audience to squint. If the names don't carry on sight, state the count as a `big-number` ('400+ teams') instead.
 - Mismatched raster art
-  - The mark is rendered as a silhouette (a CSS mask / inline SVG), so it must be clean vector with real transparency — a raster PNG or a logo whose negative space is a white fill won't read. Source SVG marks drawn as filled shapes; color is supplied by the palette token, not the file.
+  - The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo on a white fill, shows as a solid box. Use filled shapes in an SVG, or a PNG or WebP with a clear background; color is supplied by the palette token, not the file.
 
 ---
 

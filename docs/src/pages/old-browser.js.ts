@@ -27,7 +27,7 @@ export function GET(): Response {
 		// continue key and fires this event, so device-gate.ts takes it from there (Lite mode and its banner).
 		deviceContinueKey: CONTINUE_KEY,
 		continueEvent: OLD_BROWSER_CONTINUE_EVENT,
-		mark: url('feybon-mark-min.svg'),
+		logo: { light: url('feybon-lockup-min.svg'), dark: url('feybon-lockup-min-dark.svg') },
 		slide: {
 			light: url('old-browser/hero-light.jpg'),
 			dark: url('old-browser/hero-dark.jpg'),
