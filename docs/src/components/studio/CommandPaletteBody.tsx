@@ -540,15 +540,15 @@ export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
  *
  * The hits come first, in the index's order, and cmdk's sort keeps that order between rows that score alike.
  *
- * A DECK THE TITLE DOES NOT FIND, or only by scattered letters ("ARR" in "Q3 Board Review"), gets a new row. Its `keywords`
- * carry the query, so cmdk scores it as a match. Not its `value`: that is how cmdk remembers the selected row, and Enter did
- * nothing once it changed (#4806).
+ * A HIT WHOSE TITLE STARTS WITH THE SEARCH KEEPS ITS ROW. Replaced just as the next letter landed, it was missing while cmdk
+ * chose, so Enter ran another command, or nothing (1 search in 6 in Firefox).
+ *
+ * ANY OTHER HIT gets a new row, whose `keywords` carry the query, so cmdk scores it as a full match: a deck found only by its
+ * content, or by a later word or scattered letters of its title ("review" or "ARR" in "Q3 Board Review"). Not its `value`:
+ * that is how cmdk remembers the selected row, and Enter did nothing once it changed (#4806).
  * The row is new because the answer comes from a worker, after cmdk filtered for that query, and cmdk decides a group's
  * visibility and its "No matches" count only when a row mounts or the search changes (found by the e2e spec, which types the
  * moment ⌘K opens). Mounting registers it, so cmdk filters again.
- *
- * A DECK THE TITLE FINDS KEEPS ITS ROW. Replaced just as the next letter landed, it was missing while cmdk chose, so Enter
- * ran another command, or nothing (1 search in 6 in Firefox).
  * The last hits stay up until the next answer lands, so a row does not blink out between keystrokes.
  */
 function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; onPick: (d: StudioDeck) => void }) {
