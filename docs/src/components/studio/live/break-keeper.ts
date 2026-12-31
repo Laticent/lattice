@@ -138,12 +138,7 @@ export class BreakKeeper {
 			}
 			if (typeof d.insert === 'string') {
 				if (isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
-				if (this.isUndo(transaction.origin)) back.push(...this.wholeAgain(d.insert, at, text));
-				else {
-					// The text of a slide, pasted into another one, is no slide: Undo and Redo leave it in there.
-					const { from, slide } = within(d.insert);
-					if (slide && !standsAlone(text, at + from, slide.length)) this.slides = this.slides.filter((x) => x !== slide);
-				}
+				back.push(...this.broughtIn(d.insert, at, text, this.isUndo(transaction.origin)));
 			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			was += d.retain ?? d.delete ?? 0;
@@ -151,6 +146,15 @@ export class BreakKeeper {
 		this.places = this.places.slice(-MAX_PLACES);
 		this.slides = [...this.slides, ...out].slice(-MAX_PLACES);
 		return back;
+	}
+
+	/** What to put right around `insert`, which I put in at `at`. */
+	private broughtIn(insert: string, at: number, text: string, undo: boolean): Span[] {
+		if (undo) return this.wholeAgain(insert, at, text);
+		// The text of a slide, pasted into another one, is no slide: Undo and Redo leave it in there.
+		const { from, slide } = within(insert);
+		if (slide && !standsAlone(text, at + from, slide.length)) this.slides = this.slides.filter((x) => x !== slide);
+		return [];
 	}
 
 	/** The breaks missing around `insert`, brought back at `at`, if it is a whole slide of mine. Loose text next to it stays: someone
