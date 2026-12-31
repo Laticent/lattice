@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { countDocuments, documentsMade } from './preview-documents';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openSlideSettings, test } from './studio-fixture';
 
 // The deck settings panel and Present's slide overview STAY MOUNTED between opens, as Add slide
 // does (ui/persistent-surface.tsx), because WebKit never frees a preview document whose frame is
@@ -75,6 +75,23 @@ test(`@crosswidth${tablet ? '' : ' @webkit-phone'} reopening the deck settings m
 		await expect(page.locator(SETTINGS).filter({ visible: true })).toHaveCount(0);
 	}
 	expect((await documentsMade(page)) - before, 'two reopens of the deck settings made preview documents').toBe(0);
+});
+}
+
+// The panel's header and the slide's body once had the same React key, so each reopening left the last header standing: the
+// panel said "Slide 1", "Slide 2" and "Slide 3" one under the other, and pushed the settings off the screen.
+for (const tablet of [false, true]) {
+test(`@crosswidth${tablet ? '' : ' @webkit-phone'} the slide settings have one header, however often they are opened${tablet ? ' — tablet (820px)' : ''}`, async ({ page }, testInfo) => {
+	test.skip(tablet && testInfo.project.name !== 'desktop', 'the tablet width is driven from the desktop project');
+	if (tablet) await page.setViewportSize({ width: 820, height: 1180 });
+	await gotoStudio(page);
+	const header = page.locator(SETTINGS).getByRole('status').filter({ hasText: /^Slide \d+ — overrides the deck$/ });
+	for (let i = 1; i <= 3; i++) {
+		await openSlideSettings(page);
+		await expect(header, `opening #${i}`).toHaveCount(1);
+		await closeDeckSettings(page);
+		await expect(page.locator(SETTINGS).filter({ visible: true })).toHaveCount(0);
+	}
 });
 }
 

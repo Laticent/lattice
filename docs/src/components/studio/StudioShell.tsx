@@ -8412,7 +8412,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		<>
 			{/* Keyed per show, like the deck body below: the chrome above the body starts fresh on
 			    every open, as it did when closing unmounted it. */}
-			<React.Fragment key={settingsShows}>
+			{/* The header and the slide's body are neighbors with a counter each for a key. Without a word in front the two could be
+			    equal, and React then leaves the old header standing at every reopening. */}
+			<React.Fragment key={`header ${settingsShows}`}>
 			{/* The docked header (desktop, and the tablet's right-hand dock): the shared PanelHeader every
 			    docked pane wears (§3d of 2026-11-15-one-side-pane.md), named for the scope, with the search
 			    button and the collapse. It used to be the tinted scope band below, carrying an icon, the scope
@@ -8533,7 +8535,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				</div>
 			)}
 			{panelScope === 'slide' && (
-				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
+				<PanelLoader key={`slide ${slideShows}`} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
 					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
