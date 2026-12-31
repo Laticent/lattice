@@ -61,7 +61,8 @@ permissions:
 # whichever run was waiting (two sessions' probes on 2026-11-17), the night's scheduled run included.
 # Now a branch probe only replaces an earlier pending probe on the SAME branch. `main` stays one
 # group because every issue-filing step below is gated on `refs/heads/main`: two main runs at once
-# could each open the same rolling issue. Owner's call, 2026-11-17 (#3284).
+# could each open the same rolling issue. Owner's call, 2026-11-17 (#3284). The Sunday run is the exception (below): at
+# worst it and a hand-run of the whole suite, finishing together, each open the weekly issue, and later runs use the first.
 # What each test records (docs/playwright.config.ts): no video, and a trace kept only for a test that failed, with its
 # screenshot. Recording every test was about a third of the run's time. Owner's 15A, 2026-12-21, which reverses the
 # video half of the 2026-06-28 call to record trace + video by default (decision doc §"Watching a run"). For one failing

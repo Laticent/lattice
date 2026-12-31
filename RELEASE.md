@@ -626,7 +626,7 @@ The same run from a terminal that holds the key:
 
 **Primary path — the Release workflows.**
 
-**First run the whole Studio browser suite on `main` and wait for green** (about 40 minutes): the nightly runs only the
+**First run the whole Studio browser suite on `main` and wait for green** (about 40 minutes), then start step 1 right away: the nightly runs only the
 critical specs, and step 1's PR merges by itself. `gh workflow run studio-e2e-nightly.yml --ref main -f scope=all`.
 
 1. **Actions → Release (prepare) → *Run workflow*** (no inputs: each changeset

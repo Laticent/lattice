@@ -112,3 +112,8 @@ test('recordExists finds a HARD RULE by its section, not just by its file', () =
   assert.equal(has('engineering/hard-rules.md#99'), false);
   assert.equal(has('engineering/decisions/missing.md'), false);
 });
+
+test('a contract that only the weekly run checks says Weekly', () => {
+  const { markdown } = render(data([{ id: 'NFR-SEC-001', title: 'x', sources: [NOTE] }]), () => 'weekly', exists);
+  assert.match(markdown, /\| `NFR-SEC-001` \| x \| Weekly \|/);
+});

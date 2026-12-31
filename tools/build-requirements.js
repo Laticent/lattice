@@ -612,4 +612,4 @@ if (require.main === module) {
   if (stale) process.exit(1);
 }
 
-module.exports = { cell, findNamed, generated, pages, trustPage, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT, TRUST_DIR };
+module.exports = { LABEL, cell, findNamed, generated, pages, trustPage, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT, TRUST_DIR };

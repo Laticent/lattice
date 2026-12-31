@@ -28,7 +28,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { cell, enforcementOf, lanes, load, realFs } = require('./build-requirements');
+const { LABEL, cell, enforcementOf, lanes, load, realFs } = require('./build-requirements');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'engineering', 'contracts.md');
@@ -37,7 +37,6 @@ const OUT = path.join(ROOT, 'dist', 'engineering', 'contracts.md');
 // so the check can confirm rule N exists. A bare hard-rules.md names no rule and does not count.
 const NOTE_RE = /^(?:\.\/)?(engineering\/decisions\/[^#\s]+?(?:\.md|\/)|engineering\/hard-rules\.md#\d+)(?:#.*)?$/;
 const LINK_BASE = '../../';
-const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
 
 /** The decision notes a requirement cites, with any `#section` dropped. */
 const notesOf = (r) => [...new Set((r.sources ?? []).map((s) => String(s).match(NOTE_RE)?.[1]).filter(Boolean))];
