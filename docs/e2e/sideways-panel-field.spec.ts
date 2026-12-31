@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
 import { RENDER_NOTICES } from './storage-pin';
-import { CHROME, expect, gotoStudio, openChat, openLive, openSection, openSettings, openStudioMenu, persistedSource, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openChat, openLive, openSection, openSettings, openStudioMenu, persistedByPrefix, persistedSource, test } from './studio-fixture';
 
 // ON A PHONE HELD SIDEWAYS YOU SEE THE FIELD YOU TYPE IN (#4819, the sideways block in ui/tokens.css).
 //
@@ -166,6 +166,26 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			await typeIn(page, field(page));
 			await expectShown(field(page));
 			await expectLineShown(field(page));
+		});
+	}
+
+	for (const height of [ONE_TAB, TWO_TABS]) {
+		test(`a button next to the field takes the first tap while you type, ${height} px visible`, async ({ page }) => {
+			await gotoStudio(page);
+			await openScope(page, 'Slide', 'Comments');
+			const field = page.getByRole('textbox', { name: 'New comment for this slide' });
+			await typeIn(page, field);
+			await field.pressSequentially('Check this number');
+			await setVisible(page, height);
+			const add = sheetOf(page).getByRole('button', { name: 'Add comment', exact: true });
+			await add.scrollIntoViewIfNeeded();
+			// One tap where the button stands now, with no second try: a tap that misses is the bug.
+			const box = (await add.boundingBox()) as { x: number; y: number; width: number; height: number };
+			const y = (Math.max(box.y, 0) + Math.min(box.y + box.height, Math.max(height, ONE_LINE))) / 2;
+			expect(y).toBeLessThan(Math.max(height, ONE_LINE));
+			await page.touchscreen.tap(box.x + box.width / 2, y);
+			await expect(field).toHaveValue('');
+			await expect.poll(() => persistedByPrefix(page, 'comments')).toContain('Check this number');
 		});
 	}
 
