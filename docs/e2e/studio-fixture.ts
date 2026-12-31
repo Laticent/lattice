@@ -1922,3 +1922,29 @@ export async function tapNewDeck(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
 	await expectComposeFocusedInTap(page);
 }
+
+/**
+ * A press on `field` that straddles the end of a closing popover: the button goes down while `panel` is still fading and
+ * comes up after it has left the page. `close` closes the panel. The fade is held for seconds, so the order never depends
+ * on the machine. Then types `text`, and nothing else touches the page.
+ */
+export async function pressAcrossPopoverClose(page: Page, panel: Locator, close: () => Promise<void>, field: Locator, text: string): Promise<void> {
+	await page.addStyleTag({ content: '[data-slot="popover-content"][data-state="closed"] { animation-duration: 3s !important; }' });
+	await close();
+	await expect(panel).toHaveAttribute('data-state', 'closed');
+	// A point of the field the panel does not cover.
+	const at = await field.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		for (let y = r.bottom - 8; y > r.top; y -= 12) for (let x = r.left + 12; x < r.right; x += 24) if (el.contains(document.elementFromPoint(x, y))) return { x, y };
+		return null;
+	});
+	if (!at) throw new Error('the closing panel covers the whole field');
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await expect(field).toBeFocused();
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	// Radix hands focus back a tick after the panel has gone.
+	await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+	await page.mouse.up();
+	await page.keyboard.type(text);
+}
