@@ -1,4 +1,4 @@
-studio: +103
+studio: +142
 playground: +34
 
 Every panel that opens beside a button now stays inside the screen and scrolls. The limit is one class list in the shared

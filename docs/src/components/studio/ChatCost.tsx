@@ -441,9 +441,9 @@ function ModelChip({ status, priced, turnEst, usd, spend, onRefresh, onManageMod
 				className="w-[min(92vw,22rem)] p-3"
 				onOpenAutoFocus={(e) => {
 					e.preventDefault();
-					// On touch, or while the list is still loading, the panel takes focus, not its search. The keyboard rose over the
-					// list, and on a phone held sideways left one row of it (the shared popover's rule, focus-return.ts
-					// `focusBoxOverField`).
+					// On touch the panel takes focus, not its search. The shared popover leaves a search field its focus
+					// (focus-return.ts `focusBoxOverField`), but here the list is the point: the keyboard rose over it, and on a
+					// phone held sideways left one row. With no search field (no key saved) the panel takes focus too.
 					const box = e.currentTarget as HTMLElement;
 					requestAnimationFrame(() => {
 						const field = searchRef.current;
