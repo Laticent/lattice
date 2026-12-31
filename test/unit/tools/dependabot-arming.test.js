@@ -12,6 +12,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -142,4 +144,80 @@ test('a head is armed once, and a review label counts only for the head it was g
   assert.equal(reviewedForHead([labeled('2026-12-02T10:00:00Z'), labeled('2026-12-04T10:00:00Z')], '2026-12-03T09:00:00Z'), true, 'reviewed again');
   assert.equal(reviewedForHead([labeled('2026-12-04T10:00:00Z', 'ci:run')], '2026-12-03T09:00:00Z'), false);
   assert.equal(reviewedForHead([], '2026-12-03T09:00:00Z'), false);
+});
+
+// ---------------------------------------------------------------- answers past Node's default 1 MB child-process buffer
+// The list of open PRs reached 1.39 MB with 53 of them, and every run from 2026-12-30 14:28 UTC died with "spawnSync gh
+// ENOBUFS". The merge gate reads PR comments the same way.
+
+const BIG = 'x'.repeat(2 * 1024 * 1024);
+
+/**
+ * Run node with a stub `gh` first on PATH. It answers the first `answers` key its endpoint contains, as GitHub does: every
+ * field, cut by the call's own `--jq` filter. It logs each call.
+ */
+function withGh(t, answers, args) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-large-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'answers.json'), JSON.stringify(answers));
+  fs.writeFileSync(
+    path.join(dir, 'gh'),
+    `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(path.join(dir, 'calls'))}, JSON.stringify(args) + '\\n');
+const hit = JSON.parse(fs.readFileSync(${JSON.stringify(path.join(dir, 'answers.json'))}, 'utf8')).find(([part]) => args.join(' ').includes(part));
+if (!hit) { console.error('no answer for ' + args.join(' ')); process.exit(1); }
+const cut = require('node:child_process').spawnSync('jq', ['-rc', args[args.indexOf('--jq') + 1]], { input: JSON.stringify(hit[1]), maxBuffer: 1 << 28 });
+if (cut.status !== 0) { console.error(String(cut.error || cut.stderr)); process.exit(1); }
+process.stdout.write(cut.stdout, () => process.exit(0));
+`,
+    { mode: 0o755 },
+  );
+  const r = spawnSync(process.execPath, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, GITHUB_STEP_SUMMARY: '' },
+  });
+  const calls = fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  return { ...r, calls };
+}
+
+const MESSAGE = 'build(deps): bump x\n\nupdated-dependencies:\n- dependency-name: x\n  update-type: version-update:semver-patch\n  dependency-group: patch\n...\n';
+const pull = { number: 7, title: 'bump x from 1.0.0 to 1.0.1', html_url: 'https://github.com/o/r/pull/7', draft: false, user: { login: 'dependabot[bot]' }, labels: [{ id: 1, name: 'dependencies' }], head: { sha: 'abc' }, auto_merge: null, body: 'not used' };
+
+test('the Dependabot armer reads a list of open PRs larger than 1 MB, and keeps only the fields it uses', (t) => {
+  const dryRun = (comments, conclusion = 'success') => withGh(
+    t,
+    [
+      ['check-runs', { total_count: 1, check_runs: [{ name: 'ci', status: 'completed', conclusion }] }],
+      ['commits/abc', { sha: 'abc', commit: { message: MESSAGE, committer: { date: '2026-12-30T00:00:00Z' } } }],
+      ['issues/7/comments', comments],
+      ['pulls?state=open', [{ ...pull, title: BIG, user: { login: 'someone' } }, pull]],
+    ],
+    ['tools/dependabot-arm.mjs', '--dry-run', '--repo', 'o/r'],
+  );
+  const r = dryRun([{ id: 1, body: BIG }, { id: 2, body: null }]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^would arm {6}#7 bump x from 1\.0\.0 to 1\.0\.1: x \(patch\)$/m);
+  assert.equal(r.calls.length, 4);
+  for (const c of r.calls) assert.ok(c.includes('--jq'), `gh ${c.join(' ')} keeps every field`);
+  // What GitHub says about the checks reaches the verdict.
+  assert.match(dryRun([], 'failure').stdout, /^not green yet  #7 /m);
+  // A stop still holds: the marker of an earlier arming is read out of the comments.
+  assert.match(dryRun([{ id: 1, body: '<!-- dependabot-arm:abc -->' }]).stdout, /^held .*armed on this head before/m);
+});
+
+test('the merge gate reads a page of PR comments larger than 1 MB', (t) => {
+  const r = withGh(
+    t,
+    [
+      ['issues/7/comments', [{ body: BIG, user: { login: 'a' }, created_at: 'x', updated_at: 'y' }]],
+      ['pulls/7/files', [{ filename: 'a.md', patch: '' }]],
+      ['pulls/7', { changed_files: 1, head: { sha: 'abc' }, user: { type: 'User', login: 'someone' } }],
+    ],
+    ['--input-type=module', '-e', "const { githubNewestCard } = await import('./tools/cabina/adapters/github.mjs'); const c = githubNewestCard('o/r', 7); console.log(c.head, c.comments[0].body.length, c.filesIncomplete);"],
+  );
+  assert.equal(r.stdout.trim(), `abc ${BIG.length} false`, r.stderr);
 });

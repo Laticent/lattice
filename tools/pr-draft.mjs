@@ -47,7 +47,7 @@ export class PrDraftError extends Error {
 
 /** The real GitHub client: `gh api`, JSON in and out. */
 export function ghApi(method, path) {
-  const out = spawnSync('gh', ['api', '-X', method, path], { encoding: 'utf8' });
+  const out = spawnSync('gh', ['api', '-X', method, path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (out.error) throw new PrDraftError(`could not run gh (${out.error.code || out.error.message}); is the GitHub CLI installed?`, 3);
   if (out.status !== 0) {
     throw new PrDraftError(`gh api ${method} ${path} failed: ${(out.stderr || out.stdout || '').trim() || `exit ${out.status}`}`, 3);
