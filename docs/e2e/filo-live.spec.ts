@@ -543,6 +543,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		expect(await copiesIn(host)).toBe(inDeck || full ? 0 : 1);
 		if (inDeck || full) return;
 		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 }); // the session is back: opening another deck then asks about it
 		await deckSwitcher(host).click();
 		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
 		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
