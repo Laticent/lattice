@@ -8410,9 +8410,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 
 	const inspectorScopeContent = (
 		<>
-			{/* Keyed per show, like the deck body below: the chrome above the body starts fresh on
-			    every open, as it did when closing unmounted it. */}
-			<React.Fragment key={settingsShows}>
+			{/* Keyed per show, like the deck body below: the chrome above the body starts fresh on every open, as it did when
+			    closing unmounted it. The `~` makes the count negative (-1, -2, …), because the slide's body next to it is keyed by a
+			    count of its own: with equal keys, React leaves the old header standing at every reopening. */}
+			<React.Fragment key={~settingsShows}>
 			{/* The docked header (desktop, and the tablet's right-hand dock): the shared PanelHeader every
 			    docked pane wears (§3d of 2026-11-15-one-side-pane.md), named for the scope, with the search
 			    button and the collapse. It used to be the tinted scope band below, carrying an icon, the scope
