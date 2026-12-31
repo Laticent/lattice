@@ -21,6 +21,7 @@ import { isTypingTarget, shellKeyAction } from '@/lib/deck-nav';
 import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
 import type { FocusHub } from '@/lib/fuoco/hub';
+import { isNativeScrollKey, keyScrollsDocument } from '@/lib/native-scroll-key';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import {
 	adjacentLayout,
@@ -154,8 +155,6 @@ const SCROLL_IDLE_MS = 120;
 const LAND_ATTEMPTS = 2;
 /** How many guard windows a walk scroll still on its way may hold the observer for (see `walkEnRoute`). */
 const WALK_GUARD_CEILING = 4;
-/** Keys the browser scrolls a document for by itself. Pressing one is the reader moving the deck. */
-const NATIVE_SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The reveal's own backstop, and it MUST outlast the land's worst case
  *  (`LAND_SETTLE_MS x (1 + LAND_ATTEMPTS)`) or the frame fades in and then jumps — the
  *  #1588 shape the reveal gate exists to prevent. Derived rather than written as a
@@ -1995,7 +1994,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			observeReadyRef.current = false;
 			landPendingRef.current = true;
 			// Published for tests, as the overlay stack and the Stage publish theirs: `data-pg-land` is `pending` while a
-			// land owns the position and `done` after, and `data-pg-lands` counts the lands that finished. The reveal waits
+			// land owns the position or a resize has asked for one, and `done` after, and `data-pg-lands` counts the lands that finished. The reveal waits
 			// for the land (`markLiveWhenSlidesVisible`), so at `.is-live` both say a land is behind it.
 			document.documentElement.dataset.pgLand = 'pending';
 			const start = Date.now();
@@ -2053,7 +2052,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				observeReadyRef.current = true;
 				landPendingRef.current = false;
 				const root = document.documentElement.dataset;
-				root.pgLand = 'done';
+				root.pgLand = landScheduledRef.current ? 'pending' : 'done';
 				root.pgLands = String(Number(root.pgLands || 0) + 1);
 			};
 			/** THE READER OUTRANKS THE LANDER — when they moved the DECK. A wheel or a drag
@@ -2717,8 +2716,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// A key the browser scrolls the frame for on its own (no shell action claims it) is the reader moving the
 			// deck too, and a walk scroll still on its way must stand down for it (`walkEnRoute`).
 			// Only inside the frame: the same key on the page outside it scrolls the page, not the deck.
-			const scrolls = NATIVE_SCROLL_KEYS.has(e.key) && (e.target as Node | null)?.ownerDocument !== document;
-			if (scrolls) userInputAtRef.current = Date.now();
+			const action = shellKeyAction(e, e.target as Element | null);
+			if (isNativeScrollKey(e)) userInputAtRef.current = Date.now();
+			// When it does move the deck, a land must not take it back, as for a wheel. A key that moves nothing leaves the
+			// land its job: no scroll event would follow to put the deck right.
+			if (!action && keyScrollsDocument(e)) driveAtRef.current = Date.now();
 			// Shift+Arrow jumps a whole component. Checked ahead of the kernel because the
 			// shell rule refuses every modified chord — correctly, since it cannot know
 			// which chords this surface has claimed.
@@ -2730,12 +2732,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				jumpLayout(dir as 1 | -1);
 				return;
 			}
-			const action = shellKeyAction(e, e.target as Element | null);
-			if (!action) {
-				// The browser scrolls the deck for this one, as it does for a wheel: a land must not take it back.
-				if (scrolls) driveAtRef.current = Date.now();
-				return;
-			}
+			if (!action) return;
 			e.preventDefault();
 			userInputAtRef.current = Date.now();
 			if (action === 'next') stepWalk(1);
@@ -3054,16 +3051,21 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// where they wheeled (the index reads whatever slide the final geometry puts under their
 		// offset), which beats the old behavior of pulling them back. Found by a checker.
 		let resizeAt = 0;
+		/** The land this resize asked for will not come. */
+		const noLand = () => {
+			landScheduledRef.current = false;
+			if (!landPendingRef.current) document.documentElement.dataset.pgLand = 'done';
+		};
 		const ro = new ResizeObserver(() => {
 			// Claimed SYNCHRONOUSLY, before the debounce: the frame's own rescale lands inside
 			// that window, and `onDeckGeometry` must already know a re-land is coming.
 			landScheduledRef.current = true;
+			document.documentElement.dataset.pgLand = 'pending';
 			if (!t) resizeAt = Date.now();
 			if (t) clearTimeout(t);
 			t = setTimeout(() => {
 				t = null;
-				landScheduledRef.current = false;
-				if (viewRef.current !== 'read' || previewCollapsedRef.current) return;
+				if (viewRef.current !== 'read' || previewCollapsedRef.current) return noLand();
 				const frame = frameRef.current;
 				frame?.contentWindow?.__feybonFit?.();
 				// THE READER OUTRANKS THE RE-LAND. A wheel inside the debounce window used to be
@@ -3074,15 +3076,16 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (frame && driveAtRef.current >= resizeAt) {
 					bandSigRef.current = bandSig(frameBands(frame, walkRef.current?.kind === 'plan'));
 					reconcileRef.current();
-					return;
+					return noLand();
 				}
+				landScheduledRef.current = false;
 				landWalkRef.current();
 			}, SCROLL_IDLE_MS);
 		});
 		ro.observe(wrap);
 		return () => {
 			if (t) clearTimeout(t);
-			landScheduledRef.current = false;
+			noLand();
 			ro.disconnect();
 		};
 	}, []);
