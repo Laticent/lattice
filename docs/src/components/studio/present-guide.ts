@@ -1963,12 +1963,11 @@ export const POINTER_BOX = 28;
 export type Box = { left: number; top: number; width: number; height: number };
 
 const overlaps = (a: Box, b: Box): boolean => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
-// WHERE THE ARROW'S BODY IS. Vetrina paints the cursor with the arrow's TIP at the point
-// (`paintCursorAt`: left = x, top = y), so its 28px body hangs down and to the right of it. A box
-// CENTERED on the point missed the lower half of the arrow: the hand resting under a heading was
-// scored clear while its body lay across the paragraph's first line (present-guide.spec.ts,
-// reproduced 2026-09-27). Every clearance check here uses the body where it is drawn.
-const boxAt = (x: number, y: number, half: number): Box => ({ left: x, top: y, width: half * 2, height: half * 2 });
+// WHERE THE HAND'S BOX IS. The stage centers it on the point (`translate(-50%,-50%)` on
+// `.vetrina-cursor`), so `half` of it reaches out on every side. This once hung the box down and to
+// the right of the point: every check was off by half a hand, and on a phone, where the hand is
+// large beside the slide, it came to rest on the last line it had read (#4853).
+const boxAt = (x: number, y: number, half: number): Box => ({ left: x - half, top: y - half, width: half * 2, height: half * 2 });
 const inside = (b: Box, f: Box): boolean => b.left >= f.left && b.top >= f.top && b.left + b.width <= f.left + f.width && b.top + b.height <= f.top + f.height;
 
 /**
@@ -2002,16 +2001,16 @@ export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[]
 	const midY = target.top + target.height / 2;
 	const nearX = target.left + Math.min(target.width / 2, pad);
 	const candidates: Array<{ x: number; y: number }> = [];
-	// Each candidate is where the TIP goes; the body hangs `2 * half` down and right of it (`boxAt`).
+	// Each candidate is the CENTER of the hand's box (`boxAt`), so its near edge stands `gap` off the target.
 	for (const gap of [5 * unit, 20 * unit, 44 * unit]) {
-		candidates.push({ x: target.left - gap - 2 * half, y: midY - half }); // left margin, level — the classic deictic
-		candidates.push({ x: nearX, y: target.top + target.height + gap }); // under the line
-		candidates.push({ x: nearX, y: target.top - gap - 2 * half }); // above it
-		candidates.push({ x: target.left + target.width + gap, y: midY - half }); // right margin, level
+		candidates.push({ x: target.left - gap - half, y: midY }); // left margin, level — the classic deictic
+		candidates.push({ x: nearX, y: target.top + target.height + gap + half }); // under the line
+		candidates.push({ x: nearX, y: target.top - gap - half }); // above it
+		candidates.push({ x: target.left + target.width + gap + half, y: midY }); // right margin, level
 	}
 	// The slide's own margins, as a last resort before giving up on clearance entirely.
 	const m = 5 * unit;
-	candidates.push({ x: frame.left + m, y: midY - half }, { x: frame.left + frame.width - m - 2 * half, y: midY - half });
+	candidates.push({ x: frame.left + m + half, y: midY }, { x: frame.left + frame.width - m - half, y: midY });
 
 	let best: { x: number; y: number } | null = null;
 	let bestScore = Number.POSITIVE_INFINITY;
@@ -2029,8 +2028,8 @@ export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[]
 	if (best) return best;
 	const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 	return {
-		x: clamp(nearX, frame.left + m, frame.left + frame.width - m - 2 * half),
-		y: clamp(target.top + target.height + m, frame.top + m, frame.top + frame.height - m - 2 * half),
+		x: clamp(nearX, frame.left + m + half, frame.left + frame.width - m - half),
+		y: clamp(target.top + target.height + m + half, frame.top + m + half, frame.top + frame.height - m - half),
 	};
 }
 
@@ -2493,7 +2492,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	const original = keepOut;
 	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad, unit);
 	const natural =
-		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
+		marker ? { x: marker.left - pad, y: marker.top + marker.height / 2 } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
 	// OFF THE CARD COUNTS AS OCCUPIED. `pointerAnchor` rejects any candidate not inside the frame
 	// (a pointer half off the card reads as a bug, not a gesture); the geometry path checked only

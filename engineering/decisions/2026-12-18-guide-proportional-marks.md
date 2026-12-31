@@ -226,9 +226,26 @@ marker rule (a marker skips growth by its own argument). The room still clamps t
 eyebrow is a declared handle, so the stat block and "Part 01" keep their growth. Neither §6
 follow-up is this defect: one is the hand's footprint, the other the clamp's edges.
 
+## 5c. The check's box is the drawn hand's (2026-12-31, #4853)
+
+On an upright phone the hand stopped on the last agenda line it had read. The resolver checked a box
+hanging down and to the right of the hand's point; the stage centers the hand on that point. Every
+check was off by half a hand, about 2% of a phone slide's width. `boxAt` now centers the box, and each position
+`pointerAnchor` tries moved by the same half, so the gaps are the ones it was written for.
+
+Measured on the drawn hand over 20 decks, 1,471 gestures at each width (a sample, not the whole corpus):
+
+| Slide width | Covers words, before | After | Partly off the slide, before | After |
+|---|---|---|---|---|
+| 361 px (phone) | 289 | 9 | 326 | 0 |
+| 760 px | 86 | 3 | 7 | 0 |
+| 1100 px | 75 | 3 | 1 | 0 |
+
+No gesture changed, and no hand that was clear now covers a word. The 15 left covered words before too.
+The unit tests had the same wrong box, so they passed. One now reads the hand's size and centering off
+the stage, and `docs/e2e/present-guide-hand.spec.ts` watches the drawn hand in Present.
+
 ## 6. Not changed here, logged
 
-The resolver models the hand as hanging down-right of its tip while the stage centers it
-(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note. Four edges of the
-ink room the second checker found, one of them the bullet ripple, are in
+Four edges of the ink room the second checker found, one of them the bullet ripple, are in
 `followups.d/4303-p3-guide-ink-room-edges.md`.

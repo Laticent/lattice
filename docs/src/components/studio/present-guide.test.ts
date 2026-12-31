@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStage } from '@/lib/vetrina/index.js';
 import {
 	aimTarget,
 	anchorFor,
@@ -51,9 +52,9 @@ import {
 // the punctuation the projection rewrites; and honest silence when nothing matches.
 
 /** The pointer's real ink footprint: a POINTER_BOX square centered on where it is placed. */
-// The arrow's body where Vetrina draws it: the TIP at the point, the body hanging down and right
-// (`paintCursorAt`). A box centered on the point missed its lower half (2026-09-27).
-const atPoint = (x: number, y: number) => ({ left: x, top: y, width: POINTER_BOX, height: POINTER_BOX }) as DOMRect;
+// This once hung down and to the right of the point, as the code did, so the tests passed while the
+// drawn hand covered words (#4853). `the check's box is the stage's` below reads it off the stage.
+const atPoint = (x: number, y: number, size = POINTER_BOX) => ({ left: x - size / 2, top: y - size / 2, width: size, height: size }) as DOMRect;
 /** Do two boxes overlap at all? Touching edges do not count as covering. */
 const pointerCovers = (p: { left: number; top: number; width: number; height: number }, t: { left: number; top: number; width: number; height: number }): boolean =>
 	p.left < t.left + t.width && p.left + p.width > t.left && p.top < t.top + t.height && p.top + p.height > t.top;
@@ -974,6 +975,17 @@ describe('guideCueFor — the whole cue for one sentence', () => {
 // two-column layout. These pin the fallback for exactly that case.
 
 describe('pointerAnchor — the fallback placement', () => {
+	it("the check's box is the stage's: a POINTER_BOX square, centered on the point", () => {
+		const stage = createStage({ root: document.body, onExit: () => {} });
+		try {
+			const hand = document.querySelector<HTMLElement>('.vetrina-cursor');
+			expect([hand?.style.width, hand?.style.height]).toEqual([`${POINTER_BOX}px`, `${POINTER_BOX}px`]);
+			expect(hand?.style.transform.replace(/\s/g, ''), 'the stage no longer centers the hand: move `boxAt` and `atPoint` with it').toBe('translate(-50%,-50%)');
+		} finally {
+			stage.destroy();
+		}
+	});
+
 	it.each([
 		['a paragraph mid-slide', { left: 300, top: 300, width: 600, height: 40 }],
 		['a heading at the top edge', { left: 300, top: 4, width: 600, height: 60 }],
@@ -987,10 +999,11 @@ describe('pointerAnchor — the fallback placement', () => {
 		const frame = { left: 0, top: 0, width: 960, height: 540 };
 		const { x, y } = pointerAnchor(box, frame, [box]);
 		expect(pointerCovers(atPoint(x, y), box), `the pointer box overlaps the text at (${x},${y})`).toBe(false);
-		expect(x).toBeGreaterThanOrEqual(frame.left);
-		expect(x + POINTER_BOX).toBeLessThanOrEqual(frame.left + frame.width);
-		expect(y).toBeGreaterThanOrEqual(frame.top);
-		expect(y + POINTER_BOX).toBeLessThanOrEqual(frame.top + frame.height);
+		const hand = atPoint(x, y);
+		expect(hand.left).toBeGreaterThanOrEqual(frame.left);
+		expect(hand.left + hand.width).toBeLessThanOrEqual(frame.left + frame.width);
+		expect(hand.top).toBeGreaterThanOrEqual(frame.top);
+		expect(hand.top + hand.height).toBeLessThanOrEqual(frame.top + frame.height);
 	});
 
 	it('clears the NEIGHBORING block too, not just its own target', () => {
@@ -1028,7 +1041,7 @@ describe('pointerAnchor — the fallback placement', () => {
 		const box = { left: 100, top: 300, width: 900, height: 40 };
 		const atFull = pointerAnchor(box, frame, [box], POINTER_BOX / 2);
 		const atHalf = pointerAnchor(box, frame, [box], POINTER_BOX / 2 / 0.5);
-		expect(pointerCovers({ left: atHalf.x, top: atHalf.y, width: POINTER_BOX * 2, height: POINTER_BOX * 2 }, box)).toBe(false);
+		expect(pointerCovers(atPoint(atHalf.x, atHalf.y, POINTER_BOX * 2), box)).toBe(false);
 		expect(Math.abs(atHalf.x - box.left)).toBeGreaterThan(Math.abs(atFull.x - box.left));
 	});
 
