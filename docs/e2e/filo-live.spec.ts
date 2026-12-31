@@ -447,7 +447,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes(`Body two.${upper}`) && s.includes(`Body three.${lower}`), 'two slides: a letter was lost, doubled or moved');
 
 		// Each person's undo takes their own letters, from both places, and never the other's.
-		for (let i = 0; i < 12 && (await sourceOf(host)).match(/[A-Z]{3}/); i++) await undoChord(host);
+		// Slow typing splits into more undo steps, one a letter at most, and the letters of both people can stand mixed. So
+		// press until none of the host's is left. Every press must take some away; the live text shows it, the saved one lags.
+		const left = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string } }).__feybonFiloProbe().source).then((s) => typed(s, 0, upper).length + typed(s, 1, upper).length);
+		for (let n = await left(); n > 0; n = await left()) {
+			await undoChord(host);
+			await expect.poll(left, { message: `an undo took none of the host's ${n} letters`, timeout: 20_000 }).toBeLessThan(n);
+		}
 		await bothHold(pair, (s) => typed(s, 0, upper) === '' && typed(s, 0, lower) === lower && s.includes(`Body three.${lower}`), "the host's undo took the wrong letters");
 	});
 
