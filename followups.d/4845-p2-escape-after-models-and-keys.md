@@ -2,7 +2,7 @@
 origin: 4845
 priority: P2
 recorded: 2026-12-31
-area: studio
+area: website
 severity: medium
 deferred: off-path — the popover fix changes where focus goes when a popover closes; here a sheet closes, and `main` did the same
 swimlane: engineering/jank.md

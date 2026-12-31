@@ -2,7 +2,7 @@
 origin: 4840
 priority: P3
 recorded: 2026-12-31
-area: studio
+area: website
 severity: low
 deferred: off-path — found while reading for late caret moves; the slash menu does not use this field
 swimlane: engineering/jank.md

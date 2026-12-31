@@ -2,7 +2,7 @@
 origin: 4854
 priority: P2
 recorded: 2026-12-31
-area: studio
+area: website
 severity: low
 deferred: off-path — the runtime of the frame fetches the layout script itself there; `main` saves the same picture
 swimlane: engineering/jank.md
