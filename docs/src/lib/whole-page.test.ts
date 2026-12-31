@@ -33,13 +33,23 @@ describe('installWholePage', () => {
 		await second(8);
 		expect(p.line()).toBeNull();
 		await second(1);
-		expect(p.line()?.textContent).toBe('Part of this page has not arrived. Reload');
+		expect(p.line()?.textContent).toBe('Part of this page has not arrived. Reload Close');
 		const line = p.line();
 		await second(300);
 		expect(p.line()).toBe(line);
 		expect(p.reload).not.toHaveBeenCalled();
 		p.line()?.querySelector('button')?.click();
 		expect(p.reload).toHaveBeenCalledOnce();
+	});
+
+	it('stays away once closed', async () => {
+		const p = page();
+		await second(9);
+		p.line()?.querySelectorAll('button')[1]?.click();
+		p.more();
+		await second(300);
+		expect(p.line()).toBeNull();
+		expect(p.reload).not.toHaveBeenCalled();
 	});
 
 	it('says nothing on a page that keeps arriving, however slowly, or whose files do', async () => {

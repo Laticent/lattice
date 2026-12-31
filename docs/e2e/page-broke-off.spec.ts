@@ -77,6 +77,9 @@ test('@crosswidth @gecko @webkit-tablet a page that lacks only its last bit keep
 		// The app fetches files ahead, and each one counts as a sign of life: the line comes after five times as long as that took.
 		await expect(line(page)).toBeVisible({ timeout: 120_000 });
 		await expect(editor).toContainText('kept');
+		await line(page).getByRole('button', { name: 'Close' }).click();
+		await expect(line(page)).toHaveCount(0);
+		await expect(editor).toContainText('kept');
 		expect(seen).toHaveLength(1);
 	} finally {
 		stop(server);
