@@ -500,11 +500,6 @@ test('@webkit-tablet on WebKit, a tile whose load is slow still gets its poster'
 async function slowFrameDoesNotBlockTheTile(page: Page) {
 	test.setTimeout(120_000);
 	const tiles = await tileHolder(page);
-	// The engine gives a held load up after 30 s (`DOC_LOAD_WAIT_MS`), and the still would come from that. Here it never does.
-	await page.addInitScript(() => {
-		const set = window.setTimeout.bind(window) as (f: TimerHandler, ms?: number, ...rest: unknown[]) => number;
-		window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => set(ms === 30_000 ? () => {} : f, ms, ...rest)) as typeof window.setTimeout;
-	});
 	try {
 		await open(page, Array.from({ length: 24 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n'), () => tiles.hold(1));
 		await expect.poll(tiles.held, { message: 'no tile asked for the held script', timeout: 40_000 }).toBe(1);
@@ -529,9 +524,10 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 		const { full } = await railLength(page);
 		// Away and back. Which frame the pool puts on the tile is its own choice, and it can be the held one again, then or a
 		// moment later, several times running: only that earns another round. With another frame there, the still is due at
-		// once.
+		// once. No round starts after 20 s: the engine gives a held load up after about 30, and a later round could get its still
+		// from that.
 		let state = 'back';
-		while (state === 'back' && Date.now() - held < 40_000) {
+		while (state === 'back' && Date.now() - held < 20_000) {
 			await scrollRail(page, 0);
 			await railSettled(page);
 			await expect.poll(under, { message: 'the held frame never left its tile', timeout: 15_000 }).not.toBe(slow);
