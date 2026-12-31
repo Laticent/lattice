@@ -216,6 +216,7 @@
  * off the bottom it left no row at all. While you type, a notice behind the keyboard needs none. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
 	.lx-sheet-bottom {
+		--sheet-scrolls: 1; /* read by ui/swipe-dismiss.ts: there a finger on the title scrolls before it closes */
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}

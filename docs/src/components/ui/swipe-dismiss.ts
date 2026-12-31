@@ -10,8 +10,6 @@
  * chevron stays a tap and the body still scrolls. Touch and pen only: a mouse has Escape and the scrim.
  */
 
-import { readLandscapePhone } from '@/lib/use-breakpoint';
-
 /** How far down from the sheet's top edge a drag may start, in CSS pixels: the 44 px header plus a little. */
 export const GRAB_BAND = 56;
 /** Past this share of its height, a release closes the sheet. */
@@ -135,6 +133,8 @@ export function attachSwipeDismiss(el: HTMLElement, dismiss: { current: () => vo
 				el.style.translate = '';
 			});
 		};
+		// On a phone held sideways the sheet itself scrolls: the rule that makes it do so says it here (ui/tokens.css).
+		const scrollsWhole = () => getComputedStyle(el).getPropertyValue('--sheet-scrolls').trim() === '1';
 		const down = (e: PointerEvent) => {
 			// A second finger is a pinch, not a swipe: drop the drag so the browser's pinch-zoom goes through.
 			if (drag && e.pointerId !== drag.id) {
@@ -145,8 +145,8 @@ export function attachSwipeDismiss(el: HTMLElement, dismiss: { current: () => vo
 			if (drag || e.pointerType === 'mouse' || !e.isPrimary || el.dataset.state !== 'open') return;
 			if (e.clientY - el.getBoundingClientRect().top > GRAB_BAND) return;
 			if (e.target instanceof Element && e.target.closest(CONTROL)) return;
-			// Scrolled down (a phone held sideways scrolls the whole sheet, ui/tokens.css), a pull down scrolls back up.
-			if (el.scrollTop > 0 && readLandscapePhone()) return;
+			// Scrolled down, a pull down scrolls back up.
+			if (el.scrollTop > 0 && scrollsWhole()) return;
 			clearTimers();
 			el.style.transitionDuration = '';
 			drag = { id: e.pointerId, y0: e.clientY, dy: 0, following: false, samples: [[e.timeStamp, e.clientY]] };
@@ -202,7 +202,7 @@ export function attachSwipeDismiss(el: HTMLElement, dismiss: { current: () => vo
 		// cannot. The body below the band keeps its own scrolling, since no drag starts there.
 		const touchmove = (e: TouchEvent) => {
 			// There an upward drag is a scroll: let the browser have it, and start no swipe.
-			if (drag && !drag.following && e.touches[0]?.clientY < drag.y0 && readLandscapePhone()) return clear();
+			if (drag && !drag.following && e.touches[0]?.clientY < drag.y0 && scrollsWhole()) return clear();
 			if (drag && e.cancelable) e.preventDefault();
 		};
 		el.addEventListener('touchmove', touchmove, { passive: false });

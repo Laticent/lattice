@@ -65,7 +65,8 @@ async function expectFits(page: Page): Promise<void> {
 /** Deck or Slide settings at one section. The section is picked after the turn: a turn draws the panel anew, at its first. */
 async function openScope(page: Page, scope: 'Deck' | 'Slide', section: string): Promise<void> {
 	await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click();
-	await page.getByRole('button', { name: `${scope} scope` }).click();
+	const button = page.getByRole('button', { name: `${scope} scope` });
+	if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
 	await turn(page);
 	await openSection(page, section);
 }
