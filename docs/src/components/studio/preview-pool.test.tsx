@@ -1299,6 +1299,15 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		);
 	}
 	const shown = (c: HTMLElement) => slotsOf(c).map((s) => `${s.sample}:${s.visible ? 'shown' : 'hidden'}`);
+	/** A slot that held `# A` and has just been handed `# B`. */
+	const movedToB = () => {
+		const r = render(<One sample="# A" />);
+		intersect(face(r.container, 0), true);
+		settle();
+		r.rerender(<One sample="# B" />);
+		settle();
+		return r;
+	};
 
 	it('keeps the old picture hidden until the bound, then shows the slot', () => {
 		paints.add('# A');
@@ -1323,11 +1332,7 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 	});
 
 	it('a late paint of the slide it held before does not show the slot (the render issued for it landed late)', () => {
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		// A's first render, still in flight when the slot moved, lands now and reports A.
 		act(() => paintNow?.({ sample: '# A', extraCss: undefined }));
 		act(() => {
@@ -1340,11 +1345,7 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 	});
 
 	it('keeps a paint that lands just before a pass: the pass must not hide the drawn slide again', () => {
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		expect(shown(container)).toEqual(['# B:hidden']);
 		// Leaving the band arms a pass, and the tile keeps its slot through the grace window.
 		intersect(face(container, 0), false);
@@ -1358,11 +1359,7 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 	});
 
 	it('a tile that leaves and comes back before its slide is drawn stays hidden until it is', () => {
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		intersect(face(container, 0), false);
 		settle(RELEASE_GRACE + APPLY_MS * 2);
 		intersect(face(container, 0), true);
@@ -1376,11 +1373,7 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 	it('shows the slot the moment it paints the slide it now holds', () => {
 		paints.add('# A');
 		paints.add('# B');
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		expect(shown(container)).toEqual(['# B:shown']);
 		unmount();
 	});
