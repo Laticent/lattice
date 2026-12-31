@@ -36,11 +36,11 @@ export function installWholePage(win) {
 		line = doc.createElement('div');
 		line.setAttribute('role', 'alert');
 		line.style =
-			'position:fixed;inset:auto 0 0;z-index:9999;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));background:Canvas;color:CanvasText;border-top:1px solid;font:16px system-ui';
+			'position:fixed;inset:auto 0 0;z-index:9999;display:flex;gap:8px;align-items:center;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));background:Canvas;color:CanvasText;border-top:1px solid;font:16px system-ui';
 		doc.documentElement.append(line);
 		const button = (name) => `<button style="font:inherit;padding:8px 14px">${name}</button>`;
-		line.innerHTML = `Part of this page has not arrived. ${button('Reload')} ${button('Close')}`;
-		const [reload, close] = line.children;
+		line.innerHTML = `<span>Part of this page has not arrived.</span> ${button('Reload')} ${button('Close')}`;
+		const [, reload, close] = line.children;
 		reload.onclick = () => win.location.reload();
 		// The app may be running above it, with controls under the line. Once closed it stays away.
 		close.onclick = () => line.remove();
