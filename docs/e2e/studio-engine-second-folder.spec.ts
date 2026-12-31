@@ -15,10 +15,11 @@ const loseOneFile = (from = '', everywhere = '') => (source: string) => {
 	if (source.split(at).length !== 2) throw new Error('sw.js no longer has one fetch listener written this way: update this edit');
 	return source.replace(
 		at,
-		`const did = { lose: '${from}', everywhere: '${everywhere}', lost: 0, second: 0 };
+		`const did = { lose: '${from}', everywhere: '${everywhere}', lost: 0, second: 0, back: '' };
 self.addEventListener('message', (event) => { Object.assign(did, event.data); event.ports[0].postMessage(did); });
 ${at}
 	const path = new URL(event.request.url).pathname;
+	if (did.back && event.request.mode === 'navigate') did.lose = '';
 	if (/^\\/playground\\/r[\\de]+\\/v\\//.test(path)) did.second++;
 	if (did.lose.split(' ').includes(did.everywhere ? path.replace(/\\/r[\\de]+\\//, '/') : path)) { did.lost++; return event.respondWith(Response.error()); }`,
 	);
@@ -139,7 +140,8 @@ test('a chart is drawn when the engine lost a file too (WebKit) @webkit-tablet',
 
 const chartGone = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
-	const { server, origin } = await serveDist(DIST, loseOneFile(CHART_FILE, 'yes'), lostToPages);
+	const host = { ...lostToPages };
+	const { server, origin } = await serveDist(DIST, loseOneFile(CHART_FILE, 'yes'), host);
 	try {
 		await ready(page, origin);
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
@@ -155,8 +157,9 @@ const chartGone = async ({ page }: { page: Page }) => {
 		await expect(card(page).first()).toContainText('Reload to continue', { timeout: FIRST_PAINT_TIMEOUT });
 		const dialog = await enterPresent(page);
 		await expect(dialog.locator('.nacre-failed')).toContainText('Reload to continue');
-		// The file can be had again: the button brings the deck back, with its chart.
-		await askWorker(page, { lose: '' });
+		// The file can be had again from the next page on: the button brings the deck back, with its chart.
+		host.gone = () => false;
+		await askWorker(page, { back: 'yes' });
 		const loaded = page.waitForEvent('load');
 		await dialog.getByRole('button', { name: 'Reload', exact: true }).click();
 		await loaded;
@@ -223,7 +226,8 @@ const saysSo = async ({ page }: { page: Page }) => {
 		await expect(failed.locator('.nacre-failed__text')).toContainText(/slide engine did not load/i, { timeout: FIRST_PAINT_TIMEOUT });
 		await failed.getByRole('button', { name: 'Retry' }).click();
 		await expect(failed.getByRole('button', { name: 'Reload' })).toBeVisible();
-		await askWorker(page, { lose: '' });
+		// From the next page on, since anything here that asks for the engine again would bring the slide back before the press.
+		await askWorker(page, { back: 'yes' });
 		await failed.getByRole('button', { name: 'Reload' }).click();
 		await expect.poll(() => engineUp(page), { timeout: FIRST_PAINT_TIMEOUT }).toBe(true);
 		await expect(card(page)).toHaveCount(0);
