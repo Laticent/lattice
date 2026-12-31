@@ -14,6 +14,8 @@ const isBreak = /^---[ \t]*$/m;
 /** A break, before anything else. */
 const breakFirst = /^\s*---[ \t]*(\n|$)/;
 const hasHeading = /^ {0,3}#{1,6} /m;
+/** Where a slide starts: its heading, or the settings above it. */
+const slideStart = /^ {0,3}(#{1,6} |<!-- @meta)/m;
 const lastLine = (text: string) => text.trimEnd().split('\n').at(-1) ?? '';
 /** The line breaks missing for a blank line between `above` and `below`. */
 const blankLine = (above: string, below: string) => {
@@ -40,6 +42,14 @@ export function applyEdits(ytext: Y.Text, edits: readonly Span[]): void {
 /** What a change took out and put in, on one side of what it left. */
 type Side = { gone: string; put: string };
 
+/** `text` without the blank lines and breaks around it, and where that starts. */
+const within = (text: string) => {
+	const from = /^(\s*---[ \t]*(\n|$))*\s*?(?=\S|$)/.exec(text)?.[0].length ?? 0;
+	return { from, slide: text.slice(from).replace(/(\s*\n---[ \t]*)*\s*$/, '') };
+};
+const endsInBreak = (text: string) => !text.trim() || isBreak.test(lastLine(text));
+const startsInBreak = (text: string) => !text.trim() || breakFirst.test(text);
+
 /** Where in the new text `delta` took a break out and put nothing in. */
 function takenOut(delta: Y.YTextEvent['delta'], before: string): number[] {
 	let [at, was] = [0, 0];
@@ -54,6 +64,8 @@ function takenOut(delta: Y.YTextEvent['delta'], before: string): number[] {
 
 export class BreakKeeper {
 	private places: Y.RelativePosition[] = [];
+	/** The whole slides I took out, moved or wrote anew: Undo and Redo can bring them back. */
+	private slides: string[] = [];
 	private text: string;
 	private both = false;
 	private lump = false;
@@ -90,7 +102,7 @@ export class BreakKeeper {
 	changed(e: Y.YTextEvent, text: string): void {
 		const before = this.text;
 		this.text = text;
-		const found = e.transaction.local ? this.note(e.delta, before) : this.lump ? [] : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
+		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? [] : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
@@ -101,17 +113,48 @@ export class BreakKeeper {
 		);
 	}
 
-	/** Remembers where I put a slide in or took one out. */
-	private note(delta: Y.YTextEvent['delta'], before: string): Span[] {
+	/** Remembers where I put a slide in or took one out. What Undo or Redo brings back can stand next to a slide it was not next to
+	 *  before: a whole slide is one again, with a break on both sides. */
+	private note({ delta, transaction }: Y.YTextEvent, before: string, text: string): Span[] {
+		const back: Span[] = [];
+		const out: string[] = [];
 		let [at, was] = [0, 0];
 		for (const d of delta) {
-			if (d.delete && isBreak.test(before.slice(was, was + d.delete))) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at));
-			if (typeof d.insert === 'string' && isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
+			if (d.delete) {
+				const end = was + d.delete;
+				const gone = before.slice(was, end);
+				if (isBreak.test(gone)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at));
+				const { slide } = within(gone);
+				if (slide && endsInBreak(before.slice(0, was + gone.indexOf(slide))) && startsInBreak(before.slice(was + gone.indexOf(slide) + slide.length))) out.push(slide);
+			}
+			if (typeof d.insert === 'string') {
+				if (isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
+				if (transaction.origin instanceof Y.UndoManager) back.push(...this.wholeAgain(d.insert, at, text));
+			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			was += d.retain ?? d.delete ?? 0;
 		}
 		this.places = this.places.slice(-MAX_PLACES);
-		return [];
+		this.slides = [...this.slides, ...out].slice(-MAX_PLACES);
+		return back;
+	}
+
+	/** The breaks missing around `insert`, brought back at `at`, if it is a whole slide of mine. Loose text next to it stays: someone
+	 *  typed that in this slide while it was gone. */
+	private wholeAgain(insert: string, at: number, text: string): Span[] {
+		const { from: skip, slide } = within(insert);
+		if (!slide || !this.slides.includes(slide)) return [];
+		const from = at + skip;
+		const to = from + slide.length;
+		const over = text.slice(0, from);
+		const next = slideStart.exec(text.slice(to).split(isBreak)[0]);
+		const under = next ? to + next.index : to;
+		return [
+			...(hasHeading.test(over.split(isBreak).at(-1) ?? '') ? [{ from, to: from, insert: breakAfter(over) }] : []),
+			...(next ? [{ from: under, to: under, insert: breakAfter(text.slice(0, under)) }] : []),
+			// Text right on top of a `---` is a heading.
+			...(/^\n---/.test(text.slice(to)) ? [{ from: to, to, insert: '\n' }] : []),
+		];
 	}
 
 	/** A version of the Studio from before slides owned whole lines takes one line break more, or brings one less, than this one

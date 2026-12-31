@@ -28,8 +28,10 @@ const ops = (who: string): Op[] =>
 	]);
 
 /** Two people, each with the deck. Runs what each does before hearing of the other, and returns the text they end with. `cutOff`:
- *  their connection was down, and each then gets what the other has. A reload forgets the single changes. */
-function together(text: string, cutOff: boolean | 'and reloaded', ...did: Op[][]): string {
+ *  their connection was down, and each then gets what the other has. A reload forgets the single changes. `undone`: the first then undoes
+ *  what they did. */
+function together(text: string, how: { cutOff?: boolean | 'and reloaded'; undone?: boolean }, ...did: Op[][]): string {
+	const { cutOff, undone } = how;
 	const docs = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }));
 	docs[0].getText('t').insert(0, text);
 	endLastLine(docs[0].getText('t'));
@@ -47,6 +49,7 @@ function together(text: string, cutOff: boolean | 'and reloaded', ...did: Op[][]
 		});
 		return keeper;
 	});
+	const undo = new Y.UndoManager(docs[0].getText('t'), { captureTimeout: 0 });
 	did.forEach((all, i) => {
 		const t = docs[i].getText('t');
 		for (const op of all) {
@@ -71,6 +74,8 @@ function together(text: string, cutOff: boolean | 'and reloaded', ...did: Op[][]
 				}
 	};
 	while (inbox.some((x) => x.length)) hear();
+	if (undone) undo.undo();
+	while (inbox.some((x) => x.length)) hear();
 	// Another blip, with nothing new on either side, changes nothing.
 	const settled = docs[0].getText('t').toString();
 	whole();
@@ -85,7 +90,7 @@ describe('two slide changes made at once', () => {
 		const wrong: string[] = [];
 		for (const a of ops('A'))
 			for (const b of ops('B')) {
-				const end = slidesOf(together(text, how !== 'one by one', [a], [b])).map((s) => s.trim());
+				const end = slidesOf(together(text, { cutOff: how !== 'one by one' }, [a], [b])).map((s) => s.trim());
 				const kept = slidesOf(text).filter((s, i) => s.trim() && i !== a.slide && i !== b.slide);
 				const bad = kept.some((s) => !count(end, s.trim())) || end.some((s) => (s.match(/^# /gm)?.length ?? 0) > 1);
 				if (bad) wrong.push(`${a.name} | ${b.name}: ${JSON.stringify(end)}`);
@@ -112,14 +117,36 @@ describe('someone back from a dropped connection', () => {
 				for (const did of [[op, typesIn(title)], [typesIn(title), op]]) {
 					const mine = did.reduce((t, x) => x.run(t).source, text);
 					for (const cutOff of [true, 'and reloaded'] as const) {
-						expect(together(text, cutOff, [], did)).toBe(mine);
-						expect(together(text, cutOff, did, [])).toBe(mine);
+						expect(together(text, { cutOff }, [], did)).toBe(mine);
+						expect(together(text, { cutOff }, did, [])).toBe(mine);
 					}
 				}
 	});
 });
 
 describe('Undo of a slide change', () => {
+	it('brings a slide back whole and apart, after someone else moved or deleted two slides', () => {
+		const text = DECKS['ends alike'];
+		const wrong: string[] = [];
+		const some = (who: string) => ops(who).filter((x) => /^(moves|deletes)/.test(x.name));
+		for (const a of some('A'))
+			for (const b of some('B'))
+				for (const c of some('B').filter((x) => !/3/.test(x.name))) {
+					const end = together(text, { undone: true }, [a], [b, c]);
+					if (/\S\n---$/m.test(end) || slidesOf(end).some((s) => (s.match(/^# /gm)?.length ?? 0) > 1)) wrong.push(`${a.name}, undone | ${b.name}, ${c.name}: ${JSON.stringify(end)}`);
+				}
+		expect(wrong).toEqual([]);
+	});
+
+	it('leaves a word someone typed in the slide meanwhile on that slide', () => {
+		const text = DECKS['ends alike'];
+		for (const [i, title] of ['Alpha', 'Beta', 'Gamma', 'Delta'].entries())
+			for (const a of ops('A').filter((x) => new RegExp(`^(moves|deletes) ${i}`).test(x.name))) {
+				const on = slidesOf(together(text, { undone: true }, [a], [typesIn(title)])).filter((s) => s.includes('word'));
+				expect(on.map((s) => s.includes(`# ${title}`)), a.name).toEqual([true]);
+			}
+	});
+
 	it.each(Object.entries(DECKS))('brings back the exact text, and Redo the change: every one, in a deck with %s', (_, text) => {
 		for (const op of ops('A')) {
 			const t = new Y.Doc().getText('t');
