@@ -284,6 +284,8 @@ export interface ResizableSplit {
 
 export function useResizableSplit(options: UseResizableSplitOptions): ResizableSplit {
 	const { storageKey, active, configKey, clientOnlyPanelIds } = options
+	const activeRef = React.useRef(active)
+	activeRef.current = active
 	const optsRef = React.useRef(options)
 	optsRef.current = options
 
@@ -746,6 +748,8 @@ export function useResizableSplit(options: UseResizableSplitOptions): ResizableS
 	}, [active, closeOpenedPanes])
 	const pollCollapse = React.useCallback(
 		(side: SplitSide) => {
+			// Off (a phone lays the two panes over each other): what the library makes of a group too narrow for it is nobody's choice.
+			if (!activeRef.current) return
 			const now = panelRefOf(side).current?.isCollapsed() ?? false
 			// A collapsed pane stays collapsible (its rail drags open, a restore keeps it); one that opened is not again
 			// until someone asks. Called from the panel's resize observer, so the change can apply at once, EXCEPT under a
