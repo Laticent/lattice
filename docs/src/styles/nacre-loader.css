@@ -246,6 +246,13 @@
 .nacre-failed--bar .nacre-failed__retry {
 	flex-shrink: 0;
 }
+/* A phone on its side: Retry at the left, where studio.astro's bar over the first slide puts it (its "New slide" button can
+   cover the right end). This bar replaces that one about a second later, so on the right Retry left the finger on it. */
+@media (max-height: 500px) {
+	.nacre-failed.nacre-failed--bar {
+		flex-direction: row-reverse;
+	}
+}
 .nacre-failed__text {
 	font-size: 0.8125rem;
 	font-weight: 600;

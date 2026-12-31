@@ -1,0 +1,28 @@
+/* Feybon's brand colors. Written by design/logo/generate.py; do not edit.
+   Each fixed color, then two that follow the viewer's system. On a page with its own theme
+   switch, set --feybon-bond and --feybon-name from the page's theme instead. */
+:root {
+  --feybon-navy: #003D66; /* oklch(34.9% 0.090 246.2); lines on a light ground; 10.57:1 on cream, 1.66:1 on night */
+  --feybon-sky: #4FA8DA; /* oklch(69.8% 0.112 236.1); lines on a dark ground; 2.47:1 on cream, 7.11:1 on night */
+  --feybon-gold: #C8A040; /* oklch(72.5% 0.122 86.0); the core; 2.30:1 on cream, 7.66:1 on night */
+  --feybon-gold-deep: #7A5A10; /* oklch(48.8% 0.094 82.6); the core's inner ring; 5.96:1 on cream, 2.95:1 on night */
+  --feybon-ink: #1E1A15; /* oklch(22.1% 0.011 73.3); the name on a light ground; 16.19:1 on cream, 1.09:1 on night */
+  --feybon-cream: #FAF7F2; /* oklch(97.7% 0.007 80.7); the light ground, and the name on a dark ground; 1.00:1 on cream, 17.58:1 on night */
+  --feybon-night: #15110D; /* oklch(18.1% 0.010 67.1); the dark ground; 17.58:1 on cream, 1.00:1 on night */
+  --feybon-blue: #5B86B8; /* oklch(61.0% 0.090 252.9); dot 1 of the spectrum; 3.54:1 on cream, 4.96:1 on night */
+  --feybon-violet: #7B72C0; /* oklch(59.4% 0.117 287.6); dot 2 of the spectrum; 3.92:1 on cream, 4.48:1 on night */
+  --feybon-plum: #A8628A; /* oklch(58.7% 0.104 345.5); dot 3 of the spectrum; 4.11:1 on cream, 4.28:1 on night */
+  --feybon-red: #C45D5D; /* oklch(60.4% 0.132 21.8); dot 4 of the spectrum; 3.88:1 on cream, 4.54:1 on night */
+  --feybon-amber: #D08C42; /* oklch(69.5% 0.122 65.5); dot 5 of the spectrum; 2.62:1 on cream, 6.72:1 on night */
+  --feybon-olive: #B8A032; /* oklch(70.7% 0.128 96.5); dot 6 of the spectrum; 2.42:1 on cream, 7.26:1 on night */
+  --feybon-bond: var(--feybon-navy);
+  --feybon-name: var(--feybon-ink);
+  --feybon-ground: var(--feybon-cream);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --feybon-bond: var(--feybon-sky);
+    --feybon-name: var(--feybon-cream);
+    --feybon-ground: var(--feybon-night);
+  }
+}

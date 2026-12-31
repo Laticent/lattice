@@ -351,6 +351,15 @@ describe('paintSavedSlide (the head part)', () => {
 		dropStaleSavedSlide('changed', 2);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
 	});
+	it('says when the copy is on screen, which the failure rules in studio.astro read', async () => {
+		storeSavedSlide(record);
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(document.documentElement.getAttribute('data-ssr-saved-slide'), 'said to be shown before it was').toBe('');
+		painted()?.dispatchEvent(new Event('load'));
+		await vi.waitFor(() => expect(document.documentElement.getAttribute('data-ssr-saved-slide')).toBe('shown'));
+		expect(painted()?.style.opacity).toBe('1');
+	});
 	it('drops the copy of a slide the author has left, and its fonts arriving late do not bring it back', async () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

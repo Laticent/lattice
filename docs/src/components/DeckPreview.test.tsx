@@ -332,6 +332,23 @@ describe('DeckPreview — first-render handoff (opacity reveal)', () => {
 });
 
 describe('DeckPreview — render failure affordance (#1164)', () => {
+	it('tells its host when the failure card comes and goes (the Studio tells its start-up picture)', async () => {
+		renderInto.mockImplementation(() => Promise.resolve({ ok: false, slides: 0, error: 'boom' }));
+		const onFailed = vi.fn();
+		const { getByText, unmount } = render(<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" onFailed={onFailed} />);
+		expect(onFailed.mock.calls).toEqual([[false]]);
+		await waitFor(() => expect(onFailed).toHaveBeenLastCalledWith(true));
+		renderInto.mockImplementation(() => Promise.resolve({ ok: true, slides: 1, error: null }));
+		fireEvent.click(getByText('Retry'));
+		await waitFor(() => expect(onFailed).toHaveBeenLastCalledWith(false));
+		// Taken away while the card is up, it says the card is gone.
+		renderInto.mockImplementation(() => Promise.resolve({ ok: false, slides: 0, error: 'boom' }));
+		unmount();
+		const second = render(<DeckPreview options={opts} sample="# B" drawn={false} aria-label="p" onFailed={onFailed} />);
+		await waitFor(() => expect(onFailed).toHaveBeenLastCalledWith(true));
+		second.unmount();
+		expect(onFailed).toHaveBeenLastCalledWith(false);
+	});
 	it('a NON-loader host whose render resolves ok:false shows a Retry affordance; the card tracks the retry OUTCOME', async () => {
 		renderInto.mockImplementation(() => Promise.resolve({ ok: false, slides: 0, error: 'boom' }));
 		const { container, getByText } = render(<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />);

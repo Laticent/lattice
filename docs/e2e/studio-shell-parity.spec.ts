@@ -129,7 +129,7 @@ const READ_CONTROLS = (roots: string[]) =>
 				// reason the key falls back to text: aria-label is a convention the chrome happens to
 				// follow, not a contract — the deck switcher, the most drift-prone control in the
 				// header, carries none and was silently skipped by both sets.
-				for (const el of root.querySelectorAll('button, a[href], input, select, [role="switch"], [role="radio"], [role="tab"], [role="link"], [role="button"]')) {
+				for (const el of root.querySelectorAll('button, a[href], input, select, [role="switch"], [role="radio"], [role="tab"], [role="link"], [role="button"], [aria-label^="Feybon — "] :is(svg, .brand-name)')) {
 					const b = el.getBoundingClientRect();
 					if (b.width < 1 || b.height < 1) continue;
 					// Precedence matters: aria-label, then a stable hook, and only then text. The deck
@@ -138,7 +138,9 @@ const READ_CONTROLS = (roots: string[]) =>
 					// text would demand the shell draw deck content. The hook's VALUE is its identity;
 					// the shell mirrors the value under data-ssr-demo so the tour toolkit that owns
 					// data-demo still resolves to exactly one element.
-					const name = el.getAttribute('aria-label') || el.getAttribute('data-demo') || el.getAttribute('data-ssr-demo') || (el.textContent || '').trim().slice(0, 40);
+					// The logo's symbol, name and chevron too: a control's box can agree while they sit elsewhere in it.
+					const logo = el.parentElement.closest('[aria-label^="Feybon — "]');
+					const name = logo ? logo.getAttribute('aria-label') + ', ' + (el.tagName === 'svg' ? 'svg' : 'name') : el.getAttribute('aria-label') || el.getAttribute('data-demo') || el.getAttribute('data-ssr-demo') || (el.textContent || '').trim().slice(0, 40);
 					if (!name) continue;
 					out.push({ name, box: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] });
 				}
