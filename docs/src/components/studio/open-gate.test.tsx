@@ -170,23 +170,43 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		expect(await screen.findByRole('button', { name: 'Toggle Coach' })).toHaveAttribute('aria-pressed', 'false');
 	});
 
-	// On a phone the pane is a sheet, which closes on Escape; before it renders there is no sheet to hear the key.
-	it('on a phone, Escape right after a press drops the sheet it was opening', async () => {
+	// matchMedia as StudioShell.test.tsx sets it: a phone matches both of the hook's queries, a tablet only the 1099 one.
+	const atWidth = async (wide: RegExp, run: () => Promise<void>) => {
 		const real = window.matchMedia;
-		window.matchMedia = ((q: string) => ({ ...real(q), matches: q.includes('max-width') })) as typeof window.matchMedia;
+		window.matchMedia = ((q: string) => ({ ...real(q), matches: wide.test(q) })) as typeof window.matchMedia;
 		try {
 			render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
 			await screen.findAllByTestId('deck-preview');
-			const coach = () => screen.getByRole('button', { name: 'Toggle Coach' });
-			act(() => {
-				coach().click();
-				window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-			});
-			expect(screen.queryByRole('dialog')).toBeNull();
-			act(() => coach().click());
-			expect(await screen.findByRole('dialog')).toBeTruthy();
+			await run();
 		} finally {
 			window.matchMedia = real;
 		}
+	};
+	const pressEscape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+	// On a phone the pane is a sheet, which closes on Escape; before it renders there is no sheet to hear the key.
+	it('on a phone, Escape right after a press drops the sheet it was opening', () => atWidth(/699|1099/, async () => {
+		const coach = () => screen.getByRole('button', { name: 'Toggle Coach' });
+		act(() => {
+			coach().click();
+			pressEscape();
+		});
+		expect(screen.queryByRole('dialog')).toBeNull();
+		act(() => coach().click());
+		expect(await screen.findByRole('dialog')).toBeTruthy();
+	}));
+
+	it.each([
+		['a press that changed nothing', () => { act(() => screen.getByRole('button', { name: 'Slide settings' }).click()); act(() => void pressEscape()); }],
+		['a press still opening', () => act(() => { screen.getByRole('button', { name: 'Slide settings' }).click(); pressEscape(); })],
+	])('on a tablet, Escape after %s leaves the docked settings open', async (_name, press) => {
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, onboarded: true, editMode: 'source', posture: 'craft' }));
+		await atWidth(/1099/, async () => {
+			act(() => screen.getByRole('button', { name: 'Slide settings' }).click());
+			await waitFor(() => expect(document.querySelector('#studio-tablet-inspector')).toBeTruthy());
+			press();
+			await act(async () => {});
+			expect(document.querySelector('#studio-tablet-inspector')).toBeTruthy();
+		});
 	});
 });

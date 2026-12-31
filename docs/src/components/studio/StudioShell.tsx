@@ -1182,15 +1182,23 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A docked pane opens and closes as a TRANSITION where a person presses for it: building one renders the shell and the
 	// whole pane (a third of a second of a slowed CPU in one go), and React hands a transition's render back to the page
 	// every few milliseconds. The pane still appears in one commit, never half-built.
+	// `paneMoves` counts them, inside the transition, so `paneAskedRef` is true only while one is still to render: also after
+	// a press that changed nothing.
 	const paneAskedRef = React.useRef(false);
+	/** Whether a pane docks beside the editor in the layout on screen; anything else is a sheet. */
+	const dockedPaneRef = React.useRef<(pane: StudioPaneId | null) => boolean>(() => false);
+	const [paneMoves, setPaneMoves] = React.useState(0);
 	const paneMove = React.useCallback((move: () => void) => {
 		paneAskedRef.current = true;
-		React.startTransition(move);
+		React.startTransition(() => {
+			setPaneMoves((n) => n + 1);
+			move();
+		});
 	}, []);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `activePane` is the trigger, not an input.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `paneMoves` is the trigger, not an input.
 	React.useEffect(() => {
 		paneAskedRef.current = false;
-	}, [activePane]);
+	}, [paneMoves]);
 	const setActiveAssistant = React.useCallback((next: AssistantPaneId | null | ((prev: AssistantPaneId | null) => AssistantPaneId | null)) => {
 		setActivePane((p) => {
 			const prev = isAssistantPane(p) ? p : null;
@@ -4637,6 +4645,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const settingsDocked = craftDocks && inspectorOpen;
 	const assistantDocked = craftDocks && assistantOpen;
 	const tabletInspectorDocked = tabletDocks && effectiveStop === 'craft' && inspectorOpen;
+	dockedPaneRef.current = (pane) => desktopDocks || (tabletDocks && effectiveStop === 'craft' && isSettingsPane(pane));
 	// What lies BEHIND every phone panel, named for its back chevron. Two answers, because
 	// the header and the ⋯ menu render in BOTH views — a flat "Deck" would be a lie inside
 	// Foundry, which is the same class of mistake as the "‹ Studio" this replaces.
@@ -5199,11 +5208,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			revealAskedRef.current = false;
 			setRevealCraft(false);
 		};
-		// Below desktop a pane is a sheet, and Escape closes a sheet. One that was asked for and has not rendered yet
-		// cannot hear the key itself, so Escape drops it here.
-		const dropAskedSheet = () => {
-			if (paneAskedRef.current && renderedLayoutRef.current?.bp !== 'desktop') setActivePane(null);
-			paneAskedRef.current = false;
+		// Escape closes a pane that is a sheet. One that was asked for and has not rendered yet cannot hear the key itself, so
+		// Escape drops it here. A docked pane stays, as it does once it is open.
+		const dropAskedSheet = (e: KeyboardEvent) => {
+			const docked = dockedPaneRef.current;
+			if (paneAskedRef.current && !e.defaultPrevented) setActivePane((p) => (docked(p) ? p : null));
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -5239,7 +5248,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
 				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => (v ? false : v)); }
-				dropAskedSheet();
+				dropAskedSheet(e);
 			}
 		};
 		window.addEventListener('keydown', onKey);
