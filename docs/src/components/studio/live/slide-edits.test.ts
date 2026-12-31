@@ -162,6 +162,35 @@ describe('two people who both were away for long, or reloaded', () => {
 	});
 });
 
+describe('all that someone has, at once', () => {
+	const END = { text: 'mine', 'a code block with a break in it': '```md\n---\n```' };
+	/** I put a slide in after the first of two. They change the deck, having seen it or not, and I get all they have. */
+	function lump(end: string, seen: boolean, theyDo: (t: Y.Text) => void): string {
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		const give = (from: Y.Text, to: Y.Text) => {
+			const all = Y.encodeStateAsUpdate(from.doc as Y.Doc);
+			if (to === t) keeper.hears(all);
+			Y.applyUpdate(to.doc as Y.Doc, all, 'peer');
+		};
+		t.insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n');
+		const keeper = keepBreaks(t);
+		give(t, theirs);
+		t.insert('# Alpha\n\nalpha\n'.length, `\n---\n\n# Mine\n\n${end}\n\n`);
+		if (seen) give(t, theirs);
+		theyDo(theirs);
+		give(theirs, t);
+		return t.toString();
+	}
+	it.each(Object.entries(END))('gets the break back that went from under my slide before they had seen it: a slide that ends in %s', (_, end) => {
+		const text = lump(end, false, (t) => t.delete(0, t.toString().indexOf('# Beta')));
+		expect(slidesOf(text).map((x) => x.trim()).filter(Boolean)).toEqual([`# Mine\n\n${end}`, '# Beta\n\nbeta']);
+	});
+	it('leaves two slides together that they joined when they had seen mine', () => {
+		const text = lump('mine', true, (t) => t.delete(t.toString().lastIndexOf('---'), 5));
+		expect(slidesOf(text).map((x) => x.trim())).toEqual(['# Alpha\n\nalpha', expect.stringMatching(/^# Mine\n\nmine\n+# Beta\n\nbeta$/)]);
+	});
+});
+
 describe('Undo of a slide change', () => {
 	it('brings a slide back whole and apart, after someone else moved or deleted two slides', () => {
 		const text = DECKS['ends alike'];

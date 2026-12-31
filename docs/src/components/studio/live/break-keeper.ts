@@ -3,6 +3,7 @@
 // right twice: the one whose slide, word or change it is. That is never typing someone else is doing, and no undo step of mine.
 
 import * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
 import { isWhole } from './changes';
 import type { Range } from './left-behind';
 import { BREAK } from './slide-edits';
@@ -19,6 +20,8 @@ const hasHeading = /^ {0,3}#{1,6} /m;
 const slideStart = /^ {0,3}(#{1,6} |<!-- @meta)/m;
 const cut = (text: string, ranges: readonly Range[]) => ranges.reduceRight((t, { from, to }) => t.slice(0, from) + t.slice(to), text);
 const lastLine = (text: string) => text.trimEnd().split('\n').at(-1) ?? '';
+/** A `---` in a code block is no break, as the deck's own reader knows. */
+const lastSlide = (text: string) => text.slice(buildDeckIndex(text).units.at(-1)?.start ?? 0);
 /** The line breaks missing for a blank line between `above` and `below`. */
 const blankLine = (above: string, below: string) => {
 	const has = `${/\s*$/.exec(above)?.[0]}${/^\s*/.exec(below)?.[0]}`.split('\n').length - 1;
@@ -104,12 +107,15 @@ function withoutTaken(delta: Y.YTextEvent['delta'], taken: readonly Range[]): Y.
 }
 
 export class BreakKeeper {
-	private places: Y.RelativePosition[] = [];
+	/** `clock`: how much I had written, that change included. */
+	private places: { at: Y.RelativePosition; clock: number }[] = [];
 	/** The whole slides I took out, moved or wrote anew: Undo and Redo can bring them back. */
 	private slides: string[] = [];
 	private text: string;
 	private both = false;
 	private lump = false;
+	/** How much of what I wrote the sender of a lump had. */
+	private had = 0;
 	private taken: readonly Range[] = [];
 	/** `mayWrite`: someone who only views leaves the text alone, also what they wrote before. `isUndo`: whether a change of mine with
 	 *  this origin is an Undo or a Redo. */
@@ -127,8 +133,10 @@ export class BreakKeeper {
 	 *  slide of mine. Then only a missing blank line, or a slide right under a line of another one, is put right. `changes.ts` keeps that rare. */
 	hears(update: Uint8Array): void {
 		const { store } = this.ytext.doc as Y.Doc;
-		const { ds } = Y.decodeUpdate(update);
+		const { ds, structs } = Y.decodeUpdate(update);
 		this.lump = isWhole(update, this.ytext.doc as Y.Doc);
+		const mine = this.ytext.doc?.clientID;
+		this.had = structs.reduce((n, { id, length }) => (id.client === mine ? Math.max(n, id.clock + length) : n), 0);
 		this.both = [...ds.clients].some(([client, ranges]) =>
 			ranges.some(({ clock, len }) => {
 				const end = Math.min(clock + len, Y.getState(store, client));
@@ -178,12 +186,12 @@ export class BreakKeeper {
 			if (d.delete) {
 				const end = was + d.delete;
 				const gone = before.slice(was, end);
-				if (isBreak.test(gone)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at));
+				if (isBreak.test(gone)) this.look(at);
 				const { slide } = within(gone);
 				if (slide && standsAlone(before, was + gone.indexOf(slide), slide.length)) out.push(slide);
 			}
 			if (typeof d.insert === 'string') {
-				if (isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
+				if (isBreak.test(d.insert)) this.look(at, at + d.insert.length);
 				back.push(...this.broughtIn(d.insert, at, text, this.isUndo(transaction.origin)));
 			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
@@ -192,6 +200,12 @@ export class BreakKeeper {
 		this.places = this.places.slice(-MAX_PLACES);
 		this.slides = [...this.slides, ...out].slice(-MAX_PLACES);
 		return back;
+	}
+
+	/** Looks after the breaks at these places from now on. */
+	private look(...places: number[]): void {
+		const { store, clientID } = this.ytext.doc as Y.Doc;
+		this.places.push(...places.map((at) => ({ at: Y.createRelativePositionFromTypeIndex(this.ytext, at), clock: Y.getState(store, clientID) })));
 	}
 
 	/** What to put right around `insert`, which I put in at `at`. */
@@ -232,7 +246,7 @@ export class BreakKeeper {
 		const starts = new Map<number, string>();
 		const taken = this.both ? takenOut(delta, before) : [];
 		this.places = this.places.filter((place) => {
-			const found = Y.createAbsolutePositionFromRelativePosition(place, this.ytext.doc as Y.Doc)?.index;
+			const found = Y.createAbsolutePositionFromRelativePosition(place.at, this.ytext.doc as Y.Doc)?.index;
 			if (found === undefined) return false;
 			const at = found - this.taken.reduce((n, x) => n + Math.max(0, Math.min(found, x.to) - x.from), 0);
 			// The first line from here on that says something.
@@ -244,8 +258,9 @@ export class BreakKeeper {
 			const here = isBreak.test(text.slice(start, end < 0 ? text.length : end));
 			if (here && !/\n[ \t]*\n$/.test(above)) starts.set(start, '\n');
 			else if (!here && text.slice(start).trim() && taken.some((x) => x >= at - 1 && x <= start)) starts.set(start, blankLine(above, text.slice(start)).slice(1) + BREAK);
-			// Heard as a lump, the change says nothing about its parts. But nobody starts a slide right under a line of another one.
-			else if (this.lump && !here && /\S[ \t]*\n$/.test(above) && slideStart.exec(text.slice(start))?.index === 0 && hasHeading.test(above.split(/^---[ \t]*$/m).at(-1) ?? '')) starts.set(start, BREAK);
+			// Heard as a lump, the change says nothing about its parts. But nobody starts a slide right under a line of another one, and
+			// who had not seen my slide yet did not join it to the next.
+			else if (this.lump && !here && (/\S[ \t]*\n$/.test(above) || this.had < place.clock) && slideStart.exec(text.slice(start))?.index === 0 && hasHeading.test(lastSlide(above))) starts.set(start, BREAK);
 			else return true;
 			return false;
 		});
