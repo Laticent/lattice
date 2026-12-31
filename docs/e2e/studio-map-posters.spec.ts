@@ -517,8 +517,9 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 		await pastWindow(page, 1_500);
 		const slow = await under();
 		const { full } = await railLength(page);
-		// Away and back, until the tile has another frame: which one the pool puts there is its own choice, and it can be the
-		// held one again.
+		// Away and back, until the tile has another frame and its still: which frame the pool puts there is its own choice, and
+		// it can be the held one again. Going round cannot hide the fault: a tile that waits on the held frame waits for as
+		// long as that frame is held, which is checked last.
 		await expect(async () => {
 			await scrollRail(page, 0);
 			await railSettled(page);
@@ -528,8 +529,8 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 			await railSettled(page);
 			await pastWindow(page, 500);
 			expect(await under(), 'the held frame is back on the slow tile').not.toBe(slow);
-		}).toPass({ timeout: 60_000 });
-		await expect.poll(() => tilesWithoutPoster(page, [slow]), { message: 'the tile waits on a frame it left', timeout: 20_000 }).toEqual([]);
+			await expect.poll(() => tilesWithoutPoster(page, [slow]), { message: 'the tile waits on a frame it left', timeout: 8_000 }).toEqual([]);
+		}).toPass({ timeout: 80_000 });
 		expect(tiles.held(), 'the first frame was released, so this proved nothing').toBe(1);
 	} finally {
 		tiles.close();
