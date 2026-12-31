@@ -357,7 +357,9 @@ risk this whole spike's §6 was supposed to rule out for the *stated* hazards
    Left out: Reshape (it is about to change the slide). A button that is on already is left alone, because the screen cannot know that a slide
    map was left open. A menu opens on `pointerdown` and ignores `click`, so the app sends both. The first-visit card
    waits until a menu or sheet is closed. While a press waits, an unseen layer covers the loading screen: WebKit gives a tap on an
-   inert frame to nobody, so on an iPhone a tap on the slide could not cancel the press.
+   inert frame to nobody, so on an iPhone a tap on the slide could not cancel the press. The next button pressed lands on
+   that layer too, so a press on it counts as one on the page (the first build lost Share then Present). If storage is slow, the light goes
+   out when the app takes over and the panel can open up to 20 s later; a tap or Escape until then forgets it.
 3. **Correction, not a bug: the tour's `settle: 2000` claim was weaker evidence than
    presented.** §4 above cites the self-driving tour's `present()` step passing live as
    proof the async-tolerant `settle: 2000` pattern holds for this split. True as far as it
