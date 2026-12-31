@@ -73,6 +73,8 @@ logo ready, so it is not opened, nor the slide painted, a second time.
 
 The CSS reader the camera shares (`lib/core/css-ref-reader.js`) now cuts names and addresses out of the text whole. A letter at a time, with the declaration each
 address is in asked for too, it left enough behind on a page's embedded fonts to raise that same peak by 100 MB. Its answers are the same.
+It also reads letters by their code now, skips the value of a declaration it already knows, and spells a name out only when a `:` makes it one: over `feybon.css` 45 ms, not 75 (29 without the
+declarations). Before that, an export's longest freeze was 0.05 to 0.12 s longer than on `main` in Chromium and Firefox; now it is 0.02 to 0.03 s in Chromium and level in Firefox and WebKit.
 
 ## 3. What was tried and dropped
 
