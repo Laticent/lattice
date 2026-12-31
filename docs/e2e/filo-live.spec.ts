@@ -1680,6 +1680,18 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session af
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 
 	type Net = { __dropNetwork: () => void; __offline: boolean };
+	/** A session whose guest can lose their connection, with Compose open. */
+	const withSwitch = async (browser: Browser, info: TestInfo) => {
+		const people = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(networkSwitch);
+		});
+		await openCompose(people.guest);
+		return people;
+	};
+	const reconnect = (page: Page) =>
+		page.evaluate(() => {
+			(window as unknown as Net).__offline = false;
+		});
 	const deleteInCompose = async (page: Page, says: string) => {
 		const slide = page.locator('.cs-slide', { hasText: says });
 		await slide.getByRole('button', { name: 'Delete slide' }).click();
@@ -1690,10 +1702,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session af
 	};
 
 	test('a guest who deletes a slide and rewrites a line while offline comes back to the same deck as the host', async ({ browser }, info) => {
-		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
-			if (role === 'guest') await ctx.addInitScript(networkSwitch);
-		});
-		await openCompose(guest);
+		const { host, guest } = await withSwitch(browser, info);
 		await guest.evaluate(() => (window as unknown as Net).__dropNetwork());
 		await deleteInCompose(guest, 'Body one.');
 		await guest.locator('.cs-slide p', { hasText: 'Body two.' }).click({ clickCount: 3 });
@@ -1702,25 +1711,18 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session af
 		const mine = [two.replace('Body two.', 'Rewritten'), three].join('\n\n---\n\n');
 		await expect.poll(() => sourceOf(guest)).toBe(mine);
 		expect(await sourceOf(host), 'witness: the host has not heard').toContain('Body one.');
-		await guest.evaluate(() => {
-			(window as unknown as Net).__offline = false;
-		});
+		await reconnect(guest);
 		for (const page of [host, guest]) await expect.poll(() => sourceOf(page), { message: 'the same two slides on both screens', timeout: 120_000 }).toBe(mine);
 	});
 
 	test('Undo brings a slide back whole, after someone else deleted it too and the one above it', async ({ browser }, info) => {
-		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
-			if (role === 'guest') await ctx.addInitScript(networkSwitch);
-		});
-		await openCompose(guest);
+		const { host, guest } = await withSwitch(browser, info);
 		await openCompose(host);
 		await guest.evaluate(() => (window as unknown as Net).__dropNetwork());
 		await deleteInCompose(guest, 'Body one.');
 		await deleteInCompose(guest, 'Body two.');
 		await deleteInCompose(host, 'Body two.');
-		await guest.evaluate(() => {
-			(window as unknown as Net).__offline = false;
-		});
+		await reconnect(guest);
 		await expect.poll(() => sourceOf(host), { message: 'the host has heard', timeout: 120_000 }).not.toContain('Body one.');
 		await studioUndo(host).click();
 		const [, two, three] = DECK.split('\n\n---\n\n');
