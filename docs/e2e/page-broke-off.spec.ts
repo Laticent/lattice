@@ -71,6 +71,8 @@ test('@crosswidth @gecko @webkit-tablet a page that lacks only its last bit keep
 		const seen = opens(page);
 		await visit(page, `${origin}/studio/`);
 		const editor = page.locator('.cm-content, .ProseMirror').first();
+		// A phone opens on the slide.
+		await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click({ timeout: 30_000 });
 		await expect(editor).toBeVisible({ timeout: 30_000 });
 		await editor.focus();
 		await page.keyboard.type('kept ');
