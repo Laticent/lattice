@@ -162,14 +162,14 @@ for (const route of [
 }
 
 /**
- * AND A PAGE PRELOADS ONLY THE FACES ITS FIRST SCREEN USES, in its own visible text or in a slide it shows.
+ * AND A PAGE PRELOADS ONLY THE FACES ITS VISIBLE TEXT USES, its own or that of a slide it shows.
  *
  * The other half of the rule. A file nothing shows is downloaded ahead of things the first screen does need, and Firefox
  * says so in the console ("preloaded with link preload was not used within a few seconds"). /gift/ did, for the
  * monospace face. Text only a screen reader gets does not count.
  */
 for (const route of ['/studio/', '/playground/', '/gift/', '/overview/', '/layouts/comparison/verdict-grid/', '/libraries/', '/plugins/math/', '/features/', '/comparison/', '/']) {
-	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} preloads only faces its first screen uses`, async ({ page }) => {
+	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} preloads only faces its visible text uses`, async ({ page }) => {
 		await page.goto(route, { waitUntil: 'load' });
 		// The preloaded files nothing has shown yet. A file seen in use once stays seen: the playground's two views take turns.
 		const seen = new Set<string>();
@@ -203,7 +203,7 @@ for (const route of ['/studio/', '/playground/', '/gift/', '/overview/', '/layou
 			return preloaded.filter((file) => !seen.has(file));
 		};
 		// The Studio and the playground draw their controls and their slide from script, so not all of it is there at `load`.
-		const why = `${route} preloads a face its first screen does not use: leave it out where the page mounts site/FontPreloads.astro (mono={false})`;
+		const why = `${route} preloads a face no visible text uses: leave it out where the page mounts site/FontPreloads.astro (mono={false})`;
 		if (route === '/playground/') {
 			// On a phone or a tablet it opens on the slides, with its Markdown editor one tap away. The editor's font is
 			// still preloaded there: `optional` gives a face about 100ms, so fetched on that tap it would not show.
