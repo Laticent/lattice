@@ -6869,7 +6869,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The same for the deck itself, which is worse: the edits on screen are not in this browser yet.
 	React.useEffect(() => {
 		let shownAt = Number.NEGATIVE_INFINITY;
-		return onSourceWriteError(({ error }) => {
+		return onSourceWriteError(({ deckId, error }) => {
 			if (Date.now() - shownAt < 60_000) return;
 			shownAt = Date.now();
 			// By name, not class: a vault write (vault slice 3) can fail in the OPFS worker or in IndexedDB, and the error
@@ -6879,6 +6879,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// not only the editor's.
 			notifySticky(full ? "Couldn't save a deck: this browser's storage is full." : "Couldn't save a deck to this browser.", { tone: 'error',
 				description: 'Changes that were not saved are lost if you close or reload this tab. Free space in Settings › Storage and backup; your next edit saves again.',
+				label: 'Download deck',
+				onClick: () => {
+					const text = deckId === deckIdRef.current ? sourceRef.current : loadSource(deckId);
+					if (text === null) return;
+					void import('./share-export')
+						.then((m) => m.shareMarkdown(text, titleFromSource(text, 'Untitled deck'), deckId))
+						.catch(() => notify("Couldn't download the deck. Copy its text from Source.", { tone: 'error' }));
+				},
 			});
 		});
 	}, []);

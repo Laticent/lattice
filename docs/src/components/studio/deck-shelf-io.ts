@@ -7,7 +7,7 @@ import type { Change } from '@/lib/vault';
 import { shelfOf, TAB_LOCK, TYPED_PREFIX } from './deck-shelf-bridge';
 import type { DeckVault, Edit } from './deck-vault';
 import { DECKS } from './decks';
-import { EARLY_PREFIX } from './typed-early';
+import { EARLY_PREFIX, room } from './typed-early';
 
 /** Tell the open Studio its deck list changed (S6c): a deck sync brought, or `removed`, one another device deleted.
  *  Returns true when the Studio took the removal on itself (it may keep a deck it holds unsaved edits for). */
@@ -196,6 +196,27 @@ function showLanded(dv: DeckVault, id: string, merged: string): void {
  * tab's text, heard and echoed back by the editor.
  */
 export function queueSave(id: string, base: string, source: string, early?: Edit['early']): Promise<boolean> {
+	const done = landSave(id, base, source, early);
+	tellUnsaved(id, done);
+	return done;
+}
+/** With no room for this page's record, the text is in this tab alone until it lands. A landing that takes longer than this
+ *  says so, as a failed one does: a store that never answers would leave the author with no word at all. */
+const UNSAVED_MS = 2000;
+const unsaved = new Set<string>();
+function tellUnsaved(id: string, done: Promise<boolean>): void {
+	if (!room.full || unsaved.has(id)) return;
+	unsaved.add(id);
+	const timer = setTimeout(() => {
+		unsaved.delete(id);
+		if (room.full) shelfOf().reportSourceWriteError(id, new DOMException('No room for the text not saved yet', 'QuotaExceededError'));
+	}, UNSAVED_MS);
+	void done.finally(() => {
+		clearTimeout(timer);
+		unsaved.delete(id);
+	});
+}
+function landSave(id: string, base: string, source: string, early?: Edit['early']): Promise<boolean> {
 	const e: Edit = { base, next: source, early };
 	const rides = ridesWithOut(id, base, source);
 	lastSaved.set(id, source);

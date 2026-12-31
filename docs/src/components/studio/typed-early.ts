@@ -64,17 +64,21 @@ export type Stores = {
 	/** A cache in `local` that may go to make room. */
 	spare?: string;
 };
+/** `full`: the last text kept had no room in `local`, so only this tab has it, until the vault does. */
+export const room = { full: false };
 export function keepText({ local, session, spare }: Stores, key: string, value: string): boolean {
 	const tries = [() => local.setItem(key, value), () => (spare && local.removeItem(spare), local.setItem(key, value)), () => session?.setItem(key, value)];
 	for (const [i, set] of tries.entries()) {
 		try {
 			set();
+			room.full = i === 2;
 			if (i < 2) session?.removeItem(key); // an older one, from when there was no room
 			return i < 2 || !!session;
 		} catch {
 			/* no room, or no such storage */
 		}
 	}
+	room.full = true;
 	return false;
 }
 export function dropText({ local, session }: Stores, key: string): void {

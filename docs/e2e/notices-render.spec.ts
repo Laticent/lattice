@@ -1,7 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { openDeckInCompose, savedDeck } from './compose-insert';
 import { pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckSwitcher, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
+import { openVaultStudio, saved } from './vault-profile';
 
 // THE TOAST ITSELF, drawn and clicked for real, one test per kind lib/notify.ts raises (status, action, sticky).
 // Every other spec logs its toasts instead of drawing them (e2e/notices.ts); this file opts back in, so the pill a
@@ -68,6 +71,58 @@ test('@smoke a sticky notice stays until its close button is pressed', async ({ 
 	await expect(sticky).toBeVisible();
 	await sticky.getByRole('button', { name: 'Close toast', exact: true }).click();
 	await expect(sticky).toHaveCount(0);
+});
+
+/** No room in localStorage or this tab's own storage. `__hold`: the deck store does not answer. */
+const noRoom = (page: Page) =>
+	page.addInitScript(() => {
+		const w = window as unknown as { __hold?: Promise<void> | null; __full?: boolean };
+		const setItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+			if (w.__full && /^feybon-studio-(src|typed|early)-/.test(key)) throw new DOMException('quota', 'QuotaExceededError');
+			return setItem.call(this, key, value);
+		};
+		const request = LockManager.prototype.request as (this: LockManager, ...a: unknown[]) => Promise<unknown>;
+		LockManager.prototype.request = async function (this: LockManager, ...a: unknown[]) {
+			if (String(a[0]).startsWith('feybon-deck-doc:')) await w.__hold;
+			return request.apply(this, a);
+		} as typeof LockManager.prototype.request;
+	});
+const FULL = "Couldn't save a deck: this browser's storage is full.";
+
+test('@smoke with storage full and a deck store that does not answer, the notice comes, and downloads the deck on screen', async ({ page }) => {
+	await noRoom(page);
+	await openVaultStudio(page);
+	await appendToEditor(page, '\n\nSaved before');
+	await saved(page);
+	await page.evaluate(() => {
+		const w = window as unknown as { __hold?: Promise<void>; __full?: boolean; __letGo?: () => void };
+		w.__full = true;
+		w.__hold = new Promise((go) => { w.__letGo = go; });
+	});
+	await appendToEditor(page, '\n\nAn edit that has no room');
+	const sticky = pill(page, FULL);
+	await expect(sticky).toBeVisible();
+	await appendToEditor(page, '\n\nTyped after the notice');
+	const [file] = await Promise.all([page.waitForEvent('download'), sticky.getByRole('button', { name: 'Download deck', exact: true }).click()]);
+	const text = await readFile(await file.path(), 'utf8');
+	expect(text).toContain('An edit that has no room');
+	expect(text).toContain('Typed after the notice');
+	await page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+	await saved(page);
+});
+
+test('@smoke with localStorage full, a deck the store takes brings no notice', async ({ page }) => {
+	await page.clock.install();
+	await noRoom(page);
+	await openVaultStudio(page);
+	await appendToEditor(page, '\n\nSaved before');
+	await saved(page);
+	await page.evaluate(() => void ((window as unknown as { __full: boolean }).__full = true));
+	await appendToEditor(page, '\n\nSaved all the same');
+	await saved(page);
+	await page.clock.fastForward(2500); // past the notice's own wait
+	await expect(pill(page, FULL)).toHaveCount(0);
 });
 
 // The action toast's lifetime, on the page clock: still up just before its 6 s (`ACTION_DURATION`, lib/notify.ts), gone
