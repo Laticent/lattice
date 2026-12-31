@@ -22,16 +22,16 @@ const still = (page: Page) => page.evaluate(() => {
 const keyboard = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('inputmode') ?? 'shown');
 const cinema = (page: Page) => page.locator('[data-cinema-stage]');
 
-async function openAt(page: Page, mode: 'Source' | 'Compose') {
+async function openAt(page: Page, mode: 'Source' | 'Compose', deck = DECK) {
 	await page.setViewportSize(UP);
 	await gotoStudio(page);
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-	await setEditorContent(page, DECK);
-	await expect.poll(() => line(page)).toBe('Body one.');
+	await setEditorContent(page, deck);
+	await expect.poll(() => line(page)).toBe(deck.split('\n')[2]);
 	if (mode === 'Compose') {
 		await page.getByRole('button', { name: /^Compose/ }).first().click();
-		await page.locator('.cs-host .ProseMirror p', { hasText: 'Body one.' }).click();
-	} else await page.locator('.cm-line', { hasText: 'Body one.' }).click();
+		await page.locator('.cs-host .ProseMirror p', { hasText: 'Body one' }).click();
+	} else await page.locator('.cm-line', { hasText: 'Body one' }).click();
 	await page.keyboard.press('End');
 	await mark(page);
 }
@@ -111,7 +111,33 @@ for (const mode of ['Source', 'Compose'] as const) {
 		await expect(live).toHaveText('Slide 1 of 2');
 		expect(await line(page)).toBe('Body one.ab');
 	});
+
+	test(`in ${mode}, sideways with text selected, a key takes none of it away @mobile @webkit-phone @gecko`, async ({ page }) => {
+		for (const key of ['x', 'Space', 'Enter']) {
+			await openAt(page, mode);
+			for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowLeft');
+			await page.setViewportSize(SIDE);
+			await expect.poll(() => keyboard(page)).toBe('none');
+			await page.keyboard.press(key);
+			await expect(page.locator('[data-pane-role="editor"]')).toHaveAttribute('data-pane-off', '');
+			expect(await line(page), key).toBe('Body one.');
+		}
+	});
 }
+
+test('a turn while typing in a link keeps the link and the letters @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose', `${DECK.replace('Body one.', 'Body one, [the link](https://example.com) here.')}`);
+	await page.keyboard.press('Home');
+	for (let i = 0; i < 'Body one, the'.length; i++) await page.keyboard.press('ArrowRight');
+	await page.keyboard.type('AB');
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await page.keyboard.type('C');
+	await expect.poll(() => line(page)).toBe('Body one, [theABC link](https://example.com) here.');
+	await expect.poll(() => keyboard(page)).toBe('none');
+	await page.keyboard.type('D');
+	await expect.poll(() => line(page)).toBe('Body one, [theABCD link](https://example.com) here.');
+});
 
 test('sideways after typing, none of the hidden editor\'s controls can be reached @mobile @webkit-phone @gecko', async ({ page }) => {
 	await openAt(page, 'Compose');
@@ -136,4 +162,17 @@ test('a menu that is open when the phone turns does not stay over the slide @mob
 	await page.setViewportSize(SIDE);
 	await expect(cinema(page)).toBeVisible();
 	await expect(page.getByRole('menu')).toHaveCount(0);
+});
+
+test('the layout picker stays open and in use when the phone turns @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose');
+	await page.locator('[data-pane-role="editor"]').getByRole('button', { name: /Change layout/ }).first().click();
+	const picker = page.getByRole('dialog');
+	await expect(picker).toBeVisible();
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect(picker).toBeVisible();
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	await expect(picker).toBeVisible();
 });

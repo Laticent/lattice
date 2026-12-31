@@ -24,10 +24,27 @@ function sendKeyboardAway(field: Element): () => void {
 const NOT_TEXT = /^(Tab|Escape|Arrow\w+|Home|End|Page\w+|F\d+)$/;
 /** These take text away, which nobody should do unseen. */
 const TAKES_AWAY = /^(Backspace|Delete)$/;
+/** Pressed alone these do nothing: the key they go with decides. */
+const MODIFIER = /^(Shift|Control|Alt\w*|Meta|CapsLock)$/;
 
-/** Close a menu that is open from inside `pane`. It is drawn in `body`, so hiding the pane leaves it over the slide. */
+/** Whether text is selected in `field`: the next letter would replace it. */
+function selectsText(field: Element): boolean {
+	if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.selectionStart !== field.selectionEnd;
+	return getSelection()?.isCollapsed === false;
+}
+
+/** What a key of a hardware keyboard may do to the held field: write in it, nothing, or act on the slide as if the field had no focus. */
+function keyUse(e: KeyboardEvent, field: Element): 'write' | 'nothing' | 'slide' {
+	if (TAKES_AWAY.test(e.key)) return 'nothing';
+	const command = e.metaKey || (e.ctrlKey && !e.altKey); // Ctrl with Alt is AltGr, which writes
+	return command || NOT_TEXT.test(e.key) || selectsText(field) ? 'slide' : 'write';
+}
+
+/** Close a menu that is open from inside `pane`. It is drawn in `body`, so hiding the pane leaves it over the slide. A sheet is the Studio's
+ *  own and stays: only what hangs from its button goes. */
 function closeMenusOf(pane: Element) {
-	if (!pane.querySelector('[aria-haspopup][aria-expanded="true"]')) return;
+	const hangs = (button: Element) => document.getElementById(button.getAttribute('aria-controls') ?? '')?.closest('[data-radix-popper-content-wrapper]');
+	if (![...pane.querySelectorAll('[aria-haspopup][aria-expanded="true"]')].some(hangs)) return;
 	// Radix listens for it on the document. It goes no further, so no shortcut of the Studio's hears it.
 	document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
 }
@@ -71,18 +88,17 @@ export function useTurnHold(sideways: boolean, pane: React.RefObject<HTMLElement
 		// Once the typing is over the phone's own keyboard is gone, so a key comes from a hardware one. Letters still go into the deck.
 		const key = (e: KeyboardEvent) => {
 			const field = typedIn();
-			if (!settled || !e.isTrusted || !field) return;
-			if (TAKES_AWAY.test(e.key)) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-			} else if (NOT_TEXT.test(e.key) || e.metaKey || e.ctrlKey) {
-				// The key acts as it does with the focus outside the editor.
-				e.stopImmediatePropagation();
+			if (!settled || !e.isTrusted || !field || MODIFIER.test(e.key)) return;
+			const use = keyUse(e, field);
+			if (use === 'write') return waitForQuiet();
+			e.stopImmediatePropagation();
+			if (use === 'nothing') e.preventDefault();
+			else {
 				field.blur();
 				flushSync(letGo);
 				const { key, code, shiftKey, altKey, metaKey, ctrlKey } = e;
 				if (!document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey, altKey, metaKey, ctrlKey, bubbles: true, cancelable: true }))) e.preventDefault();
-			} else waitForQuiet();
+			}
 		};
 		const el = pane.current;
 		el?.addEventListener('focusout', left);

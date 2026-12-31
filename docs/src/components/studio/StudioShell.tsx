@@ -10064,6 +10064,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{...split.groupProps}
 						data-studio-stop={mobile ? undefined : effectiveStop}
 						data-studio-phone={mobile ? '' : undefined}
+						// The held editor is read after the slide: a screen reader comes to an owned element last.
+						aria-owns={editorHeld ? STUDIO_SPLIT_PANEL_IDS[0] : undefined}
 						data-split-collapsed={splitUsable && split.collapsed ? split.collapsed : undefined}
 						data-split-dragging={split.dragging ? '' : undefined}
 					>
