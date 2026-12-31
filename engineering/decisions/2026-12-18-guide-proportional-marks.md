@@ -233,15 +233,21 @@ hanging down and to the right of the hand's point; the stage centers the hand on
 check was off by half a hand, about 2% of a phone slide's width. `boxAt` now centers the box, and each position
 `pointerAnchor` tries moved by the same half, so the gaps are the ones it was written for.
 
-Measured on the drawn hand over 20 decks, 1,471 gestures at each width (a sample, not the whole corpus):
+With only that fixed, a dot in a quadrant chart with a label on every side sent the hand to the slide's
+margin, up to 700 px away. So `pointerAnchor` tries the four corners too.
 
-| Slide width | Covers words, before | After | Partly off the slide, before | After |
-|---|---|---|---|---|
-| 361 px (phone) | 289 | 9 | 326 | 0 |
-| 760 px | 86 | 3 | 7 | 0 |
-| 1100 px | 75 | 3 | 1 | 0 |
+The hand's box, worked out by the Guide's own functions on rendered slides, over 20 decks and 1,471
+gestures at each width (a sample, not the whole corpus; text hidden for screen readers is not counted):
 
-No gesture changed, and no hand that was clear now covers a word. The 15 left covered words before too.
+| Slide width | Covers words, before | After | Partly off the slide, before | After | Over 60 px from its target, before | After |
+|---|---|---|---|---|---|---|
+| 361 px (phone) | 283 | 1 | 326 | 0 | 42 | 27 |
+| 760 px | 83 | 0 | 7 | 0 | 6 | 2 |
+| 1100 px | 71 | 0 | 1 | 0 | 5 | 1 |
+
+No gesture changed, and no hand that was clear now covers a word. The one left, on a small line set close
+above a heading (`examples/coda-everywhere.md` slide 3), covered words before too. One hand that covered
+its label now stands at the slide's edge (the 760 px "Per-team weighting UI" dot in the gallery's quadrant).
 The unit tests had the same wrong box, so they passed. One now reads the hand's size and centering off
 the stage, and `docs/e2e/present-guide-hand.spec.ts` watches the drawn hand in Present.
 

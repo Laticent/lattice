@@ -37,3 +37,26 @@ Revenue grew because the northern region signed three contracts that had been wa
 - Travel stays inside budget.
 - The audit closed clean.
 - The board votes in June.
+
+---
+
+<!-- @meta{layout=quadrant} -->
+
+`[{Effort, 0..10}, {Reach, 0..100}]`
+
+## Where to put the next quarter.
+
+Effort in analyst-weeks, reach as the percent of teams that would adopt it.
+
+- Quick Wins
+  - Weekly signal digest `{2, 82}`
+  - Slack intake bot `{3, 72}`
+- Strategic Bets
+  - Scoring model v2 `{8, 88}`
+  - Decision-log API `{7, 74}`
+- Defer
+  - Per-team weighting UI `{2, 28}`
+  - Maturity self-assessment `{1, 20}`
+- Time Sinks
+  - Bespoke board exports `{8, 18}`
+  - Custom calibration tooling `{9, 26}`

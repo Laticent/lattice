@@ -124,6 +124,7 @@ const MUTS = [
 	['guide', '\t\tif (hay.length > budget) break;', '\t\tif (false) break;', 'the piecewise climb walks to the slide'],
 	['guide', '\t\tif (pieces.every((p) => hay.includes(p))) return node;', '\t\treturn node;', 'the climb stops before it holds the whole cue'],
 	['guide', 'Box => ({ left: x - half, top: y - half, width: half * 2, height: half * 2 });', 'Box => ({ left: x, top: y, width: half * 2, height: half * 2 });', 'checks a hand that hangs off its point, not the centered one the stage draws'],
+	['guide', '\t\tfor (const x of [target.left - gap - half, target.left + target.width + gap + half]) {', '\t\tfor (const x of [] as number[]) {', 'a dot with a label on every side loses its hand to the margin'],
 	['guide', '\t\tmarker ? { x: marker.left - pad, y: marker.top + marker.height / 2 } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);', '\t\tgestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);', 'a marker rests on the words it labels'],
 	['stage', "\t\tconst rest = restOf('underline', opts, r0, [l0], pad);", "\t\tconst rest = gestureRest('underline', r0, [l0], pad) as { x: number; y: number };", 'the stroke ignores the rest the host gave it'],
 	['stage', "\t\tconst rest = restOf('tap', opts, r0, null, pad);", "\t\tconst rest = gestureRest('tap', r0, null, pad) as { x: number; y: number };", 'a tap ignores the rest the host gave it'],

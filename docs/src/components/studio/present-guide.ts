@@ -1984,7 +1984,7 @@ const inside = (b: Box, f: Box): boolean => b.left >= f.left && b.top >= f.top &
  * is. A slide is mostly text; the pointer has to find the whitespace, not merely step off one
  * block.
  *
- * So: candidate positions on the four sides at three distances, plus the slide's own left and
+ * So: candidate positions on the four sides and corners at three distances, plus the slide's own left and
  * right margins, scored by how much text they would cover and then by how far they sit from the
  * thing being named. The nearest position that covers nothing wins; if a slide genuinely has no
  * clear spot the least-covering one does, because a pointer slightly over a neighbor still beats
@@ -2007,6 +2007,10 @@ export function pointerAnchor(target: Box, frame: Box, obstacles: readonly Box[]
 		candidates.push({ x: nearX, y: target.top + target.height + gap + half }); // under the line
 		candidates.push({ x: nearX, y: target.top - gap - half }); // above it
 		candidates.push({ x: target.left + target.width + gap + half, y: midY }); // right margin, level
+		// The corners: a chart's dot can have a label on every side, with open space only between them.
+		for (const x of [target.left - gap - half, target.left + target.width + gap + half]) {
+			candidates.push({ x, y: target.top - gap - half }, { x, y: target.top + target.height + gap + half });
+		}
 	}
 	// The slide's own margins, as a last resort before giving up on clearance entirely.
 	const m = 5 * unit;

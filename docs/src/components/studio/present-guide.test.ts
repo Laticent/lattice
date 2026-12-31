@@ -1023,6 +1023,22 @@ describe('pointerAnchor — the fallback placement', () => {
 		expect(pointerCovers(atPoint(x, y), leftNeighbor), 'covers the block in the margin it stepped into').toBe(false);
 	});
 
+	it('stays by a chart dot that has a label on every side, standing off its corner', () => {
+		// Without the corners, all four sides touch a label and the hand leaves for the slide's own margin,
+		// half a slide away from the dot it is naming (the quadrant chart, #4853).
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const dot = { left: 600, top: 300, width: 12, height: 12 };
+		const labels = [
+			{ left: 500, top: 296, width: 95, height: 20 },
+			{ left: 617, top: 296, width: 95, height: 20 },
+			{ left: 596, top: 220, width: 20, height: 76 },
+			{ left: 596, top: 316, width: 20, height: 76 },
+		];
+		const { x, y } = pointerAnchor(dot, frame, [dot, ...labels]);
+		expect([dot, ...labels].filter((b) => pointerCovers(atPoint(x, y), b)), 'the hand covers a label').toEqual([]);
+		expect(Math.hypot(x - 606, y - 306), 'the hand left the dot').toBeLessThan(60);
+	});
+
 	it('lays its resting ladder out in slide px: a slide at twice the size gets exactly twice the answer', () => {
 		const box = { left: 300, top: 200, width: 200, height: 30 };
 		const frame = { left: 0, top: 0, width: 1280, height: 720 };

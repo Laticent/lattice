@@ -5,7 +5,7 @@ import { expect, openPresentWithGuide, test } from './studio-fixture';
 //
 // The code checked a box that hung down and to the right of the hand's point, while the stage centers the hand on it. On an
 // upright phone, where the hand is large beside the slide, it stopped on the last agenda line and hung off the slide's left
-// edge; on a desktop it stopped on a heading. The clock is stepped frame by frame, so a "stop" is half a second of
+// edge. The two 402 tests fail on that code; the wider four are guards. The clock is stepped frame by frame, so a "stop" is half a second of
 // virtual time (HARD RULE #32).
 
 test.describe.configure({ timeout: 240_000 });
