@@ -1,0 +1,11 @@
+import { expect, it } from 'vitest';
+import { bothTyped } from '/tmp/claude-0/s/977286532568/scratchpad/alt/docs/src/lib/vault/text-steps';
+it('x', () => {
+	const b = 'aa\nbb cc\ndd\n';
+	expect(bothTyped(b, 'aa\ndd\n', 'aa\nbbX cc\ndd\n')).toBe('aa\nX\ndd\n');
+	expect(bothTyped(b, 'aa\ndd\n', 'aa\nXbb ccY\ndd\n')).toBe('aa\nXY\ndd\n');
+	expect(bothTyped(b, 'a\ndd\n', 'aa\nXbb cc\ndd\n')).toBe('a\nX\ndd\n');
+	expect(bothTyped(b, 'aa\nbb cc\n', 'aa\nbb cc\nddX\n')).toBe('aa\nbb cc\nX');
+	expect(bothTyped(b, 'dd\n', 'aa\nXbb cc\ndd\n')).toBe('X\ndd\n');
+	expect(bothTyped('', 'ab', 'cd')).toMatch(/^(ab\ncd|cd\nab)$/);
+});

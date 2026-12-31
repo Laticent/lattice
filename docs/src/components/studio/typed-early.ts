@@ -3,62 +3,35 @@
 // save's own turn. Any page can put the steps into the doc later, any number of times: the letters get their ids from the
 // record, not from the page that puts them in (deck-doc `playSteps`). In the Studio's first load, so no Yjs here.
 
-/** At `at`, `out` letters go and `add` comes in: whole lines, so an emoji is never cut in half. */
-export type Step = [at: number, out: number, add: string];
+import { newPageId, type Step, stepsOf } from '@/lib/vault/text-steps';
+
 /** One page's steps, in order, under the Yjs client id its letters get. Steps are only ever added at the end. */
 export type Run = { by: number; steps: Step[] };
 /** What the first step is typed on: a doc state (the stamp's `head`), or its text while no state is known. `view`: from that
- *  state's text to the one on the screen, when the screen was behind the doc. `sum`: an older
- *  version's startup copy, which names only its text's hash. */
-export type State = { head: string; view?: Step };
-export type On = State | { text: string } | { sum: string };
+ *  state's text to the one on the screen, when the screen was behind the doc. */
+export type State = { head: string; view?: Step[] };
+export type On = State | { text: string };
+/** By this id: not steps but an older version's whole text, on a text of which it names only the hash. */
+export const OLD = 0;
 /** `runs` can start with another page's: the ones in the startup copy this page typed on. `from`: that text's hash. */
 export type Early = { on: On; runs: Run[]; from: string };
 
 /** `<prefix><page>-<deck id>`. */
 export const EARLY_PREFIX = 'feybon-studio-early-';
 
+/** The texts `sumOf` was last asked for. One keystroke asks for the same two or three, and a hash of 400 KB takes 1 ms. */
+const lastSums: [text: string, sum: string][] = [];
 /** A text's length and FNV-1a hash over UTF-16 units: enough to tell whether two texts of one deck are the same. */
 export function sumOf(text: string): string {
+	const known = lastSums.find(([t]) => t === text);
+	if (known) return known[1];
 	let h = 0x811c9dc5;
 	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-	return `${text.length}:${(h >>> 0).toString(36)}`;
+	const sum = `${text.length}:${(h >>> 0).toString(36)}`;
+	lastSums.unshift([text, sum]);
+	lastSums.length = Math.min(lastSums.length, 4);
+	return sum;
 }
-export function stepOf(from: string, to: string): Step {
-	const n = Math.min(from.length, to.length);
-	let a = 0;
-	while (a < n && from[a] === to[a]) a++;
-	a = a ? from.lastIndexOf('\n', a - 1) + 1 : 0;
-	let b = 0;
-	while (b < n - a && from[from.length - 1 - b] === to[to.length - 1 - b]) b++;
-	const line = from.indexOf('\n', from.length - b);
-	b = b && line >= 0 ? from.length - line - 1 : 0;
-	return [a, from.length - b - a, to.slice(a, to.length - b)];
-}
-export const stepped = (text: string, [at, out, add]: Step): string => text.slice(0, at) + add + text.slice(at + out);
-
-/** `theirs` and `mine` were both typed on `base`: one text with every line of both. Where they changed the same lines, theirs
- *  stand and the lines typed in `mine` follow them. */
-export function bothTyped(base: string, theirs: string, mine: string): string {
-	const [at, out, add] = stepOf(base, theirs);
-	const [a, o, typed] = stepOf(base, mine);
-	const end = at + add.length;
-	if (a >= at + out) return stepped(theirs, [a - out + add.length, o, typed]);
-	if (a + o <= at) return stepped(theirs, [a, o, typed]);
-	const had = base.slice(a, a + o).split('\n');
-	const lines = typed.split('\n').filter((l) => {
-		const i = had.indexOf(l);
-		if (i >= 0) had.splice(i, 1);
-		return i < 0;
-	});
-	const added = lines.join('\n').trimEnd();
-	if (!added.trim()) return theirs;
-	const before = theirs.slice(0, end);
-	return `${before}${before && !before.endsWith('\n') ? '\n' : ''}${added}\n${theirs.slice(end)}`;
-}
-
-/** Who wrote the letters of one run: an id as deck-doc `pageClient` makes them. */
-const newLetters = () => 2 ** 32 + Math.floor(Math.random() * (2 ** 53 - 2 ** 32));
 export const newPageName = () => `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 
 export type Stores = {
@@ -125,7 +98,7 @@ export function earlyTyped(page: string, stores: Stores) {
 		 *  typed next stands on it. */
 		made(deck: string, text: string): Early | undefined {
 			if (typed.has(deck)) return undefined;
-			const early: Early = { on: { text }, runs: [{ by: newLetters(), steps: [] }], from: sumOf('') };
+			const early: Early = { on: { text }, runs: [{ by: newPageId(), steps: [] }], from: sumOf('') };
 			typed.set(deck, { list: [early], text });
 			write(page, deck, [early], sumOf(text));
 			return early;
@@ -138,25 +111,15 @@ export function earlyTyped(page: string, stores: Stores) {
 			if (base === next && t?.text !== base) return undefined;
 			if (!t || t.text !== base) {
 				const from = knownOf(deck, base) ?? { on: { text: base }, runs: [] };
-				const run = { by: newLetters(), steps: [] };
+				const run = { by: newPageId(), steps: [] };
 				t = { list: [...(t?.list ?? []), { on: from.on, runs: [...from.runs.map((r) => ({ by: r.by, steps: [...r.steps] })), run], from: sumOf(base) }], text: base };
 				typed.set(deck, t);
 			}
 			const early = t.list[t.list.length - 1];
-			if (next !== base) early.runs[early.runs.length - 1].steps.push(stepOf(base, next));
+			if (next !== base) early.runs[early.runs.length - 1].steps.push(...stepsOf(base, next));
 			t.text = next;
 			write(page, deck, t.list, sumOf(next));
 			return early;
-		},
-		/** Stand the last run of `early`, this page's own, on `on` in place of what it names, with new letters: in its record first, so nobody
-		 *  plays both. False when there was no room, and nothing changed. */
-		restand(deck: string, early: Early, on: State): boolean {
-			const t = typed.get(deck);
-			if (!t?.list.includes(early)) return false;
-			const next: Early = { ...early, on, runs: [{ ...early.runs[early.runs.length - 1], by: newLetters() }] };
-			const kept = write(page, deck, t.list.map((e) => (e === early ? next : e)), sumOf(t.text));
-			if (kept) Object.assign(early, next);
-			return kept;
 		},
 		/** The doc has these, and the page's record of it holds them: they need no steps. `asSteps`: put in as steps, so they
 		 *  still say how the text they end on is made, for the next edit and the startup copy. */
@@ -175,7 +138,7 @@ export function earlyTyped(page: string, stores: Stores) {
 		 *  page's steps before this version writes over the copy. */
 		keepOld(deck: string, base: string, text: string): void {
 			const sum = sumOf(text);
-			if (sum !== base) write(`old${sum.replace(':', 'x')}`, deck, [{ on: { sum: base }, runs: [{ by: 0, steps: [[0, -1, text]] }], from: base }], sum);
+			if (sum !== base) write(`old${sum.replace(':', 'x')}`, deck, [{ on: { text: base }, runs: [{ by: OLD, steps: [[0, 0, text]] }], from: base }], sum);
 		},
 	};
 }

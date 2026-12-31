@@ -1,0 +1,2 @@
+# seeds.sh "kind seed" ...: each alone, only the wrong ones
+S=/tmp/claude-0/s/977286532568/scratchpad; for x in "$@"; do set -- $x; r=$(SETTLE=2 bash $S/lt.sh $S/alt/docs sd KINDS=$1 ONE=$2 N=1 | grep -E "^   [0-9]+ " | cut -c1-160); echo "$1 $2: ${r:-ok}"; done

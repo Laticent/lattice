@@ -1,0 +1,276 @@
+// @vitest-environment node
+// Two tabs opened on one saved deck, typed in before each has read the vault or before its editor listens for the other
+// (#4618). Each tab runs its own copy of the store and the shell's own listener (deck-shelf-shell `startShelf`) over one
+// storage, one vault and one set of Web Locks, as two browser tabs do. Its editor keeps its own text.
+
+import { createHash } from 'node:crypto';
+import { random } from '/home/user/feybon/docs/src/test/seeded';
+import 'fake-indexeddb/auto';
+import { appendFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { build } from 'esbuild';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { memoryBlobs, memoryIndex, memoryLocks, openVault, type VaultHandle } from '/home/user/feybon/docs/src/lib/vault';
+import { installMemoryStorage } from '/home/user/feybon/docs/src/test/memory-storage';
+import { DeckVault } from '/home/user/feybon/docs/src/components/studio/deck-vault';
+
+const mem = installMemoryStorage();
+// Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `tick` below counts turns.
+const { randomUUID, getRandomValues } = { randomUUID: crypto.randomUUID.bind(crypto), getRandomValues: crypto.getRandomValues.bind(crypto) };
+vi.stubGlobal('crypto', { randomUUID, getRandomValues, subtle: { digest: async (_: string, b: Uint8Array) => new Uint8Array(createHash('sha256').update(b).digest()).buffer } });
+const ID = 'deck-a';
+const START = '# Alpha\n\n## S1\n\nx\n\n## S2\n\ny\n';
+
+/** Web Locks shared by every tab: exclusive, in order, freed when the work ends or the tab that asked closes. */
+function webLocks() {
+	type Ask = { name: string; tab: object; run: () => void };
+	const held = new Map<string, Ask>();
+	let line: Ask[] = [];
+	/** Closed tabs: what still runs of one here asks for no lock again. */
+	const shut = new WeakSet<object>();
+	const next = (name: string) => {
+		held.delete(name);
+		const ask = line.find((a) => a.name === name);
+		if (!ask) return;
+		line = line.filter((a) => a !== ask);
+		ask.run();
+	};
+	const forTab = (tab: object) => ({
+		request(name: string, a: unknown, b?: unknown): Promise<unknown> {
+			if (shut.has(tab)) return new Promise(() => {});
+			const fn = (b ?? a) as (lock: unknown) => unknown;
+			const { ifAvailable, signal } = (b ? a : {}) as { ifAvailable?: boolean; signal?: AbortSignal };
+			if (held.has(name) && ifAvailable) return Promise.resolve(fn(null));
+			return new Promise((resolve, reject) => {
+				if (signal?.aborted) return reject(signal.reason);
+				const ask: Ask = {
+					name,
+					tab,
+					run() {
+						held.set(name, ask);
+						Promise.resolve()
+							.then(() => fn({ name }))
+							.then(resolve, reject)
+							.finally(() => held.get(name) === ask && next(name));
+					},
+				};
+				signal?.addEventListener('abort', () => {
+					if (!line.includes(ask)) return;
+					line = line.filter((x) => x !== ask);
+					reject(signal.reason);
+				});
+				if (held.has(name)) line.push(ask);
+				else ask.run();
+			});
+		},
+		query: async () => ({ held: [...held.keys()].map((name) => ({ name })) }),
+	});
+	const close = (tab: object) => {
+		shut.add(tab);
+		line = line.filter((a) => a.tab !== tab);
+		for (const [name, a] of [...held]) if (a.tab === tab) next(name);
+	};
+	return { forTab, close };
+}
+
+const DIRS: Record<string, string> = { old: process.env.OLD as string, now: process.env.NOW as string };
+const codes: Record<string, string> = {}; let ver = 'old';
+/** How many turns an `import()` of the vault half takes, each time: the site's loader needs some even for a loaded module
+ *  (50 ms in a trace, #4618), and a bundle for a test needs none. */
+let importTurns = () => 0;
+beforeAll(async () => { for (const [v, HERE] of Object.entries(DIRS)) {
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { moveDecksIntoVault } from './deck-vault-move'; export { startShelf } from './deck-shelf-shell';`;
+	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
+		name: 'as-on-the-site',
+		setup(b) {
+			const change = (file: RegExp, from: string, to: string) => b.onLoad({ filter: file }, async ({ path: at }) => {
+				const text = await readFile(at, 'utf8');
+				expect(text.split(from), at).toHaveLength(2);
+				return { contents: text.replace(from, to), loader: 'ts' };
+			});
+			change(/studio-store\.ts$/, "import('./deck-shelf-io').then(", "late().then(() => import('./deck-shelf-io')).then(");
+		},
+	}] });
+	codes[v] = `${out.outputFiles[0].text}\nreturn tab;`;
+} });
+type Page = { moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault; store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
+/** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
+function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+	const own = new Map<string, string>();
+	return { getItem: (k) => own.get(k) ?? null, setItem: (k, v) => void own.set(k, String(v)), removeItem: (k) => void own.delete(k) };
+}
+const pages = new Set<EventTarget>();
+/** `localStorage`, which tells every other page of a change, a task later, as a browser does. */
+function storageOf(page: EventTarget): Storage {
+	const tell = (key: string, oldValue: string | null, newValue: string | null) => {
+		if (oldValue === newValue) return;
+		for (const other of pages) if (other !== page) setImmediate(() => pages.has(other) && other.dispatchEvent(Object.assign(new Event('storage'), { key, oldValue, newValue })));
+	};
+	const over: Partial<Storage> = {
+		setItem(key, value) {
+			if (!pages.has(page)) return; // a closed tab runs no more
+			const was = mem.get(key) ?? null;
+			localStorage.setItem(key, value);
+			tell(key, was, String(value));
+		},
+		removeItem(key) {
+			if (!pages.has(page)) return;
+			const was = mem.get(key) ?? null;
+			localStorage.removeItem(key);
+			tell(key, was, null);
+		},
+	};
+	return new Proxy(localStorage, { get: (t, k) => Reflect.get(over, k) ?? Reflect.get(t, k) });
+}
+/** The store as a page of its own: its own `document`, page events and module state. */
+function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string }): Page {
+	const own = {
+		addEventListener: page.addEventListener.bind(page),
+		removeEventListener: page.removeEventListener.bind(page),
+		document: doc,
+		window: page,
+		navigator: { locks: locks.forTab(page) },
+		sessionStorage: tabStorage(),
+		localStorage: storageOf(page),
+		late: () => tick(importTurns()),
+		console: process.env.TRACE ? { ...console, log: (...a: unknown[]) => console.log(`      [${(page as { nm?: string }).nm}]`, ...a) } : console,
+	};
+	return new Function(...Object.keys(own), codes[ver])(...Object.values(own)) as Page;
+}
+
+
+type Stall = 'wait' | 'fail' | RegExp;
+type Ed = Page & { deck: string; go: (make: (s: Page['store']) => string) => void; n: string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
+let locks: ReturnType<typeof webLocks>;
+let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
+let eds: Ed[]; let run = 0;
+const tick = async (n: number) => { for (let i = 0; i < n; i++) await (i % 4 === 3 ? new Promise((r) => setImmediate(r)) : Promise.resolve()); };
+/** A second deck, which a starting tab reads after the first, and what that read waits for. */
+const LATER = 'deck-b';
+let laterRead = (_tab: string): Promise<unknown> => Promise.resolve();
+async function laterDeck(): Promise<void> {
+	const seed = await openVault({ ...shared });
+	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
+	await seed.close?.();
+}
+/** Saves that failed on a fault of ours: a full store or a closed tab says so in another way. */
+const faults: string[] = [];
+async function openEd(n: string, deck = ID, make?: (s: Page['store']) => string): Promise<Ed> {
+	const page = new EventTarget();
+	pages.add(page);
+	(page as { nm?: string }).nm = n;
+	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+	const handle = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
+	let stalled: Stall | null = null;
+	let resume = () => {};
+	let resumed = Promise.resolve();
+	let closed = false;
+	const vault = new Proxy(handle, {
+		get(t, k) {
+			const v = Reflect.get(t, k);
+			if (typeof v !== 'function') return v;
+			if (!['write', 'read', 'list', 'deviceId'].includes(String(k))) return v.bind(t);
+			return async (...args: unknown[]) => {
+				if (stalled === 'fail' && k === 'write') throw new DOMException('full', 'QuotaExceededError');
+				if (!(stalled instanceof RegExp) || (k === 'write' && stalled.test(String(args[0])))) await resumed;
+				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead(n);
+				if (closed) throw new Error('the tab is closed');
+				return v.apply(t, args);
+			};
+		},
+	});
+	own.pinStudioVault(vault as never);
+	const { store } = own;
+	store.onSourceWriteError(({ error }) => { if (/^(Type|Reference|Range)Error/.test(String(error))) faults.push(`tab ${n}: ${String(error)}`); });
+	if (make) deck = make(store);
+	let source = (store.sourceToOpen ?? store.deckSourceFor)({ id: deck, slides: [] } as never);
+	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
+	store.loadBootDeck();
+	store.saveActiveDeck(deck, 0);
+	let dirty = false, on = false;
+	const save = () => { if (dirty) { dirty = false; store.saveSource(deck, source, { fromShell: true }); } };
+	const ed: Ed = { ...own, deck, n, go(make) { deck = make(store); store.saveActiveDeck(deck, 0); source = (store.sourceToOpen ?? store.deckSourceFor)({ id: deck, slides: [] } as never); ed.deck = deck; }, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
+		stall(how) {
+			stalled = how;
+			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
+			return () => { stalled = null; resume(); };
+		}, src: () => source, put(text) { source = text; dirty = true; }, save, attached: () => on,
+		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
+		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
+		attach() { if (on) return; on = true; own.startShelf({ deckId: () => deck, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, openAwaited: (id) => { if (store.textAwaited(id) && store.deckLoaded(id)) { source = store.deckSourceFor({ id, slides: [] } as never); dirty = false; } } }); },
+	};
+	eds.push(ed);
+	return ed;
+}
+async function freshDeck(): Promise<void> {
+	mem.clear(); pages.clear(); run++; eds = []; locks = webLocks();
+	shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false, vault: true }]));
+	const seed = await openVault({ ...shared });
+	await new DeckVault({ vault: seed, slot: 9 }).save(ID, '', START);
+	await seed.close?.();
+	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
+}
+
+
+const N = Number(process.env.N ?? 100), F = Number(process.env.F ?? 1);
+const START0 = '---\npalette: cuoio\n---\n# Größe 👩‍👩‍👧 "x"\n\n- one\n- two  \n\n---\n\n## Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet a = 1;\n```\n\nend';
+const ENDS = ['clean', 'wait', 'base', 'pending', 'head', 'md'] as const;
+const HOW: Record<string, Stall> = { wait: 'wait', base: /base-/, pending: /pending/, head: /head\.json$/, md: /\.md$/ };
+const words = (t: string) => t.match(/[wlq]\d+é?/g) ?? [];
+/** The words of `a` that `b` has fewer of. */
+const lack = (a: string, b: string) => { const x = [...words(b)]; return words(a).filter((l) => { const i = x.indexOf(l); if (i >= 0) x.splice(i, 1); return i < 0; }); };
+const lines = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean).sort();
+/** What `a` has that `b` lacks, each as often as it is there. */
+const less = (a: string, b: string) => { const x = lines(b); return lines(a).filter((l) => { const i = x.indexOf(l); if (i >= 0) x.splice(i, 1); return i < 0; }); };
+it.each((process.env.KINDS ?? 'made,blank,key,builtin').split(','))('saved: %s', async (kind) => {
+	const sums: Record<string, number> = {}; const bad: string[] = []; const count = (k: string, detail?: string) => { sums[k] = (sums[k] ?? 0) + 1; if (detail) bad.push(`${k} ${detail}`); };
+	for (let seed = F; seed < F + N; seed++) {
+		const end = ENDS[seed % ENDS.length]; let typed = ''; let file: string | null = null;
+		const seen: Record<string, string> = {};
+		for (const reader of ['old', 'now']) {
+			vi.spyOn(Math, 'random').mockImplementation(random(seed * 7 + 3)); const r = random(seed); const t2 = random(seed + 0.5); importTurns = () => Math.floor(t2() * 60); const pick = (n: number) => Math.floor(r() * n);
+			mem.clear(); pages.clear(); run++; eds = []; locks = webLocks(); faults.length = 0;
+			shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+			if (kind === 'key') { mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false }])); mem.set(`feybon-studio-src-${ID}`, JSON.stringify(START0)); }
+			ver = 'old'; let deck = kind === 'builtin' ? 'welcome' : ID; let w = 0;
+			const a = await openEd('1', deck); await a.store.decksReady(); await a.store.deckVaultSettled();
+			if (kind === 'made') a.go((s) => s.createDeck('Made', START0).id); if (kind === 'blank') a.go((s) => s.createDeck(undefined, undefined, { blank: true }).id);
+			deck = a.deck; if (kind === 'made') await a.store.deckVaultSettled(); a.attach();
+			const edit = (e: Ed) => { const t = e.src(); if (process.env.TRACE) setTimeout(() => {}, 0), console.log('E', ver, e.n, JSON.stringify(t.slice(-300))); const at = pick(t.length + 1); const k = r(); e.put(k < 0.6 ? `${t.slice(0, at)}w${++w}é${t.slice(at)}` : k < 0.8 ? `${t.slice(0, at)}\nl${++w}\n${t.slice(at)}` : t.slice(0, at) + t.slice(Math.min(t.length, at + 1 + pick(6)))); if ((t.charCodeAt(at) & 0xfc00) === 0xdc00 || /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(e.src())) e.put(`${t}\nq${++w}`); };
+			for (let i = 0; i < 1 + pick(6); i++) { edit(a); a.save(); if (r() < 0.6) await tick(pick(80)); }
+			let texts: string[];
+			if (end === 'clean') { await a.store.deckVaultSettled(); await tick(200); await a.store.deckVaultSettled(); texts = [a.src()]; }
+			else { await a.store.deckVaultSettled(); await tick(100); const was = a.src(); a.stall(HOW[end]); edit(a); a.save(); await tick(pick(200)); texts = [a.src(), was]; }
+			file = await a.handle.read(`Decks/${deck}.md`).then(async (f: unknown) => (f instanceof Blob ? f.text() : f && typeof f === 'object' && 'text' in f ? (f as Blob).text() : f ? new TextDecoder().decode(((f as { bytes?: Uint8Array }).bytes ?? f) as Uint8Array) : null)).catch(() => null); typed = texts[0]; if (process.env.TRACE) console.log('END', JSON.stringify(texts)); if (process.env.TRACE) { for (const [k, v] of mem) console.log('LS', k, String(v).slice(0, 260)); for (const d of ['Decks/', '.feybon/']) { const l = await a.handle.list(d).catch((e: unknown) => String(e)); console.log('FILES', d, JSON.stringify(l).slice(0, 1200)); } console.log('MD', JSON.stringify(file)); } await a.close(); eds = []; await tick(40);
+			// The next page, or two at once.
+			ver = reader; const two = r() < 0.5 && !process.env.SINGLE; const b = await openEd('2', deck); const c = two ? await openEd('3', deck) : null; b.attach(); c?.attach();
+			if (kind === 'key') { for (const e of eds) await e.store.decksReady(); await b.moveDecksIntoVault({ pack: async () => new Blob(['z']) }).catch(() => {}); }
+			for (const e of eds) { await e.store.decksReady(); await e.store.deckVaultSettled(); } await tick(500); for (const e of eds) await e.store.deckVaultSettled(); await tick(200);
+			const got = b.store.loadSource(deck) ?? b.src(); seen[reader] = got; if (process.env.TRACE) console.log('GOT', reader, JSON.stringify(got));
+			if (c && c.src() !== b.src()) count(`${reader} two tabs differ`, `${seed} ${end}`);
+			if (b.src() !== got) count(`${reader} screen is not the deck`, `${seed} ${end}`);
+			const kindOf = end === 'clean' ? 'clean' : 'cut';
+			if (reader === 'old' && end === 'clean' && file !== typed && file !== null) count('clean: old saved another text than its screen', `${seed}`);
+			if (end === 'clean' && file !== null && got !== file) count(`${reader} clean: not deck.md letter for letter`, `${seed} ${got === typed ? 'the screen’s' : ''} -${JSON.stringify(less(file, got))} +${JSON.stringify(less(got, file))}`);
+			if (reader === 'old' && end !== 'clean') count(file === null ? 'cut: no file' : texts.includes(file) ? 'cut: file is a text of the screen' : 'cut: file is another text');
+			if (reader === 'now' && lack(typed, got).length) count(`now LOST, ${file === null ? 'no file' : texts.includes(file) ? 'file as the screen' : 'file is another text'}`, texts.includes(file as string) ? `${seed} ${end} ${JSON.stringify([texts, got])}` : undefined);
+			if (reader === 'now' && file !== null && lack(file, got).length && end !== 'clean') count('now cut lacks a word of the file');
+			if (lack(typed, got).length) count(`${reader} ${kindOf} LOST`, `${seed} ${end} ${lack(typed, got)}`);
+			if (lack(got, typed).length) count(`${reader} ${kindOf} more than typed`, `${seed} ${end} ${lack(got, typed)}`);
+			if (got === typed) count(`${reader} ${kindOf} exact`);
+			if (reader === 'old') { for (const e of [...eds]) await e.close(); continue; }
+			// Typed on here, then back to the old version, then here again.
+			for (let i = 0; i < 4; i++) { const e = eds[pick(eds.length)]; edit(e); e.save(); await tick(pick(80)); }
+			for (let i = 0; i < 3; i++) for (const e of eds) { e.save(); await e.store.deckVaultSettled(); await tick(120); }
+			const here = b.src(); if (c && c.src() !== here) count('typed on: two tabs differ', `${seed}`);
+			const killed = r() < 0.4; if (killed) { b.stall('wait'); edit(b); b.save(); await tick(pick(100)); }
+			const last = b.src(); for (const e of [...eds]) await e.close(); eds = []; await tick(40);
+			for (const v of ['old', 'now']) { ver = v; const e = await openEd(v, deck); e.attach(); await e.store.decksReady(); await e.store.deckVaultSettled(); await tick(500); await e.store.deckVaultSettled(); const g = e.store.loadSource(deck) ?? e.src(); const k = v === 'old' ? 'back to old' : 'forward again'; count(`${k}${killed ? ', save cut' : ''} runs`); if (g !== last) count(`${k}${killed ? ', save cut' : ''}: ${g === here ? 'without the last save' : 'another text'}`, killed ? undefined : `${seed} -${JSON.stringify(less(last, g))} +${JSON.stringify(less(g, last))}`); await e.close(); eds = []; await tick(40); }
+			if (faults.length) count('fault', `${seed} ${faults[0]}`);
+		}
+		count(`${end} runs`); if (seen.old !== seen.now) count(`${end}: now is not what old shows`, `${seed}`);
+	}
+	appendFileSync(process.env.OUT as string, `${kind}: ${JSON.stringify(sums, null, 1)}\n${bad.filter((x) => new RegExp(process.env.ONLY ?? '.').test(x)).slice(0, Number(process.env.SHOW ?? 14)).map((x) => `   ${x.slice(0, 260)}`).join('\n')}\n`);
+}, 3_000_000);

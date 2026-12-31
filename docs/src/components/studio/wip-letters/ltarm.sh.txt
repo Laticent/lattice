@@ -1,0 +1,3 @@
+# copy the prototype's product files over a full copy of docs
+S=/tmp/claude-0/s/977286532568/scratchpad; [ -d $S/alt ] || bash $S/arm.sh alt cur
+for f in components/studio/{deck-vault,studio-store,typed-early,typed-records,deck-shelf-io}.ts lib/vault/{deck-doc,text-steps}.ts; do cp $S/lt/docs/src/$f $S/alt/docs/src/$f; done

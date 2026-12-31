@@ -1,0 +1,8 @@
+import re
+S='/tmp/claude-0/s/977286532568/scratchpad'
+t=open(S+'/zz-typing4.spec.ts').read()
+t=re.sub(r"const ARMS = .*","const ARMS = [['main', 4327], ['proto', 4328]] as const;",t)
+t=t.replace("['40 slides', 0], ","").replace("['source', 'compose']","['source']")
+t=t.replace("const a = await m();","await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); const a = await m();",1)
+t=t.replace("const b = await m();","const b = await m(); fs.writeFileSync(`"+S+"/prof-${arm}-${round}.json`, JSON.stringify((await cdp.send('Profiler.stop')).profile));",1)
+open('/home/user/feybon/docs/e2e/zz-prof.spec.ts','w').write(t)

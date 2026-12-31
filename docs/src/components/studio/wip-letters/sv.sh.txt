@@ -1,0 +1,3 @@
+# sv.sh <old docs> <now docs> <tag> ENV
+S=/tmp/claude-0/s/977286532568/scratchpad; cd $S/grade; O=$1; W=$2; T=$3; shift 3; : > o.V.$T
+env OUT=$S/grade/o.V.$T OLD=$O/src/components/studio NOW=$W/src/components/studio "$@" /home/user/feybon/docs/node_modules/.bin/vitest run --config vitest.config.ts saved.test.ts > e.V.$T 2>&1; grep -E "Tests |rror:" e.V.$T | head -5; echo "== $T"; cat o.V.$T

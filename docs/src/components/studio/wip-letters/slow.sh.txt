@@ -1,0 +1,5 @@
+S=/tmp/claude-0/s/977286532568/scratchpad; cd /home/user/feybon/docs
+sed "s/const ARMS = .*/const ARMS = [['main', 4327], ['proto', 4328]] as const;/; s/await cdp.send('Performance.enable');/await cdp.send('Performance.enable'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });/" $S/zz-typing4.spec.ts > e2e/zz-typing.spec.ts
+rm -f $S/typing.jsonl; bash $S/stopgo.sh STOP
+ROUNDS=6 E2E_RECORD=off npx playwright test e2e/zz-typing.spec.ts --project=desktop --workers=1 --reporter=line --trace off --output=$S/tr-ty > $S/typing3.log 2>&1
+bash $S/stopgo.sh CONT; rm e2e/zz-typing.spec.ts; tail -1 $S/typing3.log; node $S/tsum.js $S/typing.jsonl

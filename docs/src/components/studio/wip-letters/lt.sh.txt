@@ -1,0 +1,3 @@
+# lt.sh <arm dir's docs> <tag> ENV=..
+S=/tmp/claude-0/s/977286532568/scratchpad; cd $S/grade; D=$1; T=$2; shift 2; rm -f o.L.$T
+env OUT=$S/grade/o.L.$T ARM_DIR=$D/src/components/studio "$@" /home/user/feybon/docs/node_modules/.bin/vitest run --config vitest.config.ts letters.test.ts > e.L.$T 2>&1; grep -E "Tests |rror:" e.L.$T | head -5; echo "== $T"; cut -c1-${W:-330} o.L.$T

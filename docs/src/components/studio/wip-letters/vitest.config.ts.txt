@@ -1,0 +1,3 @@
+import base from '/home/user/feybon/docs/vitest.config';
+const t = (base as any).test;
+export default { ...(base as any), root: '/tmp/claude-0/s/977286532568/scratchpad/grade', cacheDir: '/tmp/claude-0/s/977286532568/scratchpad/grade/.vite', test: { ...t, setupFiles: [], include: ['*.test.ts'], environment: 'node' } };

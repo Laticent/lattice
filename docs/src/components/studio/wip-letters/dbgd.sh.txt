@@ -1,0 +1,11 @@
+# dbgd.sh <kind> <seed>: a traced run with every edit and merge of the deck's doc
+S=/tmp/claude-0/s/977286532568/scratchpad; python3 - <<'E'
+p='/tmp/claude-0/s/977286532568/scratchpad/alt/docs/src/lib/vault/deck-doc.ts'; t=open(p).read()
+a="	if (ytext.toString() !== from) throw new Error('applyEdit: the text is not at `from`');\n"
+assert t.count(a)==1
+t=t.replace(a,a+"	const dump = () => { const o: string[] = []; for (let i = ytext._start; i; i = i.right) o.push(`${i.deleted ? '-' : ''}${JSON.stringify((i.content as Y.ContentString).str)}`); return o.join(' ').slice(-420); };\n	setTimeout; console.log('EDIT', JSON.stringify(from.slice(-60)), '=>', JSON.stringify(to.slice(-60)), JSON.stringify(stepsOf(from, to)), '@', dump());\n")
+assert t.count("	const { delta } = applied(doc, update);\n	return delta ? [delta,")==1
+t=t.replace("	const { delta } = applied(doc, update);\n	return delta ? [delta,","	const b4 = docText(doc); const { delta } = applied(doc, update);\n	if (delta) console.log('MERGE', JSON.stringify(b4.slice(-60)), '=>', JSON.stringify(docText(doc).slice(-60)));\n	return delta ? [delta,")
+open(p,'w').write(t)
+E
+SETTLE=2 bash $S/tr.sh $1 $2 | cut -c1-${W:-420} | awk '!s[$0]++'; bash $S/ltarm.sh

@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { setEditorContent } from './studio-fixture';
+import { newDeck, openVaultStudio, pinFullTier, saved } from './vault-profile';
+// Typing beside main: ARMS on two ports, taken in turn, ROUNDS times. Numbers: key to next frame, and main-thread work per key.
+const ARMS = [['main', 4327], ['pr', 4328], ['main again', 4327], ['main+4782', 4325], ['pr+4782', 4321]] as const;
+const OUT = '/tmp/claude-0/s/977286532568/scratchpad/typing.jsonl';
+const deck = (kb: number) => Array.from({ length: 40 }, (_, i) => `## Slide ${i + 1}\n\nA paragraph on slide ${i + 1}.\n\n- one\n- two\n${kb ? `\n<!-- @note\n${'words of a long speaker note go here. '.repeat(Math.round((kb * 1024) / 40 / 37))}\n-->` : ''}`).join('\n\n---\n\n');
+for (const [size, kb] of [['40 slides', 0], ['400 KB', 400]] as const) for (const mode of ['source', 'compose'] as const)
+	test(`${size} ${mode}`, async ({ playwright }, info) => {
+		test.setTimeout(2_400_000);
+		for (let round = 0; round < Number(process.env.ROUNDS ?? 3); round++) for (const [arm, port] of round % 2 ? [...ARMS].reverse() : ARMS) {
+			const dir = info.outputPath(`p-${arm}-${round}`);
+			const ctx = await playwright.chromium.launchPersistentContext(dir, { baseURL: `http://localhost:${port}`, viewport: { width: 1280, height: 800 } });
+			await pinFullTier(ctx);
+			await ctx.addInitScript(() => { try { localStorage.setItem('feybon-notices', 'record'); } catch {} });
+			const p = await ctx.newPage(); await openVaultStudio(p); await newDeck(p, 'Typing'); await setEditorContent(p, deck(kb)); await saved(p);
+			if (mode === 'compose') { await p.evaluate(() => { const k = 'feybon-studio-settings'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), editMode: 'compose' })); }); await p.reload(); }
+			const at = mode === 'source' ? p.locator('[aria-label="Deck source"]') : p.locator('[contenteditable="true"]').filter({ hasText: 'A paragraph on slide 1.' }).first();
+			await expect(at).toBeVisible({ timeout: 60_000 });
+			if (mode === 'source') await p.evaluate(() => { const el = document.querySelector('[aria-label="Deck source"]') as any; const v = (el.cmTile ? el.cmTile.root : el.cmView.rootView).view; const i = v.state.doc.toString().indexOf('A paragraph on slide 1.') + 24; v.focus(); v.dispatch({ selection: { anchor: i } }); });
+			else { await at.getByText('A paragraph on slide 1.').first().click(); await p.keyboard.press('End'); }
+			await p.waitForTimeout(4000);
+			await p.evaluate(() => { const w = window as any; w.__k = []; addEventListener('keydown', (e) => { const t = e.timeStamp; requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => w.__k.push(performance.now() - t); c.port2.postMessage(0); }); }, true); });
+			const cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable');
+			const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value])) as Record<string, number>;
+			const a = await m(); const text = 'typed words go here, some more and then a pause ';
+			for (let i = 0; i < 3; i++) { await p.keyboard.type(text.slice(0, 30), { delay: 60 }); await p.waitForTimeout(1500); }
+			const b = await m(); const k = ((await p.evaluate(() => (window as any).__k)) as number[]).sort((x, y) => x - y);
+			fs.appendFileSync(OUT, `${JSON.stringify({ size, mode, arm, round, n: k.length, p50: k[Math.floor(k.length / 2)], p95: k[Math.floor(k.length * 0.95)], task: ((b.TaskDuration - a.TaskDuration) * 1000) / 90, script: ((b.ScriptDuration - a.ScriptDuration) * 1000) / 90 })}\n`);
+			await ctx.close(); await rm(dir, { recursive: true, force: true });
+		}
+	});

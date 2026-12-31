@@ -1,0 +1,11 @@
+S=/tmp/claude-0/s/977286532568/scratchpad
+for o in $1; do bash $S/sv.sh $S/$o/docs $S/alt/docs v$o N=${2:-300} > $S/v.$o.full; done; python3 - $1 <<'P'
+import re,collections,sys
+for o in sys.argv[1].split():
+    c=collections.Counter()
+    for l in open(f'/tmp/claude-0/s/977286532568/scratchpad/v.{o}.full'):
+        m=re.match(r'^ "(.*)": (\d+)',l)
+        if m:c[m[1]]+=int(m[2])
+        elif 'rror' in l or 'Tests' in l: print(o,l.strip())
+    print(o,{k:v for k,v in c.items() if not re.match('(wait|base|pending|head|md) runs',k) and 'more than' not in k})
+P

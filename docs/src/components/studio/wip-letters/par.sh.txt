@@ -1,0 +1,4 @@
+# par.sh <docs> <tag> <from> <n per kind> [show]: each kind in its own process, 4 at once
+S=/tmp/claude-0/s/977286532568/scratchpad; rm -f $S/grade/o.L.$2.*
+printf '%s\n' ${KINDS:-saved key blank made builtin} | xargs -P 4 -I{} bash $S/lt.sh $1 $2.{} KINDS={} F=$3 N=$4 SHOW=${5:-6} > /dev/null
+cut -c1-${W:-220} $S/grade/o.L.$2.*; grep -lE "failed" $S/grade/e.L.$2.* 

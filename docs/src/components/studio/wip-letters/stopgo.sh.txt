@@ -1,0 +1,2 @@
+# stopgo.sh STOP|CONT: my random letter runs
+for p in $(pgrep -f "vitest run --config vitest.config.ts letters.test.ts"); do kill -$1 $p; for c in $(pgrep -P $p); do kill -$1 $c; done; done

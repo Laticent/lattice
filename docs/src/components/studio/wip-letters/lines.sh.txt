@@ -1,0 +1,1 @@
+cd ${1:-/tmp/claude-0/s/977286532568/scratchpad/lt}; git diff --numstat ${2:-$(git merge-base origin/main be3981bbe)} -- docs/src docs/public tools lib ':!*.test.*' ':!docs/src/test' | awk '{a+=$1;d+=$2} END {print "+"a" -"d" net "a-d}'

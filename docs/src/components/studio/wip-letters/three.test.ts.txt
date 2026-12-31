@@ -1,0 +1,7 @@
+import { expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { appliedApart, deckDoc, docText, encodeDoc, localSave, pageClient } from '/tmp/claude-0/s/977286532568/scratchpad/alt/docs/src/lib/vault/deck-doc';
+const copy = (d: Y.Doc) => { const x = deckDoc(pageClient()); Y.applyUpdate(x, encodeDoc(d)); return x; };
+const orders = <T,>(x: readonly T[]): T[][] => (x.length < 2 ? [[...x]] : x.flatMap((it, i) => orders([...x.slice(0, i), ...x.slice(i + 1)]).map((r) => [it, ...r])));
+const all = (from: string, ...tos: string[]) => { const o = deckDoc(5); localSave(o, '', from); const u = tos.map((to) => { const d = copy(o); localSave(d, from, to); return encodeDoc(d); }); const got = new Set<string>(); for (const w of orders(u)) { const d = copy(o); for (const x of w) appliedApart(d, x); got.add(docText(d)); } return [...got].map((x) => x.split('\n').sort().join('|')); };
+it('x', () => { for (let i = 0; i < 20; i++) { console.log(JSON.stringify([all('# A\n\nx\n', '# A\n\nx\np', '# A\n\nx\nq', '# A\n\nx'), all('# A\nlast', '# A\nlaXst', '# A'), all('# A\nlast', '# A\nXlast', '# A\n')])); } });

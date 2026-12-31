@@ -4,6 +4,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
+import { newPageId, type Step, stepsOf } from '@/lib/vault/text-steps';
 import { installMemoryStorage } from '@/test/memory-storage';
 import { random } from '@/test/seeded';
 import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
@@ -11,7 +12,7 @@ import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
 import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, stageDeckDelete } from './studio-store';
-import { EARLY_PREFIX, earlyTyped, type Step, sumOf } from './typed-early';
+import { EARLY_PREFIX, earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
@@ -551,6 +552,23 @@ it('a closed page typed a line, then typed another on an older text and took it 
 	expect(await text()).toBe(`${T}- b0\n`);
 });
 
+it('words deleted before a page had the doc, then typed again: a page that started from the text without them types on, and they stay', async () => {
+	const [full, less] = [`${T}- some words here\n`, `${T}- some here\n`];
+	const one = await other('aaa', 7, () => false);
+	await one.dv.land('deck-a');
+	await one.dv.save('deck-a', T, full);
+	const cut = { by: newPageId(), steps: stepsOf(full, less) };
+	const two = await other('bbb', 8, () => false);
+	two.dv.edit('deck-a', { base: full, next: less, early: { on: { text: full }, runs: [cut], from: sumOf(full) } });
+	await two.dv.land('deck-a');
+	expect(await text()).toBe(less);
+	await two.dv.save('deck-a', less, full);
+	const three = await other('ccc', 9, () => false);
+	three.dv.edit('deck-a', { base: less, next: `${less}- mine\n`, early: { on: { text: full }, runs: [cut, { by: newPageId(), steps: stepsOf(less, `${less}- mine\n`) }], from: sumOf(less) } });
+	await three.dv.land('deck-a');
+	expect(await text()).toBe(`${full}- mine\n`);
+});
+
 it('a tab that closes mid-save: a tab left open shows its line without an edit or a reload', async () => {
 	const page = new EventTarget();
 	for (const m of ['addEventListener', 'removeEventListener', 'dispatchEvent'] as const) vi.stubGlobal(m, page[m].bind(page));
@@ -722,7 +740,7 @@ it.each(['text', 'old version’s copy'])('a closed page typed on a text with no
 	expect(await text()).toBe(T1);
 });
 
-it('a closed page’s two edits, one on a text that is nowhere: the other goes in, and the entry stays until its 7 days', async () => {
+it('a closed page’s two edits, one on a text that is nowhere: both go in, once, and the entry goes', async () => {
 	const key = 'feybon-studio-early-abc-deck-a';
 	const entry = (at: number) =>
 		JSON.stringify({
@@ -741,12 +759,8 @@ it('a closed page’s two edits, one on a text that is nowhere: the other goes i
 	await a.dv.land('deck-a');
 	vi.setSystemTime(Date.now() + 11_000);
 	await a.dv.land('deck-a');
-	expect(await text()).toBe(`${T}- fits\n`);
-	expect(mem.get(key)).toContain('fits nowhere');
-	mem.set(key, (mem.get(key) as string).replace(/"at":\d+/, '"at":1'));
-	await a.dv.land('deck-a');
+	expect(await text()).toBe(`${T}- fits\n- fits nowhere\n`);
 	expect(mem.get(key)).toBeUndefined();
-	expect(await text()).toBe(`${T}- fits\n`);
 });
 
 it('deleted, made again and deleted again: a restore brings back the second deck, with nothing of the first', async () => {

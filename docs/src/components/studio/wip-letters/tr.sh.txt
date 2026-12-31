@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/977286532568/scratchpad; TRACE=1 bash $S/ltv.sh $S/alt/docs one KINDS=$1 ONE=$2 N=1 LOG=1 >/dev/null; grep -E "^T |^      \[" $S/grade/e.L.one

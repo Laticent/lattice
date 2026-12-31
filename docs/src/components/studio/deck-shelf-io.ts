@@ -40,6 +40,31 @@ export function shelfEngine(): Promise<DeckVault | null> {
 	return engineP;
 }
 
+/** Where the version before kept saves of decks the person had switched away from, that the vault may not have got:
+ *  `{ [id]: { text, base, by } }`, `by` the lock of the tab that kept it. Read once, into this version's records (`hydrate`). */
+export const UNSAVED_LS = 'feybon-studio-unsaved';
+/** The Web Locks held now by any tab of this browser; empty where the browser cannot say. */
+async function heldLocks(): Promise<Set<string>> {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	if (!locks?.query) return new Set();
+	try {
+		return new Set(((await locks.query()).held ?? []).map((l) => l.name ?? ''));
+	} catch {
+		return new Set();
+	}
+}
+
+/** Turn the saves an older version kept (`UNSAVED_LS`) into records, those of closed tabs. An open old tab's stay its own. */
+async function takeOldKept(): Promise<void> {
+	const all = shelfOf().read<Record<string, { text: string; base?: string; by?: string }>>(UNSAVED_LS);
+	if (!all || typeof all !== 'object') return;
+	const open = await heldLocks();
+	const theirs = Object.entries(all).filter(([, k]) => k.by && open.has(k.by));
+	for (const [id, k] of Object.entries(all)) if (k.base && !(k.by && open.has(k.by))) shelfOf().early().keepOld(id, k.base, normalizeSourceText(k.text));
+	if (theirs.length) shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(Object.fromEntries(theirs)));
+	else shelfOf().remove(UNSAVED_LS);
+}
+
 /** Each deck's vault writes, in order. A save waits for the one before it, so its base is what that one left. */
 const chains = new Map<string, Promise<void>>();
 /** Each deck's landing that is queued last and has not started: a newer save rides with it (`queueSave`). */
@@ -112,30 +137,6 @@ export function reset(): void {
 	stopWatch?.();
 	stopWatch = null;
 	readAgain = null;
-}
-
-/** Where the version before kept saves of decks the person had switched away from, that the vault may not have got:
- *  `{ [id]: { text, base, by } }`, `by` the lock of the tab that kept it. Read once, into this version's records (`hydrate`). */
-export const UNSAVED_LS = 'feybon-studio-unsaved';
-/** The Web Locks held now by any tab of this browser; empty where the browser cannot say. */
-async function heldLocks(): Promise<Set<string>> {
-	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-	if (!locks?.query) return new Set();
-	try {
-		return new Set(((await locks.query()).held ?? []).map((l) => l.name ?? ''));
-	} catch {
-		return new Set();
-	}
-}
-/** Turn the saves an older version kept (`UNSAVED_LS`) into records, those of closed tabs. An open old tab's stay its own. */
-async function takeOldKept(): Promise<void> {
-	const all = shelfOf().read<Record<string, { text: string; base?: string; by?: string }>>(UNSAVED_LS);
-	if (!all || typeof all !== 'object') return;
-	const open = await heldLocks();
-	const theirs = Object.entries(all).filter(([, k]) => k.by && open.has(k.by));
-	for (const [id, k] of Object.entries(all)) if (k.base && !(k.by && open.has(k.by))) shelfOf().early().keepOld(id, k.base, normalizeSourceText(k.text));
-	if (theirs.length) shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(Object.fromEntries(theirs)));
-	else shelfOf().remove(UNSAVED_LS);
 }
 
 /** Edits whose landing never started go into the doc before any newer one. */
@@ -588,7 +589,11 @@ export async function hydrate(): Promise<void> {
 		const n = startRead(id);
 		const land = (t: string | null) => {
 			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
-			if (!settleRead(id, n, true) || chains.has(id) || dv.hasWaiting(id) || shelfOf().shelf.get(id)?.text !== seen) return;
+			if (!settleRead(id, n, true) || chains.has(id)) return;
+			// This page has something the vault lacks: a save the store refused, or a break it put in as it read this. It lands
+			// first, and shows what comes of it: nothing it hears would be shown before.
+			if (t !== null && dv.hasWaiting(id)) return landRecords(dv, id);
+			if (shelfOf().shelf.get(id)?.text !== seen) return;
 			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
 			// Deleted on another device or in another tab, while this shelf listed it.
 			else if (t === null && op === 'remove' && listed) heardRemoved(id, outside);

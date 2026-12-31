@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/977286532568/scratchpad; bash $S/ltarm.sh; cd $S/alt/docs; npx tsc --noEmit -p . 2>&1 | grep -E "vault/|studio-store|typed-|deck-(sh|v)" | grep -v test

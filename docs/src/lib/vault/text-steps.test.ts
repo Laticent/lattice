@@ -1,0 +1,69 @@
+// text-steps.ts: a change of text as the letters that changed, and two changes of one text as one.
+import { describe, expect, it } from 'vitest';
+import { random } from '@/test/seeded';
+import { bothTyped, type Step, stepped, stepsOf } from './text-steps';
+
+const T = '# A\n\none\ntwo\n';
+
+describe('stepsOf', () => {
+	it.each([
+		[T, '# A\n\none\nnew\ntwo\n'],
+		[T, '# A\n\ntwo\n'],
+		[T, `${T}last without an end`],
+		['', T],
+		[T, ''],
+		['a\na\na\n', 'a\na\n'],
+		['x', 'xy'],
+	])('from %j to %j gives the new text back', (a, b) => {
+		expect(stepsOf(a, b).reduce(stepped, a)).toBe(b);
+	});
+	it('gives any text back from any other', () => {
+		const r = random(5);
+		const text = () => Array.from({ length: Math.floor(r() * 14) }, () => 'ab \n\n-'[Math.floor(r() * 6)]).join('');
+		for (let k = 0; k < 5_000; k++) {
+			const [a, b] = [text(), text()];
+			expect(stepsOf(a, b).reduce(stepped, a), JSON.stringify([a, b])).toBe(b);
+		}
+	});
+	it.each<[string, string, string, Step[]]>([
+		['a letter in a word', '- one\n- two\n', '- one\n- twxo\n', [[10, 0, 'x']]],
+		['a line above one that is typed on', 'hello wor\n', 'new\nhello world\n', [[0, 0, 'new\n'], [13, 0, 'ld']]],
+		['Enter in a line', 'one two\n', 'one\n two\n', [[3, 0, '\n']]],
+		['another line in its place', '- one\n', 'Thanks\n', [[0, 6, 'Thanks\n']]],
+		['empty lines that only look alike', 'one\n\ntwo\n\nthree\n', 'on\n\n\ntwo x\nthree\n', [[2, 1, ''], [4, 0, '\n'], [8, 0, ' x'], [11, 1, '']]],
+	])('%s: no more than that', (_, a, b, steps) => expect(stepsOf(a, b)).toEqual(steps));
+});
+
+describe('bothTyped: one text of two typed on the same one', () => {
+	it.each([
+		['mine first', 'a\nb\n', 'a\nb\nT\n', 'M\na\nb\n', 'M\na\nb\nT\n'],
+		['theirs first', 'a\nb\n', 'T\na\nb\n', 'a\nb\nM\n', 'T\na\nb\nM\n'],
+		['both at the end', 'a\n', 'a\nT\n', 'a\nM\n', 'a\nT\nM\n'],
+		['both at an end with no line break', 'a', 'a\nT', 'a\nM', 'a\nT\nM'],
+		['the same line', 'a\nb\n', 'aT\nb\n', 'aM\nb\n', 'aTM\nb\n'],
+		['the same line, with a new slide after it', 'a\n---\nb', 'aT\n---\nbT', 'aM\n---\nb\n\n---\n\nM', 'aTM\n---\nbT\n\n---\n\nM'],
+		['mine only deletes what they changed', 'a\nb\n', 'a\nbT\n', 'a\n', 'a\nT'],
+		['mine is what it was', 'a\n', 'a\nT\n', 'a\n', 'a\nT\n'],
+	])('%s', (_, base, theirs, mine, both) => expect(bothTyped(base, theirs, mine)).toBe(both));
+	it.each([
+		['in its middle', 'aa\nbX cc\ndd\n', 'aa\ndd\n', 'aa\nX\ndd\n'],
+		['in two places of it', 'aa\nXb ccY\ndd\n', 'aa\ndd\n', 'aa\nXY\ndd\n'],
+		['with the line above it changed too', 'aa\nXb cc\ndd\n', 'a\ndd\n', 'a\nX\ndd\n'],
+		['the first one', 'aa\nXb cc\ndd\n', 'dd\n', 'X\ndd\n'],
+	])('typed on a line that they took out, %s: it has a line of its own there', (_, mine, theirs, both) => expect(bothTyped('aa\nb cc\ndd\n', theirs, mine)).toBe(both));
+	it('keeps every line typed on either side, once, wherever they were typed', () => {
+		const at = (n: number, k: number) => (n * 7919 + k * 104729) % 97;
+		for (let n = 0; n < 3000; n++) {
+			const base = Array.from({ length: at(n, 1) % 6 }, (_, i) => `line ${i}`);
+			const edit = (who: string, k: number) => {
+				const out = [...base];
+				for (let i = 0; i < 1 + (at(n, k) % 3); i++) out.splice(at(n, k + i) % (out.length + 1), at(n, k + i + 9) % 4 ? 0 : 1, `${who}${i}`);
+				return out;
+			};
+			const [t, m] = [edit('theirs', 2), edit('mine', 5)];
+			const got = bothTyped(base.map((l) => `${l}\n`).join(''), t.map((l) => `${l}\n`).join(''), m.map((l) => `${l}\n`).join('')).split('\n');
+			for (const l of [...t, ...m].filter((x) => !x.startsWith('line'))) expect(got.filter((x) => x === l), `order ${n}: ${l}`).toHaveLength(1);
+			expect(new Set(got.filter((x) => x.startsWith('line'))).size).toBe(got.filter((x) => x.startsWith('line')).length);
+		}
+	});
+});

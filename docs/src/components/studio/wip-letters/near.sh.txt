@@ -1,0 +1,19 @@
+# near.sh <kind> <seed> <letters>: the edits and merges around those letters
+S=/tmp/claude-0/s/977286532568/scratchpad; echo "##### $1 $2"; W=2600 bash $S/dbgd.sh $1 $2 > $S/k.$2.txt; python3 - "$2" "$3" <<'E'
+import re,sys
+keys=sys.argv[2].split(',')
+L=[l for l in open('/tmp/claude-0/s/977286532568/scratchpad/k.%s.txt'%sys.argv[1]).read().split('\n') if 'listens' not in l and ' saves' not in l]
+def near(s):
+    p=[s.find(k) for k in keys if k in s]
+    return s[max(0,min(p)-26):max(p)+26] if p else '-'
+first=True
+for l in L:
+    if not any(k in l for k in keys): continue
+    if 'EDIT' in l:
+        b,_,d=l.partition(' @ '); st=b[b.rfind('[['):]
+        x=re.findall(r'"(?:[^"\\]|\\.)*"',b)
+        print(l[:10].strip(),near(x[0]),'=>',near(x[1]),st[:90],'@',near(d)[:230])
+    elif 'MERGE' in l:
+        x=re.findall(r'"(?:[^"\\]|\\.)*"',l); print(l[:10].strip(),'M', near(x[0]),'=>',near(x[1]))
+    else: print(l[:14], '|', near(l))
+E

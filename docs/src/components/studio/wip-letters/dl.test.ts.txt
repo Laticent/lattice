@@ -1,0 +1,17 @@
+import { expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { appliedApart, deckDoc, docText, encodeDoc, localSave, pageClient } from '/tmp/claude-0/s/977286532568/scratchpad/alt/docs/src/lib/vault/deck-doc';
+const copy = (d: Y.Doc) => { const x = deckDoc(pageClient()); Y.applyUpdate(x, encodeDoc(d)); return x; };
+const base = '# A\none two\nnext\nlast\n';
+const both = (del: string, typed: string, from = base) => { const o = deckDoc(5); localSave(o, '', from); const [a, b] = [copy(o), copy(o)]; localSave(a, from, del); localSave(b, from, typed); const [u, v] = [encodeDoc(a), encodeDoc(b)]; appliedApart(a, v); appliedApart(b, u); appliedApart(a, encodeDoc(b)); appliedApart(b, encodeDoc(a)); expect(docText(a)).toBe(docText(b)); return a; };
+it('typed in a line that went', () => { for (let i = 0; i < 40; i++) {
+	expect(docText(both('# A\nnext\nlast\n', '# A\none XX two\nnext\nlast\n'))).toBe('# A\n XX\nnext\nlast\n'.replace(' XX', docText(both('# A\nnext\nlast\n', '# A\none XX two\nnext\nlast\n')).split('\n')[1]));
+	expect(docText(both('# A\nnext\nlast\n', '# A\nXXone two\nnext\nlast\n'))).toBe('# A\nXX\nnext\nlast\n');
+	expect(docText(both('# A\nnext\nlast\n', '# A\none twoXX\nnext\nlast\n'))).toBe('# A\nXX\nnext\nlast\n');
+	expect(docText(both('# A\nlast\n', '# A\none twoXX\nnextYY\nlast\n'))).toBe('# A\nXX\nYY\nlast\n');
+	expect(docText(both('# A\nnext\nlast\n', '# A\none two\nXXnext\nlast\n'))).toBe('# A\nXXnext\nlast\n');
+	expect(docText(both('# A\none two\nnext\n', '# A\none two\nnext\nlastXX\n'))).toBe('# A\none two\nnext\nXX');
+	const d = both('# A\nnext\nlast\n', '# A\nXXone two\nnext\nlast\n'); const e = copy(d);
+	localSave(e, docText(e), '# A\nXXnext\nlast\n'); expect(docText(e)).toBe('# A\nXXnext\nlast\n'); appliedApart(e, encodeDoc(d)); expect(docText(e)).toBe('# A\nXXnext\nlast\n'); appliedApart(d, encodeDoc(e)); expect(docText(d)).toBe('# A\nXXnext\nlast\n');
+	const o = deckDoc(5); localSave(o, '', base); const x = copy(o); localSave(x, base, '# A\nnext\nlast\n'); const y = copy(x); localSave(y, docText(y), '# A\nZnext\nlast\n'); expect(docText(y)).toBe('# A\nZnext\nlast\n'); appliedApart(x, encodeDoc(y)); expect(docText(x)).toBe('# A\nZnext\nlast\n'); localSave(x, docText(x), '# AZnext\nlast\n'); appliedApart(y, encodeDoc(x)); expect(docText(y)).toBe('# AZnext\nlast\n');
+} });

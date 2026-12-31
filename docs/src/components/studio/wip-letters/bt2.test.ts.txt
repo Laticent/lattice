@@ -1,0 +1,7 @@
+import { it } from 'vitest';
+import { bothTyped, stepsOf } from '/tmp/claude-0/s/977286532568/scratchpad/alt/docs/src/lib/vault/text-steps';
+it('x', () => {
+	const cur = 'l004\nl010\nl002\nl003\nl001\nl008\nl000\nl009\nl014\nl006\n';
+	for (const base of ['l010\nl002\nl003\nl001\n', 'l002\nl003\nl001\n']) { const out = bothTyped(base, cur, 'l015\n'); console.log(JSON.stringify([stepsOf(base, cur), stepsOf(base, 'l015\n'), out, stepsOf(cur, out)])); }
+	const o2 = 'l004\nl015\nl008\nl000\nl009\nl014\nl006\n'; console.log(JSON.stringify(stepsOf(cur, o2)));
+});
