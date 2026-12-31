@@ -150,13 +150,22 @@ export class BreakKeeper {
 		this.taken = [...taken].sort((a, b) => a.from - b.from);
 		const text = cut(now, this.taken);
 		const delta = withoutTaken(e.delta, this.taken);
-		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
+		const found = e.transaction.local ? this.mine(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
 		if (!edits.length || !this.mayWrite()) return;
 		const { doc } = e.transaction;
 		afterChange(doc, () => doc.transact(() => applyEdits(this.ytext, edits.sort((a, b) => b.from - a.from)), 'keep-breaks'));
+	}
+
+	/** What to put right after a change of mine. Undo and Redo can bring text back right on top of a break that someone's change left
+	 *  there: that would be a heading. */
+	private mine(e: Y.YTextEvent, before: string, text: string): Span[] {
+		const found = this.note(e, before, text);
+		if (found.length || !this.isUndo(e.transaction.origin)) return found;
+		this.lump = false;
+		return this.blanks([], before, text);
 	}
 
 	/** Remembers where I put a slide in or took one out. What Undo or Redo brings back can stand next to a slide it was not next to

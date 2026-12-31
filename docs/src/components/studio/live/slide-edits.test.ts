@@ -201,6 +201,25 @@ describe('Undo of a slide change', () => {
 		expect(t.toString()).toBe(pasted);
 	});
 
+	it('makes no heading of the text it brings back, when only the break under it is left', () => {
+		const text = '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n';
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		t.insert(0, text);
+		Y.applyUpdate(theirs.doc as Y.Doc, Y.encodeStateAsUpdate(t.doc as Y.Doc));
+		const keeper = keepBreaks(t);
+		const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+		// I write the slide anew, with one more under it, while they delete the slide. Their connection drops: I get all they have.
+		t.doc?.transact(() => applyEdits(t, [{ from: 9, to: 14, insert: 'new words' }, { from: 19, to: 19, insert: '\n---\n\n# More\n\nmore\n' }]));
+		theirs.delete(0, text.indexOf('# Beta'));
+		const all = Y.encodeStateAsUpdate(theirs.doc as Y.Doc);
+		keeper.hears(all);
+		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
+		// My words go to the waiting box, and a break stays.
+		t.doc?.transact(() => t.delete(0, t.toString().indexOf('---')), 'left-behind');
+		undo.undo();
+		expect(t.toString()).toBe('alpha\n\n---\n\n# Beta\n\nbeta\n');
+	});
+
 	it.each(Object.entries(DECKS))('brings back the exact text, and Redo the change: every one, in a deck with %s', (_, text) => {
 		for (const op of ops('A')) {
 			const t = new Y.Doc().getText('t');
