@@ -1083,7 +1083,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		expect((await sourceOf(host)).split('\n---\n').filter((x) => x.includes('MINE') && !x.includes('# Two'))).toEqual([]);
 	});
 
-	test('words typed by a host who reloads before the co-editor\'s delete arrives wait for them, once', async ({ browser }, info) => {
+	const onlyHostWaits = async ({ host, guest }: Pair) => {
+		await openSlideSettings(host);
+		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+	};
+	/** The host typed " MINE" on slide 2 as the guest deleted it, and neither has heard. */
+	const crossed = async (browser: Browser, info: TestInfo): Promise<Pair> => {
 		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
 		const { host, guest } = pair;
 		await caretInSource(host, 'Body two.');
@@ -1092,24 +1098,22 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expect.poll(() => sourceOf(host)).toContain('MINE');
 		await slideMenu(guest, 1, /^Delete/, /^Confirm Delete/);
 		await expect.poll(() => sourceOf(guest)).not.toContain('# Two');
+		return pair;
+	};
+
+	test('words typed by a host who reloads before the co-editor\'s delete arrives wait for them, once', async ({ browser }, info) => {
+		const pair = await crossed(browser, info);
+		const { host, guest } = pair;
 		await host.reload();
 		await letGo(guest);
 		await expect(host.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
 		await bothHold(pair, (x) => !x.includes('# Two') && !x.includes('MINE'), 'the words are on another slide');
-		await openSlideSettings(host);
-		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
-		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+		await onlyHostWaits(pair);
 	});
 
 	test('words of a host who reloads, and types on before the co-editor said what they had, wait for them too', async ({ browser }, info) => {
-		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const pair = await crossed(browser, info);
 		const { host, guest } = pair;
-		await caretInSource(host, 'Body two.');
-		await hold(host, guest);
-		await host.keyboard.insertText(' MINE');
-		await expect.poll(() => sourceOf(host)).toContain('MINE');
-		await slideMenu(guest, 1, /^Delete/, /^Confirm Delete/);
-		await expect.poll(() => sourceOf(guest)).not.toContain('# Two');
 		await holdWhatIHave(guest);
 		await host.reload();
 		await expect(host.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
@@ -1120,9 +1124,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (x) => x.includes('Body three. More.') && x.includes('MINE'), 'the typing did not arrive');
 		await letGo(guest);
 		await bothHold(pair, (x) => x.includes('Body three. More.') && !x.includes('MINE'), 'the words are on another slide');
-		await openSlideSettings(host);
-		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
-		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+		await onlyHostWaits(pair);
 	});
 
 	test('Undo of a heading made larger gives back exactly the line it was', async ({ browser }, info) => {
