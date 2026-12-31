@@ -2,19 +2,23 @@
 // gallery, Present's overview, the chat figures) does not load code only the slide map uses. preview-pool.tsx imports
 // this module on a capture's first run (audit §11q).
 
+import { DRAWN_FENCE_CODE } from '../../../../lib/plugins/drawn-probe.mjs';
 import { PENDING_FIGURES } from '../../../../lib/plugins/host-browser.mjs';
 import type { PooledPreviewProps } from './preview-pool';
 
-/** A figure whose picture is not there yet: one being drawn, one whose library has not come (its source text shows
- *  meanwhile, and a poster would keep that), and a diagram fence the frame's runtime has not reached (it tags each at its
- *  start, `wrapFences`). Its live frame keeps drawing the tile. */
-const UNDRAWN = `${PENDING_FIGURES}, [data-feybon-hydrate][data-feybon-settle="unavailable"], pre:not([data-feybon-hydrate]) > code.language-mermaid`;
+/** Whether a figure in `doc` has no picture yet: one being drawn, one whose library has not come (its source text shows
+ *  meanwhile, and a poster would keep that for good), and a fence the frame's runtime has not reached. Such a slide gets no
+ *  poster while that lasts. */
+const undrawn = (doc: Document) =>
+	!!doc.querySelector(`${PENDING_FIGURES}, [data-feybon-hydrate][data-feybon-settle="unavailable"]`) ||
+	[...doc.querySelectorAll(DRAWN_FENCE_CODE)].some((code) => !code.closest('[data-feybon-hydrate]'));
 
 /**
  * Whether the frame in `slot` shows the picture of `props` now, read from the frame itself, not from props. False while a
  * full document write is still loading (`renderInto` returns before the new document commits, so the old one is still
  * there: `__feybonPendingLoad`), when the frame shows another slide index (`__feybonShownSlide`), and when it has no
- * slide, or one with a diagram still to draw. Exported for preview-pool.test.tsx.
+ * slide, one whose document is still loading (a flowchart is laid out by scripts at its end), or one with a diagram still to
+ * draw. Exported for preview-pool.test.tsx.
  */
 export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewProps): boolean {
 	const frame = slot?.querySelector('iframe');
@@ -25,7 +29,8 @@ export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewPro
 		if (props.slideIndex !== undefined && host.__feybonShownSlide && host.__feybonShownSlide.index !== props.slideIndex) return false;
 	}
 	try {
-		return !!frame.contentDocument?.querySelector('.feybon > section') && !frame.contentDocument.querySelector(UNDRAWN);
+		const doc = frame.contentDocument;
+		return doc?.readyState === 'complete' && !!doc.querySelector('.feybon > section') && !undrawn(doc);
 	} catch {
 		return false;
 	}
@@ -38,7 +43,8 @@ const answered = new WeakSet<Promise<void>>();
  * What `slot`'s frame must still do before its picture is the slide, as a promise of that, or null when it is done. Two
  * things, in order. THE LOAD: the engine answers `__feybonDocLoad` when the document has loaded, when a newer write
  * replaces it, when the frame leaves the page, and when it gives up (single-slide-render.ts); a load it gave up on is
- * followed by the frame's own `load`. THE FIGURES: a diagram draws after the load, and a poster taken before that shows a
+ * followed by the frame's own `load`. It can answer as soon as the slide's markup is there, so the document's own scripts
+ * and pictures are waited for next. THE FIGURES: a diagram draws after the load, and a poster taken before that shows a
  * slide with a hole in it, for good.
  *
  * An answer means "look again", never "ready": the caller asks anew. A document replaced meanwhile never answers for its
@@ -57,10 +63,13 @@ export function stillToCome(slot: HTMLElement | undefined): Promise<void> | null
 	}
 	try {
 		const doc = frame.contentDocument;
-		if (!doc?.querySelector(UNDRAWN)) return null;
+		if (!doc) return null;
+		// Not the frame's `load` event: iOS Safari does not always send it (single-slide-render.ts).
+		if (doc.readyState !== 'complete') return new Promise((done) => doc.addEventListener('readystatechange', () => doc.readyState === 'complete' && done()));
+		if (!undrawn(doc)) return null;
 		return new Promise((done) => {
 			const mo = new MutationObserver(() => {
-				if (doc.querySelector(UNDRAWN)) return;
+				if (undrawn(doc)) return;
 				mo.disconnect();
 				done();
 			});

@@ -1224,6 +1224,26 @@ describe('slotShows, the frame-side check before a poster capture', () => {
 		section.firstElementChild?.setAttribute('data-feybon-settle', 'rendered');
 		expect(slotShows(s, props)).toBe(true);
 	});
+	it('a fence of a plugin the deck did not load is no diagram to wait for', () => {
+		const s = slot({ __feybonShownSlide: { index: 2 } });
+		(docOf(s).querySelector('section') as HTMLElement).innerHTML = '<pre data-feybon-off="mermaid"><code class="language-mermaid">flowchart LR</code></pre>';
+		expect(slotShows(s, props)).toBe(true);
+		expect(stillToCome(s)).toBeNull();
+	});
+	it('waits for the document to finish: a flowchart is laid out by scripts at its end', async () => {
+		const s = slot({ __feybonShownSlide: { index: 2 } });
+		const doc = docOf(s);
+		let state = 'interactive';
+		Object.defineProperty(doc, 'readyState', { get: () => state });
+		expect(slotShows(s, props)).toBe(false);
+		const wait = stillToCome(s);
+		expect(wait).not.toBeNull();
+		state = 'complete';
+		doc.dispatchEvent(new Event('readystatechange'));
+		await wait;
+		expect(stillToCome(s)).toBeNull();
+		expect(slotShows(s, props)).toBe(true);
+	});
 	it('stillToCome: nothing for a finished slide, then the load, then the diagram', async () => {
 		expect(stillToCome(undefined)).toBeNull();
 		expect(stillToCome(slot({ __feybonPendingLoad: false }))).toBeNull();

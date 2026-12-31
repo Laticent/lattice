@@ -517,12 +517,18 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 		await pastWindow(page, 1_500);
 		const slow = await under();
 		const { full } = await railLength(page);
-		await scrollRail(page, 0);
-		await railSettled(page);
-		await expect.poll(under, { message: 'the held frame never left its tile' }).not.toBe(slow);
-		await pastWindow(page, 1_500);
-		await scrollRail(page, full);
-		await railSettled(page);
+		// Away and back, until the tile has another frame: which one the pool puts there is its own choice, and it can be the
+		// held one again.
+		await expect(async () => {
+			await scrollRail(page, 0);
+			await railSettled(page);
+			await expect.poll(under, { message: 'the held frame never left its tile', timeout: 5_000 }).not.toBe(slow);
+			await pastWindow(page, 500);
+			await scrollRail(page, full);
+			await railSettled(page);
+			await pastWindow(page, 500);
+			expect(await under(), 'the held frame is back on the slow tile').not.toBe(slow);
+		}).toPass({ timeout: 60_000 });
 		await expect.poll(() => tilesWithoutPoster(page, [slow]), { message: 'the tile waits on a frame it left', timeout: 20_000 }).toEqual([]);
 		expect(tiles.held(), 'the first frame was released, so this proved nothing').toBe(1);
 	} finally {
@@ -531,6 +537,23 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 }
 test('a tile that left a slow frame gets its poster from the next one', async ({ page }) => slowFrameDoesNotBlockTheTile(page));
 test('@webkit-tablet on WebKit, a tile that left a slow frame gets its poster from the next one', async ({ page }) => slowFrameDoesNotBlockTheTile(page));
+
+/** Per poster, the pixels unlike the slide's own paper in its lower part, under the title, where the drawing is. */
+const posterInk = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll<HTMLImageElement>('[data-map-rail] button[data-unit] img')].map((i) => {
+			const c = document.createElement('canvas');
+			c.width = i.naturalWidth;
+			c.height = i.naturalHeight;
+			const g = c.getContext('2d') as CanvasRenderingContext2D;
+			g.drawImage(i, 0, 0);
+			const top = Math.round(c.height * 0.4);
+			const d = g.getImageData(Math.round(c.width * 0.1), top, Math.round(c.width * 0.8), Math.round(c.height * 0.45)).data;
+			let n = 0;
+			for (let p = 0; p < d.length; p += 4) if (Math.abs(d[p] - d[0]) + Math.abs(d[p + 1] - d[1]) + Math.abs(d[p + 2] - d[2]) > 60) n++;
+			return n;
+		}),
+	);
 
 // The frame that draws the diagrams (`/frames/mermaid/`, lib/preview-draw-host.ts) is held, so each slide is loaded and undrawn.
 async function posterWaitsForTheDiagram(page: Page) {
@@ -556,23 +579,37 @@ async function posterWaitsForTheDiagram(page: Page) {
 	expect(await page.locator(`${RAIL} button[data-unit] img`).count(), 'a poster was taken of a slide whose diagram was not drawn').toBe(0);
 	draw();
 	await expect.poll(() => tilesWithoutPoster(page, [0, 1, 2]), { message: 'tiles with no poster after their diagram was drawn', timeout: 20_000 }).toEqual([]);
-	// The lower part of each poster, under the title, holds the diagram: pixels unlike the slide's own paper.
-	const ink = await page.evaluate(() =>
-		[...document.querySelectorAll<HTMLImageElement>('[data-map-rail] button[data-unit] img')].map((i) => {
-			const c = document.createElement('canvas');
-			c.width = i.naturalWidth;
-			c.height = i.naturalHeight;
-			const g = c.getContext('2d') as CanvasRenderingContext2D;
-			g.drawImage(i, 0, 0);
-			const top = Math.round(c.height * 0.4);
-			const d = g.getImageData(Math.round(c.width * 0.1), top, Math.round(c.width * 0.8), Math.round(c.height * 0.45)).data;
-			let n = 0;
-			for (let p = 0; p < d.length; p += 4) if (Math.abs(d[p] - d[0]) + Math.abs(d[p + 1] - d[1]) + Math.abs(d[p + 2] - d[2]) > 60) n++;
-			return n;
-		}),
-	);
+	const ink = await posterInk(page);
 	test.info().annotations.push({ type: 'diagram-ink', description: `pixels unlike the paper, per poster: ${ink.join(', ')}` });
 	expect(ink.filter((n) => n < 50), `posters with no diagram (${ink.join(', ')})`).toEqual([]);
 }
 test('a poster waits for the slide\'s diagram', async ({ page }) => posterWaitsForTheDiagram(page));
 test('@webkit-tablet on WebKit, a poster waits for the slide\'s diagram', async ({ page }) => posterWaitsForTheDiagram(page));
+
+// A native flowchart is laid out in the frame by a script at the end of its document (`feybon-dagre`). The slide's markup is
+// there before it, as a row of loose boxes, and the engine calls the slide loaded then.
+async function posterWaitsForTheLayout(page: Page) {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
+	let lay = () => {};
+	const gate = new Promise<void>((go) => { lay = go; });
+	let asked = 0;
+	await page.route(/\/feybon-dagre[^/]*\.js/, async (route) => {
+		asked++;
+		await gate;
+		await route.continue();
+	});
+	await gotoStudio(page);
+	await setEditorContent(page, ['Alpha', 'Beta', 'Gamma'].map((k) => `<!-- @meta{layout=flowchart} -->\n\n## ${k} reaches a human.\n\n- Alert => Triage\n- Triage -real-> Page on-call\n- Triage -noise-> Close\n- Page on-call -> Close`).join('\n\n---\n\n'));
+	await page.getByRole('button', { name: 'Slide map' }).click();
+	await expect.poll(() => asked, { message: 'no slide asked for the layout script', timeout: 40_000 }).toBeGreaterThan(0);
+	const charts = (sel: string) => page.evaluate(([rail, sel]) => [...document.querySelectorAll<HTMLIFrameElement>(`${rail} [data-slide-frame] iframe`)].filter((f) => f.contentDocument?.querySelector(sel)).length, [RAIL, sel]);
+	await expect.poll(() => charts('[data-fc-model]:not([data-fc-drawn])'), { message: 'the three tiles never showed an undrawn chart', timeout: 40_000 }).toBe(3);
+	await pastWindow(page, HELD_MS);
+	expect(await page.locator(`${RAIL} button[data-unit] img`).count(), 'a poster was taken of a chart before its layout').toBe(0);
+	lay();
+	await expect.poll(() => tilesWithoutPoster(page, [0, 1, 2]), { message: 'tiles with no poster after their chart was drawn', timeout: 20_000 }).toEqual([]);
+	expect(await charts('[data-fc-drawn]')).toBe(3);
+}
+test('a poster waits for a flowchart\'s layout', async ({ page }) => posterWaitsForTheLayout(page));
+test('@webkit-tablet on WebKit, a poster waits for a flowchart\'s layout', async ({ page }) => posterWaitsForTheLayout(page));
