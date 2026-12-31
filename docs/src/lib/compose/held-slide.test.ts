@@ -84,6 +84,16 @@ describe('a slide whose id is gone', () => {
 		for (let n = 0; n < 4; n++) holdSlide(was, 0);
 		expect(heldAt(second, now)).toBe(-1);
 	});
+	it('is known when it was held in the text an own change made, before that change came by', () => {
+		const was = deckOf([A, B, B, C]);
+		const deck = buildDeckIndex(`${was}\n`);
+		const held = holdSlide(deck, 1) as HeldSlide;
+		followHeld(deck, { was, steps: [{ from: was.length, to: was.length, insert: '\n' }], many: false });
+		const at = deck.source.indexOf(B) + B.length;
+		const next = updateDeckIndex(deck, `${deck.source.slice(0, at)} More.${deck.source.slice(at)}`);
+		followHeld(next, { was: deck.source, steps: [{ from: at, to: at, insert: ' More.' }], many: false });
+		expect(heldAt(held, next)).toBe(1);
+	});
 	it('is known when several slides above those that read the same made way for one more', () => {
 		expect(follow(2, [[A, C, B, B], [B, B, B]]).at).toEqual([1]);
 	});

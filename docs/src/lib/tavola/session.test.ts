@@ -734,12 +734,12 @@ describe('round 2 (red-team + checker, 2026-10-06)', () => {
 		expect(a.s.getState().members).toEqual([]);
 	});
 
-	it('a hello from another protocol version says so instead of timing out as a network problem', async () => {
+	it.each([['a newer', PROTOCOL_VERSION + 1], ['an older', PROTOCOL_VERSION - 1]])('a hello from %s protocol version says so instead of timing out as a network problem', async (_, v) => {
 		const net = createMemoryNetwork();
 		const g = guest(net);
 		const r = raw(net);
 		await settle(net);
-		r.t.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION + 1, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' }), g.t.selfId);
+		r.t.send(encodeControl({ t: 'hello', v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' }), g.t.selfId);
 		await settle(net);
 		expect(g.s.getState().stage).toBe('outdated');
 		// A real host of this version still takes the guest on.

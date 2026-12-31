@@ -18,7 +18,7 @@ import { localRelay } from './live-relay';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 import { storedDecks } from './vault-profile';
 
-const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
+const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.\n'].join('\n\n---\n\n');
 
 /** The deck source this page holds: what the Studio last saved. */
 const sourceOf = (page: Page) => savedDeck(page);
@@ -250,7 +250,8 @@ async function liveSession(
 	await guest.getByRole('button', { name: 'Ask to join' }).click();
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
-	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
+	// A session ends the deck's last line, so that a word typed there and a slide put in after it are two places.
+	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck.replace(/\n*$/, (end) => end || '\n'));
 	return { host, guest, relayed: () => relay.events };
 }
 
@@ -1284,5 +1285,80 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		await host.evaluate(() => (window as unknown as { __dropNetwork: () => void }).__dropNetwork());
 		await openLivePanel(guest);
 		await expect(guest.locator('input[aria-label="Invite link"]'), 'the heir hosts after the grace period').toBeVisible({ timeout: 90_000 });
+	});
+});
+
+/** Serves this context the Studio with the version a session had before `PROTOCOL_VERSION` 3, while `old.on`: a tab left open
+ *  across a publish. `served`: how often each version went out. */
+type Published = { on: boolean; served: { old: number; now: number } };
+async function acrossPublish(ctx: BrowserContext, old: Published): Promise<void> {
+	// As in a real publish, the new version's scripts have new addresses: WebKit keeps a script by its address for a reload.
+	await ctx.route(/\/studio\/(\?.*)?$/, async (route) => {
+		const answer = await route.fetch();
+		const page = await answer.text();
+		await route.fulfill({ response: answer, body: old.on ? page : page.replaceAll(/((?:src|href|component-url|renderer-url)=")\/_astro\//g, '$1/_new/') });
+	});
+	await ctx.route(/\/(_astro|_new)\/.*\.js$/, async (route) => {
+		const url = route.request().url();
+		const isNew = url.includes('/_new/');
+		if (!isNew && !/\/dist\.[^/]*\.js$/.test(url)) return route.fallback();
+		const answer = await route.fetch({ url: url.replace('/_new/', '/_astro/') });
+		const now = await answer.text().catch(() => null);
+		if (now === null) return route.abort(); // the page was reloaded while it was on its way
+		const was = now.replaceAll(/(?<=t:`hello`,v:|\.v!==)3\b/g, '2');
+		if (was !== now) old.served[isNew ? 'now' : 'old']++;
+		await route.fulfill({ response: answer, body: isNew ? now : was });
+	});
+	await ctx.route(/\/_new\/.*\.(?!js$)\w+$/, async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace('/_new/', '/_astro/') }) }));
+}
+/** Reloads `page` as after a publish: it gets the new version. */
+async function reloadToNew(page: Page, old: Published): Promise<void> {
+	old.on = false;
+	await page.reload();
+	await expect.poll(() => old.served.now, { message: 'witness: the reloaded page got the new version', timeout: 60_000 }).toBeGreaterThan(0);
+}
+
+// Two versions of the Studio that edit one deck by different rules can cut each other's text (#4823), so they never share a
+// session. Whoever still has the old one gets back in by a reload, with all they typed.
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a publish ${tag}`, () => {
+	test.describe.configure({ timeout: 240_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	const pair = async (browser: Browser, info: TestInfo) => {
+		const old = { host: { on: true, served: { old: 0, now: 0 } }, guest: { on: true, served: { old: 0, now: 0 } } };
+		const both = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => acrossPublish(ctx, old[role]));
+		expect(Math.min(old.host.served.old, old.guest.served.old), 'witness: both started on the old version').toBeGreaterThan(0);
+		return { ...both, old };
+	};
+	const label = (page: Page) => page.locator('[data-live-pill] button').first().getAttribute('aria-label', { timeout: 2000 }).catch(() => '');
+	const has = async (page: Page, words: string) => ((await deckEditorText(page)) ?? '').includes(words);
+
+	test('a guest who reloads first is told to wait for the host, and is let in once the host reloads', async ({ browser }, info) => {
+		const { host, guest, old } = await pair(browser, info);
+		await reloadToNew(guest, old.guest);
+		await expect(guest.getByText('Reload to join')).toBeVisible({ timeout: 60_000 });
+		await toSourceIfCompose(host);
+		await appendToEditor(host, '\n\nWritten on the old version.');
+		await reloadToNew(host, old.host);
+		await expect.poll(() => label(host), { message: 'the guest is back', timeout: 90_000 }).toContain('Guest');
+		await toSourceIfCompose(guest);
+		await expect.poll(() => has(guest, 'Written on the old version.'), { timeout: 30_000 }).toBe(true);
+	});
+
+	test('when the host reloads first, what both type meanwhile comes together as the guest reloads', async ({ browser }, info) => {
+		const { host, guest, old } = await pair(browser, info);
+		await reloadToNew(host, old.host);
+		await expect.poll(() => label(host), { timeout: 60_000 }).toContain('nobody else yet');
+		await toSourceIfCompose(guest);
+		await appendToEditor(guest, '\n\nThe guest, on the old version.');
+		await toSourceIfCompose(host);
+		await appendToEditor(host, '\n\nThe host, on the new version.');
+		await openLivePanel(guest);
+		await expect(guest.getByText('you are hosting now').first(), 'the old tab is told the host is gone').toBeVisible({ timeout: 90_000 });
+		expect(await has(host, 'The guest'), 'the two versions share no text').toBe(false);
+		await reloadToNew(guest, old.guest);
+		for (const page of [host, guest]) {
+			await toSourceIfCompose(page);
+			await expect.poll(async () => (await has(page, 'The guest')) && (await has(page, 'The host')), { message: 'both texts, on both screens', timeout: 90_000 }).toBe(true);
+		}
 	});
 });
