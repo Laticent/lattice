@@ -650,9 +650,8 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 				if (s.tileId !== null && wantIds.has(s.tileId)) held.add(s.tileId);
 				else {
 					if (s.tileId !== null) s.freeSince = now;
+					// `pending` stays: the frame has still not drawn its slide, and the same tile may take the slot back.
 					s.tileId = null;
-					// A free slot is hidden anyway; clearing the flag keeps it from outliving the slide it was waiting on.
-					s.pending = false;
 				}
 			}
 			// 2. Everything else takes a free slot, preferring one whose document is already the
@@ -917,7 +916,11 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 	const slotPainted = React.useCallback((index: number, painted: PaintedSource) => {
 		const s = slotsRef.current[index];
 		if (!s?.pending || !paintedIsCurrent(s.props, painted)) return;
-		setSlots((prev) => prev.map((x, j) => (j === index && x.pending ? { ...x, pending: false } : x)));
+		const clear = (prev: typeof slotsRef.current) => prev.map((x, j) => (j === index && x.pending && paintedIsCurrent(x.props, painted) ? { ...x, pending: false } : x));
+		// The ref too, now: a pass that runs before React commits this copies its slots from the ref, and would hide a drawn
+		// slide again, with no second paint to show it, until PENDING_HARD_MS (checker on #4867).
+		slotsRef.current = clear(slotsRef.current);
+		setSlots(clear);
 	}, []);
 	const slotRendered = React.useCallback(
 		(index: number) => {
@@ -957,7 +960,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 				// document stays alive for the next tile, so this costs no write.
 				if (slotsRef.current.some((x) => x.tileId === id)) {
 					const at = Date.now();
-					setSlots((prev) => prev.map((x) => (x.tileId === id ? { ...x, tileId: null, freeSince: at, pending: false } : x)));
+					setSlots((prev) => prev.map((x) => (x.tileId === id ? { ...x, tileId: null, freeSince: at } : x)));
 				}
 				schedule();
 			},

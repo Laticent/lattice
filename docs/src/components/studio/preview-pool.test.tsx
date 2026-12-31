@@ -1339,6 +1339,40 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		unmount();
 	});
 
+	it('keeps a paint that lands just before a pass: the pass must not hide the drawn slide again', () => {
+		const { container, rerender, unmount } = render(<One sample="# A" />);
+		intersect(face(container, 0), true);
+		settle();
+		rerender(<One sample="# B" />);
+		settle();
+		expect(shown(container)).toEqual(['# B:hidden']);
+		// Leaving the band arms a pass, and the tile keeps its slot through the grace window.
+		intersect(face(container, 0), false);
+		// One act: React commits the paint only at the end, after the pass has read the slots.
+		act(() => {
+			paintNow?.({ sample: '# B', extraCss: undefined });
+			vi.advanceTimersByTime(APPLY_MS + 20);
+		});
+		expect(shown(container), 'the pass overwrote the paint').toEqual(['# B:shown']);
+		unmount();
+	});
+
+	it('a tile that leaves and comes back before its slide is drawn stays hidden until it is', () => {
+		const { container, rerender, unmount } = render(<One sample="# A" />);
+		intersect(face(container, 0), true);
+		settle();
+		rerender(<One sample="# B" />);
+		settle();
+		intersect(face(container, 0), false);
+		settle(RELEASE_GRACE + APPLY_MS * 2);
+		intersect(face(container, 0), true);
+		settle();
+		expect(shown(container), 'the frame still holds the old slide').toEqual(['# B:hidden']);
+		act(() => paintNow?.({ sample: '# B', extraCss: undefined }));
+		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+
 	it('shows the slot the moment it paints the slide it now holds', () => {
 		paints.add('# A');
 		paints.add('# B');
