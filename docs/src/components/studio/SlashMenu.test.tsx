@@ -4,6 +4,7 @@
 // "no such action" note and an old highlighted row back (the checker on #4287).
 import { act, renderHook } from '@testing-library/react';
 import type * as React from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useSlashMenu } from './SlashMenu';
 import { slashItems } from './slash-actions';
@@ -47,5 +48,26 @@ describe('the / menu resets on every edit', () => {
 		rerender({ input: '/p' });
 		rerender({ input: '/' });
 		expect(result.current.fieldProps['aria-activedescendant']).toBe(first);
+	});
+});
+
+describe('a picked instruction', () => {
+	it('leaves the caret at its end before the pick is over, so a later frame moves nothing', () => {
+		const el = document.body.appendChild(document.createElement('textarea'));
+		const field = { current: el } as React.RefObject<HTMLTextAreaElement | null>;
+		const hook = renderHook(() => {
+			const [input, setInput] = useState('/tighten');
+			useLayoutEffect(() => { el.value = input; }, [input]);
+			return useSlashMenu({ input, deckId: 'd', setInput, getItems: () => slashItems(COMMANDS), field });
+		});
+		let caret: number | null = null;
+		act(() => {
+			hook.result.current.resolve('/tighten');
+			caret = el.selectionStart;
+		});
+		expect(el.value).toMatch(/^Tighten the wording/);
+		expect(caret).toBe(el.value.length);
+		expect(document.activeElement).toBe(el);
+		el.remove();
 	});
 });

@@ -15,7 +15,7 @@ list below with "yes. let's include basic deck and slide settings too". It lands
 ## What is critical
 
 It loses work, blocks starting, or fails in front of an audience. The owner added security, narration and basic settings.
-Minutes are from run 52747721885 (2026-12-29), all browsers together.
+Minutes are from run 52747721885 (2026-12-29), all browsers together; `deck-settings-basics.spec.ts` came later and is not in them.
 
 | Path | Files | Minutes |
 |---|---:|---:|
@@ -33,9 +33,9 @@ Minutes are from run 52747721885 (2026-12-29), all browsers together.
 | Earlier versions, backup and restore | 5 | 20 |
 | Security and privacy | 20 | 47 |
 | Present: details and narration | 34 | 36 |
-| Basic deck and slide settings | 10 | 17 |
+| Basic deck and slide settings | 11 | 17 |
 | Two more files that hold a core journey | 2 | 7 |
-| **Total** | **130** | **340** |
+| **Total** | **131** | **340** |
 
 ## What the split costs
 
@@ -43,14 +43,20 @@ About nine in ten of the weekly checks run in no PR job: a PR runs the `@smoke` 
 A break in one can stay on `main` for up to a week, and the red Sunday run then has a week of merges to search. A spec that
 turns out to matter more gets the line.
 
-## Basics with no direct test (2026-12-31)
+## Basics that had no direct test (2026-12-31)
 
-Found by reading the specs, and listed, not built, on the owner's instruction: light or dark set in the deck settings and seen on the slide; the
-footer set outside a live session; a setting that survives a reload; Undo of a plain setting (size, page numbers, header);
-settings on a phone held sideways.
+Found by reading the specs. #4827 added `deck-settings-basics.spec.ts`: dark mode and a footer seen on the slide and after a reload, and
+Undo of the header, the page numbers and the size. Still open: settings on a phone held sideways, where the keyboard hides the field
+(#4819). Its fix brings a test, `sideways-panel-field.spec.ts`, which gets the critical line when it lands.
+
+## Trial runs on the branch (2026-12-30)
+
+- Nightly scope, run 52879171210: all 8 legs green, 23 to 34 minutes each.
+- Weekly scope, run 52879208168: 10 of 13 legs green, 20 to 28 minutes each. Five tests failed; none came from this change, and
+  each went to the session that owns it.
 
 ## Not done: running filo-live once
 
 `filo-live.spec.ts` is the largest file, 47 minutes, and runs twice on desktop: once with Source stored, once with the shipped
 default, Compose. Only nine of its tests open the same editors themselves in both runs. Dropping their second run
-would save about 3 minutes a night and need a tag of its own.
+would save about 3 minutes a night and need a tag of its own, so it was left out.

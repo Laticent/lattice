@@ -9,6 +9,7 @@
 
 import { Slash, Sparkles } from 'lucide-react';
 import * as React from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { openFeedback } from '@/lib/feedback-intent';
@@ -27,14 +28,17 @@ type Options = {
 	field: React.RefObject<HTMLTextAreaElement | null>;
 };
 
-/** Put the caret at the end of the field once React has written the new value. */
-function caretToEnd(field: React.RefObject<HTMLTextAreaElement | null>) {
-	requestAnimationFrame(() => {
-		const el = field.current;
-		if (!el) return;
-		el.focus();
-		el.setSelectionRange(el.value.length, el.value.length);
-	});
+/**
+ * Write `text` in the field and put the caret at its end, all before the event that asked for it is over. The caret used
+ * to move a frame later: on a busy page that frame came after the person had selected the text to replace it, so the
+ * selection was dropped and their words landed behind the old ones (slash-menu.spec.ts).
+ */
+function writeAtEnd(field: React.RefObject<HTMLTextAreaElement | null>, setInput: (next: string) => void, text: string) {
+	flushSync(() => setInput(text));
+	const el = field.current;
+	if (!el) return;
+	el.focus();
+	el.setSelectionRange(el.value.length, el.value.length);
 }
 
 export function useSlashMenu({ input, deckId, setInput, getItems, field }: Options) {
@@ -78,8 +82,7 @@ export function useSlashMenu({ input, deckId, setInput, getItems, field }: Optio
 	const run = (item: SlashItem, rest: string, overDraft = false) => {
 		close();
 		if (item.kind === 'prompt') {
-			setInput(promptFill(item.prompt, rest));
-			caretToEnd(field);
+			writeAtEnd(field, setInput, promptFill(item.prompt, rest));
 			return;
 		}
 		if (!overDraft) setInput('');

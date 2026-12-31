@@ -130,3 +130,32 @@ test('the / button opens the same menu; a tap on a row runs it @crosswidth @webk
 	await expect(menu(page)).toHaveCount(0);
 	await expect(box(page)).toHaveValue('');
 });
+
+// The words a person types over a picked instruction REPLACE it, on a page too busy to draw. The caret used to move to the
+// end one frame after the pick; a late frame dropped the selection made meanwhile, and the new words joined the old ones
+// ("...keep the titlekeep this draft"). Here every frame is held from the pick until after the text is selected.
+test('typing over a picked instruction replaces it, even when the next frame comes late @crosswidth @webkit-phone', async ({ page }) => {
+	await page.addInitScript(() => {
+		const w = window as unknown as { __holdFrames: boolean; __frames: FrameRequestCallback[] };
+		w.__holdFrames = false;
+		w.__frames = [];
+		const own = window.requestAnimationFrame.bind(window);
+		window.requestAnimationFrame = (cb) => (w.__holdFrames ? -w.__frames.push(cb) : own(cb));
+	});
+	await gotoStudio(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+	await box(page).fill('/notes');
+	await expect(box(page)).toHaveAttribute('aria-activedescendant', /notes$/);
+	await page.evaluate(() => { (window as unknown as { __holdFrames: boolean }).__holdFrames = true; });
+	await box(page).press('Enter');
+	await expect(box(page)).toHaveValue(/^Write speaker notes for this slide/);
+	await box(page).press('ControlOrMeta+a');
+	// The held frames run now, in order, as they do when a busy page draws again.
+	await page.evaluate(() => {
+		const w = window as unknown as { __holdFrames: boolean; __frames: FrameRequestCallback[] };
+		w.__holdFrames = false;
+		for (const cb of w.__frames.splice(0)) cb(performance.now());
+	});
+	await page.keyboard.type('my own words');
+	await expect(box(page)).toHaveValue('my own words');
+});

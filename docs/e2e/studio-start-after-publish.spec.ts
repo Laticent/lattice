@@ -1,6 +1,6 @@
 // @critical: open the Studio
 import { readFileSync } from 'node:fs';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import { join } from 'node:path';
 import { expect, type Page, type PlaywrightTestArgs, type PlaywrightWorkerArgs, type PlaywrightWorkerOptions, type TestInfo, test } from '@playwright/test';
 import { ENTRIES, findEntryChunk, MARKER, resolveTransitiveDeps } from '../scripts/inject-modulepreload.mjs';
@@ -29,7 +29,7 @@ const IMPORTED = NAMED.find((f) => f !== MAIN) ?? '';
 
 /** A server that lacks `gone`, with a list of what was asked for. A path in `once` is served one time and is then gone.
  *  `secondTry`: the files are there again for Astro's second try, which asks under `?astro-retry=`. */
-async function publishedSite({ page, editWorker, secondTry, keeps }: { keeps?: boolean; secondTry?: boolean; page?: (html: string, url: URL) => string; editWorker?: (source: string) => string } = {}) {
+async function publishedSite({ page, editWorker, secondTry, keeps, redirect }: { redirect?: (url: URL) => string | undefined; keeps?: boolean; secondTry?: boolean; page?: (html: string, url: URL) => string; editWorker?: (source: string) => string } = {}) {
 	const gone = new Set<string>();
 	const once = new Set<string>();
 	const asked: string[] = [];
@@ -43,6 +43,7 @@ async function publishedSite({ page, editWorker, secondTry, keeps }: { keeps?: b
 			return gone.has(url.pathname) && !(secondTry && url.searchParams.has('astro-retry'));
 		},
 		keeps,
+		redirect,
 		page: (html, url) => (page ? page(html, url) : withPreloads(html)),
 	});
 	const times = (path: string) => asked.filter((a) => a === path).length;
@@ -245,7 +246,8 @@ ${at}
 
 	// A file held in memory would start the page without asking the worker. So the server lets nothing be kept, and WebKit,
 	// which keeps preloaded files all the same, gets the page without preload links.
-	const workerOnlySite = (browserName: string) => publishedSite({ editWorker: failModules, keeps: false, page: (html) => (browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
+	const workerOnlySite = (browserName: string, { editWorker = failModules, cut = (html: string) => html, redirect = (_url: URL): string | undefined => undefined } = {}) =>
+		publishedSite({ editWorker, redirect, keeps: false, page: (html) => cut(browserName === 'webkit' ? withoutPreloads(html) : PAGE) });
 	/** A Studio this browser has stored whole, whose main script fails from the next load on. */
 	const storedButFailing = async (page: Page, url: string) => {
 		await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -275,15 +277,60 @@ ${at}
 		}
 	});
 
-	// The server answers the page's last check, and the connection drops before the reload that follows.
-	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page', async ({ page, browserName }) => {
+	/** 1 for the page load after a check, 0 for all else. A page load asks for HTML; the check before it is a fetch, which does not. */
+	const opensFresh = (req: IncomingMessage) => (req.url?.includes('__fresh=') && req.headers.accept?.includes('text/html') ? 1 : 0);
+
+	// A page that breaks off halfway never starts: its scripts are named at its end. So the page the last check brought is the one that opens.
+	// The address goes on after a `#`, as a live session's does: only the page load carries that part, the check does not.
+	inEveryBrowser('the reload opens the page its check brought, though the server would send only half of the next one', async ({ page, browserName }) => {
 		test.setTimeout(180_000);
-		const site = await workerOnlySite(browserName);
+		let opened = 0;
+		const site = await workerOnlySite(browserName, { cut: (html) => (opened ? html.slice(0, html.length / 4) : html) });
+		site.server.prependListener('request', (req) => void (opened += opensFresh(req)));
+		try {
+			await storedButFailing(page, `${site.url}#s2`);
+			const loads = loadsOf(page);
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await expect.poll(() => loads.n, { message: 'the reload, and the page it brings by itself', timeout: 30_000 }).toBe(2);
+			await waitForStudioPaint(page);
+			expect(opened, 'the server was not asked for the page again').toBe(0);
+			expect(page.url()).not.toContain('__fresh');
+		} finally {
+			stop(site.server);
+		}
+	});
+
+	// A network's sign-in page answers in the site's place for a while. Two checks, because the first is not the one the start waits for: a
+	// script that fails to load asks too. Firefox never settles a redirected answer that comes through a worker.
+	inEveryBrowser('a check that is sent elsewhere is tried again', async ({ page, browserName }) => {
+		test.setTimeout(180_000);
+		let sent = 0;
+		const site = await workerOnlySite(browserName, { redirect: (url) => (url.searchParams.has('__fresh') && sent++ < 2 ? '/offline/' : undefined) });
+		try {
+			await storedButFailing(page, site.url);
+			await page.reload({ waitUntil: 'domcontentloaded' });
+			await waitForStudioPaint(page);
+			expect(sent, 'two checks were sent elsewhere, a later one was not').toBeGreaterThan(2);
+		} finally {
+			stop(site.server);
+		}
+	});
+
+	/** A worker the browser stopped between the page's last check and the load after it: the page it held is gone. */
+	const forgetful = (source: string) => {
+		const held = 'const held = heldPage;';
+		if (source.split(held).length !== 2) throw new Error('sw.js no longer reads the held page this way: update this edit');
+		return failModules(source.replace(held, 'const held = null;'));
+	};
+
+	// The server answers the page's last check, the browser stops the worker, and the connection drops before the reload that follows.
+	inEveryBrowser('a connection that drops at the reload starts the Studio from the stored page, if the worker was stopped as well', async ({ page, browserName }) => {
+		test.setTimeout(180_000);
+		const site = await workerOnlySite(browserName, { editWorker: forgetful });
 		let armed = false;
 		let dropped = 0;
 		site.server.prependListener('request', (req) => {
-			// A page load asks for HTML; the check before it is a fetch, which does not.
-			if (armed && (dropped || (req.url?.includes('__fresh=') && req.headers.accept?.includes('text/html')))) {
+			if (armed && (dropped || opensFresh(req))) {
 				dropped++;
 				req.socket.destroy();
 			}

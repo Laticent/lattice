@@ -1,5 +1,4 @@
 // @critical: present: details and narration
-import { pauseFrames } from './frame-clock';
 import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { expect, openPresentWithGuide, test } from './studio-fixture';
 
@@ -29,7 +28,6 @@ test('Present: every Guide mark keeps its gesture, place, stroke and hand at any
 		// Present opens where the editor is, which `setEditorContent` leaves on the LAST slide.
 		await dialog.getByRole('button', { name: 'Go to slide 1' }).click();
 		await expect(dialog.getByText('1 / 2')).toBeVisible();
-		await pauseFrames(page);
 		await recordMarks(page, 'console');
 		// Both slides are read in about 22 s of virtual time; step until the reader is done (`readToEnd`).
 		await readToEnd(page, dialog);
