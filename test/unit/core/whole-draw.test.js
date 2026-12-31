@@ -59,7 +59,7 @@ test('holdingRoot: a drawing with a picture inside it, not a plain one, one with
   const { holdingRoot } = await load();
   const svg = (inside) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>${inside}</svg>`;
   assert.ok(holdingRoot(svg(`<image href='${PNG}'/>`)));
-  assert.ok(holdingRoot(svg(`<image href='data:image/png;base64,AA&#10;AA'/>`)), 'as Inkscape writes one');
+  assert.ok(holdingRoot(svg(`<image href='data:image/png;base64,AA&%2310;AA'/>`)), 'as Inkscape writes one');
   assert.equal(holdingRoot(svg('<style>@font-face{font-family:x;src:url(data:font/woff2;base64,AA)}</style>')), null);
   assert.equal(holdingRoot(svg('<path d="M0 0"/>'.replaceAll('"', "'"))), null);
   assert.equal(holdingRoot(svg(`<text>${PNG}</text>`)), null);
@@ -113,6 +113,64 @@ test('tellingPixel takes a pixel no other picture touches first, and else one th
   const shared = tellingPixel(row([0, 0, 200, 255]), row(RED), row(WHITE), false);
   assert.deepEqual([shared.x, shared.alone], [0, false]);
   assert.equal(tellingPixel(row([203, 0, 0, 255]), row(RED), row(WHITE), false), null, 'too close to tell the two pictures apart');
+});
+
+test('tellingPixel takes a pixel whose neighbors change too, not a stronger one on an edge', async () => {
+  const { tellingPixel } = await load();
+  const bare = row(...Array(7).fill(WHITE));
+  const full = row([0, 0, 0, 255], WHITE, WHITE, [60, 60, 60, 255], [60, 60, 60, 255], [60, 60, 60, 255], WHITE);
+  assert.equal(tellingPixel(full, bare, bare, false).x, 4);
+});
+
+test('inMarkup: an address cannot end the attribute or the url() it stands in, nor hold a character SVG refuses', async () => {
+  const { inMarkup } = await load();
+  assert.equal(inMarkup(`data:image/svg+xml,<a b='c' d="e">\u0001&amp;(\\`), 'data:image/svg+xml,%3ca%20b=%27c%27%20d=%22e%22%3e%01&amp;amp;%28%5c');
+});
+
+test('nextFrame comes in a tab that gets no frames', async (t) => {
+  const { nextFrame } = await load();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.requestAnimationFrame = () => {};
+  let came = false;
+  const next = nextFrame().then(() => (came = true));
+  t.mock.timers.tick(50);
+  await next;
+  delete globalThis.requestAnimationFrame;
+  assert.ok(came);
+});
+
+test('cssPictures: a picture is told from a mask past a comment, a semicolon in a string, and a long list of gradients', async () => {
+  const { cssPictures } = await load();
+  const glows = Array(9).fill('radial-gradient(circle at 10% 20%, rgba(255,200,0,0) 0%, rgba(255,200,0,0) 60%)').join(', ');
+  const plain = (css) => cssPictures(css).map((p) => [p.picture, p.plain]);
+  assert.deepEqual(plain(`background: ${glows}, url(${PNG})`), [[true, true]]);
+  assert.deepEqual(plain(`mask: ${glows}, url(${PNG})`), [[true, false]]);
+  assert.deepEqual(plain(`mask:/*;*/url(${PNG})`), [[true, false]]);
+  assert.deepEqual(plain(`background /*q*/ :url(${PNG})`), [[true, true]]);
+  assert.deepEqual(plain(`content:";x:";background:url(${PNG})`), [[true, true]]);
+});
+
+test('an empty address is no picture', async () => {
+  const { picturesUnder } = await load();
+  assert.deepEqual(picturesUnder(parse('<img src="data:,"/><b style="background:url(data:,)"/>')), []);
+});
+
+test('drawingText leaves the name of a view out', async () => {
+  const { drawingText } = await load();
+  assert.equal(drawingText(`data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}#v`), '<svg/>');
+});
+
+test('untilWhole asks once whether it can see a picture that has not come in half a second', async () => {
+  const { untilWhole } = await load();
+  let t = 0;
+  const asked = [];
+  let seen = true;
+  const doubt = async (missing) => {
+    asked.push([t, ...missing]);
+    seen = false;
+  };
+  const r = await untilWhole({ check: () => (seen ? ['a'] : []), paint: () => ({}), doubt, now: () => t, wait: async () => void (t += 100) });
+  assert.deepEqual([asked, r.missing, t], [[[500, 'a']], [], 500]);
 });
 
 test('arrived: not while the logo equals its twin, however faint the picture is', async () => {

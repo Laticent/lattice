@@ -53,7 +53,7 @@ import { SVG_CHART_LAYOUTS } from '../../../../../lib/core/projection-catalog.ge
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import overflowMarkerCore from '../../../../../lib/core/resolve-overflow-marker.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
-import { captureSlideCanvas, pseudoContentText } from '../../../../../lib/core/slide-camera.mjs';
+import { captureSlideCanvas, pseudoContentText, startPictureChecks } from '../../../../../lib/core/slide-camera.mjs';
 import { expandStepPages } from '../../../../../lib/core/step-pages.mjs';
 import { applyStepAt } from '../../../../../lib/core/step-state.mjs';
 import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
@@ -1698,6 +1698,7 @@ export function captureError(cause) {
  * `logo:` on a 56-slide deck registers 56 — one broken path, not fifty-six.
  */
 export function createImageFailureLog() {
+	startPictureChecks(); // one log is one export
 	return { count: 0, paths: new Set(), undrawn: new Set(), late: false };
 }
 
@@ -3285,22 +3286,16 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 		// image it thumbnails (matches the CLI + the manifest's recorded thumb dims).
 		const thumbScale = core.resolveThumbScale(options.thumbWidth, w, scale);
 
-		// (1) Full raster per slide, at the size preset — from the slide-mode render.
+		// (1) Full raster per slide, at the size preset — from the slide-mode render. (2) Its thumbnail right after it, at the small scale: it is the same image
+		// to the browser, which then need not read the pictures in it again (lib/core/whole-draw.mjs keeps the last one).
 		const images = [];
+		const thumbs = [];
+		const shoot = (section, at) => rasterizeSectionToBlob(section, fontEmbedCSS, options.format, options.quality, at, core.FORMAT_META, log);
 		for (let i = 0; i < sections.length; i++) {
 			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-			images.push(await rasterizeSectionToBlob(sections[i], fontEmbedCSS, options.format, options.quality, scale, core.FORMAT_META, log));
+			images.push(await shoot(sections[i], scale));
+			if (options.thumbnails) thumbs.push(await shoot(sections[i], thumbScale));
 			await new Promise((r) => setTimeout(r)); // yield so the progress line paints
-		}
-
-		// (2) Thumbnails — the same slides at the small thumbnail scale.
-		const thumbs = [];
-		if (options.thumbnails) {
-			for (let i = 0; i < sections.length; i++) {
-				if (onStatus) onStatus('Rendering thumbnail ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-				thumbs.push(await rasterizeSectionToBlob(sections[i], fontEmbedCSS, options.format, options.quality, thumbScale, core.FORMAT_META, log));
-				await new Promise((r) => setTimeout(r));
-			}
 		}
 
 		// (3) Standalone vector assets. The SVG "look" (transparent/light/dark/print) renders

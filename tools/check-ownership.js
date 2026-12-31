@@ -9367,7 +9367,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
     file: 'lib/core/whole-draw.mjs',
     reads: ['text'],
-    sinks: { 'attribute-template': 2, 'css-url': 6, 'property': 1 },
+    sinks: { 'attribute-template': 1, 'css-url': 4, 'property': 1 },
     guards: 0,
     guard: 'none',
     why:

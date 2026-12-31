@@ -51,8 +51,23 @@ browsers on a loaded machine. In 864 logos, 216 were not there on the first draw
 3,000 px JPEG that is a CSS background inside a logo inside an SVG `<pattern>`, in WebKit (6 of 6 from 240 px up). WebKit does not show that one on the live
 page either.
 
+**The check is advice.** It answers "there", "missing" or "cannot tell". Only "missing" is said to a person: a picture that cannot be read, or one the check
+can see and the browser did not draw in 8 s. Nothing in it can stop a slide: every read is caught, and a strip the browser refuses is left off. "Cannot tell":
+
+- a logo that costs too much to read. Each photo in it is one more copy of the whole file, so all the logos of a slide together may cost 8 million
+  letters of address. 12 photos of 600 KB took 26 s in Chromium and 62 s in Firefox without that limit;
+- a logo longer than 16,384 px, one shown through a `#view`, and one that cannot be read;
+- a photo the check turns out not to see even in a logo by itself, as with a style for `:root` or a size the browser gives up on. After half a second
+  without a photo it is looked for there, and if it is not seen it is let go (`seeable`).
+
+Such a logo is opened in the page and kept open until the slide is drawn, and the slide is painted, then painted again two frames later. Both parts count. For a logo of 12 photos (about
+7 MB) on a busy machine, first pictures that lost photos, as a background and as a mask: Firefox, opened once and let go 4 of 4 and 4 of 4, kept open 0 and 4, kept open and painted twice 0 and 0.
+Chromium and WebKit lost none with both (2 tries each). An earlier draft let the logo go before the slide was drawn, and Firefox lost its photos where `main` had them. The next export asks everything afresh.
+
 ## 3. What was tried and dropped
 
+- **Treat "I cannot check it" as "it is missing".** A review found whole logos named as lost after 8 s, and one bad address in a deck's `style:` that
+  stopped the export.
 - **Warm each picture in an image of its own, then draw** (`settled-canvas.js`, the code this replaces). By fact 3 a check in another image proves nothing
   about this one, and it ran only where a probe called the browser late.
 - **Wait a fixed time.** No time is right for every machine, and a slow one still loses.
@@ -70,6 +85,7 @@ page either.
 
 ## 4. What it leaves alone
 
+- What it cannot tell of (above).
 - A photo inside a logo that is hidden under another, or covered by one that differs from it by fewer than 8 levels: it cannot be told apart, and is not named.
 - The WebKit pattern above.
 
