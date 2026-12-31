@@ -59,7 +59,13 @@ test('stepping from a short note to a long one shows the whole card', async ({ p
 	await setEditorContent(page, DECK.replace('LATAM `$1.2M`\n  - Two new logos.', `LATAM \`$4.3M\`\n${long}`).replace('$6.8M', '$20M'));
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const frame = page.getByRole('dialog', { name: 'Present' }).frameLocator('[aria-label="Presented slide"] iframe.live');
-	await frame.locator('rect.bar-mark[data-mark="1"]').waitFor();
+	// The layer that hears the keys goes over the chart after its bars are drawn; a key pressed before that is lost.
+	await expect
+		.poll(async () => {
+			const b = await frame.locator('rect.bar-mark[data-mark="0"]').boundingBox();
+			return !!b && page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.classList.contains('db-pp-charthit') ?? false, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+		}, { timeout: 20_000 })
+		.toBe(true);
 	const card = page.locator('[data-slot="popover-content"][data-state="open"]');
 	await page.keyboard.press('1');
 	await expect(card).toContainText('North America');
