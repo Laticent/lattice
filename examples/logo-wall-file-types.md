@@ -22,4 +22,4 @@ header: "Feybon · Logo walls"
 - ![Northwind, as a GIF](media/logo-files/northwind.gif)
   - GIF
 
-<!-- @note Before this fix, a logo wall exported from the command line printed the bytes of the last four as text. -->
+<!-- @note Before this fix, a logo wall exported from the command line printed the bytes of the last four as text. The self-contained player still leaves AVIF pictures out. -->

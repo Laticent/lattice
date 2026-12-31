@@ -32,6 +32,21 @@ test('the bytes decide the type, not the name', (t) => {
   assert.match(inlineLogoMarks(mark('named.png'), base), /><svg /);
 });
 
+test('an SVG that opens with a long comment is still an SVG, and a name with & is read', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const svg = fs.readFileSync(path.join(FILES, 'northwind.svg'), 'utf8');
+  fs.writeFileSync(path.join(dir, 'long.svg'), `<!-- ${'license '.repeat(500)}-->\n${svg}`);
+  fs.writeFileSync(path.join(dir, 'A&B.svg'), svg);
+  fs.copyFileSync(path.join(FILES, 'northwind.png'), path.join(dir, 'A&B.png'));
+  fs.writeFileSync(path.join(dir, 'code.js'), "const a = '<svg >';");
+  const base = pathToFileURL(`${dir}/`).href;
+  assert.match(inlineLogoMarks(mark('long.svg'), base), /-->\s*<svg /);
+  assert.match(inlineLogoMarks(mark('A&amp;B.svg'), base), /><svg /);
+  assert.match(inlineLogoMarks(mark('A&amp;B.png'), base), /url\('data:image\/png;base64,/);
+  assert.equal(inlineLogoMarks(mark('code.js'), base), mark('code.js'));
+});
+
 test('a remote mark, a missing file, one the deck may not read and one that is no picture are left as they are', () => {
   for (const src of ['https://example.com/a.png', 'data:image/png;base64,AA==', 'missing.png', '../../../package.json']) assert.equal(inline(src), mark(src));
   assert.equal(inline('northwind.png', { allows: () => false }), mark('northwind.png'));

@@ -866,6 +866,7 @@
     "/<style/i": "safe",
     "/<style\\b[^>]*>[\\s\\S]*?<\\/style>|<[^>]*>/g": "polynomial",
     "/<style|^style[ \\t]*:/im": "safe",
+    "/<svg[\\s/>]/i": "safe",
     "/<svg\\b[\\s\\S]*?<\\/svg>/i": "polynomial",
     "/<svg\\b[^>]*>/i": "polynomial",
     "/<svg\\b[^>]*?(\\/?)>|<\\/svg\\s*>|(<style\\b[^>]*>)([\\s\\S]*?)(<\\/style\\s*>)/gi": "polynomial",
