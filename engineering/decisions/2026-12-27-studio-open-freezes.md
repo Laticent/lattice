@@ -53,7 +53,11 @@ A preview's first draw now waits for a task of its own. That widened an old gap 
 scroll had taken from its tile finished drawing, and its report went nowhere. When the tile got the frame back there was
 nothing to draw, so nothing reported again and the tile never got its still picture. `studio-map-posters.spec.ts` in
 WebKit failed 8 of 112 runs on `main` and 19 of 112 with this change. The pool now remembers what each frame last drew and
-offers the picture when a tile gets that frame: 0 of 64.
+offers the picture when a tile gets that frame.
+
+A tile keeps its first picture, and the map stores it, so the pool must know a good draw from a late one. `DeckPreview`'s
+`onRender` says whether the render drew what the props ask for now; a late, failed or blank draw offers nothing.
+With both parts, the spec failed 0 of 64 runs.
 
 ## 5. What is left, and where it belongs
 

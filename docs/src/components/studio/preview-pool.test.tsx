@@ -15,9 +15,9 @@ let unmounts = 0;
 let reshapes = 0;
 /** Samples the mock reports a paint for (DeckPreview's `onPaint`), so a test can say which slides land. Empty: none paints. */
 const paints = new Set<string>();
+/** The last `onRender` the mock was handed: a finished draw, whenever a test says so, of the props it holds or not. */
+let renderNow: ((current: boolean) => void) | undefined;
 /** The last `onPaint` the mock was handed, so a test can deliver a paint of any source at any moment. */
-/** The last `onRender` the mock was handed: a finished draw, whenever a test says so. */
-let renderNow: (() => void) | undefined;
 let paintNow: ((p: { sample: string; extraCss: string | undefined }) => void) | undefined;
 vi.mock('@/components/DeckPreview', async () => {
 	const React = await import('react');
@@ -1374,7 +1374,7 @@ describe('a slot offers its picture to the tile that holds it (onPicture)', () =
 		intersect(face(container, 0), true);
 		settle();
 		away(container);
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		settle(1000);
 		expect(onPicture, 'no tile holds the slot, so there is nobody to offer to').not.toHaveBeenCalled();
 		back(container);
@@ -1388,11 +1388,11 @@ describe('a slot offers its picture to the tile that holds it (onPicture)', () =
 		intersect(face(container, 0), true);
 		settle();
 		away(container);
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		rerender(<One sample="# B" onPicture={onPicture} />);
 		back(container);
 		expect(onPicture, 'the frame still shows the slide it drew before').not.toHaveBeenCalled();
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		settle(1000);
 		expect(onPicture).toHaveBeenCalledTimes(1);
 		unmount();
@@ -1404,11 +1404,11 @@ describe('a slot offers its picture to the tile that holds it (onPicture)', () =
 		intersect(face(container, 0), true);
 		settle();
 		away(container);
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		settle(PARK_MS + 1000);
 		back(container);
 		expect(onPicture, 'the frame is still blank').not.toHaveBeenCalled();
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		settle(1000);
 		expect(onPicture).toHaveBeenCalledTimes(1);
 		unmount();
@@ -1419,10 +1419,46 @@ describe('a slot offers its picture to the tile that holds it (onPicture)', () =
 		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
 		intersect(face(container, 0), true);
 		settle();
-		act(() => renderNow?.());
+		act(() => renderNow?.(true));
 		settle(CAPTURE_SETTLE_MS - 10);
 		rerender(<One onPicture={onPicture} />);
 		settle();
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not when an older slide finished drawing after the tile moved on, held or not', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		settle();
+		act(() => renderNow?.(false));
+		settle(1000);
+		expect(onPicture, 'the tile held the slot').not.toHaveBeenCalled();
+		away(container);
+		act(() => renderNow?.(false));
+		back(container);
+		expect(onPicture, 'the tile came back').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not of the old slide when the tile changes while the frame settles', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.(true));
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		settle();
+		settle(1000);
+		expect(onPicture, 'the new slide has not drawn').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
 		settle(1000);
 		expect(onPicture).toHaveBeenCalledTimes(1);
 		unmount();

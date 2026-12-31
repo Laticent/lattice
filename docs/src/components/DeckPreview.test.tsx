@@ -953,6 +953,35 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 	});
 });
 
+// The preview pool keeps a tile's first picture for good, so it must know a late or failed draw from a good one.
+describe('DeckPreview — onRender says whether it drew what is asked for now', () => {
+	const ok = { ok: true, slides: 1, error: null, writePath: 'patch' };
+
+	it('false for a render the props overtook, then true for the new one', async () => {
+		let land: (v: typeof ok) => void = () => {};
+		renderInto.mockImplementationOnce(() => new Promise((r) => {
+			land = r;
+		}));
+		const onRender = vi.fn();
+		const at = (palette: string) => <DeckPreview options={opts} sample="# A" paletteOverride={palette} drawn={false} onRender={onRender} aria-label="p" />;
+		const { rerender } = render(at('indaco'));
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(1));
+		renderInto.mockImplementation(() => Promise.resolve(ok));
+		rerender(at('cuoio'));
+		await act(async () => land(ok));
+		await waitFor(() => expect(onRender).toHaveBeenCalledTimes(2));
+		expect(onRender.mock.calls).toEqual([[false], [true]]);
+	});
+
+	it('false for a render that failed', async () => {
+		renderInto.mockImplementation(() => Promise.resolve({ ok: false, slides: 0, error: 'no', writePath: 'patch' }));
+		const onRender = vi.fn();
+		render(<DeckPreview options={opts} sample="# A" drawn={false} onRender={onRender} aria-label="p" />);
+		await waitFor(() => expect(onRender).toHaveBeenCalled());
+		expect(onRender).toHaveBeenLastCalledWith(false);
+	});
+});
+
 describe('DeckPreview — a tab that outlived a deploy', () => {
 	// The inline StaleDeployRecovery script leaves this hook; chunk-load.ts `recoverStaleDeploy` calls it.
 	const hook = vi.fn((_markers: string[], _before?: () => Promise<void>) => Promise.resolve(false));

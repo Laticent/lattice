@@ -863,12 +863,15 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		},
 		[],
 	);
+	/** The props each slot's frame shows, whether or not a tile held the slot when it drew. No entry: blank, failed, or an
+	 *  older render landed last. A picture is offered of nothing else: a tile keeps its first one, and it is stored. */
+	const drew = React.useRef(new Map<number, PooledPreviewProps>());
 	const offer = React.useCallback(
 		(index: number) => {
 			const s = slotsRef.current[index];
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
 			const handler = t?.picture?.current;
-			if (!alive.current || !s || !t || !handler || s.props !== t.props) return;
+			if (!alive.current || !s || !t || !handler || s.props !== t.props || !sameProps(drew.current.get(index), s.props)) return;
 			const tileId = t.id;
 			const props = s.props;
 			handler(
@@ -924,8 +927,6 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		if (!s?.pending || !paintedIsCurrent(s.props, painted)) return;
 		setSlots((prev) => prev.map((x, j) => (j === index && x.pending ? { ...x, pending: false } : x)));
 	}, []);
-	/** The props each slot's last render drew, whether or not a tile held the slot then. */
-	const drew = React.useRef(new Map<number, PooledPreviewProps | null>());
 	const offerSoon = React.useCallback(
 		(index: number) => {
 			const s = slotsRef.current[index];
@@ -937,9 +938,10 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		[offer],
 	);
 	const slotRendered = React.useCallback(
-		(index: number) => {
+		(index: number, current: boolean) => {
 			const s = slotsRef.current[index];
-			drew.current.set(index, s && !s.parked ? s.props : null);
+			if (current && s?.props && !s.parked) drew.current.set(index, s.props);
+			else drew.current.delete(index);
 			offerSoon(index);
 		},
 		[offerSoon],
@@ -1113,7 +1115,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 								style={{ top: clip.top, left: clip.left, width: clip.width, height: clip.height, visibility: hidden ? 'hidden' : 'visible' }}
 							>
 								<div data-slide-frame className="absolute overflow-hidden" style={{ top: s.rect.top - clip.top, left: s.rect.left - clip.left, width: s.rect.width, height: s.rect.height, ...slideFrameStyle('flat') }}>
-									{s.props ? <DeckPreview {...(s.parked ? parkedProps(s.props) : s.props)} drawn={s.props.drawn ?? hasDrawnFence(s.props.sample)} chromeless active className="size-full" aria-hidden onRender={() => slotRendered(i)} onPaint={(painted) => slotPainted(i, painted)} /> : null}
+									{s.props ? <DeckPreview {...(s.parked ? parkedProps(s.props) : s.props)} drawn={s.props.drawn ?? hasDrawnFence(s.props.sample)} chromeless active className="size-full" aria-hidden onRender={(current) => slotRendered(i, current)} onPaint={(painted) => slotPainted(i, painted)} /> : null}
 								</div>
 							</div>
 						);

@@ -197,9 +197,10 @@ export type DeckPreviewProps = {
 	 * inactive-host render that bails fires nothing. Lets a parent that hosts its own parent-side
 	 * layer over this preview re-sync it to the freshly rendered slide (Present re-pins the
 	 * chart-detail hit-surface here). It can fire per coalesced keystroke on a live-editing host, so
-	 * keep the handler cheap and idempotent.
+	 * keep the handler cheap and idempotent. `current`: this render drew what the props ask for now. False for a render
+	 * that failed or was abandoned, and for one still in flight when the props moved on.
 	 */
-	onRender?: () => void;
+	onRender?: (current: boolean) => void;
 	/**
 	 * Fires once the frame SHOWS the render: at commit when the document is already the new one (a patch, or a write
 	 * that has navigated), and on the frame's `load` when a full write was still holding the old document at commit.
@@ -963,7 +964,9 @@ export function DeckPreview({
 		await ownFirstTask(firstDrawRef, liveLayout);
 		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
-		const status = await renderRef.current();
+		const drawing = renderRef.current();
+		const asked = issuedKeyRef.current;
+		const status = await drawing;
 		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its
 		// own spinning affordance, unchanged here). `ok:false` is the engine/theme error signal; the
@@ -1041,7 +1044,7 @@ export function DeckPreview({
 		// Committed-render signal for a parent hosting its own layer over this preview (Present re-pins
 		// here). Gated on a real `status` so a deferred inactive-host bail (status undefined) doesn't
 		// fire it — matches the prop contract and can't drive a phantom re-pin on a host that didn't paint.
-		if (status) onRenderRef.current?.();
+		if (status) onRenderRef.current?.(status.ok !== false && !!asked && toDrawRef.current().key.every((v, i) => v === asked[i]));
 		if (status && status.error !== 'renderer disposed') firePaint();
 		if (status) watchOverflow();
 		return { heavy: status?.writePath === 'write' };
