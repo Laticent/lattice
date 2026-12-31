@@ -187,8 +187,11 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 	await shot(page, `chat-chip-${page.viewportSize()?.width}`);
 
 	await chip.click();
+	const search = page.getByRole('searchbox', { name: 'Search OpenRouter models' });
+	// With a mouse the menu opens in its search, ready to type.
+	if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) await expect(search).toBeFocused();
 	await page.getByRole('tab', { name: 'All', exact: true }).click();
-	await page.getByRole('searchbox', { name: 'Search OpenRouter models' }).fill('Big');
+	await search.fill('Big');
 	// A click, not `check()`: picking closes the popover, so the radio can be gone before `check()` reads it back
 	// (it timed out that way under load). The chip below is the proof the pick took.
 	await page.getByRole('radio', { name: /Big Model/ }).click();
@@ -264,6 +267,8 @@ async function fitsTheScreen(panel: Locator, name: string) {
 test('@webkit-phone @phone-smoke turned sideways with the chat open, the model menu fits the screen and a model can be picked', async ({ page }) => {
 	const panel = await chatOnItsSide(page);
 	await page.getByTestId('chat-model-chip-name').click();
+	// Not its search field: that raised the keyboard over the list, which left one row of it on an iPhone (#4421's rule).
+	await expect(panel).toBeFocused();
 	await fitsTheScreen(panel, 'the model menu');
 	await page.getByRole('tab', { name: 'All', exact: true }).click();
 	await page.getByRole('radio', { name: /Big Model/ }).click();
