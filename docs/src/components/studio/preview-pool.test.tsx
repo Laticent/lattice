@@ -16,6 +16,8 @@ let reshapes = 0;
 /** Samples the mock reports a paint for (DeckPreview's `onPaint`), so a test can say which slides land. Empty: none paints. */
 const paints = new Set<string>();
 /** The last `onPaint` the mock was handed, so a test can deliver a paint of any source at any moment. */
+/** The last `onRender` the mock was handed: a finished draw, whenever a test says so. */
+let renderNow: (() => void) | undefined;
 let paintNow: ((p: { sample: string; extraCss: string | undefined }) => void) | undefined;
 vi.mock('@/components/DeckPreview', async () => {
 	const React = await import('react');
@@ -28,6 +30,7 @@ vi.mock('@/components/DeckPreview', async () => {
 				};
 			}, []);
 			paintNow = props.onPaint as typeof paintNow;
+			renderNow = props.onRender as typeof renderNow;
 			React.useEffect(() => {
 				const s = String(props.sample);
 				if (paints.has(s)) (props.onPaint as ((p: { sample: string; extraCss: string | undefined }) => void) | undefined)?.({ sample: s, extraCss: props.extraCss as string | undefined });
@@ -43,7 +46,7 @@ vi.mock('@/components/DeckPreview', async () => {
 });
 
 import { slotShows } from './pool-capture';
-import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
+import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, CAPTURE_SETTLE_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
 
 // A controllable IntersectionObserver: jsdom has none, and the pool's no-IO fallback treats
 // every tile as in band, which would make every assertion here vacuous.
@@ -1340,6 +1343,88 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		rerender(<One sample="# B" />);
 		settle();
 		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+});
+
+describe('a slot offers its picture to the tile that holds it (onPicture)', () => {
+	const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
+	function One({ sample = '# A', onPicture }: { sample?: string; onPicture: () => void }) {
+		return (
+			<PreviewPool>
+				<div data-testid="tile-0">
+					<PooledThumbFace options={options} sample={sample} onPicture={onPicture} className="aspect-video w-full" />
+				</div>
+			</PreviewPool>
+		);
+	}
+	const away = (c: HTMLElement) => {
+		intersect(face(c, 0), false);
+		settle(RELEASE_GRACE + APPLY_MS + 50);
+	};
+	const back = (c: HTMLElement) => {
+		intersect(face(c, 0), true);
+		settle(); // the pass that hands the slot out
+		settle(1000);
+	};
+
+	it('when the draw ended while the tile was out of reach, and the tile came back', () => {
+		const onPicture = vi.fn();
+		const { container, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.());
+		settle(1000);
+		expect(onPicture, 'no tile holds the slot, so there is nobody to offer to').not.toHaveBeenCalled();
+		back(container);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not before the draw of what it holds now has ended', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.());
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		back(container);
+		expect(onPicture, 'the frame still shows the slide it drew before').not.toHaveBeenCalled();
+		act(() => renderNow?.());
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not from a frame that was blanked meanwhile, until it has drawn again', () => {
+		const onPicture = vi.fn();
+		const { container, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.());
+		settle(PARK_MS + 1000);
+		back(container);
+		expect(onPicture, 'the frame is still blank').not.toHaveBeenCalled();
+		act(() => renderNow?.());
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('when the tile was handed new props with the same values just after the draw', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.());
+		settle(CAPTURE_SETTLE_MS - 10);
+		rerender(<One onPicture={onPicture} />);
+		settle();
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
 		unmount();
 	});
 });

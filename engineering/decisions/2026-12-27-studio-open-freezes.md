@@ -47,7 +47,15 @@ the code and not on a slow machine.
 (`single-slide-render.ts`, `webBlocked`). The engine's sheet is ours and names no web address. Slide markup, with any
 `<style>` inside it, is read separately, as before.
 
-## 4. What is left, and where it belongs
+## 4. A picture the slide map lost
+
+A preview's first draw now waits for a task of its own. That widened an old gap in `preview-pool.tsx`: a frame that a
+scroll had taken from its tile finished drawing, and its report went nowhere. When the tile got the frame back there was
+nothing to draw, so nothing reported again and the tile never got its still picture. `studio-map-posters.spec.ts` in
+WebKit failed 8 of 112 runs on `main` and 19 of 112 with this change. The pool now remembers what each frame last drew and
+offers the picture when a tile gets that frame: 0 of 64.
+
+## 5. What is left, and where it belongs
 
 These are the first open after a page load. A second open does none of this work.
 

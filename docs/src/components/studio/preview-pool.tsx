@@ -374,6 +374,13 @@ export const RELEASE_GRACE = 600;
  */
 export const PARK_MS = 5000;
 
+/** Whether a frame that drew `a` has nothing to draw for `b`: every value the same, as DeckPreview compares them. */
+function sameProps(a: PooledPreviewProps | null | undefined, b: PooledPreviewProps | null): boolean {
+	if (!a || !b) return false;
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof PooledPreviewProps>;
+	return [...keys].every((k) => a[k] === b[k]);
+}
+
 /** How long a slot handed a different slide stays hidden waiting to paint it, counted from when THAT slot began waiting.
  *  Past this it shows whatever it holds, so no tile stays blank indefinitely. It is deliberately far past a slow phone's
  *  full write: an earlier 1.5 s backstop showed the old slide on the new tile whenever a paint landed late under load
@@ -917,7 +924,9 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		if (!s?.pending || !paintedIsCurrent(s.props, painted)) return;
 		setSlots((prev) => prev.map((x, j) => (j === index && x.pending ? { ...x, pending: false } : x)));
 	}, []);
-	const slotRendered = React.useCallback(
+	/** The props each slot's last render drew, whether or not a tile held the slot then. */
+	const drew = React.useRef(new Map<number, PooledPreviewProps | null>());
+	const offerSoon = React.useCallback(
 		(index: number) => {
 			const s = slotsRef.current[index];
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
@@ -927,6 +936,29 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		},
 		[offer],
 	);
+	const slotRendered = React.useCallback(
+		(index: number) => {
+			const s = slotsRef.current[index];
+			drew.current.set(index, s && !s.parked ? s.props : null);
+			offerSoon(index);
+		},
+		[offerSoon],
+	);
+	// A SLOT THAT GOT ITS TILE BACK, or new props with the same values, draws nothing: its frame already shows them, so no
+	// render reports. A frame that finished drawing while its tile was briefly out of reach of a scroll then never offered
+	// its picture, and the tile stayed without a poster (studio-map-posters.spec.ts, WebKit, 27 of 224 runs).
+	// In an effect, never in the pass itself: `offer` reads the committed slots. A parked frame is blank, and a remounted
+	// (`gen`) or trimmed one is another document, so what they drew before does not count.
+	const heldAs = React.useRef<typeof slots>([]);
+	React.useEffect(() => {
+		const before = heldAs.current;
+		heldAs.current = slots;
+		for (const i of [...drew.current.keys()]) if (!slots[i] || slots[i].parked || slots[i].gen !== before[i]?.gen) drew.current.delete(i);
+		slots.forEach((s, i) => {
+			if (before[i]?.tileId === s.tileId && before[i].props === s.props) return;
+			if (s.tileId !== null && sameProps(drew.current.get(i), s.props)) offerSoon(i);
+		});
+	}, [slots, offerSoon]);
 
 	const api = React.useMemo<PoolApi>(
 		() => ({
