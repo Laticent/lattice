@@ -273,8 +273,9 @@ for (const turn of [
 
 // The same for a drawer: the Studio's panels are drawers on a phone. (The dialog above is the slide picker.)
 for (const turn of [{ angle: 90, side: 'right' }, { angle: 270, side: 'left' }] as const) {
-	test(`@crosswidth @webkit-phone phone held sideways: a panel ends beside the notice at the ${turn.side}`, async ({ browser }) => {
-		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
+	test(`@crosswidth @webkit-phone @gecko phone held sideways: a panel ends beside the notice at the ${turn.side}`, async ({ browser }) => {
+		// Firefox has no phone mode, and is here for how it draws anew: a `:has` rule for this matched there and did nothing.
+		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, ...(browser.browserType().name() !== 'firefox' && { isMobile: true }) });
 		const page = await ctx.newPage();
 		await page.addInitScript((angle) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle } }), turn.angle);
 		await gotoStudio(page);

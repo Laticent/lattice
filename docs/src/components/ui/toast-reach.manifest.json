@@ -2,7 +2,7 @@
   "$schema": "./ui.manifest.schema.json",
   "name": "toast-reach",
   "kind": "helper",
-  "purpose": "Where the toasts stand. useToastReach() publishes --toast-reach on <html>: how far a toast at the bottom reaches up the window, removed when none does. toastBoxes() lists where each toast settles.",
+  "purpose": "Where the toasts stand. useToastReach() publishes --toast-reach on <html>: how far a toast at the bottom reaches up the window, removed when none does. And data-toast-side: the end of the strip where a notice stands over the keyboard of a phone held sideways. toastBoxes() lists where each toast settles.",
   "whenToUse": [
     {
       "title": "Making room under a toast",
@@ -31,9 +31,11 @@
     "TOAST_REACH_GAP",
     "TOAST_REACH_VAR",
     "TOAST_SIDEWAYS_QUERY",
+    "TOAST_SIDE_ATTR",
     "ToastBox",
     "toastBoxes",
     "toastReach",
+    "toastSide",
     "useToastReach"
   ],
   "dependencies": {
