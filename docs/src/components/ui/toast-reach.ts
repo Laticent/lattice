@@ -29,6 +29,9 @@ export function toastBoxes(): ToastBox[] {
 /** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). Kept here, beside the
  *  toast's geometry, so the toaster and app code (playground/WalkBar.tsx) read one value. */
 export const TOAST_PHONE_QUERY = '(max-width: 600px)';
+/** A phone held sideways (ui/sonner.tsx (11)). The app's own words for it, `LANDSCAPE_PHONE_QUERY` in lib/use-breakpoint.ts, which a
+ *  published kit file cannot read; toast-reach.test.ts holds the two together. */
+export const TOAST_SIDEWAYS_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /** The gap between a toast and the sheet content it stands over: the toaster's own 16 px phone inset. */
 export const TOAST_REACH_GAP = 16;

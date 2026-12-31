@@ -30,6 +30,7 @@
     "TOAST_PHONE_QUERY",
     "TOAST_REACH_GAP",
     "TOAST_REACH_VAR",
+    "TOAST_SIDEWAYS_QUERY",
     "ToastBox",
     "toastBoxes",
     "toastReach",

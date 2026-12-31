@@ -102,6 +102,9 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 	);
 }
 
+/** The words of the toasts a reader can see now. */
+const shownToasts = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-sonner-toast][data-removed=false]')].filter((t) => getComputedStyle(t).opacity === '1').map((t) => t.textContent));
+
 const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 function expectClear(frames: Frame[], where: string) {
@@ -249,11 +252,50 @@ for (const turn of [
 			expect((undo?.y ?? 99) + (undo?.height ?? 99), `${message}: Undo in full`).toBeLessThanOrEqual(t.bottom);
 			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(28);
 		}
+		// One fits. A plain notice that comes after must not cover Undo, whose time runs on.
+		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'PDF ready.', opts: { duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		await expect.poll(() => shownToasts(page), { message: 'Undo stays in front of a later notice' }).toEqual(['Version from 12:04 restored, with every slide in it.Undo']);
+		// Slid, the page only says so here, and a real press would miss.
+		if (slid) await page.locator('[data-sonner-toast] [data-button]').evaluate((el) => (el as HTMLElement).click());
+		else await page.locator('[data-sonner-toast] [data-button]').click();
+		await expect(field, 'the press leaves the field its focus, so the keyboard stays').toBeFocused();
+		await expect.poll(() => shownToasts(page), { message: 'the notice behind it is next' }).toEqual(['PDF ready.']);
 		await field.evaluate((el) => (el as HTMLElement).blur());
 		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'typing over: back in its corner' }).toBe('bottom');
 		await ctx.close();
 	});
 }
+
+// A notice that stays has a close button too, and both must be above the keys. The page's own: a plan that is gone says "out of date".
+test('@crosswidth @webkit-phone phone held sideways: a notice that stays shows its button and its close button above the keys', async ({ browser }, testInfo) => {
+	const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
+	const page = await ctx.newPage();
+	await page.route(/\/plans\/.*\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
+	await page.goto('/playground/?view=read');
+	await expect(page.locator('[data-sonner-toast] [data-close-button]')).toBeVisible({ timeout: 30_000 });
+	await page.evaluate(() => {
+		const field = document.body.appendChild(document.createElement('input'));
+		field.style.cssText = 'position:fixed;top:0;left:0';
+		field.focus();
+	});
+	await page.setViewportSize({ width: 874, height: 292 });
+	await page.evaluate(() => {
+		const vv = window.visualViewport as VisualViewport;
+		Object.defineProperty(vv, 'height', { configurable: true, get: () => 16 });
+		vv.dispatchEvent(new Event('resize'));
+	});
+	await expect(page.locator('[data-sonner-toast]')).toHaveAttribute('data-y-position', 'top');
+	const [toast, button, close] = await Promise.all(['', ' [data-button]', ' [data-close-button]'].map((part) => page.locator(`[data-sonner-toast]${part}`).boundingBox()));
+	await page.screenshot({ path: testInfo.outputPath('toast-sideways-stays.png') });
+	for (const [name, box] of Object.entries({ toast, button, close })) {
+		expect((box?.y ?? 99) + (box?.height ?? 99), `${name}: all of it above the keys`).toBeLessThanOrEqual(85);
+		expect(box?.x, `${name}: beside Safari's bar`).toBeGreaterThanOrEqual(742);
+	}
+	expect(close?.height, 'the close button keeps its size').toBeGreaterThanOrEqual(24);
+	await page.locator('[data-sonner-toast] [data-close-button]').click();
+	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+	await ctx.close();
+});
 
 // The Playground's toaster rises over its walk bar (WalkBar registers it): on a phone the bar is the bottom of the screen.
 for (const size of [SIZES[0], SIZES[2]]) {

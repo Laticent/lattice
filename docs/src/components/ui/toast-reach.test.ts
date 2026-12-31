@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { TOAST_REACH_GAP, toastReach } from './toast-reach';
+import { LANDSCAPE_PHONE_QUERY } from '@/lib/use-breakpoint';
+import { TOAST_REACH_GAP, TOAST_SIDEWAYS_QUERY, toastReach } from './toast-reach';
+
+it('the toaster and the app mean the same phone held sideways', () => {
+	expect(TOAST_SIDEWAYS_QUERY).toBe(LANDSCAPE_PHONE_QUERY);
+});
 
 // How far the toasts reach up from the bottom of the window: what an open sheet pads its bottom by (ui/panel.tsx
 // TOAST_ROOM), so no row stands under a toast.
