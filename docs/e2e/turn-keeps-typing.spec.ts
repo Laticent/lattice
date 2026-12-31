@@ -225,3 +225,23 @@ test('held behind the slide, the editor is one named group that is read after th
 		await expect(owner).toHaveCount(0);
 	}
 });
+
+test('held behind the slide, a deck with code, a table, a link and a note lists none of its controls @mobile @webkit-phone @gecko', async ({ page }) => {
+	const deck = '# Turn\n\nBody one.\n\n```js\nlet a = 1;\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n- [ ] A task, and a [link](https://example.com)\n\n<!-- @say{A note} -->\n\n---\n\n# Two\n';
+	await openAt(page, 'Compose', deck);
+	const controls = page.locator('[data-pane-role="editor"]').getByRole('button');
+	await expect(controls.filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Fence language/ })).toBeVisible();
+	await page.setViewportSize(SIDE);
+	await expect(page.getByRole('group', { name: 'Editor, behind the slide' })).toHaveCount(1);
+	await expect(controls).toHaveCount(0);
+	// Typing in the code itself takes nothing out of the deck with the hidden button.
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	await page.locator('.cs-host .ProseMirror pre code').first().click();
+	await page.keyboard.press('End');
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await page.keyboard.type('// typed');
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __feybonFiloProbe?: () => { source: string } }).__feybonFiloProbe?.().source ?? '')).toContain('```js\nlet a = 1;// typed\n```');
+});
