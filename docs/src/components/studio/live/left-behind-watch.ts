@@ -60,13 +60,38 @@ export function andThen(delta: Delta, next: Delta, mended: boolean): Delta {
 	return [...out, ...rest];
 }
 
+type Unchecked = { before: string; delta: Delta };
+
+/** `last`, once I changed the text by `mine`: as if I had done that before `last` came in, which nobody has seen either way. */
+export function withMine({ before, delta }: Unchecked, mine: Delta): Unchecked {
+	const rest = [...delta];
+	const out: Part[] = [];
+	let text = before;
+	let was = 0;
+	for (const op of mine) {
+		if (typeof op.insert === 'string') {
+			text = text.slice(0, was) + op.insert + text.slice(was);
+			out.push({ retain: op.insert.length });
+			was += op.insert.length;
+			continue;
+		}
+		for (const part of takeOff(rest, op.retain ?? op.delete ?? 0)) {
+			if (op.delete && part.retain) text = text.slice(0, was) + text.slice(was + part.retain);
+			if (op.delete && !part.delete) continue;
+			out.push(part);
+			was += part.retain ?? part.delete ?? 0;
+		}
+	}
+	return { before: text, delta: [...out, ...rest] };
+}
+
 export class LeftBehindWatch {
 	/** This browser's Yjs client ids in the session: a reload starts another one. */
 	readonly wroteAs: readonly number[];
 	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
 	private readonly seen = new Map<number, Counts>();
 	/** What others changed since the text was `before`, while a member has not said what they had: after a reload that comes later. */
-	private unchecked: { before: string; delta: Delta } | null = null;
+	private unchecked: Unchecked | null = null;
 	private telling: ReturnType<typeof setTimeout> | undefined;
 	private told = '';
 
@@ -90,13 +115,14 @@ export class LeftBehindWatch {
 		};
 	}
 
-	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. `mended`:
-	 *  it is my own BreakKeeper's. Returns where my words are that are taken out next. */
-	changed(before: string | null, delta: Delta, mended = false): Range[] {
+	/** The text changed. `before`: what it was, or null when this browser does not follow the session's text. `by`: someone else,
+	 *  me, or my own BreakKeeper. Returns where my words are that are taken out next. */
+	changed(before: string | null, delta: Delta, by: 'them' | 'me' | 'keeper' = 'them'): Range[] {
 		const last = this.unchecked;
-		if (last && (mended || before !== null)) last.delta = andThen(last.delta, delta, mended);
-		else this.unchecked = before === null ? null : { before, delta };
-		if (last && last.delta.length > MAX_PARTS) this.unchecked = null;
+		if (before === null) this.unchecked = null;
+		else if (last) this.unchecked = by === 'me' ? withMine(last, delta) : { ...last, delta: andThen(last.delta, delta, by === 'keeper') };
+		else if (by === 'them') this.unchecked = { before, delta };
+		if (last && (this.unchecked?.delta.length ?? 0) > MAX_PARTS) this.unchecked = null;
 		return this.check(true);
 	}
 

@@ -162,6 +162,27 @@ describe('two people who both were away for long, or reloaded', () => {
 	});
 });
 
+it.each([[0], [1]])('one break stays where two browsers each put one: a paste over two slides, as the other deletes the first; person %i pastes', (who) => {
+	const docs = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+	docs[0].insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n\n---\n\n# Gamma\n\ngamma\n\n---\n\n# Delta\n\ndelta\n');
+	const give = (from: Y.Text, to: Y.Text) => Y.applyUpdate(to.doc as Y.Doc, Y.encodeStateAsUpdate(from.doc as Y.Doc, Y.encodeStateVector(to.doc as Y.Doc)), 'peer');
+	give(docs[0], docs[1]);
+	const keepers = docs.map(keepBreaks);
+	const [pastes, deletes] = who ? [docs[1], docs[0]] : docs;
+	const text = pastes.toString();
+	const [from, to] = [text.indexOf('# Beta'), text.indexOf('gamma\n') + 5];
+	pastes.doc?.transact(() => applyEdits(pastes, [{ from, to, insert: '# New\n\nnew' }]));
+	deletes.delete(from - 5, text.indexOf('# Gamma') - from);
+	for (let n = 0; n < 4; n++) {
+		const news = docs.map((t, i) => Y.encodeStateAsUpdate(t.doc as Y.Doc, Y.encodeStateVector(docs[1 - i].doc as Y.Doc)));
+		for (const [i, t] of docs.entries()) {
+			keepers[i].hears(news[1 - i]);
+			Y.applyUpdate(t.doc as Y.Doc, news[1 - i], 'peer');
+		}
+	}
+	for (const t of docs) expect(slidesOf(t.toString()).map((x) => x.trim())).toEqual(['# Alpha\n\nalpha', '# New\n\nnew', '# Delta\n\ndelta']);
+});
+
 describe('all that someone has, at once', () => {
 	const END = { text: 'mine', 'a code block with a break in it': '```md\n---\n```' };
 	/** I put a slide in after the first of two. They change the deck, having seen it or not, and I get all they have. */
@@ -187,16 +208,19 @@ describe('all that someone has, at once', () => {
 	});
 	it('gets the break back that I took from under their slide, before they had heard that I deleted the one above', () => {
 		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
-		// Typed by someone who is gone: I wrote nothing here, I only delete.
+		// I only delete in it.
 		theirs.insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n');
 		Y.applyUpdate(t.doc as Y.Doc, Y.encodeStateAsUpdate(theirs.doc as Y.Doc), 'peer');
 		const keeper = keepBreaks(t);
+		// They have heard all that I ever typed.
+		t.insert(t.length, 'z');
+		Y.applyUpdate(theirs.doc as Y.Doc, Y.encodeStateAsUpdate(t.doc as Y.Doc), 'peer');
 		t.delete(0, t.toString().indexOf('# Beta'));
 		theirs.insert('# Alpha\n\nalpha\n'.length, '\n---\n\n# Theirs\n\ntheirs\n\n');
 		const all = Y.encodeStateAsUpdate(theirs.doc as Y.Doc);
 		keeper.hears(all);
 		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
-		expect(slidesOf(t.toString()).map((x) => x.trim()).filter(Boolean)).toEqual(['# Theirs\n\ntheirs', '# Beta\n\nbeta']);
+		expect(slidesOf(t.toString()).map((x) => x.trim()).filter(Boolean)).toEqual(['# Theirs\n\ntheirs', '# Beta\n\nbeta\nz']);
 	});
 	it.each(['', ' and more'])('leaves two slides together that I joined, though they had seen none of it, after I typed %j', (typed) => {
 		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
@@ -211,6 +235,34 @@ describe('all that someone has, at once', () => {
 		keeper.hears(all);
 		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
 		expect(t.toString()).toBe(joined.replace('delta', 'delta too'));
+	});
+	const JOINS: Record<string, (t: Y.Text, undo: Y.UndoManager) => void> = {
+		'a slide I had put in, with the one above': (t) => {
+			t.insert('# Alpha\n\nalpha\n'.length, '\n---\n\n# Mine\n\nmine\n');
+			t.delete(t.toString().indexOf('---'), 5);
+		},
+		'a slide I had put in, with the one below': (t) => {
+			t.insert('# Alpha\n\nalpha\n'.length, '\n---\n\n# Mine\n\nmine\n');
+			t.delete(t.toString().lastIndexOf('---'), 5);
+		},
+		'two slides, undone and done again': (t, undo) => {
+			t.delete(t.toString().indexOf('---'), 5);
+			undo.undo();
+			undo.redo();
+		},
+	};
+	it.each(Object.entries(JOINS))('leaves together what I joined: %s', (_, join) => {
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		t.insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n');
+		Y.applyUpdate(theirs.doc as Y.Doc, Y.encodeStateAsUpdate(t.doc as Y.Doc), 'peer');
+		const keeper = keepBreaks(t);
+		join(t, new Y.UndoManager(t, { captureTimeout: 0 }));
+		const joined = t.toString();
+		theirs.insert(theirs.toString().indexOf('beta') + 4, ' too');
+		const all = Y.encodeStateAsUpdate(theirs.doc as Y.Doc);
+		keeper.hears(all);
+		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
+		expect(t.toString()).toBe(joined.replace('beta', 'beta too'));
 	});
 	it('leaves two slides together that they joined when they had seen mine', () => {
 		const text = lump('mine', true, (t) => t.delete(t.toString().lastIndexOf('---'), 5));
@@ -248,11 +300,10 @@ describe('Undo and Redo of any edit', () => {
 			}
 			const back = texts.slice(0, -1).reverse().map((want) => [undo.undo() && t.toString(), want]);
 			const again = texts.slice(1).map((want) => [undo.redo() && t.toString(), want]);
-			if (process.env.SEED === String(seed)) console.log(texts.map((x) => JSON.stringify(x)).join("\n"), JSON.stringify([...back, ...again]));
 			const bad = [...back, ...again].find(([is, want]) => is !== want);
 			if (bad) wrong.push(`${seed}: ${JSON.stringify(bad)}`);
 		}
-		console.log(wrong.length, wrong.slice(0, 3).join("\n")); expect(wrong.slice(0, 3)).toEqual([]);
+		expect(wrong.slice(0, 3)).toEqual([]);
 	});
 });
 

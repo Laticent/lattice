@@ -984,13 +984,15 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	});
 
 	/** What a drop leaves behind, apart: each page's messages wait from `hold` to `letGo`, as on a slow or dropped connection. */
-	type Held = { __hold: boolean; __letGo: () => void };
+	type Held = { __hold: boolean | 'what I have'; __letGo: () => void };
 	const holdable = () => {
 		const w = window as unknown as Held;
 		const held: (() => void)[] = [];
 		const send = RTCDataChannel.prototype.send as (this: RTCDataChannel, data: string) => void;
 		RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: string) {
-			if (w.__hold) held.push(() => send.call(this, data));
+			// `seen`, in the presence: how much of the others' typing this browser has.
+			const says = () => (typeof data === 'string' ? data : new TextDecoder().decode(data as unknown as ArrayBuffer)).includes('"seen"');
+			if (w.__hold === true || (w.__hold && says())) held.push(() => send.call(this, data));
 			else send.call(this, data);
 		} as RTCDataChannel['send'];
 		w.__letGo = () => {
@@ -1000,6 +1002,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		};
 	};
 	const hold = (...pages: Page[]) => Promise.all(pages.map((page) => page.evaluate(() => { (window as unknown as Held).__hold = true; })));
+	const holdWhatIHave = (page: Page) => page.evaluate(() => { (window as unknown as Held).__hold = 'what I have'; });
 	const letGo = (...pages: Page[]) => Promise.all(pages.map((page) => page.evaluate(() => (window as unknown as Held).__letGo())));
 	const slideMenu = async (page: Page, n: number, ...picks: RegExp[]) => {
 		await page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n).click({ button: 'right' });
@@ -1096,6 +1099,48 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await openSlideSettings(host);
 		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
 		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+	});
+
+	test('words of a host who reloads, and types on before the co-editor said what they had, wait for them too', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		await caretInSource(host, 'Body two.');
+		await hold(host, guest);
+		await host.keyboard.insertText(' MINE');
+		await expect.poll(() => sourceOf(host)).toContain('MINE');
+		await slideMenu(guest, 1, /^Delete/, /^Confirm Delete/);
+		await expect.poll(() => sourceOf(guest)).not.toContain('# Two');
+		await holdWhatIHave(guest);
+		await host.reload();
+		await expect(host.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
+		// The delete is here. Whether the guest had the words is not, so nobody touches them.
+		await bothHold(pair, (x) => !x.includes('# Two') && x.includes('MINE'), 'the words went before the guest said what they had');
+		await caretInSource(host, 'Body three.');
+		await host.keyboard.insertText(' More.');
+		await bothHold(pair, (x) => x.includes('Body three. More.') && x.includes('MINE'), 'the typing did not arrive');
+		await letGo(guest);
+		await bothHold(pair, (x) => x.includes('Body three. More.') && !x.includes('MINE'), 'the words are on another slide');
+		await openSlideSettings(host);
+		await expect(host.locator('[data-waiting-words]')).toHaveCount(1);
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+	});
+
+	test('Undo of a heading made larger gives back exactly the line it was', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await caretInSource(guest, 'Body two.');
+		await guest.keyboard.press('Enter');
+		await guest.keyboard.insertText('## Part');
+		await bothHold(pair, (x) => x.includes('\n## Part\n'), 'the heading did not arrive');
+		// Their caret's name would stand in the line.
+		await caretInSource(guest, 'Body one.');
+		const was = await sourceOf(host);
+		await caretInSource(host, '## Part');
+		await host.keyboard.press('Home');
+		await host.keyboard.press('Delete');
+		await bothHold(pair, (x) => x.includes('\n# Part\n'), 'the heading did not change');
+		await undoChord(host);
+		await bothHold(pair, (x) => x === was, 'Undo gave back something else');
 	});
 
 	test('two people type on a slide that a third deletes at that moment: each gets their own words back', async ({ browser }, info) => {

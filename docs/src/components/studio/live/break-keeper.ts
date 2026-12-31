@@ -1,6 +1,7 @@
 // What two slide changes made at once can still leave, once each owns whole lines (slide-edits.ts): both leaned on the same break,
-// or a word was typed in a slide someone took out. Every browser gets the same text, so exactly one may put it right, or it is put
-// right twice: the one whose slide, word or change it is. That is never typing someone else is doing, and no undo step of mine.
+// or a word was typed in a slide someone took out. Every browser gets the same text, so one should put it right: the one whose
+// slide, word or change it is. When it is a bit of both, two do, and one of them takes its break out again (`twice`). That is
+// never typing someone else is doing, and no undo step of mine.
 
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
@@ -47,11 +48,10 @@ export function applyEdits(ytext: Y.Text, edits: readonly Span[]): void {
 /** What a change took out and put in, on one side of what it left. */
 type Side = { gone: string; put: string };
 
-/** Whether the `length` characters at `from`, without a line break around them, are lines of their own, with a break or an end of the
- *  deck on both sides. */
+/** Whether the `length` characters at `from` have a break or an end of the deck on both sides. */
 const standsAlone = (text: string, from: number, length: number) => {
 	const [above, below] = [text.slice(0, from), text.slice(from + length)];
-	return /(^|\n)[ \t]*$/.test(above) && /^[ \t]*(\n|$)/.test(below) && endsInBreak(above) && startsInBreak(below);
+	return endsInBreak(above) && startsInBreak(below);
 };
 /** Whether `part`, at `from`, is or has text that is no slide of its own. */
 const isLoose = (text: string, from: number, part: string) => {
@@ -134,6 +134,8 @@ export class BreakKeeper {
 	private places: { at: Y.RelativePosition; change: Mark | null }[] = [];
 	/** The whole slides I took out, moved or wrote anew: Undo and Redo can bring them back. */
 	private slides: string[] = [];
+	/** The breaks I put right: where, and the letters. */
+	private mended: { at: Y.RelativePosition; insert: string }[] = [];
 	/** The characters that stood right under what I took out or put in, where a repair would have found something to do: Undo and
 	 *  Redo leave that as it was. Null: the end of the deck. "runs": the two ran into each other. "whole": it was no slide of its own. */
 	private under = { runs: new Map<string, Y.ID | null>(), whole: new Map<string, Y.ID | null>() };
@@ -183,13 +185,40 @@ export class BreakKeeper {
 		this.taken = [...taken].sort((a, b) => a.from - b.from);
 		const text = cut(now, this.taken);
 		const delta = withoutTaken(e.delta, this.taken);
-		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
+		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text), ...this.twice(delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
 		if (!edits.length || !this.mayWrite()) return;
 		const { doc } = e.transaction;
-		afterChange(doc, () => doc.transact(() => applyEdits(this.ytext, edits.sort((a, b) => b.from - a.from)), 'keep-breaks'));
+		afterChange(doc, () => {
+			doc.transact(() => applyEdits(this.ytext, edits.sort((a, b) => b.from - a.from)), 'keep-breaks');
+			let more = 0;
+			for (const { from, to, insert } of [...edits].reverse()) {
+				if (isBreak.test(insert)) this.mended.push({ at: Y.createRelativePositionFromTypeIndex(this.ytext, from + more), insert });
+				more += insert.length - (to - from);
+			}
+			this.mended = this.mended.slice(-MAX_PLACES);
+		});
+	}
+
+	/** Two browsers can both put a break in the same gap: each brought a slide back to life that the other had not seen. Of two, the
+	 *  one from the browser with the higher id goes, and only that browser takes it out. */
+	private twice(delta: Y.YTextEvent['delta'], text: string): Span[] {
+		const parts = partsOf(delta);
+		// Only a change of nothing but breaks, as this file writes them, is one that puts something right.
+		if (parts.some(({ gone, put }) => gone || !/^(\n|\n{0,2}---\n{0,2})?$/.test(put))) return [];
+		return parts.flatMap(({ at, put }) => {
+			if (!put.trim()) return [];
+			const theirs = at + put.indexOf('---');
+			const writer = this.writer(theirs) ?? 0;
+			return this.mended.flatMap(({ at: place, insert }) => {
+				const from = Y.createAbsolutePositionFromRelativePosition(place, this.ytext.doc as Y.Doc)?.index;
+				if (from === undefined || text.slice(from, from + insert.length) !== insert || writer >= (this.ytext.doc as Y.Doc).clientID) return [];
+				const mine = from + insert.indexOf('---');
+				return text.slice(Math.min(mine, theirs) + 3, Math.max(mine, theirs)).trim() || mine === theirs ? [] : [{ from, to: from + insert.length, insert: '' }];
+			});
+		});
 	}
 
 	/** Remembers where I put a slide in or took one out. What Undo or Redo brings back can stand next to a slide it was not next to
@@ -198,28 +227,38 @@ export class BreakKeeper {
 		const parts = partsOf(delta);
 		const put = parts.some((x) => x.put.trim());
 		const change = markOf(transaction, put);
-		const out: { slide: string; alone: boolean }[] = [];
+		const out: string[] = [];
 		for (const { at, was, gone, put: added } of parts) {
 			const text = before.slice(was, was + gone);
 			const { slide } = within(text);
 			const alone = !!slide && standsAlone(before, was + text.indexOf(slide), slide.length);
-			if (slide) out.push({ slide, alone });
+			if (alone) out.push(slide);
 			// Only a break, or a break and some text: I joined two slides, and they stay so.
-			if (isBreak.test(text)) this.look(alone || put ? change : null, at);
+			if (isBreak.test(text) && !alone) this.join(at);
+			else if (isBreak.test(text)) this.look(change, at);
 			if (isBreak.test(added)) this.look(change, at, at + added.length);
 		}
 		const back = parts.flatMap(({ at, put }) => (put ? this.broughtIn(put, at, text, this.isUndo(transaction.origin)) : []));
 		// What this browser puts right by itself is no change that Undo takes back.
 		if (transaction.origin !== 'keep-breaks' && transaction.origin !== 'left-behind') this.leave(delta, before, text);
 		this.places = this.places.slice(-MAX_PLACES);
-		// The last time a slide went says how it comes back.
-		this.slides = [...this.slides.filter((x) => !out.some((o) => o.slide === x)), ...out.filter((o) => o.alone).map((o) => o.slide)].slice(-MAX_PLACES);
+		this.slides = [...this.slides, ...out].slice(-MAX_PLACES);
 		return back;
 	}
 
 	/** Looks after the breaks at these places from now on. */
 	private look(change: Mark | null, ...places: number[]): void {
 		this.places.push(...places.map((at) => ({ at: Y.createRelativePositionFromTypeIndex(this.ytext, at), change })));
+	}
+
+	/** Two slides are one from here on: what I did in this gap before no longer asks for a break. */
+	private join(at: number): void {
+		const text = this.ytext.toString();
+		this.places = this.places.filter((place) => {
+			const found = Y.createAbsolutePositionFromRelativePosition(place.at, this.ytext.doc as Y.Doc)?.index;
+			return found !== undefined && !!text.slice(Math.min(found, at), Math.max(found, at)).trim();
+		});
+		this.look(null, at);
 	}
 
 	/** Remembers what stood right under each part of a change of mine, before or after it. */
@@ -399,15 +438,20 @@ export class BreakKeeper {
 
 	/** Whether this browser wrote the character at `place`. */
 	private isMine(place: number): boolean {
+		return this.writer(place) === this.ytext.doc?.clientID;
+	}
+
+	/** Whose the character at `place` is. */
+	private writer(place: number): number | undefined {
 		// In the text that still has the words taken out.
 		const at = this.taken.reduce((p, x) => (x.from <= p ? p + x.to - x.from : p), place);
 		let start = 0;
 		for (let item = this.ytext._start; item; item = item.right) {
 			if (item.deleted || !item.countable) continue;
 			start += item.length;
-			if (at < start) return item.id.client === this.ytext.doc?.clientID;
+			if (at < start) return item.id.client;
 		}
-		return false;
+		return undefined;
 	}
 }
 

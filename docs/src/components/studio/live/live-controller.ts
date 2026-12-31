@@ -1423,7 +1423,7 @@ export class LiveController {
 		this.breaks = breaks;
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			const taken = r.leftBehind.changed(this.bound && !e.transaction.local && this.carry ? this.carry.newest : null, e.delta, e.transaction.origin === 'keep-breaks');
+			const taken = r.leftBehind.changed(this.bound && this.carry ? this.carry.newest : null, e.delta, e.transaction.origin === 'keep-breaks' ? 'keeper' : e.transaction.local ? 'me' : 'them');
 			breaks.changed(e, next, taken);
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link

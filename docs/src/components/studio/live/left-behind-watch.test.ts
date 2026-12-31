@@ -29,15 +29,18 @@ function pair() {
 	let role = 'edit';
 	const watch = new LeftBehindWatch(text, aw, { getState: () => ({ members, me: { role } }), subscribe } as unknown as Session, () => 'deck');
 	let before = text.toString();
+	let during = '';
 	const breaks = new BreakKeeper(text);
 	text.observe((e) => {
-		const taken = watch.changed(e.transaction.local ? null : before, e.delta, e.transaction.origin === 'keep-breaks');
+		const taken = watch.changed(before, e.delta, e.transaction.origin === 'keep-breaks' ? 'keeper' : e.transaction.local ? 'me' : 'them');
+		if (taken.length) during = before = text.toString();
 		before = text.toString();
 		breaks.changed(e, before, taken);
 	});
 	return {
 		watch, text, aw, theirs: theirs.getText('source'), sync,
 		roster: () => onRoster(),
+		during: () => during,
 		is: (now: 'edit' | 'view') => { role = now; },
 		says: (seen: Record<string, number> | null | undefined) => {
 			aw.getStates().set(2, { seen });
@@ -79,6 +82,43 @@ describe('words left behind in a session', () => {
 		p.says(had);
 		expect(p.text.toString()).not.toContain('MINE');
 		expect(waitingWords('deck')).toHaveLength(1);
+	});
+
+	it('are taken out after the change that comes in, never during it: others that listen still have to see that one', () => {
+		const p = pair();
+		p.says(p.has());
+		p.cross();
+		expect(p.during()).toContain('MINE');
+		expect(p.text.toString()).not.toContain('MINE');
+	});
+
+	it.each([
+		['a letter elsewhere', (t: Y.Text) => t.insert(0, 'x'), 'beta MINE', 'x# One\n\nalpha'],
+		['a letter at their end', (t: Y.Text) => t.insert(t.toString().indexOf('MINE') + 4, 'S'), 'beta MINES', '# One\n\nalpha'],
+		['a letter less', (t: Y.Text) => t.delete(t.toString().indexOf('MINE') + 3, 1), 'beta MIN', '# One\n\nalpha'],
+		['a line less elsewhere', (t: Y.Text) => t.delete(0, 7), 'beta MINE', 'alpha'],
+	] as const)('still wait for me when I went on typing before the others said what they had: %s', (_, type, word, first) => {
+		const p = pair();
+		p.says(undefined);
+		const had = p.has();
+		p.cross();
+		type(p.text);
+		p.says(had);
+		expect(waitingWords('deck').map((w) => w.text)).toEqual([word]);
+		expect(slidesIn(p.text.toString())).toEqual([first, '# Three\n\ngamma']);
+	});
+
+	it('stay where they are when the others change more than can be kept before they say what they had', () => {
+		const p = pair();
+		p.says(undefined);
+		const had = p.has();
+		p.theirs.insert(p.theirs.length, 'ab'.repeat(300));
+		p.sync();
+		p.cross();
+		for (let at = p.theirs.length - 1, n = 0; n < 290; n++, at -= 2) p.theirs.insert(at, '.');
+		p.sync();
+		p.says(had);
+		expect(p.text.toString()).toContain('MINE');
 	});
 
 	const TYPED: Record<string, (t: Y.Text) => void> = {
