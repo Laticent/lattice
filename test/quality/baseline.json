@@ -100,8 +100,8 @@
       "hubModules": 2
     },
     "site": {
-      "clones": 125,
-      "duplicatedLines": 2210,
+      "clones": 126,
+      "duplicatedLines": 2222,
       "complexOver15": 375,
       "worstComplexity": 163,
       "cycles": 0,
