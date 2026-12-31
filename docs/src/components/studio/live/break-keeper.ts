@@ -44,8 +44,13 @@ type Side = { gone: string; put: string };
 
 /** `text` without the blank lines and breaks around it, and where that starts. */
 const within = (text: string) => {
-	const from = /^(\s*---[ \t]*(\n|$))*\s*?(?=\S|$)/.exec(text)?.[0].length ?? 0;
-	return { from, slide: text.slice(from).replace(/(\s*\n---[ \t]*)*\s*$/, '') };
+	const lines = text.split('\n');
+	const empty = (line: string | undefined) => line !== undefined && (!line.trim() || isBreak.test(line));
+	let [first, last] = [0, lines.length];
+	while (empty(lines[first])) first++;
+	while (last > first && empty(lines[last - 1])) last--;
+	const slide = lines.slice(first, last).join('\n');
+	return { from: lines.slice(0, first).join('\n').length + (first ? 1 : 0) + slide.length - slide.trimStart().length, slide: slide.trim() };
 };
 const endsInBreak = (text: string) => !text.trim() || isBreak.test(lastLine(text));
 const startsInBreak = (text: string) => !text.trim() || breakFirst.test(text);

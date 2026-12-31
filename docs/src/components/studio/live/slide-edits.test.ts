@@ -27,6 +27,13 @@ const ops = (who: string): Op[] =>
 		...[0, 1, 2, 3].filter((to) => to !== i).map((to) => ({ name: `moves ${i} to ${to}`, slide: -1, run: (t: string) => moveSlide(t, i, to) })),
 	]);
 
+/** The watcher of `t`'s breaks, as a session starts it. */
+function keepBreaks(t: Y.Text): BreakKeeper {
+	const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
+	t.observe((e) => keeper.changed(e, t.toString()));
+	return keeper;
+}
+
 /** Two people, each with the deck. Runs what each does before hearing of the other, and returns the text they end with. `cutOff`:
  *  their connection was down, and each then gets what the other has. A reload forgets the single changes. `undone`: the first then undoes
  *  what they did. */
@@ -40,8 +47,7 @@ function together(text: string, how: { cutOff?: boolean | 'and reloaded'; undone
 	const own = docs.map(() => new Changes());
 	const keepers = docs.map((d, i) => {
 		const t = d.getText('t');
-		const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
-		t.observe((e) => keeper.changed(e, t.toString()));
+		const keeper = keepBreaks(t);
 		d.on('update', (u: Uint8Array, origin: unknown) => {
 			if (origin === 'peer') return;
 			own[i].add(u);
@@ -152,8 +158,7 @@ describe('Undo of a slide change', () => {
 			const t = new Y.Doc().getText('t');
 			t.insert(0, text);
 			endLastLine(t);
-			const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
-			t.observe((e) => keeper.changed(e, t.toString()));
+			keepBreaks(t);
 			const undo = new Y.UndoManager(t, { captureTimeout: 0 });
 			const was = t.toString();
 			const { source, active, moved } = op.run(was);
