@@ -1289,11 +1289,11 @@ describe('paintedIsCurrent, which paint may unhide a slot (#3507)', () => {
 });
 
 describe('a slot handed another slide is hidden until it paints it, and never for long (#3507)', () => {
-	function One({ sample }: { sample: string }) {
+	function One({ sample }: { sample: string | null }) {
 		return (
 			<PreviewPool>
 				<div data-testid="tile-0">
-					<PooledThumbFace options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} sample={sample} className="aspect-video w-full" />
+					{sample === null ? null : <PooledThumbFace options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} sample={sample} className="aspect-video w-full" />}
 				</div>
 			</PreviewPool>
 		);
@@ -1362,6 +1362,19 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		const { container, unmount } = movedToB();
 		intersect(face(container, 0), false);
 		settle(RELEASE_GRACE + APPLY_MS * 2);
+		intersect(face(container, 0), true);
+		settle();
+		expect(shown(container), 'the frame still holds the old slide').toEqual(['# B:hidden']);
+		act(() => paintNow?.({ sample: '# B', extraCss: undefined }));
+		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+
+	it('a tile taken off the page and put back before its slide is drawn stays hidden until it is', () => {
+		const { container, rerender, unmount } = movedToB();
+		rerender(<One sample={null} />);
+		settle();
+		rerender(<One sample="# B" />);
 		intersect(face(container, 0), true);
 		settle();
 		expect(shown(container), 'the frame still holds the old slide').toEqual(['# B:hidden']);
