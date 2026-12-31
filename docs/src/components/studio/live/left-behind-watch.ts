@@ -6,7 +6,8 @@ import type { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import type { Session } from '@/lib/tavola/session';
 import { dropWords, keepWords, onlyInThisTab } from '../waiting-words';
-import { type LeftBehind, leftBehind, type Seen } from './left-behind';
+import { afterChange } from './break-keeper';
+import { type LeftBehind, leftBehind, type Range, type Seen } from './left-behind';
 import type { Delta } from './text-carry';
 
 type Counts = Record<string, number>;
@@ -52,10 +53,11 @@ export class LeftBehindWatch {
 		};
 	}
 
-	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. */
-	changed(before: string | null, delta: Delta): void {
+	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. Returns
+	 *  where my words are that are taken out next. */
+	changed(before: string | null, delta: Delta): Range[] {
 		this.unchecked = before === null ? null : { before, delta };
-		this.check();
+		return this.check();
 	}
 
 	/** Presence, or who is here, changed. */
@@ -96,31 +98,32 @@ export class LeftBehindWatch {
 		return said;
 	}
 
-	private check(): void {
+	private check(): Range[] {
 		const last = this.unchecked;
 		const seen = last && this.seenByAll();
-		if (!last || !seen) return;
+		if (!last || !seen) return [];
 		this.unchecked = null;
-		this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen));
+		return this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen));
 	}
 
 	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
-	private keep(found: LeftBehind[]): void {
+	private keep(found: LeftBehind[]): Range[] {
 		const deck = this.deck();
 		// What a viewer writes reaches nobody: their deck would then differ from the others'.
-		if (!deck || !found.length || this.session.getState().me?.role === 'view') return;
+		if (!deck || !found.length || this.session.getState().me?.role === 'view') return [];
 		// Kept first, then taken out. Where they can't be stored, they stay in the deck.
 		const kept = found.flatMap(({ slide, words }) => words.map((w) => ({ id: crypto.randomUUID(), ...w, slide, gone: true })));
 		for (const w of kept) keepWords(deck, w);
 		if (onlyInThisTab(deck)) {
 			for (const w of kept) dropWords(deck, w.id);
-			return;
+			return [];
 		}
 		const doc = this.ytext.doc as Y.Doc;
 		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
 		// Not mine to undo: Undo would put the letters back without their slide.
 		const takeOut = () => doc.transact(() => { for (const { from, to } of places) this.ytext.delete(from, to - from); }, 'left-behind');
-		if (doc._transaction) doc.once('afterAllTransactions', takeOut);
+		if (doc._transaction) afterChange(doc, takeOut);
 		else takeOut();
+		return places;
 	}
 }

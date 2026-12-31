@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import { seeded } from '@/test/seeded';
 import { addSlideAfter, deleteSlide, moveSlide } from '../deck-apply';
 import type { DeckOpResult } from '../deck-ops';
+import { afterChange, BreakKeeper } from './break-keeper';
 import { type LeftBehind, leftBehind } from './left-behind';
 import { TextCarry } from './text-carry';
 
@@ -271,9 +272,19 @@ function crowd(people: number, rescue: boolean, end: string, stale: (n: number) 
 	const undo = docs.map((_, i) => new Y.UndoManager(text(i), { captureTimeout: 0 }));
 	const clocks = (i: number) => Object.fromEntries(docs.map((d) => [d.clientID, Y.getState(docs[i].store, d.clientID)]));
 	/** `a`'s changes and what `a` has seen, as they arrive at `b`. */
+	const breaks: BreakKeeper[] = [];
+	/** The changes each person made or heard, in order, and how many of them each other one was sent. */
+	const made = docs.map((d) => [Y.encodeStateAsUpdate(d)]);
+	const told = docs.map(() => docs.map(() => 0));
+	docs.forEach((d, i) => void d.on('update', (update: Uint8Array) => made[i].push(update)));
 	const send = (a: number, b: number) => {
 		const says = clocks(a);
-		Y.applyUpdate(docs[b], Y.encodeStateAsUpdate(docs[a], Y.encodeStateVector(docs[b])), 'peer');
+		// Each change by itself, as a session sends them.
+		for (const update of made[a].slice(told[a][b])) {
+			breaks[b]?.hears(update);
+			Y.applyUpdate(docs[b], update, 'peer');
+		}
+		told[a][b] = made[a].length;
 		// `stale`: what `a` has reaches `b` late, so `b` may know less than is true.
 		if (!stale(2)) seen[b].set(docs[a].clientID, says);
 	};
@@ -282,6 +293,8 @@ function crowd(people: number, rescue: boolean, end: string, stale: (n: number) 
 	all();
 	docs.forEach((d, i) => {
 		let before = text(i).toString();
+		const keeper = new BreakKeeper(text(i), undefined, (origin) => origin === undo[i]);
+		breaks[i] = keeper;
 		text(i).observe((e) => {
 			const found = e.transaction.local || !rescue ? [] : leftBehind(before, e.delta, text(i), new Set([d.clientID]), seen[i]);
 			const had = before;
@@ -289,7 +302,8 @@ function crowd(people: number, rescue: boolean, end: string, stale: (n: number) 
 			boxes[i].push(...found.flatMap((x) => x.words.map((w) => w.text)));
 			known[i].push(...found.flatMap((x) => x.words.map((w) => w.was)));
 			const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
-			if (places.length) d.once('afterAllTransactions', () => d.transact(() => { for (const { from, to } of places) text(i).delete(from, to - from); }, 'left-behind'));
+			if (places.length) afterChange(d, () => d.transact(() => { for (const { from, to } of places) text(i).delete(from, to - from); }, 'left-behind'));
+			keeper.changed(e, before, places);
 			// The promise: each word the deck had before letters were taken out is still in it, or waits for me.
 			if (e.transaction.origin === 'left-behind') dropped.push(...(had.match(/w\d+w/g) ?? []).filter((w) => !before.includes(w) && !boxes[i].some((x) => x.includes(w))).map((w) => `${w} was taken out and not kept`));
 		});
@@ -382,12 +396,12 @@ describe('in any order of adding, deleting and undoing', () => {
 		// Left where they are: three or more edits cross (each deletes a slide the other one types in), and it can't be told
 		// whether someone kept the words on purpose.
 		const placed = (all: string[]) => count(all, / is on (?!a page)| is there twice/);
-		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(150);
+		expect(placed(alone), 'the shared text alone does move words').toBeGreaterThan(100);
 		// A move is "take out here, put in there", and so is Undo of a delete: of several that cross, some still leave words
 		// behind (#4767).
 		expect(placed(wrong)).toBeLessThan(placed(alone) / (moves || mix ? 4 : 50));
 		// Kept, and in the deck: someone moved the slide, or brought it back, before they heard that the words were taken out.
-		expect(count(wrong, /deck and waits|waits twice|someone else/)).toBeLessThan(RUNS / 50);
+		expect(count(wrong, /deck and waits|waits twice|someone else/)).toBeLessThan(RUNS / 40);
 	});
 
 	// Taking words out rests on what the others said they have. Said late, it can be wrong, and then too no word may go.

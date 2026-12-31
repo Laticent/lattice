@@ -18,7 +18,7 @@ import { localRelay } from './live-relay';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 import { storedDecks } from './vault-profile';
 
-const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
+const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.\n'].join('\n\n---\n\n');
 
 /** The deck source this page holds: what the Studio last saved. */
 const sourceOf = (page: Page) => savedDeck(page);
@@ -194,7 +194,7 @@ function failFirstOffers(n: number) {
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -232,6 +232,10 @@ async function liveSession(
 	await host.locator('#live-start-name').fill('Host');
 	await host.getByRole('button', { name: 'Start live session' }).click();
 	await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	if (fault.viewer) {
+		await host.getByRole('button', { name: 'Link permission' }).click();
+		await host.getByRole('menuitem', { name: 'Can view' }).click();
+	}
 	const link = await host.locator('input[aria-label="Invite link"]').inputValue();
 	expect(link, 'witness: the panel shows an invite link').toContain('#live=');
 
@@ -250,7 +254,8 @@ async function liveSession(
 	await guest.getByRole('button', { name: 'Ask to join' }).click();
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
-	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
+	// A session ends the deck's last line, so that a word typed there and a slide put in after it are two places.
+	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck.replace(/\n*$/, (end) => end || '\n'));
 	/** One more person, let in the same way. */
 	const third = async () => {
 		const c = await browser.newContext(opts);
@@ -1564,6 +1569,88 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		expect(whole(await deckEditorText(guest)), 'the guest still has the whole deck').toBe(true);
 	});
 
+	// The session takes a moment to come back, and seconds on a slow machine. Another deck opened in that time ended it with no
+	// question. The moment is held open here, so every machine meets it: by the session code, which is still on its way, or by the
+	// first thing the return does. In the third, the host has started a new session by the time the old one could come back.
+	for (const [when, held] of [['before the session code has loaded', 'code'], ['before the reloaded session is back', 'return'], ['and starts a new session before the old one is back', 'new']] as const) test(`a host who opens another deck ${when} is asked first, it stays ended, and the guest is told`, async ({ browser }, info) => {
+		type Hooks = { __opening?: boolean; __letOpen?: () => void };
+		// Who only views can't take the session over, so however slow the machine is, the guest is still there to be told.
+		let code = '';
+		let codeAsked = false;
+		let letCode = () => {};
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true }, async (ctx, role) => {
+			if (role === 'host') ctx.on('request', (r) => {
+				if (/\/_astro\/live-controller\.[^/]+\.js$/.test(r.url())) code = new URL(r.url()).pathname;
+			});
+		});
+		const save = () => host.evaluate(() => sessionStorage.getItem('feybon-live-host'));
+		await expect.poll(save, { message: 'witness: the session is saved for the reload', timeout: 30_000 }).not.toBeNull();
+		const room = JSON.parse((await save()) ?? '').room;
+		if (held === 'code') {
+			expect(code, 'witness: the session code came from its own file').not.toBe('');
+			const go = new Promise<void>((done) => {
+				letCode = done;
+			});
+			// WebKit takes the file from memory on a reload, where no route sees it. The reloaded page asks for it by another address.
+			await host.route((url) => url.pathname.startsWith('/studio'), async (route) => {
+				if (route.request().resourceType() !== 'document') return route.continue();
+				const response = await route.fetch();
+				const map = JSON.stringify({ imports: { [code]: `${code}?held` } });
+				await route.fulfill({ response, body: (await response.text()).replace('<head>', `<head><script type="importmap">${map}</script>`) });
+			});
+			await host.route((url) => url.pathname === code && url.search === '?held', async (route) => {
+				codeAsked = true;
+				await go;
+				await route.continue();
+			});
+		} else await host.addInitScript(() => {
+			const subtle = crypto.subtle;
+			const decrypt = subtle.decrypt.bind(subtle);
+			const w = window as unknown as Hooks;
+			const go = new Promise<void>((done) => {
+				w.__letOpen = done;
+			});
+			Object.defineProperty(subtle, 'decrypt', {
+				configurable: true,
+				value: async (...a: Parameters<typeof decrypt>) => {
+					const first = !w.__opening; // the old session's own save; a new session opens what it needs
+					w.__opening = true;
+					if (first) await go;
+					return decrypt(...a);
+				},
+			});
+		});
+		await host.reload();
+		await expect.poll(async () => codeAsked || (await host.evaluate(() => (window as unknown as Hooks).__opening === true)), { message: 'witness: the session is on its way back', timeout: 60_000 }).toBe(true);
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click();
+		await expectNotice(host, /Live session ended/);
+		await toSourceIfCompose(host);
+		await expect(host.locator('.cm-content')).not.toContainText('Body two.');
+		if (held === 'new') {
+			const start = host.getByRole('button', { name: 'Start live session' });
+			if (!(await start.isVisible())) await host.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+			await host.locator('#live-start-name').fill('Host');
+			await start.click();
+			await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+		}
+		letCode();
+		await host.evaluate(() => (window as unknown as Hooks).__letOpen?.());
+		await expectNotice(guest, /The host ended the session/);
+		await expect(guest.locator('.cm-content, .cs-host').first(), 'the guest keeps the deck').toContainText('Body two.');
+		// It is over for the host too once it lets go of the session, which it held against a second tab.
+		await expect.poll(() => host.evaluate(async (old) => (await navigator.locks.query()).held?.filter((l) => l.name?.startsWith('feybon-live-host:') && l.name.includes(old)).length, room), { timeout: 30_000 }).toBe(0);
+		await expect(host.locator('.cm-content'), 'the shared text went into another deck').not.toContainText('Body two.');
+		if (held === 'new') {
+			await expect(host.getByText('In this session (1/4)'), 'the new session was replaced or ended').toBeVisible();
+			await expect.poll(async () => JSON.parse((await save()) ?? 'null')?.room ?? room, { message: 'the new session is not the one saved for a reload' }).not.toBe(room);
+			return;
+		}
+		await expect(host.locator('[data-live-pill]'), 'the session came back on another deck').toHaveCount(0);
+		expect(await save()).toBeNull();
+	});
+
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {
 		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
 			if (role === 'host') await ctx.addInitScript(networkSwitch);
@@ -1583,5 +1670,136 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		await host.evaluate(() => (window as unknown as { __dropNetwork: () => void }).__dropNetwork());
 		await openLivePanel(guest);
 		await expect(guest.locator('input[aria-label="Invite link"]'), 'the heir hosts after the grace period').toBeVisible({ timeout: 90_000 });
+	});
+});
+
+// Someone back from a dropped connection sends all they did in one message. Taken for one change, a slide they deleted and a line
+// they rewrote on the next one looked like one change around that slide's title, and the slide was cut in two (#4823).
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session after a dropped connection ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	type Net = { __dropNetwork: () => void; __offline: boolean };
+	const deleteInCompose = async (page: Page, says: string) => {
+		const slide = page.locator('.cs-slide', { hasText: says });
+		await slide.getByRole('button', { name: 'Delete slide' }).click();
+		// With others in the session it asks first, in the same press.
+		const sure = slide.getByRole('button', { name: 'Confirm delete slide' });
+		if (await sure.count()) await sure.click();
+		await expect(slide).toHaveCount(0);
+	};
+
+	test('a guest who deletes a slide and rewrites a line while offline comes back to the same deck as the host', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(networkSwitch);
+		});
+		await openCompose(guest);
+		await guest.evaluate(() => (window as unknown as Net).__dropNetwork());
+		await deleteInCompose(guest, 'Body one.');
+		await guest.locator('.cs-slide p', { hasText: 'Body two.' }).click({ clickCount: 3 });
+		await guest.keyboard.type('Rewritten');
+		const [, two, three] = DECK.split('\n\n---\n\n');
+		const mine = [two.replace('Body two.', 'Rewritten'), three].join('\n\n---\n\n');
+		await expect.poll(() => sourceOf(guest)).toBe(mine);
+		expect(await sourceOf(host), 'witness: the host has not heard').toContain('Body one.');
+		await guest.evaluate(() => {
+			(window as unknown as Net).__offline = false;
+		});
+		for (const page of [host, guest]) await expect.poll(() => sourceOf(page), { message: 'the same two slides on both screens', timeout: 120_000 }).toBe(mine);
+	});
+
+	test('Undo brings a slide back whole, after someone else deleted it too and the one above it', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(networkSwitch);
+		});
+		await openCompose(guest);
+		await openCompose(host);
+		await guest.evaluate(() => (window as unknown as Net).__dropNetwork());
+		await deleteInCompose(guest, 'Body one.');
+		await deleteInCompose(guest, 'Body two.');
+		await deleteInCompose(host, 'Body two.');
+		await guest.evaluate(() => {
+			(window as unknown as Net).__offline = false;
+		});
+		await expect.poll(() => sourceOf(host), { message: 'the host has heard', timeout: 120_000 }).not.toContain('Body one.');
+		await studioUndo(host).click();
+		const [, two, three] = DECK.split('\n\n---\n\n');
+		for (const page of [host, guest])
+			await expect.poll(async () => (await sourceOf(page)).split(/\n+---\n+/).map((x) => x.trim()).filter(Boolean), { message: 'two slides, apart, on both screens', timeout: 30_000 }).toEqual([two.trim(), three.trim()]);
+	});
+});
+
+/** Serves this context the Studio with the version a session had before `PROTOCOL_VERSION` 3, while `old.on`: a tab left open
+ *  across a publish. `served`: how often each version went out. */
+type Published = { on: boolean; served: { old: number; now: number } };
+async function acrossPublish(ctx: BrowserContext, old: Published): Promise<void> {
+	// As in a real publish, the new version's scripts have new addresses: WebKit keeps a script by its address for a reload.
+	await ctx.route(/\/studio\/(\?.*)?$/, async (route) => {
+		const answer = await route.fetch();
+		const page = await answer.text();
+		await route.fulfill({ response: answer, body: old.on ? page : page.replaceAll(/((?:src|href|component-url|renderer-url)=")\/_astro\//g, '$1/_new/') });
+	});
+	await ctx.route(/\/(_astro|_new)\/.*\.js$/, async (route) => {
+		const url = route.request().url();
+		const isNew = url.includes('/_new/');
+		if (!isNew && !/\/dist\.[^/]*\.js$/.test(url)) return route.fallback();
+		const answer = await route.fetch({ url: url.replace('/_new/', '/_astro/') });
+		const now = await answer.text().catch(() => null);
+		if (now === null) return route.abort(); // the page was reloaded while it was on its way
+		const was = now.replaceAll(/(?<=t:`hello`,v:|\.v!==)3\b/g, '2');
+		if (was !== now) old.served[isNew ? 'now' : 'old']++;
+		await route.fulfill({ response: answer, body: isNew ? now : was });
+	});
+	await ctx.route(/\/_new\/.*\.(?!js$)\w+$/, async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace('/_new/', '/_astro/') }) }));
+}
+/** Reloads `page` as after a publish: it gets the new version. */
+async function reloadToNew(page: Page, old: Published): Promise<void> {
+	old.on = false;
+	await page.reload();
+	await expect.poll(() => old.served.now, { message: 'witness: the reloaded page got the new version', timeout: 60_000 }).toBeGreaterThan(0);
+}
+
+// Two versions of the Studio that edit one deck by different rules can cut each other's text (#4823), so they never share a
+// session. Whoever still has the old one gets back in by a reload, with all they typed.
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session across a publish ${tag}`, () => {
+	test.describe.configure({ timeout: 240_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	const pair = async (browser: Browser, info: TestInfo) => {
+		const old = { host: { on: true, served: { old: 0, now: 0 } }, guest: { on: true, served: { old: 0, now: 0 } } };
+		const both = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => acrossPublish(ctx, old[role]));
+		expect(Math.min(old.host.served.old, old.guest.served.old), 'witness: both started on the old version').toBeGreaterThan(0);
+		return { ...both, old };
+	};
+	const label = (page: Page) => page.locator('[data-live-pill] button').first().getAttribute('aria-label', { timeout: 2000 }).catch(() => '');
+	const has = async (page: Page, words: string) => ((await deckEditorText(page)) ?? '').includes(words);
+
+	test('a guest who reloads first is told to wait for the host, and is let in once the host reloads', async ({ browser }, info) => {
+		const { host, guest, old } = await pair(browser, info);
+		await reloadToNew(guest, old.guest);
+		await expect(guest.getByText('Reload to join')).toBeVisible({ timeout: 60_000 });
+		await toSourceIfCompose(host);
+		await appendToEditor(host, '\n\nWritten on the old version.');
+		await reloadToNew(host, old.host);
+		await expect.poll(() => label(host), { message: 'the guest is back', timeout: 90_000 }).toContain('Guest');
+		await toSourceIfCompose(guest);
+		await expect.poll(() => has(guest, 'Written on the old version.'), { timeout: 30_000 }).toBe(true);
+	});
+
+	test('when the host reloads first, what both type meanwhile comes together as the guest reloads', async ({ browser }, info) => {
+		const { host, guest, old } = await pair(browser, info);
+		await reloadToNew(host, old.host);
+		await expect.poll(() => label(host), { timeout: 60_000 }).toContain('nobody else yet');
+		await toSourceIfCompose(guest);
+		await appendToEditor(guest, '\n\nThe guest, on the old version.');
+		await toSourceIfCompose(host);
+		await appendToEditor(host, '\n\nThe host, on the new version.');
+		await openLivePanel(guest);
+		await expect(guest.getByText('you are hosting now').first(), 'the old tab is told the host is gone').toBeVisible({ timeout: 90_000 });
+		expect(await has(host, 'The guest'), 'the two versions share no text').toBe(false);
+		await reloadToNew(guest, old.guest);
+		for (const page of [host, guest]) {
+			await toSourceIfCompose(page);
+			await expect.poll(async () => (await has(page, 'The guest')) && (await has(page, 'The host')), { message: 'both texts, on both screens', timeout: 90_000 }).toBe(true);
+		}
 	});
 });

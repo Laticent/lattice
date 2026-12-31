@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
+import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../deck-apply';
+import { applyEdits, BreakKeeper, endLastLine } from './break-keeper';
+import { Changes, packed, unpacked } from './changes';
+import { slideSteps } from './slide-edits';
+import { TextCarry } from './text-carry';
+
+const slidesOf = (text: string) => buildDeckIndex(text).units.map((u) => text.slice(u.start, u.end));
+const count = (all: string[], x: string) => all.filter((y) => y === x).length;
+
+/** The same four slides, as people write them. All end alike in the first: a smallest change then borrows letters most (#4823). */
+const DECKS = {
+	'ends alike': '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n\n---\n\n# Gamma\n\ngamma\n\n---\n\n# Delta\n\ndelta\n',
+	'blank lines of all sizes, no last line break': '# Alpha\n\nalpha\n\n\n---\n\n\n# Beta\n\n- one\n  - two\n\n---\n# Gamma\n\ngamma 🎉\n\n---\n\n\n# Delta\n\n```js\nrun()\n```',
+	'an empty slide': '# Alpha\n\nalpha\n\n---\n\n---\n\n# Gamma\n\ngamma\n\n---\n\n# Delta\n\ndelta\n',
+	'front matter': '---\ntheme: feybon\n---\n\n# Alpha\n\nalpha.\n\n---\n\n# Beta\n\nbeta.\n\n---\n\n# Gamma\n\ngamma.\n\n---\n\n# Delta\n\ndelta.\n',
+};
+
+type Op = { name: string; slide: number; run: (text: string) => { source: string; active: number; moved?: readonly number[] } };
+const ops = (who: string): Op[] =>
+	[0, 1, 2, 3].flatMap((i) => [
+		{ name: `deletes ${i}`, slide: i, run: (t: string) => deleteSlide(t, i) },
+		{ name: `duplicates ${i}`, slide: -1, run: (t: string) => duplicateSlide(t, i) },
+		{ name: `adds after ${i}`, slide: -1, run: (t: string) => addSlideAfter(t, i, `# New ${who}\n\nnew ${who}`) },
+		...[0, 1, 2, 3].filter((to) => to !== i).map((to) => ({ name: `moves ${i} to ${to}`, slide: -1, run: (t: string) => moveSlide(t, i, to) })),
+	]);
+
+/** Two people, each with the deck. Runs what each does before hearing of the other, and returns the text they end with. `cutOff`:
+ *  their connection was down, and each then gets what the other has. A reload forgets the single changes. `undone`: the first then undoes
+ *  what they did. */
+function together(text: string, how: { cutOff?: boolean | 'and reloaded'; undone?: boolean }, ...did: Op[][]): string {
+	const { cutOff, undone } = how;
+	const docs = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }));
+	docs[0].getText('t').insert(0, text);
+	endLastLine(docs[0].getText('t'));
+	Y.applyUpdate(docs[1], Y.encodeStateAsUpdate(docs[0]), 'peer');
+	const inbox: Uint8Array[][] = [[], []];
+	const own = docs.map(() => new Changes());
+	const keepers = docs.map((d, i) => {
+		const t = d.getText('t');
+		const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
+		t.observe((e) => keeper.changed(e, t.toString()));
+		d.on('update', (u: Uint8Array, origin: unknown) => {
+			if (origin === 'peer') return;
+			own[i].add(u);
+			inbox[1 - i].push(packed([u]));
+		});
+		return keeper;
+	});
+	const undo = new Y.UndoManager(docs[0].getText('t'), { captureTimeout: 0 });
+	did.forEach((all, i) => {
+		const t = docs[i].getText('t');
+		for (const op of all) {
+			const was = t.toString();
+			const { source, active, moved } = op.run(was);
+			const edits = new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? [];
+			docs[i].transact(() => applyEdits(t, edits));
+			expect(t.toString()).toBe(source);
+		}
+	});
+	const whole = () => {
+		for (const [i, d] of docs.entries()) inbox[1 - i] = [bare ? packed([Y.encodeStateAsUpdate(d)]) : own[i].all(d)];
+	};
+	const bare = cutOff === 'and reloaded';
+	if (cutOff) whole();
+	const hear = () => {
+		for (const [i, d] of docs.entries())
+			for (const message of inbox[i].splice(0))
+				for (const u of unpacked(message, d)) {
+					keepers[i].hears(u);
+					Y.applyUpdate(d, u, 'peer');
+				}
+	};
+	while (inbox.some((x) => x.length)) hear();
+	if (undone) undo.undo();
+	while (inbox.some((x) => x.length)) hear();
+	// Another blip, with nothing new on either side, changes nothing.
+	const settled = docs[0].getText('t').toString();
+	whole();
+	hear();
+	expect(docs[0].getText('t').toString()).toBe(settled);
+	expect(docs[1].getText('t').toString()).toBe(docs[0].getText('t').toString());
+	return docs[0].getText('t').toString();
+}
+
+describe('two slide changes made at once', () => {
+	it.each(Object.entries(DECKS).flatMap(([deck, text]) => [[deck, 'one by one', text] as const, [deck, 'after a dropped connection', text] as const]))('keep every slide whole and apart: all pairs, in a deck with %s, heard %s', (_, how, text) => {
+		const wrong: string[] = [];
+		for (const a of ops('A'))
+			for (const b of ops('B')) {
+				const end = slidesOf(together(text, { cutOff: how !== 'one by one' }, [a], [b])).map((s) => s.trim());
+				const kept = slidesOf(text).filter((s, i) => s.trim() && i !== a.slide && i !== b.slide);
+				const bad = kept.some((s) => !count(end, s.trim())) || end.some((s) => (s.match(/^# /gm)?.length ?? 0) > 1);
+				if (bad) wrong.push(`${a.name} | ${b.name}: ${JSON.stringify(end)}`);
+			}
+		expect(wrong).toEqual([]);
+	});
+});
+
+/** A word typed over the first word of the last line of the slide titled `title`, in a deck that has it once. */
+const typesIn = (title: string): Op => ({
+	name: `types in ${title}`,
+	slide: -1,
+	run: (t) => {
+		const at = t.indexOf(title.toLowerCase());
+		return { source: at < 0 ? t : `${t.slice(0, at)}word${t.slice(at + title.length)}`, active: -1 };
+	},
+});
+
+describe('someone back from a dropped connection', () => {
+	it('finds exactly what they had, when nobody else changed anything', () => {
+		const text = DECKS['ends alike'];
+		for (const op of ops('A'))
+			for (const title of ['Alpha', 'Beta', 'Gamma', 'Delta'])
+				for (const did of [[op, typesIn(title)], [typesIn(title), op]]) {
+					const mine = did.reduce((t, x) => x.run(t).source, text);
+					for (const cutOff of [true, 'and reloaded'] as const) {
+						expect(together(text, { cutOff }, [], did)).toBe(mine);
+						expect(together(text, { cutOff }, did, [])).toBe(mine);
+					}
+				}
+	});
+});
+
+describe('Undo of a slide change', () => {
+	it('brings a slide back whole and apart, after someone else moved or deleted two slides', () => {
+		const text = DECKS['ends alike'];
+		const wrong: string[] = [];
+		const some = (who: string) => ops(who).filter((x) => /^(moves|deletes)/.test(x.name));
+		for (const a of some('A'))
+			for (const b of some('B'))
+				for (const c of some('B').filter((x) => !/3/.test(x.name))) {
+					const end = together(text, { undone: true }, [a], [b, c]);
+					if (/\S\n---$/m.test(end) || slidesOf(end).some((s) => (s.match(/^# /gm)?.length ?? 0) > 1)) wrong.push(`${a.name}, undone | ${b.name}, ${c.name}: ${JSON.stringify(end)}`);
+				}
+		expect(wrong).toEqual([]);
+	});
+
+	it('leaves a word someone typed in the slide meanwhile on that slide', () => {
+		const text = DECKS['ends alike'];
+		for (const [i, title] of ['Alpha', 'Beta', 'Gamma', 'Delta'].entries())
+			for (const a of ops('A').filter((x) => new RegExp(`^(moves|deletes) ${i}`).test(x.name))) {
+				const on = slidesOf(together(text, { undone: true }, [a], [typesIn(title)])).filter((s) => s.includes('word'));
+				expect(on.map((s) => s.includes(`# ${title}`)), a.name).toEqual([true]);
+			}
+	});
+
+	it.each(Object.entries(DECKS))('brings back the exact text, and Redo the change: every one, in a deck with %s', (_, text) => {
+		for (const op of ops('A')) {
+			const t = new Y.Doc().getText('t');
+			t.insert(0, text);
+			endLastLine(t);
+			const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
+			t.observe((e) => keeper.changed(e, t.toString()));
+			const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+			const was = t.toString();
+			const { source, active, moved } = op.run(was);
+			t.doc?.transact(() => applyEdits(t, new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? []));
+			undo.undo();
+			expect(t.toString()).toBe(was);
+			undo.redo();
+			expect(t.toString()).toBe(source);
+		}
+	});
+});
+
+describe('slideSteps', () => {
+	it('puts in and takes out whole lines, and touches no letter of another slide', () => {
+		const text = DECKS['ends alike'];
+		for (const op of ops('A')) {
+			const { source, active, moved } = op.run(text);
+			let now = text;
+			for (const { edit } of slideSteps(text, source, { slide: active, moved }) ?? []) {
+				expect([edit.from, now[edit.from - 1] ?? '\n']).toEqual([edit.from, '\n']);
+				now = now.slice(0, edit.from) + edit.insert + now.slice(edit.to);
+			}
+			expect(now).toBe(source);
+		}
+	});
+	it('says which of two slides that read the same is the new one', () => {
+		const text = '# One\n\n---\n\n# Two\n';
+		const steps = slideSteps(text, '# One\n\n---\n\n# One\n\n---\n\n# Two\n', { slide: 1 });
+		expect(steps?.map((s) => s.edit)).toEqual([{ from: 6, to: 6, insert: '\n---\n\n# One\n' }]);
+	});
+	it('leaves a slide cut in two or joined to the next to a smallest change', () => {
+		expect(slideSteps('# One\n\na\n\nb\n', '# One\n\na\n\n---\n\nb\n')).toBeNull();
+	});
+});
+
+describe('someone who only views', () => {
+	it('puts nothing right', () => {
+		const doc = new Y.Doc();
+		const t = doc.getText('t');
+		t.insert(0, 'x\n\n---\n\ny');
+		const keeper = new BreakKeeper(t, () => false);
+		t.observe((e) => keeper.changed(e, t.toString()));
+		const peer = new Y.Doc();
+		Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc));
+		peer.getText('t').insert(1, '# Slide\n\n');
+		const update = Y.encodeStateAsUpdate(peer);
+		keeper.hears(update);
+		Y.applyUpdate(doc, update, 'peer');
+		expect(t.toString()).toBe(peer.getText('t').toString());
+	});
+});

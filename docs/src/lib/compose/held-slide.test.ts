@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { editOf } from '@/components/studio/live/text-carry';
+import { slideSteps } from '@/components/studio/live/slide-edits';
+import { editOf } from '@/components/studio/live/text-edits';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { followHeld, type HeldSlide, heldAt, holdSlide, isSwallowed } from './held-slide';
 
@@ -19,9 +20,9 @@ function follow(n: number, decks: string[][], lost = false, slides: number[] = [
 	const at = decks.slice(1).map((next, k) => {
 		const was = deck.source;
 		deck = lost ? buildDeckIndex(deckOf(next)) : updateDeckIndex(deck, deckOf(next));
-		const edit = editOf(was, deck.source, slides[k]);
-		const { from, to, insert } = edit ?? { from: 0, to: 0, insert: '' };
-		followHeld(deck, { was, steps: [{ from, to, insert: '' }, { from, to: from, insert }], many: false });
+		const known = slides[k] === undefined ? null : slideSteps(was, deck.source, { slide: slides[k] });
+		const edits = known?.map((s) => s.edit) ?? [editOf(was, deck.source) ?? { from: 0, to: 0, insert: '' }];
+		followHeld(deck, { was, steps: edits.flatMap(({ from, to, insert }) => [{ from, to, insert: '' }, { from, to: from, insert }]), many: false });
 		return heldAt(held, deck);
 	});
 	return { at, held, deck };
@@ -82,6 +83,16 @@ describe('a slide whose id is gone', () => {
 		const second = holdSlide(was, 1) as HeldSlide;
 		for (let n = 0; n < 4; n++) holdSlide(was, 0);
 		expect(heldAt(second, now)).toBe(-1);
+	});
+	it('is known when it was held in the text an own change made, before that change came by', () => {
+		const was = deckOf([A, B, B, C]);
+		const deck = buildDeckIndex(`${was}\n`);
+		const held = holdSlide(deck, 1) as HeldSlide;
+		followHeld(deck, { was, steps: [{ from: was.length, to: was.length, insert: '\n' }], many: false });
+		const at = deck.source.indexOf(B) + B.length;
+		const next = updateDeckIndex(deck, `${deck.source.slice(0, at)} More.${deck.source.slice(at)}`);
+		followHeld(next, { was: deck.source, steps: [{ from: at, to: at, insert: ' More.' }], many: false });
+		expect(heldAt(held, next)).toBe(1);
 	});
 	it('is known when several slides above those that read the same made way for one more', () => {
 		expect(follow(2, [[A, C, B, B], [B, B, B]]).at).toEqual([1]);

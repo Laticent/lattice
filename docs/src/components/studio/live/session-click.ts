@@ -6,7 +6,8 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, stripFrontMatter, type TermEntry } from '@/lib/front-matter';
 import { partText, unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
-import { editOf, type Span, sharedEnd, sharedStart, type View } from './text-carry';
+import type { View } from './text-carry';
+import { editOf, type Span, sharedEnd, sharedStart } from './text-edits';
 import { rebase } from './text-rebase';
 
 /** A written slide, and the heading part of it when the slide renders as several. */

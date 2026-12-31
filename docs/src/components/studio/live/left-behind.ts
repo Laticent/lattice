@@ -13,7 +13,7 @@ import { notesOf } from '../../../lib/slide-directives';
 import type { WordsField } from '../waiting-words';
 import type { Delta } from './text-carry';
 
-type Range = { from: number; to: number };
+export type Range = { from: number; to: number };
 /** For each browser, by its Yjs client id, how many of each other browser's changes it has. */
 export type Seen = ReadonlyMap<number, Readonly<Record<string, number>>>;
 /** A slide deleted around my words: the slide without them, the words, and where their letters are in the text now. */
@@ -125,9 +125,13 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 	 *  what I typed over, so most of the other slide, in the same order, is enough. */
 	const moved = (text: string) => {
 		const after = ytext.toString();
-		return buildDeckIndex(after).units.some((u) => {
-			const slide = after.slice(u.start, u.end).trim();
-			if (text.length * 2 < slide.length || !added.some((a) => a.from < u.end && a.to > u.start)) return false;
+		const slides = (t: string) => buildDeckIndex(t).units.map((u) => ({ ...u, slide: t.slice(u.start, u.end).trim() }));
+		// Also as they put it in: a word of mine on top of its `---` makes that a heading, and no slide starts there.
+		const put = [...slides(after).filter((u) => added.some((a) => a.from < u.end && a.to > u.start)), ...added.flatMap((a) => slides(`\n${after.slice(a.from, a.to)}`))];
+		const title = text.split('\n')[0];
+		return put.some(({ slide }) => {
+			// What I typed over can be most of it: then its first line, the title, says which slide it is.
+			if (text.length * 2 < slide.length && title !== slide.split('\n')[0]) return false;
 			let at = 0;
 			for (const letter of slide) if (text.startsWith(letter, at)) at += letter.length;
 			return at === text.length;

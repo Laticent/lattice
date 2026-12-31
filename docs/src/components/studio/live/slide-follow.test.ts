@@ -6,8 +6,10 @@ import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import { createFocusHub } from '@/lib/fuoco';
 import { seeded } from '@/test/seeded';
+import type { Known } from './live-store';
 import { onMovedSlide } from './session-click';
-import { type Known, type Span, TextCarry, View } from './text-carry';
+import { TextCarry, View } from './text-carry';
+import type { Span } from './text-edits';
 
 type Slide = { key: number; text: string };
 const deckOf = (slides: Slide[]) => slides.map((s) => s.text).join('\n\n---\n\n');
@@ -250,8 +252,9 @@ function typedMeanwhile(seed: number, move: boolean, place: string) {
 }
 
 describe('a word a co-editor types in the slide I move or delete, when another slide reads the same', () => {
-	// A move is "take out here, put in there", so a word typed at the slide's end stays behind. Today's numbers, to bring to 0 (#4767).
-	it.each([[10, 'middle', 0, 2423], [12, 'end', 1605, 364]])('is not lost by a move, but can end up outside the slide (seed %i, typed at its %s)', (seed, place, apart, refused) => {
+	// A move is "take out here, put in there", so a word typed in the slide meanwhile clashes with it, also at its end: the move is
+	// refused, and can be made again. Today's numbers, to bring to 0 (#4767).
+	it.each([[10, 'middle', 0, 2423], [12, 'end', 0, 1969]])('is not lost by a move, but is refused (seed %i, typed at its %s)', (seed, place, apart, refused) => {
 		const now = typedMeanwhile(seed, true, place);
 		expect(now.lost).toBe(0);
 		expect(now.apart).toBeLessThanOrEqual(apart);

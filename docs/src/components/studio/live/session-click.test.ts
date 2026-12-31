@@ -4,7 +4,8 @@ import { setFrontMatterTerms, type TermEntry } from '@/lib/front-matter';
 import { termEntries } from '@/lib/resolve-narration';
 import { addAfterAt, deleteAt, dropAt, moveAt } from '../deck-apply';
 import { mergeTerms, onMovedSlide, placeIn, slideIn, wordsShown } from './session-click';
-import { editOf, TextCarry } from './text-carry';
+import { TextCarry } from './text-carry';
+import { editOf } from './text-edits';
 
 // Where a slide on screen stands in a newer text, one rule at a time. The rules together, over random edits, are in
 // live-controller.test.ts.

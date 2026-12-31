@@ -15,8 +15,10 @@ export const TAG_AWARENESS = 2;
 export const TAG_POST = 3;
 
 /** Bumped on any incompatible change; a peer ignores a hello from another version.
- *  2 (2026-10-07): succession — hellos carry a cert chain, and the host role can move. */
-export const PROTOCOL_VERSION = 2;
+ *  2 (2026-10-07): succession — hellos carry a cert chain, and the host role can move.
+ *  3 (2026-12-31): slides own whole lines in the shared deck. A Studio from before it cuts letters off the slides next to the one
+ *  it moves, so the two must not edit one deck (#4823). */
+export const PROTOCOL_VERSION = 3;
 
 export type Control =
 	/** host → a peer that is not a member: who is hosting and what (§4.2), signed with the key the

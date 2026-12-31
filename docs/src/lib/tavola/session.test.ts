@@ -734,12 +734,12 @@ describe('round 2 (red-team + checker, 2026-10-06)', () => {
 		expect(a.s.getState().members).toEqual([]);
 	});
 
-	it('a hello from another protocol version says so instead of timing out as a network problem', async () => {
+	it.each([['a newer', PROTOCOL_VERSION + 1], ['an older', PROTOCOL_VERSION - 1]])('a hello from %s protocol version says so instead of timing out as a network problem', async (_, v) => {
 		const net = createMemoryNetwork();
 		const g = guest(net);
 		const r = raw(net);
 		await settle(net);
-		r.t.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION + 1, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' }), g.t.selfId);
+		r.t.send(encodeControl({ t: 'hello', v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' }), g.t.selfId);
 		await settle(net);
 		expect(g.s.getState().stage).toBe('outdated');
 		// A real host of this version still takes the guest on.
@@ -1027,6 +1027,28 @@ describe('succession: a regency while the host is away (2026-10-07)', () => {
 		back.text.insert(0, 'S ');
 		await settle(net);
 		for (const p of [a, c, d]) expect(p.text.toString()).toBe(back.text.toString());
+	});
+
+	it('a first host that `yields` leaves the session to whoever took it over, and still ends one nobody did', async () => {
+		for (const takenOver of [true, false]) {
+			const { net, clock, h, a, c } = await trio();
+			const saved = h.s.succession();
+			const tokens = h.s.exportTokens();
+			net.drop(h.t.selfId);
+			await settle(net);
+			if (takenOver) await until(net, clock, ROUND);
+			expect(a.s.getState().isHost).toBe(takenOver);
+			const { key: _k, selfToken, ...succession } = saved as NonNullable<typeof saved>;
+			const back = host(net, { clock, host: { name: 'Sharmarke', invite: { title: 'Q3', hostName: 'Sharmarke' }, key: KEY, tokens, selfToken, succession, yields: true } });
+			await settle(net);
+			await until(net, clock, 2000);
+			expect(back.s.getState().isHost).toBe(!takenOver);
+			expect(a.s.getState().isHost).toBe(takenOver);
+			if (takenOver) expect(hostOf(c)?.id).toBe(a.t.selfId);
+			back.s.end();
+			await settle(net);
+			for (const p of [a, c]) expect(p.s.getState().stage).toBe(takenOver ? 'live' : 'ended');
+		}
 	});
 
 	it('a first host whose tab was frozen (links come back, no reload) takes the session back the same way', async () => {
