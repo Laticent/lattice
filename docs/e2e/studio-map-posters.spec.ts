@@ -500,6 +500,11 @@ test('@webkit-tablet on WebKit, a tile whose load is slow still gets its poster'
 async function slowFrameDoesNotBlockTheTile(page: Page) {
 	test.setTimeout(120_000);
 	const tiles = await tileHolder(page);
+	// The engine gives a held load up after 30 s (`DOC_LOAD_WAIT_MS`), and the still would come from that. Here it never does.
+	await page.addInitScript(() => {
+		const set = window.setTimeout.bind(window) as (f: TimerHandler, ms?: number, ...rest: unknown[]) => number;
+		window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => set(ms === 30_000 ? () => {} : f, ms, ...rest)) as typeof window.setTimeout;
+	});
 	try {
 		await open(page, Array.from({ length: 24 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n'), () => tiles.hold(1));
 		await expect.poll(tiles.held, { message: 'no tile asked for the held script', timeout: 40_000 }).toBe(1);
@@ -513,15 +518,20 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 				return tile ? Number(tile.dataset.unit) : -1;
 			});
 		await expect.poll(under).toBeGreaterThanOrEqual(0);
-		// Its render has settled and asked for a picture: the wait under test is on.
-		await pastWindow(page, 1_500);
+		const held = Date.now();
+		await railSettled(page);
 		const slow = await under();
+		expect(slow, 'the held frame stands over no tile').toBeGreaterThanOrEqual(0);
+		// The tile must have had its turn to ask for a picture. The map has three frames, so it has when the other two tiles have
+		// theirs. Leaving sooner tests nothing.
+		await expect.poll(() => page.locator(`${RAIL} button[data-unit] img`).count(), { message: 'the two tiles beside the held one never got a poster', timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+		await pastWindow(page, 500);
 		const { full } = await railLength(page);
 		// Away and back. Which frame the pool puts on the tile is its own choice, and it can be the held one again, then or a
-		// moment later: only that earns another round. With another frame there, the still is due at once. Waiting longer would
-		// hide the fault, because the engine gives a held load up after about 30 s and the still came then.
+		// moment later, several times running: only that earns another round. With another frame there, the still is due at
+		// once.
 		let state = 'back';
-		for (let round = 0; state === 'back' && round < 6; round++) {
+		while (state === 'back' && Date.now() - held < 40_000) {
 			await scrollRail(page, 0);
 			await railSettled(page);
 			await expect.poll(under, { message: 'the held frame never left its tile', timeout: 15_000 }).not.toBe(slow);
@@ -532,7 +542,7 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 			const look = async () => ((await under()) === slow ? 'back' : (await tilesWithoutPoster(page, [slow])).length ? 'no still' : 'still');
 			await expect.poll(async () => { state = await look(); return state; }, { message: 'the tile waits on a frame it left', timeout: 15_000 }).not.toBe('no still');
 		}
-		expect(state, 'the held frame came back to the slow tile six times').toBe('still');
+		expect(state, 'the held frame kept coming back to the slow tile').toBe('still');
 		expect(tiles.held(), 'the first frame was released, so this proved nothing').toBe(1);
 	} finally {
 		tiles.close();
