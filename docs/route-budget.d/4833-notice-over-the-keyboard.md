@@ -1,7 +1,11 @@
-studio: +580
-playground: +580
+studio: +1001
+playground: +999
+home: +330
+components: +330
+getting-started: +330
 
-The toaster has a second shape, for a phone held sideways with the keyboard up (#4833): narrow, at the free end of the strip above the
-keys, with Undo first when several notices are up. It is in the toaster itself (`ui/sonner.tsx`), which both routes load at the start,
-because a notice can come before anything else has loaded. Measured on local builds: lazy-panel +557 B, every other route +0.
-Given back first: one reader for both width questions, in place of two.
+Two changes to the notices, in the toaster (`ui/sonner.tsx`, `ui/toast-reach.ts`) and the shared panel (`ui/persistent-surface.tsx`), which load at the start.
+A phone held sideways with the keyboard up gets a narrow notice at the free end of the strip above the keys, Undo first when several are
+up, and what is open under it makes room (#4833). A panel that stays mounted (Add slide, Share, Settings) no longer claims `aria-modal`, which made
+Safari hide the notices from VoiceOver; it keeps the page behind out itself, and the notices region holds an empty box from the start (#4814).
+Measured by CI on 3e88426aa: studio +1001 B, playground +999 B, no other route over its free bytes.
