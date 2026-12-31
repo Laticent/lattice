@@ -246,8 +246,8 @@ gestures at each width (a sample, not the whole corpus; text hidden for screen r
 | 1100 px | 71 | 0 | 1 | 0 | 5 | 1 |
 
 No gesture changed, and no hand that was clear now covers a word. The one left, on a small line set close
-above a heading (`examples/coda-everywhere.md` slide 3), covered words before too. One hand that covered
-its label now stands at the slide's edge (the 760 px "Per-team weighting UI" dot in the gallery's quadrant).
+above a heading (`examples/coda-everywhere.md` slide 3), covered words before too. Of the 30 hands still far
+from their target, 29 already were; one covered its label and now stands at the slide's edge (the 760 px "Per-team weighting UI" dot in the gallery's quadrant).
 The unit tests had the same wrong box, so they passed. One now reads the hand's size and centering off
 the stage, and `docs/e2e/present-guide-hand.spec.ts` watches the drawn hand in Present.
 
