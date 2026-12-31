@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { FRAME_MS, stepFrame } from './frame-clock';
+import { FRAME_MS, pauseFrames, stepFrame } from './frame-clock';
 
 // THE GUIDE'S MARKS, MEASURED THE SAME WAY ON EVERY STUDIO SURFACE (owner, 2026-12-18: "Size of the slide and the
 // resolution of the screen should not matter"; engineering/decisions/2026-12-18-guide-proportional-marks.md).
@@ -90,9 +90,9 @@ export async function recordMarks(page: Page, surface: Surface): Promise<void> {
 }
 
 /**
- * Press Play on `dialog` (Present's console) and step `page`'s frames until the reader has read the whole deck: the dock
- * shows Play again, on the last slide. A reading still going at `limitMs` of virtual time is a hang, not a slow runner,
- * and fails here.
+ * Stop `page`'s clock, press Play on `dialog` (Present's console) and step `page`'s frames until the reader has read the
+ * whole deck: the dock shows Play again, on the last slide. A reading still going at `limitMs` of virtual time is a hang,
+ * not a slow runner, and fails here.
  *
  * WAIT ON PROGRESS, NOT A FIXED TOTAL, AND IN BATCHES (F4 in engineering/decisions/2026-11-06-flaky-tests.md). The
  * two-slide deck is read by frame 1,375 (22 s of virtual time) at every window size. The specs used to step a flat
@@ -101,9 +101,16 @@ export async function recordMarks(page: Page, surface: Surface): Promise<void> {
  * frames, not their timing against each other (`stepFrame`), and this oracle reads where a mark is, not when. The
  * Guide draws only on the reader's cues, so once Play is back no mark can come: measured, all eight marks are in by
  * then, the same eight the flat 45 s recorded.
+ *
+ * PLAY WAITS FOR THE FULL READING, then the clock stops. Present opens on a quick reading of the Markdown, and the full
+ * one, which binds each sentence to what it is about, lands later. Play before it reads that slide with other marks, so a
+ * size that lost the race disagreed with the rest. The wait comes before the pause: the page's work runs on its clock.
+ * What a person sees who presses Play that early is #4824.
  */
 export async function readToEnd(page: Page, dialog: Locator, limitMs = 45_000): Promise<void> {
 	const BATCH = 25;
+	await expect(dialog).toHaveAttribute('data-narration', 'projected');
+	await pauseFrames(page);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// The reading has started before the first ask, or that ask would see the Play it just pressed.
 	await expect(dialog.getByRole('button', { name: 'Pause' })).toBeVisible();
