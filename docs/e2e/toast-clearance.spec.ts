@@ -206,6 +206,55 @@ test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the t
 	await page.context().close();
 });
 
+// A phone held sideways is wider than 600 px, so its toast kept the desktop's corner, all of it under the keys, and was gone
+// with its Undo after 6 s (#4833). The sizes are the iPhone 17 Pro Simulator's picture (iOS 26.5, run 52873589241): 874 x 292
+// px of page, 85 of them above the keys, and Safari's own bar over x 132 to 742 of those. Safari takes the bar out of the
+// visible height, so the page reads 16 px, and nothing says where the bar's ends are: they are written down here. `main` fails: the toast's top is below the 85 px.
+for (const turn of [
+	{ name: 'camera at the left', angle: 90, side: 'right' },
+	{ name: 'camera at the right', angle: 270, side: 'left' },
+] as const) {
+	test(`@crosswidth @webkit-phone phone held sideways, ${turn.name}: with the keyboard up the whole toast can be seen, beside Safari's bar`, async ({ browser }, testInfo) => {
+		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
+		const page = await ctx.newPage();
+		await page.addInitScript((angle) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle } }), turn.angle);
+		await gotoStudio(page);
+		// Sideways the Studio only shows the deck, so the panel is opened upright, and then the phone is turned.
+		await page.getByRole('button', { name: /^New slide$/ }).first().click();
+		await page.getByRole('button', { name: /^New slide after$/ }).first().click();
+		const field = page.locator('[data-slot="sheet-content"] input:visible, [data-slot="persistent-surface-box"] input:visible').first();
+		await expect(field).toBeVisible();
+		await page.setViewportSize({ width: 874, height: 292 });
+		await field.focus();
+		// The field has focus and no keyboard covers the page, as with a hardware keyboard: the toast keeps its corner.
+		const corner = (await film(page, 'Slide deleted.')).at(-1)?.toasts[0] as Box;
+		expect(corner.bottom, 'no keyboard on screen: the bottom corner').toBeGreaterThan(200);
+		// iOS has slid the view as far as it goes at the second angle: the toast goes along.
+		const slid = turn.angle === 270 ? 276 : 0;
+		await page.evaluate((top) => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 16 });
+			Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => top });
+			vv.dispatchEvent(new Event('resize'));
+		}, slid);
+		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'the toast up already moves too' }).toBe('top');
+		for (const message of ['Slide deleted.', 'Version from 12:04 restored, with every slide in it.']) {
+			const t = (await film(page, message)).at(-1)?.toasts[0] as Box;
+			await page.screenshot({ path: testInfo.outputPath(`toast-sideways-${turn.side}-${message.length}.png`) });
+			expect(t.top, message).toBeGreaterThanOrEqual(slid);
+			expect(t.bottom, `${message}: all of it above the keys`).toBeLessThanOrEqual(slid + 85);
+			if (turn.side === 'right') expect(t.left, `${message}: beside the bar`).toBeGreaterThanOrEqual(742);
+			else expect(t.right, `${message}: beside the bar`).toBeLessThanOrEqual(132);
+			const undo = await page.locator('[data-sonner-toast] [data-button]').first().boundingBox();
+			expect((undo?.y ?? 99) + (undo?.height ?? 99), `${message}: Undo in full`).toBeLessThanOrEqual(t.bottom);
+			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(28);
+		}
+		await field.evaluate((el) => (el as HTMLElement).blur());
+		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'typing over: back in its corner' }).toBe('bottom');
+		await ctx.close();
+	});
+}
+
 // The Playground's toaster rises over its walk bar (WalkBar registers it): on a phone the bar is the bottom of the screen.
 for (const size of [SIZES[0], SIZES[2]]) {
 	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}Playground ${size.width}px: the toast never covers the walk bar`, async ({ browser }, testInfo) => {
