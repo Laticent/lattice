@@ -198,7 +198,7 @@
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) and (pointer: coarse) {
 	:root[data-toast-side="right"] .lx-sheet-bottom.p-0 { padding-right: 132px; }
 	:root[data-toast-side="left"] .lx-sheet-bottom.p-0 { padding-left: 132px; }
-	:root[data-toast-side] .lx-dialog-motion { max-width: calc(100% - 264px); }
+	:root[data-toast-side] .lx-dialog-motion:not(.inset-0) { max-width: calc(100% - 264px); }
 }
 /* A phone drawer standing on the keyboard also paints the space below it: iOS draws the keyboard's own bar on a clear
  * strip there, and the page showed through it (the owner's iPhone, #4421). Copies of the box, one under the other: a

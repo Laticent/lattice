@@ -226,7 +226,7 @@ for (const turn of [
 	{ name: 'camera at the left', angle: 90, side: 'right' },
 	{ name: 'camera at the right', angle: 270, side: 'left' },
 ] as const) {
-	test(`@crosswidth @webkit-phone phone held sideways, ${turn.name}: with the keyboard up the whole toast can be seen, beside Safari's bar`, async ({ browser }, testInfo) => {
+	test(`@crosswidth @webkit-phone @gecko phone held sideways, ${turn.name}: with the keyboard up the whole toast can be seen, beside Safari's bar`, async ({ browser }, testInfo) => {
 		const { ctx, page } = await phoneThatTurns(browser, turn.angle);
 		// Sideways the Studio only shows the deck, so the panel is opened upright, and then the phone is turned.
 		await page.getByRole('button', { name: /^New slide$/ }).first().click();
@@ -262,6 +262,8 @@ for (const turn of [
 				const f = await field.boundingBox();
 				return f && (turn.side === 'right' ? f.x + f.width <= t.left : f.x >= t.right);
 			}, { message: `${message}: the field ends beside the notice` }).toBe(true);
+			const dimmed = () => page.evaluate(() => [...document.querySelectorAll('.fixed.inset-0.lx-dialog-motion')].map((el) => el.getBoundingClientRect().width));
+			await expect.poll(dimmed, { message: `${message}: the page is dimmed from edge to edge` }).toEqual([874]);
 		}
 		// One fits. A plain notice that comes after must not cover Undo, whose time runs on.
 		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'PDF ready.', opts: { duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
