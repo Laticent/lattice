@@ -91,6 +91,8 @@ the other rows are unthrottled.
 - **The lead draws after the letter's frame, not inside it** (`afterPaint`, `FocusedPreview.tsx`). It drew in that frame and
   held the letter back, in both editors. It now runs as a `scheduler.postTask` task of `user-blocking` priority, ahead of React's
   slices. Without `postTask` it is a timer, which React's slices can get ahead of.
+  **A key that comes while the last draw still waits draws inside its own frame.** Without that, a held key put the draw off again and
+  again: at 4x and 120 slides in Source the slide stood still for 1.8 s, until the key was let go.
 - **While typing is in flight, any render of an older text is skipped** by the undo history and the focus hub
   (`isStaleSource`), whoever wrote it.
   They used to skip only the editor's own earlier texts. A note's save rendered alone, just before a key typed after it, was
@@ -118,7 +120,7 @@ After this change the shell, its React render and the slide rail cost about 37 m
 and 4x, all of it after the letter is on screen and in slices that yield. So step two would shorten the wait for the letter
 very little for one author. It would free the thread sooner, which matters when keys arrive faster than the thread clears.
 
-- **Size.** 196 lines of `StudioShell.tsx` read `source`, 28 hooks depend on it, and 11 child components take it as a prop.
+- **Size.** 196 lines of `StudioShell.tsx` read `source`, 28 hooks depend on it, and 11 of its children take it as a prop.
 - **Risk.** Undo notices, autosave, the live session, checkpoints and lint all take their moment from a render of `source`.
 - **Live sessions do not need it.** `LiveController.update` could offer its rebase as a call. Compose would hand its text to the
   shared text at the key, as Source does, and could then take the transition. That is a small change of its own.

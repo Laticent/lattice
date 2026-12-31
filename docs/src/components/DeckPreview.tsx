@@ -1081,7 +1081,7 @@ export function DeckPreview({
 		if (last && toDrawRef.current().key.every((v, i) => v === last[i])) firePaint();
 		else schedulerRef.current?.schedule();
 	}, [firePaint]);
-	// A lead text renders on the host's own frame (the hub's frame lane), not one frame later.
+	// A lead text renders when its host says (FocusedPreview: right after the letter's frame), not one frame later.
 	React.useEffect(() => {
 		if (lead) Object.assign(lead, { run: () => schedulerRef.current?.schedule(true), settle });
 	}, [lead, settle]);

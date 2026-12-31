@@ -95,7 +95,12 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 	const leads = !!lead;
 	React.useEffect(() => {
 		if (!leads) return;
-		let cancel = () => {};
+		let cancel: (() => void) | null = null;
+		const draw = () => {
+			cancel = null;
+			// By the time it runs, a commit may have drawn the text and cleared the lead.
+			if (ahead.inputs) ahead.run?.();
+		};
 		const off = hub.subscribe(
 			(f) => f.rev,
 			() => {
@@ -108,16 +113,17 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 				const slides = o.units.map((_, i) => unitText(o, i));
 				const text = p.frontMatter + slides.join(SLIDE_SEP);
 				ahead.inputs = { sample: text, slideMarkdown: p.frontMatter + slides[f.unitIndex], drawn: hasDrawnFence(text), at: p.at };
-				// By the time it runs, a commit may have drawn the text and cleared the lead.
-				cancel();
-				cancel = afterPaint(() => {
-					if (ahead.inputs) ahead.run?.();
-				});
+				// The last key's draw is still waiting: keys come faster than the browser gets to it (a held key). Draw in this
+				// frame, or every key would put the draw off again and the slide would stand still until the typing stops.
+				if (cancel) {
+					cancel();
+					draw();
+				} else cancel = afterPaint(draw);
 			},
 			{ edits: true },
 		);
 		return () => {
-			cancel();
+			cancel?.();
 			off();
 		};
 	}, [hub, leads, ahead]);

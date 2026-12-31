@@ -200,15 +200,26 @@ describe('FocusedPreview — the lead', () => {
 			expect(calls().map((c) => c.sample)).toEqual([shell(typed('x'), 1).sample]);
 		});
 
-		it('the next key replaces a draw still waiting, and leaving cancels it', async () => {
+		it('a key that finds the last draw still waiting draws in its own frame, so a held key keeps the slide moving', async () => {
 			const s = await studio();
 			await s.keyFrame(typed('x'));
-			await s.keyFrame(typed('xy'));
-			expect(posted).toHaveLength(2);
-			expect(live(), 'the first key\'s draw still waits').toEqual([posted[1]]);
+			await s.keyFrame(typed('xx'));
+			expect(live(), 'the first key\'s draw still waits').toHaveLength(0);
+			expect(calls().map((c) => c.sample)).toEqual([shell(typed('xx'), 1).sample]);
+			await s.keyFrame(typed('xxx'));
+			expect(calls(), 'the key after it waits for its frame to paint again').toHaveLength(1);
+			await s.keyFrame(typed('xxxx'));
+			expect(calls().at(-1)?.sample).toBe(shell(typed('xxxx'), 1).sample);
+		});
+
+		it('leaving cancels a draw still waiting', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			expect(live()).toHaveLength(1);
 			cleanup();
 			await flushAll();
 			expect(live()).toHaveLength(0);
+			expect(calls()).toHaveLength(0);
 		});
 	});
 
