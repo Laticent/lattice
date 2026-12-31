@@ -517,20 +517,22 @@ async function slowFrameDoesNotBlockTheTile(page: Page) {
 		await pastWindow(page, 1_500);
 		const slow = await under();
 		const { full } = await railLength(page);
-		// Away and back, until the tile has another frame and its still: which frame the pool puts there is its own choice, and
-		// it can be the held one again. Going round cannot hide the fault: a tile that waits on the held frame waits for as
-		// long as that frame is held, which is checked last.
-		await expect(async () => {
+		// Away and back. Which frame the pool puts on the tile is its own choice, and it can be the held one again, then or a
+		// moment later: only that earns another round. With another frame there, the still is due at once. Waiting longer would
+		// hide the fault, because the engine gives a held load up after about 30 s and the still came then.
+		let state = 'back';
+		for (let round = 0; state === 'back' && round < 6; round++) {
 			await scrollRail(page, 0);
 			await railSettled(page);
-			await expect.poll(under, { message: 'the held frame never left its tile', timeout: 5_000 }).not.toBe(slow);
+			await expect.poll(under, { message: 'the held frame never left its tile', timeout: 15_000 }).not.toBe(slow);
 			await pastWindow(page, 500);
 			await scrollRail(page, full);
 			await railSettled(page);
 			await pastWindow(page, 500);
-			expect(await under(), 'the held frame is back on the slow tile').not.toBe(slow);
-			await expect.poll(() => tilesWithoutPoster(page, [slow]), { message: 'the tile waits on a frame it left', timeout: 8_000 }).toEqual([]);
-		}).toPass({ timeout: 80_000 });
+			const look = async () => ((await under()) === slow ? 'back' : (await tilesWithoutPoster(page, [slow])).length ? 'no still' : 'still');
+			await expect.poll(async () => { state = await look(); return state; }, { message: 'the tile waits on a frame it left', timeout: 15_000 }).not.toBe('no still');
+		}
+		expect(state, 'the held frame came back to the slow tile six times').toBe('still');
 		expect(tiles.held(), 'the first frame was released, so this proved nothing').toBe(1);
 	} finally {
 		tiles.close();
