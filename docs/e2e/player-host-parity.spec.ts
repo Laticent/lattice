@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
+import { PIN_CLI_ENV, PIN_CLOCK } from './pinned-clock.cjs';
 import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';
 
 // ONE DECK, ONE FILE, FROM EITHER HOST (engineering/decisions/2026-10-16-player-as-library-audit.md
@@ -14,6 +15,9 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 // default: two Chromium versions spell some computed colors differently (`oklch(… 259.53)` against
 // `oklch(… none)` for one `color-mix()`), and the bake reads computed styles. The parity claim is
 // per browser build, and this pins it to one.
+//
+// BOTH HOSTS ON ONE CLOCK. A Gantt chart's "today" line is drawn at `new Date()`, so both sides read the same pinned one
+// (e2e/pinned-clock.cjs). The two exports run about 40 s apart, and the line moved a pixel in between (job 163525522759).
 //
 // RUNS IN ITS OWN NIGHTLY JOB (`player-parity` in .github/workflows/studio-e2e-nightly.yml); the
 // `@player-parity` tag keeps the big `e2e` job from running it a second time.
@@ -103,7 +107,7 @@ for (const deck of RUN) {
 		const browser = chromium.executablePath();
 		const cli = spawnSync(process.execPath, [path.join(REPO, 'feybon.js'), `${deck}.md`, `${deck}.pdf`, '--player', '-q'], {
 			cwd: dir,
-			env: { ...process.env, CHROME_PATH: browser, PUPPETEER_EXECUTABLE_PATH: browser, SOURCE_DATE_EPOCH: '0' },
+			env: { ...process.env, CHROME_PATH: browser, PUPPETEER_EXECUTABLE_PATH: browser, SOURCE_DATE_EPOCH: '0', ...PIN_CLI_ENV },
 			encoding: 'utf8',
 			timeout: CLI_MS,
 		});
@@ -111,6 +115,7 @@ for (const deck of RUN) {
 		const fromCli = await readFile(path.join(dir, `${deck}.html`), 'utf8');
 
 		// The Studio, through the real Share flow.
+		await page.addInitScript(PIN_CLOCK);
 		await gotoStudio(page);
 		await setEditorContent(page, source);
 		await page.getByRole('button', { name: 'Share', exact: true }).click();

@@ -75,7 +75,7 @@ the other rows are unthrottled.
 - **The slide in Source** pays for the letter. One key at a time it is done at most 7 ms later. With fast typing it is
   done 16 to 23 ms later in Chrome and 13 to 21 ms later in WebKit, and 4 to 7 ms sooner in Firefox.
 - **The slowest keys** (p90) follow the same pattern. The largest delays, all with fast typing: Source in Chrome at 4x and 120
-  slides 99 → 132 ms, Source in WebKit at 40 slides 31 → 56, Compose in Chrome at 40 slides 30 → 51.
+  slides 99 → 132 ms, Source in WebKit at 40 slides 31 → 56, Compose in WebKit at 120 slides 74 → 95.
 - **Bringing the end back.** The first version left the draw behind React's render of the shell, and Source at 4x and 120 slides
   began to change at 123 ms against 69 on `main`, in a run of its own. Giving the draw priority brought that to 73. In the table
   above it is 55 → 62. The rest is the order itself: the letter is painted first, and the slide lands in the next frame.
@@ -88,7 +88,8 @@ the other rows are unthrottled.
 | Compose, WebKit | 0.16 to 0.24 s → 0.19 to 0.30 s |
 
 In Compose in WebKit the slide moves less often while the key is held, but catches up sooner after it is let go: 0.9 to 2.2 s against
-2.6 to 4.0 s. The other cases are equal or better. Two rounds, 60 keys, one every 33 ms.
+2.6 to 4.0 s. Markdown pays a little here too: in WebKit it catches up 31 to 97 ms after the key is let go, against 9 to 33, and in Chrome
+at full speed the slide follows each key by 24 to 27 ms, against 16 to 18. The other cases are equal or better. Two rounds, 60 keys, one every 33 ms.
 
 ## What changed
 
@@ -105,7 +106,7 @@ In Compose in WebKit the slide moves less often while the key is held, but catch
   held the letter back, in both editors. It now runs as a `scheduler.postTask` task of `user-blocking` priority, ahead of React's
   slices. Without `postTask` it is a timer, which React's slices can get ahead of.
   **A key that comes while the last draw still waits draws inside its own frame.** Without that, a held key put the draw off again and
-  again: at 4x and 120 slides in Source the slide stood still for 1.8 s, until the key was let go.
+  again: at 4x and 120 slides in Source the slide stood still for 1.5 to 1.9 s, until the key was let go.
 - **While typing is in flight, any render of an older text is skipped** by the undo history and the focus hub
   (`isStaleSource`), whoever wrote it.
   They used to skip only the editor's own earlier texts. A note's save rendered alone, just before a key typed after it, was
