@@ -297,6 +297,13 @@ export async function fileMetaFields(file: File, mime: string): Promise<Pick<New
 
 type Encoded = { blob: Blob; mime: string; width: number; height: number; original: boolean };
 
+/** The type a picture is re-encoded to when `format` was asked for. */
+function typeFor(format: PhotoFormat, mime: string, bitmap: ImageBitmap): string {
+	if (format === 'webp') return 'image/webp';
+	const lossless = format === 'png' || (format === 'original' && (mime === 'image/png' || seeThrough(mime, bitmap)));
+	return lossless ? 'image/png' : 'image/jpeg';
+}
+
 /** One photo, as one chosen format. Shared by the import and by the size measurement, so the sizes the
  *  dialog shows are the bytes the import writes. */
 async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: PhotoFormat): Promise<Encoded> {
@@ -312,7 +319,7 @@ async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: P
 		if (cleaned) return { blob: new Blob([cleaned as BlobPart], { type: mime }), mime, width: bitmap.width, height: bitmap.height, original: true };
 	}
 	// Re-encode. `original` that could not be kept (HEIC, AVIF, an unreadable file) keeps the closest type.
-	const target = format === 'webp' ? 'image/webp' : format === 'png' || (format === 'original' && (mime === 'image/png' || seeThrough(mime, bitmap))) ? 'image/png' : 'image/jpeg';
+	const target = typeFor(format, mime, bitmap);
 	if (target === 'image/webp' && !webpSupported()) throw new MediaImportError('This browser cannot save WebP. Choose JPEG or PNG.');
 	const scale = long > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / long : 1;
 	const width = Math.max(1, Math.round(bitmap.width * scale));

@@ -328,7 +328,7 @@
     "docs/src/components/studio/media-exif.ts::readIim#0": 19,
     "docs/src/components/studio/media-exif.ts::readTiff#0": 15,
     "docs/src/components/studio/media-exif.ts::xmpValue#0": 15,
-    "docs/src/components/studio/media-import.ts::encodeAs#0": 25,
+    "docs/src/components/studio/media-import.ts::encodeAs#0": 21,
     "docs/src/components/studio/media-import.ts::importImage#0": 21,
     "docs/src/components/studio/media-sync.ts::parseRecord#0": 32,
     "docs/src/components/studio/media-urls.ts::refreshAssetUrls#0": 19,
