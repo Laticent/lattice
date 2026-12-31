@@ -200,8 +200,9 @@
 	max-height: var(--vvh);
 	box-shadow: 0 8rem var(--bg), 0 16rem var(--bg), 0 24rem var(--bg);
 }
-/* A PHONE HELD SIDEWAYS (#4819): the keyboard leaves about 80 px of the page, and a panel's fixed rows (title, tabs, search)
- * took 155 px of it, so the field being typed in had none. There the whole sheet scrolls, and those rows leave with the
+/* A PHONE HELD SIDEWAYS (#4819): the keyboard and Safari's bar over it leave about 60 px of the page, or 16 px with a second tab
+ * open (iPhone 17 Pro Simulator), and a panel's fixed rows (title, tabs, search) took 155 px, so the field being typed in had
+ * none. There the whole sheet scrolls, and those rows leave with the
  * fields. The query is `LANDSCAPE_PHONE_QUERY` (lib/use-breakpoint.ts). It reads the two classes every panel's main
  * scroller carries (`flex-1 overflow-y-auto`: `PanelBody` and the panels that scroll themselves), so a new panel gets it:
  *   - a scroller with a field or a setting in it, or one inside another, opens to its full height, so one scroll moves
@@ -209,9 +210,11 @@
  *   - a list with none (search results, a chat) stays its own scroller and takes what the rows leave, two lines at
  *     least, so its scroll position and its "is this tile on screen" checks keep working (`0px`, not the class's `0%`: a
  *     percentage counts as the list's full height inside a parent that is as tall as its content);
- *   - a dock (`panel-dock`) stays at the bottom edge;
+ *   - a dock (`panel-dock`) stays at the bottom edge until you type;
  *   - snapping, not a script, keeps the focused field in view when the keyboard shortens the sheet under it. `proximity`,
- *     so a finger can still scroll away from it.
+ *     so a finger can still scroll away from it;
+ *   - while you type, the sheet is never shorter than one line of text (1.5rem). The rest goes down, not up: Safari's bar
+ *     starts about 9 px below what it reports as visible.
  * A notice stands at the bottom right at this width (356 px, ui/sonner.tsx), so the room for it comes off a panel's right side:
  * off the bottom it left no row at all. While you type, a notice behind the keyboard needs none. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
@@ -244,20 +247,25 @@
 	}
 	.lx-sheet-bottom:has(input:focus, textarea:focus) {
 		scroll-snap-type: y proximity;
+		bottom: calc(var(--kb) - max(0px, 1.5rem - var(--vvh)));
+		min-height: 1.5rem;
 	}
 	.lx-sheet-bottom :is(input, textarea):focus {
 		scroll-snap-align: center;
-		scroll-margin: 8px;
+		/* Below 0 in the shortest strip: a snap area taller than the strip may stop anywhere in it, its line of text cut. */
+		scroll-margin: clamp(-0.5rem, calc(var(--vvh) - 2.75rem), 0.5rem);
 	}
-	/* A tall field shrinks to what the keyboard leaves and scrolls inside, or the line being typed would be above the strip. */
+	/* A tall field shrinks to what the keyboard leaves, one line at least, and scrolls inside, or the line being typed would be
+	 * above the strip. */
 	.lx-sheet-bottom textarea:focus {
 		min-height: 0;
-		max-height: calc(var(--vvh) - 4px);
+		max-height: max(calc(var(--vvh) - 4px), calc(1lh + 6px));
+		padding-block: clamp(2px, calc((var(--vvh) - 2.5rem) / 4), 0.5rem);
 		overflow-y: auto;
-		scroll-margin: 0;
+		scroll-margin: clamp(-0.5rem, calc(var(--vvh) - 2.75rem), 0px);
 	}
-	/* A heading that sticks to the top would cover that field. */
-	.lx-sheet-bottom:has(input:focus, textarea:focus) .sticky {
+	/* A heading that sticks to the top would cover that field, and a dock taller than the strip would hold its own field above it. */
+	.lx-sheet-bottom:has(input:focus, textarea:focus) :is(.sticky, .panel-dock) {
 		position: relative;
 		inset: auto;
 	}

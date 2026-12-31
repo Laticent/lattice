@@ -5,16 +5,19 @@ import { CHROME, expect, gotoStudio, openChat, openLive, openSection, openSettin
 
 // ON A PHONE HELD SIDEWAYS YOU SEE THE FIELD YOU TYPE IN (#4819, the sideways block in ui/tokens.css).
 //
-// The keyboard leaves about 80 px of the page there, and a panel's fixed rows (title, tabs, search) took 155 px, so the
-// focused field had 0 px. Each test opens a panel upright, turns the phone, types into a field and measures how much of it
+// The keyboard and Safari's bar over it leave about 60 px of the page there, or 16 px with a second tab open, and a panel's
+// fixed rows (title, tabs, search) took 155 px, so the focused field had 0 px. Each test opens a panel upright, turns the phone, types into a field and measures how much of it
 // shows. The keyboard is the visual viewport set by hand, as in sheet-phone-fit.spec.ts: Chromium and WebKit with a
 // phone's viewport and touch, NOT an iPhone.
 //
 // Failing arm: without the block, every "shows the field" test fails with most or all of the field hidden.
 
 const SIDEWAYS = { width: 874, height: 292 };
-/** What Safari leaves over the keyboard on a sideways iPhone 17 Pro (#4819). */
-const VISIBLE = 83;
+/** What a sideways iPhone 17 Pro reports as visible over the keyboard: about 60 px, and 16 px once Safari shows its row of tabs. */
+const ONE_TAB = 60;
+const TWO_TABS = 16;
+/** Safari's bar starts here, about 9 px below the end of those 16 px, so one line of text fits above it. */
+const ONE_LINE = 24;
 
 const sheetOf = (page: Page) => page.locator('.lx-sheet-bottom[data-state="open"]').last();
 
@@ -35,26 +38,38 @@ async function turn(page: Page): Promise<void> {
 async function typeIn(page: Page, field: Locator): Promise<void> {
 	await field.tap();
 	await expect(field).toBeFocused();
-	await setVisible(page, VISIBLE);
-	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vvh').trim())).toBe(`${VISIBLE}px`);
+	await setVisible(page, ONE_TAB);
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vvh').trim())).toBe(`${ONE_TAB}px`);
 }
 
-/** How many px of the field you cannot see: rows of its box under the keyboard, off the screen or covered. */
-const hidden = (field: Locator): Promise<number> =>
-	field.evaluate((el) => {
+/** How many px of the field you cannot see: rows of its box under the keyboard, off the screen or covered. With `line`, only
+ *  the rows of the line of text in the middle of the box count, and they may reach down to Safari's bar. */
+const hidden = (field: Locator, line = 0): Promise<number> =>
+	field.evaluate((el, floor) => {
 		const r = el.getBoundingClientRect();
-		const end = window.visualViewport?.height ?? window.innerHeight;
+		const end = Math.max(floor, window.visualViewport?.height ?? window.innerHeight);
+		const half = floor ? Math.min(9, r.height / 2) : r.height / 2;
+		const mid = (r.top + r.bottom) / 2;
 		let covered = 0;
-		for (let y = Math.ceil(r.top) + 1; y < Math.floor(r.bottom) - 1; y++) {
+		for (let y = Math.ceil(mid - half) + 1; y < Math.floor(mid + half) - 1; y++) {
 			if (y < 0 || y >= end || !el.contains(document.elementFromPoint(r.left + r.width / 2, y))) covered++;
 		}
 		return covered;
-	});
+	}, line);
 
 /** All of the field shows, a tall one too: it shrinks to the strip, so the line being typed is never outside it. */
 async function expectShown(field: Locator): Promise<void> {
 	await expect.poll(() => hidden(field), 'rows of the field you cannot see').toBe(0);
 	await expectFits(field.page());
+}
+
+/** A second tab leaves 16 px: the line being typed shows whole, and a tall field is one line tall, so that line is its last. */
+async function expectLineShown(field: Locator): Promise<void> {
+	await setVisible(field.page(), TWO_TABS);
+	await expect.poll(() => hidden(field, ONE_LINE), 'rows of the line you type that you cannot see').toBe(0);
+	await expect.poll(() => field.evaluate((el) => el.clientHeight - Number.parseFloat(getComputedStyle(el).lineHeight)), 'px around the one line').toBeGreaterThanOrEqual(0);
+	await expectFits(field.page());
+	await setVisible(field.page(), ONE_TAB);
 }
 
 /** Nothing in the panel is wider than the phone. */
@@ -133,8 +148,10 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			await open(page);
 			await typeIn(page, field(page));
 			await expectShown(field(page));
+			await expectLineShown(field(page));
 			await field(page).pressSequentially('Board only');
 			await expectShown(field(page));
+			await expectLineShown(field(page));
 			// The keyboard's Done: the field lets go of the focus.
 			await field(page).blur();
 			await expect.poll(() => persistedSource(page)).toContain('Board only');
@@ -148,6 +165,7 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			await turn(page);
 			await typeIn(page, field(page));
 			await expectShown(field(page));
+			await expectLineShown(field(page));
 		});
 	}
 
@@ -169,8 +187,9 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			})
 			.toBe(true);
 		// While you type, the notice is behind the keyboard (#4833), and the field is not.
-		await setVisible(page, VISIBLE);
+		await setVisible(page, ONE_TAB);
 		await expectShown(field);
+		await expectLineShown(field);
 	});
 
 	// Settings pages with long lines of text: each stays as wide as the phone.
@@ -186,6 +205,7 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 				const key = sheetOf(page).getByRole('textbox').first();
 				await typeIn(page, key);
 				await expectShown(key);
+				await expectLineShown(key);
 			}
 		});
 	}
