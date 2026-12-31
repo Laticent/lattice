@@ -67,7 +67,7 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 						if (b) out.push({ name: 'New slide', box: b });
 					}
 					// An open modal's own buttons: Present's bars and dock, a sheet's rows.
-					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="sheet-content"][data-state="open"] button')) {
+					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="persistent-surface-box"][role="dialog"] button, [data-slot="sheet-content"][data-state="open"] button')) {
 						const b = tappable(el);
 						if (b) out.push({ name: `dialog button "${el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 24)}"`, box: b });
 					}
@@ -327,7 +327,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
 		// The toast must outlive opening Share; film() keeps it up until the test ends.
 		await film(page, 'Slide deleted');
 		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
-		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
+		await expect(page.locator('[data-slot="persistent-surface-box"][role="dialog"]').first()).toBeVisible();
 		// The sheet slides in: its rows are read where they stand, once its entrance has finished (a signal, not a
 		// duration: HARD RULE #32).
 		const sheet = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');

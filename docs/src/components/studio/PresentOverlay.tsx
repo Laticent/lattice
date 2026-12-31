@@ -2530,6 +2530,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// dense slide mid-talk turned it instead.
 	// Contract: engineering/decisions/2026-08-10-preview-pinch-zoom.md.
 	const backdropRef = React.useRef<HTMLDivElement>(null);
+	// A live session can open Present over a panel, which turns the page's touches off and keeps the page out. Not this layer.
+	const overPanel = React.useMemo(() => open && document.querySelector('[data-slot="persistent-surface-box"][data-state="open"]') !== null, [open]);
 	const cardShown = !unavailable;
 	const zoomRef = React.useRef<PreviewZoomHandle | null>(null);
 	// The badge's EXISTENCE is state; its NUMBER is a direct DOM write. A pinch
@@ -3023,7 +3025,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			<div
 				ref={backdropRef}
 				aria-hidden="true"
-				className="lx-ui fixed inset-0 z-[100] bg-background"
+				data-modal-exempt=""
+				className={cn('lx-ui fixed inset-0 z-[100] bg-background', { 'pointer-events-auto': overPanel })}
 				// The real pointer hides ONLY here and on the slide card — never on the dock, so
 				// Pause is always findable. It returns on the first `pointermove` (the listener
 				// above), before anything else happens.

@@ -146,6 +146,11 @@ function useMode(): "light" | "dark" {
   return mode
 }
 
+// (10) THE REGION IS NEVER EMPTY. An iPhone's VoiceOver reads the empty region once, and then misses the first notice put
+// into it: it is on screen, and its Undo cannot be reached (iPhone Simulator, iOS 26.5, #4814). An empty box in it from the
+// start is enough. It says nothing, and the region stays live, so a notice is still announced.
+const neverEmpty = (region: HTMLElement | null) => region?.append(document.createElement("div"))
+
 /** The keyboard covers the bottom of the page now, as ui/keyboard-inset.ts measures it. False with a hardware keyboard. */
 function useKeyboardOver(active: boolean): boolean {
   const [over, setOver] = React.useState(false)
@@ -188,6 +193,7 @@ const Toaster = ({ mobileOffset, offset, ...props }: ToasterProps) => {
     <>
     {narrow && <style>{NARROW_ONE}</style>}
     <Sonner
+      ref={neverEmpty} // (10)
       theme={mode}
       className="toaster group lx-ui"
       // (9) THE DIRECTION, READ WITHOUT LAYOUT. Left out, Sonner asks `getComputedStyle(<html>).direction` on every render of
