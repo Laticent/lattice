@@ -157,7 +157,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · logo-wall · 1 of 2} -->
+<!-- @meta{cards-grid, class=three claim-hero, footer=Anti-patterns · logo-wall} -->
 
 ## When NOT to reach for logo-wall.
 
@@ -165,15 +165,8 @@ A grid of customer, partner, or funder logos as social proof.
   - If each entity needs a role, a quote, or a metric beside it, this is the wrong layout. Use `actors` (who owns what), `cards-grid` (a short body per item), or `quote` (a single testimonial).
 - Logos nobody recognizes
   - A wall of unknown marks proves nothing and asks the audience to squint. If the names don't carry on sight, state the count as a `big-number` ('400+ teams') instead.
-
----
-
-<!-- @meta{cards-grid, class=claim-hero, footer=Anti-patterns · logo-wall · 2 of 2} -->
-
-## When NOT to reach for logo-wall.
-
 - Mismatched raster art
-  - The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo whose negative space is a white fill, shows as a solid box. Source SVG marks drawn as filled shapes, or a large PNG or WebP with a clear background; color is supplied by the palette token, not the file.
+  - The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo on a white fill, shows as a solid box. Use filled shapes in an SVG, or a PNG or WebP with a clear background; color is supplied by the palette token, not the file.
 
 ---
 
