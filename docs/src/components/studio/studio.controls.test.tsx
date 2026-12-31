@@ -1308,9 +1308,10 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).not.toMatch(/claim:/));
 	});
 
-	// THE LOGO ROWS, one job per test. They were one chain of three menus and two edits: 3 s on an idle machine, most of it
-	// the Studio's own render, so a busy machine spent the test's 20 s. Each one now starts from a deck that already holds
-	// the line it changes.
+	// THE LOGO ROWS. They were one chain of five steps: write the file, pick Show on, pick a placement, pick a color, edit
+	// the file. That is 3 s on an idle machine, most of it the Studio's own render, so a busy machine spent the test's 20 s.
+	// Each test now runs TWO NEIGHBORING STEPS of that chain, from the very line the chain had there. A step that forgets
+	// what the step before it wrote still fails, which a test with a single step could not see.
 	const OLD_LOGO_KEYS = /logo-finish|logo-on|logo-at|logo-color/;
 	/** The Studio with `logo: <line>` in the deck (none when empty), its Chrome section open. */
 	async function openLogoRows(line = '') {
@@ -1320,55 +1321,59 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		const chrome = within(await findSection('Chrome'));
 		return { user, chrome, field: await chrome.findByRole('textbox', { name: 'Logo' }) };
 	}
-
-	it('the Logo field writes `logo:` — and its modifiers stay hidden until there is one', async () => {
-		const { user, chrome, field } = await openLogoRows();
-		// The four modifiers are meaningless without a logo, so an empty deck must not
-		// open this tab on four dead rows.
-		expect(chrome.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
-		// `paste`, not `type`: every keystroke re-renders the whole Inspector. The commit path is the same (blur).
-		await user.click(field);
-		await user.paste('./brand/mark.svg');
-		await user.tab();
-		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
-		// …and now they appear.
-		for (const row of ['placement', 'color', 'size', 'show on']) expect(await chrome.findByRole('combobox', { name: `Choose logo ${row}` })).toBeInTheDocument();
-	});
-
-	// Every control writes its word on the ONE `logo:` line, after the file and beside the words already there.
-	// TWO CHANGES IN A ROW, in each order: each write reads the line as it is now. One that kept the line from when the
-	// Studio opened would undo the change before it, and a test with a single change could not see that.
-	it('the logo Show on pick writes its word after the file, and the next pick keeps it', async () => {
-		const { user } = await openLogoRows('./brand/mark.svg');
-		await pick(user, 'Choose logo show on', 'Title slide only');
-		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg title"'));
-		await pick(user, 'Choose logo placement', 'Bottom center');
-		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg bottom-center title"'));
-		expect(source()).not.toMatch(OLD_LOGO_KEYS);
-	});
-
-	async function editLogoFile(user: Awaited<ReturnType<typeof setup>>, field: HTMLElement) {
+	/** Wait for the ONE `logo:` line: the file, then its words in order. */
+	const logoLineIs = (line: string) => waitFor(() => expect(source()).toContain(`logo: "${line}"`));
+	// `paste`, not `type`: every keystroke re-renders the whole Inspector. The commit path is the same (blur).
+	async function writeLogoFile(user: Awaited<ReturnType<typeof setup>>, field: HTMLElement, file: string) {
 		await user.clear(field);
-		await user.paste('./brand/other.svg');
+		await user.paste(file);
 		await user.tab();
 	}
 
-	it('the Logo field shows the file alone, and a placement picked after an edit keeps the new file', async () => {
-		const { user, field } = await openLogoRows('./brand/mark.svg title');
-		expect(field).toHaveValue('./brand/mark.svg');
-		await editLogoFile(user, field);
-		await pick(user, 'Choose logo placement', 'Bottom center');
-		await waitFor(() => expect(source()).toContain('logo: "./brand/other.svg bottom-center title"'));
+	it('the Logo field writes `logo:` and brings up its modifiers, and the first pick keeps the file', async () => {
+		const { user, chrome, field } = await openLogoRows();
+		// The four modifiers are meaningless without a logo, so an empty deck must not
+		// open this tab on four dead rows.
+		expect(chrome.queryByRole('combobox', { name: /^Choose logo/ })).not.toBeInTheDocument();
+		await writeLogoFile(user, field, './brand/mark.svg');
+		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
+		// …and now they appear.
+		const rows = await chrome.findAllByRole('combobox', { name: /^Choose logo/ });
+		expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['placement', 'color', 'size', 'show on'].map((row) => `Choose logo ${row}`));
+		await pick(user, 'Choose logo show on', 'Title slide only');
+		await logoLineIs('./brand/mark.svg title');
 	});
 
-	it('editing the logo file after a color pick keeps every word', async () => {
-		const { user, field } = await openLogoRows('./brand/mark.svg title');
+	it('a logo placement picked after Show on keeps it', async () => {
+		const { user } = await openLogoRows('./brand/mark.svg');
+		await pick(user, 'Choose logo show on', 'Title slide only');
+		await logoLineIs('./brand/mark.svg title');
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await logoLineIs('./brand/mark.svg bottom-center title');
+	});
+
+	it('a logo color picked after a placement keeps every word', async () => {
+		const { user } = await openLogoRows('./brand/mark.svg title');
+		await pick(user, 'Choose logo placement', 'Bottom center');
 		await pick(user, 'Choose logo color', 'Accent + ink');
-		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg accent-ink title"'));
+		await logoLineIs('./brand/mark.svg bottom-center accent-ink title');
+	});
+
+	it('the Logo field shows the file alone, and editing it after a color pick keeps every word', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg bottom-center title');
+		await pick(user, 'Choose logo color', 'Accent + ink');
+		await logoLineIs('./brand/mark.svg bottom-center accent-ink title');
 		expect(field).toHaveValue('./brand/mark.svg');
-		await editLogoFile(user, field);
-		await waitFor(() => expect(source()).toContain('logo: "./brand/other.svg accent-ink title"'));
+		await writeLogoFile(user, field, './brand/other.svg');
+		await logoLineIs('./brand/other.svg bottom-center accent-ink title');
 		expect(source()).not.toMatch(OLD_LOGO_KEYS);
+	});
+
+	it('a logo placement picked after a file edit keeps the new file', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg accent-ink title');
+		await writeLogoFile(user, field, './brand/other.svg');
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await logoLineIs('./brand/other.svg bottom-center accent-ink title');
 	});
 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {

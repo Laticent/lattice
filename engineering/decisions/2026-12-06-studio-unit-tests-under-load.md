@@ -105,10 +105,9 @@ section.
 
 The fix (#4870) changes test code only, with the same limit:
 
-- Each test starts from a small deck that already holds the `logo:` line it needs, and makes at most two changes.
-- Three tests make two changes in a row: a pick then a pick, an edit then a pick, a pick then an edit. A write that kept
-  the line from when the Studio opened would undo the change before it. The first split had one change per test and missed
-  that; a checker found it by breaking the product and comparing the old test with the new ones.
+- Each test runs two neighboring steps of the old chain, from the `logo:` line the chain had at that point. A step that
+  forgets what the step before it wrote still fails. A fifth test picks a placement after a file edit, which the chain
+  never did.
 - The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first about 0.6 s on an
   idle machine.
 
@@ -118,7 +117,9 @@ Measured beside 16 CPU burners on 4 cores (load 11 to 20), the Logo tests alone,
 |---|---|---|---|
 | the old chain | 30 of 30 | past 20 s | past 20 s |
 | first split, Editor cold | 1 of 30 | 15.6 s | past 20 s |
-| as merged, Editor loaded first | 0 of 30 | 12.3 s | 14.0 s |
+| as merged, Editor loaded first | 0 of 30 | 14.3 s | 15.9 s |
 
-When a whole-Studio test nears its limit, look for a second job in it first. Seed the state the second job needs and give
-it its own test. Then break the product on purpose and check that the new tests catch everything the old one did.
+Two things cost time here. Loading the Editor first was not enough alone: the old chain then took 22 to 24 s under the
+same load. And the first three splits each lost something the chain checked, which a checker found by breaking the product
+and comparing old with new. When a chain must be split, cut it into overlapping pairs of steps from the chain's own states,
+then run the breaks against both versions.
