@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { holdEngine } from './engine-glob';
 import { serveDist } from './serve-dist';
@@ -23,6 +24,33 @@ async function differs(a: Buffer, b: Buffer): Promise<number> {
 	return n / x.length;
 }
 const COPY = '#ssr-slidebox iframe.ssr-saved-slide';
+
+/**
+ * When the live slide's slot faded, and what it stood at when the shell left. Kept for a failure only: this comparison failed
+ * once on CI (Chromium at phone width, dark, 1.9% of the picture), never here, and no picture survived to say which side was off.
+ */
+const watchHandover = () => {
+	const log: [string, number, string][] = [];
+	(window as Window & { __handover?: typeof log }).__handover = log;
+	const say = (what: string, more = '') => log.push([what, Math.round(performance.now()), more]);
+	const animate = Element.prototype.animate;
+	Element.prototype.animate = function (...args) {
+		const a = animate.apply(this, args);
+		if (this.className === 'fey-frame-slot') {
+			say('fade');
+			a.finished.then(() => say('fade over'), () => say('fade cut off'));
+		}
+		return a;
+	};
+	new MutationObserver((changes) => {
+		for (const c of changes)
+			for (const n of c.removedNodes) {
+				if (!(n instanceof HTMLElement) || !(n.id === 'studio-ssr-shell' || n.matches('.ssr-saved-slide, iframe.live'))) continue;
+				const f = document.querySelector<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe.live');
+				say(`${n.id || n.className} gone`, `its opacity "${n.style.opacity}", frame ${f?.style.opacity}, slot ${f?.parentElement && getComputedStyle(f.parentElement).opacity}, fonts ${f?.contentDocument?.fonts.status}`);
+			}
+	}).observe(document, { childList: true, subtree: true });
+};
 
 /** The live slide's box on screen, as [left, top, width, height]. */
 const liveBox = () => {
@@ -228,8 +256,9 @@ test('a missing engine: on a phone held sideways Retry can be pressed, and stays
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {
+	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }, info) => {
 		await page.emulateMedia({ colorScheme });
+		await page.addInitScript(watchHandover);
 		const live = await openOnCopy(page);
 		await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 		expect(await page.evaluate(() => 'FeybonPlayground' in window), 'the engine was not held').toBe(false);
@@ -246,7 +275,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 		const after = (await page.evaluate(liveBox)) as number[];
 		for (const [i, v] of [box.x, box.y, box.width, box.height].entries()) expect(Math.abs(after[i] - v), `the live slide is off the copy's box on axis ${i}`).toBeLessThanOrEqual(2);
-		expect(await differs(copy, await page.screenshot({ clip })), 'the live slide does not look like the copy it replaced').toBeLessThan(0.002);
+		const shown = await page.screenshot({ clip });
+		const share = await differs(copy, shown);
+		if (share >= 0.002) {
+			// Files, not attachments, so they are in the uploaded results whichever reporter ran.
+			await writeFile(info.outputPath('copy.png'), copy);
+			await writeFile(info.outputPath('live.png'), shown);
+			// A second look: a picture taken in the middle of a fade has come right by now, a wrong one has not.
+			await page.screenshot({ clip, path: info.outputPath('live-later.png') });
+			await writeFile(info.outputPath('handover.json'), JSON.stringify(await page.evaluate(() => (window as Window & { __handover?: unknown }).__handover), null, 1));
+		}
+		expect(share, 'the live slide does not look like the copy it replaced').toBeLessThan(0.002);
 	});
 }
 
