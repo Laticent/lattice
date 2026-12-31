@@ -10,7 +10,8 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks()]), 30_000);
+// The Editor too: cold, it cost whichever test ran first 0.6 s alone and several seconds under load, out of that test's 20 s.
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks(), import('./Editor')]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -105,6 +106,7 @@ async function editorReady() {
 	// this class and asks for exactly this narrow per-call fix rather than a global bump; note
 	// its "the only one waiting on a React.lazy boundary" is the Foundry wait, which stays
 	// under 600ms because it resolves a much smaller module than this one does.
+	// Since then `beforeAll` loads the editor first, so this wait covers its first mount only.
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15000 });
 }
 
@@ -1306,35 +1308,51 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).not.toMatch(/claim:/));
 	});
 
-	it('the Logo field writes `logo:` — and its modifiers stay hidden until there is one', async () => {
+	// THE LOGO ROWS, one job per test. They were one chain of three menus and two edits: 3 s of CPU alone, most of it
+	// the Studio's own render, so a busy machine spent the test's 20 s. Each one now starts from a deck that already holds
+	// the line it changes.
+	/** The Studio with `logo: <line>` in the deck (none when empty), its Chrome section open. */
+	async function openLogoRows(line = '') {
+		if (line) localStorage.setItem('feybon-studio-src-q3-board', JSON.stringify(`---\nlogo: "${line}"\n---\n\n# Q3`)); // rename-vocabulary: keep
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
+		const chrome = within(await findSection('Chrome'));
+		return { user, chrome, field: await chrome.findByRole('textbox', { name: 'Logo' }) };
+	}
+
+	it('the Logo field writes `logo:` — and its modifiers stay hidden until there is one', async () => {
+		const { user, chrome, field } = await openLogoRows();
 		// The four modifiers are meaningless without a logo, so an empty deck must not
 		// open this tab on four dead rows.
-		expect(screen.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
-		const field = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Logo' });
-		// `paste`, not `type`: every keystroke re-renders the whole Inspector, so typing a
-		// 16-character path is ~16 full renders and made this the slowest case in the file —
-		// enough to time out under a loaded suite. The commit path is the same (blur).
+		expect(chrome.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
+		// `paste`, not `type`: every keystroke re-renders the whole Inspector. The commit path is the same (blur).
 		await user.click(field);
 		await user.paste('./brand/mark.svg');
 		await user.tab();
 		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
 		// …and now they appear.
-		// All four controls write their words on the ONE `logo:` line, after the file, a default word left out.
-		await pick(user, 'Choose logo show on', 'Title slide only');
-		await waitFor(() => expect(source()).toMatch(/logo: "?\.\/brand\/mark\.svg title"?(?![A-Za-z])/));
-		await pick(user, 'Choose logo placement', 'Bottom center');
-		await pick(user, 'Choose logo color', 'Accent + ink');
-		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/mark\.svg bottom-center accent-ink title"/));
-		// The file row shows the file alone, and editing it keeps the words.
+		for (const row of ['placement', 'color', 'show on']) expect(await chrome.findByRole('combobox', { name: `Choose logo ${row}` })).toBeInTheDocument();
+	});
+
+	// Every control writes its word on the ONE `logo:` line, after the file and beside the words already there.
+	it.each([
+		{ row: 'placement', option: 'Bottom center', before: ' accent-ink title', after: ' bottom-center accent-ink title' },
+		{ row: 'color', option: 'Accent + ink', before: ' bottom-center title', after: ' bottom-center accent-ink title' },
+		{ row: 'show on', option: 'Title slide only', before: '', after: ' title' },
+	])('the logo $row pick adds its word and keeps the rest of the line', async ({ row, option, before, after }) => {
+		const { user } = await openLogoRows(`./brand/mark.svg${before}`);
+		await pick(user, `Choose logo ${row}`, option);
+		await waitFor(() => expect(source()).toContain(`logo: "./brand/mark.svg${after}"`));
+		expect(source()).not.toMatch(/logo-finish|logo-on|logo-at|logo-color/);
+	});
+
+	it('the Logo field shows the file alone, and editing it keeps the words', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg bottom-center accent-ink title');
 		expect(field).toHaveValue('./brand/mark.svg');
 		await user.clear(field);
 		await user.paste('./brand/other.svg');
 		await user.tab();
 		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/other\.svg bottom-center accent-ink title"/));
-		expect(source()).not.toMatch(/logo-finish/);
-		expect(source()).not.toMatch(/logo-on|logo-at|logo-color/);
 	});
 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {

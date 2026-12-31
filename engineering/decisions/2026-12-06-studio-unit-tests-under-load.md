@@ -95,3 +95,26 @@ on a Studio unit test. The flake desk watches it on #2035. If the rate holds, th
 (G1), which needs the owner: a worker or pool change for the docs suite, or a change to what the tests render. That is
 the followup's original done-when ("the owner has picked a config"); it was never answered, and it stays open here as
 the next ❓ if the rate holds.
+
+## 5. One test, one job: the Logo rows (2026-12-31)
+
+`studio.controls` "the Logo field writes `logo:`" timed out at its 20 s limit in 12 of 20 runs on `main` beside a full
+Studio suite. Nothing it waits for was late. It was G1 in its plainest form: one chain of three menus and two edits,
+3 s of CPU alone, over half of it spent getting to the settings section.
+
+The fix changes test code only, with the same limit:
+
+- Each test changes one thing on a deck that already holds the `logo:` line it starts from, so no test pays for another
+  one's steps.
+- The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first 0.6 s alone.
+
+Measured beside 16 CPU burners on 4 cores (load 12 to 20), the Logo tests alone, 30 runs each:
+
+| | failed | slowest test, median | slowest test, max |
+|---|---|---|---|
+| the old chain | 30 of 30 | past 20 s | past 20 s |
+| split, two picks in one test, Editor cold | 1 of 30 | 15.6 s | past 20 s |
+| split, one pick per test, Editor loaded first | 0 of 30 | 12.1 s | 17.6 s |
+
+When a whole-Studio test nears its limit, look for a second job in it first. Seed the state the second job needs and give
+it its own test.
