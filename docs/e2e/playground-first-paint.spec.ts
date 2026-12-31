@@ -323,6 +323,29 @@ test('@smoke a reload right after a capture still replays the slide at the new p
 	).toBeGreaterThan(0);
 });
 
+// THE TOOLBAR'S TURN. The sampling case caught it once on CI (job 163821190646): the bar 19px tall at t=75, its padding
+// around an empty first cluster, then 53px at t=137. As with the walk bar below, the parser stopped inside it and the page
+// was painted. So hold it there: the real document cut inside the mode toggle, with no scripts to re-render it.
+test('@smoke a page parsed up to the middle of the toolbar paints no toolbar yet', async ({ page }) => {
+	let cut = true;
+	await page.route('**/playground/**', async (route) => {
+		if (route.request().resourceType() !== 'document') return route.fallback();
+		const html = await (await route.fetch()).text();
+		const at = html.indexOf('<button', html.indexOf('class="pg-mode"'));
+		expect(html.indexOf('class="pg-mode"'), 'the toolbar is not in the served document — this test would prove nothing').toBeGreaterThan(0);
+		await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: cut ? html.slice(0, at) : html });
+	});
+	await page.route(/\/_astro\/.*\.js($|\?)/, (route) => route.abort());
+	const barHeight = () => page.locator('.pg-bar').evaluate((el) => el.getBoundingClientRect().height);
+	await page.goto('/playground/?view=edit', { waitUntil: 'load' });
+	expect(await barHeight(), 'the toolbar took a box before it was parsed whole').toBe(0);
+
+	// ANTI-VACUITY: the same document parsed whole shows it, at more than one control's height.
+	cut = false;
+	await page.goto('/playground/?view=edit', { waitUntil: 'load' });
+	expect(await barHeight(), 'the whole document shows no toolbar, so the check above proves nothing').toBeGreaterThan(40);
+});
+
 // THE SAME DEFECT, HELD STILL (#1800). The case above samples frames and hopes the window is
 // wide enough to land in one; on a 4-core box it never is, and on the 2-core CI runner it was —
 // once, as `editorPane was laid out 2 different ways … [1193 … ] [337 … ]`, which is the pane at
