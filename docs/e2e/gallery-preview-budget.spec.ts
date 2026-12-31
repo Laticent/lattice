@@ -203,6 +203,7 @@ test('@crosswidth no add-slide gallery tile paints an authoring alarm', async ({
 // that pushes `specimen` back down into the shared face fails here instead of shipping.
 test("Present's slide overview keeps the authoring signal — those are the author's own slides", async ({ page }) => {
 	test.setTimeout(120_000);
+	await page.clock.install(); // markersSettled steps it past the watcher's debounce
 	await gotoStudio(page);
 
 	const overflowing = `---\npalette: cuoio\n---\n\n<!-- @meta{layout=content} -->\n\n## Fits\n\n- short\n\n---\n\n<!-- @meta{layout=content} -->\n\n## Overflows\n\n${Array.from(
