@@ -4,9 +4,12 @@ import * as Y from 'yjs';
 import { sanitizeEntries } from '@/lib/tavola/adapters/yjs';
 import type { Session } from '@/lib/tavola/session';
 import { VIEW_MAX_BYTES } from '@/lib/tavola/view';
+import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../deck-apply';
+import type { DeckOpResult } from '../deck-ops';
 import { waitingWords } from '../waiting-words';
-import { BreakKeeper } from './break-keeper';
+import { applyEdits, BreakKeeper } from './break-keeper';
 import { andThen, cleanSeen, LeftBehindWatch } from './left-behind-watch';
+import { TextCarry } from './text-carry';
 
 const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\n';
 
@@ -55,6 +58,15 @@ function pair() {
 			sync();
 		},
 	};
+}
+
+/** Changes `t` as the Studio's own buttons do. */
+function press(t: Y.Text, edit: (text: string) => DeckOpResult & { moved?: readonly number[] }): string {
+	const was = t.toString();
+	const { source, active, moved } = edit(was);
+	t.doc?.transact(() => applyEdits(t, new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? []));
+	expect(t.toString()).toBe(source);
+	return source;
 }
 
 describe('words left behind in a session', () => {
@@ -127,6 +139,7 @@ describe('words left behind in a session', () => {
 		'on a new line': (t) => t.insert(t.toString().indexOf('beta') + 4, '\n\nMINE'),
 		'in the title': (t) => t.insert(t.toString().indexOf('# Two') + 5, ' MINE'),
 		'as a subheading': (t) => t.insert(t.toString().indexOf('beta') + 4, '\n\n## MINE'),
+		'as code': (t) => t.insert(t.toString().indexOf('beta') + 4, '\n\n```sh\n# MINE\nrun\n```'),
 	};
 	it.each(Object.entries(TYPED).flatMap(([where, type]) => [0, 1, 2].map((more) => [where, more, type] as const)))('are taken out %s when what they had is said after their change, and %i more', (_, more, type) => {
 		const p = pair();
@@ -145,6 +158,59 @@ describe('words left behind in a session', () => {
 		expect(p.text.toString()).not.toContain('MINE');
 		expect(slidesIn(p.text.toString())).toEqual([more > 1 ? '# One and only\n\nalpha' : '# One\n\nalpha', more > 0 ? '# Three\n\nso gamma' : '# Three\n\ngamma']);
 		expect(waitingWords('deck')).toHaveLength(1);
+	});
+
+	// A slide that waits in my box has left the deck for everyone else.
+	const EDITS: Record<string, (t: string) => DeckOpResult & { moved?: readonly number[] }> = {
+		'add one': (t) => addSlideAfter(t, 0, '# New\n\nnew'),
+		'copy one': (t) => duplicateSlide(t, 0),
+		'move one up': (t) => moveSlide(t, slidesIn(t).length - 1, 0),
+		'move one down': (t) => moveSlide(t, 0, slidesIn(t).length - 1),
+		'write one anew': (t) => ({ source: t.replace('# One\n\nalpha', '# First\n\nIt says this now.'), active: 0 }),
+	};
+	/** Where I type on the slide that goes: the text before it, and how far into that. */
+	const WHERE = { 'in the middle': ['beta', 2, ' MINE '], 'in front': ['beta', 0, 'MINE\n\n'], 'at the end of the last slide': ['gamma', 5, ' MINE'], 'in front on the last slide': ['gamma', 0, 'MINE\n\n'] } as const;
+	it.each(Object.entries(EDITS).flatMap(([what, edit]) => Object.entries(WHERE).flatMap(([where, at]) => ['before', 'after'].map((when) => [what, when, where, at, edit] as const))))('never take a slide of mine with them: I %s %s the others said what they had, having typed %s', (_, when, _where, [near, into, word], edit) => {
+		const p = pair();
+		p.says(undefined);
+		const had = p.has();
+		p.text.insert(p.text.toString().indexOf(near) + into, word);
+		press(p.theirs, (t) => deleteSlide(t, near === 'beta' ? 1 : 2));
+		p.sync();
+		if (when === 'after') p.says(had);
+		const titles = (t: string) => t.split('\n').filter((line) => line.startsWith('# '));
+		const all = titles(press(p.text, edit));
+		p.sync();
+		p.says(had);
+		const box = waitingWords('deck').map((w) => w.text);
+		expect(titles(p.text.toString())).toEqual(all);
+		expect(box.flatMap(titles)).toEqual([]);
+		// The word is on a slide or in my box.
+		expect([p.text.toString(), ...box].join()).toContain('MINE');
+	});
+	it('never are the slide I had the AI write anew as two, when someone who had done the same takes theirs back', () => {
+		const p = pair();
+		const [mine, theirs] = [p.text.doc, p.theirs.doc] as [Y.Doc, Y.Doc];
+		mine.transact(() => {
+			p.text.delete(0, p.text.length);
+			p.text.insert(0, DECK.replaceAll('# ', '<!-- @meta{layout=content} -->\n\n# '));
+		});
+		p.sync();
+		const has = () => ({ 1: Y.getState(theirs.store, 1), 2: Y.getState(theirs.store, 2) });
+		p.says(has());
+		const undo = new Y.UndoManager(p.theirs, { captureTimeout: 0 });
+		const sent: Uint8Array[] = [];
+		theirs.on('update', (u: Uint8Array) => sent.push(u));
+		const anew = (by: string) => (t: string) => ({ source: t.replace('<!-- @meta{layout=content} -->\n\n# Two\n\nbeta', `# Two\n\nIt says this now.\n\n---\n\n# More\n\n${by}`), active: 1 });
+		press(p.theirs, anew('theirs'));
+		press(p.text, anew('mine'));
+		undo.undo();
+		// Each change arrives on its own.
+		for (const u of sent) Y.applyUpdate(mine, u, 'peer');
+		p.says(has());
+		expect(waitingWords('deck')).toEqual([]);
+		expect(p.text.toString()).toContain('It says this now.');
+		expect(p.text.toString()).toContain('# More\n\nmine');
 	});
 
 	it('two changes are one: each letter that stays, comes or goes', () => {

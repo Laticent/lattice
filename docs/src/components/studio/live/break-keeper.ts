@@ -5,6 +5,7 @@
 
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
+import { fenceRanges } from '@/lib/slide-directives';
 import { isWhole } from './changes';
 import type { Range } from './left-behind';
 import { BREAK } from './slide-edits';
@@ -23,6 +24,10 @@ const cut = (text: string, ranges: readonly Range[]) => ranges.reduceRight((t, {
 const lastLine = (text: string) => text.trimEnd().split('\n').at(-1) ?? '';
 /** A `---` in a code block is no break, as the deck's own reader knows. */
 const lastSlide = (text: string) => text.slice(buildDeckIndex(text).units.at(-1)?.start ?? 0);
+/** Whether `text` ends right behind the last line of a code block, not behind its first. */
+const endsCode = (text: string) => fenceRanges(`${text}\nx`).at(-1)?.[1] === text.length;
+/** Whether `text` starts as a slide does. A subheading can be a part of one. */
+const isTitled = (text: string) => /^\s*(# |<!-- @meta)/.test(text);
 /** The line breaks missing for a blank line between `above` and `below`. */
 const blankLine = (above: string, below: string) => {
 	const has = `${/\s*$/.exec(above)?.[0]}${/^\s*/.exec(below)?.[0]}`.split('\n').length - 1;
@@ -183,7 +188,7 @@ export class BreakKeeper {
 		this.taken = [...taken].sort((a, b) => a.from - b.from);
 		const text = cut(now, this.taken);
 		const delta = withoutTaken(e.delta, this.taken);
-		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
+		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? [...this.blanks([], before, text), ...this.runsOn(delta, text)] : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
@@ -320,14 +325,18 @@ export class BreakKeeper {
 		return [...starts].map(([at, insert]) => ({ from: at, to: at, insert }));
 	}
 
-	/** A slide someone put right behind a word I had just typed: it starts on a line of its own. */
+	/** What someone put right behind a word I had just typed: a slide of its own, or text behind the end of my code block. */
 	private runsOn(delta: Y.YTextEvent['delta'], text: string): Span[] {
 		let at = 0;
 		return delta.flatMap((d) => {
 			const here = at;
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			const slide = typeof d.insert === 'string' && /^\s*(#{1,6} |<!--).*\n/.test(d.insert) && !/^\s*\n/.test(d.insert);
-			return slide && here > 0 && text[here - 1] !== '\n' && this.isMine(here - 1) ? [{ from: here, to: here, insert: '\n\n' }] : [];
+			if (here < 1 || text[here - 1] === '\n' || !this.isMine(here - 1)) return [];
+			const above = text.slice(0, here);
+			// Text right behind the end of a code block would keep it open, and it would swallow the next slide.
+			if (!slide && !(typeof d.insert === 'string' && /^[^\s`~]/.test(d.insert) && endsCode(above))) return [];
+			return [{ from: here, to: here, insert: slide && isTitled(d.insert as string) && isTitled(lastSlide(above)) ? `\n${BREAK}` : '\n\n' }];
 		});
 	}
 

@@ -9,7 +9,7 @@
 import type * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { slideNote } from '../../../../../lib/core/slide-notes.mjs';
-import { notesOf } from '../../../lib/slide-directives';
+import { fenceRanges, notesOf } from '../../../lib/slide-directives';
 import type { WordsField } from '../waiting-words';
 import type { Delta } from './text-carry';
 
@@ -81,6 +81,14 @@ function wordsIn(slide: string, mine: readonly Range[]): LeftBehind['words'] {
 	const body = lines.slice(lines.findIndex((x) => x.mine), lines.findLastIndex((x) => x.mine) + 1);
 	const read = (of: 'is' | 'was') => body.map((x) => x[of]).join('\n');
 	return [...(body.length ? [{ field: 'text' as const, text: read('is'), was: read('was').replace(/^\s*\n|\s+$/g, '') }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
+}
+
+/** Whether `letters` of mine in `slide` are a slide I put in, moved or wrote anew, not words in someone's: they hold its end or its
+ *  title. A subheading further down is words, and so is a line of code that looks like either. */
+function holdsASlide(slide: string, letters: readonly Range[]): boolean {
+	const text = fenceRanges(slide).reduce((t, [from, to]) => t.slice(0, from) + ' '.repeat(to - from) + t.slice(to), slide);
+	const top = text.length - text.trimStart().length;
+	return letters.some((x) => /^---$|^ {0,3}(# |<!-- @meta)/m.test(text.slice(x.from, x.to)) || (x.from <= top && x.to > top && /^#{1,6} /.test(text.slice(top, x.to))));
 }
 
 /** The slides that someone else's change `delta` to the text `before` deleted around words of mine. `mine`: this
@@ -167,7 +175,7 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		const wasAt = (at: number) => stays.flatMap((s) => (at >= s.now && at < s.now + s.to - s.from ? [s.from + at - s.now] : []))[0];
 		const inWord = (at: number) => /[\p{L}\p{N}_]{2}/u.test(text.slice(at - 1, at + 1)) && wasAt(at) === (wasAt(at - 1) ?? Number.NaN) + 1;
 		const edges = (at: number) => places.some((x) => x.from === at) !== places.some((x) => x.to === at);
-		if (letters.some((x) => /^---$/m.test(slide.slice(x.from, x.to))) || places.some((x) => [x.from, x.to].some((at) => edges(at) && inWord(at)))) return [];
+		if (holdsASlide(slide, letters) || places.some((x) => [x.from, x.to].some((at) => edges(at) && inWord(at)))) return [];
 		// With both its separators still there the slide is only empty, and the words are where they belong.
 		const [above, below] = [units[i - 1]?.end ?? start, units[i + 1]?.start ?? end];
 		const split = (from: number, to: number) => before.slice(from, to).includes('---');

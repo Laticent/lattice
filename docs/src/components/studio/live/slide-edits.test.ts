@@ -206,6 +206,31 @@ it.each([[0], [1]])('two browsers can each put a break in one gap: no slide is l
 	}
 });
 
+describe('text that lands right behind the last letter of mine', () => {
+	/** I typed `mine` at the end of the first of two slides. They put `theirs` right behind it. */
+	const behind = (mine: string, theirs: string) => {
+		const [t, other] = twoWith('# Alpha\n\n\n\n---\n\n# Beta\n\nbeta\n', 1);
+		const keeper = keepBreaks(t);
+		t.insert('# Alpha\n\n'.length, mine);
+		giveAll(t, other);
+		other.insert(other.toString().indexOf(mine) + mine.length, theirs);
+		giveAll(other, t, keeper);
+		return slidesOf(t.toString()).map((x) => x.trim());
+	};
+	it('does not keep my code block open, which would swallow the next slide', () => {
+		expect(behind('```js\nrun()\n```', 'It says this now.')).toEqual(['# Alpha\n\n```js\nrun()\n```\n\nIt says this now.', '# Beta\n\nbeta']);
+	});
+	it('may still name the language of a code block I only began', () => {
+		expect(behind('```', 'js')[0]).toMatch(/^# Alpha\n\n```js\n/);
+	});
+	it('is a slide of its own when it is one', () => {
+		expect(behind('alpha', '# Gamma\n\ngamma\n')).toEqual(['# Alpha\n\nalpha', '# Gamma\n\ngamma', '# Beta\n\nbeta']);
+	});
+	it('stays on my slide when it is a part of one', () => {
+		expect(behind('alpha', '## More\n\nmore\n')).toEqual(['# Alpha\n\nalpha\n\n## More\n\nmore', '# Beta\n\nbeta']);
+	});
+});
+
 describe('all that someone has, at once', () => {
 	const END = { text: 'mine', 'a code block with a break in it': '```md\n---\n```' };
 	/** I put a slide in after the first of two. They change the deck, having seen it or not, and I get all they have. */
