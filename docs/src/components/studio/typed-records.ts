@@ -4,7 +4,7 @@
 // in, any number of times: the same update applied twice changes nothing.
 
 import { TYPED_PREFIX } from './deck-shelf-bridge';
-import { dropText, EARLY_PREFIX, type Early, type EarlyTyped, keepText, type Stores } from './typed-early';
+import { dropText, EARLY_PREFIX, type Early, type EarlyTyped, keepText, OLD, type State, type Stores } from './typed-early';
 
 /** The format's version: a page leaves an entry of a version it does not know alone. */
 const VERSION = 1;
@@ -18,7 +18,7 @@ export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 export type Waiting = { update: Uint8Array; from: string; sum: string };
 /** Another page's entry: its updates, or what it typed before it had the doc (typed-early.ts), as steps. */
 /** `placed`: the state each of a closed page's `steps` was put on, the first time a page did. */
-export type TypedRecord = { placed?: (string | null)[]; key: string; page: string; raw: string; at: number; from: string; sum: string } & ({ update: Uint8Array; steps?: undefined } | { update?: undefined; steps: Early[] });
+export type TypedRecord = { placed?: (State | null)[]; key: string; page: string; raw: string; at: number; from: string; sum: string } & ({ update: Uint8Array; steps?: undefined } | { update?: undefined; steps: Early[] });
 export type TypedRecords = {
 	/** Keep `w` as all this page has waiting for `deck`; null when nothing waits. False when the browser had no room. */
 	keep(deck: string, w: Waiting | null): boolean;
@@ -36,7 +36,7 @@ export type TypedRecords = {
 	expire(r: TypedRecord): void;
 	/** Remember where the steps of `r`, of a closed page, went. In an entry of its own: the page's last words can still be on
 	 *  their way here (SETTLE_MS), and writing its entry again would lose them. */
-	place(r: TypedRecord, placed: (string | null)[]): void;
+	place(r: TypedRecord, placed: (State | null)[]): void;
 	/** This page's edits that no doc has yet. */
 	early: EarlyTyped;
 	/** `deck` was deleted, and `saved` is what other pages had waiting for it: that goes, and this page's own. A page that still
@@ -56,7 +56,7 @@ const toBytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 const AT_PREFIX = `${EARLY_PREFIX}at-`;
 const atKey = (key: string) => key.replace(EARLY_PREFIX, AT_PREFIX);
 const nameOf = (key: string) => (key.startsWith(AT_PREFIX) ? null : /^feybon-studio-(?:typed|early)-([a-z0-9]+)-(.+)$/.exec(key));
-function placedOf(raw: string | null): (string | null)[] | undefined {
+function placedOf(raw: string | null): (State | null)[] | undefined {
 	try {
 		const list = JSON.parse(raw ?? 'null');
 		return Array.isArray(list) ? list : undefined;
@@ -82,7 +82,7 @@ function parse(key: string, raw: string): TypedRecord | null {
 }
 
 /** An older version's copy: whole when it was made, and asked only once (deck-vault `fromOld`). */
-const isOld = (r: TypedRecord) => !!r.steps && 'sum' in r.steps[0].on;
+const isOld = (r: TypedRecord) => !!r.steps && r.steps[0].runs[0]?.by === OLD;
 
 export type TypedRecordsDeps = {
 	/** This page's own, and its name, held as a Web Lock for as long as the page lives. */

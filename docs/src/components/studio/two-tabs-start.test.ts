@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { random } from '@/test/seeded';
 import 'fake-indexeddb/auto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -78,10 +78,12 @@ const HERE = import.meta.dirname;
 /** How many turns an `import()` of the vault half takes, each time: the site's loader needs some even for a loaded module
  *  (50 ms in a trace, #4618), and a bundle for a test needs none. */
 let importTurns = () => 0;
-let code = '';
-beforeAll(async () => {
+/** The store as one script a page runs: of this version, and of an older one for the long run (below). */
+const codes = { now: '', before: '' };
+let version: keyof typeof codes = 'now';
+async function bundle(dir: string): Promise<string> {
 	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { moveDecksIntoVault } from './deck-vault-move'; export { startShelf } from './deck-shelf-shell';`;
-	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
+	const out = await build({ stdin: { contents, resolveDir: dir, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(dir, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
 		name: 'as-on-the-site',
 		setup(b) {
 			const change = (file: RegExp, from: string, to: string) => b.onLoad({ filter: file }, async ({ path: at }) => {
@@ -92,8 +94,12 @@ beforeAll(async () => {
 			change(/studio-store\.ts$/, "import('./deck-shelf-io').then(", "late().then(() => import('./deck-shelf-io')).then(");
 		},
 	}] });
-	code = `${out.outputFiles[0].text}\nreturn tab;`;
-});
+	return `${out.outputFiles[0].text}\nreturn tab;`;
+}
+beforeAll(async () => {
+	codes.now = await bundle(HERE);
+	if (process.env.OLD_DOCS) codes.before = await bundle(path.join(process.env.OLD_DOCS, 'src/components/studio'));
+}, 60_000);
 type Page = { moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault; store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
 /** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
 function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
@@ -135,12 +141,12 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 		localStorage: storageOf(page),
 		late: () => tick(importTurns()),
 	};
-	return new Function(...Object.keys(own), code)(...Object.values(own)) as Page;
+	return new Function(...Object.keys(own), codes[version])(...Object.values(own)) as Page;
 }
 
 
 type Stall = 'wait' | 'fail' | RegExp;
-type Ed = Page & { n: string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
+type Ed = Page & { n: string; /** Opens another deck here. */ go: (id: string) => string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
 let locks: ReturnType<typeof webLocks>;
 let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
 let eds: Ed[]; let run = 0;
@@ -155,7 +161,8 @@ async function laterDeck(): Promise<void> {
 }
 /** Saves that failed on a fault of ours: a full store or a closed tab says so in another way. */
 const faults: string[] = [];
-async function openEd(n: string, deck = ID): Promise<Ed> {
+/** `edits`: the deck its editor has. */
+async function openEd(n: string, deck = ID, edits = ID): Promise<Ed> {
 	const page = new EventTarget();
 	pages.add(page);
 	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
@@ -181,13 +188,13 @@ async function openEd(n: string, deck = ID): Promise<Ed> {
 	own.pinStudioVault(vault as never);
 	const { store } = own;
 	store.onSourceWriteError(({ error }) => { if (/^(Type|Reference|Range)Error/.test(String(error))) faults.push(`tab ${n}: ${String(error)}`); });
-	let source = deck === ID ? store.sourceToOpen({ id: ID, slides: [] } as never) : '';
+	let source = deck === edits ? (store.sourceToOpen ?? store.deckSourceFor)({ id: deck, slides: [] } as never) : '';
 	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
 	store.loadBootDeck();
 	store.saveActiveDeck(deck, 0);
 	let dirty = false, on = false;
-	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
-	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
+	const save = () => { if (dirty) { dirty = false; store.saveSource(edits, source, { fromShell: true }); } };
+	const ed: Ed = { ...own, n, handle, go(id) { edits = id; store.saveActiveDeck(id, 0); source = (store.sourceToOpen ?? store.deckSourceFor)({ id, slides: [] } as never); return id; }, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
 		stall(how) {
 			stalled = how;
 			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
@@ -195,7 +202,7 @@ async function openEd(n: string, deck = ID): Promise<Ed> {
 		}, src: () => source, put(text) { source = text; dirty = true; }, save, attached: () => on,
 		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
 		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
-		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, openAwaited: (id) => { if (store.textAwaited(id) && store.deckLoaded(id)) { source = store.deckSourceFor({ id, slides: [] } as never); dirty = false; } } }); },
+		attach() { if (on) return; on = true; own.startShelf({ deckId: () => edits, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, openAwaited: (id) => { if (store.textAwaited(id) && store.deckLoaded(id)) { source = store.deckSourceFor({ id, slides: [] } as never); dirty = false; } } }); },
 	};
 	eds.push(ed);
 	return ed;
@@ -220,7 +227,7 @@ const WAIT = { timeout: 15_000 };
 /** The seeds a test runs: `n` of them, or SEEDS, after SEED_FROM. */
 const seeds = (n: number, found: number[] = []) => [...(process.env.SEEDS ? [] : found), ...Array.from({ length: Number(process.env.SEEDS ?? n) }, (_, i) => Number(process.env.SEED_FROM ?? 0) + 1 + i)];
 /** Orders that once went wrong. */
-const FOUND = { tabs: [9100282, 9102928], pages: [50440, 100536, 150342, 303218], within: [557, 852] };
+const FOUND = { letters: [60942, 63429], tabs: [9100282, 9102928], pages: [50440, 100536, 150342, 303218], within: [557, 852] };
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
 	for (const e of eds) e.attach();
@@ -343,14 +350,14 @@ it.each([
 }, 600_000);
 
 /** The deck as a new one is until the vault has been read: in its localStorage key, with nothing in the vault. */
-async function inItsKey(): Promise<void> {
+async function inItsKey(text = START): Promise<void> {
 	await freshDeck();
 	const v = await openVault({ ...shared });
 	for (const e of await v.list('', { recursive: true })) await v.remove(e.path);
 	await v.close?.();
 	mem.clear();
 	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false }]));
-	mem.set(`feybon-studio-src-${ID}`, JSON.stringify(START));
+	mem.set(`feybon-studio-src-${ID}`, JSON.stringify(text));
 }
 it('a deck still in its key, typed in and moved by one tab: the idle tab beside it shows the line', async () => {
 	await inItsKey();
@@ -1508,3 +1515,449 @@ it('a tab saves the text it opened, unchanged, after another tab went on: the sa
 	await idle(b);
 	expect(b.src()).toContain('more from A');
 });
+
+// ── Letters typed at random in one to three tabs, on every kind of deck, with tabs stopped, closed and opened again ──
+// The long run: SEEDS=4000 SEED_FROM=60000 npx vitest run src/components/studio/two-tabs-start.test.ts -t 'typed at random'
+const isLetter = (c: string) => c >= '\u4e00' && c <= '\u9fff';
+const lettersOf = (text: string) => [...text].filter(isLetter);
+/** What was typed, and what of it must be in the deck at the end. No letter is typed twice, so one that is there twice was
+ *  doubled, and one that is not there was lost or deleted. */
+class Typed {
+	private next = 0x4e00;
+	/** `maybe`: its tab closed before it saved, or one tab deleted it while another put it back. */
+	private readonly fate = new Map<string, 'in' | 'out' | 'maybe'>();
+	private readonly deletedBy = new Map<string, Set<string>>();
+	/** Each tab's letters typed and deleted since its last save. */
+	private readonly unsaved = new Map<Ed, { put: Set<string>; cut: Set<string> }>();
+	private readonly undone = new Set<string>();
+	/** Letters typed side by side, and those a person parted with Enter. */
+	private readonly pairs: string[] = [];
+	private readonly parted = new Set<string>();
+	/** Letters that were on one line on some screen (union-find). A person who joins two lines ends that check. */
+	private readonly line = new Map<string, string>();
+	private joined = false;
+	/** The built-in deck they are typed in. */
+	own = '';
+
+	word(n: number): string {
+		const w = this.letters(n);
+		for (let i = 1; i < n; i++) this.pairs.push(w[i - 1] + w[i]);
+		return w;
+	}
+	letters = (n: number): string => Array.from({ length: n }, () => String.fromCharCode(this.next++)).join('');
+	start(text: string): void {
+		for (const c of lettersOf(text)) this.fate.set(c, 'in');
+		this.shown(text);
+	}
+	private root(x: string): string {
+		let y = x;
+		while (this.line.get(y) !== y) y = this.line.get(y) as string;
+		return y;
+	}
+	/** What a line is made of: its letters, and the line of a built-in deck they were typed on. */
+	private nodes(l: string): string[] {
+		const bare = (x: string) => [...x].filter((c) => !isLetter(c) && !/\s/.test(c)).join('');
+		const rest = bare(l);
+		if (!rest) return lettersOf(l);
+		return [`line ${this.own.split('\n').find((x) => bare(x).includes(rest)) ?? rest}`, ...lettersOf(l)];
+	}
+	shown(text: string): void {
+		for (const l of text.split('\n')) {
+			const nodes = this.nodes(l);
+			for (const x of nodes) {
+				if (!this.line.has(x)) this.line.set(x, x);
+				this.line.set(this.root(x), this.root(nodes[0]));
+			}
+		}
+	}
+	edit(e: Ed, was: string, text: string, undo = false): void {
+		const [a, b, mine] = [new Set(lettersOf(was)), new Set(lettersOf(text)), this.of(e)];
+		for (const c of b) {
+			if (a.has(c)) continue;
+			if (undo) this.undone.add(c);
+			mine.cut.delete(c);
+			mine.put.add(c);
+		}
+		for (const c of a) {
+			if (b.has(c)) continue;
+			mine.put.delete(c);
+			mine.cut.add(c);
+		}
+		this.shown(text);
+	}
+	private of(e: Ed) {
+		const mine = this.unsaved.get(e) ?? { put: new Set<string>(), cut: new Set<string>() };
+		this.unsaved.set(e, mine);
+		return mine;
+	}
+	enter(before: string, after: string): void {
+		for (const x of lettersOf(before)) for (const y of lettersOf(after)) this.parted.add(x + y);
+	}
+	join(): void {
+		this.joined = true;
+	}
+	saved(e: Ed): void {
+		const { put, cut } = this.of(e);
+		for (const c of put) {
+			this.deletedBy.get(c)?.delete(e.n);
+			this.fate.set(c, this.deletedBy.get(c)?.size ? 'maybe' : 'in');
+		}
+		for (const c of cut) {
+			this.fate.set(c, 'out');
+			this.deletedBy.set(c, (this.deletedBy.get(c) ?? new Set()).add(e.n));
+		}
+		this.unsaved.delete(e);
+	}
+	closed(e: Ed): void {
+		const { put, cut } = this.of(e);
+		for (const c of [...put, ...cut]) this.fate.set(c, 'maybe');
+	}
+	/** What is wrong with `deck`, as text; empty when nothing is. */
+	wrong(deck: string): string {
+		const at = new Map<string, number[]>();
+		for (const [i, l] of deck.split('\n').entries()) for (const c of lettersOf(l)) at.set(c, [...(at.get(c) ?? []), i]);
+		const times = (c: string) => at.get(c)?.length ?? 0;
+		const letters = [...this.fate];
+		const found = {
+			lost: letters.filter(([c, f]) => f === 'in' && !times(c)).map(([c]) => c),
+			doubled: letters.filter(([c]) => times(c) > 1).map(([c]) => c),
+			back: letters.filter(([c, f]) => f === 'out' && times(c) && !this.undone.has(c)).map(([c]) => c),
+			split: this.pairs.filter((p) => !this.parted.has(p) && times(p[0]) === 1 && times(p[1]) === 1 && at.get(p[0])?.[0] !== at.get(p[1])?.[0]),
+			joined: this.joined ? [] : deck.split('\n').filter((l) => new Set(this.nodes(l).map((x) => this.root(x))).size > 1),
+		};
+		return Object.entries(found).flatMap(([k, v]) => (v.length ? [`${k} ${v.join(' ')}`] : [])).join(', ');
+	}
+}
+const pack = async () => new Blob(['z']);
+/** One run on a deck of this kind: people in one to three tabs, who do things at random. */
+class RandomRun {
+	private readonly r: () => number;
+	private readonly typed = new Typed();
+	private readonly text: string;
+	private readonly undo = new Map<Ed, [string, string][]>();
+	/** Tabs whose save had no room: it goes again with the next edit. */
+	private readonly refused = new Set<Ed>();
+	private deck: string;
+	private tabs = 0;
+	constructor(
+		private readonly kind: string,
+		seed: number,
+	) {
+		this.r = random(seed);
+		const waits = random(seed + 0.5);
+		importTurns = () => Math.floor(waits() * 60);
+		const w = (n: number) => this.typed.word(n);
+		this.text = kind === 'blank' || kind === 'built-in' ? '' : `# ${w(4)}\n\n${w(5)}\n- ${w(4)}\n- ${w(4)}\n\n---\n\n## ${w(3)}\n\n${w(4)}${this.r() < 0.5 ? '\n' : ''}`;
+		this.typed.start(this.text);
+		this.deck = kind === 'built-in' ? 'welcome' : ID;
+	}
+	private pick(n: number): number {
+		return Math.floor(this.r() * n);
+	}
+	private async open(): Promise<void> {
+		const e = await openEd(String(++this.tabs), this.deck, this.deck);
+		const { kind, text } = this;
+		if (this.tabs === 1 && (kind === 'blank' || kind === 'made')) {
+			await e.store.decksReady();
+			await e.store.deckVaultSettled();
+			this.deck = e.go((kind === 'made' ? e.store.createDeck('Made', text) : e.store.createDeck(undefined, undefined, { blank: true })).id);
+		}
+		if (this.r() < 0.75) e.attach();
+	}
+	private edit(e: Ed, next: string, back = false): void {
+		const was = e.src();
+		if (next === was) return;
+		this.typed.edit(e, was, next, back);
+		if (!back) this.undo.set(e, [...(this.undo.get(e) ?? []), [was, next]]);
+		e.put(next);
+	}
+	private save(e: Ed): void {
+		this.typed.saved(e);
+		e.save();
+	}
+	private async close(e: Ed): Promise<void> {
+		this.typed.closed(e);
+		await e.close();
+		eds = eds.filter((x) => x !== e);
+	}
+	/** Its save stops midway, or has no room, for a while or until it closes. */
+	private async stop(e: Ed): Promise<void> {
+		const how = (['wait', 'fail', /base-/, /pending/, /head\.json$/, /\.md$/] as Stall[])[this.pick(6)];
+		const go = e.stall(how);
+		if (how === 'fail') this.refused.add(e);
+		const src = e.src();
+		const at = src.search(/[\u4e00-\u9fff]|$(?![\s\S])/);
+		this.edit(e, src.slice(0, at) + this.typed.word(2) + src.slice(at));
+		this.save(e);
+		await tick(this.pick(200));
+		if (this.r() < 0.6) await this.close(e);
+		else go();
+	}
+	/** The person changes the deck in `e`. */
+	private change(e: Ed): void {
+		const [q, src] = [this.r(), e.src()];
+		const from = this.kind === 'built-in' ? src.length - Math.min(src.length, 160) : 0; // on a built-in deck, near its end
+		const at = from + this.pick(src.length + 1 - from);
+		const letters = [...src].flatMap((c, i) => (isLetter(c) ? [i] : []));
+		const ways: [number, (e: Ed, src: string, at: number, from: number) => void][] = [
+			[0.45, this.types],
+			[0.57, this.enters],
+			[0.62, this.deletesALine],
+			[0.78, this.deletesLetters],
+			[0.84, this.joinsLines],
+			[0.92, this.pastesLines],
+			[1, this.undoes],
+		];
+		const [n, way] = ways.find(([share]) => q < share || !letters.length) ?? ways[6];
+		way.call(this, e, src, n > 0.45 && n < 0.84 ? letters[this.pick(letters.length)] : at, from);
+	}
+	private types(e: Ed, src: string, at: number): void {
+		this.edit(e, src.slice(0, at) + this.typed.word(1 + this.pick(5)) + src.slice(at));
+	}
+	private enters(e: Ed, src: string, i: number): void {
+		this.typed.enter(src.slice(src.lastIndexOf('\n', i - 1) + 1, i), src.slice(i).split('\n')[0]);
+		this.edit(e, `${src.slice(0, i)}\n${src.slice(i)}`);
+	}
+	/** Or the whole slide. Only what they typed: words of the deck are not counted. */
+	private deletesALine(e: Ed, src: string, i: number): void {
+		const slide = this.r() < 0.3;
+		const a = slide ? src.lastIndexOf('\n---\n', i) + 1 : src.lastIndexOf('\n', i - 1) + 1;
+		const end = src.indexOf(slide ? '\n---\n' : '\n', i);
+		const b = end < 0 ? src.length : end + 1;
+		if (/^[\u4e00-\u9fff\s#-]*$/.test(src.slice(a, b))) this.edit(e, src.slice(0, a) + src.slice(b));
+	}
+	private deletesLetters(e: Ed, src: string, i: number): void {
+		const n = /^[\u4e00-\u9fff]{0,4}/.exec(src.slice(i))?.[0].length ?? 0;
+		this.edit(e, src.slice(0, i) + src.slice(i + n));
+	}
+	private joinsLines(e: Ed, src: string): void {
+		const breaks = [...src.matchAll(/(?<=[\u4e00-\u9fff])\n(?=[\u4e00-\u9fff])/g)].map((m) => m.index);
+		if (!breaks.length) return;
+		this.typed.join();
+		const i = breaks[this.pick(breaks.length)];
+		this.edit(e, src.slice(0, i) + src.slice(i + 1));
+	}
+	private pastesLines(e: Ed, src: string, at: number, from: number): void {
+		const start = src.lastIndexOf('\n', Math.max(0, at - 1)) + 1;
+		if (start >= from) this.edit(e, `${src.slice(0, start)}- ${this.typed.word(3)}\n- ${this.typed.word(3)}\n${src.slice(start)}`);
+	}
+	private undoes(e: Ed, src: string): void {
+		const last = this.undo.get(e)?.at(-1);
+		if (last?.[1] !== src) return;
+		this.undo.get(e)?.pop();
+		this.edit(e, last[0], true);
+	}
+	/** What happens next, in a tab whose deck is there. */
+	private async act(e: Ed): Promise<void> {
+		const k = this.r();
+		if (k < 0.66) {
+			this.change(e);
+			if (this.r() < 0.4) await tick(this.pick(60));
+			if (this.r() < 0.85) this.save(e);
+		} else if (k < 0.74) e.attach();
+		else if (k < 0.8) {
+			if (this.r() < 0.8) this.save(e);
+			await this.close(e);
+		} else if (k < 0.9) await this.stop(e);
+	}
+	private async start(): Promise<void> {
+		if (this.kind === 'not moved') await inItsKey(this.text);
+		if (this.kind === 'saved') {
+			const e = await openEd('0');
+			await idle(e);
+			saveOn(e, ID, this.text);
+			await idle(e);
+			await e.close();
+			eds = [];
+		}
+		await this.open();
+		if (this.kind === 'built-in') this.typed.start((this.typed.own = eds[0].src()));
+		if (this.r() < 0.6) await this.open();
+	}
+	/** Every tab saves all it has, and hears the others. */
+	private async end(): Promise<void> {
+		for (const e of eds) {
+			this.typed.saved(e);
+			e.attach();
+			if (!this.refused.has(e)) continue;
+			this.edit(e, `${this.typed.letters(1)}${e.src()}`);
+			this.save(e);
+		}
+		for (const e of eds) await e.store.decksReady();
+		await eds[0]?.moveDecksIntoVault({ pack }).catch(() => {});
+		for (let i = 0; i < 2; i++) {
+			await settle();
+			await tick(200);
+			await settle();
+		}
+	}
+	/** Twenty things done, everything saved, and the deck opened again: what went wrong. */
+	async run(): Promise<string> {
+		await this.start();
+		for (let s = 0; s < 20; s++) {
+			if (!eds.length || (eds.length < 3 && this.r() < 0.15)) await this.open();
+			const e = eds[this.pick(eds.length)];
+			if (e.store.textAwaited(this.deck)) {
+				await tick(this.pick(60));
+				continue;
+			}
+			await this.act(e);
+			if (this.r() < 0.15 && eds.length) void eds[this.pick(eds.length)].moveDecksIntoVault({ pack }).catch(() => {});
+			await tick(this.pick(60));
+			for (const x of eds) this.typed.shown(x.src());
+		}
+		await this.end();
+		const screens = new Set(eds.map((e) => e.src()));
+		for (const e of eds) await e.close();
+		const last = await openEd('last', this.deck);
+		await idle(last);
+		await tick(400);
+		await last.store.deckVaultSettled();
+		const now = last.store.loadSource(this.deck) ?? this.typed.own;
+		await last.close();
+		eds = [];
+		return [this.typed.wrong(now), screens.size > 1 ? 'the tabs differ' : ''].filter(Boolean).join(', ');
+	}
+}
+it.each(['saved', 'not moved', 'blank', 'made', 'built-in'])('letters typed at random, %s deck: each one is there once, and the deleted ones are not', async (kind) => {
+	const bad: string[] = [];
+	for (const seed of seeds(20, FOUND.letters)) {
+		vi.spyOn(Math, 'random').mockImplementation(random(seed * 7 + 3)); // a page's id orders what two typed at one place
+		await freshDeck();
+		const wrong = await new RandomRun(kind, seed).run();
+		if (wrong) bad.push(`${seed}: ${wrong}`);
+	}
+	expect(bad).toEqual([]);
+}, 7_200_000);
+
+// ── Decks that the version before saved: this one opens them as they were ──
+// `__fixtures__/decks-before-letters.json` has sixteen of them, with all that version left in the browser. The long run makes
+// its own with an older checkout, and also opens each deck there again after it was typed on here:
+// OLD_DOCS=<checkout>/docs SEEDS=300 npx vitest run src/components/studio/two-tabs-start.test.ts -t 'version before'
+// With RECORD=1 as well, it writes the fixture again.
+const BEFORE = path.join(HERE, '__fixtures__/decks-before-letters.json');
+const KINDS = ['made', 'blank', 'not moved', 'built-in'];
+/** Where its last save stopped. */
+const ENDS: Record<string, Stall | null> = { clean: null, 'before all': 'wait', 'before pending': /pending/, 'before deck.md': /\.md$/ };
+type Left = { name: string; deck: string; screen: string; storage: [string, string][]; files: [string, string][]; index: Parameters<typeof memoryIndex>[0] };
+const leave = (name: string, deck: string, screen: string): Left => ({
+	name,
+	deck,
+	screen,
+	storage: [...mem],
+	files: [...shared.blobs.raw].map(([sha, bytes]) => [sha, Buffer.from(bytes).toString('base64')]),
+	index: { records: [...shared.index.records.values()], log: [...shared.index.log], meta: Object.fromEntries(shared.index.meta), seq: shared.index.seq },
+});
+async function comeBackTo(left: Left): Promise<void> {
+	await freshDeck();
+	mem.clear();
+	for (const [k, v] of left.storage) mem.set(k, v);
+	shared = { blobs: memoryBlobs(), index: memoryIndex(structuredClone(left.index)), locks: memoryLocks() };
+	for (const [sha, b] of left.files) shared.blobs.raw.set(sha, new Uint8Array(Buffer.from(b, 'base64')));
+}
+const wholeLetters = (text: string) => !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(text);
+/** A person types a word, a line, or takes some letters out. `w`: words so far. */
+function changeText(e: Ed, r: () => number, w: { n: number }): void {
+	const text = e.src();
+	const at = Math.floor(r() * (text.length + 1));
+	const k = r();
+	const add = k < 0.6 ? `w${++w.n}é` : k < 0.8 ? `\nl${++w.n}\n` : '';
+	const next = text.slice(0, at) + add + text.slice(add ? at : at + 1 + Math.floor(r() * 6));
+	e.put(wholeLetters(next) ? next : `${text}\nq${++w.n}`);
+}
+const DECK = '---\npalette: cuoio\n---\n# Größe 👩‍👩‍👧 "x"\n\n- one\n- two  \n\n---\n\n## Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet a = 1;\n```\n\nend';
+/** What the older version leaves of a deck typed in at random, with its last save stopped at `end`. */
+async function savedBefore(kind: string, end: string, seed: number): Promise<Left> {
+	vi.spyOn(Math, 'random').mockImplementation(random(seed * 7 + 3));
+	const [r, w] = [random(seed), { n: 0 }];
+	await freshDeck();
+	if (kind === 'not moved') await inItsKey(DECK);
+	version = 'before';
+	const deck = kind === 'built-in' ? 'welcome' : ID;
+	const e = await openEd('1', deck, deck);
+	await idle(e);
+	const id = kind === 'made' ? e.go(e.store.createDeck('Made', DECK).id) : kind === 'blank' ? e.go(e.store.createDeck(undefined, undefined, { blank: true }).id) : deck;
+	e.attach();
+	for (let i = 0; i < 1 + Math.floor(r() * 6); i++) {
+		changeText(e, r, w);
+		e.save();
+		if (r() < 0.6) await tick(Math.floor(r() * 80));
+	}
+	await idle(e);
+	if (ENDS[end]) {
+		e.stall(ENDS[end]);
+		changeText(e, r, w);
+		e.save();
+		await tick(Math.floor(r() * 200));
+	}
+	const screen = e.src();
+	await e.close();
+	eds = [];
+	version = 'now';
+	return leave(`${kind}, ${end}, ${seed}`, id, screen);
+}
+/** The deck as a page of `by` opens it, and what it is after `then`. */
+async function openedBy(by: typeof version, deck: string, then?: (e: Ed) => Promise<void>): Promise<string> {
+	version = by;
+	const e = await openEd(by, deck, deck);
+	e.attach();
+	if (mem.has(`feybon-studio-src-${deck}`)) await e.moveDecksIntoVault({ pack }).catch(() => {});
+	await idle(e);
+	await tick(500);
+	await idle(e);
+	const text = e.store.loadSource(deck) ?? e.src();
+	await then?.(e);
+	const last = then ? e.src() : text;
+	await e.close();
+	eds = [];
+	version = 'now';
+	return last;
+}
+it('a deck the version before saved, or stopped while saving: it opens with every letter that was on the screen', async () => {
+	const saved = JSON.parse(await readFile(BEFORE, 'utf8')) as Left[];
+	expect(saved).toHaveLength(KINDS.length * Object.keys(ENDS).length);
+	for (const left of saved) {
+		await comeBackTo(left);
+		expect(await openedBy('now', left.deck), left.name).toBe(left.screen);
+	}
+});
+if (process.env.OLD_DOCS)
+	it('the version before and this one, on one deck in turn', async () => {
+		const lost = { both: 0, onlyBefore: 0, onlyNow: 0 };
+		const [bad, record]: [string[], Left[]] = [[], []];
+		const words = (t: string): string[] => t.match(/[wlq]\d+/g) ?? [];
+		for (const kind of KINDS) for (const end of Object.keys(ENDS)) {
+			let kept = false;
+			for (const seed of seeds(5)) {
+				const left = await savedBefore(kind, end, seed);
+				await comeBackTo(left);
+				const before = await openedBy('before', left.deck);
+				await comeBackTo(left);
+				const r = random(seed + 0.25);
+				let shown = '';
+				const now = await openedBy('now', left.deck, async (e) => {
+					shown = e.src();
+					for (let i = 0; i < 4; i++) {
+						changeText(e, r, { n: 100 + i });
+						e.save();
+						await tick(Math.floor(r() * 80));
+					}
+					await idle(e);
+				});
+				const less = (t: string) => words(left.screen).some((w) => !words(t).includes(w));
+				if (less(before) && less(shown)) lost.both++;
+				else if (less(before)) lost.onlyBefore++;
+				else if (less(shown)) lost.onlyNow++;
+				if (end === 'clean' && shown !== before && shown !== left.screen) bad.push(`${left.name}: opens as another text`);
+				if ((await openedBy('before', left.deck)) !== now) bad.push(`${left.name}: going back shows another text`);
+				if ((await openedBy('now', left.deck)) !== now) bad.push(`${left.name}: coming here again shows another text`);
+				if (!kept && shown === left.screen && words(shown).length) {
+					kept = true;
+					record.push(left);
+				}
+			}
+		}
+		if (process.env.RECORD) await writeFile(BEFORE, `[\n${record.map((x) => JSON.stringify(x)).join(',\n')}\n]\n`); // flaky-ok: writes the fixture, only with RECORD=1
+		console.log('decks whose last save was cut off, that lack a word:', JSON.stringify(lost));
+		expect(bad).toEqual([]);
+	}, 7_200_000);

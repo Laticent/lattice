@@ -165,8 +165,8 @@ saved that tab's text as its own edit.
 
 **What a page typed is written to localStorage in the save's own turn**, under the page's name (new on every load):
 - `feybon-studio-typed-<page>-<deck>`: the Yjs updates the vault does not have yet.
-- `feybon-studio-early-<page>-<deck>`: what was typed before the deck's Yjs doc was open here, as whole-line text steps
-  on a named state. `playSteps` gives the letters ids from the record, so whoever puts the steps in, and however often,
+- `feybon-studio-early-<page>-<deck>`: what was typed before the deck's Yjs doc was open here, as text steps (the
+  letters that changed) on a named state. `playSteps` gives the letters ids from the record, so whoever puts the steps in, and however often,
   makes the same letters. This half is in the Studio's first load, so it has no Yjs (1.3 KB).
 
 A page saves its own record. Another page takes it in only once the page that wrote it has closed: each page holds the
@@ -200,28 +200,40 @@ made two, and text deleted since could come back. An empty first version still h
 edits hang on it, so they fit this deck and no other history. A built-in deck nobody saved has a text of its own: that is
 its first version, and the first edit goes on top as steps too.
 
-**A line written again goes in where the old one stood** (`applyLineEdit` in `deck-doc.ts`). A save writes whole lines. The
-new line used to go beside the old one, so the pages' ids decided whether another page's line landed above it or below, and
-a change to the deck's last line took out the break ahead of it. Now it goes in among the old line's letters: a line put
-above stays above, one put below stays below, and that break stays. A deck's first version and an edit from outside keep the
-old way (`applyLineDiff`), because two devices, perhaps on two versions of the code, must make the same letters of them.
+**A save keeps every letter that did not change** (`stepsOf` in `text-steps.ts`, `applyEdit` in `deck-doc.ts`). The editor
+hands over the whole text. The save used to write a changed line again as a new line, so two tabs that typed on one line
+each wrote it, and it stood there twice. Now lines that are in both texts stay, a line that changed keeps its letters, and
+only what was typed goes in. Lines are paired by how much of the old line is left in the new one. A line that was parted, or
+two that were joined, is compared word by word instead. A deck's first version and an edit from outside keep the old way
+(`applyLineDiff`): two devices, perhaps on two versions of the code, must make the same letters of them.
+
+**What two pages type at one place has a fixed order** (`idFor`). Yjs puts the lower client id first. A page has several,
+side by side: a whole line stays ahead of what is typed at the start of the next one, and a line put below the last one stays
+below what is typed at the end of that.
+
+**What is typed on a line that another page takes out stays, on a line of its own** (`markId`, `markEmpty`). A line that goes
+whole leaves a mark in its place: a letter put in and taken out again, which no text shows. The break goes there.
+
+**A step that only takes letters out is counted** (`cutsId`). New letters carry their page's name, so a record's typing is
+never put in twice. A letter that went carries nobody's name, so a step that only deletes was played again on a later state
+with the same text, and took out what had been typed there since. Each such step now leaves one entry in a second list of the
+same doc.
 
 **A merge that runs two lines together gets its line break back** (`appliedApart`, `partLines`). Two pages can type on one
 empty line, or one can take out the break the other's line stands on, and Yjs then puts "one" and "two" side by side:
 "onetwo". A save writes whole lines, so letters on one line are always one run of one page's; two runs side by side had a
 break between them. It goes in wherever another page's letters come in: from its record, from the deck's files, from an edit
-made outside. A line that already read so before is left alone. The break goes right behind the last letter of
+made outside. A line that already read so before is left alone, and so are two people's letters inside one line. The break goes right behind the last letter of
 the first line, ahead of what was deleted there, and its client id is made from the two items it stands between. Yjs brings
 pages to one text only when an item names the two it was put between. A page that knows of fewer deleted letters can make a
 second break beside the first: at worst an empty line, never two texts.
 
-**A line changed and changed back has new letters** (`keepsLine`). A tab that does not listen yet still stands on the old
-ones, so its steps took out letters that were gone, and the line stayed beside the new one. When a run would keep a line it
-changes, and no doc has that run yet, the page puts it on the deck as it is now, by its text, as a stale tab's save. Its
-record says so first, so no page plays the old steps.
+**What still shows text twice:** one tab moves a line or a slide, and another types in it at the old place. The moved text is
+new letters, so what the other typed stays at the old place. No words are lost, and `main` does worse in the same orders.
 
-**What still shows a line twice:** one tab moves a line, or deletes it and puts it back, and a tab that still shows the old
-order goes on in it. The moved line is a new line, so both stay. No words are lost, and `main` loses text in the same orders.
+**What can still look odd, with no letter lost:** two tabs that type on one empty line can share it, letters typed exactly
+where another tab deletes or puts in whole lines can end up at the start of the next line, and a letter one tab deletes from
+a line another tab writes again can come back. Each is under 1 in 1,000 random runs.
 
 **A startup copy can hold words the store refuses.** The tab that typed them is still open and the browser is full. Then the
 files are older than the screen, so the page keeps the copy (`borrowed`, `textWith` with `waits`) until that tab has room
@@ -261,10 +273,11 @@ change, and a deck on its way to the Trash shows nothing. Both note the deck in 
 **A listed deck with no file is made from its closed pages' records** (`unborn`, `fromRecords`), by whichever page starts
 next, on that deck or another.
 
-**What stays:** two tabs that type at the same spot at the same moment keep both lines, in either order. In a browser
+**What stays:** two tabs that type at the same spot at the same moment keep both words, in either order. In a browser
 without Web Locks every page looks closed, so a record can be taken in early.
 
-Held by `two-tabs-start.test.ts`, `deck-vault-beside.test.ts` and `deck-vault-tabs.test.ts` (random orders of up to three
+Held by `two-tabs-start.test.ts` (with letters typed at random, and decks the version before saved), `text-steps.test.ts`,
+`deck-vault-beside.test.ts` and `deck-vault-tabs.test.ts` (random orders of up to three
 tabs, with hiding, deletes, Undo and refused writes), and by `docs/e2e/two-tabs-one-text.spec.ts` in Chromium, WebKit and Firefox.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)

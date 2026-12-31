@@ -22,13 +22,16 @@
  */
 import * as Y from 'yjs';
 import { unsliced } from '../filo/patch';
+import { bothTyped, cutsId, diffOf, idFor, markId, newPageId, type Step, stepped, stepsOf } from './text-steps';
 
-/** The one shared type in a deck doc. */
+/** The deck's text. */
 export const DECK_TEXT = 'source';
+/** One entry for each step played that only took out (`cutsId`). */
+const DECK_CUTS = 'cuts';
 
 /** A client id for one opening of one doc: random, from 2^32 to 2^53, so never one of `clientIdFor`'s 30-bit ids. Never
  *  stored or used again. Each one that edits stays in the deck's stamp for good, 16 to 22 bytes (#4617). */
-export const pageClient = (): number => 2 ** 32 + Math.floor(Math.random() * (2 ** 53 - 2 ** 32));
+export const pageClient = newPageId;
 
 /** A 30-bit client id from a key: FNV-1a, never 0. Deterministic, so two devices adopting the same outside revision
  *  create the same items (2c-i). */
@@ -58,46 +61,6 @@ export function hasPending(doc: Y.Doc): boolean {
 // Lines are joined by '\n'; every line but the last owns its trailing '\n'. A minimal diff keeps history small:
 // delete-all plus insert measured 5.9 times bigger (spike 2e).
 
-type LineOp = ['=' | '-' | '+', string];
-/** Above this many cells the LCS table costs more memory than the history it saves; the middle is replaced whole. */
-const LCS_CELLS_MAX = 4_000_000;
-
-export function lineDiff(a: string, b: string): LineOp[] {
-	const A = a.split('\n');
-	const B = b.split('\n');
-	let s = 0;
-	while (s < A.length && s < B.length && A[s] === B[s]) s++;
-	let e = 0;
-	while (e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
-	const a2 = A.slice(s, A.length - e);
-	const b2 = B.slice(s, B.length - e);
-	const n = a2.length;
-	const m = b2.length;
-	const ops: LineOp[] = [];
-	for (let k = 0; k < s; k++) ops.push(['=', A[k]]);
-	if (n * m > LCS_CELLS_MAX) {
-		for (const l of a2) ops.push(['-', l]);
-		for (const l of b2) ops.push(['+', l]);
-	} else {
-		const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
-		for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a2[i] === b2[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-		let i = 0;
-		let j = 0;
-		while (i < n && j < m) {
-			if (a2[i] === b2[j]) {
-				ops.push(['=', a2[i]]);
-				i++;
-				j++;
-			} else if (L[i + 1][j] >= L[i][j + 1]) ops.push(['-', a2[i++]]);
-			else ops.push(['+', b2[j++]]);
-		}
-		while (i < n) ops.push(['-', a2[i++]]);
-		while (j < m) ops.push(['+', b2[j++]]);
-	}
-	for (let k = A.length - e; k < A.length; k++) ops.push(['=', A[k]]);
-	return ops;
-}
-
 /**
  * Turn `ytext` from `from` into `to` with a minimal line diff. Throws when `ytext` is not at `from`.
  *
@@ -115,7 +78,7 @@ export function lineDiff(a: string, b: string): LineOp[] {
 export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	if (ytext.toString() !== from) throw new Error('applyLineDiff: the text is not at `from`');
 	if (from === to) return;
-	const ops = lineDiff(from, to);
+	const ops = diffOf(from.split('\n'), to.split('\n'));
 	const total = from.split('\n').length;
 	let pos = 0;
 	let srcLine = 0;
@@ -146,54 +109,70 @@ export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	spliceTo(ytext, to);
 }
 
-/**
- * A page's own edit, as whole lines, like `applyLineDiff`, but a line written again goes in where the old one stood, among its
- * letters. So a line another page put above it stays above, one put below stays below, and the break ahead of the deck's last
- * line stays. (`applyLineDiff` puts it beside the old one, and then the pages' ids decide. An edit from outside keeps that
- * one: two devices, perhaps on two versions of the code, must make the same letters of it.)
- */
-export function applyLineEdit(ytext: Y.Text, from: string, to: string): void {
-	if (ytext.toString() !== from) throw new Error('applyLineEdit: the text is not at `from`');
-	if (from === to) return;
-	let left = from.split('\n').length; // lines of `from` not yet passed
-	let pos = 0;
-	const out: string[] = [];
-	let put: string[] = [];
-	const change = () => {
-		while (out.length) {
-			const old = out.shift() as string;
-			const last = left-- === 1;
-			const line = out.length ? put.splice(0, 1) : put.splice(0);
-			if (!line.length) {
-				const ahead = last && pos > 0 ? 1 : 0; // the break before the last line goes with it
-				pos -= ahead;
-				ytext.delete(pos, old.length + (last ? ahead : 1));
-				continue;
+/** A page's own edit: only the letters that changed (`stepsOf`). An edit from outside keeps to `applyLineDiff`: two devices, perhaps
+ *  on two versions of the code, must make the same letters of it. */
+export function applyEdit(ytext: Y.Text, from: string, to: string): void {
+	if (ytext.toString() !== from) throw new Error('applyEdit: the text is not at `from`');
+	const doc = ytext.doc as Y.Doc;
+	const by = doc.clientID;
+	const mark = markId(by);
+	let text = from;
+	doc.transact((tr) => {
+		for (const [at, out, add] of stepsOf(from, to)) {
+			if (add && !text && mark !== null) markEmpty(tr, ytext, mark);
+			doc.clientID = idFor(by, add);
+			const starts = !at || text[at - 1] === '\n';
+			if (add && ((starts && text) || !insertBehind(tr, ytext, at, add))) ytext.insert(at, unsliced(add));
+			const gone = text.slice(at, at + out);
+			const last = at + out === text.length;
+			if (mark !== null && !add && gone && (starts ? last || gone.endsWith('\n') : last && gone[0] === '\n')) {
+				doc.clientID = mark;
+				// From the last to the first, so the places before stay.
+				for (let i = gone.length; i; i--) {
+					if (gone[i - 1] !== '\n' && (!starts || i < gone.length)) continue; // the deck's last line has no break
+					if (!insertBehind(tr, ytext, at + i, LINE_WENT)) ytext.insert(at + i, LINE_WENT);
+					ytext.delete(at + i, 1);
+				}
 			}
-			const text = line.join('\n') + (last ? '' : '\n');
-			const inside = last ? Math.max(0, old.length - 1) : old.length;
-			ytext.insert(pos + inside, unsliced(text));
-			ytext.delete(pos + inside + text.length, old.length - inside + (last ? 0 : 1));
-			ytext.delete(pos, inside);
-			pos += text.length;
+			if (out) ytext.delete(at + add.length, out);
+			text = stepped(text, [at, out, add]);
 		}
-		if (!put.length) return;
-		const text = left ? `${put.join('\n')}\n` : `\n${put.join('\n')}`;
-		ytext.insert(pos, unsliced(text));
-		pos += text.length;
-		put = [];
-	};
-	for (const [op, line] of lineDiff(from, to)) {
-		if (op === '-') out.push(line);
-		else if (op === '+') put.push(line);
-		else {
-			change();
-			pos += line.length + (--left ? 1 : 0);
-		}
-	}
-	change();
-	spliceTo(ytext, to);
+	});
+	doc.clientID = by;
 }
+/** Behind the break of a line that was taken out whole: a letter put in and taken out again, so no text shows it. What another
+ *  page typed in that line meanwhile gets a break of its own there (`joinedIn`): nothing else tells it from a person's own join. */
+const LINE_WENT = '\0';
+const isMark = (i: Y.Item): boolean => i.deleted && i.content instanceof Y.ContentString && i.content.str === LINE_WENT;
+/** On an emptied deck every page types behind a mark, so what two of them type there is told apart. */
+function markEmpty(tr: Y.Transaction, ytext: Y.Text, by: number): void {
+	let last = ytext._start;
+	while (last?.right) last = last.right;
+	if (!last || isMark(last)) return;
+	putBehind(tr, ytext, last, by, LINE_WENT);
+	ytext._searchMarker = [];
+	ytext.delete(0, 1);
+}
+/** Insert right behind the letter it was typed after. Yjs steps over the letters that are gone first, and a line can have gone
+ *  there: what goes on in the line above it would be on the line below. False when there are none. */
+function insertBehind(tr: Y.Transaction, ytext: Y.Text, at: number, add: string): boolean {
+	let seen = 0;
+	let left = ytext._start;
+	// On an emptied deck, behind all that went: there it stands alone, as on a new one.
+	if (!ytext.length) while (left?.right) left = left.right;
+	else for (; left; left = left.right) if (!left.deleted && (seen += left.length) >= at) break;
+	if (!left || seen !== at || (ytext.length ? !left.right?.deleted : !isMark(left))) return false;
+	putBehind(tr, ytext, left, tr.doc.clientID, unsliced(add));
+	ytext._searchMarker = []; // the places Yjs remembers in the text are older than this letter
+	return true;
+}
+/** Whether a merge has put a break behind `mark` before: it can be gone again, by a person's own join. */
+function hasBreak(mark: Y.Item): boolean {
+	for (let i = mark.right; i && Y.compareIDs(i.origin, mark.lastId); i = i.right) if (i.id.client >= BREAKS_BELOW && i.id.client < BREAKS_BELOW + 2 ** 30) return true;
+	return false;
+}
+const putBehind = (tr: Y.Transaction, ytext: Y.Text, left: Y.Item, by: number, add: string) =>
+	new Y.Item(Y.createID(by, Y.getState(tr.doc.store, by)), left, left.lastId, left.right, left.right?.id ?? null, ytext, null, new Y.ContentString(add)).integrate(tr, 0);
 
 /** Bring `ytext` to `to` with one character splice: the line diff's trailing-line edge cases. Always exact. */
 export function spliceTo(ytext: Y.Text, to: string): void {
@@ -205,30 +184,6 @@ export function spliceTo(ytext: Y.Text, to: string): void {
 	while (q < cur.length - p && q < to.length - p && cur[cur.length - 1 - q] === to[to.length - 1 - q]) q++;
 	ytext.delete(p, cur.length - p - q);
 	ytext.insert(p, unsliced(to.slice(p, to.length - q)));
-}
-
-/**
- * Three-way text merge over lines: `ours` (base → ours) applied onto `theirs` (base → theirs). Both sides are
- * diffs on forks of one doc built from `base`, so Yjs places them; an overlap keeps both sides' inserts, and
- * a line one side deleted and the other kept stays deleted. Never fails.
- */
-export function threeWayText(base: string, ours: string, theirs: string): string {
-	if (ours === base) return theirs;
-	if (theirs === base || theirs === ours) return ours;
-	// Each with a break at its end: without one, a side that writes the last line again takes out the break ahead of it.
-	const [b, o1, t1] = [base, ours, theirs].map((x) => `${x}\n`);
-	const root = deckDoc(1);
-	root.getText(DECK_TEXT).insert(0, b);
-	const sv = Y.encodeStateVector(root);
-	const baseUpdate = Y.encodeStateAsUpdate(root);
-	const o = deckDoc(2);
-	Y.applyUpdate(o, baseUpdate);
-	applyLineEdit(o.getText(DECK_TEXT), b, o1);
-	const t = deckDoc(3);
-	Y.applyUpdate(t, baseUpdate);
-	applyLineEdit(t.getText(DECK_TEXT), b, t1);
-	appliedApart(t, Y.encodeStateAsUpdate(o, sv));
-	return docText(t).slice(0, -1);
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -327,9 +282,9 @@ export type SaveResult = {
  */
 export function localSave(doc: Y.Doc, baseText: string, newText: string): SaveResult {
 	const cur = docText(doc);
-	const merged = cur === baseText ? newText : threeWayText(baseText, newText, cur);
+	const merged = cur === baseText ? newText : bothTyped(baseText, cur, newText);
 	if (merged === cur) return { merged, delta: null };
-	return { merged, delta: changeOf(doc, () => applyLineEdit(doc.getText(DECK_TEXT), cur, merged)) };
+	return { merged, delta: changeOf(doc, () => applyEdit(doc.getText(DECK_TEXT), cur, merged)) };
 }
 
 /** What `fn` changes in `doc`, as the update Yjs reports for it; null when nothing. `encodeStateAsUpdate(doc, sv)` would
@@ -349,10 +304,9 @@ function changeOf(doc: Y.Doc, fn: (tr: Y.Transaction) => void, local = true): Ui
 export const applied = (doc: Y.Doc, update: Uint8Array): { delta: Uint8Array | null } => ({ delta: changeOf(doc, () => Y.applyUpdate(doc, update)) });
 
 /**
- * Apply another page's update as `applied` does, and put a line break wherever the merge ran two lines together. A save writes
- * whole lines (`applyLineEdit`), so letters on one line are always one run of one page's. Two runs side by side had a break
- * between them on each page: one page took the last line's break out to write that line again, or both typed on one empty line.
- * The break's id is made from the two it is put between, so pages that know the same make the same one.
+ * Apply another page's update as `applied` does, and put a line break wherever the merge ran two lines together (`joinedIn`): both
+ * typed on one empty line, or letters are left on a line that one of them took out. The break's id is made from the two it is put
+ * between, so pages that know the same make the same one.
  */
 export function appliedApart(doc: Y.Doc, update: Uint8Array): Uint8Array[] {
 	const had = joinedIn(doc);
@@ -368,28 +322,60 @@ export function partLines(doc: Y.Doc, had: Joined): Uint8Array[] {
 		// Right behind the line's last letter, ahead of what was deleted there: Yjs brings pages together only when an item names
 		// the two it was put between. A page can know of less that was deleted. So the id is made from the same two: the same id
 		// never stands for two places, and at worst two breaks stand side by side.
-		const right = p.right as Y.Item;
-		const by = BREAKS + clientIdFor(`break:${p.lastId.client}:${p.lastId.clock}:${right.id.client}:${right.id.clock}`); // above other ids: what still comes in for the line ahead lands before the break
+		const right = p.right;
+		const by = (isMark(p) ? BREAKS_BELOW : BREAKS) + clientIdFor(`break:${p.lastId.client}:${p.lastId.clock}:${right?.id.client}:${right?.id.clock}`);
 		if (Y.getState(doc.store, by)) continue;
 		// As an edit that came in, so Yjs drops the places it remembers in the text.
-		const put = changeOf(doc, (tr) => new Y.Item(Y.createID(by, 0), p, p.lastId, right, right.id, doc.getText(DECK_TEXT), null, new Y.ContentString('\n')).integrate(tr, 0), false);
+		const put = changeOf(doc, (tr) => putBehind(tr, doc.getText(DECK_TEXT), p, by, '\n'), false);
 		if (put) breaks.push(put);
 	}
 	return breaks;
 }
+/** Above other ids: what still comes in for the line ahead lands before the break. */
 const BREAKS = Number.MAX_SAFE_INTEGER - 2 ** 30;
+/** Below them: behind a mark, what still comes in is for the line below. */
+const BREAKS_BELOW = 2 ** 31;
 const stringOf = (i: Y.Item): string => (!i.deleted && i.content instanceof Y.ContentString ? i.content.str : '');
+/** Whether what was typed right behind `id` began a line. */
+function lineStart(doc: Y.Doc, id: Y.ID | null): boolean {
+	const at = id && Y.getItem(doc.store, id);
+	return !at || (at.content instanceof Y.ContentString && '\n\0'.includes(at.content.str[id.clock - at.id.clock]));
+}
+/** Whether `item` began a line with nothing after it when it was typed: an empty last line, or a deck with nothing in it. */
+const atEnd = (doc: Y.Doc, item: Y.Item): boolean => !item.rightOrigin && lineStart(doc, item.origin);
+/** Whether `b` right behind `a` goes on in its line. */
+const meet = (a: string, b: string): boolean => !a.endsWith('\n') && !b.startsWith('\n');
+/** How many line breaks went with `item`. */
+const breaksIn = ({ content }: Y.Item): number => (content instanceof Y.ContentString ? content.str.split('\n').length - 1 : 0);
 /** Where two runs of letters stand on one line: the first of the two, by the letters that meet. */
 export type Joined = ReadonlyMap<string, Y.Item>;
 export function joinedIn(doc: Y.Doc): Joined {
 	const joined = new Map<string, Y.Item>();
 	let p: Y.Item | null = null; // the last item with letters in it
+	let head: Y.Item | null = null; // the last one typed at an end of the text
+	let open: Y.Item | null = null; // the mark behind a line that went, while letters are left on it
+	const close = () => {
+		if (open) joined.set(`${open.id.client}:${open.id.clock}`, open);
+		open = null;
+	};
+	let live = false; // whether letters are left since the last break, there or gone
+	let left = false; // the same for the line which that break ended
+	const gone = (i: Y.Item) => {
+		const breaks = breaksIn(i);
+		if ((left || live) && isMark(i) && !hasBreak(i)) open = i;
+		if (breaks) [left, live] = [live && breaks === 1, false];
+	};
 	for (let i = doc.getText(DECK_TEXT)._start; i; i = i.right) {
 		const s = stringOf(i);
-		if (!s) continue;
-		// Typed right behind it: numbers that follow on are not enough, for another page's break can have stood between and gone.
-		const oneRun = p && Y.compareIDs(i.origin, p.lastId) && p.id.client === i.id.client && p.id.clock + p.length === i.id.clock;
-		if (p && !oneRun && !stringOf(p).endsWith('\n') && !s.startsWith('\n')) joined.set(`${p.id.client}:${p.lastId.clock}:${i.id.client}:${i.id.clock}`, p);
+		if (!s) {
+			gone(i);
+			continue;
+		}
+		close();
+		live = !s.endsWith('\n');
+		const starts = atEnd(doc, i);
+		if (p && starts && head && Y.compareIDs(i.origin, head.origin) && meet(stringOf(p), s)) joined.set(`${p.id.client}:${p.lastId.clock}:${i.id.client}:${i.id.clock}`, p);
+		if (starts) head = i;
 		p = i;
 	}
 	return joined;
@@ -442,11 +428,8 @@ export function headOf(doc: Y.Doc): Uint8Array {
 	return Y.encodeSnapshot(Y.snapshot(doc));
 }
 
-/** Whether `head` already has letters of one of `clients`. */
-export const headHas = (head: Uint8Array, clients: readonly number[]): boolean => {
-	const { sv } = Y.decodeSnapshot(head);
-	return clients.some((c) => sv.has(c));
-};
+/** How far each page's letters go in `head`. */
+export const clocksAt = (head: Uint8Array): Map<number, number> => Y.decodeSnapshot(head).sv;
 
 /** The text the doc had at `head`, or null when the doc does not hold that state. */
 export function textAt(doc: Y.Doc, head: Uint8Array): string | null {
@@ -480,56 +463,33 @@ function forkAt(doc: Y.Doc, head: Uint8Array, clientID: number): Y.Doc | null {
  */
 export const adoptOutside = (doc: Y.Doc, head: Uint8Array, outsideText: string, revisionKey: string): SaveResult | null => adoptChain(doc, head, [{ text: outsideText, key: revisionKey }]);
 
-/** What a page typed before it had the deck's doc (studio/typed-early.ts): whole-line steps, in order, under one client id. */
-type TextStep = readonly [at: number, out: number, add: string];
-export type StepRun = { by: number; steps: readonly TextStep[] };
-const stepOn = (text: string, [at, out, add]: TextStep) => text.slice(0, at) + add + (out < 0 ? '' : text.slice(at + out));
+/** What a page typed before it had the deck's doc (studio/typed-early.ts): its steps, in order, under one client id. */
+export type StepRun = { by: number; steps: readonly Step[] };
 /**
  * The update `runs` make on the state `head`, or null when `doc` does not hold it. The letters' ids come from the runs alone,
  * so whoever plays them, and however often, makes the same letters; a run with more steps at its end makes the same ones and
  * then its new ones. `view`: the steps were typed on a text that was behind `head`, which is that state's text after this step.
  * They go in as a save from a stale tab does, and what the page did not show stays.
  */
-export function playSteps(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[], view?: TextStep): Uint8Array | null {
+export function playSteps(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[], view: readonly Step[] = []): Uint8Array | null {
 	const fork = forkAt(doc, head, 1);
 	if (!fork) return null;
 	const sv = Y.encodeStateVector(fork);
-	let shown = view ? stepOn(docText(fork), view) : docText(fork);
+	let shown = view.reduce(stepped, docText(fork));
 	for (const { by, steps } of runs) {
 		fork.clientID = by;
 		for (const step of steps) {
-			const next = stepOn(shown, step);
+			const next = stepped(shown, step);
 			localSave(fork, shown, next);
 			shown = next;
+			const cuts = step[2] ? null : cutsId(by);
+			if (cuts === null) continue;
+			fork.clientID = cuts;
+			fork.getArray(DECK_CUTS).push([0]);
+			fork.clientID = by;
 		}
 	}
 	return Y.encodeStateAsUpdate(fork, sv);
-}
-
-/**
- * The text the last of `runs` was typed on, when putting that run on the state it names would keep a line that it changes. Null
- * when not, or when `doc` lacks a run before it. Another page changed the line and changed it back: it reads the same and its
- * letters are new, so the steps take out ones that are gone. By the text alone, as a stale tab's save goes in, the line changes.
- */
-export function keepsLine(doc: Y.Doc, head: Uint8Array, runs: readonly StepRun[], view?: TextStep): string | null {
-	const { by, steps: last } = runs.at(-1) ?? { by: 0, steps: [] };
-	if (!last.length || Y.getState(doc.store, by)) return null; // nothing typed, or its letters are in, from another page that had the run
-	const now = headOf(doc);
-	if (now.length === head.length && now.every((x, i) => x === head[i])) return null; // nothing else is in it
-	const copy = deckDoc(LOADING_CLIENT);
-	Y.applyUpdate(copy, encodeDoc(doc));
-	const before = playSteps(doc, head, runs.slice(0, -1), view);
-	const u = playSteps(doc, head, runs, view);
-	if (!before || !u || applied(copy, before).delta) return null;
-	const was = textAt(doc, head) as string;
-	const base = runs.slice(0, -1).flatMap((r) => r.steps).reduce(stepOn, view ? stepOn(was, view) : was);
-	const next = last.reduce(stepOn, base);
-	const cur = docText(doc);
-	appliedApart(copy, u);
-	const count = (text: string, line: string) => text.split('\n').filter((l) => l === line).length;
-	const played = docText(copy);
-	const asText = cur === base ? next : threeWayText(base, next, cur);
-	return [...new Set(base.split('\n'))].some((l) => l && count(next, l) < count(base, l) && count(played, l) > count(asText, l)) ? base : null;
 }
 
 /**

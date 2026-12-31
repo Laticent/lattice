@@ -1,5 +1,6 @@
 import { buildDeckIndex, type DeckIndex } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import { bothTyped } from '@/lib/vault/text-steps';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
@@ -17,7 +18,7 @@ import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
-import { bothTyped, EARLY_PREFIX, type Early, earlyTyped, sumOf as fnv, newPageName } from './typed-early';
+import { EARLY_PREFIX, type Early, earlyTyped, sumOf as fnv, newPageName } from './typed-early';
 
 // Studio persistence — localStorage-backed, Studio-scoped (feybon-studio-*).
 // Three concerns, kept independent so a corrupt value in one never breaks the

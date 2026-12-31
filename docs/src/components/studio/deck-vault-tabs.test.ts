@@ -61,6 +61,8 @@ type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; te
 async function run(seed: number, o: { steps: number; first: boolean; more?: boolean; empty?: boolean }): Promise<string[]> {
 	const r = random(seed);
 	vi.spyOn(Math, 'random').mockImplementation(random(seed ^ 0x5eed)); // page ids: Yjs orders two inserts at one place by id
+	/** A letter of its own in each: a line made of others' letters (`l3` to `l13`) is a line that was typed in, not a new one. */
+	const label = (c: string) => c + String.fromCharCode(0x100 + lines++).repeat(3);
 	const log = (...a: unknown[]) => process.env.TABS_LOG && console.log(...a);
 	const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
 	const files = new Map<string, { data: Uint8Array; revision: number }>();
@@ -260,7 +262,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 			// Another program edited the synced deck.md: sync hands over its text and the state that deck.md was written from.
 			const text = md();
 			if (text === null || !locks.free(DECK_LOCK)) return;
-			const l = `o${lines++}`;
+			const l = label('o');
 			log(t.name, 'adopts', l);
 			want.set(l, 'any');
 			const head = stamped();
@@ -291,7 +293,7 @@ async function run(seed: number, o: { steps: number; first: boolean; more?: bool
 		await finish(t);
 	} else open();
 	const type = (t: Tab) => {
-		const l = `l${lines++}`;
+		const l = label('l');
 		const at = pick(['# A\n', '## S1\n', '## S2\n']);
 		if (o.empty) t.text = r() < 0.5 ? `${l}\n${t.text}` : `${t.text}${l}\n`;
 		else t.text = t.text.replace(at, `${at}${l}\n`);
