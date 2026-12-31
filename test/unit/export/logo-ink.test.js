@@ -1,4 +1,5 @@
 const { test } = require('node:test');
+const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
 const { fileSvg, inkedSvg } = require('../../../lib/export/logo-ink.js');
 
@@ -11,8 +12,14 @@ test('every solid color becomes the ink, and no color stays none', () => {
   assert.match(ink("<path style='fill:#fff !important;stroke-width:2;stroke:none' d='M0 0'/>"), /style='fill:currentColor!important;stroke-width:2;stroke:none'/);
 });
 
-test('a style sheet of classes is inked, and its names are this logo’s own', () => {
-  assert.match(ink('<style>.a,.b{fill:#fff;opacity:.5}.c{stroke:blue}</style><path class="a c" d="M0 0"/>'), /<style>\.p-a,\.p-b\{fill:currentColor;opacity:\.5\}\.p-c\{stroke:currentColor\}<\/style><path class="p-a p-c"/);
+test('a style sheet of classes is written on the shapes, in its own order, and the tag’s own style wins', () => {
+  assert.match(ink('<style>.a,.b{fill:#fff;opacity:.5}.c{stroke:blue}</style><path class="c a" style="opacity:1" d="M0 0"/>'), /><path style="fill:currentColor;opacity:\.5;stroke:currentColor;opacity:1" d="M0 0"\/>/);
+  assert.match(ink('<path class="a"/><style>.a{fill:none}</style>'), /<path style="fill:none"\/><\/svg>/);
+  assert.equal(ink('<style media="print">.a{fill:none}</style><path class="a"/>'), null);
+});
+
+test('what Illustrator and CorelDRAW write on the root does not stop the ink', () => {
+  for (const style of ['enable-background:new 0 0 9 9;', 'fill-rule:evenodd;clip-rule:evenodd;stroke-width:2']) assert.match(ink('<path/>', ` style="${style}"`), /^<svg fill="currentColor"/);
 });
 
 for (const [why, inner] of Object.entries({
@@ -41,10 +48,15 @@ test('an XML line and a doctype are dropped, and one with entities is left to th
   assert.equal(inkedSvg(`<!DOCTYPE svg [<!ENTITY a "b">]>${svg('<path/>')}`, 'p-'), null);
 });
 
-test('words that name their font are inked', () => assert.match(ink('<text font-family="Arial" fill="#123">Acme</text>'), /<text font-family="Arial" fill="currentColor">/));
+test('words that name their font and size are inked, and one that leaves either to the page is not', () => {
+  const words = '<text font-family="Arial" font-size="9" fill="#123">Acme</text>';
+  assert.match(ink(words), /<text font-family="Arial" font-size="9" fill="currentColor">/);
+  assert.equal(ink('<text font-family="Arial">Acme</text>'), null);
+  assert.equal(ink(`${words}<text font-size="9">Co</text>`), null);
+});
 
 test('a style closed with a space in its tag is read like any other', () => {
-  assert.match(ink('<style>.a{fill:#fff}</style ><path class="a"/>'), /<style>\.p-a\{fill:currentColor\}<\/style><path class="p-a"/);
+  assert.match(ink('<style>.a{fill:#fff}</style ><path class="a"/>'), /<path style="fill:currentColor"\/>/);
 });
 
 test('a drawing with a size and no viewBox gets one, so it scales; one with neither is left to the mask', () => {
@@ -55,16 +67,31 @@ test('a drawing with a size and no viewBox gets one, so it scales; one with neit
 test('one that is not centered is left to the mask', () => assert.equal(ink('<path/>', ' preserveAspectRatio="xMinYMin meet"'), null));
 
 test('a size or a ground set in the root’s own style is left to the mask', () => {
-  for (const style of ['width:60px', 'background:#fff']) assert.equal(ink('<path/>', ` style="${style}"`), null);
+  for (const style of ['width:60px', 'fill:red; max-height : 9px', 'background-color:#fff']) assert.equal(ink('<path/>', ` style="${style}"`), null);
 });
 
-test('fileSvg puts right what a page forgives and a file does not', () => {
-  const file = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><title>A &amp; B</title><path/></svg>';
+test('fileSvg leaves a sound file alone', () => {
+  const file = '<svg xmlns="http://www.w3.org/2000/svg"><!-- a --><title>A &amp; B</title><path/></svg>';
   assert.equal(fileSvg(file), file);
-  assert.equal(fileSvg('<!-- a license --><svg><title>A & B</title><path/></svg>'), file);
-  assert.match(fileSvg('<svg><title>A&nbsp;B &#38; &lt;</title></svg>'), /A&amp;nbsp;B &#38; &lt;/);
 });
 
-test('fileSvg gives nothing for one no browser reads as a file', () => {
-  for (const bad of ['<svg><g><path/></svg>', '<svg><path></svg>', '<svg><path fill=#123 /></svg>']) assert.equal(fileSvg(bad), null);
+for (const [why, bad] of Object.entries({
+  'no xmlns': '<svg><path/></svg>',
+  'a bare &': '<svg><title>A & B&nbsp;</title><path/></svg>',
+  'an attribute with no value': '<svg data-v-7ba5bd90><path/></svg>',
+  'an attribute twice': '<svg><path d="M0 0" d="M1 1"/></svg>',
+  'no quotes': '<svg><path fill=#123 /></svg>',
+  'a prefix nobody declared': '<svg serif:id="a"><sodipodi:namedview/><path inkscape:label="b"/></svg>',
+  'xlink with no declaration': '<svg><use xlink:href="#a"/><path/></svg>',
+  '-- in a comment': '<svg><!-- a -- b --><path/></svg>',
+  'words after the drawing': '<svg><path/></svg> more',
+  'two drawings': '<svg><path/></svg><svg/>',
+  'a < in an attribute': '<svg aria-label="a<b"><path/></svg>',
+  capitals: '<SVG viewbox="0 0 9 9"><path/></SVG>',
+  'a tag left open': '<svg><g><path/></svg>',
+})) test(`fileSvg makes a file a browser draws of one with ${why}`, () => {
+  const { DOMParser } = new JSDOM('').window;
+  const root = new DOMParser().parseFromString(fileSvg(bad), 'image/svg+xml').documentElement;
+  assert.equal(root.namespaceURI, 'http://www.w3.org/2000/svg');
+  assert.equal(root.getElementsByTagName('path').length, 1);
 });

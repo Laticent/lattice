@@ -27,7 +27,7 @@ test('an SVG with colors of its own takes the ink, and one whose colors decide w
 test('two logos on one page keep their own class names and ids', () => {
   const base = pathToFileURL(`${path.join(FILES, '../logo-colors')}/`).href;
   const out = inlineLogoMarks(mark('style-sheet.svg') + mark('style-sheet.svg') + mark('two-colors.svg'), base);
-  assert.match(out, /\.logo-0-st0\{.*class="logo-0-st0".*\.logo-1-st0\{.*class="logo-1-st0"/s);
+  assert.doesNotMatch(out, /<style|class="[^"]*st0/);
   assert.match(out, /clip-path="url\(#logo-2-clip0\)".*id="logo-2-clip0"/s);
 });
 
@@ -63,12 +63,12 @@ test('an SVG that opens with a long comment is still an SVG, and a name with & i
   assert.equal(inlineLogoMarks(mark('code.js'), base), mark('code.js'));
 });
 
-test('an SVG too broken to be a file goes in the page as it is, where a browser still reads it', (t) => {
+test('an SVG with errors a page forgives is put right for its mask', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const broken = '<svg viewBox="0 0 9 9"><image href="a.png"><rect width=9 height=9 /></svg>';
-  fs.writeFileSync(path.join(dir, 'broken.svg'), broken);
-  assert.ok(inlineLogoMarks(mark('broken.svg'), pathToFileURL(`${dir}/`).href).includes(`"Acme">${broken}</span>`));
+  fs.writeFileSync(path.join(dir, 'broken.svg'), '<svg viewBox="0 0 9 9"><image href="a.png"><rect width=9 height=9 /></svg>');
+  const [, data] = /base64,([^']+)/.exec(inlineLogoMarks(mark('broken.svg'), pathToFileURL(`${dir}/`).href));
+  assert.match(Buffer.from(data, 'base64').toString(), /^<svg xmlns=.*<rect width="9" height="9"\/>/);
 });
 
 test('a remote mark, a missing file, one the deck may not read and one that is no picture are left as they are', () => {
