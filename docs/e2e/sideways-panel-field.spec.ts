@@ -178,19 +178,20 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 		};
 		await swipe(top + 40, 4);
-		// Over, and at rest: a second touch during the first one's glide only stops it.
-		let last = -1;
+		await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(20);
+		// The glide ends where the machine's speed puts it, and there the finger could land on a button. So the way back
+		// starts from one place, with the title row still under the finger. It holds once the glide is over.
 		await expect
-			.poll(async () => {
-				const at = await sheet.evaluate((el) => el.scrollTop);
-				const rest = at > 20 && at === last;
-				last = at;
-				return rest;
-			})
-			.toBe(true);
-		// Back down by up to 158 px: how far the first glide went is the machine's business, so not "to the top".
+			.poll(() =>
+				sheet.evaluate(async (el) => {
+					el.scrollTop = 30;
+					await new Promise((r) => setTimeout(r, 200));
+					return el.scrollTop;
+				}),
+			)
+			.toBe(30);
 		await swipe(top + 12, top + 170);
-		await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeLessThan(last - 15);
+		await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(0);
 		await expect(sheet).toHaveAttribute('data-state', 'open');
 	});
 });
