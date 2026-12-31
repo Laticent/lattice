@@ -63,6 +63,14 @@ test('an SVG that opens with a long comment is still an SVG, and a name with & i
   assert.equal(inlineLogoMarks(mark('code.js'), base), mark('code.js'));
 });
 
+test('an SVG too broken to be a file goes in the page as it is, where a browser still reads it', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const broken = '<svg viewBox="0 0 9 9"><image href="a.png"><rect width=9 height=9 /></svg>';
+  fs.writeFileSync(path.join(dir, 'broken.svg'), broken);
+  assert.ok(inlineLogoMarks(mark('broken.svg'), pathToFileURL(`${dir}/`).href).includes(`"Acme">${broken}</span>`));
+});
+
 test('a remote mark, a missing file, one the deck may not read and one that is no picture are left as they are', () => {
   for (const src of ['https://example.com/a.png', 'data:image/png;base64,AA==', 'missing.png', '../../../package.json']) assert.equal(inline(src), mark(src));
   assert.equal(inline('northwind.png', { allows: () => false }), mark('northwind.png'));
