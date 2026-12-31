@@ -1,0 +1,12 @@
+---
+// Brings an app page back whose HTML broke off halfway. Mount it at the top of <head>, and `<WholePage end />` as the last thing in
+// <body>: that is the mark by which a page knows it is whole. Why and how: src/lib/whole-page.js.
+import { installWholePage } from '../../lib/whole-page.js';
+
+interface Props {
+	end?: boolean;
+}
+const source = `(${installWholePage.toString().replace(/^\t+/gm, '')})(window);`;
+---
+
+{Astro.props.end ? <i id="page-end" hidden></i> : <script is:inline set:html={source} />}

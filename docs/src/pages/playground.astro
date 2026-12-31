@@ -25,6 +25,7 @@ import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
+import WholePage from '../components/site/WholePage.astro';
 import PlaygroundIsland from '../components/playground/PlaygroundIsland.tsx';
 import { buildCatalog, buildLenses } from '../lib/families.mjs';
 import { packCatalog } from '../lib/catalog-wire';
@@ -205,6 +206,7 @@ const pgData = {
 		    blank canvas (shown while the render-blocking CSS loads) is never a white flash — even
 		    for a dark-app visitor on a light-OS device. Must precede ResourceHints + the seed. */}
 		<ColorSchemeSeed />
+		<WholePage />
 		{/* Before any module preload: a page served from a stale cache after a deploy names
 		    chunks that no longer exist, and the island would never mount. */}
 		<StaleDeployRecovery island="PlaygroundIsland" />
@@ -644,5 +646,6 @@ const pgData = {
 		     the ~554KB-gz bundle blocking. The render loop polls for the global. -->
 
 		<SiteOverlays />
+		<WholePage end />
 	</body>
 </html>

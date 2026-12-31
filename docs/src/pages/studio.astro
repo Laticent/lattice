@@ -34,6 +34,7 @@ import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
 import EngineWarm from '../components/site/EngineWarm.astro';
+import WholePage from '../components/site/WholePage.astro';
 // The webfont files the PRE-PAINT SHELL's top bar paints with, imported with `?url` so
 import { joinBase } from '../lib/base-url.mjs';
 import { buildStudioCatalog } from '../lib/studio-catalog.mjs';
@@ -590,6 +591,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    for a dark-app visitor on a light-OS device. Must precede ResourceHints + the inline
 		    CSS below, which would otherwise delay it. */}
 		<ColorSchemeSeed />
+		<WholePage />
 		{/* Before any module preload: a page served from a stale cache after a deploy names
 		    chunks that no longer exist, and the island would never mount. */}
 		<StaleDeployRecovery island="StudioIsland" waitForStart />
@@ -1231,5 +1233,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    warming only needs to fire on pointer/focus intent — off the paint path. */}
 		<EngineWarm />
 		<SiteOverlays />
+		<WholePage end />
 	</body>
 </html>
