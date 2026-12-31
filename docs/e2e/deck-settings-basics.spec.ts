@@ -1,6 +1,6 @@
 // @critical: deck and slide settings
 import type { Page } from '@playwright/test';
-import { CHROME, currentSlide, expect, gotoStudio, isPhone, livePreview, openDeckSettingsAt, openInspector, openSection, persistedSource, test } from './studio-fixture';
+import { CHROME, currentSlide, expect, gotoStudio, isPhone, livePreview, openDeckSettingsAt, openInspector, openSection, persistedSource, test, waitForStudioPaint } from './studio-fixture';
 
 // The deck settings people change first, each read off the slide itself: color mode, footer, header, page numbers and size.
 // They hold after a reload, and Undo takes each one back.
@@ -8,19 +8,19 @@ import { CHROME, currentSlide, expect, gotoStudio, isPhone, livePreview, openDec
 const DECK = '---\npalette: ardesia\ncolor-mode: light\n---\n\n## Where the year went.\n\nThree markets, one plan.\n';
 
 const section = (page: Page) => livePreview(page).locator('section').first();
-/** How light the slide's surface is, 0 (black) to 255. */
+/** How light the slide's surface is, 0 (black) to 255; NaN, which fails every check, while it has no solid color of its own. */
 const lightness = (page: Page) =>
 	currentSlide(page).evaluate((root) => {
 		const el = root.matches('section') ? root : (root.querySelector('section') ?? root);
 		const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-		if (!c) return -1;
+		if (!c) return Number.NaN;
 		c.fillStyle = getComputedStyle(el).backgroundColor;
 		c.fillRect(0, 0, 1, 1);
-		const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
-		return (r + g + b) / 3;
+		const [r, g, b, alpha] = c.getImageData(0, 0, 1, 1).data;
+		return alpha === 255 ? (r + g + b) / 3 : Number.NaN;
 	});
 /** The slide's shape: 4:3 is 1.33 wide for its height and 16:9 is 1.78, give or take a rounded pixel. */
-const shape = (page: Page) => section(page).evaluate((el) => (el.clientWidth / el.clientHeight < 1.5 ? '4:3' : '16:9'));
+const shape = (page: Page) => section(page).evaluate((el) => (!el.clientHeight ? 'not drawn' : el.clientWidth / el.clientHeight < 1.5 ? '4:3' : '16:9'));
 
 const openSettings = (page: Page) => (isPhone(page) ? openDeckSettingsAt(page, 390) : openInspector(page));
 async function openDeck(page: Page): Promise<void> {
@@ -44,6 +44,7 @@ async function fill(page: Page, field: 'Header' | 'Footer', text: string): Promi
 }
 
 test('@crosswidth @webkit-tablet @gecko dark mode and a footer set in the deck settings show on the slide, and hold after a reload', async ({ page }) => {
+	test.setTimeout(120_000); // it paints twice, and the first-paint budget alone is 45 s (studio-fixture.ts)
 	await openDeck(page);
 	await expect.poll(() => lightness(page)).toBeGreaterThan(180);
 	await openSection(page, CHROME.deckTab.look);
@@ -55,6 +56,7 @@ test('@crosswidth @webkit-tablet @gecko dark mode and a footer set in the deck s
 	await expect.poll(() => persistedSource(page)).toMatch(/color-mode: dark[\s\S]*footer: .*Board only/);
 
 	await page.reload();
+	await waitForStudioPaint(page);
 	await expect(section(page).locator('footer')).toHaveText('Board only');
 	await expect.poll(() => lightness(page)).toBeLessThan(80);
 	await openSettings(page);
