@@ -188,6 +188,14 @@ function failFirstOffers(n: number) {
 	} as typeof proto.setLocalDescription;
 }
 
+const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
+const openNotesOfTwo = async (page: Page) => {
+	await rail(page, 1).click();
+	await openSlideSettings(page);
+	await openSection(page, CHROME.slideTab.notes);
+};
+
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
@@ -920,8 +928,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	test('an open slide menu and an open panel field keep to their slide when a co-editor adds one above', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
-		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
-		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
 		// The slide with `mark` on it, by its heading, on a page that has drawn everything.
 		const holds = (mark: string) => (s: string) => s.split(mark).length === 2 && !!s.split('\n---\n').find((x) => x.includes(mark))?.includes('# Two');
 		const guestAdds = async (slides: number) => {
@@ -958,9 +964,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		const pair = await liveSession(await sessionBrowser(browser), info, saved ? { deck: DECK.replace('Body two.', 'Body two.\n\n<!-- @say{old} -->') } : {});
 		const { host, guest } = pair;
 		await toSourceIfCompose(guest);
-		await host.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(1).click();
-		await openSlideSettings(host);
-		await openSection(host, CHROME.slideTab.notes);
+		await openNotesOfTwo(host);
 		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
 		await say.click();
 		await host.keyboard.press('ControlOrMeta+a');
@@ -998,9 +1002,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		await toSourceIfCompose(guest);
-		await host.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(1).click();
-		await openSlideSettings(host);
-		await openSection(host, CHROME.slideTab.notes);
+		await openNotesOfTwo(host);
 		await guest.locator('.cm-line', { hasText: 'Body three' }).first().click();
 		await guest.keyboard.press('End');
 		/** The guest types a few times on the last slide, and the host has each before the next. */
@@ -1045,8 +1047,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
-		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
-		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
 		const leave = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement).blur());
 		const deleteTwo = async (page: Page) => {
 			await rail(page, 1).click({ button: 'right' });
