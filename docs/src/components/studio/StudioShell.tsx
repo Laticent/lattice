@@ -5209,10 +5209,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			setRevealCraft(false);
 		};
 		// Escape closes a pane that is a sheet. One that was asked for and has not rendered yet cannot hear the key itself, so
-		// Escape drops it here. A docked pane stays, as it does once it is open.
-		const dropAskedSheet = (e: KeyboardEvent) => {
+		// Escape drops it here, also when its button's tip used the key: once open the sheet lies above that. A docked pane
+		// stays, as it does once it is open.
+		const dropAskedSheet = () => {
 			const docked = dockedPaneRef.current;
-			if (paneAskedRef.current && !e.defaultPrevented) setActivePane((p) => (docked(p) ? p : null));
+			if (paneAskedRef.current) setActivePane((p) => (docked(p) ? p : null));
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -5248,7 +5249,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
 				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => (v ? false : v)); }
-				dropAskedSheet(e);
+				dropAskedSheet();
 			}
 		};
 		window.addEventListener('keydown', onKey);

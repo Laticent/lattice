@@ -196,6 +196,21 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		expect(await screen.findByRole('dialog')).toBeTruthy();
 	}));
 
+	// A button that has the focus shows its tip, and an open tip uses the Escape too. The sheet would lie above it.
+	it('on a phone, Escape drops the sheet still opening while the tip of its button is up', () => atWidth(/699|1099/, async () => {
+		const coach = screen.getByRole('button', { name: 'Toggle Coach' });
+		act(() => coach.focus());
+		expect(await screen.findByRole('tooltip')).toBeTruthy();
+		let used = false;
+		act(() => {
+			coach.click();
+			used = !coach.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		});
+		expect(used, 'the tip did not use the key').toBe(true);
+		await act(async () => {});
+		expect(screen.queryByRole('dialog')).toBeNull();
+	}));
+
 	it.each([
 		['a press that changed nothing', () => { act(() => screen.getByRole('button', { name: 'Slide settings' }).click()); act(() => void pressEscape()); }],
 		['a press still opening', () => act(() => { screen.getByRole('button', { name: 'Slide settings' }).click(); pressEscape(); })],
