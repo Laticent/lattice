@@ -2,6 +2,6 @@
 "@laticent/feybon": patch
 ---
 
-In the Studio's Deleted list, a press on Restore or Delete now always counts.
+In the Studio's Deleted list, a press on Restore or Delete now counts even if the list changes before you let go.
 
-If the list changed while the mouse button or finger was down, for example because an Undo brought a deck back, the row moved away and nothing happened. The list now waits until the press is over.
+Until now the row could move away under the press, for example when an Undo brought a deck back, and nothing happened. The list now waits until the press is over.

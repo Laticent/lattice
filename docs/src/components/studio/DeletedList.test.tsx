@@ -74,7 +74,27 @@ describe('a change to the Deleted list', () => {
 		await flush();
 		expect(names()).toEqual(['Old']);
 		fireEvent.pointerUp(document.body);
+		await act(async () => void (await vi.advanceTimersByTimeAsync(500)));
+		expect(names()).toEqual(['New', 'Old']);
+	});
+
+	it('waits for a second press that begins before the first has gone, and for the last finger', async () => {
+		// jsdom has no pointer numbers of its own.
+		const send = (type: 'pointerdown' | 'pointerup', on: Element, pointerId: number) => fireEvent(on, Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId }));
+		const later = () => act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+		send('pointerdown', row(), 1);
+		await change();
+		send('pointerup', document.body, 1);
 		await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
+		send('pointerdown', row(), 1);
+		await later();
+		expect(names(), 'the second press').toEqual(['Old']);
+		send('pointerdown', row(), 2);
+		send('pointerup', row(), 2);
+		await later();
+		expect(names(), 'one finger is still down').toEqual(['Old']);
+		send('pointerup', document.body, 1);
+		await later();
 		expect(names()).toEqual(['New', 'Old']);
 	});
 });

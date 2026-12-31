@@ -34,12 +34,15 @@ export function warmDeleted(): void {
 }
 
 /** How long after a release its click may still come: a finger's click is an event of its own, a moment later. */
-const CLICK_AFTER_MS = 300;
+const CLICK_AFTER_MS = 500;
 
-/** Resolves when the press that just began is over: with its click, or without one (released elsewhere, turned into a
- *  scroll, the window left, or a release that never reached this page, seen by the next move with no button down). */
-function pressOver(): Promise<void> {
+/** Resolves when the press that just began (`first`, its pointer) is over: with its click, or without one (released
+ *  elsewhere, turned into a scroll, the window left, or a release that never reached this page, seen by the next move with
+ *  no button down). A second finger, or a second press before that, keeps it going. */
+function pressOver(first: number): Promise<void> {
 	return new Promise((resolve) => {
+		const down = new Set([first]);
+		let late = 0;
 		const stop = new AbortController();
 		const on = (type: string, fn: (e: Event) => void) => window.addEventListener(type, fn, { signal: stop.signal });
 		const over = () => {
@@ -47,8 +50,15 @@ function pressOver(): Promise<void> {
 			resolve();
 		};
 		for (const type of ['click', 'pointercancel', 'contextmenu', 'blur']) on(type, over);
-		on('pointerup', () => setTimeout(over, CLICK_AFTER_MS));
-		on('pointermove', (e) => (e as PointerEvent).buttons === 0 && over());
+		on('pointerdown', (e) => {
+			down.add((e as PointerEvent).pointerId);
+			window.clearTimeout(late);
+		});
+		on('pointerup', (e) => {
+			down.delete((e as PointerEvent).pointerId);
+			if (!down.size) late = window.setTimeout(over, CLICK_AFTER_MS);
+		});
+		on('pointermove', (e) => (e as PointerEvent).buttons === 0 && down.has((e as PointerEvent).pointerId) && over());
 	});
 }
 
@@ -204,7 +214,7 @@ export default function DeletedList({
 	return (
 		<PanelBody padded={false} className="px-4 py-3">
 			<p className="mb-2 text-[11.5px] text-muted-foreground">Kept for 7 days after you delete them, then gone for good.</p>
-			<ul ref={listRef} onPointerDown={() => (pressed.current ??= pressOver().then(() => void (pressed.current = null)))} className="space-y-0.5" aria-label="Deleted items">
+			<ul ref={listRef} onPointerDown={(e) => (pressed.current ??= pressOver(e.pointerId).then(() => void (pressed.current = null)))} className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
 					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key} data-staged={item.staged ? '' : undefined} data-lock-wait={busy === item.key ? lockWait : undefined}>
 						<Thumb item={item} deps={deps} />
