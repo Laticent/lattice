@@ -1044,7 +1044,7 @@ export function DeckPreview({
 		// Committed-render signal for a parent hosting its own layer over this preview (Present re-pins
 		// here). Gated on a real `status` so a deferred inactive-host bail (status undefined) doesn't
 		// fire it — matches the prop contract and can't drive a phantom re-pin on a host that didn't paint.
-		if (status) onRenderRef.current?.(status.ok !== false && !!asked && toDrawRef.current().key.every((v, i) => v === asked[i]));
+		if (status) onRenderRef.current?.(isCurrent(asked, status.ok));
 		if (status && status.error !== 'renderer disposed') firePaint();
 		if (status) watchOverflow();
 		return { heavy: status?.writePath === 'write' };
@@ -1093,11 +1093,11 @@ export function DeckPreview({
 	// Draw what is new, or say the frame already shows it (its paint re-arms the shell's saved slide).
 	const toDrawRef = React.useRef(toDraw);
 	toDrawRef.current = toDraw;
+	const isCurrent = React.useCallback((asked: unknown[] | null, ok: boolean = true) => ok && !!asked && toDrawRef.current().key.every((v, i) => v === asked[i]), []);
 	const settle = React.useCallback(() => {
-		const last = issuedKeyRef.current;
-		if (last && toDrawRef.current().key.every((v, i) => v === last[i])) firePaint();
+		if (isCurrent(issuedKeyRef.current)) firePaint();
 		else schedulerRef.current?.schedule();
-	}, [firePaint]);
+	}, [firePaint, isCurrent]);
 	// A lead text renders on the host's own frame (the hub's frame lane), not one frame later.
 	React.useEffect(() => {
 		if (lead) Object.assign(lead, { run: () => schedulerRef.current?.schedule(true), settle });
