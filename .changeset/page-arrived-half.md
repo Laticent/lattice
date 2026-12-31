@@ -2,6 +2,6 @@
 "@laticent/feybon": patch
 ---
 
-When the connection drops while the Studio, the home page or the Playground is opening, the page now comes back by itself.
+When the connection drops while the Studio, the home page or the Playground is opening, a line at the bottom now says that part of the page has not arrived, and offers Reload.
 
-Until now such a page stayed half drawn for good and said nothing. If the second try breaks off too, a line at the bottom says so and offers Reload. A page that is only slow is left alone.
+Until now such a page stayed half drawn and said nothing. The line leaves by itself if the rest comes in after all, and nothing reloads unless you ask for it.
