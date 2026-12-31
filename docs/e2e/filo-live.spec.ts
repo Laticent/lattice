@@ -1029,6 +1029,28 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (x) => /# Two[^#]*about two/.test(x) && x.split('about two').length === 2, 'the words are not on their slide once');
 	});
 
+	test('words that wait go on a slide that has them only inside a longer word', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
+		const { host, guest } = pair;
+		await caretInSource(guest, 'Body three.');
+		await guest.keyboard.insertText(' It costs more.');
+		await bothHold(pair, (x) => x.includes('costs'), 'the longer word did not arrive');
+		await caretInSource(guest, 'Body two.');
+		await hold(host, guest);
+		await guest.keyboard.press('Enter');
+		await guest.keyboard.insertText('cost');
+		await expect.poll(() => sourceOf(guest)).toMatch(/^cost$/m);
+		await slideMenu(host, 1, /^Delete/, /^Confirm Delete/);
+		await expect.poll(() => sourceOf(host)).not.toContain('# Two');
+		await letGo(host, guest);
+		await bothHold(pair, (x) => !x.includes('# Two') && !/^cost$/m.test(x), 'the words are on another slide');
+		await guest.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(1).click();
+		await openSlideSettings(guest);
+		await guest.getByRole('button', { name: 'Put on this slide' }).click();
+		await bothHold(pair, (x) => /# Three[^#]*It costs more\.[^#]*^cost$/m.test(x), 'the words are not on the slide');
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+	});
+
 	test('words typed in Compose stay on their slide when a co-editor moves it at that moment', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (c) => { await c.addInitScript(holdable); });
 		const { host, guest } = pair;
