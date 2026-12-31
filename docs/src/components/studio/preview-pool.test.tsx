@@ -45,6 +45,9 @@ vi.mock('@/components/DeckPreview', async () => {
 	};
 });
 
+// The camera is stubbed: it asks `still`, as the real one does before and after it draws, and hands back a picture.
+vi.mock('./pool-capture', async (real) => ({ ...(await real<typeof import('./pool-capture')>()), captureSlot: async (_slot: unknown, still: () => boolean) => (still() ? new Blob(['picture']) : null) }));
+
 import { slotShows } from './pool-capture';
 import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, CAPTURE_SETTLE_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
 
@@ -1349,11 +1352,11 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 
 describe('a slot offers its picture to the tile that holds it (onPicture)', () => {
 	const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
-	function One({ sample = '# A', onPicture }: { sample?: string; onPicture: () => void }) {
+	function One({ sample = '# A', theme, onPicture }: { sample?: string; theme?: { name: string; css: string }; onPicture: (capture: () => Promise<Blob | null>) => void }) {
 		return (
 			<PreviewPool>
 				<div data-testid="tile-0">
-					<PooledThumbFace options={options} sample={sample} onPicture={onPicture} className="aspect-video w-full" />
+					<PooledThumbFace options={{ ...options }} sample={sample} extraTheme={theme} onPicture={onPicture} className="aspect-video w-full" />
 				</div>
 			</PreviewPool>
 		);
@@ -1461,6 +1464,38 @@ describe('a slot offers its picture to the tile that holds it (onPicture)', () =
 		act(() => renderNow?.(true));
 		settle(1000);
 		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('when a host hands over a fresh theme object with the same rules, while the frame settles or the picture waits', async () => {
+		let taken: Promise<Blob | null> | undefined;
+		const onPicture = vi.fn((capture: () => Promise<Blob | null>) => {
+			taken ??= capture(); // the map takes no second offer while the first is waiting
+		});
+		const tile = (css = 'section{}') => <One theme={{ name: 'mine', css }} onPicture={onPicture} />;
+		const { container, rerender, unmount } = render(tile());
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.(true));
+		rerender(tile());
+		settle();
+		settle(CAPTURE_SETTLE_MS);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		// The frame shows a slide, and the picture is still in the queue when the next fresh object comes.
+		const frame = container.querySelector('[data-testid="deck-preview"]')?.appendChild(document.createElement('iframe'));
+		if (frame?.contentDocument) frame.contentDocument.body.innerHTML = '<div class="feybon"><section></section></div>';
+		rerender(tile());
+		settle();
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(CAPTURE_QUIET_MS + CAPTURE_INPUT_QUIET_MS + 4000);
+		});
+		expect(await taken).toBeInstanceOf(Blob);
+		// Other rules under the same name are another picture.
+		onPicture.mockClear();
+		rerender(tile('section{color:red}'));
+		settle();
+		settle(1000);
+		expect(onPicture).not.toHaveBeenCalled();
 		unmount();
 	});
 });

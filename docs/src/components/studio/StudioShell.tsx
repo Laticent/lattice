@@ -4185,7 +4185,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// else undefined → a built-in palette. Drives the `extraTheme` everywhere a deck
 	// is rendered/exported so a saved theme is honored, not just previewed.
 	const activeTheme = React.useMemo(() => (RESERVED_PALETTE_NAMES.has(palette) ? undefined : savedThemes.find((t) => t.name === palette)), [savedThemes, palette]);
-	const extraTheme = activeTheme ? { name: activeTheme.name, css: activeTheme.css } : undefined;
+	// One object per theme: every preview takes it, and a fresh one on each render would hand each of them new props.
+	const extraTheme = React.useMemo(() => (activeTheme ? { name: activeTheme.name, css: activeTheme.css } : undefined), [activeTheme]);
 	// Saved (Foundry) themes shaped for the grouped picker.
 	// A record saved under a shipped name before saves were guarded is left out: picking
 	// it would select the shipped theme, so the entry would do nothing it says.

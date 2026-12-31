@@ -374,11 +374,14 @@ export const RELEASE_GRACE = 600;
  */
 export const PARK_MS = 5000;
 
-/** Whether a frame that drew `a` has nothing to draw for `b`: every value the same, as DeckPreview compares them. */
-function sameProps(a: PooledPreviewProps | null | undefined, b: PooledPreviewProps | null): boolean {
+/** Whether a frame that drew `a` has nothing to draw for `b`, as DeckPreview decides it: by value. A host may hand a fresh
+ *  `extraTheme` or `options` object with the same content on every render, and such a change draws nothing and reports
+ *  nothing. Of `options`, only the web origins are drawn. */
+function drawsSame(a: PooledPreviewProps | null | undefined, b: PooledPreviewProps | null): boolean {
 	if (!a || !b) return false;
-	const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof PooledPreviewProps>;
-	return [...keys].every((k) => a[k] === b[k]);
+	const drawn = (p: PooledPreviewProps): Record<string, unknown> => ({ ...p, options: p.options?.webOrigins?.join(' ') ?? '', extraTheme: p.extraTheme && `${p.extraTheme.name}\n${p.extraTheme.css}` });
+	const [x, y] = [drawn(a), drawn(b)];
+	return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => x[k] === y[k]);
 }
 
 /** How long a slot handed a different slide stays hidden waiting to paint it, counted from when THAT slot began waiting.
@@ -871,7 +874,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 			const s = slotsRef.current[index];
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
 			const handler = t?.picture?.current;
-			if (!alive.current || !s || !t || !handler || s.props !== t.props || !sameProps(drew.current.get(index), s.props)) return;
+			if (!alive.current || !s || !t || !handler || s.props !== t.props || !drawsSame(drew.current.get(index), s.props)) return;
 			const tileId = t.id;
 			const props = s.props;
 			handler(
@@ -882,13 +885,14 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 							run: async () => {
 								// The capture code is its own chunk: every pool host loads this file, and only the slide map captures.
 								const { captureSlot, slotShows, SCROLLED } = await import('./pool-capture');
-								// Still this tile with these props, and the frame itself shows them: true before the capture and after it.
-								const same = () => {
+								// Still this tile with these props, by value, and the frame itself shows them: true before the capture and after it.
+								const holds = () => {
 									const now = slotsRef.current[index];
-									return !!now && now.tileId === tileId && now.props === props && tiles.current.get(tileId)?.props === props && slotShows(slotEls.current.get(index), props);
+									return !!now && now.tileId === tileId && drawsSame(now.props, props) && drawsSame(tiles.current.get(tileId)?.props, props);
 								};
+								const same = () => holds() && slotShows(slotEls.current.get(index), props);
 								// A full write still loading is waited for (a few times), never captured.
-								if (!same() && tries++ < 8 && slotsRef.current[index]?.tileId === tileId && slotsRef.current[index]?.props === props) {
+								if (!same() && tries++ < 8 && holds()) {
 									window.setTimeout(() => {
 										if (!alive.current) return resolve(null);
 										captureQueue.current.push(job);
@@ -958,7 +962,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		for (const i of [...drew.current.keys()]) if (!slots[i] || slots[i].parked || slots[i].gen !== before[i]?.gen) drew.current.delete(i);
 		slots.forEach((s, i) => {
 			if (before[i]?.tileId === s.tileId && before[i].props === s.props) return;
-			if (s.tileId !== null && sameProps(drew.current.get(i), s.props)) offerSoon(i);
+			if (s.tileId !== null && drawsSame(drew.current.get(i), s.props)) offerSoon(i);
 		});
 	}, [slots, offerSoon]);
 

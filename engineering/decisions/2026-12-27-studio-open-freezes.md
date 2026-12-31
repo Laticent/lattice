@@ -57,7 +57,8 @@ offers the picture when a tile gets that frame.
 
 A tile keeps its first picture, and the map stores it, so the pool must know a good draw from a late one. `DeckPreview`'s
 `onRender` says whether the render drew what the props ask for now; a late, failed or blank draw offers nothing.
-With both parts, the spec failed 0 of 64 runs.
+Props are compared by value, as `DeckPreview` does: a saved theme reached every tile as a fresh object on each shell
+render, which draws nothing and reports nothing. The spec then failed 0 of 32 runs, and 0 of 32 with a saved theme.
 
 ## 5. What is left, and where it belongs
 
