@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { pastWindow } from './barriers';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
@@ -299,6 +300,30 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Second gone deck' }).first()).toBeVisible();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'First gone deck' })).toHaveCount(0);
+	});
+
+	test('a press on Restore counts although the list changes before the release', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'First gone deck', 'one');
+		await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
+
+		await openDeletedFromSwitcher(page);
+		await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+		await expectNotice(page, 'Restored “First gone deck”');
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		const second = deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' });
+		await expect(second).toBeEnabled();
+		await second.hover();
+		await page.mouse.down();
+		// The undone deck comes back above this row, and used to push it out from under the pointer. The list says nothing
+		// when it has been read and waits, so the press lasts a window in which it always had moved.
+		await pressNotice(page, 'Restored “First gone deck”');
+		await pastWindow(page, 1_000);
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		await page.mouse.up();
+		await expectNotice(page, 'Restored “Second gone deck”');
+		// Once the press is over the list is right again.
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(1);
+		await expect(deletedRow(page, 'Second gone deck')).toHaveCount(0);
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {

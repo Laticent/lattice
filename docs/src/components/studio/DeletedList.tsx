@@ -33,6 +33,25 @@ export function warmDeleted(): void {
 	void studioDeps().catch(() => {});
 }
 
+/** How long after a release its click may still come: a finger's click is an event of its own, a moment later. */
+const CLICK_AFTER_MS = 300;
+
+/** Resolves when the press that just began is over: with its click, or without one (released elsewhere, turned into a
+ *  scroll, the window left, or a release that never reached this page, seen by the next move with no button down). */
+function pressOver(): Promise<void> {
+	return new Promise((resolve) => {
+		const stop = new AbortController();
+		const on = (type: string, fn: (e: Event) => void) => window.addEventListener(type, fn, { signal: stop.signal });
+		const over = () => {
+			stop.abort();
+			resolve();
+		};
+		for (const type of ['click', 'pointercancel', 'contextmenu', 'blur']) on(type, over);
+		on('pointerup', () => setTimeout(over, CLICK_AFTER_MS));
+		on('pointermove', (e) => (e as PointerEvent).buttons === 0 && over());
+	});
+}
+
 export default function DeletedList({
 	deps: given,
 	now = Date.now,
@@ -80,17 +99,20 @@ export default function DeletedList({
 		return items?.[at + 1]?.key ?? items?.[at - 1]?.key ?? null;
 	};
 
-	// Reads can overlap (a staged change lands while one is out): only the newest one's result is shown.
+	// Reads can overlap (a staged change lands while one is out): only the newest one's result is shown. It waits for a press
+	// in the list to end: a row that moves between press and release takes no click.
 	const readSeq = React.useRef(0);
+	const pressed = React.useRef<Promise<void> | null>(null);
 	const reload = React.useCallback(async () => {
 		const n = ++readSeq.current;
-		try {
-			const list = await listDeleted(await deps());
-			if (n === readSeq.current) setItems(list);
-		} catch (err) {
-			console.error('[deleted] the list could not be read', err);
-			setItems([]);
-		}
+		const list = await deps()
+			.then(listDeleted)
+			.catch((err): DeletedItem[] => {
+				console.error('[deleted] the list could not be read', err);
+				return [];
+			});
+		while (pressed.current) await pressed.current;
+		if (n === readSeq.current) setItems(list);
 	}, [deps]);
 	React.useEffect(() => {
 		// The list reads at once, and again once this tab's deck work has landed: a window's end clears the stage, then moves
@@ -182,7 +204,7 @@ export default function DeletedList({
 	return (
 		<PanelBody padded={false} className="px-4 py-3">
 			<p className="mb-2 text-[11.5px] text-muted-foreground">Kept for 7 days after you delete them, then gone for good.</p>
-			<ul ref={listRef} className="space-y-0.5" aria-label="Deleted items">
+			<ul ref={listRef} onPointerDown={() => (pressed.current ??= pressOver().then(() => void (pressed.current = null)))} className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
 					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key} data-staged={item.staged ? '' : undefined} data-lock-wait={busy === item.key ? lockWait : undefined}>
 						<Thumb item={item} deps={deps} />
