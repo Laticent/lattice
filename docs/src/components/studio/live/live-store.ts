@@ -152,6 +152,28 @@ export const saveName = (name: string) => {
 	} catch {}
 };
 
+/** What a host is asked before the session ends, with nobody else in it or before it is back after a reload. */
+export const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
+export const ENDED = 'Live session ended. The deck stays as it is.';
+
+/** Whether this tab's own saved session is for this deck. With no session running, it is one a reload is about to bring
+ *  back: a switch of deck ends it, so the Studio asks first, even before the session code is here. */
+export function hostsSaved(deckId: string): boolean {
+	try {
+		const save = JSON.parse(read(sessionStorage, HOST_KEY) || 'null');
+		return save?.deckId === deckId && !save.ended;
+	} catch {
+		return false;
+	}
+}
+
+/** The host ended that session before it was back. The save stays, marked, until the session code has told the others. */
+export function endSaved(): void {
+	try {
+		sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(HOST_KEY) || 'null'), ended: true }));
+	} catch {}
+}
+
 const LIVE_FRAGMENT = /(?:^#|&)live=([^&]*)/;
 
 /** A link taken from the address bar this page load, held in memory until the session code seals it. */

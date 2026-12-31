@@ -1029,6 +1029,28 @@ describe('succession: a regency while the host is away (2026-10-07)', () => {
 		for (const p of [a, c, d]) expect(p.text.toString()).toBe(back.text.toString());
 	});
 
+	it('a first host that `yields` leaves the session to whoever took it over, and still ends one nobody did', async () => {
+		for (const takenOver of [true, false]) {
+			const { net, clock, h, a, c } = await trio();
+			const saved = h.s.succession();
+			const tokens = h.s.exportTokens();
+			net.drop(h.t.selfId);
+			await settle(net);
+			if (takenOver) await until(net, clock, ROUND);
+			expect(a.s.getState().isHost).toBe(takenOver);
+			const { key: _k, selfToken, ...succession } = saved as NonNullable<typeof saved>;
+			const back = host(net, { clock, host: { name: 'Sharmarke', invite: { title: 'Q3', hostName: 'Sharmarke' }, key: KEY, tokens, selfToken, succession, yields: true } });
+			await settle(net);
+			await until(net, clock, 2000);
+			expect(back.s.getState().isHost).toBe(!takenOver);
+			expect(a.s.getState().isHost).toBe(takenOver);
+			if (takenOver) expect(hostOf(c)?.id).toBe(a.t.selfId);
+			back.s.end();
+			await settle(net);
+			for (const p of [a, c]) expect(p.s.getState().stage).toBe(takenOver ? 'live' : 'ended');
+		}
+	});
+
 	it('a first host whose tab was frozen (links come back, no reload) takes the session back the same way', async () => {
 		const { net, clock, h, a, c } = await trio();
 		net.cut(h.t.selfId, a.t.selfId);
