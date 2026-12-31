@@ -127,6 +127,27 @@ test.describe('on a touch screen', () => {
 	});
 });
 
+// A scroll is reported up to a frame after the page moved. The late report of a scroll the reader made BEFORE the slider
+// used to put the slider back (on a busy machine the test below saw it snap from 40 to 92). Both happen in one task here,
+// so the report always comes second.
+test('@crosswidth a scroll reported after the Explode slider moved does not put it back', async ({ page }) => {
+	await page.goto('/model/concepts/');
+	await expect(page.locator('[data-cw] .cw-gnode')).toHaveCount(8);
+	const value = await page.locator('[data-cw] [data-slider]').evaluate(async (el) => {
+		const slider = el as HTMLInputElement;
+		const reported = new Promise<void>((done) => addEventListener('scroll', () => done(), { once: true }));
+		scrollBy({ top: 40, behavior: 'instant' });
+		slider.value = '40';
+		slider.dispatchEvent(new Event('input', { bubbles: true }));
+		await reported;
+		// The hero draws in the frame after the report.
+		await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+		return slider.value;
+	});
+	expect(value).toBe('40');
+	await expect.poll(() => page.locator('[data-cw] [data-gscene]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+});
+
 test.describe('on a phone held sideways', () => {
 	test.use({ viewport: { width: 844, height: 390 } });
 
