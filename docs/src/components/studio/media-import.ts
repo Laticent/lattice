@@ -111,8 +111,8 @@ const SVG_TARGET_EDGE = 2048;
  *     a lossy pass would hurt, and they rarely carry location). They stay in their format,
  *     so transparency survives.
  *   - AVIF is re-encoded to JPEG like the rest: its metadata sits in a container a byte scrub does not
- *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes WebP instead (`seeThrough`), an eighth
- *     to a tenth of a PNG's bytes; a browser that cannot write WebP answers with a PNG.
+ *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes WebP instead (`seeThrough`): a photo takes
+ *     about an eighth of a PNG's bytes, a flat logo a quarter to a half. A browser that cannot write WebP answers with a PNG.
  *   - PNG and WebP that are kept are stored with their pixels untouched and their metadata blocks
  *     (EXIF, XMP, text, comments) cut out by the image library's cleaners (`@laticent/lastra` `cleanAsync`, which yields to the page), so animation and transparency survive and
  *     location does not.
