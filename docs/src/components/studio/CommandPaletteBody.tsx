@@ -538,8 +538,11 @@ export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
  * The Switch deck rows. From two letters, each query also asks the deck index, and a deck whose CONTENT matches stays
  * in the list with the line that matched under its title.
  *
- * A DECK THE TITLE DOES NOT FIND gets a new row, first, in the index's order. Its `keywords` carry the query, so cmdk scores
- * it as a match. Not its `value`: that is how cmdk remembers the selected row, and Enter did nothing once it changed (#4806).
+ * The hits come first, in the index's order, and cmdk's sort keeps that order between rows that score alike.
+ *
+ * A DECK THE TITLE DOES NOT FIND, or only by scattered letters ("ARR" in "Q3 Board Review"), gets a new row. Its `keywords`
+ * carry the query, so cmdk scores it as a match. Not its `value`: that is how cmdk remembers the selected row, and Enter did
+ * nothing once it changed (#4806).
  * The row is new because the answer comes from a worker, after cmdk filtered for that query, and cmdk decides a group's
  * visibility and its "No matches" count only when a row mounts or the search changes (found by the e2e spec, which types the
  * moment ⌘K opens). Mounting registers it, so cmdk filters again.
@@ -569,14 +572,13 @@ function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSear
 	const byId = new Map(decks.map((d) => [d.id, d]));
 	const hits = (found?.hits ?? []).filter((h) => byId.has(h.id));
 	const hitOf = new Map(hits.map((h) => [h.id, h]));
-	const byContent = new Set(hits.filter((h) => !defaultFilter(byId.get(h.id)?.title ?? '', found?.q ?? '')).map((h) => h.id));
-	const rows = [...hits.filter((h) => byContent.has(h.id)).map((h) => byId.get(h.id) as StudioDeck), ...decks.filter((d) => !byContent.has(d.id))];
+	const rows = [...hits.map((h) => byId.get(h.id) as StudioDeck), ...decks.filter((d) => !hitOf.has(d.id))];
 	return (
 		<>
 			{rows.map((d) => {
 				const hit = hitOf.get(d.id);
 				const line = hit?.line ?? null;
-				const late = byContent.has(d.id) && found;
+				const late = hit && found && defaultFilter(d.title, found.q) < defaultFilter(d.title, found.q, [found.q]) ? found : null;
 				return (
 					<CommandItem key={late ? `${d.id}\u0000${late.q}` : d.id} data-deck-id={d.id} data-deck-hit={hit ? '' : undefined} value={d.title} keywords={late ? [late.q] : undefined} description="Switches the Studio to this deck." onSelect={() => onPick(d)}>
 						<FileText />

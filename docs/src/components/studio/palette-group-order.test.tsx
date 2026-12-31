@@ -17,10 +17,10 @@ const COMMANDS = [
 	command('import-deck', 'deck', 'Import deck…', ['open', 'upload', 'feybon', 'pdf', 'pptx', 'powerpoint', 'markdown']),
 ];
 const deck = { id: 'd1', title: 'Board review', source: '# Plan' } as unknown as CommandPaletteProps['decks'][number];
-const show = (deckSearch?: CommandPaletteProps['deckSearch']) =>
+const show = (deckSearch?: CommandPaletteProps['deckSearch'], decks = [deck]) =>
 	render(
 		<CommandPaletteBody
-			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={[deck]} deckSearch={deckSearch}
+			inline open onOpenChange={() => {}} commands={COMMANDS} lessons={LESSONS} onLesson={(id) => ran(`lesson ${id}`)} decks={decks} deckSearch={deckSearch}
 			palettes={['indaco', 'onyx', 'shale', 'as-pdf']} onPickDeck={(d) => ran(`deck ${d.title}`)} onPalette={(p) => ran(`palette ${p}`)} onResetSplit={() => ran('Reset split')}
 		/>,
 	);
@@ -109,6 +109,14 @@ describe('the search runs its best match', () => {
 		expect(document.querySelector('[data-deck-id="d1"]')).toBe(row);
 		expect(row?.getAttribute('data-selected')).toBe('true');
 		expect(document.querySelector('[cmdk-item]')).toBe(row);
+	});
+
+	// "ARR" is scattered through "Q3 Board Review", and "Board" is a word of it. Either way the index puts that deck first.
+	it.each(['ARR', 'bar', 'Board'])('decks the index finds for "%s" are listed in its order', async (q) => {
+		const decks = [{ id: 'd2', title: 'Hiring plan' }, { id: 'd1', title: 'Q3 Board Review' }] as CommandPaletteProps['decks'];
+		show({ search: async () => [{ id: 'd1', line: null }, { id: 'd2', line: null }] }, decks);
+		await act(async () => type(q));
+		expect([...document.querySelectorAll('[data-deck-hit]')].map((r) => r.getAttribute('data-deck-id'))).toEqual(['d1', 'd2']);
 	});
 
 	it('a cleared search puts every group back, each under its own rule', () => {
