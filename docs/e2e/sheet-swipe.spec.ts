@@ -211,9 +211,10 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
 		// The settle is read as the browser's own transition, not by counting frames: a slow machine draws one frame of a
 		// 400 ms slide, or none, and the slide still ran. The release drops the inline position; right then, before any time
-		// passes, the transition this starts says where it begins and how long it runs. A snap starts none.
+		// passes, the transition this starts says where it begins and how long it runs, and set to 60 ms it says where the sheet
+		// is by then. A snap starts none, or is already at rest there.
 		await box.evaluate((node) => {
-			const w = window as unknown as { __settle: { from: string; ms: number; ended: boolean } | 'snapped' | null };
+			const w = window as unknown as { __settle: { from: string; at60: number; ms: number; ended: boolean } | 'snapped' | null };
 			w.__settle = null;
 			let followed = false;
 			const watch = new MutationObserver(() => {
@@ -223,7 +224,14 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 				watch.disconnect();
 				const slide = node.getAnimations().find((a) => (a as CSSTransition).transitionProperty === 'translate');
 				const effect = slide?.effect as KeyframeEffect | undefined;
-				w.__settle = effect ? { from: String(effect.getKeyframes()[0].translate), ms: Number(effect.getComputedTiming().duration), ended: false } : 'snapped';
+				if (!slide || !effect) {
+					w.__settle = 'snapped';
+					return;
+				}
+				slide.currentTime = 60;
+				const at60 = Number.parseFloat(getComputedStyle(node).translate.split(' ')[1] ?? '0');
+				slide.currentTime = 0;
+				w.__settle = { from: String(effect.getKeyframes()[0].translate), at60, ms: Number(effect.getComputedTiming().duration), ended: false };
 			});
 			watch.observe(node, { attributes: true, attributeFilter: ['style'] });
 			node.addEventListener('transitionend', (e) => {
@@ -231,10 +239,14 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 			});
 		});
 		await drag(box, { dy: 100, ms: 1200, steps: 12 });
-		// From where the finger left it, over a time a person can see (`settleMs` allows no less than 120 ms), to its end.
+		// From where the finger left it, through a place in between, over a time a person can see (`settleMs` allows no less
+		// than 120 ms), to its end.
 		const settle = () => page.evaluate(() => (window as unknown as { __settle: unknown }).__settle);
-		await expect.poll(settle).toEqual({ from: '0px 100px', ms: expect.any(Number), ended: true });
-		expect(((await settle()) as { ms: number }).ms).toBeGreaterThanOrEqual(120);
+		await expect.poll(settle).toEqual({ from: '0px 100px', at60: expect.any(Number), ms: expect.any(Number), ended: true });
+		const { at60, ms } = (await settle()) as { at60: number; ms: number };
+		expect(ms).toBeGreaterThanOrEqual(120);
+		expect(at60, 'the sheet jumped instead of sliding').toBeGreaterThan(5);
+		expect(at60, 'the sheet had not moved 60 ms into its slide').toBeLessThan(95);
 		expect(await box.evaluate((node) => getComputedStyle(node).translate)).toBe('none');
 	});
 
