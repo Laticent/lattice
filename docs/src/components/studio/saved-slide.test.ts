@@ -351,6 +351,24 @@ describe('paintSavedSlide (the head part)', () => {
 		dropStaleSavedSlide('changed', 2);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
 	});
+	it('claims the title font for the page before the frame that uses it exists (Firefox counts no use in a frame)', () => {
+		const framesThen: number[] = [];
+		const load = vi.fn((_font: string) => {
+			framesThen.push(document.querySelectorAll('iframe').length);
+			return Promise.reject(new Error('offline'));
+		});
+		Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+		try {
+			storeSavedSlide(record);
+			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(load).toHaveBeenCalledWith(expect.stringContaining('Playfair Display'));
+			expect(framesThen).toEqual([0]);
+			expect(painted(), 'and the slide is painted, font or no font').not.toBeNull();
+		} finally {
+			Reflect.deleteProperty(document, 'fonts');
+		}
+	});
 	it('says when the copy is on screen, which the failure rules in studio.astro read', async () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

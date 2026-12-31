@@ -318,8 +318,26 @@ const leftServerAt = (res) => Date.parse(res?.headers.get('date')) - 1000 * (res
 /** The file on the site a URL names, as the list spells it. */
 const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).replace(/(^|\/)$/, '$1index.html');
 
+// THE PAGE A CHECK BROUGHT OPENS WITHOUT A SECOND REQUEST. Before a page replaces itself (src/lib/stale-deploy-recovery.js) it
+// reads the new page to its end, to check it, and then opens that address. Asked for again, the page could break off halfway,
+// and then nothing on it runs: 3 of 60 first visits with 1 request in 10 lost stayed stuck that way (#4772). So the answer waits
+// here for the next page load, which gets it if it asks for that very address (it adds the part after the `#`, which a check never
+// has) and drops it if not. If the browser stops the worker in between, the page comes over the network as before.
+// A redirected answer is a failed check to the page. It gets a plain failure, because Firefox never settles a fetch that a worker
+// answers with one, and the page would not try again.
+let heldPage = null;
+async function holdPage(request) {
+	const response = await fetch(request);
+	if (response.redirected) return Response.error();
+	if (response.ok) heldPage = { url: request.url, response: response.clone() };
+	return response;
+}
+
 /** Network-first: fresh page when online, cached copy (or offline page) when not. */
 async function networkFirst(event) {
+	const held = heldPage;
+	heldPage = null;
+	if (held && held.url === event.request.url.split('#')[0]) return held.response;
 	try {
 		const response = await fetch(event.request);
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
@@ -489,10 +507,12 @@ self.addEventListener('fetch', (event) => {
 	const url = new URL(request.url);
 	if (!url.protocol.startsWith('http')) return;
 	// The stale-deploy probe (src/lib/stale-deploy-recovery.js) asks the origin for a fresh page
-	// under a one-off `?__fresh=` URL. Caching it would only fill the cache with dead entries.
-	// The page load that follows does get an answer here: if the connection drops in between, the
-	// stored page serves (networkFirst), not the browser's error page.
-	if (url.searchParams.has('__fresh') && request.mode !== 'navigate') return;
+	// under a one-off `?__fresh=` URL, then opens that URL. Caching the answer would only fill the
+	// cache with dead entries, so it is held in memory for that one page load (`heldPage`).
+	if (url.searchParams.has('__fresh') && request.mode !== 'navigate') {
+		if (url.origin === self.location.origin) event.respondWith(holdPage(request));
+		return;
+	}
 	// A request that explicitly bypasses caches (that probe's `cache: 'reload'` refresh of the
 	// page's own URL, for one) must not be answered from ours: stale-while-revalidate would hand
 	// back the old copy and file a page under ASSETS.

@@ -626,6 +626,21 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			   silently stop hiding the editor at Read. data-pane-role is set beside the id on
 			   the same element and is already relied on by the e2e suite, so it does render. */
 			[data-studio-split][data-studio-stop="read"] > [data-pane-role="editor"] { display: none !important; }
+			/* PHONE → the same two panes, one over the other (#4792). They are the tablet's and desktop's own elements, so a turn or a
+			   resize never builds an editor again. The pane not shown stays laid out at full size, so a swap to it is instant. The
+			   library writes touch-action inline, last, for its dividers; a phone has none, and pinch and sideways scroll need it off. */
+			[data-studio-phone] { position: relative; touch-action: auto !important; }
+			[data-studio-phone] > [data-slot="resizable-handle"] { display: none; }
+			[data-studio-phone] > [data-pane-role] { position: absolute; inset: 0; z-index: 10; }
+			[data-studio-phone] > [data-pane-role] > div { touch-action: auto !important; }
+			[data-studio-phone] > [data-pane-off] { visibility: hidden; pointer-events: none; z-index: auto; }
+			/* Held: the person is still typing in it, behind the slide, and a hidden element can't have the focus.
+			   Its controls are hidden, so that no key or screen reader meets them. A link in the text is text: hidden, it is
+			   taken out by the next letter. A button drawn in the text is in a part that can't be edited. */
+			[data-studio-phone] > [data-pane-off="held"] { visibility: visible; opacity: 0; }
+			[data-studio-phone] > [data-pane-off="held"] :is(button, a, input, select, textarea, [role="button"], [tabindex]):not(:focus-within, [contenteditable="true"] *),
+			[data-studio-phone] > [data-pane-off="held"] :is(button, a, [role="button"])[contenteditable="false"]:not(:focus-within),
+			[data-studio-phone] > [data-pane-off="held"] [contenteditable="false"] :is(button, a, input, select, textarea, [role="button"], [tabindex]):not(:focus-within, [contenteditable="false"] [contenteditable="true"] *) { visibility: hidden; }
 		</style>
 		<style is:inline set:html={SHELL_CHROME_CSS + '\n' + SHELL_BANDS_CSS + '\n' + SHELL_NACRE_CSS}></style>
 		{/* Notes on the boot script below, kept here so they do not ship in every page's HTML (the Studio's HTML is held to a
