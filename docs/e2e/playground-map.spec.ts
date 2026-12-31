@@ -31,8 +31,8 @@ const land = (page: Page) => page.evaluate(() => document.documentElement.datase
 /** The map open, and the deck placed again in the narrower pane. A jump made before that is placed again too. */
 async function mapOnAndLanded(page: Page) {
 	await mapOn(page);
-	// The page hears of the new size before the second frame.
-	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	// The browser reports a new size to the page's older observer first, then to this one. Frames cannot say it: a test clock fakes them.
+	await page.evaluate(() => new Promise<void>((resolve) => new ResizeObserver(() => resolve()).observe(document.querySelector('.pg-preview-wrap') as Element)));
 	await expect.poll(() => land(page)).toBe('done');
 }
 
