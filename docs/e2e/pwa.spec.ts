@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cutNetwork, PROBE_HEADER, serveDist, workerInControl } from './serve-dist';
+import { askWorker, cutNetwork, PROBE_HEADER, serveDist, workerInControl } from './serve-dist';
 
 // PWA surface: no page links the manifest (the Studio origin does), the manifest is valid, the service worker activates
 // on the built site, and offline navigation is served from the runtime cache.
@@ -76,6 +76,9 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 	}
 });
 
+/** The site's worker, answering a message with how many first-visit writes it has under way. */
+const tellWrites = (source: string) => `${source}\nself.addEventListener('message', (event) => event.ports[0].postMessage(coldWrites));`;
+
 // Content-hashed assets — OUR /playground/v/<hash>/ bundle AND Astro's /_astro/ build
 // chunks — are immutable, so the worker serves them CACHE-FIRST (2026-07-21): a
 // warm-cache reload must not re-fetch them (the reload-revalidation storm the storage
@@ -83,7 +86,7 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 // control that the counter works — that a NON-hashed same-origin asset (SWR) DOES fire a
 // revalidation hit.
 test('content-hashed assets are served cache-first; non-hashed stay stale-while-revalidate', async ({ page }) => {
-	const { server, origin, probes } = await serveDist();
+	const { server, origin, probes } = await serveDist(undefined, tellWrites);
 	try {
 		await page.goto(`${origin}/`);
 		await workerInControl(page);
@@ -113,6 +116,10 @@ test('content-hashed assets are served cache-first; non-hashed stay stale-while-
 				{ timeout: 15000 },
 			)
 			.toBe(true);
+		// The store shows a file a moment before the worker has noted that it holds it, and while a first visit's writes run
+		// the worker asks the network for a file it has not noted (`readsCache` in sw.js; the store answers if that fails).
+		// So wait until it has none under way: what the store showed above is noted by then.
+		await expect.poll(() => askWorker<number>(page, {}), { timeout: 30_000 }).toBe(0);
 
 		// CACHE-FIRST: fetching a cached immutable asset serves it from the cache with NO
 		// network touch, so the server sees no hit FROM THAT FETCH — asserted for one asset of EACH family.

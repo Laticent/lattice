@@ -85,6 +85,8 @@ export type HostOptions = {
 	/** This host's own rejoin token, from `succession()` before a reload: if a later host takes over,
 	 *  this browser rejoins under it as a member. */
 	selfToken?: string;
+	/** This host gives way to anyone who hosts the session by now, where a returning host takes it back. */
+	yields?: boolean;
 };
 
 export type SessionOptions = {
@@ -562,12 +564,15 @@ export function createSession(opts: SessionOptions): Session {
 		const member: Member = { ...me, role: 'edit' };
 		set({ isHost: false, stage: 'live', me: member, members: [member], waiting: [], hostAway: true, token: selfToken, heir: null, minTerm });
 	};
+	/** A first host outranks whoever took its session over, unless it came back only to end it. */
+	const takesBack = () => baseChain.length === 0 && !opts.host?.yields;
+	const startsAbove = () => top > myTerm && !opts.host?.yields;
 	const hostOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
 		if (msg.v !== PROTOCOL_VERSION || msg.key !== root) return;
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
 		if (heard === null || closed || ending || !isHost || epoch.get(from) !== link || !connected.has(from) || heard.term <= myTerm) return;
-		if (baseChain.length === 0) {
+		if (takesBack()) {
 			// The first host reclaims: above the challenger's whole range, then a hello to everyone,
 			// members included, so whoever followed the challenger comes back.
 			if (others().some((m) => connected.has(m.id))) distrusted.add(from);
@@ -1048,7 +1053,7 @@ export function createSession(opts: SessionOptions): Session {
 	if (!isHost) armLobbyTimer();
 	// A host back from a save with a cert still out above its own term (it reloaded while it had an
 	// heir): withdraw it before the first hello, or that heir could out-rank it (red team, 2026-10-07).
-	if (isHost && top > myTerm) withdraw();
+	if (isHost && startsAbove()) withdraw();
 
 	function shutdown() {
 		if (closed) return;

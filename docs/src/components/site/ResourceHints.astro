@@ -4,15 +4,17 @@
 // woff2), so there is no third-party font host to preconnect to and no
 // render-blocking Google-Fonts @import on the critical path.
 //
-// The three webfont preloads are mounted here for the standalone routes; the
+// The webfont preloads are mounted here for the standalone routes (`mono={false}` leaves one out); the
 // Starlight docs zone mounts the same component from ThemeProvider.astro. They
 // became load-bearing when fonts.css moved to `font-display: optional` — see
 // site/FontPreloads.astro for why, and for why the two must move together.
 import FontPreloads from './FontPreloads.astro';
 import PwaHead from './PwaHead.astro';
+
+type Props = Astro.ComponentProps<typeof FontPreloads>;
 ---
 
-<FontPreloads />
+<FontPreloads {...Astro.props} />
 
 {/* Web-app manifest + service-worker registration (docs pages get the same
     via the ThemeProvider override). */}
