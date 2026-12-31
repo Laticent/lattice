@@ -162,8 +162,8 @@ shows its file dialog and a drag-and-drop onto the Library accepts the same type
   (measured: Chrome applies a PNG's, ignores a WebP's), so an orientation-only EXIF block replaces the original,
   with no location, date or camera. A file a scrubber cannot parse is re-encoded through a canvas (capped, as PNG),
   never stored with a block nobody could read. AVIF is re-encoded to JPEG: its metadata sits in an ISO container a
-  byte scrub does not parse here. One that is see-through anywhere (read from its pixels) becomes PNG instead, since
-  2026-12-31; until then it was painted on white. A file's bytes (not
+  byte scrub does not parse here. One that is see-through anywhere (read from its pixels) becomes WebP at the Library's quality instead (PNG where
+  the browser cannot write WebP), since 2026-12-31; until then it was painted on white. A file's bytes (not
   its extension) decide its type (`sniffImageMime`), so a renamed JPEG is still re-encoded. A **restore** gives a
   backup's photos the same cleaning (`scrubJpeg` for JPEG, where the importer's canvas is not available: it keeps JFIF, an ICC profile and an
   orientation-only EXIF block, drops every other APPn segment and comments, including between progressive
@@ -193,7 +193,7 @@ the import's own encoder (`media-import.ts` `measureFormats`, a sample of up to 
 
 | Choice | Stores | Cost |
 |---|---|---|
-| Keep original (default since 2026-11-13) | the file's pixels and type, metadata cut (`media-scrub.ts`), no resize; HEIC and AVIF become JPEG, a see-through AVIF PNG | largest |
+| Keep original (default since 2026-11-13) | the file's pixels and type, metadata cut (`media-scrub.ts`), no resize; HEIC and AVIF become JPEG, a see-through AVIF WebP | largest |
 | JPEG (the default until 2026-11-13) | lossy at the source's own quality, at most 90 (q0.88 before 2026-12-13); a JPEG at its own size keeps its cleaned original when smaller; long edge at most 2560 px, transparency painted white | |
 | WebP | lossy q0.82, same cap, transparency kept; shown disabled ("Not in this browser") where the browser cannot write WebP | about two thirds of JPEG |
 | PNG | lossless, same cap; a PNG already under the cap is kept as it is; shown disabled ("No gain for photos") when every picked file is a camera photo (2026-12-14) | several times JPEG for a photograph |

@@ -31,7 +31,8 @@ const WEBP_QUALITY = 0.82;
 /** What the person asked a photo to be stored as (the Add-photos dialog). Left out, the importer applies its
  *  automatic policy (`planImage`), which is what the chat's photo intake still uses.
  *   - `original`: the file's own pixels and type, no resize, only metadata (location, camera, caption) cut out.
- *     A type the Library cannot store (HEIC, AVIF) becomes JPEG; a see-through AVIF becomes PNG (`seeThrough`).
+ *     A type the Library cannot store (HEIC, AVIF) becomes JPEG; a see-through AVIF becomes WebP, or PNG where the browser
+ *     cannot write WebP (`seeThrough`).
  *   - `jpeg`: lossy, capped to `MAX_IMAGE_EDGE`. Transparency is lost (painted white).
  *   - `webp`: lossy, the same cap. Transparency is kept.
  *   - `png`: lossless, capped to `MAX_IMAGE_EDGE`. A PNG already under the cap is kept as it is, never made bigger. */
@@ -110,7 +111,8 @@ const SVG_TARGET_EDGE = 2048;
  *     a lossy pass would hurt, and they rarely carry location). They stay in their format,
  *     so transparency survives.
  *   - AVIF is re-encoded to JPEG like the rest: its metadata sits in a container a byte scrub does not
- *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes PNG instead (`seeThrough`).
+ *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes WebP instead (`seeThrough`), an eighth
+ *     to a tenth of a PNG's bytes; a browser that cannot write WebP answers with a PNG.
  *   - PNG and WebP that are kept are stored with their pixels untouched and their metadata blocks
  *     (EXIF, XMP, text, comments) cut out by the image library's cleaners (`@laticent/lastra` `cleanAsync`, which yields to the page), so animation and transparency survive and
  *     location does not.
@@ -126,7 +128,7 @@ export function planImage(mime: string, width: number, height: number, clear = f
 	const scale = long > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / long : 1;
 	const w = Math.max(1, Math.round(width * scale));
 	const h = Math.max(1, Math.round(height * scale));
-	if (JPEG_LIKE.has(mime)) return { reencode: true, width: w, height: h, mime: clear ? 'image/png' : 'image/jpeg', downscaled: true };
+	if (JPEG_LIKE.has(mime)) return { reencode: true, width: w, height: h, mime: clear ? 'image/webp' : 'image/jpeg', downscaled: true };
 	if ((mime === 'image/png' || mime === 'image/webp') && scale < 1) return { reencode: true, width: w, height: h, mime, downscaled: true };
 	if (KEEP_AS_IS.has(mime)) return { reencode: false, width, height, mime, downscaled: false };
 	return { reencode: true, width: w, height: h, mime: 'image/png', downscaled: true };
@@ -151,7 +153,7 @@ async function decode(file: File): Promise<ImageBitmap> {
 
 /**
  * Does this picture show what is behind it anywhere? Read from the pixels: the file's header says only that it may, and a photo saved with an unused
- * alpha plane would grow several times as a PNG. Only an AVIF is asked: a camera's JPEG or HEIC never is (`CAMERA_PHOTO`), and PNG and WebP keep their
+ * alpha plane has nothing to keep. Only an AVIF is asked: a camera's JPEG or HEIC never is (`CAMERA_PHOTO`), and PNG and WebP keep their
  * own format. A strip at a time, so a large photo's pixels are never held twice; WebKit redraws the whole photo for each strip, so not a thin one.
  */
 function seeThrough(mime: string, bitmap: ImageBitmap): boolean {
@@ -299,8 +301,9 @@ type Encoded = { blob: Blob; mime: string; width: number; height: number; origin
 /** The type a picture is re-encoded to when `format` was asked for. */
 function typeFor(format: PhotoFormat, mime: string, bitmap: ImageBitmap): string {
 	if (format === 'webp') return 'image/webp';
-	const lossless = format === 'png' || (format === 'original' && (mime === 'image/png' || seeThrough(mime, bitmap)));
-	return lossless ? 'image/png' : 'image/jpeg';
+	if (format === 'png' || (format === 'original' && mime === 'image/png')) return 'image/png';
+	if (format === 'original' && seeThrough(mime, bitmap)) return webpSupported() ? 'image/webp' : 'image/png';
+	return 'image/jpeg';
 }
 
 /** One photo, as one chosen format. Shared by the import and by the size measurement, so the sizes the

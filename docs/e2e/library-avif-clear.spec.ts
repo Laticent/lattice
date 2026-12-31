@@ -19,6 +19,13 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		await page.route('http://library.test/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body>' }));
 		await page.goto('http://library.test/');
 		await page.addScriptTag({ content: built.outputFiles[0].text });
+		// Safari may not write WebP from a canvas: its answer is a PNG, and so is ours.
+		const noWebp = () => page.evaluate(() => {
+			const own = HTMLCanvasElement.prototype.toBlob;
+			HTMLCanvasElement.prototype.toBlob = function (cb, type, quality) { own.call(this, cb, type === 'image/webp' ? 'image/png' : type, quality); };
+			const url = HTMLCanvasElement.prototype.toDataURL;
+			HTMLCanvasElement.prototype.toDataURL = function (type, quality) { return url.call(this, type === 'image/webp' ? 'image/png' : type, quality); };
+		});
 		const stored = (base64: string, format?: string) =>
 			page.evaluate(
 				async ({ base64, format }) => {
@@ -32,10 +39,14 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				},
 				{ base64, format },
 			);
-		const clear = { mime: 'image/png', solidHalf: 255, otherHalf: 0 };
+		const clear = { mime: 'image/webp', solidHalf: 255, otherHalf: 0 };
 		expect(await stored(CLEAR), 'with no format asked for').toEqual(clear);
 		expect(await stored(CLEAR, 'original'), 'kept as it is').toEqual(clear);
 		expect((await stored(CLEAR, 'jpeg')).mime, 'a JPEG when JPEG is asked for').toBe('image/jpeg');
 		for (const format of [undefined, 'original']) expect((await stored(SOLID, format)).mime).toBe('image/jpeg');
+		await page.reload();
+		await noWebp();
+		await page.addScriptTag({ content: built.outputFiles[0].text });
+		for (const format of [undefined, 'original']) expect(await stored(CLEAR, format), 'where the browser cannot write WebP').toEqual({ ...clear, mime: 'image/png' });
 	});
 }
