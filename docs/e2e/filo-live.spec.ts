@@ -29,7 +29,7 @@ async function undoChord(page: Page): Promise<void> {
 	await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
 }
 
-type Pair = { host: Page; guest: Page; relayed: () => number };
+type Pair = { host: Page; guest: Page; third: () => Promise<Page>; relayed: () => number };
 
 // Each test's two contexts, closed after it: a live Studio left running would keep its peer
 // connection and its relay routes alive and load every later test in the worker.
@@ -218,17 +218,17 @@ async function liveSession(
 	};
 	const hctx = await browser.newContext(opts);
 	const gctx = await browser.newContext(opts);
-	open.push(hctx, gctx);
-	await relay.attach(hctx);
-	await relay.attach(gctx);
-	// Keep every peer connection the pages make, so a failed connection can say why (below).
-	for (const c of [hctx, gctx]) await c.addInitScript(keepPeerConnections);
-	if (fault.offerFailures) for (const c of [hctx, gctx]) await c.addInitScript(failFirstOffers, fault.offerFailures);
-	if (webkit || browser.browserType().name() === 'firefox') for (const c of [hctx, gctx]) await c.addInitScript(captureFakeMic);
-	if (setup) {
-		await setup(hctx, 'host');
-		await setup(gctx, 'guest');
-	}
+	const ready = async (c: BrowserContext, role: 'host' | 'guest') => {
+		open.push(c);
+		await relay.attach(c);
+		// Keep every peer connection the pages make, so a failed connection can say why (below).
+		await c.addInitScript(keepPeerConnections);
+		if (fault.offerFailures) await c.addInitScript(failFirstOffers, fault.offerFailures);
+		if (webkit || browser.browserType().name() === 'firefox') await c.addInitScript(captureFakeMic);
+		if (setup) await setup(c, role);
+	};
+	await ready(hctx, 'host');
+	await ready(gctx, 'guest');
 	const host = await hctx.newPage();
 	const guest = await gctx.newPage();
 
@@ -247,23 +247,36 @@ async function liveSession(
 	const link = await host.locator('input[aria-label="Invite link"]').inputValue();
 	expect(link, 'witness: the panel shows an invite link').toContain('#live=');
 
-	// The guest boots the Studio once for its seeded settings, then opens the link.
-	await gotoStudio(guest);
-	await guest.goto('about:blank');
-	await guest.goto(link);
-	await guest
-		.locator('#live-lobby-name')
-		.fill('Guest', { timeout: 60_000 })
-		.catch(async (e) => {
-			// The guest never reached the host. Name what each side's ICE did, so a red run on a CI
-			// runner explains itself instead of needing another round to find out.
-			throw new Error(`${(e as Error).message}\n  host ICE: ${await iceReport(host)}\n  guest ICE: ${await iceReport(guest)}${launched.length ? `\n  Firefox log:\n    ${mozLogTail()}` : ''}`);
-		});
-	await guest.getByRole('button', { name: 'Ask to join' }).click();
-	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
-	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
-	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
-	return { host, guest, relayed: () => relay.events };
+	const enter = async (page: Page, name: string) => {
+		// A guest boots the Studio once for its seeded settings, then opens the link.
+		await gotoStudio(page);
+		await page.goto('about:blank');
+		await page.goto(link);
+		await page
+			.locator('#live-lobby-name')
+			.fill(name, { timeout: 60_000 })
+			.catch(async (e) => {
+				// The guest never reached the host. Name what each side's ICE did, so a red run on a CI
+				// runner explains itself instead of needing another round to find out.
+				throw new Error(`${(e as Error).message}\n  host ICE: ${await iceReport(host)}\n  guest ICE: ${await iceReport(page)}${launched.length ? `\n  Firefox log:\n    ${mozLogTail()}` : ''}`);
+			});
+		await page.getByRole('button', { name: 'Ask to join' }).click();
+		await host.locator(`button[aria-label="Admit ${name}"]`).click({ timeout: 30_000 });
+		await page.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
+		await expect.poll(() => sourceOf(page), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(await sourceOf(host));
+	};
+	await enter(guest, 'Guest');
+	/** One more guest, in a browser of their own. */
+	const third = async () => {
+		const ctx = await browser.newContext(opts);
+		await ready(ctx, 'guest');
+		const page = await ctx.newPage();
+		// Who asks to join is let in from this panel, and by now another one can be open in its place.
+		await openLivePanel(host);
+		await enter(page, 'Third');
+		return page;
+	};
+	return { host, guest, third, relayed: () => relay.events };
 }
 
 /**
@@ -1101,25 +1114,20 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
 		await expect(guest.getByLabel('Handout for a deleted slide')).toHaveValue('for the reader');
 		await studioUndo(host).click();
-		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide by themselves');
+		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');
 		expect(await slideWith(host, 'for the reader')).toBe('# Two');
-		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
 
-		// Both have words for one field when the slide comes back, and both go on it in that moment.
+		// Both have words for one field when a third person's Undo brings the slide back. Both go on it by themselves, in one moment.
+		const third = await pair.third();
 		await typeOnTwo(guest, 'Alt text for this slide', 'from the guest');
-		await deleteTwo(host);
-		await expect(guest.getByLabel('Alt text for a deleted slide')).toBeFocused();
-		await guest.reload();
-		await expect(guest.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
-		await studioUndo(host).click();
-		await bothHold(pair, (x) => x.includes('# Two'), 'the slide did not come back');
 		await typeOnTwo(host, 'Alt text for this slide', 'from the host');
-		await deleteTwo(guest);
-		await expect(host.getByLabel('Alt text for a deleted slide')).toBeFocused();
-		await leave(host);
-		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
-		await expect(guest.getByLabel('Alt text for a deleted slide')).toHaveValue('from the guest');
-		await studioUndo(guest).click();
+		await deleteTwo(third);
+		for (const page of [host, guest]) {
+			await expect(page.getByLabel('Alt text for a deleted slide')).toBeFocused();
+			await leave(page);
+		}
+		await studioUndo(third).click();
 		await bothHold(pair, (x) => ['from the guest', 'from the host'].every((w) => x.split(w).length === 2 && /# Two[^#]*$/.test(x.split(w)[0])), 'the words of both are not on their slide once');
 		for (const page of [host, guest]) await expect(page.locator('[data-waiting-words]')).toHaveCount(0);
 	});

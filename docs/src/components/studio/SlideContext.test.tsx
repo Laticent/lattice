@@ -1003,8 +1003,8 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(saved(d, 'about two')).toEqual([]);
 	});
 
-	/** What a draw sets off has run. */
-	const settle = () => act(async () => {});
+	/** What a draw sets off has run: it waits for one timer of 0 ms, and this one starts after it. */
+	const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 0))); // flaky-ok: timers of one delay run in order, so this follows the timer it waits for, however slow the machine
 	const SAY = 'Say (voice and captions)';
 	it.each(FIELDS.filter(([name]) => name !== 'comment'))('of %s go back on their slide by themselves when Undo brings it back', async (name, label) => {
 		const d = deck();
@@ -1028,19 +1028,68 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(d.slides()[1]).toBe('# Two\n\n<!-- @say{A and B} -->');
 	});
 
-	it('go back when the panel opens after their slide came back', async () => {
+	it('wait for a press when the panel was not there: the deck it opens on can be an old copy', async () => {
 		const d = deck();
 		type(`${SAY} for this slide`, 'about two');
 		d.set([one, three]);
 		await settle();
 		d.close();
+		d.reopen();
+		await settle();
 		d.set([one, two, three]);
 		await settle();
 		expect(saved(d, 'about two')).toEqual([]);
-		d.reopen();
-		await settle();
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(d.slides()[1]).toContain('@say{about two}');
+	});
+
+	it('of two fields, and of two people, all go back on the one slide', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'my say');
+		type('Handout for this slide', 'my handout');
+		type('New comment for this slide', 'my comment');
+		d.set([one, three]);
+		await settle();
+		// The other's words are on it already when it is drawn here.
+		d.set([one, `${two}\n\n<!-- @alt{theirs} -->`, three]);
+		await settle();
+		await settle();
+		for (const words of ['@alt{theirs}', '@say{my say}', '@handout{my handout}']) expect(d.slides()[1]).toContain(words);
+		// A comment waits for its button, which still knows the slide.
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('wait while a press is on its way, and while Tab goes to Discard', async () => {
+		const back = async () => {
+			const d = deck();
+			type(`${SAY} for this slide`, 'about two');
+			box(`${SAY} for this slide`).focus();
+			d.set([one, three]);
+			await settle();
+			d.set([one, two, three]);
+			await settle();
+			return d;
+		};
+		const pressing = await back();
+		const other = screen.getByLabelText('Handout for this slide');
+		fireEvent.pointerDown(other);
+		act(() => other.focus());
+		await settle();
+		fireEvent.pointerUp(other);
+		await settle();
+		expect(saved(pressing, 'about two'), 'nothing moves before the click').toEqual([]);
+		await waitFor(() => expect(pressing.slides()[1]).toContain('@say{about two}'));
+		pressing.close();
+		const tabbing = await back();
+		const discard = screen.getByRole('button', { name: 'Discard' });
+		act(() => {
+			box(`${SAY} for a deleted slide`).blur();
+			discard.focus();
+		});
+		await settle();
+		expect(document.activeElement).toBe(discard);
+		expect(saved(tabbing, 'about two')).toEqual([]);
 	});
 
 	it('go back only once their author has left the field, and not under a press on Discard', async () => {
@@ -1079,6 +1128,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			['a slide that reads the same was there all along', [one, two, two, three], [one, two, three]],
 			['nobody has written on it yet', [one, NEW, three], [one, NEW, three]],
 			['nobody has written on it yet, whatever its look', [one, KPI, three], [one, KPI.replace('kpi', 'kpi ops'), three]],
+			['somebody typed the same words on another slide', [one, two, three], [one, two]],
 			['the field has other words by now', [one, two, three], [one, `${two}\n\n<!-- @say{theirs} -->`, three]],
 		] as const) {
 			const d = deck(1, [...before]);

@@ -89,7 +89,7 @@ export type SlideContextBodyProps = {
 	lintVocab: LintVocab;
 	/** The insert catalog (built-ins + local) — to look up the active layout's validity. */
 	catalog: CatalogEntry[];
-	/** Every layout a new slide can start from: a slide that still reads like one was not written on yet. */
+	/** Every layout a new slide can start from: a slide that still reads like one was not written on yet. Undefined until they load. */
 	starters?: readonly Starter[];
 	/** The active deck's id — keys the per-deck comments store. Comments tab hidden without it. */
 	deckId?: string;
