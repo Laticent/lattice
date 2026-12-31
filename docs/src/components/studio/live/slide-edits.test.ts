@@ -220,6 +220,15 @@ describe('text that lands right behind the last letter of mine', () => {
 	it('does not keep my code block open, which would swallow the next slide', () => {
 		expect(behind('```js\nrun()\n```', 'It says this now.')).toEqual(['# Alpha\n\n```js\nrun()\n```\n\nIt says this now.', '# Beta\n\nbeta']);
 	});
+	it('is code when they paste it into my code block, however much it looks like a slide', () => {
+		const [t, other] = twoWith('# Alpha\n\n\n\n---\n\n# Beta\n\nbeta\n', 1);
+		const keeper = keepBreaks(t);
+		t.insert('# Alpha\n\n'.length, '```sh\nnpm install\nnpm test\n```');
+		giveAll(t, other);
+		other.insert(other.toString().indexOf('install') + 7, ' # first\nnpm ci\n');
+		giveAll(other, t, keeper);
+		expect(t.toString()).toContain('```sh\nnpm install # first\nnpm ci\n\nnpm test\n```');
+	});
 	it('may still name the language of a code block I only began', () => {
 		expect(behind('```', 'js')[0]).toMatch(/^# Alpha\n\n```js\n/);
 	});

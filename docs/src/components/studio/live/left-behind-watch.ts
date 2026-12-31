@@ -6,10 +6,12 @@ import type { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import type { Session } from '@/lib/tavola/session';
 import { dropWords, keepWords, onlyInThisTab } from '../waiting-words';
-import { afterChange } from './break-keeper';
-import { type LeftBehind, leftBehind, type Range, type Seen } from './left-behind';
+import { afterChange, linesBetween } from './break-keeper';
+import { type LeftBehind, leftBehind, type Put, type Range, type Seen } from './left-behind';
 import type { Delta } from './text-carry';
 
+/** The most slide changes of mine to know the letters of. For older ones, their titles have to tell. */
+const MAX_PUT = 200;
 /** The most parts a change that waits for `seen` may have: someone on an older Studio never says it. */
 const MAX_PARTS = 500;
 
@@ -60,38 +62,16 @@ export function andThen(delta: Delta, next: Delta, mended: boolean): Delta {
 	return [...out, ...rest];
 }
 
-type Unchecked = { before: string; delta: Delta };
-
-/** `last`, once I changed the text by `mine`: as if I had done that before `last` came in, which nobody has seen either way. */
-export function withMine({ before, delta }: Unchecked, mine: Delta): Unchecked {
-	const rest = [...delta];
-	const out: Part[] = [];
-	let text = before;
-	let was = 0;
-	for (const op of mine) {
-		if (typeof op.insert === 'string') {
-			text = text.slice(0, was) + op.insert + text.slice(was);
-			out.push({ retain: op.insert.length });
-			was += op.insert.length;
-			continue;
-		}
-		for (const part of takeOff(rest, op.retain ?? op.delete ?? 0)) {
-			if (op.delete && part.retain) text = text.slice(0, was) + text.slice(was + part.retain);
-			if (op.delete && !part.delete) continue;
-			out.push(part);
-			was += part.retain ?? part.delete ?? 0;
-		}
-	}
-	return { before: text, delta: [...out, ...rest] };
-}
-
 export class LeftBehindWatch {
 	/** This browser's Yjs client ids in the session: a reload starts another one. */
 	readonly wroteAs: readonly number[];
 	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
 	private readonly seen = new Map<number, Counts>();
-	/** What others changed since the text was `before`, while a member has not said what they had: after a reload that comes later. */
-	private unchecked: Unchecked | null = null;
+	/** What others changed since the text was `before`, while a member has not said what they had: after a reload that comes later.
+	 *  Nothing is taken out until then. Once I change the text myself, nothing is at all: whose slide my letters were on is no longer
+	 *  sure, and a slide could go with them. The deck then stays as the shared text merged it. */
+	private unchecked: { before: string; delta: Delta } | null = null;
+	private put: Put[] = [];
 	private telling: ReturnType<typeof setTimeout> | undefined;
 	private told = '';
 
@@ -119,11 +99,18 @@ export class LeftBehindWatch {
 	 *  me, or my own BreakKeeper. Returns where my words are that are taken out next. */
 	changed(before: string | null, delta: Delta, by: 'them' | 'me' | 'keeper' = 'them'): Range[] {
 		const last = this.unchecked;
-		if (before === null) this.unchecked = null;
-		else if (last) this.unchecked = by === 'me' ? withMine(last, delta) : { ...last, delta: andThen(last.delta, delta, by === 'keeper') };
+		if (before === null || by === 'me') this.unchecked = null;
+		else if (last) this.unchecked = { ...last, delta: andThen(last.delta, delta, by === 'keeper') };
 		else if (by === 'them') this.unchecked = { before, delta };
 		if (last && (this.unchecked?.delta.length ?? 0) > MAX_PARTS) this.unchecked = null;
 		return this.check(true);
+	}
+
+	/** What `tr`, a change of mine, put in so far is a slide I added or moved, not typing. */
+	putSlides(tr: Y.Transaction): void {
+		const client = this.aw.clientID;
+		const [from, to] = [tr.beforeState.get(client) ?? 0, Y.getState(tr.doc.store, client)];
+		if (to > from) this.put = [...this.put, { client, from, to }].slice(-MAX_PUT);
 	}
 
 	/** Presence, or who is here, changed. */
@@ -170,7 +157,7 @@ export class LeftBehindWatch {
 		const seen = last && this.seenByAll();
 		if (!last || !seen) return [];
 		this.unchecked = null;
-		return this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen), changing);
+		return this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen, this.put), changing);
 	}
 
 	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
@@ -188,9 +175,17 @@ export class LeftBehindWatch {
 		const doc = this.ytext.doc as Y.Doc;
 		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
 		// Not mine to undo: Undo would put the letters back without their slide.
-		const takeOut = () => doc.transact(() => { for (const { from, to } of places) this.ytext.delete(from, to - from); }, 'left-behind');
-		if (changing) afterChange(doc, takeOut);
-		else takeOut();
+		const takeOut = (tidy: boolean) => doc.transact(() => {
+			for (const { from, to } of places) {
+				this.ytext.delete(from, to - from);
+				const text = this.ytext.toString();
+				const lines = tidy ? linesBetween(text.slice(0, from), text.slice(from)) : '';
+				if (lines) this.ytext.insert(from, lines);
+			}
+		}, 'left-behind');
+		// While the text is changing, my BreakKeeper puts right what this leaves. Later, nobody else does.
+		if (changing) afterChange(doc, () => takeOut(false));
+		else takeOut(true);
 		return places;
 	}
 }

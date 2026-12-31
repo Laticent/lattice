@@ -26,6 +26,8 @@ const lastLine = (text: string) => text.trimEnd().split('\n').at(-1) ?? '';
 const lastSlide = (text: string) => text.slice(buildDeckIndex(text).units.at(-1)?.start ?? 0);
 /** Whether `text` ends right behind the last line of a code block, not behind its first. */
 const endsCode = (text: string) => fenceRanges(`${text}\nx`).at(-1)?.[1] === text.length;
+/** Whether what comes after `text` is code. */
+const inCode = (text: string) => (fenceRanges(`${text}\nx`).at(-1)?.[1] ?? 0) > text.length;
 /** Whether `text` starts as a slide does. A subheading can be a part of one. */
 const isTitled = (text: string) => /^\s*(# |<!-- @meta)/.test(text);
 /** The line breaks missing for a blank line between `above` and `below`. */
@@ -76,6 +78,8 @@ const within = (text: string) => {
 /** Whether `above`, right on top of `below`, makes one line or one heading of the two: a slide starts behind text, or a break stands
  *  right under it. */
 const runsInto = (above: string, below: string) => (/[^\n]$/.test(above) && slideStart.exec(below)?.index === 0) || (/\S[ \t]*\n?$/.test(above) && /^\n?---[ \t]*(\n|$)/.test(below) && above.endsWith('\n') !== below.startsWith('\n'));
+/** The line breaks to put between the two, where they would run into each other. */
+export const linesBetween = (above: string, below: string) => (!runsInto(above, below) ? '' : /^\n?---/.test(below) ? '\n' : '\n\n');
 const endsInBreak = (text: string) => !text.trim() || isBreak.test(lastLine(text));
 const startsInBreak = (text: string) => !text.trim() || breakFirst.test(text);
 
@@ -273,8 +277,9 @@ export class BreakKeeper {
 			const end = at + insert.length;
 			const whole = this.stood(end, 'whole') ? [] : this.wholeAgain(insert, at, text);
 			// Text whose slide is gone comes back in lines of its own: in no title, and on top of no break, which would make it one.
-			const loose = !whole.some((x) => x.from >= end) && runsInto(text.slice(0, end), text.slice(end)) && !this.stood(end, 'runs');
-			return [...whole, ...(loose ? [{ from: end, to: end, insert: /^\n?---/.test(text.slice(end)) ? '\n' : '\n\n' }] : [])];
+			const lines = linesBetween(text.slice(0, end), text.slice(end));
+			const loose = lines && !whole.some((x) => x.from >= end) && !this.stood(end, 'runs');
+			return [...whole, ...(loose ? [{ from: end, to: end, insert: lines }] : [])];
 		}
 		// The text of a slide, pasted into another one, is no slide: Undo and Redo leave it in there.
 		const { from, slide } = within(insert);
@@ -334,6 +339,7 @@ export class BreakKeeper {
 			const slide = typeof d.insert === 'string' && /^\s*(#{1,6} |<!--).*\n/.test(d.insert) && !/^\s*\n/.test(d.insert);
 			if (here < 1 || text[here - 1] === '\n' || !this.isMine(here - 1)) return [];
 			const above = text.slice(0, here);
+			if (inCode(above)) return [];
 			// Text right behind the end of a code block would keep it open, and it would swallow the next slide.
 			if (!slide && !(typeof d.insert === 'string' && /^[^\s`~]/.test(d.insert) && endsCode(above))) return [];
 			return [{ from: here, to: here, insert: slide && isTitled(d.insert as string) && isTitled(lastSlide(above)) ? `\n${BREAK}` : '\n\n' }];

@@ -2373,7 +2373,10 @@ export class LiveController {
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
-		r.doc.transact(() => applyEdits(r.ytext, edits));
+		r.doc.transact((tr) => {
+			applyEdits(r.ytext, edits);
+			if (isolate) r.leftBehind.putSlides(tr);
+		});
 		if (isolate) r.um.stopCapturing();
 	}
 

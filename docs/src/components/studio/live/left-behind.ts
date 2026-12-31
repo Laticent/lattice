@@ -16,6 +16,8 @@ import type { Delta } from './text-carry';
 export type Range = { from: number; to: number };
 /** For each browser, by its Yjs client id, how many of each other browser's changes it has. */
 export type Seen = ReadonlyMap<number, Readonly<Record<string, number>>>;
+/** Letters of one browser that a slide change of its own put in, by their Yjs clocks: `from` up to `to`. A slide it moved, not words. */
+export type Put = { client: number; from: number; to: number };
 /** A slide deleted around my words: the slide without them, the words, and where their letters are in the text now. */
 export type LeftBehind = { slide: string; words: { field: WordsField; text: string; was: string }[]; now: Range[] };
 
@@ -35,8 +37,8 @@ function besideNew(ytext: Y.Text, added: readonly Range[]): number[] {
 }
 
 /** The letters from `from` to `to` of `ytext` that some browser had not received, each run with who typed it. */
-function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, had: readonly number[]): (Range & { by: number })[] {
-	const out: (Range & { by: number })[] = [];
+function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, had: readonly number[]): (Range & { by: number; clock: number })[] {
+	const out: (Range & { by: number; clock: number })[] = [];
 	let at = 0;
 	for (let item = ytext._start; item && at < to; item = item.right) {
 		if (item.deleted || !item.countable) continue;
@@ -46,7 +48,7 @@ function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, had: readonly 
 		for (const [who, clocks] of seen) if (who !== by) has = Math.min(has, clocks[by] ?? 0);
 		const start = Math.max(from, at + Math.max(0, Math.min(item.length, has - item.id.clock)));
 		const end = Math.min(to, at + item.length);
-		if (start < end && !had.some((x) => x >= start && x < end)) out.push({ from: start, to: end, by });
+		if (start < end && !had.some((x) => x >= start && x < end)) out.push({ from: start, to: end, by, clock: item.id.clock + start - at });
 		at += item.length;
 	}
 	return out;
@@ -92,8 +94,9 @@ function holdsASlide(slide: string, letters: readonly Range[]): boolean {
 }
 
 /** The slides that someone else's change `delta` to the text `before` deleted around words of mine. `mine`: this
- *  browser's Yjs client ids, the one it has now and those from before a reload. `seen` says what the others have. */
-export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: ReadonlySet<number>, seen: Seen): LeftBehind[] {
+ *  browser's Yjs client ids, the one it has now and those from before a reload. `seen` says what the others have. `put`: what my own
+ *  slide changes put in. */
+export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: ReadonlySet<number>, seen: Seen, put: readonly Put[] = []): LeftBehind[] {
 	const gone: Range[] = [];
 	// What stays of `before`, and where it is now.
 	const stays: (Range & { now: number })[] = [];
@@ -135,9 +138,9 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		const after = ytext.toString();
 		const slides = (t: string) => buildDeckIndex(t).units.map((u) => ({ ...u, slide: t.slice(u.start, u.end).trim() }));
 		// Also as they put it in: a word of mine on top of its `---` makes that a heading, and no slide starts there.
-		const put = [...slides(after).filter((u) => added.some((a) => a.from < u.end && a.to > u.start)), ...added.flatMap((a) => slides(`\n${after.slice(a.from, a.to)}`))];
+		const theirs = [...slides(after).filter((u) => added.some((a) => a.from < u.end && a.to > u.start)), ...added.flatMap((a) => slides(`\n${after.slice(a.from, a.to)}`))];
 		const title = text.split('\n')[0];
-		return put.some(({ slide }) => {
+		return theirs.some(({ slide }) => {
 			// What I typed over can be most of it: then its first line, the title, says which slide it is.
 			if (text.length * 2 < slide.length && title !== slide.split('\n')[0]) return false;
 			let at = 0;
@@ -161,6 +164,8 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 			if (cut(ytext.toString().slice(x.now, x.now + x.to - x.from), runs.map((r) => ({ from: r.from - x.now, to: r.to - x.now }))).trim()) return [];
 			for (const r of runs) {
 				if (!mine.has(r.by)) continue;
+				// A slide I moved or added is no words, whatever its title looks like: in my box, it would be gone for everyone else.
+				if (put.some((p) => p.client === r.by && p.from < r.clock + r.to - r.from && p.to > r.clock && /[\p{L}\p{N}]/u.test(ytext.toString().slice(r.from + Math.max(0, p.from - r.clock), Math.min(r.to, r.from + p.to - r.clock))))) return [];
 				places.push({ from: r.from, to: r.to });
 				letters.push({ from: r.from - x.now + x.from - start, to: r.to - x.now + x.from - start });
 			}

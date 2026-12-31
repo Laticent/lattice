@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
 import { sanitizeEntries } from '@/lib/tavola/adapters/yjs';
 import type { Session } from '@/lib/tavola/session';
 import { VIEW_MAX_BYTES } from '@/lib/tavola/view';
@@ -16,15 +17,18 @@ const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\
 const slidesIn = (text: string) => text.split('---').map((x) => x.trim()).filter(Boolean);
 
 /** Me, and one other person, who each have the deck. My words and their delete of slide 2 then cross. */
-function pair() {
-	const [mine, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }));
+function pair({ deck = DECK, me = 1 } = {}) {
+	const [mine, theirs] = [me, 3 - me].map((clientID) => Object.assign(new Y.Doc(), { clientID }));
 	const text = mine.getText('source');
-	text.insert(0, DECK);
+	text.insert(0, deck);
 	const sync = () => {
 		Y.applyUpdate(theirs, Y.encodeStateAsUpdate(mine), 'peer');
 		Y.applyUpdate(mine, Y.encodeStateAsUpdate(theirs), 'peer');
 	};
 	sync();
+	const sent: [Y.Doc, Uint8Array][] = [];
+	for (const [from, to] of [[mine, theirs], [theirs, mine]]) from.on('update', (u: Uint8Array, by: unknown) => { if (by !== 'peer') sent.push([to, u]); });
+	const each = (): void => { for (const [to, u] of sent.splice(0)) Y.applyUpdate(to, u, 'peer'); };
 	const aw = new Awareness(mine);
 	const members: { client?: number }[] = [{ client: 1 }, { client: 2 }];
 	let onRoster = () => {};
@@ -41,15 +45,15 @@ function pair() {
 		breaks.changed(e, before, taken);
 	});
 	return {
-		watch, text, aw, theirs: theirs.getText('source'), sync,
+		watch, text, aw, theirs: theirs.getText('source'), sync, each,
 		roster: () => onRoster(),
 		during: () => during,
 		is: (now: 'edit' | 'view') => { role = now; },
 		says: (seen: Record<string, number> | null | undefined) => {
-			aw.getStates().set(2, { seen });
+			aw.getStates().set(3 - me, { seen });
 			watch.heard();
 		},
-		has: () => ({ 1: Y.getState(theirs.store, 1) }),
+		has: () => ({ [me]: Y.getState(theirs.store, me) }),
 		cross: () => {
 			text.insert(text.toString().indexOf('beta') + 4, ' MINE');
 			const other = theirs.getText('source');
@@ -61,10 +65,13 @@ function pair() {
 }
 
 /** Changes `t` as the Studio's own buttons do. */
-function press(t: Y.Text, edit: (text: string) => DeckOpResult & { moved?: readonly number[] }): string {
+function press(t: Y.Text, edit: (text: string) => DeckOpResult & { moved?: readonly number[] }, watch?: LeftBehindWatch): string {
 	const was = t.toString();
 	const { source, active, moved } = edit(was);
-	t.doc?.transact(() => applyEdits(t, new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? []));
+	t.doc?.transact((tr) => {
+		applyEdits(t, new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? []);
+		watch?.putSlides(tr);
+	});
 	expect(t.toString()).toBe(source);
 	return source;
 }
@@ -105,19 +112,69 @@ describe('words left behind in a session', () => {
 	});
 
 	it.each([
-		['a letter elsewhere', (t: Y.Text) => t.insert(0, 'x'), 'beta MINE', 'x# One\n\nalpha'],
-		['a letter at their end', (t: Y.Text) => t.insert(t.toString().indexOf('MINE') + 4, 'S'), 'beta MINES', '# One\n\nalpha'],
-		['a letter less', (t: Y.Text) => t.delete(t.toString().indexOf('MINE') + 3, 1), 'beta MIN', '# One\n\nalpha'],
-		['a line less elsewhere', (t: Y.Text) => t.delete(0, 7), 'beta MINE', 'alpha'],
-	] as const)('still wait for me when I went on typing before the others said what they had: %s', (_, type, word, first) => {
+		['type on elsewhere', (t: Y.Text) => t.insert(0, 'x')],
+		['type on behind them', (t: Y.Text) => t.insert(t.toString().indexOf('MINE') + 4, 'S')],
+		['take a letter out', (t: Y.Text) => t.delete(t.toString().indexOf('MINE') + 3, 1)],
+		['add a slide', (t: Y.Text): void => { press(t, (x) => addSlideAfter(x, 0, '# New\n\nnew')); }],
+	] as const)('stay in the deck, as without this, when I %s before the others said what they had', (_, change) => {
 		const p = pair();
 		p.says(undefined);
 		const had = p.has();
 		p.cross();
-		type(p.text);
+		change(p.text);
+		const deck = p.text.toString();
 		p.says(had);
-		expect(waitingWords('deck').map((w) => w.text)).toEqual([word]);
-		expect(slidesIn(p.text.toString())).toEqual([first, '# Three\n\ngamma']);
+		expect(p.text.toString()).toBe(deck);
+		expect(waitingWords('deck')).toEqual([]);
+	});
+
+	it.each(['## ', ''])('never are a slide of mine whose neighbor I deleted before the others said what they had: titles with "%s"', (h) => {
+		const p = pair({ deck: DECK.replaceAll('# ', h) });
+		p.says(undefined);
+		press(p.text, (t) => moveSlide(t, 0, 2));
+		press(p.theirs, (t) => deleteSlide(t, 2));
+		const had = p.has();
+		p.sync();
+		press(p.text, (t) => deleteSlide(t, 0));
+		p.says(had);
+		expect(slidesIn(p.text.toString())).toEqual([`${h}One\n\nalpha`]);
+	});
+
+	it.each(['## ', '', 'setext'])('never are a slide I moved, however its title is written: "%s"', (h) => {
+		const p = pair({ deck: h === 'setext' ? DECK.replace(/# (\w+)/g, '$1\n=====') : DECK.replaceAll('# ', h) });
+		p.says(p.has());
+		press(p.text, (t) => moveSlide(t, 0, 1), p.watch);
+		press(p.text, (t) => deleteSlide(t, 0), p.watch);
+		press(p.theirs, (t) => moveSlide(t, 2, 1));
+		press(p.theirs, (t) => deleteSlide(t, 1));
+		p.each();
+		expect(waitingWords('deck')).toEqual([]);
+		expect(p.text.toString()).toContain('alpha');
+	});
+
+	it('never are what I type on a slide that is still there, in front of its title', () => {
+		const p = pair();
+		p.says(undefined);
+		press(p.theirs, (t) => deleteSlide(t, 0));
+		const had = p.has();
+		p.sync();
+		p.text.insert(0, 'Our plan \n\n');
+		p.says(had);
+		expect(slidesIn(p.text.toString())).toEqual(['Our plan \n\n# Two\n\nbeta', '# Three\n\ngamma']);
+	});
+
+	it('leave the slides around them apart when they are taken out late', () => {
+		const p = pair({ me: 2 });
+		p.says(undefined);
+		p.text.insert(p.text.toString().indexOf('alpha') + 5, ' MINE');
+		press(p.text, (t) => addSlideAfter(t, 0, '# New\n\nnew'));
+		const had = p.has();
+		press(p.theirs, (t) => moveSlide(t, 2, 1));
+		press(p.theirs, (t) => deleteSlide(t, 0));
+		p.sync();
+		p.says(had);
+		expect(p.text.toString()).not.toMatch(/[^\s]\n---$/m);
+		expect(buildDeckIndex(p.text.toString()).units.map((u) => p.text.toString().slice(u.start, u.end).match(/^# /gm)?.length ?? 0).every((n) => n <= 1)).toBe(true);
 	});
 
 	it('stay where they are when the others change more than can be kept before they say what they had', () => {
