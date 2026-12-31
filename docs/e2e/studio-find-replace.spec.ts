@@ -176,4 +176,6 @@ test('@crosswidth Reshape picked from More opens, and stays open, at the pane’
 	await expect(picker).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(picker).toBeHidden();
+	// Its own trigger is hidden here, so the focus goes back to More.
+	await expect(row.getByRole('button', { name: 'More editor actions', exact: true })).toBeFocused();
 });
