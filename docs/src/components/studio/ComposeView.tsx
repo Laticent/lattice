@@ -2175,6 +2175,10 @@ function textOffsetToPos(block: PMNode, offset: number): number {
 	return pos;
 }
 
+/** Whether a note's field shows other words than the ones just written. A space at its end stays: the next word may be on its way (a note is
+ *  also written while the phone turns). */
+const rewords = (shown: string, written: string) => shown !== written && shown.trimEnd() !== written;
+
 /** Build the shared panel for an open comment: its words, read-only, plus the one control that
  *  removes it. Removal is a SECOND deliberate act inside a panel the author chose to open —
  *  reading a note must never arm a delete (see `stopEvent` on CommentView). */
@@ -2325,8 +2329,7 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			original = editable(next, open.at);
 			// The field shows what is now written, read the same way it was on opening. Words indented further than the note's hanging indent
 			// become part of it; leaving the typed form in the field would put that indent back again on every later write.
-			// A space at the end stays: the next word may be on its way (a note is also written while the phone turns).
-			if (field.value !== original && field.value.trimEnd() !== original) {
+			if (rewords(field.value, original)) {
 				const at = Math.min(field.selectionStart ?? original.length, original.length);
 				field.value = original;
 				typed = original;
