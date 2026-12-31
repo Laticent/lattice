@@ -195,7 +195,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		test.setTimeout(180_000);
 		await camera(page);
 		const wrong = await page.evaluate(async () => {
-			const { shoot, solid, svg, file } = window.logos;
+			const { shoot, solid, svg, file, withhold } = window.logos;
 			let n = 200;
 			const red = () => solid('#d00000', 300, 150, n++);
 			const photo = (more = '') => `<image x="60" y="20" width="160" height="80" ${more} href="${red()}"/>`;
@@ -226,6 +226,16 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				}
 				if (performance.now() - start > 6000) out.push(`${what}: took ${Math.round(performance.now() - start)} ms`);
 			}
+			// What it can tell of, it does name: a picture that cannot be read and that the logo shows.
+			const broken = await shoot([shown(svg(`${blue}<image width="90" height="90" href="data:image/png;base64,AAAA"/>`))]);
+			if (broken.named.length !== 1) out.push(`a broken picture the logo shows: ${broken.named.length} named`);
+			// And a slide with a logo it cannot tell of is drawn twice, so a photo that is late for the first draw only is on it.
+			const late = solid('#d00000', 300, 150, n++);
+			let asked = 0;
+			await withhold(late, () => ++asked < 2, async () => {
+				const { pixels } = await shoot([behind(`${svg(`<image x="60" y="20" width="160" height="80" href="${late}"/>`)}#v`)]);
+				if (!pixels.some((v, i) => i % 4 === 0 && v > 200 && pixels[i + 1] < 9)) out.push('a logo it cannot tell of, late for one draw: not on the slide');
+			});
 			// And a slide whose image does not load with the check in it (it is a little taller) is drawn without.
 			const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src') as PropertyDescriptor;
 			let refused = 0;

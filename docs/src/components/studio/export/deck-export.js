@@ -1631,12 +1631,13 @@ export { captureStyleProperties };
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
 // Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
-function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
+function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null, again = false } = {}) {
 	return captureSlideCanvas(section, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
 		...(hostFamilies ? { hostFamilies } : {}),
 		scale: pixelRatio,
 		face,
+		again,
 		fontCss: fontEmbedCSS,
 		toDataUri: studioDataUri,
 		// The camera reads every `url()` in the page's CSS, and `studioDataUri` refuses a web address. One the deck has not
@@ -3241,9 +3242,9 @@ export async function exportChart(render, activeIndex, name, onStatus) {
 // one canvas.toBlob encode — html-to-image has no toWebp, and canvas covers all
 // three with a quality arg. The pixelRatio is the image-set size preset (or the
 // thumbnail scale), already OOM-capped by the shared kernel.
-async function rasterizeSectionToBlob(section, fontEmbedCSS, format, quality, pixelRatio, FORMAT_META, log) {
+async function rasterizeSectionToBlob(section, fontEmbedCSS, format, quality, pixelRatio, FORMAT_META, log, again = false) {
 	return withCaptureFixups(section, async (_w, _h, pr) => {
-		const src = await shootSection(section, pr, fontEmbedCSS, log, 'screen');
+		const src = await shootSection(section, pr, fontEmbedCSS, log, 'screen', { again });
 		const meta = FORMAT_META[format] || FORMAT_META.png;
 		// PNG and JPEG go through the shared writers in the worker pool, so the set is the same bytes in every browser and the CLI's.
 		// The JPEG writer lands transparency on white: JPEG has no alpha channel, and the browser's own encode painted it BLACK.
@@ -3287,13 +3288,13 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 		const thumbScale = core.resolveThumbScale(options.thumbWidth, w, scale);
 
 		// (1) Full raster per slide, at the size preset — from the slide-mode render. (2) Its thumbnail right after it, at the small scale: it is the same image
-		// to the browser, which then need not read the pictures in it again (lib/core/whole-draw.mjs keeps the last one).
+		// to the browser, which then need not read the pictures in it again (`again`).
 		const images = [];
 		const thumbs = [];
-		const shoot = (section, at) => rasterizeSectionToBlob(section, fontEmbedCSS, options.format, options.quality, at, core.FORMAT_META, log);
+		const shoot = (section, at, again) => rasterizeSectionToBlob(section, fontEmbedCSS, options.format, options.quality, at, core.FORMAT_META, log, again);
 		for (let i = 0; i < sections.length; i++) {
 			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-			images.push(await shoot(sections[i], scale));
+			images.push(await shoot(sections[i], scale, !!options.thumbnails));
 			if (options.thumbnails) thumbs.push(await shoot(sections[i], thumbScale));
 			await new Promise((r) => setTimeout(r)); // yield so the progress line paints
 		}

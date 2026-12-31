@@ -61,10 +61,18 @@ can see and the browser did not draw in 8 s. Nothing in it can stop a slide: eve
 - a photo the check turns out not to see even in a logo by itself, as with a style for `:root` or a size the browser gives up on. After half a second
   without a photo it is looked for there, and if it is not seen it is let go (`seeable`).
 
-Such a logo is opened in the page and kept open until the slide is drawn, and the slide is painted, then painted again two frames later. Both parts count. For a logo of 12 photos (about
+Such a logo is opened in the page and kept open until the slide is drawn, and the slide is painted once, small, then for good two frames later. Both parts count. For a logo of 12 photos (about
 7 MB) on a busy machine, first pictures that lost photos, as a background and as a mask: Firefox, opened once and let go 4 of 4 and 4 of 4, kept open 0 and 4, kept open and painted twice 0 and 0.
 Chromium and WebKit lost none with both (2 tries each). An earlier draft let the logo go before the slide was drawn, and Firefox lost its photos where `main` had them. For the same reason the pictures the slide's CSS names are read before the swap, while they are still short addresses: read after it, that
 logo as a mask took 2 s longer in Chromium. The next export asks everything afresh.
+
+**What stays open after a slide.** As a rule nothing: a slide's image is let go as soon as it is drawn, because holding it put a 40-slide PDF's peak in Chromium 190 MB
+above `main`. Two slides are different, and theirs is kept for the next draw, at most two seconds: one whose thumbnail comes next, and one with a logo the check
+cannot tell of. Without the second, Firefox read a logo of 12 photos again on every slide that shows it: 2.2 to 3.1 s a slide, where `main` takes 0.3 and this 0.4. A thumbnail finds that
+logo ready, so it is not opened, nor the slide painted, a second time.
+
+The CSS reader the camera shares (`lib/core/css-ref-reader.js`) now cuts names and addresses out of the text whole. A letter at a time, with the declaration each
+address is in asked for too, it left enough behind on a page's embedded fonts to raise that same peak by 100 MB. Its answers are the same.
 
 ## 3. What was tried and dropped
 
