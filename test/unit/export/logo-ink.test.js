@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
-const { fileSvg, inkedSvg } = require('../../../lib/export/logo-ink.js');
+const { fileSvg, inkedSvg, needsItsColors } = require('../../../lib/export/logo-ink.js');
 
 const svg = (inner, root = '') => `<svg viewBox="0 0 10 10"${root}>${inner}</svg>`;
 const ink = (inner, root) => inkedSvg(svg(inner, root), 'p-');
@@ -73,6 +73,9 @@ test('a size or a ground set in the root’s own style is left to the mask', () 
 test('fileSvg leaves a sound file alone', () => {
   const file = '<svg xmlns="http://www.w3.org/2000/svg"><!-- a --><title>A &amp; B</title><path/></svg>';
   assert.equal(fileSvg(file), file);
+  assert.equal(fileSvg(`<?xml version="1.0"?><!-- ${'license '.repeat(500)}-->${file}`), file, 'and starts at the drawing, where the player looks for it');
+  const entities = `<!DOCTYPE svg [<!ENTITY a "b">]>${file}`;
+  assert.equal(fileSvg(entities), entities, 'but not without what it names');
 });
 
 for (const [why, bad] of Object.entries({
@@ -94,4 +97,23 @@ for (const [why, bad] of Object.entries({
   const root = new DOMParser().parseFromString(fileSvg(bad), 'image/svg+xml').documentElement;
   assert.equal(root.namespaceURI, 'http://www.w3.org/2000/svg');
   assert.equal(root.getElementsByTagName('path').length, 1);
+});
+
+test('a logo that paints white on another color keeps its own colors, and no other does', () => {
+  const ground = '<rect width="9" height="9" fill="#fff"/>';
+  for (const inner of [
+    `${ground}<path fill="#123"/>`,
+    `${ground}<path/>`,
+    '<circle r="4" fill="navy"/><path style="fill: rgb(255,255,255)"/>',
+    '<style>.a{fill:#FEFEFE;}.b{fill:#123}</style><rect class="a"/><path class="b"/>',
+    '<path fill="url(#g)"/><path fill="white"/>',
+  ]) assert.equal(needsItsColors(svg(inner)), true, inner);
+  for (const inner of [
+    '<path fill="#fff"/><path stroke="white" fill="none"/>',
+    '<g fill="#fff"><path/></g>',
+    '<path fill="#123"/><path fill="#c00"/>',
+    '<clipPath id="c"><rect fill="white"/></clipPath><path fill="#123"/>',
+    '<sodipodi:namedview pagecolor="#ffffff"/><path fill="#123"/>',
+    '<path/>',
+  ]) assert.equal(needsItsColors(svg(inner)), false, inner);
 });
