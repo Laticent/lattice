@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2552,
-      "duplicatedLines": 45261,
+      "clones": 2548,
+      "duplicatedLines": 45115,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -285,7 +285,7 @@
     "docs/src/components/studio/live/live-audio.ts::join#0": 19,
     "docs/src/components/studio/live/live-controller.ts::cleanComment#0": 20,
     "docs/src/components/studio/live/live-controller.ts::cleanLine#0": 15,
-    "docs/src/components/studio/live/live-controller.ts::doResume#0": 31,
+    "docs/src/components/studio/live/live-controller.ts::doResume#0": 21,
     "docs/src/components/studio/live/live-controller.ts::followPresent#0": 22,
     "docs/src/components/studio/live/live-controller.ts::hostComment#0": 30,
     "docs/src/components/studio/live/live-controller.ts::mp3Header#0": 19,
@@ -524,7 +524,7 @@
     "docs/src/lib/device-tier.ts::apply#0": 26,
     "docs/src/lib/drive-auth/account-store.ts::parseAccount#0": 17,
     "docs/src/lib/drive-sync/drive-api.ts::req#0": 21,
-    "docs/src/lib/drive-sync/engine.ts::apply#0": 76,
+    "docs/src/lib/drive-sync/engine.ts::apply#0": 74,
     "docs/src/lib/drive-sync/engine.ts::compactOne#0": 15,
     "docs/src/lib/drive-sync/engine.ts::cycle#0": 30,
     "docs/src/lib/drive-sync/engine.ts::pull#0": 24,

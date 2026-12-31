@@ -38,7 +38,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    reaches `window.onerror`, so the recorder would otherwise have no idea
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
-			<ErrorBoundary label="Feybon Studio" onError={(err) => noteError(err, 'studio boundary')}>
+			<ErrorBoundary label="Feybon Studio" onError={(err) => { window.__studioEarly?.drop(); noteError(err, 'studio boundary'); }}>
 				<StudioShell {...props} lintVocab={lintVocab} />
 			</ErrorBoundary>
 		</StrictMode>

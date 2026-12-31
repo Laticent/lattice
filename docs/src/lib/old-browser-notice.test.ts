@@ -316,10 +316,9 @@ describe('its structure, for a reader who listens or tabs', () => {
 		expect(document.getElementById(screen.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/^Feybon turns a few lines/);
 		// The decorations say nothing.
 		expect(screen.querySelector('.lob-veil')?.getAttribute('aria-hidden')).toBe('true');
-		// The site's top bar is branding only: hidden from assistive technology, its mark without alt text.
+		// The site's top bar is branding only: hidden from assistive technology. The alt text is for the eye, when the picture fails.
 		expect(screen.querySelector('.lob-bar')?.getAttribute('aria-hidden')).toBe('true');
-		expect(screen.querySelector<HTMLImageElement>('.lob-bar img')?.alt).toBe('');
-		expect(screen.querySelector('.lob-bar span')?.textContent).toBe('Feybon');
+		expect(screen.querySelector<HTMLImageElement>('.lob-bar img')?.alt).toBe('Feybon');
 	});
 
 	it('reads in order: header, figure, a titled section, footer', () => {

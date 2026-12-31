@@ -27,6 +27,7 @@
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   ONLY=compose-probe.js FAIL_ARM=keep-decks node scripts/ios-safari/probe.selftest.mjs   # a reset that leaves decks behind: the probe must FAIL on the wrong deck
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
+ *   PROBE=compose-place node scripts/ios-safari/probe.selftest.mjs   # Compose opens on the last slide after a phone is turned and turned back
  *   PROBE=reload-tap node scripts/ios-safari/probe.selftest.mjs   # engine-retry's Reload press: a long hold reads as a long press, a tap as a click
  *   PROBE=boot-report node scripts/ios-safari/probe.selftest.mjs   # feybonBootReport names a held Studio island as unhydrated
  */
@@ -624,6 +625,29 @@ if (process.env.PROBE === 'present-fill-stage') {
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }
+if (process.env.PROBE === 'compose-place') {
+	// run.mjs's probe with Playwright in WebDriver's place: a turn is a viewport, read back from the page as on the Mac.
+	const { runComposePlaceProbe } = await import('./compose-place.mjs');
+	const upright = devices['iPhone 15 Pro'];
+	const page = await (await browser.newContext(upright)).newPage();
+	const wd = async (_method, url, body) => {
+		if (url.endsWith('/url')) return page.goto(body.url, { waitUntil: 'domcontentloaded' });
+		await page.evaluate((args) => {
+			window.__probeArgs = args;
+		}, body.args);
+		return page.evaluate(`(function () { ${body.script} }).apply(null, window.__probeArgs)`);
+	};
+	const turn = async (to) => {
+		await page.setViewportSize(to === 'sideways' ? devices['iPhone 15 Pro landscape'].viewport : upright.viewport);
+		return { by: 'the viewport', notes: [] };
+	};
+	const result = await runComposePlaceProbe(wd, 'self', { base: BASE, turn, shot: async () => {} });
+	console.log(`compose-place: ${result.ok ? 'PASS' : `FAIL (${result.error ?? result.untested})`} at ${result.width}px`);
+	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name} (${s.detail})`);
+	await browser.close();
+	process.exit(result.ok ? 0 : 1);
+}
+
 if (process.env.PROBE === 'present-landscape') {
 	// The landscape probe, as run.mjs runs it, minus the footprint and the turn (the page here starts sideways): send the
 	// 4K photo deck with spoken notes, import it, reload, open Present, read the canvas, play the captions on the phones,

@@ -61,8 +61,8 @@ test('specsRegExp matches exactly the listed spec paths, by whole file name', as
 	assert.ok(!specsRegExp([]).test('/w/docs/e2e/a.spec.ts'), 'an empty leg matches nothing');
 });
 
-test('the bless parser sums run tests per (project, spec) and skips what did not run', async () => {
-	const { parseReport, medianWeights } = await load('docs/scripts/e2e-shard-bless.mjs');
+test('the bless parser times each test that ran, and skips what did not', async () => {
+	const { parseReport } = await load('docs/scripts/e2e-shard-bless.mjs');
 	const text = [
 		'  ✓    2 [webkit-phone] › e2e/strip-drag.spec.ts:188:1 › @webkit-phone a long press (11.9s)',
 		'  ✓    3 [webkit-phone] › e2e/strip-drag.spec.ts:200:1 › Workspace › AI keeps it (1.1m)',
@@ -70,11 +70,23 @@ test('the bless parser sums run tests per (project, spec) and skips what did not
 		'  -    5 [desktop] › e2e/journeys/x.spec.ts:9:3 › skipped one',
 		'  396 passed (38.7m)',
 	].join('\n');
-	const got = parseReport(text);
-	assert.deepEqual(Object.keys(got).sort(), ['desktop|e2e/journeys/x.spec.ts', 'webkit-phone|e2e/strip-drag.spec.ts']);
-	assert.equal(Math.round(got['webkit-phone|e2e/strip-drag.spec.ts'] * 10) / 10, 77.9);
-	assert.equal(got['desktop|e2e/journeys/x.spec.ts'], 0.25);
-	assert.deepEqual(medianWeights([{ k: 10 }, { k: 30 }, { k: 20, j: 5 }]), { j: 5, k: 20 });
+	assert.deepEqual(parseReport(text), {
+		'webkit-phone|e2e/strip-drag.spec.ts|@webkit-phone a long press': 11.9,
+		'webkit-phone|e2e/strip-drag.spec.ts|Workspace › AI keeps it': 66,
+		'desktop|e2e/journeys/x.spec.ts|suite › fails': 0.25,
+	});
+});
+
+test("a weight is the newest run's tests, each at its median: a file that grew is not weighed at its old size", async () => {
+	const { pairWeights } = await load('docs/scripts/e2e-shard-bless.mjs');
+	// `grew` gains a 100 s test a night. The median of its totals would be 200; the next night runs all 300.
+	const grew = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`p|e2e/grew.spec.ts|t${i} | piped`, 100]));
+	const runs = [
+		{ ...grew(1), 'p|e2e/same.spec.ts|a': 10, 'p|e2e/gone.spec.ts|a': 5 },
+		{ ...grew(2), 'p|e2e/same.spec.ts|a': 30 },
+		{ ...grew(3), 'p|e2e/same.spec.ts|a': 20 },
+	];
+	assert.deepEqual(pairWeights(runs), { 'p|e2e/grew.spec.ts': 300, 'p|e2e/same.spec.ts': 20 });
 });
 
 test('a testMatch the planner cannot read throws instead of widening the project', async () => {
@@ -132,4 +144,54 @@ test('every weight in the committed file names a spec that exists', async () => 
 	const weights = JSON.parse(readFileSync(path.join(root, 'docs/e2e/shard-weights.json'), 'utf8'));
 	const missing = [...new Set(Object.keys(weights).filter((k) => k.includes('|')).map((k) => k.slice(k.indexOf('|') + 1)))].filter((spec) => !existsSync(path.join(root, 'docs', spec)));
 	assert.deepEqual(missing, [], 'weights name specs that no longer exist: rename or drop their keys');
+});
+
+/** The nightly's e2e job and report job, as the workflow declares them. */
+async function nightly() {
+	const { readFileSync } = await import('node:fs');
+	const { default: YAML } = await import('yaml');
+	const { jobs } = YAML.parse(readFileSync(path.join(root, '.github/workflows/studio-e2e-nightly.yml'), 'utf8'));
+	return { e2e: jobs.e2e, report: jobs['e2e-report'] };
+}
+
+test('the report job reads every leg the nightly runs, and no other', async () => {
+	// A leg past LEGS is never read, so its failures go unreported; a LEGS past the matrix reads as a leg that never ran.
+	const { e2e, report } = await nightly();
+	const legs = e2e.strategy.matrix.shard;
+	assert.deepEqual(legs, Array.from({ length: legs.length }, (_, i) => i + 1));
+	assert.equal(report.env.LEGS, legs.length);
+	assert.ok(e2e.name.endsWith(`/${legs.length})`), e2e.name);
+});
+
+/** Minutes a leg's step should take on a slow runner: the site build, then its tests over 2 workers at the slow rate. */
+const SLOW_SITE_BUILD_MIN = 4.4; // step time less test time on run 52747721885's two slow legs; 3.0 on a fast one
+const SLOW_RUNNER = 1.4; // the slowest leg of the five nights to 2026-12-30 (run 51939742871, leg 5)
+const slowLegMinutes = (seconds) => SLOW_SITE_BUILD_MIN + (seconds / 2 / 60) * SLOW_RUNNER;
+/** The slowest leg's minutes when that is past 90% of the step's limit, else null. */
+const tooLong = (loads, limit) => {
+	const worst = Math.max(...loads.map(slowLegMinutes));
+	return worst > 0.9 * limit ? worst : null;
+};
+
+test('no leg is expected past 90% of its step limit on a slow runner', async () => {
+	// The step cuts a leg at the limit, and the tests it had left never run. Red here at a re-bless: the suite outgrew
+	// its legs, so add legs or cut test time (both change CI or the suite: the owner's call), not this number.
+	// It reads the committed weights only: a spec with no weight yet, or growth since the last re-bless, is not in it.
+	const { readFileSync } = await import('node:fs');
+	const { planLegs } = await load('docs/e2e/shard-plan.mjs');
+	const { e2e } = await nightly();
+	const limit = e2e.steps.find((s) => s.id === 'e2e')['timeout-minutes'];
+	const weights = JSON.parse(readFileSync(path.join(root, 'docs/e2e/shard-weights.json'), 'utf8'));
+	const pairs = Object.keys(weights).map((k) => k.split('|e2e/'));
+	const projects = [...new Set(pairs.map((p) => p[0]))].map((name) => ({ name }));
+	const specs = [...new Set(pairs.map((p) => p[1]))].sort();
+	const loads = planLegs({ projects, specs, weights, n: e2e.strategy.matrix.shard.length }).map((l) => l.load);
+	const worst = tooLong(loads, limit);
+	assert.equal(worst, null, `a leg is expected to take ${worst?.toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
+});
+
+test('the headroom check catches the load that was cut on 2026-12-30', () => {
+	// Sixteen legs held 30.8 minutes of tests each, and the one on a slow runner reached the 45-minute step.
+	assert.ok(tooLong([20 * 120, 30.8 * 120], 45) > 45);
+	assert.equal(tooLong([20 * 120, 24.7 * 120], 45), null);
 });

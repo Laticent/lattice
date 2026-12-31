@@ -56,8 +56,9 @@ export interface WidthAnchor {
 	/** Take the anchor again after the next layout (the place changed without a scroll: the caret moved to another slide). */
 	retake(): void;
 	/** The app just scrolled the pane itself (a reveal): take that place now. If a width change is already laid out and
-	 *  not yet observed, the observer takes the place instead of holding the old one. */
-	moved(): void;
+	 *  not yet observed, the observer takes the place instead of holding the old one. A hidden pane (`display: none`) cannot
+	 *  scroll, so `to` names the place, and it is held when the pane is shown. */
+	moved(to?: Anchor): void;
 	/** Stop observing. */
 	stop(): void;
 }
@@ -79,10 +80,12 @@ export function holdAcrossWidth(scroller: HTMLElement, content: () => Element | 
 	let frame = 0;
 	const offsetOf = (el: Element) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
 	const take = () => {
+		// Hidden: nothing is on screen to take, and what was there is what to show again.
+		if (scroller.clientWidth === 0) return true;
 		// A width change is laid out but its observer has not run yet (a scroll event or a frame callback between a divider's
 		// pointer move and the observer): the anchor read now would be the thrown-off place. The observer holds the old one.
 		if (scroller.clientWidth !== width) return false;
-		const el = width > 0 ? pick() : null;
+		const el = pick();
 		anchor = el ? { el, offset: offsetOf(el) } : null;
 		stale = false;
 		owed = false;
@@ -109,10 +112,12 @@ export function holdAcrossWidth(scroller: HTMLElement, content: () => Element | 
 		}
 		const was = width;
 		width = w;
-		// Hidden (`display: none`) and shown again: what was on screen before may have been scrolled away since (a slide
-		// picked while the pane was hidden), so the place is taken again, not restored. The same when the app moved the
-		// pane (a reveal) while this width change was pending: the reveal is the place.
-		if (!w || !was || stale) {
+		// Hidden (`display: none`): browsers drop the scroll position, so the anchor is kept and held once the pane is shown.
+		// A slide picked meanwhile has named its own place (`moved`).
+		if (!w) return;
+		// Shown for the first time: there is no place yet. And when the app moved the pane (a reveal) while this width change
+		// was pending, the reveal is the place.
+		if ((!was && !anchor) || stale) {
 			take();
 			return;
 		}
@@ -146,8 +151,11 @@ export function holdAcrossWidth(scroller: HTMLElement, content: () => Element | 
 				take();
 			});
 		},
-		moved() {
-			if (!take()) stale = true;
+		moved(to) {
+			if (scroller.clientWidth === 0) {
+				if (to) anchor = to;
+				stale = false;
+			} else if (!take()) stale = true;
 		},
 		stop() {
 			if (frame) cancelAnimationFrame(frame);

@@ -57,18 +57,21 @@ test.describe('with notices drawn', () => {
 		// a loaded runner as on an idle one (#32). pauseFrames re-aims a pause the runner was too slow for.
 		await pauseFrames(page);
 		await presentButton(page).click();
-		const frames = await stepFramesUntil(page, async () => (await tip(page).count()) > 0, 600, 4);
+		const lookEvery = 4;
+		const frames = await stepFramesUntil(page, async () => (await tip(page).count()) > 0, 600, lookEvery);
 		expect(frames, 'the cue appeared').toBeLessThan(600);
 		await expect(tip(page)).toBeVisible();
 		await page.screenshot({ path: testInfo.outputPath('present-hint-shown.png') });
 		const slide = page.locator('[aria-label="Presented slide"]').first();
 		const before = await slide.boundingBox();
-		// The cue's timers started on the commit that drew it, at most `frames` frames ago.
-		await page.clock.runFor(HINT_LEAVE_AT_MS - 200 - frames * FRAME_MS);
+		// The cue's timers started on the commit that drew it, at most `lookEvery` frames ago: the look before this one did not
+		// find it. Never count from the press. How long the cue takes to appear is the machine's speed, and taking that off
+		// the wait stopped a slow machine short of the exit (2 runs in 24 under load, 2026-12-30).
+		await page.clock.runFor(HINT_LEAVE_AT_MS - 200 - lookEvery * FRAME_MS);
 		await expect(tip(page), 'still up short of the dwell').toBeVisible();
 		// Past the dwell and its fade. React commits the unmount on a task the fake clock does not own, so step
 		// frames until it lands, a few at most.
-		await page.clock.runFor(HINT_FADE_MS + 300);
+		await page.clock.runFor(HINT_FADE_MS + 300 + lookEvery * FRAME_MS);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
 		expect(after, 'gone after the dwell and its fade').toBeLessThan(30);
 		// Its band stays for the rest of the open, so the slide does not jump when it leaves (it moved 24 px at 390).

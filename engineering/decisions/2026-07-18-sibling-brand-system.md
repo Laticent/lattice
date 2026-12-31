@@ -30,8 +30,9 @@ on it in the fan-out. Anima staged (WIP).
 
 `docs/public/feybon-mark.svg` is a **crystal structure**: a 45°-rotated bond grid with jewel-tone
 "atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
-palette, dark-mode-aware via an inline `<style>` `@media` swap. It literally pictures the product's
-former name as precise geometry: calm, exact, and meaningful. That is the bar. The system also ships
+palette, dark-mode-aware via an inline `<style>` `@media` swap. It was drawn for the product's
+former name; what it says for Feybon, and every file and rule of its brand kit, is in
+[`design/logo/README.md`](../../design/logo/README.md). Calm, exact and meaningful: that is the bar. The system also ships
 a **min** variant (fewer, chunkier elements for favicon scale — `feybon-mark-min.svg`) and a **lockup** (mark + a
 Fraunces serif wordmark — `feybon-lockup.svg`).
 
@@ -50,12 +51,13 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
   2026-10-28 relaxed that, see § Palette diversity.)
 - **Lockup:** mark + the wordmark in **Fraunces** (`font-family:Fraunces,'Cormorant Garamond',
   Georgia,serif`, size 70, weight 600, letter-spacing −1), mark scaled `0.9375` at `translate(4 4)`,
-  text baseline-centered — identical construction to `feybon-lockup.svg`.
+  text baseline-centered — the construction `feybon-lockup.svg` had until
+  2026-12-30, when its name became an outline (`design/logo/source/outline-wordmark.py`).
 - **Three assets per library:** `<name>-mark.svg` (full), `<name>-mark-min.svg` (favicon scale),
   `<name>-lockup.svg`.
 
 And every mark MUST earn its own **relevance** — the metaphor has to *be* the library, the way the
-Feybon mark's crystal structure pictured the product's former name. Uniform DNA, five distinct stories.
+Feybon mark's bonds and dots are the structure and the signal of a deck. Uniform DNA, five distinct stories.
 
 ## Suono — the reference (built)
 
@@ -145,7 +147,8 @@ stay byte-consistent in construction, remains a follow-up (not a blocker).
 
 ## Non-goals
 
-Not a full brand book (typography scales, spacing tokens, usage rules beyond the mark). Not touching
+Not a full brand book (typography scales, spacing tokens, usage rules beyond the mark); Feybon's own is
+`design/logo/`, added 2026-12-30. Not touching
 the Feybon mark. Not building **Anima's** mark yet (WIP — it lands with its build). This doc locks
 the *system* + the *Suono reference*; the Lente/Vetrina/Cadenza marks were then built on it.
 
