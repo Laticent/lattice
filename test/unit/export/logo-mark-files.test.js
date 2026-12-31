@@ -63,12 +63,22 @@ test('an SVG that opens with a long comment is still an SVG, and a name with & i
   assert.equal(inlineLogoMarks(mark('code.js'), base), mark('code.js'));
 });
 
+test('one logo on a white background that opens with an XML line leaves its wall packed', (t) => {
+  const { stampWall } = require('../../../lib/core/logo-wall-pack.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.copyFileSync(path.join(FILES, 'northwind.svg'), path.join(dir, 'a.svg'));
+  fs.writeFileSync(path.join(dir, 'b.svg'), '<?xml version="1.0"?>\n<svg viewBox="0 0 200 80"><rect width="200" height="80" fill="#fff"/><path fill="#123" d="M0 0h9v9z"/></svg>');
+  const wall = `<section class="logo-wall"><div class="cell-stage"><ul>${['a', 'b', 'a', 'b', 'a'].map((f) => `<li>${mark(`${f}.svg`)}</li>`).join('')}</ul></div></section>`;
+  assert.match(stampWall(inlineLogoMarks(wall, pathToFileURL(`${dir}/`).href)), /<ul[^>]* data-logo-wall="packed"/);
+});
+
 test('an SVG with errors a page forgives is put right for its mask', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, 'broken.svg'), '<svg viewBox="0 0 9 9"><image href="a.png"><rect width=9 height=9 /></svg>');
+  fs.writeFileSync(path.join(dir, 'broken.svg'), '<svg viewBox="0 0 9 9"><linearGradient id="g"/><rect width=9 height=9 fill="url(#g)" /></svg>');
   const [, data] = /base64,([^']+)/.exec(inlineLogoMarks(mark('broken.svg'), pathToFileURL(`${dir}/`).href));
-  assert.match(Buffer.from(data, 'base64').toString(), /^<svg xmlns=.*<rect width="9" height="9"\/>/);
+  assert.match(Buffer.from(data, 'base64').toString(), /^<svg xmlns=.*<rect width="9" height="9" fill="url\(#g\)"\/>/);
 });
 
 test('a remote mark, a missing file, one the deck may not read and one that is no picture are left as they are', () => {

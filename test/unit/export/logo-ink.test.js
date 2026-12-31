@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
-const { fileSvg, inkedSvg, needsItsColors } = require('../../../lib/export/logo-ink.js');
+const { fileSvg, inkedSvg, ownColorSvg } = require('../../../lib/export/logo-ink.js');
 
 const svg = (inner, root = '') => `<svg viewBox="0 0 10 10"${root}>${inner}</svg>`;
 const ink = (inner, root) => inkedSvg(svg(inner, root), 'p-');
@@ -15,7 +15,12 @@ test('every solid color becomes the ink, and no color stays none', () => {
 test('a style sheet of classes is written on the shapes, in its own order, and the tag’s own style wins', () => {
   assert.match(ink('<style>.a,.b{fill:#fff;opacity:.5}.c{stroke:blue}</style><path class="c a" style="opacity:1" d="M0 0"/>'), /><path style="fill:currentColor;opacity:\.5;stroke:currentColor;opacity:1" d="M0 0"\/>/);
   assert.match(ink('<path class="a"/><style>.a{fill:none}</style>'), /<path style="fill:none"\/><\/svg>/);
+  assert.match(ink('<style>/* one } */.a{/* two */fill:none}</style><path class="a"/>'), /<path style="fill:none"\/>/);
   assert.equal(ink('<style media="print">.a{fill:none}</style><path class="a"/>'), null);
+});
+
+test('colors for a dark screen are left out: a slide does not turn dark with the screen it is on', () => {
+  assert.match(ink('<style>.a{stroke:#123}@media(prefers-color-scheme:dark){.a{stroke:none}.b{fill:red}}.b{fill:none}</style><path class="a b"/>'), /<path style="stroke:currentColor;fill:none"\/>/);
 });
 
 test('what Illustrator and CorelDRAW write on the root does not stop the ink', () => {
@@ -33,9 +38,11 @@ for (const [why, inner] of Object.entries({
   'a mask': '<g mask="url(#m)"><path/></g>',
   'a filter': '<g filter="url(#f)"><path/></g>',
   'a style on every path': '<style>path{fill:red}</style><path/>',
-  'a style by color scheme': '<style>@media (prefers-color-scheme:dark){.a{fill:#fff}}</style><path class="a"/>',
+  'a style by the size of the screen': '<style>@media (max-width:9px){.a{fill:none}}</style><path class="a"/>',
   'a word that is no color': '<path fill="foo"/>',
   'words with no font named': '<text x="1">Acme</text>',
+  'a style that moves it on the slide': '<style>.a{position:fixed;inset:0;fill:red}</style><path class="a"/>',
+  'the same on a shape': '<path style="position:absolute"/>',
   'a script': '<script>1</script>',
   'a handler': '<path onclick="x()"/>',
   'a > in an attribute': '<path data-a="x>y" fill="red"/>',
@@ -66,8 +73,10 @@ test('a drawing with a size and no viewBox gets one, so it scales; one with neit
 
 test('one that is not centered is left to the mask', () => assert.equal(ink('<path/>', ' preserveAspectRatio="xMinYMin meet"'), null));
 
-test('a size or a ground set in the root’s own style is left to the mask', () => {
-  for (const style of ['width:60px', 'fill:red; max-height : 9px', 'background-color:#fff']) assert.equal(ink('<path/>', ` style="${style}"`), null);
+test('one that spills out of its box is left to the mask', () => assert.equal(ink('<path/>', ' overflow="visible"'), null));
+
+test('a size, a ground or a place set in the root’s own style is left to the mask', () => {
+  for (const style of ['width:60px', 'fill:red; max-height : 9px', 'background-color:#fff', 'position:absolute', 'padding:9px', 'overflow:visible', 'display:none']) assert.equal(ink('<path/>', ` style="${style}"`), null);
 });
 
 test('fileSvg leaves a sound file alone', () => {
@@ -99,21 +108,15 @@ for (const [why, bad] of Object.entries({
   assert.equal(root.getElementsByTagName('path').length, 1);
 });
 
-test('a logo that paints white on another color keeps its own colors, and no other does', () => {
-  const ground = '<rect width="9" height="9" fill="#fff"/>';
-  for (const inner of [
-    `${ground}<path fill="#123"/>`,
-    `${ground}<path/>`,
-    '<circle r="4" fill="navy"/><path style="fill: rgb(255,255,255)"/>',
-    '<style>.a{fill:#FEFEFE;}.b{fill:#123}</style><rect class="a"/><path class="b"/>',
-    '<path fill="url(#g)"/><path fill="white"/>',
-  ]) assert.equal(needsItsColors(svg(inner)), true, inner);
-  for (const inner of [
-    '<path fill="#fff"/><path stroke="white" fill="none"/>',
-    '<g fill="#fff"><path/></g>',
-    '<path fill="#123"/><path fill="#c00"/>',
-    '<clipPath id="c"><rect fill="white"/></clipPath><path fill="#123"/>',
-    '<sodipodi:namedview pagecolor="#ffffff"/><path fill="#123"/>',
-    '<path/>',
-  ]) assert.equal(needsItsColors(svg(inner)), false, inner);
+test('a logo in its own colors carries its style sheet on its shapes, and names no other logo has', () => {
+  const sheet = '<style>.a{fill:#fff}.b{fill:#123}</style><g clip-path="url(#c)"><rect class="a" width="10" height="10"/><path class="b" d="M0 0h9v9z"/></g><clipPath id="c"><rect/></clipPath>';
+  const out = ownColorSvg(svg(sheet), 'p-');
+  assert.equal(out, svg('<g clip-path="url(#p-c)"><rect style="fill:#fff" width="10" height="10"/><path style="fill:#123" d="M0 0h9v9z"/></g><clipPath id="p-c"><rect/></clipPath>'));
+  assert.equal(ownColorSvg(svg('<path class="b"/>'), 'p-'), null, 'and one that takes the ink is not its business');
+});
+
+test('a logo in its own colors that cannot be rewritten goes in as it is, from its <svg> on', () => {
+  const file = svg('<rect width="10" height="10" fill="url(#g)"/><path fill="#123"/>');
+  assert.equal(ownColorSvg(`<?xml version="1.0"?>\n<!-- made by hand -->\n${file}\n`, 'p-'), file);
+  assert.equal(ownColorSvg(`<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "b">]>${file}`, 'p-'), `<!DOCTYPE svg [<!ENTITY a "b">]>${file}`);
 });
