@@ -1308,7 +1308,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).not.toMatch(/claim:/));
 	});
 
-	// THE LOGO ROWS, one job per test. They were one chain of three menus and two edits: 3 s of CPU alone, most of it
+	// THE LOGO ROWS, one job per test. They were one chain of three menus and two edits: 3 s on an idle machine, most of it
 	// the Studio's own render, so a busy machine spent the test's 20 s. Each one now starts from a deck that already holds
 	// the line it changes.
 	/** The Studio with `logo: <line>` in the deck (none when empty), its Chrome section open. */
@@ -1331,28 +1331,38 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.tab();
 		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
 		// …and now they appear.
-		for (const row of ['placement', 'color', 'show on']) expect(await chrome.findByRole('combobox', { name: `Choose logo ${row}` })).toBeInTheDocument();
+		for (const row of ['placement', 'color', 'size', 'show on']) expect(await chrome.findByRole('combobox', { name: `Choose logo ${row}` })).toBeInTheDocument();
 	});
 
 	// Every control writes its word on the ONE `logo:` line, after the file and beside the words already there.
-	it.each([
-		{ row: 'placement', option: 'Bottom center', before: ' accent-ink title', after: ' bottom-center accent-ink title' },
-		{ row: 'color', option: 'Accent + ink', before: ' bottom-center title', after: ' bottom-center accent-ink title' },
-		{ row: 'show on', option: 'Title slide only', before: '', after: ' title' },
-	])('the logo $row pick adds its word and keeps the rest of the line', async ({ row, option, before, after }) => {
-		const { user } = await openLogoRows(`./brand/mark.svg${before}`);
-		await pick(user, `Choose logo ${row}`, option);
-		await waitFor(() => expect(source()).toContain(`logo: "./brand/mark.svg${after}"`));
+	it('the logo Show on pick writes its word after the file', async () => {
+		const { user } = await openLogoRows('./brand/mark.svg');
+		await pick(user, 'Choose logo show on', 'Title slide only');
+		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg title"'));
 		expect(source()).not.toMatch(/logo-finish|logo-on|logo-at|logo-color/);
 	});
 
-	it('the Logo field shows the file alone, and editing it keeps the words', async () => {
-		const { user, field } = await openLogoRows('./brand/mark.svg bottom-center accent-ink title');
-		expect(field).toHaveValue('./brand/mark.svg');
+	// TWO CHANGES IN A ROW, both ways round: each write reads the line as it is now. One that kept the line from when the
+	// Studio opened would undo the change before it, and a test with a single change could not see that.
+	async function editLogoFile(user: Awaited<ReturnType<typeof setup>>, field: HTMLElement) {
 		await user.clear(field);
 		await user.paste('./brand/other.svg');
 		await user.tab();
-		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/other\.svg bottom-center accent-ink title"/));
+	}
+
+	it('the Logo field shows the file alone, and a placement picked after an edit keeps the new file', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg title');
+		expect(field).toHaveValue('./brand/mark.svg');
+		await editLogoFile(user, field);
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await waitFor(() => expect(source()).toContain('logo: "./brand/other.svg bottom-center title"'));
+	});
+
+	it('editing the logo file after a color pick keeps every word', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg title');
+		await pick(user, 'Choose logo color', 'Accent + ink');
+		await editLogoFile(user, field);
+		await waitFor(() => expect(source()).toContain('logo: "./brand/other.svg accent-ink title"'));
 	});
 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {

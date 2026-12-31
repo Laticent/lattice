@@ -99,22 +99,26 @@ the next ❓ if the rate holds.
 ## 5. One test, one job: the Logo rows (2026-12-31)
 
 `studio.controls` "the Logo field writes `logo:`" timed out at its 20 s limit in 12 of 20 runs on `main` beside a full
-Studio suite. Nothing it waits for was late. It was G1 in its plainest form: one chain of three menus and two edits,
-3 s of CPU alone, over half of it spent getting to the settings section.
+Studio suite, counted by the session that reported it. Nothing it waits for was late. It was G1 in its plainest form:
+one chain of three menus and two edits, about 3 s on an idle machine, over half of it spent getting to the settings
+section.
 
-The fix changes test code only, with the same limit:
+The fix (#4870) changes test code only, with the same limit:
 
-- Each test changes one thing on a deck that already holds the `logo:` line it starts from, so no test pays for another
-  one's steps.
-- The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first 0.6 s alone.
+- Each test starts from a small deck that already holds the `logo:` line it needs, and makes at most two changes.
+- Two tests keep two changes in a row, one for each order. A write that kept the line from when the Studio opened would
+  undo the change before it. The first version of the split had one change per test and missed exactly that; a checker
+  found it by breaking the product and comparing the old test with the new ones.
+- The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first about 0.6 s on an
+  idle machine.
 
-Measured beside 16 CPU burners on 4 cores (load 12 to 20), the Logo tests alone, 30 runs each:
+Measured beside 16 CPU burners on 4 cores (load 11 to 20), the Logo tests alone, 30 runs each:
 
 | | failed | slowest test, median | slowest test, max |
 |---|---|---|---|
 | the old chain | 30 of 30 | past 20 s | past 20 s |
-| split, two picks in one test, Editor cold | 1 of 30 | 15.6 s | past 20 s |
-| split, one pick per test, Editor loaded first | 0 of 30 | 12.1 s | 17.6 s |
+| first split, Editor cold | 1 of 30 | 15.6 s | past 20 s |
+| as merged, Editor loaded first | 0 of 30 | 11.7 s | 13.6 s |
 
 When a whole-Studio test nears its limit, look for a second job in it first. Seed the state the second job needs and give
-it its own test.
+it its own test. Then break the product on purpose and check that the new tests catch everything the old one did.
