@@ -26,11 +26,11 @@ function deck(slides: number): string {
 	return out.join('\n');
 }
 
-async function openDeck(page: Page, slides: number): Promise<void> {
+async function openDeck(page: Page, slides: number, text = deck(slides)): Promise<void> {
 	await gotoStudio(page);
 	const sourceTab = page.getByRole('button', { name: 'Markdown source', exact: true }).first();
 	if (await sourceTab.isVisible().catch(() => false)) await sourceTab.click();
-	await setEditorContent(page, deck(slides));
+	await setEditorContent(page, text);
 	await page.getByRole('button', { name: COMPOSE, exact: true }).first().click();
 	await expect(page.locator('#studio-pane-editor .cs-host .ProseMirror > .cs-slide')).toHaveCount(slides);
 	await expect(railButtons(page)).toHaveCount(slides);
@@ -212,4 +212,68 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 			expectHeld(await stopSampling(page), before, `turned to ${width}x${height}`);
 		}
 	});
+
+	// Collapsed, the pane is `display: none`: the browser drops its scroll position, and a pick made meanwhile cannot scroll
+	// it (#4683). It came back on the last slides in Chromium, and at the top in WebKit.
+	// The last slide is a heading alone: it reaches the top only with the room Compose keeps under it, measured on a pane that has a height.
+	for (const [name, index] of [
+		['where it was', 30],
+		['on the slide picked meanwhile', 44],
+		['on the last slide, picked meanwhile', 60],
+	] as const) {
+		test(`${tag} a collapsed editor opens again ${name}`, async ({ page }) => {
+			await openDeck(page, 61, `${deck(60)}\n\n---\n\n## The end\n`);
+			await pick(page, 30);
+			const host = page.locator('#studio-pane-editor .cs-host');
+			// Part way into the slide, so "where it was" is more than the slide's top.
+			await host.evaluate((el) => el.scrollBy(0, 60));
+			await expect.poll(async () => Math.round(await slideTop(page, 30))).toBeLessThan(0);
+			const want = index === 30 ? await slideTop(page, 30) : 8;
+			await page.getByRole('button', { name: 'Collapse editor', exact: true }).click();
+			await expect(host).toBeHidden();
+			if (index !== 30) await railButtons(page).nth(index).click();
+			await startSampling(page, index);
+			await page.getByRole('button', { name: 'Expand editor', exact: true }).click();
+			await expect(host).toBeVisible();
+			const shown = (await stopSampling(page)).filter((s) => s.w > 0);
+			expect(shown.length, 'the pane was shown while sampled').toBeGreaterThan(0);
+			for (const s of shown) expect(Math.abs(s.top - want), `slide ${index + 1} on every frame (${s.via})`).toBeLessThanOrEqual(HOLD);
+		});
+	}
+	test(`${tag} an editor collapsed before a reload opens with the caret on screen, low in a long slide`, async ({ page }) => {
+		const items = Array.from({ length: 60 }, (_, i) => `- Item ${i + 1}`).join('\n');
+		await openDeck(page, 6, `${deck(4)}\n\n---\n\n## Long\n\n${items}\n\n---\n\n## The end\n`);
+		await pick(page, 4);
+		const host = page.locator('#studio-pane-editor .cs-host');
+		const line = host.locator('li', { hasText: /^Item 50$/ });
+		await line.click();
+		await page.getByRole('button', { name: 'Collapse editor', exact: true }).click();
+		await expect(host).toBeHidden();
+		await page.reload();
+		expect(await page.evaluate(() => localStorage.getItem('feybon-studio-active')), 'the caret line was saved on the way out').toContain('Item 50');
+		await page.getByRole('button', { name: 'Expand editor', exact: true }).click();
+		await expect(line).toBeInViewport();
+		// It stays: nothing pulls the pane back to the slide's top.
+		await startSampling(page, 4);
+		for (const s of await stopSampling(page)) expect(s.top, `the long slide's top stays above the pane (${s.via})`).toBeLessThan(-100);
+	});
 }
+
+// A phone held sideways shows the slide alone; Compose stays behind it, laid out at the sideways size (#4792). The slide picked
+// before the turn is still the one it opens on. (When a turn built Compose anew, it stopped 70px short of the last slide.)
+test.describe('a phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+	test('Compose opens on the last slide after the phone was turned and turned back @mobile @webkit-phone @gecko', async ({ page }) => {
+		// Short slides: a tall last slide reaches the top without the measured room.
+		await openDeck(page, 12, Array.from({ length: 12 }, (_, i) => `## Slide ${i + 1}\n\n- one\n- two\n- three\n`).join('\n---\n\n'));
+		await page.locator('button[aria-label="Preview"]:visible').first().click();
+		await railButtons(page).nth(11).click();
+		await page.setViewportSize({ width: 844, height: 390 });
+		await expect(page.locator('#studio-pane-editor .cs-host')).toBeHidden();
+		await expect(page.locator('main[data-cinema-stage]')).toBeVisible();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.locator(`button[aria-label="${COMPOSE}"]:visible`).first().click();
+		await expect(page.locator('#studio-pane-editor .cs-host')).toBeVisible();
+		await expect.poll(async () => Math.abs((await slideTop(page, 11)) - 8), { message: "the last slide is at the pane's top" }).toBeLessThanOrEqual(HOLD);
+	});
+});
