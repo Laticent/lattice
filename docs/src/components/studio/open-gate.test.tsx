@@ -169,4 +169,24 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		act(() => screen.getByRole('button', { name: 'Craft — every panel' }).click());
 		expect(await screen.findByRole('button', { name: 'Toggle Coach' })).toHaveAttribute('aria-pressed', 'false');
 	});
+
+	// On a phone the pane is a sheet, which closes on Escape; before it renders there is no sheet to hear the key.
+	it('on a phone, Escape right after a press drops the sheet it was opening', async () => {
+		const real = window.matchMedia;
+		window.matchMedia = ((q: string) => ({ ...real(q), matches: q.includes('max-width') })) as typeof window.matchMedia;
+		try {
+			render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
+			await screen.findAllByTestId('deck-preview');
+			const coach = () => screen.getByRole('button', { name: 'Toggle Coach' });
+			act(() => {
+				coach().click();
+				window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+			});
+			expect(screen.queryByRole('dialog')).toBeNull();
+			act(() => coach().click());
+			expect(await screen.findByRole('dialog')).toBeTruthy();
+		} finally {
+			window.matchMedia = real;
+		}
+	});
 });

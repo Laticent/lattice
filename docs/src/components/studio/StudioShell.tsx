@@ -1177,7 +1177,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A docked pane opens and closes as a TRANSITION where a person presses for it: building one renders the shell and the
 	// whole pane (a third of a second of a slowed CPU in one go), and React hands a transition's render back to the page
 	// every few milliseconds. The pane still appears in one commit, never half-built.
-	const paneMove = React.startTransition;
+	const paneAskedRef = React.useRef(false);
+	const paneMove = React.useCallback((move: () => void) => {
+		paneAskedRef.current = true;
+		React.startTransition(move);
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `activePane` is the trigger, not an input.
+	React.useEffect(() => {
+		paneAskedRef.current = false;
+	}, [activePane]);
 	const setActiveAssistant = React.useCallback((next: AssistantPaneId | null | ((prev: AssistantPaneId | null) => AssistantPaneId | null)) => {
 		setActivePane((p) => {
 			const prev = isAssistantPane(p) ? p : null;
@@ -5179,6 +5187,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			revealAskedRef.current = false;
 			setRevealCraft(false);
 		};
+		// Below desktop a pane is a sheet, and Escape closes a sheet. One that was asked for and has not rendered yet
+		// cannot hear the key itself, so Escape drops it here.
+		const dropAskedSheet = () => {
+			if (paneAskedRef.current && renderedLayoutRef.current?.bp !== 'desktop') setActivePane(null);
+			paneAskedRef.current = false;
+		};
 		const onKey = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 				e.preventDefault();
@@ -5213,6 +5227,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
 				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => (v ? false : v)); }
+				dropAskedSheet();
 			}
 		};
 		window.addEventListener('keydown', onKey);

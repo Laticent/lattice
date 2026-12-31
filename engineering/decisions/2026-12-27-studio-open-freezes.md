@@ -43,7 +43,7 @@ the code and not on a slow machine.
 ## 3. What the frame policy scan gave up
 
 `buildStageDoc` used to look for web addresses in all of its CSS. It now looks in what a person can write: the deck's
-`style:`, a Library theme, and the saved component CSS. The slide preview has always asked it that way
+`style:`, a Library theme, and the saved layout CSS. The slide preview has always asked it that way
 (`single-slide-render.ts`, `webBlocked`). The engine's sheet is ours and names no web address. Slide markup, with any
 `<style>` inside it, is read separately, as before.
 

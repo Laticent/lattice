@@ -36,7 +36,7 @@ const EDITOR = env.EDITOR_MODE || 'source';
 const OUT = env.OUT || '';
 const TRACE = env.TRACE || '';
 
-const listDeck = (n) => `---\nmarp: true\ntheme: cuoio\n---\n\n${Array.from({ length: n }, (_, i) => `## Section ${i + 1}: results at a glance\n\n- Revenue rose ${i + 3}% on the quarter\n- Costs held flat for the third period\n- Two regions carried the growth`).join('\n\n---\n\n')}\n`;
+const listDeck = (n) => `---\nmarp: true\npalette: cuoio\n---\n\n${Array.from({ length: n }, (_, i) => `## Section ${i + 1}: results at a glance\n\n- Revenue rose ${i + 3}% on the quarter\n- Costs held flat for the third period\n- Two regions carried the growth`).join('\n\n---\n\n')}\n`;
 function deckSource(name) {
 	const m = /^(list|mixed)(\d+)$/.exec(name);
 	if (!m) throw new Error(`open-bench: unknown deck ${name} (list<N> or mixed<N>)`);
