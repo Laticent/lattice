@@ -1101,9 +1101,27 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
 		await expect(guest.getByLabel('Handout for a deleted slide')).toHaveValue('for the reader');
 		await studioUndo(host).click();
-		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
-		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');
+		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide by themselves');
 		expect(await slideWith(host, 'for the reader')).toBe('# Two');
+		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
+
+		// Both have words for one field when the slide comes back, and both go on it in that moment.
+		await typeOnTwo(guest, /^Say \(voice.* for this slide$/, 'from the guest');
+		await deleteTwo(host);
+		await expect(guest.getByLabel(/^Say .* for a deleted slide$/)).toBeFocused();
+		await guest.reload();
+		await expect(guest.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
+		await studioUndo(host).click();
+		await bothHold(pair, (x) => x.includes('# Two'), 'the slide did not come back');
+		await typeOnTwo(host, /^Say \(voice.* for this slide$/, 'from the host');
+		await deleteTwo(guest);
+		await expect(say).toBeFocused();
+		await leave(host);
+		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
+		await expect(guest.getByLabel(/^Say .* for a deleted slide$/)).toHaveValue('from the guest');
+		await studioUndo(guest).click();
+		await bothHold(pair, (x) => ['from the guest', 'from the host'].every((w) => x.split(w).length === 2 && /# Two[^#]*$/.test(x.split(w)[0])), 'the words of both are not on their slide once');
+		for (const page of [host, guest]) await expect(page.locator('[data-waiting-words]')).toHaveCount(0);
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {

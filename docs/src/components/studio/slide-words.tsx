@@ -1,6 +1,7 @@
 // The slide panel's text fields, and what happens to typed words when their slide goes (#4711). A field's words belong to the
 // slide they were started on, whatever slide the panel shows since. They are saved when the author leaves the field. When their
 // slide was deleted, they wait (waiting-words.ts) in the same field, with two buttons: put them on the slide shown, or discard.
+// When Undo brings their slide back, they go on it by themselves.
 
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,9 +10,11 @@ import { notify, notifyAction } from '@/lib/notify';
 import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
+import { NEW_SLIDE } from './deck-ops';
 import { addComment } from './slide-comments';
 import { type NoteName, setSlideNote } from './slide-notes';
-import { dropWords, keepWords, onlyInThisTab, onWaitingWords, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
+import { lookSample } from './slide-variants';
+import { dropWords, goesBack, keepWords, onlyInThisTab, onWaitingWords, readsLikeNone, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
 
 /** A slide as it was when an edit began: slide `at` of the deck text `on`, and the slide's own text. */
 export type Start = { on: string; at: number; slide: string };
@@ -71,9 +74,11 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	};
 	/** The slides whose words wait although nobody deleted them, to say so when somebody does. */
 	const alive = React.useRef(new Map<string, Owner>());
+	/** What to keep with words whose slide has just gone. */
+	const deleted = (slide: string) => ({ gone: true, only: readsLikeNone(splitSlides(stripFrontMatter(here.source)), slide) });
 	const wait = (o: Owner) => {
 		const gone = o.deckId === here.deckId && place() < 0;
-		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone });
+		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, ...(gone ? deleted(o.slide) : { gone }) });
 		if (!gone) alive.current.set(key, o);
 		owner.current = undefined;
 	};
@@ -117,7 +122,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			alive.current.delete(id);
 			if (!known) continue; // another deck: when this one opens again, its slides have new ids
 			const words = waitingWords(w.deckId).find((x) => x.id === id);
-			if (words) keepWords(w.deckId, { ...words, gone: true });
+			if (words) keepWords(w.deckId, { ...words, ...deleted(words.slide) });
 		}
 		const o = owner.current;
 		if (!o || !unsaved(o)) return;
@@ -175,8 +180,43 @@ export function useWaitingWords(deckId: string): WaitingWords[] {
 /** How the slide panel puts words on a slide: `at` of the deck, or the slide shown. False: refused. */
 export type PutWords = (words: WaitingWords, at?: number) => boolean;
 
+/** The box and buttons of waiting words, marked with the words' id. */
+const boxOf = (id: string) => ({ 'data-words-box': id });
+/** The words whose box or buttons the author is in, or has just pressed, or undefined. */
+const inHand = (pressed: string | undefined) => document.activeElement?.closest<HTMLElement>('[data-words-box]')?.dataset.wordsBox ?? pressed;
+
+/** Put words back on their own slide when Undo has brought it back, once their author has left them. */
+function useGoBack(deckId: string, list: WaitingWords[], slides: readonly string[], catalog: readonly Starter[], put: PutWords) {
+	/** A press on a button of the bar leaves the box first: in Safari for nothing, so the press is noted. */
+	const pressed = React.useRef<string | undefined>(undefined);
+	const refused = React.useRef(new Set<string>());
+	const [, left] = React.useReducer((n: number) => n + 1, 0);
+	React.useEffect(() => {
+		const hand = inHand(pressed.current);
+		const back = list.filter((w) => w.id !== hand && !refused.current.has(w.id) && slideBack(slides, w) >= 0);
+		if (!back.length) return;
+		const starters = [NEW_SLIDE, ...catalog.flatMap((c) => (c.skeleton ? [c.skeleton, ...(c.variants ?? []).map((v) => lookSample({ skeleton: '', ...c }, v))] : []))];
+		for (const w of back) {
+			const at = goesBack(slides, w, slideNote, starters);
+			// Taken from the store first: another tab with this deck open finds them gone, and does not put them there again.
+			if (at < 0 || !waitingWords(deckId).some((x) => x.id === w.id)) continue;
+			dropWords(deckId, w.id);
+			if (put(w, at)) notify(`Your words are on slide ${at + 1}.`);
+			else {
+				refused.current.add(w.id);
+				keepWords(deckId, w);
+			}
+			return; // the deck has changed: the rest are looked at in it
+		}
+	});
+	return { onPress: (id: string) => { pressed.current = id; }, onLeft: () => { left(); }, onEnter: () => { pressed.current = undefined; } };
+}
+const NO_STARTERS: readonly Starter[] = [];
+/** A layout of the insert catalog: the slides it starts with. */
+export type Starter = { skeleton?: string; variants?: string[]; variantSamples?: Readonly<Record<string, string>> };
+
 /** The slide panel's five text fields, for the slide it shows, and the words that wait for a slide. */
-export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId?: string; query?: string; placeOf?: Here['placeOf']; onMutate: WriteSlide }, visit: number) {
+export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId?: string; query?: string; placeOf?: Here['placeOf']; starters?: readonly Starter[]; onMutate: WriteSlide }, visit: number) {
 	const { deckId = '', unit, chunk, source, slideNumber, pin, onMutate } = panel;
 	const here: Here = { deckId, unit, chunk, source, slideNumber, pin, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
 	const saved = React.useMemo(() => ({ note: slideNote(chunk, 'note'), say: slideNote(chunk, 'say'), alt: slideNote(chunk, 'alt'), handout: slideNote(chunk, 'handout') }), [chunk]);
@@ -207,6 +247,7 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 		if (slideNote(at === undefined ? chunk : slides[at], name) === w.text) return true;
 		return writeNote(name, (c) => [slideNote(c, name), w.text].filter((t, i) => t && (i === 1 || t !== w.was)).join('\n\n'), at === undefined ? undefined : { on: source, at, slide: w.slide });
 	};
+	const hands = useGoBack(deckId, list, slides, panel.starters ?? NO_STARTERS, onPut);
 	/** Whether the slide the words would go on has text of its own there, which they would follow. */
 	const own = (w: WaitingWords, back: number) => {
 		if (w.field === 'comment') return false;
@@ -215,7 +256,7 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 	};
 	/** A field's search words. One with words waiting is found by any search, so they are never filtered away. */
 	const terms = (field: WordsField, words: string) => (list.some((w) => w.field === field) ? `${words} ${panel.query ?? ''}` : words);
-	return { note, say, handout, alt, comment, waiting: { list, deckId, slides, own, onPut }, terms };
+	return { note, say, handout, alt, comment, waiting: { list, deckId, slides, own, onPut, hands }, terms };
 }
 
 /** Add a comment to the slide at `at`. False: it was not stored, and its author was told. */
@@ -243,38 +284,39 @@ function whyWaiting({ gone }: WaitingWords, back: number, own: boolean, tabOnly:
 }
 
 /** What the words of a deleted slide wait for, under their field: two buttons, and nothing happens until one is pressed. */
-function WaitingBar({ words, deckId, back, own, onPut }: { words: WaitingWords; deckId: string; back: number; own: boolean; onPut: PutWords }) {
+function WaitingBar({ words, deckId, back, own, onPut, hands }: { words: WaitingWords; back: number; own: boolean } & Pick<WaitingProps, 'deckId' | 'onPut' | 'hands'>) {
 	const put = (at?: number) => {
 		if (!onPut(words, at)) return;
 		dropWords(deckId, words.id);
 		notify(at === undefined ? 'Your words are on this slide.' : `Your words are on slide ${at + 1}.`);
 	};
+	const held = { onPointerDown: () => hands.onPress(words.id), onBlur: hands.onLeft };
 	const discard = () => {
 		dropWords(deckId, words.id);
 		notifyAction('Words discarded.', { label: 'Undo', onClick: () => keepWords(deckId, words) });
 	};
 	return (
-		<div className="flex flex-col gap-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2 text-[12px] leading-snug text-[var(--text-heading)]" data-waiting-words={words.field}>
+		<div className="flex flex-col gap-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2 text-[12px] leading-snug text-[var(--text-heading)]" data-waiting-words={words.field} {...boxOf(words.id)}>
 			<p role="status" className="m-0">
 				{whyWaiting(words, back, own, onlyInThisTab(deckId))}
 			</p>
 			<div className="flex flex-wrap gap-2">
-				<Button type="button" size="sm" disabled={!words.text.trim()} onClick={() => put(back < 0 ? undefined : back)}>{back < 0 ? 'Put on this slide' : `Put on slide ${back + 1}`}</Button>
-				<Button type="button" size="sm" variant="outline" onClick={discard}>Discard</Button>
+				<Button type="button" size="sm" {...held} disabled={!words.text.trim()} onClick={() => put(back < 0 ? undefined : back)}>{back < 0 ? 'Put on this slide' : `Put on slide ${back + 1}`}</Button>
+				<Button type="button" size="sm" variant="outline" {...held} onClick={discard}>Discard</Button>
 			</div>
 		</div>
 	);
 }
 
 type AreaProps = Omit<React.ComponentProps<'textarea'>, 'value' | 'onChange' | 'onBlur' | 'ref'>;
-type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: WaitingWords, back: number) => boolean; onPut: PutWords };
+type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: WaitingWords, back: number) => boolean; onPut: PutWords; hands: ReturnType<typeof useGoBack> };
 
 /** The waiting words of one field: each in a box of its own, still to be edited. */
-function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut }: WaitingProps, props: AreaProps, label: string) {
+function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut, hands }: WaitingProps, props: AreaProps, label: string) {
 	// Flat, and keyed by where the words were typed: the box someone is typing in stays the same element when its slide goes.
 	return list.map((w) => ({ w, back: slideBack(slides, w) })).flatMap(({ w, back }) => [
-		<textarea key={w.id} {...props} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
-		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} />,
+		<textarea key={w.id} {...props} {...boxOf(w.id)} onFocus={hands.onEnter} onBlur={hands.onLeft} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
+		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} hands={hands} />,
 	]);
 }
 

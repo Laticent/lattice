@@ -1,7 +1,6 @@
 // WORDS TYPED FOR A SLIDE THAT IS GONE (#4711). A co-editor can delete a slide while someone is typing in its panel. The words
 // used to be saved on the slide that took its place, or were lost. Now they wait here, in this browser, until their author puts
-// them on a slide or discards them. Nothing puts them on a slide by itself, not even when their slide comes back: a new slide
-// can read exactly like the deleted one.
+// them on a slide or discards them. They go back by themselves only on their own slide, when Undo brings it back (`goesBack`).
 
 import type { NoteName } from './slide-notes';
 import { WORDS_PREFIX } from './studio-store';
@@ -20,6 +19,8 @@ export type WaitingWords = {
 	was?: string;
 	/** Their slide was deleted. Otherwise the panel closed on words that were not saved. */
 	gone?: boolean;
+	/** When it was deleted, no other slide read like it. So one that does later is that slide again. */
+	only?: boolean;
 };
 
 const isWaiting = (x: unknown): x is WaitingWords => {
@@ -80,9 +81,28 @@ export function onWaitingWords(deckId: string, changed: () => void): () => void 
 	};
 }
 
+/** Whether no slide of `slides` reads exactly like `slide`. */
+export const readsLikeNone = (slides: readonly string[], slide: string): boolean => slides.every((s) => s.trim() !== slide.trim());
+
 /** The one slide of `slides` that reads exactly like the one `words` were typed for, or -1. */
 export function slideBack(slides: readonly string[], words: WaitingWords): number {
 	const mine = words.slide.trim();
 	const same = slides.flatMap((s, i) => (s.trim() === mine ? [i] : []));
 	return mine && same.length === 1 ? same[0] : -1;
+}
+
+/** A slide's words without its comments, so two looks of one layout read the same. */
+const plain = (slide: string) => slide.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Where `words` go back by themselves: on their own slide, which Undo brought back, with its field as they found it (`has` reads
+ * it). Else -1, and they wait for a press. A slide nobody has written on yet reads like every new one (`starters`), so it can be
+ * another one. A comment is only ever added by its button.
+ */
+export function goesBack(slides: readonly string[], words: WaitingWords, has: (slide: string, field: NoteName) => string, starters: readonly string[]): number {
+	if (!words.gone || !words.only || words.field === 'comment' || !words.text.trim()) return -1;
+	const at = slideBack(slides, words);
+	if (at < 0 || has(slides[at], words.field) !== (words.was ?? '')) return -1;
+	const mine = plain(words.slide);
+	return starters.some((s) => plain(s) === mine) ? -1 : at;
 }

@@ -54,7 +54,7 @@ import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, FINISH_MASKS, finishAxisProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setCanvas, setCardTag, setEyebrow, setFinish, setFinishAxis, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
-import { type Start, usePanelWords, WaitingElsewhere, WordsArea, type WriteSlide, wordsFieldsShown } from './slide-words';
+import { type Start, type Starter, usePanelWords, WaitingElsewhere, WordsArea, type WriteSlide, wordsFieldsShown } from './slide-words';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -89,6 +89,8 @@ export type SlideContextBodyProps = {
 	lintVocab: LintVocab;
 	/** The insert catalog (built-ins + local) — to look up the active layout's validity. */
 	catalog: CatalogEntry[];
+	/** Every layout a new slide can start from: a slide that still reads like one was not written on yet. */
+	starters?: readonly Starter[];
 	/** The active deck's id — keys the per-deck comments store. Comments tab hidden without it. */
 	deckId?: string;
 	/** The user's saved (Foundry) finishes — folded into the finish picker with
