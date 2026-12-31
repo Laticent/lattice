@@ -55,12 +55,12 @@ test('rewriteCss keeps the size a drawing had by itself: a density, or a plain s
   assert.equal(rewriteCss(`mask:url(${PNG})`, () => null), `mask:url(${PNG})`);
 });
 
-test('holdingRoot: a drawing with a picture or a font inside it, not a plain drawing or one that only says so', async () => {
+test('holdingRoot: a drawing with a picture inside it, not a plain one, one with only a font, or one that only says so', async () => {
   const { holdingRoot } = await load();
   const svg = (inside) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>${inside}</svg>`;
   assert.ok(holdingRoot(svg(`<image href='${PNG}'/>`)));
   assert.ok(holdingRoot(svg(`<image href='data:image/png;base64,AA&#10;AA'/>`)), 'as Inkscape writes one');
-  assert.ok(holdingRoot(svg('<style>@font-face{font-family:x;src:url(data:font/woff2;base64,AA)}</style>')));
+  assert.equal(holdingRoot(svg('<style>@font-face{font-family:x;src:url(data:font/woff2;base64,AA)}</style>')), null);
   assert.equal(holdingRoot(svg('<path d="M0 0"/>'.replaceAll('"', "'"))), null);
   assert.equal(holdingRoot(svg(`<text>${PNG}</text>`)), null);
   assert.equal(holdingRoot(PNG), null);
@@ -90,46 +90,79 @@ test('stripHeight covers whole device pixels at every scale', async () => {
   assert.equal(stripHeight(2, 9), 16, 'never less than the rows it holds');
 });
 
-// A picture "arrives" after so many draws; the clock is a count.
-const run = async ({ arrives, deadlineMs = 1000, onPaint = () => {} }) => {
+// One row of pixels, and one picture's pixel in it. The numbers are red, green, blue and how solid it is.
+const row = (...pixels) => ({ width: pixels.length, height: 1, data: pixels.flat() });
+const WHITE = [255, 255, 255, 255];
+const NONE = [0, 0, 0, 0];
+
+test('tellingPixel finds the pixel a picture changes most, by even one level, and none for one that changes nothing', async () => {
+  const { tellingPixel } = await load();
+  const bare = row(WHITE, WHITE, WHITE);
+  assert.equal(tellingPixel(row(WHITE, [254, 255, 255, 255], WHITE), bare, bare, false).x, 1);
+  assert.equal(tellingPixel(row(WHITE, [0, 0, 0, 255], [90, 0, 0, 255]), bare, bare, false).x, 1, 'the largest change');
+  assert.equal(tellingPixel(row(NONE, [0, 0, 0, 1], NONE), row(NONE, NONE, NONE), row(NONE, NONE, NONE), true).x, 1, 'a mask is told by how solid it is');
+  assert.equal(tellingPixel(bare, bare, bare, false), null, 'white on white: nothing to lose');
+});
+
+test('tellingPixel takes a pixel no other picture touches first, and else one that differs clearly', async () => {
+  const { tellingPixel } = await load();
+  const RED = [200, 0, 0, 255];
+  const both = row([0, 0, 200, 255], [250, 250, 250, 255]);
+  const alone = tellingPixel(both, row(RED, WHITE), row(WHITE, WHITE), false);
+  assert.deepEqual([alone.x, alone.alone], [1, true]);
+  const shared = tellingPixel(row([0, 0, 200, 255]), row(RED), row(WHITE), false);
+  assert.deepEqual([shared.x, shared.alone], [0, false]);
+  assert.equal(tellingPixel(row([203, 0, 0, 255]), row(RED), row(WHITE), false), null, 'too close to tell the two pictures apart');
+});
+
+test('arrived: not while the logo equals its twin, however faint the picture is', async () => {
+  const { arrived } = await load();
+  const cells = (logo, twin) => [...logo, ...twin];
+  const faint = { full: [254, 255, 255, 255], less: WHITE, alone: true };
+  assert.equal(arrived(cells(WHITE, WHITE), 0, 4, faint, false), false);
+  assert.equal(arrived(cells([254, 255, 255, 255], WHITE), 0, 4, faint, false), true);
+  const strong = { full: [200, 0, 0, 255], less: WHITE, alone: true };
+  assert.equal(arrived(cells(NONE, WHITE), 0, 4, strong, false), false, 'another look that is not the picture either');
+  assert.equal(arrived(cells([190, 5, 5, 255], WHITE), 0, 4, strong, false), true);
+  const shared = { full: [0, 0, 200, 255], less: [200, 0, 0, 255], alone: false };
+  assert.equal(arrived(cells([200, 0, 0, 255], WHITE), 0, 4, shared, false), false, 'the picture under it arrived first');
+  assert.equal(arrived(cells([0, 0, 200, 255], WHITE), 0, 4, shared, false), true);
+});
+
+// A picture arrives after so many looks at the strip; the clock counts the frames, 10 ms each.
+const run = async ({ arrives, deadlineMs = 1000 }) => {
   const { untilWhole } = await load();
-  const log = [];
+  const painted = [];
+  let looks = 0;
   let t = 0;
-  let paints = 0;
-  const state = { late: false };
   const r = await untilWhole({
-    check: () => (arrives(paints, state) ? [] : ['a.svg']),
+    check: () => (arrives(++looks, painted.length) ? [] : ['a.svg']),
     paint: async () => {
-      paints++;
-      onPaint(paints, state);
-      const canvas = { width: 100, n: paints };
-      log.push(canvas);
-      return canvas;
+      painted.push({ width: 100, after: looks });
+      return painted.at(-1);
     },
     deadlineMs,
     now: () => t,
-    wait: async (ms) => void (t += ms),
+    wait: async () => void (t += 10),
   });
-  return { ...r, log, waited: t };
+  return { ...r, painted, waited: t };
 };
 
-test('untilWhole draws once, with no wait, when everything is there', async () => {
+test('untilWhole paints once, with no wait, when everything is there', async () => {
   const r = await run({ arrives: () => true });
-  assert.equal(r.log.length, 1);
-  assert.equal(r.waited, 0);
+  assert.deepEqual([r.painted.length, r.waited, r.missing], [1, 0, []]);
+});
+
+test('untilWhole does not paint before every picture is there', async () => {
+  const r = await run({ arrives: (looks) => looks >= 4 });
+  assert.deepEqual([r.painted.length, r.canvas.after, r.waited], [1, 4, 30]);
   assert.deepEqual(r.missing, []);
 });
 
-test('untilWhole draws again until every picture is there, and lets go of the canvases it did not use', async () => {
-  const r = await run({ arrives: (paints) => paints >= 3 });
-  assert.equal(r.canvas.n, 4, 'the draw that is kept began with everything there');
-  assert.deepEqual(r.log.map((c) => c.width), [0, 0, 0, 100]);
-  assert.deepEqual(r.missing, []);
-});
-
-test('untilWhole does not keep a draw during which the last picture arrived: it is in the strip, not on the slide', async () => {
-  const r = await run({ arrives: (_paints, s) => s.late, onPaint: (n, s) => void (s.late = n >= 1) });
-  assert.equal(r.canvas.n, 2);
+test('untilWhole paints again when a picture went missing in the paint, and lets go of that canvas', async () => {
+  const r = await run({ arrives: (looks) => looks !== 2 });
+  assert.deepEqual(r.painted.map((c) => c.width), [0, 100]);
+  assert.equal(r.canvas, r.painted[1]);
 });
 
 test('untilWhole asks how long the pictures still missing are worth', async () => {
@@ -137,9 +170,7 @@ test('untilWhole asks how long the pictures still missing are worth', async () =
   assert.equal(r.waited, 30);
 });
 
-test('untilWhole gives up at the deadline, keeps the last draw and names what is missing', async () => {
+test('untilWhole gives up at the deadline, paints what there is and names what is missing', async () => {
   const r = await run({ arrives: () => false, deadlineMs: 60 });
-  assert.deepEqual(r.missing, ['a.svg']);
-  assert.equal(r.canvas.width, 100);
-  assert.equal(r.waited, 60);
+  assert.deepEqual([r.missing, r.canvas.width, r.waited, r.painted.length], [['a.svg'], 100, 60, 1]);
 });

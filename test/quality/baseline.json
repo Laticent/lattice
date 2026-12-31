@@ -936,6 +936,7 @@
     "lib/core/css-image-set-block.js::imageSetBlock#0": 33,
     "lib/core/css-ref-reader.js::isValidUrlToken#0": 37,
     "lib/core/css-ref-reader.js::readCss#0": 42,
+    "lib/core/css-ref-reader.js::scanGap#0": 20,
     "lib/core/css-rules.mjs::cssRules#0": 23,
     "lib/core/css-rules.mjs::declOf#0": 19,
     "lib/core/css-scan.js::findAddressStrings#0": 15,

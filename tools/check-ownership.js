@@ -9358,20 +9358,20 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
     file: 'lib/core/slide-camera.mjs',
     reads: ['text'],
-    sinks: { 'css-url': 4, 'property': 2, 'set-attribute': 4 },
+    sinks: { 'css-url': 2, 'property': 2, 'set-attribute': 4 },
     guards: 0,
     guard: 'none',
     why:
-      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The second property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it. The fourth attribute write is a small shot\'s `srcset`: the `data:` bytes of the smaller copy the camera drew itself, with its density, in place of the `src` it already wrote. The other two `url()` writes are `placeDrawings`: an element\'s own computed background or mask, each address swapped for the bytes the host already read for it (`layerText`), or for a PNG the camera drew of a drawing that holds a picture.',
+      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The second property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it. The fourth attribute write is a small shot\'s `srcset`: the `data:` bytes of the smaller copy the camera drew itself, with its density, in place of the `src` it already wrote.',
   },
   {
     file: 'lib/core/whole-draw.mjs',
     reads: ['text'],
-    sinks: { 'attribute-template': 1, 'css-url': 4, 'property': 1, 'set-attribute': 1 },
+    sinks: { 'attribute-template': 2, 'css-url': 6, 'property': 1 },
     guards: 0,
     guard: 'none',
     why:
-      'Draws the camera\'s finished SVG image. The text it reads is a `<style>`\'s, through `cssUrlSpans`; words on the slide are never read (test/unit/core/whole-draw.test.js). It takes only `data:` addresses that a picture element, an inline style or a style sheet of that image already holds, and writes back `data:` ones: a PNG it drew itself for a drawing that held a picture, and each bitmap a second time, percent-escaped (`inMarkup`), as its own witness. An SVG loaded as an image runs no script and fetches nothing, and no web address can be read or written here.',
+      'Draws the camera\'s finished SVG image. The text it reads is a `<style>`\'s, through `cssUrlSpans`; words on the slide are never read (test/unit/core/whole-draw.test.js). It takes only `data:` addresses that a picture element, an inline style or a style sheet of that image already holds, and writes back `data:` ones: each picture a second time, percent-escaped (`inMarkup`), as its own witness, and a drawing that holds pictures once more with an empty drawing in place of each (its twin; that empty one carries the size the picture states, stripped of quotes and markup). An SVG loaded as an image runs no script and fetches nothing, and no web address can be read or written here.',
   },
   {
     file: 'lib/export/html-player.js',

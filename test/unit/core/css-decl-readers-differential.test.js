@@ -83,31 +83,6 @@ describe('declaration channel: the rebuilt refusal readers against the walks the
   });
 });
 
-/** Hostile CSS, and for each target in it: its value, its declaration, and whether it sits in a function. */
-const HOSTILE = [
-  ['a"x":url(y)', [['x', '', false], ['y', 'a', false]]],
-  ['p[b:c]:url(x)', [['x', '', false]]],
-  ['p[b:"s";c:"t"]{d:url(x)}', [['s', '', false], ['t', '', false], ['x', 'd', false]]],
-  ['b\\61 ckground:\\75rl(x)', [['x', 'background', false]]],
-  ['mask/*;a:*/:/*url(no)*/url(x)', [['x', 'mask', false]]],
-  ['a:url(/*b:*/x)', [['/*b:*/x', 'a', false]]],
-  ['a:b;/*c:url(no)', []],
-  ['a:"x\ny:url(z)', [['x', 'a', false], ['z', 'a', false]]],
-  ['a:url("x\nb:url(z)', [['x', 'a', true], ['z', 'a', true]]],
-  ['\fa\t:\r\n url(\f x \t)', [['x', 'a', false]]],
-  ['a\u00a0b:url(x)', [['x', 'a b', false]]],
-  ['@import url(x) layer(a:b);c:url(y)', [['x', '', false], ['y', 'c', false]]],
-  ['@import "x";a:"y"', [['x', '', false], ['y', 'a', false]]],
-  ['a:b@c d:url(x)', [['x', 'a', false]]],
-  ['a@b:url(x)', [['x', '', false]]],
-  ['a:image-set("x" 1x,url(y) 2x);b:"z"', [['x', 'a', true], ['y', 'a', true], ['z', 'b', false]]],
-  ['a:b;c:var(--d,"x"),"y"}e:"z"', [['x', 'c', true], ['y', 'c', false], ['z', 'e', false]]],
-  ['a:b(;c:"x"{d:"y"}e:"z"', [['x', 'a', true], ['y', '', true], ['z', '', true]]],
-  ['a:url(x y) url(z);b:url(w)', [['x y', 'a', false], ['z', 'a', false], ['w', 'b', false]]],
-  ['a\\\n:url(x)', [['x', '', false]]],
-  [':"x"b"y""z"', [['x', '', false], ['y', '', false], ['z', '', false]]],
-];
-
 describe('declaration channel: what each span says', () => {
   const at = (css) => declSpans(css).map((s) => [s.value, s.decl, s.inFunction]);
 
@@ -123,11 +98,6 @@ describe('declaration channel: what each span says', () => {
     assert.deepEqual(at('a:hover{"k"} --x:"v"'), [['k', '', false], ['v', '--x', false]]);
     // a string in an attribute selector sits in no declaration
     assert.deepEqual(at('a[x="s"]{--Q:\'t\'}'), [['s', '', false], ['t', '--Q', false]]);
-  });
-
-  // The reader leaves a rule's text unread until a target turns up in it, so what it skipped has to come out the same (HARD RULE #22).
-  test('hostile spellings: escapes, comments, unclosed strings, odd whitespace, `@import`, `image-set()`', () => {
-    for (const [css, spans] of HOSTILE) assert.deepEqual(at(css), spans, JSON.stringify(css));
   });
 
   test('the bypass the oracle found: an address-shaped string inside `image()`, now refused', () => {

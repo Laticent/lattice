@@ -52,12 +52,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** the camera draws a slide as an SVG loaded into an `<img>`, with each picture inside as a `data:` URL, and the browsers disagree about
   when such a picture can be drawn. `img.decode()` answers before Firefox has the drawings inside ready. A picture inside a drawing inside
   the slide (two levels down) can be late in all three. WebKit starts to decode a large bitmap only when it is first drawn.
-- **Fix:** `lib/core/whole-draw.mjs`, one path for every browser: a drawing that holds anything becomes a bitmap first, so nothing is two levels
-  down; the image is waited for by its `load` event; and a strip under the slide shows one inked pixel of every bitmap, so a slide is drawn again
-  until all are there. A picture that never comes is named in the export's notice. Why, with numbers:
+- **Fix:** `lib/core/whole-draw.mjs`, one path for every browser: the image is waited for by its `load` event, and a strip under the slide holds a proof
+  of every picture, those inside an SVG too. The strip is drawn on each frame until all are there, and only then is the slide painted. A late picture always
+  comes when the SAME image is drawn again. One that never comes is named in the export's notice. Why, with numbers:
   `engineering/decisions/2026-12-30-whole-draw.md`.
 - **Do not** check a picture in an image of its own: WebKit keeps one decode per picture and use, so that check dropped the mask it had proved.
-- **Triggered by:** `docs/e2e/export-first-drawing.spec.ts`: 16 kinds of picture in 4 uses at 2 sizes, each fresh to the page.
+- **Triggered by:** `docs/e2e/export-first-drawing.spec.ts`: 16 kinds of picture in 4 uses at 2 sizes, each fresh to the page, and
+  `docs/e2e/photo-in-logo.spec.ts`: a photo inside an SVG in 10 uses, some that barely show, and one held back on purpose.
   Playwright's WebKit is not Safari.
 - **Removable when:** the export stops drawing slides through an SVG image.
 

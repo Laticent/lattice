@@ -1647,6 +1647,7 @@ function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamili
 			log.count += 1;
 			// A picture that was read and still could not be drawn is named in the toast; for one that could not be read, `paths` has the name.
 			if (err?.undrawn) log.undrawn?.add(writtenName(section, url));
+			if (err?.late) log.late = true;
 			console.warn(`[deck-export] the capture could not read ${logName(url)}: ${err?.message ?? err ?? 'no reader for it'}`);
 		},
 	});
@@ -1689,14 +1690,15 @@ export function captureError(cause) {
  * and an empty `src` reads back as the PAGE's own address. `paths` comes from the live
  * DOM, which still has the attribute the author wrote.
  *
- * `undrawn` names the pictures that were read and still could not be drawn: the camera knows those by address (`writtenName`).
+ * `undrawn` names the pictures that were read and still could not be drawn: the camera knows those by address (`writtenName`). `late`: one of them was only
+ * slow, so exporting again can help.
  *
  * So `count` is used as a boolean and `paths` supplies every word of the sentence. It
  * is never reported AS a number: it is one per failed image ELEMENT, so a single bad
  * `logo:` on a 56-slide deck registers 56 — one broken path, not fifty-six.
  */
 export function createImageFailureLog() {
-	return { count: 0, paths: new Set(), undrawn: new Set() };
+	return { count: 0, paths: new Set(), undrawn: new Set(), late: false };
 }
 
 /**
@@ -1833,7 +1835,8 @@ export function missingImageReason(log) {
 	// 404s has nothing to do with deck-relative resolution, and sending an author to
 	// check for that is sending them to the wrong place.
 	const hint = [...log.paths].some(looksDeckRelative) ? ' — a path relative to the deck file does not resolve here' : '';
-	return `the export could not load every image, so the file ships without: ${shown}${more}${hint}`;
+	const again = log.late ? '. The browser was slow to draw it: export again' : '';
+	return `the export could not load every image, so the file ships without: ${shown}${more}${hint}${again}`;
 }
 
 /** A canvas as a `data:image/png` URL, written by the shared PNG encoder: the same bytes as every other lane (the browser's own `toDataURL` makes a file three times larger). */

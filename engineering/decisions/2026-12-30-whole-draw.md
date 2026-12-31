@@ -2,8 +2,8 @@
 status: in-progress
 summary: >
   A page's first export could ship slides with pictures missing, different ones in each browser. One method now draws every slide in every
-  browser: a drawing that holds a picture becomes a bitmap first, the image is waited for by its load event, and each draw proves that every
-  bitmap is in it. It replaces a wait that only ran where a probe called the browser late.
+  browser: a strip in the slide's own image proves that each picture has arrived, those inside a logo too, and the slide is painted only then.
+  It replaces a wait that only ran where a probe called the browser late.
 ---
 
 # Every picture is in the draw, or the export says which is not (2026-12-30)
@@ -18,8 +18,10 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 
 1. A picture directly in the slide can be drawn after the image's `load` event: 0 lost of 40 draws in each browser and use. After `decode()` alone,
    Firefox lost 40 of 40 plain drawings.
-2. A picture inside a drawing inside the slide is late in every browser: always in Firefox, always as a mask in Chromium, up to about 10% of draws in
-   WebKit. No event says when it is ready.
+2. A picture inside a drawing inside the slide (a photo in a logo) is late in every browser: always in Firefox as an `<image>` or `<img>` in the logo, in
+   Chromium when the logo is a mask or a border, in WebKit when it is a CSS background in the logo. **Nothing says when it is ready**: `load`, `decode()`
+   and `decoding="sync"` on the inner and the outer picture were each tried in 16 combinations of place and use, and none helped in Firefox or Chromium.
+   **Drawing the same image again shows it**, about 5 to 60 ms later, in every combination.
 3. WebKit starts to decode a large bitmap (600x300, not 480x240) at its first draw. One more draw of the SAME image, about 20 ms later, shows it.
    Between images WebKit keeps one decode per picture, for the last use and up to the size drawn.
 
@@ -27,29 +29,36 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 
 `lib/core/whole-draw.mjs`, the same in every browser, with no question about which one it is:
 
-- `oneLevel`: a drawing that holds a picture, another drawing or a font becomes a PNG at the size the slide shows it, innermost first. A plain drawing
-  stays a drawing. A photo keeps the deck's own setting and is encoded once.
-  Backgrounds and masks are placed by the host (`placeDrawings` in the camera): the bitmap takes one layer's place in the browser's COMPUTED value, with
-  its size written out in px, on the element itself. So a variable, a `calc()`, two layers of one drawing and a background with a mask over it each get
-  the size they are drawn at, and the drawing keeps its own proportions in a box of another shape.
-- **One rule for the size** (`drawnSize`). No browser API says how large an SVG is drawn inside a box, so the camera applies CSS's own rule
-  (css-images-3 §5), once, for a background, a mask, an `<img>` and an SVG `<image>`: `object-fit` is `background-size` in other words. The browser says
-  what the drawing states of itself (`naturalSize`), in any unit. A bitmap that fills what the slide can show of it is cut to exactly that, so no fit,
-  position or density is left for a browser to apply, and a drawing at 25 times its box costs no more pixels than the box.
-- **The table is the proof** (`docs/e2e/drawn-size-table.spec.ts`): 22 kinds of SVG root by every way CSS can size one, in three browsers, against the live
-  page. Three reviews had each found another case the sizes got wrong; the first run of the table found the rest.
-- `picturesUnder`: pictures are found in the slide's elements, inline styles and style sheets, never in its text.
 - `loadPicture`: the `load` event.
-- `drawWhole`: a strip under the slide, in the same image, shows one inked pixel of each bitmap. The slide is kept when all are there just before
-  and just after it is drawn. After 8 s it ships without the missing one, and the export's notice (or
-  the command line's warning) names it. A bitmap that used up that wait once gets half a second on later slides.
+- `picturesUnder`: pictures are found in the slide's elements, inline styles and style sheets, never in its text.
+- `drawWhole`: a strip under the slide, in the same image, holds a **witness** for each picture. For one on the slide itself, a pixel of it with ink. For one
+  inside a logo, a pixel of the logo that this picture changes, next to the same pixel of the logo's **twin**: the same file with an empty drawing in
+  place of each picture. Until the picture arrives the two pixels are equal, whatever it looks like, so a photo that is 98% clear or one level off
+  white is proved as well as a red one. A picture that changes no pixel by even one level has nothing to lose, and is not asked about.
+- `untilWhole`: the strip is drawn on every frame until every witness is there. Only then is the slide painted, and the strip is asked once more.
+  Never before: WebKit keeps an SVG pattern as it was first painted, hole and all. After 8 s the slide ships as it is, and the export's notice (or the
+  command line's warning) names what is missing and says whether to export again. A picture that used up that wait once gets half a second on later slides.
+- **Where to look in a logo** (`readHeld`) is read once per logo: it is drawn small, whole and with its pictures empty, and the pixel that differs most is
+  kept. Where two pictures cover each other everywhere, the color tells which has arrived, if they differ by 8 levels or more.
+
+A logo is never converted. It stays the author's file, transparent where it was, sharp at any size, in any use CSS has for it, and there is no size to
+work out. Every lane that makes a picture of a slide goes through the camera: PDF, PowerPoint, LibreOffice, images, print and the slide map in the Studio,
+and the command line's. The web page, the player and the Marp bundle do not: they carry the logo's own file and the reader's browser draws it. If the
+camera itself fails on the command line, Chrome's own screenshot stands in, and a warning says so.
+
+**Does the witness arrive with the use?** Measured with both in one image: eight uses, three sizes from 60 to 1,200 px, photos of 300 and 3,000 px, in three
+browsers on a loaded machine. In 864 logos, 216 were not there on the first draw, and the use was there whenever the witness was, but for one case: a
+3,000 px JPEG that is a CSS background inside a logo inside an SVG `<pattern>`, in WebKit (6 of 6 from 240 px up). WebKit does not show that one on the live
+page either.
 
 ## 3. What was tried and dropped
 
 - **Warm each picture in an image of its own, then draw** (`settled-canvas.js`, the code this replaces). By fact 3 a check in another image proves nothing
   about this one, and it ran only where a probe called the browser late.
 - **Wait a fixed time.** No time is right for every machine, and a slow one still loses.
-- **Keep a deeper drawing and redraw until it shows.** Chromium never shows it as a mask in the same image.
+- **Make every logo that holds a picture a bitmap at the size the slide shows it** (built and dropped before release). It rested on a line in this note that
+  said Chromium never shows a late picture in a mask however often the image is drawn. Nobody had measured that, and it is false. The bitmap needed the size a
+  browser draws an SVG at, in every way CSS can say one: 300 lines, a table of 4,554 cases, and still a list of uses it had to leave alone.
 - **Find the addresses in the slide's text.** A code block that showed one was changed, or named as a missing picture; one served with a generic type,
   or written over many lines as Inkscape does, was not found.
 - **Name a picture by a sample of its bytes.** Two logos around one photo that differ in a color got one name, and one was drawn for both. The name is
@@ -59,22 +68,12 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 - **Rewrite the addresses in the author's CSS**, wherever they stand. A variable that held one could end up in an `image-set()`, where the rewritten
   value is not allowed: the picture was gone and nothing said so.
 
-- **Give the bitmap the drawing's own size and let the browser fit it** (`srcset` with a density). WebKit takes no notice of a density in a slide's picture, and
-  a bitmap always has a size where an SVG may have none, so `object-fit` was wrong for the SVGs that state no size.
-
 ## 4. What it leaves alone
 
-A drawing that holds a picture keeps being drawn as a drawing where the camera cannot tell its size: `background-attachment: fixed`,
-`background-repeat: round`, a size in `min()` or `max()`, an `image-set()` of several pictures, a `border-image`, a list marker, `content`, and one inside
-an SVG `<pattern>` or `<symbol>`. The same goes where browsers disagree about the drawing itself (`agreed`), because one bitmap cannot match all three: an
-`image-set(… 2x)` whose size depends on the density; an SVG `<image>` with a `preserveAspectRatio` of its own, or around a drawing that stretches or has ink outside
-its `viewBox`; `object-fit: scale-down` of one that states a single side and does not fit; and, for one with no `viewBox` and a side it does not state, a stretch, a CSS
-zoom or an `object-position`. It looks as it did before; Firefox can miss it in a page's first export, as before, and no notice says so. Bitmaps
-tried for a border, a marker and a pattern were each drawn wrong in at least one browser.
+- A photo inside a logo that is hidden under another, or covered by one that differs from it by fewer than 8 levels: it cannot be told apart, and is not named.
+- The WebKit pattern above.
 
 ## 5. What it costs
 
-A slide with such a drawing takes about 0.2 s longer in an image export, whose thumbnail needs a smaller bitmap and so an image of its own.
-Numbers against `main` are in PR #4793. The camera needs to know which declaration an address sits in; the CSS reader works that out only in a rule that
-holds one, because doing it for every rule froze the page for 50 to 130 ms more on the first slide. A drawing that holds a picture is a bitmap in the export, at the slide's own resolution: it is no longer sharp
-beyond that, which it never was, because the page is one picture.
+About 10 ms for each new logo that holds a picture, once per page: each is read with and without its pictures to learn where to look. A slide of 20 new
+logos takes 0.2 to 0.3 s more than on `main`, which shipped that slide with logos missing in Chromium and Firefox. Numbers against `main` are in PR #4793.

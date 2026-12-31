@@ -97,6 +97,6 @@ test('the command line names a picture that was read but cannot be drawn, once a
     const cam = await createCliCamera(page, { bundlePath: BUNDLE, warn: (m) => warnings.push(m) });
     await cam.shoot(0, { scale: 1, type: 'png', opaque: true });
     assert.equal(warnings.length, 1, warnings.join('\n'));
-    assert.match(warnings[0], /slide 1: a picture, or one inside it, could not be drawn.*broken\.svg$/);
+    assert.match(warnings[0], /slide 1: a picture, or one inside it, could not be drawn.*broken\.svg \(it cannot be read: .*use a PNG\)$/);
   }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
 });
