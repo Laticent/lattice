@@ -151,7 +151,8 @@ describe('StudioShell — smoke', () => {
 		// Panels start closed at every stop (Craft shows the activity-bar launcher; panels
 		// open on demand — posture never force-opens one). Dock the Coach to assert its cards.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
-		expect(screen.getByText('Feybon')).toBeInTheDocument();
+		// The name is the logo's own lettering, a mask, so it is not text.
+		expect(screen.getByRole('button', { name: 'Feybon — workspace launcher' }).querySelector('.brand-name')).toBeInTheDocument();
 		expect(screen.getByText('Q3 Board Review')).toBeInTheDocument();
 		// The Coach is its own panel now (its header names it), not a tab in "Mastro".
 		expect(screen.getByText('Deck read')).toBeInTheDocument();

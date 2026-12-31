@@ -810,7 +810,7 @@ function isDarkSurface(bg) {
 }
 
 /** The lines of the Feybon symbol on the site (docs/src/components/site/BrandMark.tsx): the brand's navy
- *  on a light surface, its sky blue on a dark one (design/logo/generate.py). Keyed on the surface like
+ *  on a light surface, its sky blue on a dark one (design/logo/source/color.py). Keyed on the surface like
  *  `color-scheme`, not on the mode: an a11y palette is white in both modes. */
 const BRAND_BOND = { light: '#003D66', dark: '#4FA8DA' };
 

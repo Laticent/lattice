@@ -7,6 +7,7 @@ import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { BrandName } from '@/components/site/BrandLockup';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
 import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/mastro-edits.js';
@@ -657,6 +658,9 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 
 /** A phone shows one of its two panes (the CSS is in studio.astro). The other can't be reached, except the editor while it is held. */
 const paneOff = (off: boolean, held = false) => (off ? { 'data-pane-off': held ? 'held' : '', inert: held ? undefined : true } : {});
+
+/** The logo in the bar: beside the name on desktop, the symbol alone below 1100 px. */
+const brandClasses = (compact: boolean) => (compact ? { home: '', symbol: 'size-7', menu: '' } : { home: 'sm:pr-[2.5px]', symbol: 'h-[25px] w-6', menu: 'sm:pl-[2.5px]' });
 
 export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The layout catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
@@ -9206,18 +9210,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// keyboard user meets the Studio.
 	const BRAND_BOX =
 		'flex h-8 shrink-0 items-center rounded-md px-1 outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_9%,transparent)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-1.5';
+	const brand = brandClasses(compact);
 	const brandLauncher = (
 		<div className="flex shrink-0 items-center gap-0.5">
 			<Tip label="Feybon — home">
-				<a href={HOME_HREF} aria-label="Feybon — home" className={BRAND_BOX}>
-					<FeybonMark mode={mode} className="size-7" />
+				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, brand.home)}>
+					<FeybonMark mode={mode} className={brand.symbol} />
 				</a>
 			</Tip>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					{/* The chevron shows at EVERY width — below 1100 it is the whole trigger, and
 					    without it the compact launcher would be an invisible target beside the mark. */}
-					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2')} aria-label="Feybon — workspace launcher">
+					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2', brand.menu)} aria-label="Feybon — workspace launcher">
 						{/* DESKTOP ONLY. Below 1100 the header is out of room — adding the feedback
 						    button pushed the ⋯ Menu clean off an 820px tablet — and 64px of
 						    decoration is the first thing to spend when the mark and the chevron
@@ -9229,7 +9234,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    paid the feedback button's 44px straight out of the deck title (at
 						    1024 the title fell from `Markdo…` to `M…`). Same source of truth as
 						    every other gate in this header is what keeps that from recurring. */}
-						{!compact && <span className="font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)]" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>}
+						{!compact && <BrandName cap={15.14} height={27} className="text-[var(--text-heading)]" />}
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</DropdownMenuTrigger>

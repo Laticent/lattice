@@ -181,3 +181,12 @@
 .brand-bond {
 	fill: var(--brand-bond);
 }
+/* The Feybon logo at the site's small sizes (components/site/BrandLockup.tsx). */
+.brand-lockup {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-heading);
+}
+.brand-lockup > svg {
+	flex: none;
+}

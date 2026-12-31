@@ -26,4 +26,6 @@ evidence  — run 44906536247's per-leg times above. Run 45838666591 (2026-11-26
             2026-12-04: the legs are balanced (60 to 75 worker-minutes each on runs 47034041742 and 47274639830), but
             the suite outgrew eight legs and runner speed varies 0.73x to 1.46x. The owner picked twelve legs
             (ci/studio-e2e-twelve-legs); the target above now applies to the twelve.
+            2026-12-30: twenty legs (sixteen since 2026-12-23), weights re-blessed from the runs of 12-28 to 12-30;
+            the target applies to the twenty.
 verify    — the per-leg durations of the next three scheduled `Studio E2E nightly` runs.
