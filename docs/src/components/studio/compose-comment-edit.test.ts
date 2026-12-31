@@ -188,6 +188,18 @@ describe('the note panel', () => {
 		expect(saved()).toBe(DECK);
 	});
 
+	it('a write keeps the spaces and line breaks at the end of the field, for the word on its way', () => {
+		mount();
+		pills()[1].click();
+		for (const [typed, shown] of [['one ', 'one '], ['one\n  two\n', 'one\ntwo\n']]) {
+			(field() as HTMLTextAreaElement).value = typed;
+			field()?.dispatchEvent(new CustomEvent('cs-note-commit', { detail: { dirty: false } }));
+			expect(field()?.value).toBe(shown);
+			expect((field() as HTMLTextAreaElement).selectionStart).toBe(shown.length);
+		}
+		expect(saved()).toContain('two');
+	});
+
 	it('closing a note by its own pill writes its words, even when the field never blurs', () => {
 		mount();
 		pills()[1].click();
