@@ -40,6 +40,17 @@ async function stubClipboard(page: Page): Promise<void> {
 	});
 }
 
+/**
+ * Hold the speed test at "not run". The Studio runs the same test by itself once the first slide is up and the page is
+ * idle, and the panel shows that saved score, so on a slow runner the row already read "35 units" (job 163849442873). It
+ * never runs by itself for a visitor who asked to save data (device-tier.ts `probeAllowed`), so visit as one.
+ */
+async function noSpeedTestByItself(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, addEventListener() {}, removeEventListener() {} } });
+	});
+}
+
 async function checkPanel(page: Page): Promise<void> {
 	const panel = page.locator(PANEL);
 	await expect(panel).toBeVisible();
@@ -78,6 +89,7 @@ async function checkPanel(page: Page): Promise<void> {
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the System panel shows the device, runs the speed test and copies a report', async ({ page }, testInfo) => {
 	await stubClipboard(page);
+	await noSpeedTestByItself(page);
 	await page.goto('/studio/?system&tier=full', { waitUntil: 'domcontentloaded' });
 	await checkPanel(page);
 
