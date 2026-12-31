@@ -1100,7 +1100,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
 		change(d);
 		await act(async () => answer({ status: 'ok', text: 'AI words about two.' }));
-		expect(screen.getAllByText(/was for another slide, so it was not used/).length).toBeGreaterThan(0);
+		expect(screen.getAllByText(/was for a slide the panel no longer shows, so it was not used/).length).toBeGreaterThan(0);
 		expect(screen.queryByRole('button', { name: /use it/i })).toBeNull();
 		expect(box('Alt text for this slide').value).toBe('');
 		expect(d.slides().join()).not.toContain('AI words');

@@ -14,7 +14,7 @@ const MAX_PLACES = 50;
 
 const isBreak = /^---[ \t]*$/m;
 /** A break, before anything else. */
-const breakFirst = /^\s*---[ \t]*(\n|$)/;
+const breakFirst = /^(\s*\n)?---[ \t]*(\n|$)/;
 const hasHeading = /^ {0,3}#{1,6} /m;
 /** Where a slide starts: its heading, or the settings above it. */
 const slideStart = /^ {0,3}(#{1,6} |<!-- @meta)/m;
@@ -47,8 +47,17 @@ export function applyEdits(ytext: Y.Text, edits: readonly Span[]): void {
 /** What a change took out and put in, on one side of what it left. */
 type Side = { gone: string; put: string };
 
-/** Whether the `length` characters at `from` have a break, or an end of the deck, on both sides. */
-const standsAlone = (text: string, from: number, length: number) => endsInBreak(text.slice(0, from)) && startsInBreak(text.slice(from + length));
+/** Whether the `length` characters at `from`, without a line break around them, are lines of their own, with a break or an end of the
+ *  deck on both sides. */
+const standsAlone = (text: string, from: number, length: number) => {
+	const [above, below] = [text.slice(0, from), text.slice(from + length)];
+	return /(^|\n)[ \t]*$/.test(above) && /^[ \t]*(\n|$)/.test(below) && endsInBreak(above) && startsInBreak(below);
+};
+/** Whether `part`, at `from`, is or has text that is no slide of its own. */
+const isLoose = (text: string, from: number, part: string) => {
+	const { slide } = within(part);
+	return !!slide && !standsAlone(text, from + part.indexOf(slide), slide.length);
+};
 /** `text` without the blank lines and breaks around it, and where that starts. */
 const within = (text: string) => {
 	const lines = text.split('\n');
@@ -59,6 +68,9 @@ const within = (text: string) => {
 	const slide = lines.slice(first, last).join('\n');
 	return { from: lines.slice(0, first).join('\n').length + (first ? 1 : 0) + slide.length - slide.trimStart().length, slide: slide.trim() };
 };
+/** Whether `above`, right on top of `below`, makes one line or one heading of the two: a slide starts behind text, or a break stands
+ *  right under it. */
+const runsInto = (above: string, below: string) => (/[^\n]$/.test(above) && slideStart.exec(below)?.index === 0) || (/\S[ \t]*\n?$/.test(above) && /^\n?---[ \t]*(\n|$)/.test(below) && above.endsWith('\n') !== below.startsWith('\n'));
 const endsInBreak = (text: string) => !text.trim() || isBreak.test(lastLine(text));
 const startsInBreak = (text: string) => !text.trim() || breakFirst.test(text);
 
@@ -106,16 +118,21 @@ function withoutTaken(delta: Y.YTextEvent['delta'], taken: readonly Range[]): Y.
 	return out;
 }
 
+type Mark = { id: Y.ID; gone: boolean };
+
 export class BreakKeeper {
-	/** `clock`: how much I had written, that change included. */
-	private places: { at: Y.RelativePosition; clock: number }[] = [];
+	/** `change`: a letter that change put in, or took out when it put none in. Null where I joined two slides. */
+	private places: { at: Y.RelativePosition; change: Mark | null }[] = [];
 	/** The whole slides I took out, moved or wrote anew: Undo and Redo can bring them back. */
 	private slides: string[] = [];
+	/** The characters that stood right under what I took out or put in, where a repair would have found something to do: Undo and
+	 *  Redo leave that as it was. Null: the end of the deck. "runs": the two ran into each other. "whole": it was no slide of its own. */
+	private under = { runs: new Map<string, Y.ID | null>(), whole: new Map<string, Y.ID | null>() };
 	private text: string;
 	private both = false;
 	private lump = false;
-	/** How much of what I wrote the sender of a lump had. */
-	private had = 0;
+	/** Whether the sender of a lump had that change of mine. */
+	private had: (change: Mark) => boolean = () => true;
 	private taken: readonly Range[] = [];
 	/** `mayWrite`: someone who only views leaves the text alone, also what they wrote before. `isUndo`: whether a change of mine with
 	 *  this origin is an Undo or a Redo. */
@@ -135,8 +152,7 @@ export class BreakKeeper {
 		const { store } = this.ytext.doc as Y.Doc;
 		const { ds, structs } = Y.decodeUpdate(update);
 		this.lump = isWhole(update, this.ytext.doc as Y.Doc);
-		const mine = this.ytext.doc?.clientID;
-		this.had = structs.reduce((n, { id, length }) => (id.client === mine ? Math.max(n, id.clock + length) : n), 0);
+		this.had = ({ id, gone }) => (gone ? Y.isDeleted(ds, id) : structs.some((x) => x.id.client === id.client && x.id.clock + x.length > id.clock));
 		this.both = [...ds.clients].some(([client, ranges]) =>
 			ranges.some(({ clock, len }) => {
 				const end = Math.min(clock + len, Y.getState(store, client));
@@ -158,7 +174,7 @@ export class BreakKeeper {
 		this.taken = [...taken].sort((a, b) => a.from - b.from);
 		const text = cut(now, this.taken);
 		const delta = withoutTaken(e.delta, this.taken);
-		const found = e.transaction.local ? this.mine(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
+		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(delta, before, text), ...this.blanks(delta, before, text), ...this.runsOn(delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
@@ -167,54 +183,82 @@ export class BreakKeeper {
 		afterChange(doc, () => doc.transact(() => applyEdits(this.ytext, edits.sort((a, b) => b.from - a.from)), 'keep-breaks'));
 	}
 
-	/** What to put right after a change of mine. Undo and Redo can bring text back right on top of a break that someone's change left
-	 *  there: that would be a heading. */
-	private mine(e: Y.YTextEvent, before: string, text: string): Span[] {
-		const found = this.note(e, before, text);
-		if (found.length || !this.isUndo(e.transaction.origin)) return found;
-		this.lump = false;
-		return this.blanks([], before, text);
-	}
-
 	/** Remembers where I put a slide in or took one out. What Undo or Redo brings back can stand next to a slide it was not next to
 	 *  before: a whole slide is one again, with a break on both sides. */
 	private note({ delta, transaction }: Y.YTextEvent, before: string, text: string): Span[] {
+		const { clientID, store } = transaction.doc;
+		const put = delta.some((x) => typeof x.insert === 'string' && x.insert.trim());
+		const [first] = [...transaction.deleteSet.clients].flatMap(([client, ranges]) => ranges.map((x) => Y.createID(client, x.clock)));
+		const change: Mark | null = put || !first ? { id: Y.createID(clientID, Y.getState(store, clientID) - 1), gone: false } : { id: first, gone: true };
 		const back: Span[] = [];
-		const out: string[] = [];
+		const out: { slide: string; alone: boolean }[] = [];
 		let [at, was] = [0, 0];
 		for (const d of delta) {
 			if (d.delete) {
 				const end = was + d.delete;
 				const gone = before.slice(was, end);
-				if (isBreak.test(gone)) this.look(at);
 				const { slide } = within(gone);
-				if (slide && standsAlone(before, was + gone.indexOf(slide), slide.length)) out.push(slide);
+				const alone = !!slide && standsAlone(before, was + gone.indexOf(slide), slide.length);
+				if (slide) out.push({ slide, alone });
+				// Only a break, or a break and some text: I joined two slides, and they stay so.
+				if (isBreak.test(gone)) this.look(alone || put ? change : null, at);
 			}
 			if (typeof d.insert === 'string') {
-				if (isBreak.test(d.insert)) this.look(at, at + d.insert.length);
+				if (isBreak.test(d.insert)) this.look(change, at, at + d.insert.length);
 				back.push(...this.broughtIn(d.insert, at, text, this.isUndo(transaction.origin)));
 			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			was += d.retain ?? d.delete ?? 0;
 		}
+		// What this browser puts right by itself is no change that Undo takes back.
+		if (transaction.origin !== 'keep-breaks' && transaction.origin !== 'left-behind') this.leave(delta, before, text);
 		this.places = this.places.slice(-MAX_PLACES);
-		this.slides = [...this.slides, ...out].slice(-MAX_PLACES);
+		// The last time a slide went says how it comes back.
+		this.slides = [...this.slides.filter((x) => !out.some((o) => o.slide === x)), ...out.filter((o) => o.alone).map((o) => o.slide)].slice(-MAX_PLACES);
 		return back;
 	}
 
 	/** Looks after the breaks at these places from now on. */
-	private look(...places: number[]): void {
-		const { store, clientID } = this.ytext.doc as Y.Doc;
-		this.places.push(...places.map((at) => ({ at: Y.createRelativePositionFromTypeIndex(this.ytext, at), clock: Y.getState(store, clientID) })));
+	private look(change: Mark | null, ...places: number[]): void {
+		this.places.push(...places.map((at) => ({ at: Y.createRelativePositionFromTypeIndex(this.ytext, at), change })));
+	}
+
+	/** Remembers what stood right under each part of a change of mine, before or after it. */
+	private leave(delta: Y.YTextEvent['delta'], before: string, text: string): void {
+		let [at, was, from, wasFrom] = [0, 0, 0, 0];
+		for (const [i, d] of delta.entries()) {
+			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
+			was += d.retain ?? d.delete ?? 0;
+			if (d.retain) [from, wasFrom] = [at, was];
+			else if (!delta[i + 1] || delta[i + 1].retain) {
+				const { item } = Y.createRelativePositionFromTypeIndex(this.ytext, at);
+				const id = `${item?.client}:${item?.clock}`;
+				if (runsInto(before.slice(0, was), before.slice(was)) || runsInto(text.slice(0, at), text.slice(at))) this.under.runs.set(id, item);
+				if (isLoose(before, wasFrom, before.slice(wasFrom, was)) || isLoose(text, from, text.slice(from, at))) this.under.whole.set(id, item);
+			}
+		}
+	}
+
+	/** Whether the character at `at` stood right under text of mine before: itself, or as Undo brought it back. */
+	private stood(at: number, how: 'runs' | 'whole'): boolean {
+		const { store } = this.ytext.doc as Y.Doc;
+		const here = Y.createRelativePositionFromTypeIndex(this.ytext, at).item;
+		return [...this.under[how].values()].some((was) => {
+			if (!was || !here) return was === here;
+			let id = was;
+			for (let next = Y.getItem(store, id) as Y.Item; next.redone; next = Y.getItem(store, id) as Y.Item) id = Y.createID(next.redone.client, next.redone.clock + id.clock - next.id.clock);
+			return Y.compareIDs(id, here);
+		});
 	}
 
 	/** What to put right around `insert`, which I put in at `at`. */
 	private broughtIn(insert: string, at: number, text: string, undo: boolean): Span[] {
 		if (undo) {
 			const end = at + insert.length;
-			// Text whose slide is gone comes back in lines of its own, not in the title of the next slide.
-			const loose = !insert.endsWith('\n') && slideStart.exec(text.slice(end))?.index === 0;
-			return [...this.wholeAgain(insert, at, text), ...(loose ? [{ from: end, to: end, insert: '\n\n' }] : [])];
+			const whole = this.stood(end, 'whole') ? [] : this.wholeAgain(insert, at, text);
+			// Text whose slide is gone comes back in lines of its own: in no title, and on top of no break, which would make it one.
+			const loose = !whole.some((x) => x.from >= end) && runsInto(text.slice(0, end), text.slice(end)) && !this.stood(end, 'runs');
+			return [...whole, ...(loose ? [{ from: end, to: end, insert: /^\n?---/.test(text.slice(end)) ? '\n' : '\n\n' }] : [])];
 		}
 		// The text of a slide, pasted into another one, is no slide: Undo and Redo leave it in there.
 		const { from, slide } = within(insert);
@@ -235,8 +279,6 @@ export class BreakKeeper {
 		return [
 			...(hasHeading.test(over.split(isBreak).at(-1) ?? '') ? [{ from, to: from, insert: breakAfter(over) }] : []),
 			...(next ? [{ from: under, to: under, insert: breakAfter(text.slice(0, under)) }] : []),
-			// Text right on top of a `---` is a heading.
-			...(/^\n---/.test(text.slice(to)) ? [{ from: to, to, insert: '\n' }] : []),
 		];
 	}
 
@@ -260,7 +302,7 @@ export class BreakKeeper {
 			else if (!here && text.slice(start).trim() && taken.some((x) => x >= at - 1 && x <= start)) starts.set(start, blankLine(above, text.slice(start)).slice(1) + BREAK);
 			// Heard as a lump, the change says nothing about its parts. But nobody starts a slide right under a line of another one, and
 			// who had not seen my slide yet did not join it to the next.
-			else if (this.lump && !here && (/\S[ \t]*\n$/.test(above) || this.had < place.clock) && slideStart.exec(text.slice(start))?.index === 0 && hasHeading.test(lastSlide(above))) starts.set(start, BREAK);
+			else if (this.lump && !here && (/\S[ \t]*\n$/.test(above) || (place.change && !this.had(place.change))) && slideStart.exec(text.slice(start))?.index === 0 && hasHeading.test(lastSlide(above))) starts.set(start, BREAK);
 			else return true;
 			return false;
 		});

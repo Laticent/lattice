@@ -105,7 +105,7 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		} else if (typeof op.insert === 'string') {
 			added.push({ from: now, to: now + op.insert.length });
 			now += op.insert.length;
-		}
+		} else if (typeof op.insert === 'number') now += op.insert; // letters that are no part of the change (left-behind-watch.ts)
 	}
 	// A slide goes with a separator or its heading, never a letter at a time.
 	if (!gone.some(({ from, to }) => to - from > 1 && /---|#/.test(before.slice(from, to)))) return [];

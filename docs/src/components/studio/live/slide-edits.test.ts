@@ -185,9 +185,74 @@ describe('all that someone has, at once', () => {
 		const text = lump(end, false, (t) => t.delete(0, t.toString().indexOf('# Beta')));
 		expect(slidesOf(text).map((x) => x.trim()).filter(Boolean)).toEqual([`# Mine\n\n${end}`, '# Beta\n\nbeta']);
 	});
+	it('gets the break back that I took from under their slide, before they had heard that I deleted the one above', () => {
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		// Typed by someone who is gone: I wrote nothing here, I only delete.
+		theirs.insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n');
+		Y.applyUpdate(t.doc as Y.Doc, Y.encodeStateAsUpdate(theirs.doc as Y.Doc), 'peer');
+		const keeper = keepBreaks(t);
+		t.delete(0, t.toString().indexOf('# Beta'));
+		theirs.insert('# Alpha\n\nalpha\n'.length, '\n---\n\n# Theirs\n\ntheirs\n\n');
+		const all = Y.encodeStateAsUpdate(theirs.doc as Y.Doc);
+		keeper.hears(all);
+		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
+		expect(slidesOf(t.toString()).map((x) => x.trim()).filter(Boolean)).toEqual(['# Theirs\n\ntheirs', '# Beta\n\nbeta']);
+	});
+	it.each(['', ' and more'])('leaves two slides together that I joined, though they had seen none of it, after I typed %j', (typed) => {
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		t.insert(0, DECKS['ends alike']);
+		Y.applyUpdate(theirs.doc as Y.Doc, Y.encodeStateAsUpdate(t.doc as Y.Doc), 'peer');
+		const keeper = keepBreaks(t);
+		if (typed) t.insert(t.toString().indexOf('alpha') + 5, typed);
+		t.delete(t.toString().indexOf('---'), 5);
+		const joined = t.toString();
+		theirs.insert(theirs.toString().indexOf('delta') + 5, ' too');
+		const all = Y.encodeStateAsUpdate(theirs.doc as Y.Doc);
+		keeper.hears(all);
+		Y.applyUpdate(t.doc as Y.Doc, all, 'peer');
+		expect(t.toString()).toBe(joined.replace('delta', 'delta too'));
+	});
 	it('leaves two slides together that they joined when they had seen mine', () => {
 		const text = lump('mine', true, (t) => t.delete(t.toString().lastIndexOf('---'), 5));
 		expect(slidesOf(text).map((x) => x.trim())).toEqual(['# Alpha\n\nalpha', expect.stringMatching(/^# Mine\n\nmine\n+# Beta\n\nbeta$/)]);
+	});
+});
+
+describe('Undo and Redo of any edit', () => {
+	const PARTS = ['#', '# ', '## Sub', ' ', 'x', '- ', '\n', '\n\n', '---', '---\n', '\n---\n\n', '\n---\n\n# New\n\nnew\n', '<!-- @meta{layout=content} -->', '```\n'];
+	it.each(Object.entries(DECKS))('give back exactly what was there, whatever I did, in a deck with %s', (_, deck) => {
+		const wrong: string[] = [];
+		for (let seed = 1; seed <= 400; seed++) {
+			let n = seed;
+			const rnd = (max: number) => {
+				n = (n * 48271) % 2147483647;
+				return n % max;
+			};
+			const t = Object.assign(new Y.Doc(), { clientID: 1 }).getText('t');
+			t.insert(0, deck.replace('# Beta', '## Sub\n\n# Beta').replace('🎉', 'x')); // an edit in the middle of an emoji is no edit
+			keepBreaks(t);
+			const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+			const texts = [t.toString()];
+			for (let k = 0; k < 6; k++) {
+				const text = t.toString();
+				// Near a heading or a break, as often as anywhere.
+				const marks = [...text.matchAll(/#|---|<!--/g)].map((m) => m.index);
+				const from = Math.max(0, Math.min(text.length, rnd(2) && marks.length ? marks[rnd(marks.length)] + rnd(5) - 2 : rnd(text.length + 1)));
+				const gone = Math.min(text.length - from, rnd(3) ? rnd(4) : rnd(30));
+				const put = rnd(3) ? PARTS[rnd(PARTS.length)] : '';
+				t.doc?.transact(() => {
+					if (gone) t.delete(from, gone);
+					if (put) t.insert(from, put);
+				});
+				if (t.toString() !== text || gone) texts.push(t.toString());
+			}
+			const back = texts.slice(0, -1).reverse().map((want) => [undo.undo() && t.toString(), want]);
+			const again = texts.slice(1).map((want) => [undo.redo() && t.toString(), want]);
+			if (process.env.SEED === String(seed)) console.log(texts.map((x) => JSON.stringify(x)).join("\n"), JSON.stringify([...back, ...again]));
+			const bad = [...back, ...again].find(([is, want]) => is !== want);
+			if (bad) wrong.push(`${seed}: ${JSON.stringify(bad)}`);
+		}
+		console.log(wrong.length, wrong.slice(0, 3).join("\n")); expect(wrong.slice(0, 3)).toEqual([]);
 	});
 });
 
@@ -230,6 +295,21 @@ describe('Undo of a slide change', () => {
 		expect(t.toString()).toBe(pasted);
 	});
 
+	it('makes no heading of the text it brings back, when the words that replaced it were taken out for me', () => {
+		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));
+		t.insert(0, '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n');
+		Y.applyUpdate(theirs.doc as Y.Doc, Y.encodeStateAsUpdate(t.doc as Y.Doc), 'peer');
+		keepBreaks(t);
+		const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+		t.doc?.transact(() => applyEdits(t, [{ from: 9, to: 14, insert: 'my words' }]));
+		theirs.delete(0, theirs.toString().indexOf('# Beta'));
+		Y.applyUpdate(t.doc as Y.Doc, Y.encodeStateAsUpdate(theirs.doc as Y.Doc), 'peer');
+		// left-behind-watch.ts keeps them in the box.
+		const at = t.toString().indexOf('my words');
+		t.doc?.transact(() => t.delete(at, t.toString().indexOf('# Beta') - at), 'left-behind');
+		undo.undo();
+		expect(t.toString()).toBe('alpha\n\n# Beta\n\nbeta\n');
+	});
 	it('makes no heading of the text it brings back, when only the break under it is left', () => {
 		const text = '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n';
 		const [t, theirs] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }).getText('t'));

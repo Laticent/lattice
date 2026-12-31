@@ -5,9 +5,12 @@ import { sanitizeEntries } from '@/lib/tavola/adapters/yjs';
 import type { Session } from '@/lib/tavola/session';
 import { VIEW_MAX_BYTES } from '@/lib/tavola/view';
 import { waitingWords } from '../waiting-words';
-import { cleanSeen, LeftBehindWatch } from './left-behind-watch';
+import { BreakKeeper } from './break-keeper';
+import { andThen, cleanSeen, LeftBehindWatch } from './left-behind-watch';
 
 const DECK = '# One\n\nalpha\n\n---\n\n# Two\n\nbeta\n\n---\n\n# Three\n\ngamma\n';
+
+const slidesIn = (text: string) => text.split('---').map((x) => x.trim()).filter(Boolean);
 
 /** Me, and one other person, who each have the deck. My words and their delete of slide 2 then cross. */
 function pair() {
@@ -26,12 +29,14 @@ function pair() {
 	let role = 'edit';
 	const watch = new LeftBehindWatch(text, aw, { getState: () => ({ members, me: { role } }), subscribe } as unknown as Session, () => 'deck');
 	let before = text.toString();
+	const breaks = new BreakKeeper(text);
 	text.observe((e) => {
-		watch.changed(e.transaction.local ? null : before, e.delta);
+		const taken = watch.changed(e.transaction.local ? null : before, e.delta, e.transaction.origin === 'keep-breaks');
 		before = text.toString();
+		breaks.changed(e, before, taken);
 	});
 	return {
-		watch, text, aw,
+		watch, text, aw, theirs: theirs.getText('source'), sync,
 		roster: () => onRoster(),
 		is: (now: 'edit' | 'view') => { role = now; },
 		says: (seen: Record<string, number> | null | undefined) => {
@@ -74,6 +79,44 @@ describe('words left behind in a session', () => {
 		p.says(had);
 		expect(p.text.toString()).not.toContain('MINE');
 		expect(waitingWords('deck')).toHaveLength(1);
+	});
+
+	const TYPED: Record<string, (t: Y.Text) => void> = {
+		'at the end of a line': (t) => t.insert(t.toString().indexOf('beta') + 4, ' MINE'),
+		'at the start of a line': (t) => t.insert(t.toString().indexOf('beta'), 'MINE '),
+		'on a new line': (t) => t.insert(t.toString().indexOf('beta') + 4, '\n\nMINE'),
+		'in the title': (t) => t.insert(t.toString().indexOf('# Two') + 5, ' MINE'),
+		'as a subheading': (t) => t.insert(t.toString().indexOf('beta') + 4, '\n\n## MINE'),
+	};
+	it.each(Object.entries(TYPED).flatMap(([where, type]) => [0, 1, 2].map((more) => [where, more, type] as const)))('are taken out %s when what they had is said after their change, and %i more', (_, more, type) => {
+		const p = pair();
+		p.says(undefined);
+		const had = p.has();
+		type(p.text);
+		const at = p.theirs.toString().indexOf('# Two');
+		p.theirs.delete(at, p.theirs.toString().indexOf('# Three') - at);
+		p.sync();
+		for (let i = 0; i < more; i++) {
+			p.theirs.insert(i ? 5 : p.theirs.toString().indexOf('gamma'), i ? ' and only' : 'so ');
+			p.sync();
+		}
+		expect(p.text.toString()).toContain('MINE');
+		p.says(had);
+		expect(p.text.toString()).not.toContain('MINE');
+		expect(slidesIn(p.text.toString())).toEqual([more > 1 ? '# One and only\n\nalpha' : '# One\n\nalpha', more > 0 ? '# Three\n\nso gamma' : '# Three\n\ngamma']);
+		expect(waitingWords('deck')).toHaveLength(1);
+	});
+
+	it('two changes are one: each letter that stays, comes or goes', () => {
+		const run = (text: string, delta: Parameters<typeof andThen>[0]) => {
+			let at = 0;
+			return delta.map((d) => (typeof d.insert === 'string' ? d.insert : typeof d.insert === 'number' ? '_'.repeat(d.insert) : d.delete ? ((at += d.delete), '') : text.slice(at, (at += d.retain ?? 0)))).join('') + text.slice(at);
+		};
+		const first = [{ retain: 2 }, { delete: 2 }, { insert: 'xyz' }, { retain: 1 }];
+		const next = [{ retain: 1 }, { insert: 'NEW' }, { retain: 2 }, { delete: 3 }, { insert: '!' }];
+		const [mended, theirs] = [true, false].map((by) => run('abcdefgh', andThen(first, next, by)));
+		expect(theirs).toBe(run(run('abcdefgh', first), next));
+		expect(mended).toBe(theirs.replace('NEW', '___').replace('!', '_'));
 	});
 
 	it('stay where they are when this browser can store nothing', () => {

@@ -10,6 +10,9 @@ import { afterChange } from './break-keeper';
 import { type LeftBehind, leftBehind, type Range, type Seen } from './left-behind';
 import type { Delta } from './text-carry';
 
+/** The most parts a change that waits for `seen` may have: someone on an older Studio never says it. */
+const MAX_PARTS = 500;
+
 type Counts = Record<string, number>;
 /** How long a browser waits before it says what it has: one message for all that comes in meanwhile. */
 const SEEN_MS = 1000;
@@ -23,12 +26,40 @@ export function cleanSeen(v: unknown): Counts | undefined {
 	return JSON.stringify(v).length <= SEEN_BYTES && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
 }
 
+/** `delta` and then `next`, as one change. `mended`: what `next` puts in is no part of it, and only takes room. */
+export function andThen(delta: Delta, next: Delta, mended: boolean): Delta {
+	const out: Delta[number][] = [];
+	const rest = [...delta];
+	/** The next `n` letters of the text between the two: they stay, or go. */
+	const pass = (n: number, stay: boolean) => {
+		while (n > 0) {
+			const op = rest.shift() ?? { retain: n };
+			if (op.delete) {
+				out.push(op);
+				continue;
+			}
+			const size = op.retain ?? (typeof op.insert === 'number' ? op.insert : (op.insert as string).length);
+			const now = Math.min(n, size);
+			const part = (from: number, to: number): Delta[number] => (op.retain ? { retain: to - from } : { insert: typeof op.insert === 'number' ? to - from : (op.insert as string).slice(from, to) });
+			if (now < size) rest.unshift(part(now, size));
+			if (stay) out.push(part(0, now));
+			else if (op.retain) out.push({ delete: now });
+			n -= now;
+		}
+	};
+	for (const op of next) {
+		if (typeof op.insert === 'string') out.push({ insert: mended ? op.insert.length : op.insert });
+		else pass(op.retain ?? op.delete ?? 0, !op.delete);
+	}
+	return [...out, ...rest];
+}
+
 export class LeftBehindWatch {
 	/** This browser's Yjs client ids in the session: a reload starts another one. */
 	readonly wroteAs: readonly number[];
 	/** How much of whose typing each member has, as they last said: also one whose connection dropped since. */
 	private readonly seen = new Map<number, Counts>();
-	/** The last change to the text, someone else's, while a member has not said what they had: after a reload that comes later. */
+	/** What others changed since the text was `before`, while a member has not said what they had: after a reload that comes later. */
 	private unchecked: { before: string; delta: Delta } | null = null;
 	private telling: ReturnType<typeof setTimeout> | undefined;
 	private told = '';
@@ -53,11 +84,14 @@ export class LeftBehindWatch {
 		};
 	}
 
-	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. Returns
-	 *  where my words are that are taken out next. */
-	changed(before: string | null, delta: Delta): Range[] {
-		this.unchecked = before === null ? null : { before, delta };
-		return this.check();
+	/** The text changed. `before`: what it was, for a change by someone else that this browser follows; null for any other. `mended`:
+	 *  it is my own BreakKeeper's. Returns where my words are that are taken out next. */
+	changed(before: string | null, delta: Delta, mended = false): Range[] {
+		const last = this.unchecked;
+		if (last && (mended || before !== null)) last.delta = andThen(last.delta, delta, mended);
+		else this.unchecked = before === null ? null : { before, delta };
+		if (last && last.delta.length > MAX_PARTS) this.unchecked = null;
+		return this.check(true);
 	}
 
 	/** Presence, or who is here, changed. */
@@ -69,7 +103,7 @@ export class LeftBehindWatch {
 			// It says nothing, or no longer: what it said before may be too little.
 			else this.seen.delete(client);
 		}
-		this.check();
+		this.check(false);
 	}
 
 	private tellSoon(): void {
@@ -98,16 +132,17 @@ export class LeftBehindWatch {
 		return said;
 	}
 
-	private check(): Range[] {
+	/** `changing`: the text is just changing. */
+	private check(changing: boolean): Range[] {
 		const last = this.unchecked;
 		const seen = last && this.seenByAll();
 		if (!last || !seen) return [];
 		this.unchecked = null;
-		return this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen));
+		return this.keep(leftBehind(last.before, last.delta, this.ytext, new Set(this.wroteAs), seen), changing);
 	}
 
 	/** Words of mine whose slide someone deleted before they had them: out of the slide next to it, and kept for me. */
-	private keep(found: LeftBehind[]): Range[] {
+	private keep(found: LeftBehind[], changing: boolean): Range[] {
 		const deck = this.deck();
 		// What a viewer writes reaches nobody: their deck would then differ from the others'.
 		if (!deck || !found.length || this.session.getState().me?.role === 'view') return [];
@@ -122,7 +157,7 @@ export class LeftBehindWatch {
 		const places = found.flatMap((x) => x.now).sort((a, b) => b.from - a.from);
 		// Not mine to undo: Undo would put the letters back without their slide.
 		const takeOut = () => doc.transact(() => { for (const { from, to } of places) this.ytext.delete(from, to - from); }, 'left-behind');
-		if (doc._transaction) afterChange(doc, takeOut);
+		if (changing) afterChange(doc, takeOut);
 		else takeOut();
 		return places;
 	}
