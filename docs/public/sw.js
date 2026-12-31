@@ -321,12 +321,15 @@ const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).rep
 // THE PAGE A CHECK BROUGHT OPENS WITHOUT A SECOND REQUEST. Before a page replaces itself (src/lib/stale-deploy-recovery.js) it
 // reads the new page to its end, to check it, and then opens that address. Asked for again, the page could break off halfway,
 // and then nothing on it runs: 3 of 60 first visits with 1 request in 10 lost stayed stuck that way (#4772). So the answer waits
-// here for that one page load: only for that very address, and only once. If the browser stops the worker in between, the page
-// comes over the network as before. A browser refuses a redirected answer for a page load.
+// here for the next page load, which gets it if it asks for that very address (it adds the part after the `#`, which a check never
+// has) and drops it if not. If the browser stops the worker in between, the page comes over the network as before.
+// A redirected answer is a failed check to the page. It gets a plain failure, because Firefox never settles a fetch that a worker
+// answers with one, and the page would not try again.
 let heldPage = null;
 async function holdPage(request) {
 	const response = await fetch(request);
-	if (response.ok && !response.redirected) heldPage = { url: request.url, response: response.clone() };
+	if (response.redirected) return Response.error();
+	if (response.ok) heldPage = { url: request.url, response: response.clone() };
 	return response;
 }
 
@@ -334,7 +337,7 @@ async function holdPage(request) {
 async function networkFirst(event) {
 	const held = heldPage;
 	heldPage = null;
-	if (held?.url === event.request.url) return held.response;
+	if (held && held.url === event.request.url.split('#')[0]) return held.response;
 	try {
 		const response = await fetch(event.request);
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck

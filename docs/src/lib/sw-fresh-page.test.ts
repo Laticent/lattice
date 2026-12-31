@@ -28,10 +28,10 @@ function worker(stored: string[], online: boolean, reply: { ok?: boolean; redire
 		return answer;
 	};
 	const handlers = runSw({ open: async () => cache, keys: async () => ['feybon-v1-pages'], match }, fetch, { origin: ORIGIN });
-	const ask = async (mode: string, cacheMode = 'default', at = 17) => {
+	const ask = async (mode: string, cacheMode = 'default', at = 17, hash = '') => {
 		let answer: Promise<unknown> = Promise.resolve({ from: 'not answered' });
-		handlers.fetch({ request: { url: `${PAGE}?__fresh=${at}`, method: 'GET', mode, cache: cacheMode, headers: { has: () => false } }, respondWith: (p: Promise<unknown>) => (answer = p), waitUntil: () => {} });
-		return ((await answer) as { from: string }).from;
+		handlers.fetch({ request: { url: `${PAGE}?__fresh=${at}${hash}`, method: 'GET', mode, cache: cacheMode, headers: { has: () => false } }, respondWith: (p: Promise<unknown>) => (answer = p), waitUntil: () => {} });
+		return ((await answer) as { from?: string }).from ?? 'failed';
 	};
 	return { ask, puts, asked: () => asked, drop: () => void (up = false) };
 }
@@ -61,6 +61,18 @@ describe('sw.js: a `?__fresh=` page', () => {
 		expect(sw.asked()).toBe(1);
 		expect(sw.puts).toEqual([]);
 		expect(await sw.ask('navigate')).toBe(`stored ${OFFLINE}`);
+	});
+
+	it('is that page too when the address goes on after a `#`, which only the page load carries', async () => {
+		const sw = worker([OFFLINE], true);
+		await sw.ask('cors', 'reload');
+		expect(await sw.ask('navigate', 'default', 17, '#live=abc')).toBe('held');
+		expect(sw.asked()).toBe(1);
+	});
+
+	// Firefox never settles a fetch that a worker answers with a redirected response: the page would wait for ever.
+	it('comes after a check that fails when the server sent it elsewhere', async () => {
+		expect(await worker([PAGE], true, { redirected: true }).ask('cors', 'no-store')).toBe('failed');
 	});
 
 	it('is not the page another check brought, nor a refusal, nor a redirected answer', async () => {
