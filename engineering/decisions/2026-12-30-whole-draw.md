@@ -55,14 +55,16 @@ page either.
 can see and the browser did not draw in 8 s. Nothing in it can stop a slide: every read is caught, and a strip the browser refuses is left off. "Cannot tell":
 
 - a logo that costs too much to read. Each photo in it is one more copy of the whole file, so all the logos of a slide together may cost 8 million
-  letters of address. 12 photos of 600 KB took 26 s in Chromium and 62 s in Firefox without that limit;
+  letters of address. 12 photos of 600 KB took 26 s in Chromium and 62 s in Firefox without that limit. A file past half of it is not even opened to count
+  its photos: its length says enough, and reading 15 MB of text for the slide and again for its thumbnail made that export a tenth slower;
 - a logo longer than 16,384 px, one shown through a `#view`, and one that cannot be read;
 - a photo the check turns out not to see even in a logo by itself, as with a style for `:root` or a size the browser gives up on. After half a second
   without a photo it is looked for there, and if it is not seen it is let go (`seeable`).
 
 Such a logo is opened in the page and kept open until the slide is drawn, and the slide is painted, then painted again two frames later. Both parts count. For a logo of 12 photos (about
 7 MB) on a busy machine, first pictures that lost photos, as a background and as a mask: Firefox, opened once and let go 4 of 4 and 4 of 4, kept open 0 and 4, kept open and painted twice 0 and 0.
-Chromium and WebKit lost none with both (2 tries each). An earlier draft let the logo go before the slide was drawn, and Firefox lost its photos where `main` had them. The next export asks everything afresh.
+Chromium and WebKit lost none with both (2 tries each). An earlier draft let the logo go before the slide was drawn, and Firefox lost its photos where `main` had them. For the same reason the pictures the slide's CSS names are read before the swap, while they are still short addresses: read after it, that
+logo as a mask took 2 s longer in Chromium. The next export asks everything afresh.
 
 ## 3. What was tried and dropped
 
