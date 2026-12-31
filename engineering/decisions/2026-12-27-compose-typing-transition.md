@@ -87,7 +87,7 @@ the other rows are unthrottled.
 | Compose, Chrome | the slide moves 9 to 13 times in 60 keys → 32 to 37 times |
 | Compose, WebKit | 0.16 to 0.24 s → 0.19 to 0.30 s |
 
-In Compose in WebKit the slide moves less often while the key is held, but catches up sooner after it is let go: 1.9 to 2.2 s against
+In Compose in WebKit the slide moves less often while the key is held, but catches up sooner after it is let go: 0.9 to 2.2 s against
 2.6 to 4.0 s. The other cases are equal or better. Two rounds, 60 keys, one every 33 ms.
 
 ## What changed
