@@ -188,10 +188,10 @@ const MESSAGE = 'build(deps): bump x\n\nupdated-dependencies:\n- dependency-name
 const pull = { number: 7, title: 'bump x from 1.0.0 to 1.0.1', html_url: 'https://github.com/o/r/pull/7', draft: false, user: { login: 'dependabot[bot]' }, labels: [{ id: 1, name: 'dependencies' }], head: { sha: 'abc' }, auto_merge: null, body: 'not used' };
 
 test('the Dependabot armer reads a list of open PRs larger than 1 MB, and keeps only the fields it uses', (t) => {
-  const dryRun = (comments) => withGh(
+  const dryRun = (comments, conclusion = 'success') => withGh(
     t,
     [
-      ['check-runs', { total_count: 1, check_runs: [{ name: 'ci', status: 'completed', conclusion: 'success' }] }],
+      ['check-runs', { total_count: 1, check_runs: [{ name: 'ci', status: 'completed', conclusion }] }],
       ['commits/abc', { sha: 'abc', commit: { message: MESSAGE, committer: { date: '2026-12-30T00:00:00Z' } } }],
       ['issues/7/comments', comments],
       ['pulls?state=open', [{ ...pull, title: BIG, user: { login: 'someone' } }, pull]],
@@ -203,6 +203,8 @@ test('the Dependabot armer reads a list of open PRs larger than 1 MB, and keeps 
   assert.match(r.stdout, /^would arm {6}#7 bump x from 1\.0\.0 to 1\.0\.1: x \(patch\)$/m);
   assert.equal(r.calls.length, 4);
   for (const c of r.calls) assert.ok(c.includes('--jq'), `gh ${c.join(' ')} keeps every field`);
+  // What GitHub says about the checks reaches the verdict.
+  assert.match(dryRun([], 'failure').stdout, /^not green yet  #7 /m);
   // A stop still holds: the marker of an earlier arming is read out of the comments.
   assert.match(dryRun([{ id: 1, body: '<!-- dependabot-arm:abc -->' }]).stdout, /^held .*armed on this head before/m);
 });
