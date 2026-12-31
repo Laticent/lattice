@@ -3,6 +3,7 @@
 // right twice: the one whose slide, word or change it is. That is never typing someone else is doing, and no undo step of mine.
 
 import * as Y from 'yjs';
+import { isWhole } from './changes';
 import { BREAK } from './slide-edits';
 import type { Span } from './text-edits';
 
@@ -55,6 +56,7 @@ export class BreakKeeper {
 	private places: Y.RelativePosition[] = [];
 	private text: string;
 	private both = false;
+	private lump = false;
 	/** `mayWrite`: someone who only views leaves the text alone, also what they wrote before. */
 	constructor(
 		private readonly ytext: Y.Text,
@@ -63,11 +65,15 @@ export class BreakKeeper {
 		this.text = ytext.toString();
 	}
 
-	/** An update is about to come in. It names every letter its sender took out, also those that are gone here: then we both took
-	 *  out the same slide, neither having heard of the other. Someone who had heard took out only what was left. */
+	/** An update is about to come in. One change names every letter its sender took out, also those that are gone here: then we both
+	 *  took out the same slide, neither having heard of the other. Someone who had heard took out only what was left. All someone
+	 *  has, at once, says nothing of the kind: what they did is one lump, and two changes of theirs would look like one around a
+	 *  slide of mine. Then nothing is put right. `changes.ts` keeps that rare. */
 	hears(update: Uint8Array): void {
 		const { store } = this.ytext.doc as Y.Doc;
-		this.both = [...Y.decodeUpdate(update).ds.clients].some(([client, ranges]) =>
+		const { ds } = Y.decodeUpdate(update);
+		this.lump = isWhole(update, this.ytext.doc as Y.Doc);
+		this.both = [...ds.clients].some(([client, ranges]) =>
 			ranges.some(({ clock, len }) => {
 				const end = Math.min(clock + len, Y.getState(store, client));
 				for (let at = clock; at < end; ) {
@@ -84,7 +90,7 @@ export class BreakKeeper {
 	changed(e: Y.YTextEvent, text: string): void {
 		const before = this.text;
 		this.text = text;
-		const found = e.transaction.local ? this.note(e.delta, before) : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
+		const found = e.transaction.local ? this.note(e.delta, before) : this.lump ? [] : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));

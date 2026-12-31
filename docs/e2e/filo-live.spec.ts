@@ -1374,6 +1374,38 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 	});
 });
 
+// Someone back from a dropped connection sends all they did in one message. Taken for one change, a slide they deleted and a line
+// they rewrote on the next one looked like one change around that slide's title, and the slide was cut in two (#4823).
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session after a dropped connection ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	test('a guest who deletes a slide and rewrites a line while offline comes back to the same deck as the host', async ({ browser }, info) => {
+		type Net = { __dropNetwork: () => void; __offline: boolean };
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(networkSwitch);
+		});
+		await openCompose(guest);
+		await guest.evaluate(() => (window as unknown as Net).__dropNetwork());
+		const first = guest.locator('.cs-slide', { hasText: 'Body one.' });
+		await first.getByRole('button', { name: 'Delete slide' }).click();
+		// With others in the session it asks first, in the same press.
+		const sure = first.getByRole('button', { name: 'Confirm delete slide' });
+		if (await sure.count()) await sure.click();
+		await expect(first).toHaveCount(0);
+		await guest.locator('.cs-slide p', { hasText: 'Body two.' }).click({ clickCount: 3 });
+		await guest.keyboard.type('Rewritten');
+		const [, two, three] = DECK.split('\n\n---\n\n');
+		const mine = [two.replace('Body two.', 'Rewritten'), three].join('\n\n---\n\n');
+		await expect.poll(() => sourceOf(guest)).toBe(mine);
+		expect(await sourceOf(host), 'witness: the host has not heard').toContain('Body one.');
+		await guest.evaluate(() => {
+			(window as unknown as Net).__offline = false;
+		});
+		for (const page of [host, guest]) await expect.poll(() => sourceOf(page), { message: 'the same two slides on both screens', timeout: 120_000 }).toBe(mine);
+	});
+});
+
 /** Serves this context the Studio with the version a session had before `PROTOCOL_VERSION` 3, while `old.on`: a tab left open
  *  across a publish. `served`: how often each version went out. */
 type Published = { on: boolean; served: { old: number; now: number } };

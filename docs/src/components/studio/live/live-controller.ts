@@ -14,6 +14,7 @@ import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
 import { applyEdits, BreakKeeper, endLastLine } from './break-keeper';
+import { Changes, isWhole, packed, unpacked } from './changes';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
@@ -1022,7 +1023,7 @@ export class LiveController {
 			const session = createSession({
 				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
 				// Nothing of the deck goes either way: everyone keeps the text they have.
-				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
+				doc: { encodeAll: () => new Uint8Array(), applyRemote: () => {}, onLocal: () => () => {} },
 				host: { yields: true, name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
 			});
 			const end = () => {
@@ -1177,11 +1178,21 @@ export class LiveController {
 			if (client === aw.clientID) return undefined;
 			return rt?.session.getState().members.find((m) => m.client === client)?.id;
 		};
+		const changes = new Changes();
 		const docStream = {
-			encodeAll: () => Y.encodeStateAsUpdate(doc),
-			applyRemote: (u: Uint8Array) => {
-				this.breaks?.hears(u);
-				Y.applyUpdate(doc, u, REMOTE);
+			encodeAll: () => changes.all(doc),
+			applyRemote: (message: Uint8Array) => {
+				for (const u of unpacked(message, doc)) {
+					this.breaks?.hears(u);
+					// Kept for others who missed it, but only what was new to us, and never a whole text.
+					let isNew = false;
+					const seen = () => { isNew = true; };
+					const whole = isWhole(u, doc);
+					doc.once('update', seen);
+					Y.applyUpdate(doc, u, REMOTE);
+					doc.off('update', seen);
+					if (isNew && !whole) changes.add(u);
+				}
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;
 					this.maybeOpenShared();
@@ -1189,7 +1200,9 @@ export class LiveController {
 			},
 			onLocal(cb: (u: Uint8Array) => void) {
 				const h = (u: Uint8Array, origin: unknown) => {
-					if (origin !== REMOTE) cb(u);
+					if (origin === REMOTE) return;
+					changes.add(u);
+					cb(packed([u]));
 				};
 				doc.on('update', h);
 				return () => doc.off('update', h);
@@ -1424,7 +1437,7 @@ export class LiveController {
 		// My typing, for the "editing" mark.
 		let lastEdit = 0;
 		const onLocalEdit = (_e: unknown, tr: Y.Transaction) => {
-			if (!tr.local) return;
+			if (!tr.local || tr.origin === 'keep-breaks') return; // a break put back is no typing
 			const t = session.now();
 			this.myEditAt = t;
 			if (t - lastEdit < 1000) return;

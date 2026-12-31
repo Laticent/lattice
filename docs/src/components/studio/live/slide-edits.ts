@@ -21,8 +21,13 @@ function linesOf(text: string, { units, seps }: DeckIndex): Lines[] {
 		const from = start + (slide.trim() ? slide.length - slide.trimStart().length : 0);
 		const to = from + slide.trim().length;
 		const line = text.indexOf('\n', to);
-		// An empty slide has no line of its own.
 		const last = seps.find((x) => x.index >= to)?.index ?? text.length;
+		// An empty slide has no line of its own: the blank line above the next break is that break's.
+		if (from === to && i + 1 < units.length) {
+			const over = seps.findLast((x) => x.index < last);
+			const at = Math.max(over ? over.index + over.length : 0, text[last - 1] === '\n' ? last - 1 : last);
+			return { from: at, to: at, next: at };
+		}
 		return { from, to, next: i + 1 < units.length || line >= 0 ? Math.min(line < 0 ? text.length : line + 1, last) : text.length };
 	});
 }
@@ -49,7 +54,8 @@ class Steps {
 		const all = this.lines();
 		const { from, next } = all[i];
 		const gap = i ? this.text.slice(all[i - 1].next, from) : this.text.slice(next, all[1]?.from ?? next);
-		if (i) this.edit(all[i - 1].next, next, '');
+		// Text right on top of a break makes it a heading.
+		if (i) this.edit(all[i - 1].next, next, this.text.startsWith('---', next) ? '\n' : '');
 		else this.edit(from, all[1]?.from ?? next, '');
 		return gap;
 	}
@@ -58,9 +64,10 @@ class Steps {
 		const all = this.lines();
 		if (i > all.length) return false;
 		const at = i ? all[i - 1].next : (all[0]?.from ?? 0);
+		const under = this.text.startsWith('---', at) ? '\n' : '';
 		// The deck's last line may not end in a line break.
 		if (!i) this.edit(at, at, `${body}\n${gap}`);
-		else if (this.text[at - 1] === '\n') this.edit(at, at, `${gap}${body}\n`);
+		else if (this.text[at - 1] === '\n') this.edit(at, at, `${gap}${body}\n${under}`);
 		else this.edit(at, at, `\n${gap}${body}`);
 		return true;
 	}
