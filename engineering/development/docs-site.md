@@ -357,7 +357,7 @@ npm run build:e2e            # astro build (+ portal/playground sync) → dist/
 npm run preview:e2e &        # astro preview on :4321 (playwright reuses it locally)
 npm run test:e2e             # full suite, all three projects
 npm run test:e2e:smoke       # the @smoke chrome subset only (desktop, 8-10 min)
-npm run test:e2e:smoke:phone # the @phone-smoke subset (webkit-phone, ~1.5 min)
+npm run test:e2e:smoke:phone # the @phone-smoke subset (webkit-phone, 2 to 4 min on CI)
 npm run test:e2e -- e2e/inspector.spec.ts --project=desktop   # one spec
 npx playwright test --project=desktop --grep @perf             # preview render-path perf
 ```
@@ -373,10 +373,10 @@ workflow, or `workflow_dispatch` with `spec: e2e/<name>.spec.ts`). It runs only 
 across every project, and files nothing on the rolling issue (only a scheduled or unfiltered
 run on `main` does).
 
-**The nightly's sixteen `e2e` legs (eight until 2026-12-04, twelve until 2026-12-23, each the owner's pick) are dealt by measured time, not by Playwright's `--shard`.** Sixteen gives a leg on a slow runner room under the 45-minute step: runners differ about 1.3× in speed, and which leg draws a slow one is chance (`engineering/decisions/2026-12-23-nightly-legs-headroom.md`).
+**The nightly's twenty `e2e` legs (eight until 2026-12-04, twelve until 2026-12-23, sixteen until 2026-12-30, each the owner's pick) are dealt by measured time, not by Playwright's `--shard`.** Twenty gives a leg on a slow runner room under the 45-minute step: runners differ about 1.4× in speed, and which leg draws a slow one is chance (`engineering/decisions/2026-12-23-nightly-legs-headroom.md`).
 `--shard=K/N` cuts the test list into equal counts in project order, so every WebKit and Gecko
 test landed in the last legs (2026-11-16: legs 7 and 8 at 38.7 and 43.9 min against the
-45-minute step, leg 1 at 22.1). Each leg sets `E2E_SHARD=K/16` instead, and
+45-minute step, leg 1 at 22.1). Each leg sets `E2E_SHARD=K/20` instead, and
 `playwright.config.ts` gives every project the spec files it runs in that leg
 (`docs/e2e/shard-plan.mjs`). The unit is one (project, spec file) pair. A pair with a weight in
 `docs/e2e/shard-weights.json` (seconds) is dealt longest-first by `tools/shard-tests.js`'s
@@ -391,15 +391,18 @@ in another. Replays of five nights' measured seconds read 1.01-1.03x the mean, b
 optimistic: **heavy specs that share a leg slow each other** (about +55% on 2026-11-17), so a
 plan's own run measures worse than a replay predicts. A pair with no weight goes to the leg a
 hash of its name picks, so a new spec spreads out rather than piling into one leg. Every pair
-lands in exactly one leg: check with `E2E_SHARD=K/16 npx playwright test --list` for each K, whose
-union is the unsharded `--list` with no duplicates. Unset, nothing changes, so a laptop and the
+lands in exactly one leg: check with `E2E_SHARD=K/20 npx playwright test --list` for each K, whose
+union is the unsharded `--list` with no duplicates (both need a site build in `docs/dist`). Unset, nothing changes, so a laptop and the
 per-PR jobs run as before.
 
 **Re-bless the weights** when the legs drift past about 1.5x their mean. Download
-`studio-e2e-text-1` to `-16` from three or more recent **scheduled** runs (a dispatch can run a
-subset, and its pairs would read as cheap), unzip each into `r<run id>-<K>/`, then run
+`studio-e2e-text-1` to `-20` from three or more recent runs of the whole suite, scheduled or
+dispatched with `spec: e2e/` (a subset's pairs would read as cheap, and so would a leg cut in the newest run), unzip each into `r<run id>-<K>/`, then run
 `node scripts/e2e-shard-bless.mjs <dir>` from `docs/`. It prints each run's measured legs and the
-plan the new weights would give (test seconds over 2 workers), and `--write` rewrites the weights.
+plan the new weights would give (test seconds over 2 workers). A weight is each test's median over
+the runs, summed over the tests in the newest one, so a file that grew is weighed at its new size; `--write` rewrites the weights.
+`test/unit/tools/e2e-shard-plan.test.js` then fails if a leg, on a slow runner, is expected past 90% of the step's
+limit: the suite needs more legs or less work. It reads the committed weights, so it sees growth at a re-bless, not before.
 
 **`@perf` — the preview render-path measurement** (`e2e/studio-preview-perf.spec.ts`). Reports
 raw per-render RENDER / FRAME / TOTAL for the two interactions that drive a preview render —
@@ -634,11 +637,12 @@ presence, or location**:
 The `@smoke`-tagged subset is the chrome sanity net: 224 tests on the desktop
 project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
 PR also runs the `@phone-smoke` tests on `webkit-phone` in their own job,
-`studio-smoke-phone` (`npm run test:e2e:smoke:phone`, about 1.5 min, 11 tests on
-2026-12-15), split off so each job keeps its own margin under its cap: the ☰ menu,
-Compose click popovers, lint underlines and the typed-text invariants. The first
-three regressed recently, the ☰ menu on WebKit alone. **On CI
-it records no trace and no video** (`E2E_RECORD=off`, set only on those jobs):
+`studio-smoke-phone` (`npm run test:e2e:smoke:phone`), split off so each job keeps
+its own margin under its cap: the ☰ menu, Compose click popovers, lint underlines
+and the typed-text invariants. The first three
+regressed recently, the ☰ menu on WebKit alone. Its 18 tests take about 2 to 3.7 min
+(126 passing runs, 2026-12-29 and 30). One slow run took 4.1, so the step stops at
+7 minutes. **On CI it records no trace and no video** (`E2E_RECORD=off`, set only on those jobs):
 recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still
 uploads its screenshot and error context; for the trace, re-run the failed spec

@@ -21,23 +21,23 @@ export function readBreakpoint(): Breakpoint {
 	return 'desktop';
 }
 
+/** Hear when any of `queries` changes. */
+function onMedia(queries: readonly string[], tell: () => void): () => void {
+	if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+	const lists = queries.map((q) => window.matchMedia(q));
+	for (const mq of lists) mq.addEventListener('change', tell);
+	return () => {
+		for (const mq of lists) mq.removeEventListener('change', tell);
+	};
+}
+
+// READ AT EVERY RENDER, not kept in a state (#4792). A phone turned sideways changes its width and its orientation at once, and the browser
+// tells of the two one after the other. Two states then gave one render in between with a new width and the old turn: a phone laid out as a
+// tablet. Read at the render, both are of the same moment.
+const onWidth = (tell: () => void) => onMedia(['(max-width: 699px)', '(max-width: 1099px)'], tell);
+
 export function useBreakpoint(): Breakpoint {
-	const [bp, setBp] = React.useState<Breakpoint>(readBreakpoint);
-
-	React.useEffect(() => {
-		const mqMobile = window.matchMedia('(max-width: 699px)');
-		const mqTablet = window.matchMedia('(max-width: 1099px)');
-		const update = () => setBp(readBreakpoint());
-		update();
-		mqMobile.addEventListener('change', update);
-		mqTablet.addEventListener('change', update);
-		return () => {
-			mqMobile.removeEventListener('change', update);
-			mqTablet.removeEventListener('change', update);
-		};
-	}, []);
-
-	return bp;
+	return React.useSyncExternalStore(onWidth, readBreakpoint, () => 'desktop');
 }
 
 /**
@@ -79,19 +79,10 @@ export function readLandscapePhone(): boolean {
 	return window.matchMedia(LANDSCAPE_PHONE_QUERY).matches;
 }
 
+const onTurn = (tell: () => void) => onMedia([LANDSCAPE_PHONE_QUERY], tell);
+
 export function useLandscapePhone(): boolean {
-	const [is, setIs] = React.useState<boolean>(readLandscapePhone);
-
-	React.useEffect(() => {
-		if (typeof window === 'undefined' || !window.matchMedia) return;
-		const mq = window.matchMedia(LANDSCAPE_PHONE_QUERY);
-		const update = () => setIs(mq.matches);
-		update();
-		mq.addEventListener('change', update);
-		return () => mq.removeEventListener('change', update);
-	}, []);
-
-	return is;
+	return React.useSyncExternalStore(onTurn, readLandscapePhone, () => false);
 }
 
 // The scope rail shows icon + caption at 72px, but at the NARROW end of desktop

@@ -161,7 +161,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 
 	const reveal = React.useCallback(() => {
 		const t = target.current
-		if (!t?.el.isConnected) return hide()
+		// `data-pane-off`: a phone's pane that is not the one shown. The buttons are drawn in `body`, so they would show over the other.
+		if (!t?.el.isConnected || t.el.closest("[data-pane-off]")) return hide()
 		const flight = pending.current
 		if (flight) {
 			// Re-aim once the scroll settles: a lazily measured editor grows while the jump travels.

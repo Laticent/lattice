@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureSavedSlide, deckSignature, dropStaleSavedSlide, fingerprint, forgetSavedSlide, paintSavedSlide, ruleApplies, SAVED_SLIDE_KEY, type SavedSlide, saveSavedSlide, storeSavedSlide, testableSelector, trimmedCss } from './saved-slide';
 
 // A document with one slide, the shape the preview frame holds.
@@ -342,6 +342,33 @@ describe('paintSavedSlide (the head part)', () => {
 		expect(painted()?.style.opacity).toBe('0');
 		dropStaleSavedSlide('changed', 2);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
+	});
+	it('claims the title font for the page before the frame that uses it exists (Firefox counts no use in a frame)', () => {
+		const framesThen: number[] = [];
+		const load = vi.fn((_font: string) => {
+			framesThen.push(document.querySelectorAll('iframe').length);
+			return Promise.reject(new Error('offline'));
+		});
+		Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+		try {
+			storeSavedSlide(record);
+			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(load).toHaveBeenCalledWith(expect.stringContaining('Playfair Display'));
+			expect(framesThen).toEqual([0]);
+			expect(painted(), 'and the slide is painted, font or no font').not.toBeNull();
+		} finally {
+			Reflect.deleteProperty(document, 'fonts');
+		}
+	});
+	it('says when the copy is on screen, which the failure rules in studio.astro read', async () => {
+		storeSavedSlide(record);
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(document.documentElement.getAttribute('data-ssr-saved-slide'), 'said to be shown before it was').toBe('');
+		painted()?.dispatchEvent(new Event('load'));
+		await vi.waitFor(() => expect(document.documentElement.getAttribute('data-ssr-saved-slide')).toBe('shown'));
+		expect(painted()?.style.opacity).toBe('1');
 	});
 	it('drops the copy of a slide the author has left, and its fonts arriving late do not bring it back', async () => {
 		storeSavedSlide(record);

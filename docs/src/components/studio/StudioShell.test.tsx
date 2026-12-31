@@ -151,7 +151,8 @@ describe('StudioShell — smoke', () => {
 		// Panels start closed at every stop (Craft shows the activity-bar launcher; panels
 		// open on demand — posture never force-opens one). Dock the Coach to assert its cards.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
-		expect(screen.getByText('Feybon')).toBeInTheDocument();
+		// The name is the logo's own lettering, a mask, so it is not text.
+		expect(screen.getByRole('button', { name: 'Feybon — workspace launcher' }).querySelector('.brand-name')).toBeInTheDocument();
 		expect(screen.getByText('Q3 Board Review')).toBeInTheDocument();
 		// The Coach is its own panel now (its header names it), not a tab in "Mastro".
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
@@ -375,10 +376,9 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// swap directly (the button vanishing alone would follow from the posture change).
 		expect(screen.queryByRole('button', { name: 'Edit this slide' })).not.toBeInTheDocument();
 		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
-		const editorWrap = document.getElementById('studio-pane-editor')?.parentElement;
-		const previewWrap = document.getElementById('studio-pane-preview')?.parentElement;
-		expect(editorWrap?.className).not.toContain('invisible'); // editor pane now active
-		expect(previewWrap?.className).toContain('invisible'); // preview pane swapped out
+		const pane = (id: string) => document.getElementById(id)?.closest('[data-pane-role]');
+		expect(pane('studio-pane-editor')).not.toHaveAttribute('data-pane-off'); // editor pane now active
+		expect(pane('studio-pane-preview')).toHaveAttribute('data-pane-off'); // preview pane swapped out
 	});
 
 	it('a returning user boots straight into Craft — the full surface, no cue', () => {

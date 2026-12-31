@@ -202,7 +202,7 @@ const openNotesOfTwo = async (page: Page) => {
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -240,6 +240,10 @@ async function liveSession(
 	await host.locator('#live-start-name').fill('Host');
 	await host.getByRole('button', { name: 'Start live session' }).click();
 	await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	if (fault.viewer) {
+		await host.getByRole('button', { name: 'Link permission' }).click();
+		await host.getByRole('menuitem', { name: 'Can view' }).click();
+	}
 	const link = await host.locator('input[aria-label="Invite link"]').inputValue();
 	expect(link, 'witness: the panel shows an invite link').toContain('#live=');
 
@@ -1405,6 +1409,88 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		const whole = (t: string | null) => !!t && t.includes('Body one.') && t.includes('Body three.') && t.includes('Written while the host was away.');
 		await expect.poll(async () => whole(await deckEditorText(host)), { message: 'the host shows the whole shared deck', timeout: 30_000 }).toBe(true);
 		expect(whole(await deckEditorText(guest)), 'the guest still has the whole deck').toBe(true);
+	});
+
+	// The session takes a moment to come back, and seconds on a slow machine. Another deck opened in that time ended it with no
+	// question. The moment is held open here, so every machine meets it: by the session code, which is still on its way, or by the
+	// first thing the return does. In the third, the host has started a new session by the time the old one could come back.
+	for (const [when, held] of [['before the session code has loaded', 'code'], ['before the reloaded session is back', 'return'], ['and starts a new session before the old one is back', 'new']] as const) test(`a host who opens another deck ${when} is asked first, it stays ended, and the guest is told`, async ({ browser }, info) => {
+		type Hooks = { __opening?: boolean; __letOpen?: () => void };
+		// Who only views can't take the session over, so however slow the machine is, the guest is still there to be told.
+		let code = '';
+		let codeAsked = false;
+		let letCode = () => {};
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true }, async (ctx, role) => {
+			if (role === 'host') ctx.on('request', (r) => {
+				if (/\/_astro\/live-controller\.[^/]+\.js$/.test(r.url())) code = new URL(r.url()).pathname;
+			});
+		});
+		const save = () => host.evaluate(() => sessionStorage.getItem('feybon-live-host'));
+		await expect.poll(save, { message: 'witness: the session is saved for the reload', timeout: 30_000 }).not.toBeNull();
+		const room = JSON.parse((await save()) ?? '').room;
+		if (held === 'code') {
+			expect(code, 'witness: the session code came from its own file').not.toBe('');
+			const go = new Promise<void>((done) => {
+				letCode = done;
+			});
+			// WebKit takes the file from memory on a reload, where no route sees it. The reloaded page asks for it by another address.
+			await host.route((url) => url.pathname.startsWith('/studio'), async (route) => {
+				if (route.request().resourceType() !== 'document') return route.continue();
+				const response = await route.fetch();
+				const map = JSON.stringify({ imports: { [code]: `${code}?held` } });
+				await route.fulfill({ response, body: (await response.text()).replace('<head>', `<head><script type="importmap">${map}</script>`) });
+			});
+			await host.route((url) => url.pathname === code && url.search === '?held', async (route) => {
+				codeAsked = true;
+				await go;
+				await route.continue();
+			});
+		} else await host.addInitScript(() => {
+			const subtle = crypto.subtle;
+			const decrypt = subtle.decrypt.bind(subtle);
+			const w = window as unknown as Hooks;
+			const go = new Promise<void>((done) => {
+				w.__letOpen = done;
+			});
+			Object.defineProperty(subtle, 'decrypt', {
+				configurable: true,
+				value: async (...a: Parameters<typeof decrypt>) => {
+					const first = !w.__opening; // the old session's own save; a new session opens what it needs
+					w.__opening = true;
+					if (first) await go;
+					return decrypt(...a);
+				},
+			});
+		});
+		await host.reload();
+		await expect.poll(async () => codeAsked || (await host.evaluate(() => (window as unknown as Hooks).__opening === true)), { message: 'witness: the session is on its way back', timeout: 60_000 }).toBe(true);
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click();
+		await expectNotice(host, /Live session ended/);
+		await toSourceIfCompose(host);
+		await expect(host.locator('.cm-content')).not.toContainText('Body two.');
+		if (held === 'new') {
+			const start = host.getByRole('button', { name: 'Start live session' });
+			if (!(await start.isVisible())) await host.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+			await host.locator('#live-start-name').fill('Host');
+			await start.click();
+			await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+		}
+		letCode();
+		await host.evaluate(() => (window as unknown as Hooks).__letOpen?.());
+		await expectNotice(guest, /The host ended the session/);
+		await expect(guest.locator('.cm-content, .cs-host').first(), 'the guest keeps the deck').toContainText('Body two.');
+		// It is over for the host too once it lets go of the session, which it held against a second tab.
+		await expect.poll(() => host.evaluate(async (old) => (await navigator.locks.query()).held?.filter((l) => l.name?.startsWith('feybon-live-host:') && l.name.includes(old)).length, room), { timeout: 30_000 }).toBe(0);
+		await expect(host.locator('.cm-content'), 'the shared text went into another deck').not.toContainText('Body two.');
+		if (held === 'new') {
+			await expect(host.getByText('In this session (1/4)'), 'the new session was replaced or ended').toBeVisible();
+			await expect.poll(async () => JSON.parse((await save()) ?? 'null')?.room ?? room, { message: 'the new session is not the one saved for a reload' }).not.toBe(room);
+			return;
+		}
+		await expect(host.locator('[data-live-pill]'), 'the session came back on another deck').toHaveCount(0);
+		expect(await save()).toBeNull();
 	});
 
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {

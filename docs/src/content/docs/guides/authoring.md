@@ -5,8 +5,10 @@ description: How a Feybon deck is built — slides, layouts, slots and deck sett
 
 A Feybon deck is a run of slides, and each slide uses one named
 **layout** (a *layout*, in the catalog's vocabulary). In the
-[Studio](https://feybon.studio/) you write in **Compose**: type a headline and its
-points, and pick the slide's layout from the layout button above it. The
+[Studio](https://feybon.studio/) you write in **Compose**: type `#`, a space
+and a headline, press Enter, then type `-`, a space and your first point. Each
+Enter after that starts the next point. Pick the slide's layout from the layout
+button above it. The
 layout decides the structure, and what you write fills its **slots**: the
 title, the cards, the closing insight. **Deck settings**, in the **Deck**
 panel (palette, finish, header, footer, page numbers), apply to every slide. You never set fonts,

@@ -48,6 +48,9 @@ import { BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURE_ALIASES, POSTURES } fro
 import { BUILTIN_PALETTES } from '../components/studio/palettes';
 import { BLANK_DECK_RE, PHONE_PANE_KEY, START_TOP_FALLBACK, START_TOP_KEY } from '../components/studio/boot-pane';
 import { EmptyDeckStartSkeleton } from '../components/studio/EmptyDeckStart';
+import { EARLY_BUTTONS, installEarlyPress } from '../components/studio/early-press';
+import { LoadingPresentCover } from '../components/studio/LoadingPresentCover';
+import { HOST_KEY, JOIN_KEY } from '../components/studio/live/live-store';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -408,16 +411,19 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
 /* THE PREVIEW FAILED: its card replaces this shell, unless the shell shows a slide. That slide is still right and all there is
    to see, so it stays, and the card (late, missing or failed render, all with Retry) is drawn as a bar along its foot, as
    nacre-loader.css draws one over a live slide. The slide is cut short by the bar's height, so the bar in the app below
-   shows through and takes the press. CSS alone, because it must end the moment the slide does: an edit, a move to
-   another slide or a theme change fades the copy out, and the full card is back. A crashed preview always replaces the shell. */
-:root:has([data-slide-frame] [role=alert]) #studio-ssr-shell,:root:not(:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"])):has([data-slide-frame] .nacre-failed) #studio-ssr-shell{display:none;}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
-:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
-:root:has([aria-label="Live deck preview"] .nacre-failed) #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
+   shows through and takes the press. The rules read two attributes, each set in the task that changes what it says: shown, while the
+   copy is up (saved-slide.ts), so an edit, a move to another slide or a theme change ends the bar with it and the full card
+   is back; and data-preview, failed or crashed (StudioShell tellShell). A crashed preview always replaces the shell.
+   Never :has() for this: on :root every typed letter restyled the page, and on the shell WebKit showed the first slide
+   0.3 s later at phone size (gotchas/css.md). */
+:root[data-ssr-shell] #studio-ssr-shell[data-preview=crashed],:root[data-ssr-shell]:not([data-ssr-saved-slide=shown]) #studio-ssr-shell[data-preview=failed]{display:none;}
+:root[data-ssr-saved-slide=shown] #studio-ssr-shell ~ * [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
+:root[data-ssr-saved-slide=shown] #studio-ssr-shell ~ * [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+:root[data-ssr-saved-slide=shown] #studio-ssr-shell ~ * [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
+#studio-ssr-shell[data-preview=failed] #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
 @media (max-width:359px){:root{--late-h:4rem;}}
 /* A phone on its side: the slide reaches down to the "New slide" button, which would cover Retry at the right end. */
-@media (max-height:500px){:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{flex-direction:row-reverse;}}
+@media (max-height:500px){:root[data-ssr-saved-slide=shown] #studio-ssr-shell ~ * [aria-label="Live deck preview"] .nacre-failed{flex-direction:row-reverse;}}
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.
@@ -623,6 +629,21 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			   silently stop hiding the editor at Read. data-pane-role is set beside the id on
 			   the same element and is already relied on by the e2e suite, so it does render. */
 			[data-studio-split][data-studio-stop="read"] > [data-pane-role="editor"] { display: none !important; }
+			/* PHONE → the same two panes, one over the other (#4792). They are the tablet's and desktop's own elements, so a turn or a
+			   resize never builds an editor again. The pane not shown stays laid out at full size, so a swap to it is instant. The
+			   library writes touch-action inline, last, for its dividers; a phone has none, and pinch and sideways scroll need it off. */
+			[data-studio-phone] { position: relative; touch-action: auto !important; }
+			[data-studio-phone] > [data-slot="resizable-handle"] { display: none; }
+			[data-studio-phone] > [data-pane-role] { position: absolute; inset: 0; z-index: 10; }
+			[data-studio-phone] > [data-pane-role] > div { touch-action: auto !important; }
+			[data-studio-phone] > [data-pane-off] { visibility: hidden; pointer-events: none; z-index: auto; }
+			/* Held: the person is still typing in it, behind the slide, and a hidden element can't have the focus.
+			   Its controls are hidden, so that no key or screen reader meets them. A link in the text is text: hidden, it is
+			   taken out by the next letter. A button drawn in the text is in a part that can't be edited. */
+			[data-studio-phone] > [data-pane-off="held"] { visibility: visible; opacity: 0; }
+			[data-studio-phone] > [data-pane-off="held"] :is(button, a, input, select, textarea, [role="button"], [tabindex]):not(:focus-within, [contenteditable="true"] *),
+			[data-studio-phone] > [data-pane-off="held"] :is(button, a, [role="button"])[contenteditable="false"]:not(:focus-within),
+			[data-studio-phone] > [data-pane-off="held"] [contenteditable="false"] :is(button, a, input, select, textarea, [role="button"], [tabindex]):not(:focus-within, [contenteditable="false"] [contenteditable="true"] *) { visibility: hidden; }
 		</style>
 		<style is:inline set:html={SHELL_CHROME_CSS + '\n' + SHELL_BANDS_CSS + '\n' + SHELL_NACRE_CSS}></style>
 		{/* Notes on the boot script below, kept here so they do not ship in every page's HTML (the Studio's HTML is held to a
@@ -1196,6 +1217,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		</div>
 		<div role="status"><div class="studio-late"><span>The Studio is still loading. If nothing changes, reload the page.</span><a href="">Reload</a></div></div>
 		<script is:inline>document.querySelector(".studio-late a").onclick=()=>{location.reload();return false}</script>
+		{/* A press on Present before the app runs is kept, under the cover the app itself shows (early-press.ts). The live region
+		    is there, empty, from the start, for the reason `.studio-late` gives. After that bar, whose rule needs it next to the shell. */}
+		<div role="status"><div id="studio-early" style="display:none"><LoadingPresentCover quiet /></div></div>
+		<script is:inline set:html={`(${installEarlyPress.toString().replace(/^\t+/gm, '')})(${JSON.stringify(EARLY_BUTTONS)},${JSON.stringify([JOIN_KEY, HOST_KEY])});`}></script>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both
 		     downloads as soon as the island's code is in, instead of when the shell has mounted. -->
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>

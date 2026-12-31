@@ -1,5 +1,6 @@
 import { Download, SlidersHorizontal, Upload } from 'lucide-react';
 import * as React from 'react';
+import { messageForFailure } from '@/lib/chunk-load';
 import { notify } from '@/lib/notify';
 import { saveReportsItself } from './download';
 import { decksLiveLine } from './storage-copy';
@@ -67,7 +68,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			if (gaps.length) notify(`${verb}, but some items won't restore.`, { description: `${gaps.join('; and ')}. Keep the original files, or remove some and back up again.`, duration: DEGRADED_TOAST_MS });
 			else if (!saveReportsItself()) notify('Backup downloaded — your whole workspace, yours to keep.');
 		} catch (e) {
-			notify(`Backup failed: ${(e as Error)?.message || 'unknown error'}`, { tone: 'error' });
+			notify(`Backup failed: ${messageForFailure(e, (e as Error)?.message || 'unknown error')}`, { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -94,7 +95,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			notify(`${done} Reloading…`, notRestored ? { description: notRestored } : undefined);
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
-			const why = (e as Error)?.message || 'not a workspace backup';
+			const why = messageForFailure(e, (e as Error)?.message || 'not a workspace backup');
 			// Failed after it began writing decks (`restoreWorkspace` holds the editor's writes from there): this tab's
 			// deck is stale, so it reloads onto what was restored, as a finished restore does, and says so. It does not claim
 			// the decks are all in: a deck the import refused would be lost from that claim.
