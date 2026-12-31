@@ -110,7 +110,13 @@ describe('words left behind in a session', () => {
 	it('two changes are one: each letter that stays, comes or goes', () => {
 		const run = (text: string, delta: Parameters<typeof andThen>[0]) => {
 			let at = 0;
-			return delta.map((d) => (typeof d.insert === 'string' ? d.insert : typeof d.insert === 'number' ? '_'.repeat(d.insert) : d.delete ? ((at += d.delete), '') : text.slice(at, (at += d.retain ?? 0)))).join('') + text.slice(at);
+			let out = '';
+			for (const { retain = 0, delete: gone = 0, insert = '' } of delta) {
+				out += typeof insert === 'number' ? '_'.repeat(insert) : insert;
+				out += text.slice(at, at + retain);
+				at += retain + gone;
+			}
+			return out + text.slice(at);
 		};
 		const first = [{ retain: 2 }, { delete: 2 }, { insert: 'xyz' }, { retain: 1 }];
 		const next = [{ retain: 1 }, { insert: 'NEW' }, { retain: 2 }, { delete: 3 }, { insert: '!' }];

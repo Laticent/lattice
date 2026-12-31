@@ -74,16 +74,20 @@ const runsInto = (above: string, below: string) => (/[^\n]$/.test(above) && slid
 const endsInBreak = (text: string) => !text.trim() || isBreak.test(lastLine(text));
 const startsInBreak = (text: string) => !text.trim() || breakFirst.test(text);
 
+/** The parts of `delta`: what each keeps, takes out (a length) or puts in, and where it starts in the new text and in the old. */
+function partsOf(delta: Y.YTextEvent['delta']): { at: number; was: number; kept: number; gone: number; put: string }[] {
+	let [at, was] = [0, 0];
+	return delta.map((d) => {
+		const part = { at, was, kept: d.retain ?? 0, gone: d.delete ?? 0, put: typeof d.insert === 'string' ? d.insert : '' };
+		at += part.kept + part.put.length;
+		was += part.kept + part.gone;
+		return part;
+	});
+}
+
 /** Where in the new text `delta` took a break out and put nothing in. */
 function takenOut(delta: Y.YTextEvent['delta'], before: string): number[] {
-	let [at, was] = [0, 0];
-	return delta.flatMap((d, i) => {
-		const here = at;
-		const gone = d.delete ? before.slice(was, was + d.delete) : '';
-		was += d.retain ?? d.delete ?? 0;
-		at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
-		return isBreak.test(gone) && delta[i - 1]?.insert === undefined && delta[i + 1]?.insert === undefined ? [here] : [];
-	});
+	return partsOf(delta).flatMap(({ at, was, gone }, i, all) => (isBreak.test(before.slice(was, was + gone)) && !all[i - 1]?.put && !all[i + 1]?.put ? [at] : []));
 }
 
 /** Runs `write` once, when the change that is coming in is done. `once` alone can run it twice: a write waiting before it ends in
@@ -119,6 +123,11 @@ function withoutTaken(delta: Y.YTextEvent['delta'], taken: readonly Range[]): Y.
 }
 
 type Mark = { id: Y.ID; gone: boolean };
+/** A letter that a change of mine put in, or took out when it put none in. */
+function markOf({ doc, deleteSet }: Y.Transaction, put: boolean): Mark {
+	const [first] = [...deleteSet.clients].flatMap(([client, ranges]) => ranges.map((x) => Y.createID(client, x.clock)));
+	return put || !first ? { id: Y.createID(doc.clientID, Y.getState(doc.store, doc.clientID) - 1), gone: false } : { id: first, gone: true };
+}
 
 export class BreakKeeper {
 	/** `change`: a letter that change put in, or took out when it put none in. Null where I joined two slides. */
@@ -186,30 +195,20 @@ export class BreakKeeper {
 	/** Remembers where I put a slide in or took one out. What Undo or Redo brings back can stand next to a slide it was not next to
 	 *  before: a whole slide is one again, with a break on both sides. */
 	private note({ delta, transaction }: Y.YTextEvent, before: string, text: string): Span[] {
-		const { clientID, store } = transaction.doc;
-		const put = delta.some((x) => typeof x.insert === 'string' && x.insert.trim());
-		const [first] = [...transaction.deleteSet.clients].flatMap(([client, ranges]) => ranges.map((x) => Y.createID(client, x.clock)));
-		const change: Mark | null = put || !first ? { id: Y.createID(clientID, Y.getState(store, clientID) - 1), gone: false } : { id: first, gone: true };
-		const back: Span[] = [];
+		const parts = partsOf(delta);
+		const put = parts.some((x) => x.put.trim());
+		const change = markOf(transaction, put);
 		const out: { slide: string; alone: boolean }[] = [];
-		let [at, was] = [0, 0];
-		for (const d of delta) {
-			if (d.delete) {
-				const end = was + d.delete;
-				const gone = before.slice(was, end);
-				const { slide } = within(gone);
-				const alone = !!slide && standsAlone(before, was + gone.indexOf(slide), slide.length);
-				if (slide) out.push({ slide, alone });
-				// Only a break, or a break and some text: I joined two slides, and they stay so.
-				if (isBreak.test(gone)) this.look(alone || put ? change : null, at);
-			}
-			if (typeof d.insert === 'string') {
-				if (isBreak.test(d.insert)) this.look(change, at, at + d.insert.length);
-				back.push(...this.broughtIn(d.insert, at, text, this.isUndo(transaction.origin)));
-			}
-			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
-			was += d.retain ?? d.delete ?? 0;
+		for (const { at, was, gone, put: added } of parts) {
+			const text = before.slice(was, was + gone);
+			const { slide } = within(text);
+			const alone = !!slide && standsAlone(before, was + text.indexOf(slide), slide.length);
+			if (slide) out.push({ slide, alone });
+			// Only a break, or a break and some text: I joined two slides, and they stay so.
+			if (isBreak.test(text)) this.look(alone || put ? change : null, at);
+			if (isBreak.test(added)) this.look(change, at, at + added.length);
 		}
+		const back = parts.flatMap(({ at, put }) => (put ? this.broughtIn(put, at, text, this.isUndo(transaction.origin)) : []));
 		// What this browser puts right by itself is no change that Undo takes back.
 		if (transaction.origin !== 'keep-breaks' && transaction.origin !== 'left-behind') this.leave(delta, before, text);
 		this.places = this.places.slice(-MAX_PLACES);
@@ -225,18 +224,20 @@ export class BreakKeeper {
 
 	/** Remembers what stood right under each part of a change of mine, before or after it. */
 	private leave(delta: Y.YTextEvent['delta'], before: string, text: string): void {
-		let [at, was, from, wasFrom] = [0, 0, 0, 0];
-		for (const [i, d] of delta.entries()) {
-			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
-			was += d.retain ?? d.delete ?? 0;
-			if (d.retain) [from, wasFrom] = [at, was];
-			else if (!delta[i + 1] || delta[i + 1].retain) {
-				const { item } = Y.createRelativePositionFromTypeIndex(this.ytext, at);
-				const id = `${item?.client}:${item?.clock}`;
-				if (runsInto(before.slice(0, was), before.slice(was)) || runsInto(text.slice(0, at), text.slice(at))) this.under.runs.set(id, item);
-				if (isLoose(before, wasFrom, before.slice(wasFrom, was)) || isLoose(text, from, text.slice(from, at))) this.under.whole.set(id, item);
-			}
+		let [from, wasFrom] = [0, 0];
+		for (const [i, { at, was, kept, gone, put }] of partsOf(delta).entries()) {
+			if (kept) [from, wasFrom] = [at + kept, was + kept];
+			// More of the same change follows.
+			else if (!delta[i + 1] || delta[i + 1].retain) this.leaveUnder({ text: before, from: wasFrom, to: was + gone }, { text, from, to: at + put.length });
 		}
+	}
+
+	/** The same for one part: where it is in the old text and in the new. */
+	private leaveUnder(...both: { text: string; from: number; to: number }[]): void {
+		const { item } = Y.createRelativePositionFromTypeIndex(this.ytext, both[1].to);
+		const id = `${item?.client}:${item?.clock}`;
+		if (both.some(({ text, to }) => runsInto(text.slice(0, to), text.slice(to)))) this.under.runs.set(id, item);
+		if (both.some(({ text, from, to }) => isLoose(text, from, text.slice(from, to)))) this.under.whole.set(id, item);
 	}
 
 	/** Whether the character at `at` stood right under text of mine before: itself, or as Undo brought it back. */

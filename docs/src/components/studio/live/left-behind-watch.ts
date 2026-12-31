@@ -26,31 +26,37 @@ export function cleanSeen(v: unknown): Counts | undefined {
 	return JSON.stringify(v).length <= SEEN_BYTES && all.every(([k, n]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(n) && n >= 0) ? Object.fromEntries(all) : undefined;
 }
 
+type Part = Delta[number];
+const sizeOf = ({ retain, insert }: Part) => retain ?? (typeof insert === 'number' ? insert : (insert as string).length);
+/** Letters `from` to `to` of a part that keeps some or puts some in. */
+const partOf = ({ retain, insert }: Part, from: number, to: number): Part => (retain ? { retain: to - from } : { insert: typeof insert === 'number' ? to - from : (insert as string).slice(from, to) });
+
+/** The parts for the first `n` letters of the text that `rest` leads to, taken off `rest`. */
+function takeOff(rest: Part[], n: number): Part[] {
+	const out: Part[] = [];
+	for (let left = n; left > 0; ) {
+		const part = rest.shift() ?? { retain: left };
+		if (part.delete) {
+			out.push(part);
+			continue;
+		}
+		const size = sizeOf(part);
+		if (size > left) rest.unshift(partOf(part, left, size));
+		out.push(partOf(part, 0, Math.min(left, size)));
+		left -= size;
+	}
+	return out;
+}
+
 /** `delta` and then `next`, as one change. `mended`: what `next` puts in is no part of it, and only takes room. */
 export function andThen(delta: Delta, next: Delta, mended: boolean): Delta {
-	const out: Delta[number][] = [];
 	const rest = [...delta];
-	/** The next `n` letters of the text between the two: they stay, or go. */
-	const pass = (n: number, stay: boolean) => {
-		while (n > 0) {
-			const op = rest.shift() ?? { retain: n };
-			if (op.delete) {
-				out.push(op);
-				continue;
-			}
-			const size = op.retain ?? (typeof op.insert === 'number' ? op.insert : (op.insert as string).length);
-			const now = Math.min(n, size);
-			const part = (from: number, to: number): Delta[number] => (op.retain ? { retain: to - from } : { insert: typeof op.insert === 'number' ? to - from : (op.insert as string).slice(from, to) });
-			if (now < size) rest.unshift(part(now, size));
-			if (stay) out.push(part(0, now));
-			else if (op.retain) out.push({ delete: now });
-			n -= now;
-		}
-	};
-	for (const op of next) {
-		if (typeof op.insert === 'string') out.push({ insert: mended ? op.insert.length : op.insert });
-		else pass(op.retain ?? op.delete ?? 0, !op.delete);
-	}
+	const out = next.flatMap((op): Part[] => {
+		if (typeof op.insert === 'string') return [{ insert: mended ? op.insert.length : op.insert }];
+		const parts = takeOff(rest, op.retain ?? op.delete ?? 0);
+		// Letters the first put in and the second took out never were.
+		return op.delete ? parts.flatMap((x) => (x.retain ? [{ delete: x.retain }] : x.delete ? [x] : [])) : parts;
+	});
 	return [...out, ...rest];
 }
 
