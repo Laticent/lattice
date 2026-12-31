@@ -130,6 +130,38 @@ describe('someone back from a dropped connection', () => {
 	});
 });
 
+describe('one change by one person and two by another, made at once', () => {
+	const text = DECKS['ends alike'];
+	const twice = (first: Op[], then: Op[]) => first.flatMap((b) => then.map((c) => [b, c]));
+	it('keep every slide apart', () => {
+		const wrong: string[] = [];
+		for (const a of ops('A').filter((x) => /^(moves|deletes) 0/.test(x.name)))
+			for (const did of twice(ops('B'), ops('B').filter((x) => /[01]$/.test(x.name)))) {
+				const end = together(text, {}, [a], did);
+				if (slidesOf(end).some((s) => (s.match(/^# /gm)?.length ?? 0) > 1)) wrong.push(`${a.name} | ${did.map((x) => x.name)}: ${JSON.stringify(end)}`);
+			}
+		expect(wrong).toEqual([]);
+	});
+	it('make no slide of a word whose slide went', () => {
+		const some = ops('B').filter((x) => /^(moves|deletes) 0/.test(x.name));
+		for (const did of twice(some.filter((x) => x.name === 'deletes 0'), some)) expect(slidesOf(together(text, {}, [typesIn('Alpha')], did)).map((s) => s.trim()), did.map((x) => x.name).join()).not.toContain('word');
+	});
+});
+
+describe('two people who both were away for long, or reloaded', () => {
+	it('still have their slides apart, when one typed on a slide and the other changed the slides', () => {
+		const text = DECKS['ends alike'];
+		const wrong: string[] = [];
+		for (const op of ops('A'))
+			for (const title of ['Alpha', 'Beta', 'Gamma', 'Delta'])
+				for (const did of [[[op], [typesIn(title)]], [[typesIn(title)], [op]]]) {
+					const end = together(text, { cutOff: 'and reloaded' }, did[0], did[1]);
+					if (/\S\n---$/m.test(end) || slidesOf(end).some((s) => (s.match(/^# /gm)?.length ?? 0) > 1)) wrong.push(`${op.name} | ${title}: ${JSON.stringify(end)}`);
+				}
+		expect(wrong).toEqual([]);
+	});
+});
+
 describe('Undo of a slide change', () => {
 	it('brings a slide back whole and apart, after someone else moved or deleted two slides', () => {
 		const text = DECKS['ends alike'];
@@ -151,6 +183,22 @@ describe('Undo of a slide change', () => {
 				const on = slidesOf(together(text, { undone: true }, [a], [typesIn(title)])).filter((s) => s.includes('word'));
 				expect(on.map((s) => s.includes(`# ${title}`)), a.name).toEqual([true]);
 			}
+	});
+
+	it('leaves the text of a slide, pasted into another one, in there', () => {
+		const t = new Y.Doc().getText('t');
+		t.insert(0, DECKS['ends alike']);
+		endLastLine(t);
+		keepBreaks(t);
+		const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+		const edit = (next: string) => t.doc?.transact(() => applyEdits(t, new TextCarry(t.toString()).viewOf(t.toString())?.placeKnown(next, true, { slide: -1 })?.edits ?? []));
+		const [alpha, beta] = slidesOf(t.toString()).map((x) => x.trim());
+		edit(deleteSlide(t.toString(), 1).source);
+		edit(t.toString().replace(alpha, `${alpha}\n\n${beta}`));
+		const pasted = t.toString();
+		undo.undo();
+		undo.redo();
+		expect(t.toString()).toBe(pasted);
 	});
 
 	it.each(Object.entries(DECKS))('brings back the exact text, and Redo the change: every one, in a deck with %s', (_, text) => {

@@ -42,6 +42,8 @@ export function applyEdits(ytext: Y.Text, edits: readonly Span[]): void {
 /** What a change took out and put in, on one side of what it left. */
 type Side = { gone: string; put: string };
 
+/** Whether the `length` characters at `from` have a break, or an end of the deck, on both sides. */
+const standsAlone = (text: string, from: number, length: number) => endsInBreak(text.slice(0, from)) && startsInBreak(text.slice(from + length));
 /** `text` without the blank lines and breaks around it, and where that starts. */
 const within = (text: string) => {
 	const lines = text.split('\n');
@@ -87,7 +89,7 @@ export class BreakKeeper {
 	/** An update is about to come in. One change names every letter its sender took out, also those that are gone here: then we both
 	 *  took out the same slide, neither having heard of the other. Someone who had heard took out only what was left. All someone
 	 *  has, at once, says nothing of the kind: what they did is one lump, and two changes of theirs would look like one around a
-	 *  slide of mine. Then nothing is put right. `changes.ts` keeps that rare. */
+	 *  slide of mine. Then only a missing blank line is put right. `changes.ts` keeps that rare. */
 	hears(update: Uint8Array): void {
 		const { store } = this.ytext.doc as Y.Doc;
 		const { ds } = Y.decodeUpdate(update);
@@ -109,7 +111,7 @@ export class BreakKeeper {
 	changed(e: Y.YTextEvent, text: string): void {
 		const before = this.text;
 		this.text = text;
-		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? [] : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
+		const found = e.transaction.local ? this.note(e, before, text) : this.lump ? this.blanks([], before, text) : [...this.around(e.delta, before, text), ...this.blanks(e.delta, before, text), ...this.runsOn(e.delta, text)];
 		this.both = false;
 		// One break for each gap: the slide above and the one below can both ask for it.
 		const edits = found.filter((x, i) => !isBreak.test(x.insert) || !found.slice(0, i).some((y) => isBreak.test(y.insert) && !text.slice(Math.min(x.from, y.from), Math.max(x.from, y.from)).trim()));
@@ -132,11 +134,16 @@ export class BreakKeeper {
 				const gone = before.slice(was, end);
 				if (isBreak.test(gone)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at));
 				const { slide } = within(gone);
-				if (slide && endsInBreak(before.slice(0, was + gone.indexOf(slide))) && startsInBreak(before.slice(was + gone.indexOf(slide) + slide.length))) out.push(slide);
+				if (slide && standsAlone(before, was + gone.indexOf(slide), slide.length)) out.push(slide);
 			}
 			if (typeof d.insert === 'string') {
 				if (isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
 				if (this.isUndo(transaction.origin)) back.push(...this.wholeAgain(d.insert, at, text));
+				else {
+					// The text of a slide, pasted into another one, is no slide: Undo and Redo leave it in there.
+					const { from, slide } = within(d.insert);
+					if (slide && !standsAlone(text, at + from, slide.length)) this.slides = this.slides.filter((x) => x !== slide);
+				}
 			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			was += d.retain ?? d.delete ?? 0;
@@ -181,6 +188,8 @@ export class BreakKeeper {
 			const here = isBreak.test(text.slice(start, end < 0 ? text.length : end));
 			if (here && !/\n[ \t]*\n$/.test(above)) starts.set(start, '\n');
 			else if (!here && text.slice(start).trim() && taken.some((x) => x >= at - 1 && x <= start)) starts.set(start, blankLine(above, text.slice(start)).slice(1) + BREAK);
+			// Heard as a lump, the change says nothing about its parts. But nobody starts a slide right under a line of another one.
+			else if (this.lump && !here && /\S[ \t]*\n$/.test(above) && slideStart.exec(text.slice(start))?.index === 0 && hasHeading.test(above.split(/^---[ \t]*$/m).at(-1) ?? '')) starts.set(start, BREAK);
 			else return true;
 			return false;
 		});
