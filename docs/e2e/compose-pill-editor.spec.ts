@@ -22,7 +22,7 @@ async function savedDeck(page: Page): Promise<string> {
  * (engineering/decisions/2026-10-13-compose-inline-notation-editors.md). The two things that
  * would hurt an author silently are an edit that rewrites bytes it was not asked to touch and a
  * door that inserts something other than a pill, so those two carry `@smoke` and run on the PR
- * gate. The rest (undo, "Edit as text", the locked slide, the literal deck) run nightly.
+ * gate. The rest (undo, "Edit as text", the locked slide, the literal deck) run weekly.
  *
  * The oracle for "only that word" is the PERSISTED SOURCE, not the screen: the whole deck, byte
  * for byte, with one substitution. Most of this file is `desktop` only. The one `@parity` test

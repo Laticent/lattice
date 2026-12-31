@@ -47,13 +47,13 @@ export function listSpecs(dir) {
 }
 
 /** A spec that runs every night says so on a line of its own: `// @critical: <what a person does>`. Any other spec is weekly. */
-const CRITICAL = /^\/\/ @critical: \S/m;
+export const isCritical = (text) => /^\/\/ @critical: \S/m.test(text);
 
 /** The specs of one scope: `nightly` holds the critical ones, `weekly` the rest, `all` (or none given) both. */
 export function scopeSpecs(specs, scope, read) {
 	if (!scope || scope === 'all') return specs;
 	if (scope !== 'nightly' && scope !== 'weekly') throw new Error(`E2E_SCOPE must be nightly, weekly or all, got "${scope}"`);
-	return specs.filter((s) => CRITICAL.test(read(s)) === (scope === 'nightly'));
+	return specs.filter((s) => isCritical(read(s)) === (scope === 'nightly'));
 }
 
 /** FNV-1a over the key, so an unweighted pair's leg never depends on what else exists. */

@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { expect, test } from '@playwright/test';
 import { askWorker, cutNetwork, PROBE_HEADER, serveDist, workerInControl } from './serve-dist';
 

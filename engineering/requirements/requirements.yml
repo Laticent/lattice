@@ -6,7 +6,7 @@
 # - Verified against the code, a test, a gate or a run on this repo's own build. Never copied from a doc.
 # - `value` is the rule or the number. A measured number is read, never typed: {{path/to/file.json#dot.key}}.
 # - Enforcement is DERIVED from `tests` and `checks` (each a file plus a name found in it): Gated when
-#   one runs in a merge-blocking CI job, Nightly when the best runs on a schedule, Documented when
+#   one runs in a merge-blocking CI job, Nightly or Weekly when the best runs on a schedule, Documented when
 #   no CI lane runs anything. Documented needs `gap` (what is missing). `unverified:` marks a claim
 #   that needs a surface CI can't reach, such as a real device, and needs `gap` too.
 # - IDs are stable: add each new one to ids.txt; never renumber, reuse or delete. Retire instead.
@@ -35,6 +35,7 @@ page:
   enforcement:
     gated: A test or check runs on every change, and a change that breaks it can't merge.
     nightly: A test checks it every night and reports a failure, but a failure does not block a merge.
+    weekly: A test checks it every Sunday and reports a failure, but a failure does not block a merge.
     documented: Built and documented, but no test in CI checks it yet.
     unverified: Needs a device or system CI doesn't run on, such as a real iPhone or a Windows machine. Not yet confirmed there.
   gaps_intro: |

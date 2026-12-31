@@ -101,7 +101,7 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
   header says how to undo it): no pull request or nightly runs them, and a suite never sets a card's grade.
-- **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
+- **Nightlies** (`.github/workflows/*-nightly.yml`): the critical e2e specs (the rest weekly), integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
 
 **Invariants, not only paths.** A path test checks that one action works ("delete works"). An invariant test

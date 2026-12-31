@@ -20,7 +20,7 @@ name: Studio E2E nightly (playwright)
 on:
   schedule:
     - cron: '41 4 * * *' # daily 04:41 UTC — between preview-e2e (04:23) and perf (05:37): the critical specs
-    - cron: '11 7 * * 0' # Sundays 07:11 UTC, after that night's run: every other spec
+    - cron: '11 7 * * 0' # Sundays 07:11 UTC: every other spec. GitHub starts both hours late, in either order
   workflow_dispatch:
     # Optional: run ONE spec (or a folder) across every project instead of the whole suite.
     # The whole suite overruns the 45-minute step (5 of 6 scheduled runs, 2026-09-20..25), so a
@@ -75,7 +75,8 @@ env:
   E2E_RECORD: on-failure
 
 concurrency:
-  group: studio-e2e-nightly-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+  # The Sunday run has a group of its own: waiting behind a nightly, a hand-run on `main` would replace it and lose the week.
+  group: studio-e2e-nightly-${{ github.event.schedule == '11 7 * * 0' && 'weekly' || github.ref == 'refs/heads/main' && 'main' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -320,7 +321,8 @@ jobs:
       issues: write # open / append the rolling tracking issue
     env:
       LEGS: ${{ needs.plan.outputs.legs || 1 }} # the e2e matrix's shard count; 1 if the plan failed, so the missing leg reads as a failure
-      SCOPE: ${{ needs.plan.outputs.scope }}
+      # Without a plan (its job failed), the schedule says whose run it was.
+      SCOPE: ${{ needs.plan.outputs.scope || github.event.schedule == '11 7 * * 0' && 'weekly' || 'nightly' }}
       # This job checks nothing out, so `gh` has no git remote to read the repository from: the first
       # full run (40914402541) failed its filing step with "failed to run git: not a git repository".
       GH_REPO: ${{ github.repository }}
@@ -377,15 +379,16 @@ jobs:
         run: |
           set -euo pipefail
           TITLE='[studio-e2e] Studio E2E suite failing on main'
-          # The weekly run has a thread of its own, so a green night never answers for a red week.
-          [ "${SCOPE:-}" != weekly ] ||
+          # The weekly specs have a thread of their own, so a green night never answers for one of them. A hand-run of the
+          # whole suite reports there too; what it finds in a critical spec, the next nightly files on its own thread.
+          [ "$SCOPE" = nightly ] ||
           TITLE='[studio-e2e-weekly] Studio E2E weekly suite failing on main'
           REPORT="$GITHUB_WORKSPACE/studio-e2e-report.txt"
           BODY="$GITHUB_WORKSPACE/studio-e2e-body.md"
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           [ -f "$REPORT" ] || echo '(the run step produced no report — it was killed before writing one)' > "$REPORT"
           {
-            echo "The Studio E2E suite (${SCOPE:-no} specs) failed on \`main@${{ github.sha }}\` (legs: ${{ steps.merge.outputs.legs }})."
+            echo "The Studio E2E suite (${SCOPE} specs) failed on \`main@${{ github.sha }}\` (legs: ${{ steps.merge.outputs.legs }})."
             echo ""
             echo "What failed (the full report is in the run's artifact, with a trace per failed test unless this is the weekly run):"
             echo ""
@@ -476,8 +479,9 @@ jobs:
         run: |
           set -uo pipefail
           TITLE='[studio-e2e] Studio E2E suite failing on main'
-          # The weekly run has a thread of its own, so a green night never answers for a red week.
-          [ "${SCOPE:-}" != weekly ] ||
+          # The weekly specs have a thread of their own, so a green night never answers for one of them. A hand-run of the
+          # whole suite reports there too; what it finds in a critical spec, the next nightly files on its own thread.
+          [ "$SCOPE" = nightly ] ||
           TITLE='[studio-e2e-weekly] Studio E2E weekly suite failing on main'
           REPORT="$GITHUB_WORKSPACE/studio-e2e-report.txt"
           # Condition 3, guarded on the file existing as well — a missing report is the

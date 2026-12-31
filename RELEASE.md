@@ -626,6 +626,9 @@ The same run from a terminal that holds the key:
 
 **Primary path — the Release workflows.**
 
+**First run the whole Studio browser suite on `main` and wait for green** (about 40 minutes): the nightly runs only the
+critical specs, and step 1's PR merges by itself. `gh workflow run studio-e2e-nightly.yml --ref main -f scope=all`.
+
 1. **Actions → Release (prepare) → *Run workflow*** (no inputs: each changeset
    names its own bump). It gates (lint + unit + `build:check`), then runs
    `tools/release.js --prepare`: converts pending fragments, runs
@@ -635,9 +638,7 @@ The same run from a terminal that holds the key:
    `release/<name>`, opens the PR, and turns on auto-merge, **unless a package
    crosses a major version** (the engine to 2.0.0, say). Then auto-merge stays off,
    a comment names each crossing, and a human merges it.
-   **Run the whole Studio browser suite on the release branch and wait for green.** The nightly runs only the critical specs:
-   `gh workflow run studio-e2e-nightly.yml --ref <release branch> -f scope=all`.
-2. **Then nothing to do — the queue lands it.** Worth a look while `ci` runs: the
+2. **Nothing to do — the queue lands it.** Worth a look while `ci` runs: the
    versions and each package's new `CHANGELOG.md` section. To abort, disable
    auto-merge or close the PR.
 3. **Release (publish) fires by itself** on the push to `main`, for a commit whose

@@ -10,7 +10,7 @@ with disabilities. The Studio has no accessibility requirement of its own yet. E
 below is a numbered requirement. Click an ID for its tests and the record that set it. Where
 a check is missing or only reports, the requirement says so.
 
-6 requirements: 4 Gated, 2 Nightly. [How to read the labels](/reference/requirements/#how-to-read-this-page).
+6 requirements: 4 Gated, 1 Nightly, 1 Weekly. [How to read the labels](/reference/requirements/#how-to-read-this-page).
 
 ## Exported HTML passes automated accessibility checks
 
@@ -59,8 +59,8 @@ Key website pages pass axe at three widths, in light and dark, outside declared 
 
 - **ID:** [NFR-A11Y-006](/reference/requirements/#nfr-a11y-006)
 - **Value:** WCAG 2.2 AA at 1440, 820 and 390 px
-- **Enforced:** Nightly
-- **What is missing:** Runs nightly and reports. A failure does not block a merge.
+- **Enforced:** Weekly
+- **What is missing:** Runs weekly and reports. A failure does not block a merge.
 
 ## Source
 

@@ -178,6 +178,20 @@ test('the report job reads every leg the run has, and no other, in every scope',
 	}
 });
 
+test('only a nightly-scope run writes on the nightly issue; the weekly specs and a whole run have their own', async () => {
+	const { execFileSync } = await import('node:child_process');
+	const { report } = await nightly();
+	const heads = report.steps.map((s) => s.run || '').filter((r) => r.includes("TITLE='"));
+	assert.equal(heads.length, 2);
+	for (const run of heads) {
+		const pick = run.slice(run.indexOf("TITLE='"), run.lastIndexOf("TITLE='")) + run.slice(run.lastIndexOf("TITLE='")).split('\n')[0];
+		const title = (SCOPE) => execFileSync('bash', ['-euc', `${pick}\necho "$TITLE"`], { env: { ...process.env, SCOPE } }).toString();
+		assert.match(title('nightly'), /^\[studio-e2e\] /);
+		for (const scope of ['weekly', 'all']) assert.match(title(scope), /^\[studio-e2e-weekly\] /);
+	}
+	assert.match(report.env.SCOPE, /'11 7 \* \* 0' && 'weekly' \|\| 'nightly'/);
+});
+
 test('every spec runs nightly or weekly, never both and never neither; an untagged one is weekly', async () => {
 	const { readFileSync } = await import('node:fs');
 	const { listSpecs, scopeSpecs } = await load('docs/e2e/shard-plan.mjs');

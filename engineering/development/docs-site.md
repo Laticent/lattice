@@ -332,7 +332,7 @@ the root capability index that `tools/build-capabilities.js` generates.
 ### Studio e2e suite (Playwright) — and running it in the sandbox
 
 The Studio's real-browser e2e suite (`docs/e2e/*.spec.ts`, driven by
-`docs/playwright.config.ts`) is **nightly, off the per-PR gate**
+`docs/playwright.config.ts`) is **scheduled (critical specs nightly, the rest on Sundays), off the per-PR gate**
 (`studio-e2e-nightly.yml`) — deliberately, per
 `engineering/decisions/2026-06-28-experience-gating-playwright.md`. The two
 sandbox specs, `code-packages.spec.ts` and `web-images.spec.ts`, also run in that workflow's own
@@ -659,7 +659,7 @@ It runs on every docs-touching PR via the **`studio-smoke`** job in
 `golden-diff`), so a red reports fast but doesn't block merge or jam the queue.
 Promotion to merge-**blocking** (move `studio-smoke` into `ci`'s `needs`) waits
 on an observed nightly green streak per the experience-gating doc's §3 — tracked
-in #800. The full suite still runs in the nightly.
+in #800. The full suite still runs on a schedule.
 
 **Two things about that streak, before you go counting it.** The nightly workflow
 was **schema-invalid** from #1500 until 2026-08-10 — `runs-on` was dropped in a
