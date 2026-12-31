@@ -4,16 +4,20 @@
 // Studio page started from 195 files, most of them split off for something that is only asked for once the Studio is up and holds
 // the module already. Each file is a request that can get lost, and one lost file stops the start.
 //
-// THE RULE: files are merged when every page either starts with all of them or can never load any. So no page loads a byte it did
-// not load before, and none makes more requests. A file that some page loads later, on demand, stays as it is.
+// THE RULE: files are joined when the same scripts of the pages need them. A page names several scripts that start on their own: the
+// Studio, the crash recorder, a device check. If one of them needs a file, it needs every file joined with it, so no script waits for more
+// than it did before. A file that some page loads later, on demand, and does not start with stays as it is.
 //
-// WHY NO CIRCLE CAN FORM: every page that starts with a file starts with what it imports as well. So an import points to a file of
-// the same group, or to one that more pages start with. It is checked all the same, and so is the rule.
+// NO CIRCLES: whatever needs a file needs what that file imports as well. So a way back into a joined file can only lead through a file
+// that the same scripts need and that stays on its own. Members on the two sides of such a file are not joined with each other (`layers`).
+//
+// ORDER: joined files run in the order they had among themselves. Beside files left on their own, that order can change.
+// So a file must not count on what an unrelated one did before it.
 //
 // NAMES: files under /_astro/ are kept by browsers for good, so a file whose text changes needs a new name. The merged files, and every
 // file that can reach one, get a name made from every text they can reach.
 //
-// THE PRICE: one changed file takes its group along, so after a bigger publish a returning visitor downloads 35 to 51 KB more. Measured in
+// THE PRICE: one changed file takes its group along, so after a bigger publish a returning visitor downloads more in the Studio. Measured in
 // engineering/decisions/2026-10-23-startup-bake-off.md, E4.
 
 import { createHash } from 'node:crypto';
@@ -73,29 +77,41 @@ function inOrder(members, imports) {
 	return out;
 }
 
+/** `members` in layers, so that no layer reaches itself through a file that is not a member. */
+function layers(members, imports) {
+	const inside = new Set(members);
+	const known = new Map();
+	const layerOf = (file) => {
+		if (!known.has(file)) {
+			known.set(file, 0);
+			// Out of the group and back in is one layer up.
+			known.set(file, Math.max(0, ...(imports.get(file) ?? []).map((next) => layerOf(next) + (inside.has(next) && !inside.has(file) ? 1 : 0))));
+		}
+		return known.get(file);
+	};
+	return [...Map.groupBy(members, layerOf).values()];
+}
+
 /**
  * Which files to merge.
  * @param {{ imports: Map<string, string[]>, refs: Map<string, string[]>, pages: Map<string, string[]>, keep: (file: string) => boolean }} site
  *   `imports`: what a file imports at its start. `refs`: every file its text names, so also what it loads later. `pages`: the files a page names.
  */
 export function mergeGroups({ imports, refs, pages, keep }) {
-	const starts = new Map();
+	const scripts = [...new Set([...pages.values()].flat())].sort();
+	const neededBy = new Map();
+	for (const script of scripts) for (const file of reach([script], imports)) neededBy.set(file, `${neededBy.get(file) ?? ''}${script}\n`);
 	const later = new Set();
-	const named = new Set();
-	for (const [page, files] of pages) {
+	for (const files of pages.values()) {
 		const start = reach(files, imports);
-		for (const file of files) named.add(file);
-		for (const file of reach(files, refs)) {
-			if (start.has(file)) starts.set(file, `${starts.get(file) ?? ''}${page}\n`);
-			else later.add(file);
-		}
+		for (const file of reach(files, refs)) if (!start.has(file)) later.add(file);
 	}
-	const groups = new Map();
-	for (const [file, key] of starts) {
-		if (later.has(file) || named.has(file) || keep(file)) continue;
-		groups.set(key, [...(groups.get(key) ?? []), file]);
-	}
-	return [...groups.values()].filter((files) => files.length > 1).map((files) => inOrder(files.sort(), imports));
+	const named = new Set(scripts);
+	const joinable = [...neededBy.keys()].filter((file) => !later.has(file) && !named.has(file) && !keep(file)).sort();
+	return [...Map.groupBy(joinable, (file) => neededBy.get(file)).values()]
+		.flatMap((files) => layers(files, imports))
+		.filter((files) => files.length > 1)
+		.map((files) => inOrder(files, imports));
 }
 
 /** A name in an import or export list: an identifier, or a string. */
@@ -210,7 +226,10 @@ function newNames({ files, refs }, groups, home, next) {
 	}
 	for (const file of files) {
 		const to = !home.has(file) && digest([file]);
-		if (to) rename.set(file, file.replace(/\.[\w-]{8}\.js$/, `.${to}.js`));
+		if (!to) continue;
+		// Kept under its old name, a browser would go on with the old text.
+		if (!/\.[\w-]{8}\.js$/.test(file)) throw new Error(`merge-start-files: ${file} names a joined file, but has no hash in its name to change`);
+		rename.set(file, file.replace(/\.[\w-]{8}\.js$/, `.${to}.js`));
 	}
 	return rename;
 }
@@ -229,18 +248,19 @@ function mergedGraph(graph, home, rename) {
 	return merged;
 }
 
-/** Stops the build when a page would start from more than before, or a merged file would import itself. */
+/** Stops the build when a page, or one script of a page, would start from more than before, or a joined file would import itself. */
 function check({ dir, files, code, imports, pages }, groups, rename, graph) {
 	const after = new Map(Object.keys(graph).map((name) => [bare(name), from(graph, bare(name), 'imports')]));
 	const before = new Map(files.map((file) => [file, weight(code.get(file))]));
 	const size = new Map([...after.keys()].filter((file) => file.endsWith('.js')).map((file) => [file, weight(fs.readFileSync(path.join(dir, file)))]));
 	const sum = (list, of) => [...list].reduce((n, file) => n + of.get(file), 0);
-	for (const [page, list] of pages) {
+	const scripts = new Set([...pages.values()].flat());
+	for (const [what, list] of [...pages, ...[...scripts].map((file) => [file, [file]])]) {
 		const was = reach(list, imports);
 		const is = reach(list.map((file) => rename.get(file) ?? file), after);
 		const [a, b] = [sum(was, before), sum(is, size)];
-		// A renamed file can pack a few bytes worse; anything more is a file the page did not load before.
-		if (is.size > was.size || b > a + 20 * is.size) throw new Error(`merge-start-files: ${page} would start from ${is.size} files and ${b} bytes, was ${was.size} and ${a}`);
+		// A renamed file can pack a few bytes worse; anything more is a file it did not load before.
+		if (is.size > was.size || b > a + 20 * is.size) throw new Error(`merge-start-files: ${what} would start from ${is.size} files and ${b} bytes, was ${was.size} and ${a}`);
 	}
 	for (const members of groups) {
 		const file = rename.get(members[0]);

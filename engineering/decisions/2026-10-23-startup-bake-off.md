@@ -117,15 +117,21 @@ corrects the regression framing: on HTTP/2 the PR base was 0.1 s slower than 09-
 faster than 09-22. **Lesson, kept in the harness:** decide request-count trades on HTTP/2 (`npm run preview:h2`, then
 `URL=https://localhost:<port>/studio/ npm run perf:startup`).
 
-**2026-12-31: a wider version was built, for another reason** (`docs/scripts/merge-start-files.mjs`). This table asked what
+**2026-12-31: a different version was built, for another reason** (`docs/scripts/merge-start-files.mjs`). This table asked what
 fewer requests are worth in seconds. A stuck start asks something else: each file is a request that can get lost, and one lost
-file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when every page
-starts with all of them or can never load any, so no page loads more and React stays where it was. The Studio page goes from
-195 script files to 109 and is 17 KB lighter (gzipped). With 1 request in 10 lost, 3 of 60 first visits stayed stuck in WebKit
-instead of 11, 0 instead of 2 in Chromium and 0 instead of 1 in Firefox. On HTTP/2 with nothing lost, a first visit is 52 ms
-faster in Chromium and 98 ms in Firefox; a return visit 36 and 303 ms. WebKit shows no measurable difference. The price is paid by a returning visitor: after a bigger
-publish the Studio downloads 35 to 51 KB more than before, since one changed file takes its group along. A file over 20 KB
-stays on its own, so a small publish costs the same as before.
+file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when the same scripts
+of the pages need them, so no page and no script loads more, and React stays where it was. The Studio page goes from 195 script
+files to 125 and is 14.5 KB lighter (gzipped). With 1 request in 10 lost, 3 of 60 first visits stayed stuck in WebKit instead of
+12, and in those 3 the page itself arrived half. On HTTP/2 with nothing lost, no engine starts slower: a return visit is 43 ms
+faster in Chromium and 254 ms in Firefox.
+
+The price is paid by a returning visitor to the Studio, since one changed file takes its group along: after a bigger publish 25
+to 42 KB more at the start, and up to 58 KB with the panels it fetches ahead. A file over 20 KB stays on its own, so a small
+publish costs the same as before.
+
+**Per script, not per page.** The first build joined what every *page* needs together and reached 109 files. Review found that the
+crash recorder, a script of its own with 2 files, then waited for 83 of the Studio's: its first record came 2 s later on a slow
+line, and never when one of those got lost. Do not widen the rule back.
 
 ## E5. Chart builders out of the preview runtime
 

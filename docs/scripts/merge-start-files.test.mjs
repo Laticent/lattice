@@ -57,13 +57,14 @@ async function start(dist, page) {
 	const values = Object.fromEntries(Object.entries(got).filter(([, v]) => typeof v === 'string'));
 	return { order, values, later: { ...(await later()) } };
 }
+const joined = (groups) => groups.map((g) => g.map((f) => f.split('.')[0]).join()).sort();
 const names = (dist) => fs.readdirSync(path.join(dist, '_astro')).map((name) => name.replace(/\.[\w-]{8}\.js$/, '')).sort();
 
 describe('mergeStartFiles', () => {
 	it('joins what every page starts with together, and leaves a file that some page loads later', async () => {
 		const dist = site();
 		const { groups } = await mergeStartFiles(dist);
-		expect(groups.map((g) => g.map((f) => f.split('.')[0]).join()).sort()).toEqual(['two,one', 'x,y,z']);
+		expect(joined(groups)).toEqual(['two,one', 'x,y,z']);
 		expect(names(dist)).toEqual(['Late', 'Play', 'Studio', 'half', 'start', 'start']);
 	});
 
@@ -98,10 +99,38 @@ describe('mergeStartFiles', () => {
 		expect([...now.keys()].filter((name) => !old.has(name)).map((name) => name.split('.')[0]).sort()).toEqual(['Late', 'Studio', 'start']);
 	});
 
+	it('makes no script wait for a file it did not need: one that starts on its own keeps its own files', async () => {
+		// The Studio page's crash recorder needs `x` alone, and has to run while the Studio is still loading.
+		const dist = site({ ...SITE, 'Crash.aaaaaaaa.js': 'import{a}from"./x.aaaaaaaa.js";ran("Crash");export{a};' });
+		fs.appendFileSync(path.join(dist, 'studio/index.html'), '<script type="module" src="/_astro/Crash.aaaaaaaa.js"></script>');
+		const { groups } = await mergeStartFiles(dist);
+		expect(joined(groups)).toEqual(['two,one', 'y,z']);
+	});
+
+	it('joins around a file that stays on its own and lies between two members', async () => {
+		// x and w need `mid`, which needs y and z; `mid` may be loaded later, so it is not joined.
+		const between = {
+			...SITE,
+			'x.aaaaaaaa.js': 'import{m}from"./mid.aaaaaaaa.js";ran("x");const t="x "+m;export{t as a};',
+			'w.aaaaaaaa.js': 'import{m}from"./mid.aaaaaaaa.js";ran("w");const w="w "+m;export{w};',
+			'mid.aaaaaaaa.js': 'import{t}from"./y.aaaaaaaa.js";import"./z.aaaaaaaa.js";ran("mid");const m="mid "+t;export{m};',
+			'y.aaaaaaaa.js': 'ran("y");const n="y";export{n as t};',
+			'Studio.aaaaaaaa.js': SITE['Studio.aaaaaaaa.js'].replace('ran(', 'import{w}from"./w.aaaaaaaa.js";const again=()=>import("./mid.aaaaaaaa.js");ran(').replace('p,y,', 'p,y,w,'),
+		};
+		const [plain, merged] = [site(between), site(between)];
+		expect(joined((await mergeStartFiles(merged)).groups)).toEqual(['two,one', 'w,x', 'y,z']);
+		expect((await start(merged, 'studio')).values).toEqual((await start(plain, 'studio')).values);
+	});
+
+	it('stops the build when a file that names a joined one has no hash to change', async () => {
+		const files = Object.fromEntries(Object.entries(SITE).map(([name, code]) => [name.replace('Late.aaaaaaaa', 'Late-aaaaaaaa'), code.replaceAll('Late.aaaaaaaa', 'Late-aaaaaaaa')]));
+		await expect(mergeStartFiles(site(files))).rejects.toThrow('has no hash in its name');
+	});
+
 	it('leaves a heavy file on its own', async () => {
 		const heavy = { ...SITE, 'z.aaaaaaaa.js': `ran("z");const s="${randomBytes(40_000).toString('base64')}";globalThis.s=s;` };
 		const { groups } = await mergeStartFiles(site(heavy));
-		expect(groups.map((g) => g.map((f) => f.split('.')[0]).join()).sort()).toEqual(['two,one', 'x,y']);
+		expect(joined(groups)).toEqual(['two,one', 'x,y']);
 	});
 
 	it('stops the build at an export it cannot read, instead of losing it', async () => {
