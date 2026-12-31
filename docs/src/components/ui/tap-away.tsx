@@ -27,16 +27,16 @@ if (typeof document !== "undefined") {
  * and Safari then focuses the editor under the finger and raises the keyboard; the hand-back took it away again (the
  * owner's iPhone, #4484). Focus an item's own action moved (a
  * menu item that opens a sheet) is no claim: the sheet returns focus where that hand-back put it. A caller that prevented
- * the default keeps its own choice.
+ * the default keeps its own choice. `opener`: the popup's own button, where a press is about the popup and claims nothing.
  */
-export function withClaimedFocus(handler?: (e: Event) => void): (e: Event) => void {
+export function withClaimedFocus(handler?: (e: Event) => void, opener?: { readonly current: Element | null }): (e: Event) => void {
   return (e) => {
     handler?.(e)
     const box = e.currentTarget
     const inBox = (n: Node) => box instanceof Node && box.contains(n)
     const at = pressedAt
     const active = document.activeElement
-    if (!e.defaultPrevented && at && active && active !== document.body && !inBox(active) && !inBox(at)) {
+    if (!e.defaultPrevented && at && active && active !== document.body && !inBox(active) && !inBox(at) && !opener?.current?.contains(at)) {
       const under = document.elementFromPoint?.(pressedXY[0], pressedXY[1])
       if (active.contains(at) || (under && active.contains(under))) e.preventDefault()
     }

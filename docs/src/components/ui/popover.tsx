@@ -33,6 +33,8 @@ function PopoverContent({
 }) {
   /** What held focus when the panel opened. */
   const before = React.useRef<Element | null>(null)
+  /** Its button, which Radix names only while the panel is open. */
+  const opener = React.useRef<Element | null>(null)
   return (
     <PopoverPrimitive.Portal container={container ?? undefined}>
       <PopoverPrimitive.Content
@@ -43,6 +45,7 @@ function PopoverContent({
         // over the popover it had just opened (owner's iPhone, #4519).
         onOpenAutoFocus={(e) => {
           before.current = document.activeElement
+          opener.current = document.querySelector(`[aria-controls="${(e.currentTarget as Element | null)?.id}"]`)
           onOpenAutoFocus?.(e)
           focusBoxOverField(e)
         }}
@@ -50,14 +53,15 @@ function PopoverContent({
         // unmounts, after its exit animation, and counts an outside press only once its CLICK ends: a press in the last
         // moments of the fade put focus in a field and lost it again, and the typing went to the trigger
         // (e2e/menu-close-keeps-focus.spec.ts). A dialog's own box is no claim: its focus trap takes focus that was dropped.
-        // Focus that sat outside all along is a claim only after a press on it (`withClaimedFocus`).
+        // Focus that sat outside all along is a claim only after a press on it (`withClaimedFocus`), and the press that
+        // opened the panel is not one: Compose's code block button sits inside the editor that keeps the focus.
         onCloseAutoFocus={withClaimedFocus((e) => {
           onCloseAutoFocus?.(e)
           const active = document.activeElement
           const box = e.currentTarget as Node | null
           if (!active || active === document.body || active === before.current) return
           if (!box?.contains(active) && !active.matches("[role=dialog],[role=alertdialog]")) e.preventDefault()
-        })}
+        }, opener)}
         className={cn(
           // lx-ui carries the scoped reset (tailwind.css) into the Radix portal,
           // which mounts outside the island root. Keep first.

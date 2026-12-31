@@ -82,6 +82,36 @@ describe('where focus goes when a popover closes', () => {
 		tick();
 		expect(document.activeElement).toBe(box);
 	});
+	// Compose's code block options: the button sits inside the editor and never takes focus.
+	it('back to a button inside the field that kept focus, though the button was pressed', () => {
+		pointer(true);
+		vi.useFakeTimers();
+		render(
+			<section tabIndex={-1} aria-label="Editor">
+				<Popover>
+					<PopoverTrigger>Options</PopoverTrigger>
+					<PopoverContent aria-label="Options" onOpenAutoFocus={(e) => e.preventDefault()}>Rows</PopoverContent>
+				</Popover>
+			</section>,
+		);
+		const button = screen.getByText('Options');
+		screen.getByLabelText('Editor').focus();
+		fireEvent.pointerDown(button);
+		fireEvent.click(button);
+		fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+		act(() => { vi.runAllTimers(); });
+		expect(document.activeElement).toBe(button);
+	});
+	it("back to its button when a dialog's box took the focus that was dropped", () => {
+		const { tick } = setup();
+		const box = document.body.appendChild(document.createElement('div'));
+		box.setAttribute('role', 'dialog');
+		box.tabIndex = -1;
+		box.focus();
+		tick();
+		expect(document.activeElement).toBe(screen.getByText('Size'));
+		box.remove();
+	});
 });
 
 function Typing() {
