@@ -475,17 +475,7 @@ function forkAt(doc: Y.Doc, head: Uint8Array, clientID: number): Y.Doc | null {
  * Returns null when `doc` does not hold the base state (a rebuilt `.feybon/`); the caller then merges three-way
  * on text alone.
  */
-export function adoptOutside(doc: Y.Doc, head: Uint8Array, outsideText: string, revisionKey: string): SaveResult | null {
-	const fork = forkAt(doc, head, clientIdFor(`outside:${revisionKey}`));
-	if (!fork) return null;
-	const baseText = docText(fork);
-	if (baseText === outsideText) return { merged: docText(doc), delta: null };
-	const sv = Y.encodeStateVector(fork);
-	fork.transact(() => applyLineDiff(fork.getText(DECK_TEXT), baseText, outsideText));
-	const deltas = [Y.encodeStateAsUpdate(fork, sv)];
-	deltas.push(...appliedApart(doc, deltas[0]).slice(1));
-	return { merged: docText(doc), delta: Y.mergeUpdates(deltas) };
-}
+export const adoptOutside = (doc: Y.Doc, head: Uint8Array, outsideText: string, revisionKey: string): SaveResult | null => adoptChain(doc, head, [{ text: outsideText, key: revisionKey }]);
 
 /** What a page typed before it had the deck's doc (studio/typed-early.ts): whole-line steps, in order, under one client id. */
 type TextStep = readonly [at: number, out: number, add: string];

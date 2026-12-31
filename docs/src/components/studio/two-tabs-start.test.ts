@@ -1093,7 +1093,7 @@ it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on 
 					owner.set(t, e);
 				} else {
 					const [i, t, l] = own[pick(own.length)];
-					ls[i] = [`${l} w${s}`, `${l} w${s}`, `${l} w${s}`, `w${s} ${l}`, l.replace('>', `> w${s}`)][pick(5)];
+					ls[i] = [`${l} w${s}`, `${l} w${s}`, `${l} w${s}`, `w${s} ${l}`, l.replaceAll('>', `> w${s}`)][pick(5)];
 					line.set(t, ls[i]);
 					owner.set(t, e);
 				}
