@@ -843,8 +843,8 @@ describe('Studio — Foundry + Present dock respond', () => {
 		expect(within(dialog).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
 		// The teleprompter (caption status region) announces the current slide's prose so the
 		// read-along is real — captions even with Voice muted (the default silent cadence).
-		const prompter = within(dialog).getByRole('status');
-		expect(prompter.textContent?.trim().length ?? 0).toBeGreaterThan(0);
+		// It speaks once the slide's full reading is in, at most 6 s after Play (present-play-wait.ts).
+		await waitFor(() => expect(dialog.querySelector('.fey-cc [role="status"]')?.textContent?.trim()).toBeTruthy(), { timeout: 10_000 });
 		// Pausing returns the play affordance.
 		await user.click(within(dialog).getByRole('button', { name: 'Pause' }));
 		expect(within(dialog).getByRole('button', { name: 'Play the presentation' })).toBeInTheDocument();

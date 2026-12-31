@@ -39,3 +39,9 @@ export function readingIsFinal(s: ReadingState): boolean {
 	if (s.landed) return s.adopted || !s.arrived;
 	return s.stopWaiting || s.ownWords;
 }
+
+/** Which text the slide on screen is read from, for `data-narration`: the quick reading, or the full one once taken. */
+export function textRead(landed: boolean, adopted: boolean): 'flatten' | 'landed' | 'projected' {
+	if (!landed) return 'flatten';
+	return adopted ? 'projected' : 'landed';
+}

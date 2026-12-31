@@ -1,15 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PresentOverlay } from './PresentOverlay';
 import { PLAY_WAIT_MS } from './present-play-wait';
+import type { ReadAloudState } from './read-aloud';
+import { type PlayWaitDeck, usePlayWait, usePlayWaitRelease } from './use-play-wait';
 
 // PLAY WAITS FOR THE FULL READING (present-play-wait.ts), on the silent rung and a fake clock. The full reading is held
 // here and let in, failed or left out by each test. The Guide's side of it is in e2e/present-play-wait.spec.ts.
 
 vi.mock('@/components/DeckPreview', () => ({ default: () => <div data-testid="dp" /> }));
-vi.mock('@/playground/voice-model.js', () => ({
-	createVoiceModel: () => ({ synthOne: async () => ({ rung: 'silent', bytes: null, key: 'k' }), speakThis() {}, stop() {}, pause() {}, resume() {}, rung: () => 'silent', warm: () => {} }),
-}));
+vi.mock('@/playground/voice-model.js', async () => (await import('./test-silent-voice')).silentVoice);
 vi.mock('./studio-stage', () => ({ buildStageDocument: vi.fn(async () => ({ doc: '', total: 0 })) }));
 const reading = vi.hoisted(() => ({ asks: [] as { ok: (scripts: unknown[]) => void; fail: () => void }[] }));
 vi.mock('./narration-projection', () => ({
@@ -254,4 +254,31 @@ it('a member listening to the presenter hears a slide once its full reading is i
 	expect(speaking()).not.toContain('Quick second slide');
 	await tick(600);
 	await readTo('Quick second slide');
+});
+
+it('a press landing just as the held start goes, before the page has redrawn, stops it', () => {
+	const calls: string[] = [];
+	const reader = { playing: false, play: () => calls.push('play'), pause: () => calls.push('pause'), prime() {}, paused: () => false } as unknown as ReadAloudState;
+	const set = ['# One'];
+	const full = { text: 'Full words.', ownWords: false };
+	const view = renderHook(
+		({ projectedSet }: { projectedSet: string[] | null }) => {
+			let press = () => false;
+			const start = () => {
+				reader.play();
+				calls.push(press() ? 'stopped' : 'not stopped'); // the start has gone, and React has not committed it yet
+			};
+			const deck: PlayWaitDeck = { open: true, slide: 0, resolve: () => full, record: { idx: 0, ...full }, set, projectedSet, unwaitedSet: null, giveUp() {}, reader, bookend: false, greeting: false, greeted: false, listening: false, muted: true, following: false, start, stopDeck: () => calls.push('deck off') };
+			const wait = usePlayWait(deck);
+			press = wait.verbs.takeBack;
+			usePlayWaitRelease(wait, { open: true, slide: 0, record: deck.record, reader, adopt() {}, start, running: () => true });
+			return wait;
+		},
+		{ initialProps: { projectedSet: null as string[] | null } },
+	);
+	act(() => view.result.current.verbs.press());
+	expect(view.result.current.kind).toBe('press');
+	view.rerender({ projectedSet: set });
+	expect(calls).toEqual(['play', 'pause', 'deck off', 'stopped']);
+	expect(view.result.current.verbs.takeBack(), 'once it is drawn, the button is the reader\'s own again').toBe(false);
 });

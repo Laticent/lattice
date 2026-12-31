@@ -26,7 +26,7 @@ import type { Active, CaptionTrack } from '@/lib/cadenza';
 /** How many already-read sentences a carried crawl keeps above the current slide's lines. */
 const CARRY_LINES = 12;
 
-export function PresentCaption({ track, active, className, announce = true, carry = false }: { track: CaptionTrack; active: Active | null; className?: string; announce?: boolean; /** Keep the crawl going ACROSS slides (see below). */ carry?: boolean }) {
+export function PresentCaption({ track, active, className, announce = true, waiting = false, carry = false }: { track: CaptionTrack; active: Active | null; className?: string; announce?: boolean; /** A Play is held (present-play-wait.ts): nothing is being read yet. */ waiting?: boolean; /** Keep the crawl going ACROSS slides (see below). */ carry?: boolean }) {
 	const winRef = React.useRef<HTMLDivElement>(null);
 	const trackRef = React.useRef<HTMLDivElement>(null);
 	// Latch the last non-null cursor so a punctuation/sentence GAP (active===null) holds position.
@@ -91,7 +91,7 @@ export function PresentCaption({ track, active, className, announce = true, carr
 			    narration). role=status makes the read-along queryable as the live prompter. Skipped
 			    when Voice (TTS) is speaking, so a screen-reader user doesn't hear each line twice, and while
 			    a Play waits (present-play-wait.ts), so the opening line is said when it is read. */}
-			{announce ? (
+			{announce && !waiting ? (
 				<span className="fey-sr" role="status" aria-live="polite" aria-atomic="true">
 					{activeText}
 				</span>
