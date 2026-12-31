@@ -51,8 +51,8 @@ describe('planImage', () => {
 		expect(planImage('image/gif', 900, 900)).toMatchObject({ reencode: true, mime: 'image/png' });
 		expect(planImage('image/avif', 800, 600)).toMatchObject({ reencode: true, mime: 'image/jpeg' });
 	});
-	it('keeps a see-through AVIF or HEIC see-through: PNG, never JPEG', () => {
-		for (const m of ['image/avif', 'image/heic']) expect(planImage(m, 6000, 3000, true), m).toMatchObject({ reencode: true, mime: 'image/png', width: MAX_IMAGE_EDGE });
+	it('keeps a see-through AVIF see-through: PNG, never JPEG', () => {
+		expect(planImage('image/avif', 6000, 3000, true)).toMatchObject({ reencode: true, mime: 'image/png', width: MAX_IMAGE_EDGE });
 	});
 	it('re-encodes the spellings of JPEG that pickers report, so GPS never survives in `image/jpg`', () => {
 		for (const m of ['image/jpg', 'image/pjpeg']) expect(planImage(m, 800, 600)).toMatchObject({ reencode: true, mime: 'image/jpeg' });

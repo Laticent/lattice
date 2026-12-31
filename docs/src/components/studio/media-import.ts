@@ -31,7 +31,7 @@ const WEBP_QUALITY = 0.82;
 /** What the person asked a photo to be stored as (the Add-photos dialog). Left out, the importer applies its
  *  automatic policy (`planImage`), which is what the chat's photo intake still uses.
  *   - `original`: the file's own pixels and type, no resize, only metadata (location, camera, caption) cut out.
- *     A type the Library cannot store (HEIC, AVIF) becomes JPEG, or PNG when it is see-through (`seeThrough`).
+ *     A type the Library cannot store (HEIC, AVIF) becomes JPEG; a see-through AVIF becomes PNG (`seeThrough`).
  *   - `jpeg`: lossy, capped to `MAX_IMAGE_EDGE`. Transparency is lost (painted white).
  *   - `webp`: lossy, the same cap. Transparency is kept.
  *   - `png`: lossless, capped to `MAX_IMAGE_EDGE`. A PNG already under the cap is kept as it is, never made bigger. */
@@ -110,7 +110,7 @@ const SVG_TARGET_EDGE = 2048;
  *     a lossy pass would hurt, and they rarely carry location). They stay in their format,
  *     so transparency survives.
  *   - AVIF is re-encoded to JPEG like the rest: its metadata sits in a container a byte scrub does not
- *     parse here, and a canvas re-encode removes it. A see-through AVIF or HEIC becomes PNG instead (`seeThrough`).
+ *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes PNG instead (`seeThrough`).
  *   - PNG and WebP that are kept are stored with their pixels untouched and their metadata blocks
  *     (EXIF, XMP, text, comments) cut out by the image library's cleaners (`@laticent/lastra` `cleanAsync`, which yields to the page), so animation and transparency survive and
  *     location does not.
@@ -149,17 +149,16 @@ async function decode(file: File): Promise<ImageBitmap> {
 	}
 }
 
-/** Types the Library re-encodes that can be see-through; a JPEG never is, and PNG and WebP keep their own format. */
-const MAY_BE_CLEAR = new Set(['image/avif', 'image/heic', 'image/heif']);
 /**
  * Does this picture show what is behind it anywhere? Read from the pixels: the file's header says only that it may, and a photo saved with an unused
- * alpha plane would grow several times as a PNG. A strip at a time, so a large photo's pixels are never held twice.
+ * alpha plane would grow several times as a PNG. Only an AVIF is asked: a camera's JPEG or HEIC never is (`CAMERA_PHOTO`), and PNG and WebP keep their
+ * own format. A strip at a time, so a large photo's pixels are never held twice; WebKit redraws the whole photo for each strip, so not a thin one.
  */
 function seeThrough(mime: string, bitmap: ImageBitmap): boolean {
-	if (!MAY_BE_CLEAR.has(mime)) return false;
+	if (mime !== 'image/avif') return false;
 	const strip = document.createElement('canvas');
 	strip.width = bitmap.width;
-	strip.height = Math.min(64, bitmap.height);
+	strip.height = Math.min(1024, bitmap.height);
 	const g = strip.getContext('2d', { willReadFrequently: true });
 	if (!g) return false;
 	for (let y = 0; y < bitmap.height; y += strip.height) {
