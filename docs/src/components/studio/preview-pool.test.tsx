@@ -1260,6 +1260,11 @@ describe('showsOther, the check that hides a frame until it paints its new slide
 		expect(showsOther(p('# A'), p('# A'))).toBe(false);
 		expect(showsOther(null, p('# A'))).toBe(false);
 	});
+	it('another slide of the same deck is another picture: the map gives every tile the whole deck', () => {
+		const at = (slideIndex: number) => ({ sample: 'deck', slideIndex }) as unknown as Parameters<typeof showsOther>[1];
+		expect(showsOther(at(3), at(8))).toBe(true);
+		expect(showsOther(at(3), at(3))).toBe(false);
+	});
 	it('the backstop is short enough that a frame that never reports cannot leave a tile blank for long', () => {
 		// Long enough for a slow phone's full write, short enough that a lost render never leaves a tile blank for long.
 		expect(PENDING_HARD_MS).toBeGreaterThanOrEqual(3000);
@@ -1277,6 +1282,9 @@ describe('paintedIsCurrent, which paint may unhide a slot (#3507)', () => {
 		expect(paintedIsCurrent(p('# B'), { sample: '# A', extraCss: undefined })).toBe(false);
 		expect(paintedIsCurrent(p('# B', 'y{}'), { sample: '# B', extraCss: 'x{}' })).toBe(false);
 		expect(paintedIsCurrent(null, { sample: '# B', extraCss: undefined })).toBe(false);
+		const third = { sample: 'deck', slideIndex: 3 } as unknown as Parameters<typeof paintedIsCurrent>[0];
+		expect(paintedIsCurrent(third, { sample: 'deck', extraCss: undefined, slideIndex: 8 })).toBe(false);
+		expect(paintedIsCurrent(third, { sample: 'deck', extraCss: undefined, slideIndex: 3 })).toBe(true);
 	});
 });
 
