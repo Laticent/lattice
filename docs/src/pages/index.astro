@@ -6,11 +6,13 @@
 // The page tells one deck's week (engineering/decisions/2026-12-04-home-story-plan.md, round 4):
 // the hero on Wednesday night, three scenes, then Thursday's close. Astro owns the page shell
 // (head, topbar, footer, the scripts); React owns the content. Every section renders SERVER-SIDE
-// with NO client: directive (zero JS) except the venue demo (VenueDemoLive, a client:only shell
-// that lazy-loads its body) and the expand dialog (SlideExpand). Both WRAP the irreducible engine
-// via the shared <DeckPreview> bridge (src/components/DeckPreview.tsx →
-// src/playground/single-slide-render.ts); neither reimplements the engine render.
+// with NO client: directive (zero JS) except the two deferred demos (DemoLive, a client:only shell
+// that lazy-loads its body: the venue scene's, and the Thursday scene's slide in three layouts), the
+// close's screens and the expand dialog (SlideExpand). Each shows the build's own drawing of its
+// slides (baked-slides.tsx) and falls back to the shared <DeckPreview> bridge
+// (src/components/DeckPreview.tsx → src/playground/single-slide-render.ts); none reimplements the engine render.
 // See engineering/decisions/2026-06-09-shadcn-migration.md §0.
+import { BrandLockup } from '@/components/site/BrandLockup';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../styles/landing.css';
@@ -19,7 +21,7 @@ import { HeroActions, HeroCopy, HeroFine } from '../components/landing/HeroCopy.
 import { HeroWalkthrough } from '../components/landing/HeroWalkthrough.tsx';
 import { Close, DriftDemo, FooterDoors, MemoToSlide, Scene } from '../components/landing/sections.tsx';
 import { venueScene } from '../components/landing/engine-facts';
-import { CloseScreensLive, VenueDemoLive } from '../components/landing/LiveDemos.tsx';
+import { CloseScreensLive, DemoLive } from '../components/landing/LiveDemos.tsx';
 import { closeScreens } from '../components/landing/close-slides';
 import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
@@ -64,7 +66,9 @@ const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, bakeBase: url(p
 
 // The venue scene: lint's verdict at a conference screen, in plain words, computed here at build
 // time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.
-const venueData = { scene: venueScene(), ...expandData };
+const venueData = { kind: 'venue' as const, loading: 'Loading the venue demo', scene: venueScene(), ...expandData };
+// The Thursday scene's slide: the island composes its three layouts (room-decks.ts `DESIGN_LAYOUTS`).
+const designData = { kind: 'design' as const, loading: 'Loading the slide', ...expandData };
 const closeData = { screens: closeScreens(), ...expandData };
 // Every Studio link on the home page opens the Studio itself, never `?new=1`: a first visit then meets
 // the Welcome deck, and a returning visitor lands on the deck they left. `?new=1` (a blank deck) stays for
@@ -86,7 +90,7 @@ const studioHref = STUDIO_URL;
 		{/* The share card tells the hero's story (plan §13, item 6): the H1, then the lead and the small print. */}
 		<PageMeta
 			title="Feybon — You tell the story. The room gets it."
-			description="Write what you mean, like a memo. Feybon designs each slide as you go, and every deck your team sends matches. Free and open source; the assistant helps only when you ask."
+			description="Write what you mean, like a memo. Feybon designs each slide as you go. Share one palette, and every deck your team sends matches. Free and open source; the assistant helps only when you ask."
 		/>
 		<SiteSchema />
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
@@ -158,16 +162,17 @@ const studioHref = STUDIO_URL;
 						body="It looked fine on your laptop. Feybon checks each slide against the screen they’ll see. Fix it tonight."
 						more={{ href: studioHref, label: 'Try a laptop, a TV or an auditorium' }}
 					>
-						<VenueDemoLive client:only="react" data={venueData}>
+						<DemoLive client:only="react" data={venueData}>
 							<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
 								<div class="aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
 							</div>
-						</VenueDemoLive>
+						</DemoLive>
 					</Scene>
 				</div>
 			</section>
 
-			{/* Thursday, 9:02 AM — the memo beside the slide it becomes. */}
+			{/* Thursday, 9:02 AM — the memo beside the slide it becomes: the engine's own drawing, in three
+			     layouts a reader switches between. */}
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<Scene
@@ -177,7 +182,9 @@ const studioHref = STUDIO_URL;
 						body="A paragraph makes them hunt for the point. A slide built for one idea puts it in front of them."
 						more={{ href: url('layouts/'), label: 'See every layout' }}
 					>
-						<MemoToSlide />
+						<MemoToSlide>
+							<DemoLive client:only="react" data={designData} />
+						</MemoToSlide>
 					</Scene>
 				</div>
 			</section>
@@ -199,8 +206,7 @@ const studioHref = STUDIO_URL;
 			<FooterDoors url={url} />
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Feybon</span>
+					<BrandLockup cap={15} label="Feybon" className="brand-logo" />
 				</a>
 				<nav>
 					<a href={url('introduction/')}>What is Feybon?</a>
@@ -215,6 +221,8 @@ const studioHref = STUDIO_URL;
 					<a href={url('faq/')}>FAQ</a>
 					<a href={url('libraries/')}>Libraries</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('news/')}>Newsletter</a>
+					<a href={url('privacy/')}>Privacy</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed</span>

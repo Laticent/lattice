@@ -1,4 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
+import { headerReady } from './site-header';
 import { expect, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
 // EVERY DESCRIPTION SAYS SOMETHING, AND EVERY DIALOG HAS A NAME.
@@ -121,13 +122,8 @@ test.describe('descriptions a screen reader hears', () => {
 	test('@crosswidth every row of the site command menu says what it does', async ({ page }) => {
 		await page.goto('/layouts/', { waitUntil: 'domcontentloaded' });
 		const dialog = page.getByRole('dialog', { name: 'Command palette' });
-		// Wait for the menu's island to mount, then press its header button: Astro removes `ssr` from an island when it
-		// mounts (axe-site.spec.ts), and before that the button has no handler. The menu lives in NavActions,
-		// a `client:idle` island, so the eager-islands signal does not cover it.
-		await page.waitForFunction(() => {
-			const island = document.querySelector('astro-island[component-url*="NavActions"]');
-			return !!island && !island.hasAttribute('ssr');
-		});
+		// The menu lives in the header's island, a `client:idle` one, so the eager-islands signal does not cover it.
+		await headerReady(page);
 		await page.getByRole('button', { name: 'Search the docs, ⌘K', exact: true }).filter({ visible: true }).first().click();
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole('option').first()).toBeVisible();

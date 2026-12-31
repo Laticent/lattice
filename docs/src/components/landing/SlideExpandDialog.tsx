@@ -4,8 +4,8 @@ import DeckPreview from '@/components/DeckPreview';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
 import { slideFrameStyle } from '@/lib/slide-frame';
-import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { BakedSlide, useHomeBake } from './baked-slides';
+import { type EngineOptions, useEngineOptions } from './engine-options';
 import type { ExpandSlide } from './slide-expand-bus';
 
 const NO_IDS: readonly string[] = [];
@@ -23,7 +23,7 @@ const NO_IDS: readonly string[] = [];
 // slide), so the gesture reaches the zoom surface instead of the slide's own document.
 
 // The renderer's own option fields, so a docs lab can pass its options straight through.
-export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl'> & {
+export type SlideExpandDialogData = EngineOptions & {
 	/** The home page's baked slides (scripts/bake-home-slides.mjs), for a slide that names a `bakeId`. */
 	bakeBase?: string;
 };
@@ -37,15 +37,7 @@ export default function SlideExpandDialog({
 	slide: ExpandSlide;
 	onClose: () => void;
 }) {
-	const options = React.useMemo(
-		() => ({
-			themeBase: data.themeBase,
-			runtimeUrl: data.runtimeUrl,
-			engineUrl: data.engineUrl,
-			dagreUrl: data.dagreUrl,
-		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
-	);
+	const options = useEngineOptions(data);
 	const bake = useHomeBake(slide.bakeId ? data.bakeBase : undefined, slide.bakeId ? [slide.bakeId] : NO_IDS);
 	// A callback ref, not useRef: the dialog's portal mounts its content one render after this
 	// component, so an effect reading a ref on mount found nothing and never attached the zoom.

@@ -18,6 +18,8 @@
 // demand the moment a strip that edits mounts; until they arrive the ⋯ is a placeholder and the strip only navigates.
 
 import * as React from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { noteError as noteCrashError } from '@/lib/crash-sentinel';
 import type { StripActionId, StripMenuState, StripShortcut } from './model';
 
 
@@ -68,16 +70,16 @@ export interface StripGestureOptions {
 const LazyMenuButton = React.lazy(() => import('./menu').then((m) => ({ default: m.SlideMenuButton })));
 
 /** The ⋯ beside the current slide, and the menu it anchors. Rendered by a strip next to its current slide only. Until
- *  the menu's code arrives, an empty box holds its place so the strip does not shift. */
+ *  the menu's code arrives, an empty box holds its place so the strip does not shift. If it never arrives the box stays:
+ *  nobody pressed anything, and the strip still works as a navigator, as `useStripMenuGestures` below. */
 export function SlideMenuButton(props: { actions: StripActions; at: StripSlide; className?: string; inset?: boolean }) {
+	const placeholder = <span aria-hidden data-strip-menu="" className={`${props.inset ? 'w-7 [@media(pointer:coarse)]:w-11' : 'size-7 [@media(pointer:coarse)]:size-11'} block shrink-0 ${props.className ?? ''}`} />;
 	return (
-		<React.Suspense
-			fallback={
-				<span aria-hidden data-strip-menu="" className={`${props.inset ? 'w-7 [@media(pointer:coarse)]:w-11' : 'size-7 [@media(pointer:coarse)]:size-11'} block shrink-0 ${props.className ?? ''}`} />
-			}
-		>
-			<LazyMenuButton {...props} />
-		</React.Suspense>
+		<ErrorBoundary label="The slide menu" fallback={() => placeholder} onError={(err) => noteCrashError(err, 'slide menu boundary')}>
+			<React.Suspense fallback={placeholder}>
+				<LazyMenuButton {...props} />
+			</React.Suspense>
+		</ErrorBoundary>
 	);
 }
 

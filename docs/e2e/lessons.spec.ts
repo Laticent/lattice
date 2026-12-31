@@ -1,3 +1,4 @@
+import { headerReady } from './site-header';
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, railButtons, test } from './studio-fixture';
 import { localStudioPath, stubStudioOrigin } from './studio-origin';
 
@@ -154,10 +155,10 @@ test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidt
 	// The site links the Studio on its own origin; the stub answers there, and the local /studio/ is that page.
 	await stubStudioOrigin(page);
 	await page.goto('/');
-	// The header is an island: a click before it hydrates does nothing. Astro drops the island's `ssr` attribute when
-	// hydration finishes, so wait for that and click once (a retried click hid any click the island lost; F9).
+	// The header is an island: a click before it hydrates does nothing. Wait for it and click once (a retried click hid
+	// any click the island lost; F9).
 	const field = page.getByPlaceholder('Search docs, jump to a page, switch palette…');
-	await page.locator('astro-island[component-url*="NavActions"]:not([ssr])').first().waitFor({ state: 'attached', timeout: 40_000 });
+	await headerReady(page);
 	await page.getByRole('button', { name: 'Search the docs, ⌘K' }).filter({ visible: true }).first().click();
 	await expect(field).toBeVisible();
 	await field.fill('pdf');

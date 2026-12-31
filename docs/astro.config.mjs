@@ -226,9 +226,8 @@ export default defineConfig({
 			// marks each docs page `data-pagefind-body`, which that index reads as "this page belongs in site search".
 			pagefind: false,
 			// Browser-tab icon: the 1.3KB vector mark (replaced a 26KB 512² PNG).
-			// Both this and the in-page header/footer logo (an <img> →
-			// feybon-mark-min.svg) are light/dark adaptive via
-			// @media(prefers-color-scheme:dark). See design/logo/README.md.
+			// It follows the visitor's system, as the tab strip does. The symbol inside the page
+			// (components/site/BrandMark.tsx) follows the site's own theme. See design/logo/README.md.
 			favicon: '/favicon.svg',
 			// Webfonts are self-hosted (src/styles/fonts.css → the vendored woff2),
 			// so there is no Google Fonts host to preconnect to and nothing
@@ -253,7 +252,7 @@ export default defineConfig({
 			},
 			logo: { src: './public/favicon.svg', alt: 'Feybon' },
 			description:
-				'A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, WCAG AA throughout.',
+				'A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, and text colors that meet WCAG AA in every palette.',
 			customCss: ['./src/styles/feybon.css'],
 			// Code blocks (Expressive Code). The frame/chrome already tracks the
 			// palette because `useStarlightUiThemeColors` binds it to --sl-color-*

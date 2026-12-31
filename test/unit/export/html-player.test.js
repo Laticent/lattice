@@ -1453,6 +1453,12 @@ test('the fit math divides by the deck canvas, not by 1280x720 (#1577)', async (
 	assert.doesNotMatch(js, /slideW:1280/, 'no HD divisor survives');
 });
 
+test('the page turns off the text enlarging of Safari on an iPhone (#4699)', () => {
+	// With captions and a guide or without: a slide is wider than a phone's screen in every one, so Safari enlarges its long text.
+	for (const css of [playerCss(), playerCss(true, true), playerCss(false, false, { w: 1080, h: 1920 }, true)])
+		assert.match(css, /^html\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}$/m);
+});
+
 test("the no-JS floor's scale ladder follows the canvas, keeping the frame the same width", async () => {
 	// The ladder shipped as fixed fractions of 1280 — a literal no find-and-replace over "1280"
 	// would catch, because the number is not there. Unscaled, a 1080-wide story deck sits 778px
@@ -1954,7 +1960,9 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// then diffed with the old names mapped to the new: two lines differ. The base64 document envelope says
 	// `"format":"feybon","engine":"feybon"` (identical once decoded and mapped), and the CSP `script-src` sha256 follows the
 	// script text, which carries the renamed class and id prefixes. No markup, attribute, block order or behavior moved.
-	assert.equal(sha, '1aa164ba4f2373734ad7601de3dad67d42453fe881fd76e235eb1f6e6908412d', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed for Safari's text enlarging on an iPhone (#4699): the output gains one CSS rule,
+	// `html{-webkit-text-size-adjust:100%;text-size-adjust:100%}`, and nothing else moved (diffed against main).
+	assert.equal(sha, '667d22d8038720186b56b2f02db774bb4ccc6ad11b255565fa308c64ed1cf749', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

@@ -99,3 +99,23 @@ export async function addLibraryPhoto(page: Page, fileName: string, color: strin
 	);
 	await confirmPhotoFormat(page);
 }
+
+/**
+ * Paste `data` at the focused editor, as the browser does for ⌘V. Chromium and WebKit take a synthetic paste
+ * carrying a DataTransfer; Firefox drops the `clipboardData` a page passes to the constructor (measured: the event
+ * arrives with an empty one), so there it goes through the real system clipboard and a real keypress, which only
+ * carries `text/plain` — enough for every Firefox case here.
+ */
+export async function paste(page: Page, data: Record<string, string>): Promise<void> {
+	if (page.context().browser()?.browserType().name() === 'firefox') {
+		await page.evaluate((t) => navigator.clipboard.writeText(t), data['text/plain']);
+		await page.keyboard.press('ControlOrMeta+v');
+		return;
+	}
+	await page.evaluate((d) => {
+		const dt = new DataTransfer();
+		for (const [type, value] of Object.entries(d)) dt.setData(type, value);
+		const el = document.activeElement as HTMLElement;
+		el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+	}, data);
+}

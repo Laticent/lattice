@@ -1,4 +1,5 @@
-// The Chrome the docs scripts drive headless (check-overflow, check-preview-render, bake-home-slides).
+// The Chrome the docs scripts drive headless (check-overflow, check-preview-render, bake-home-slides,
+// bake-studio-first-slide).
 // One lookup, in this order: CHROME_PATH; the newest Chrome Puppeteer cached (the root `npm ci` fetches
 // one unless PUPPETEER_SKIP_DOWNLOAD); Playwright's Chromium; a system Chrome. Undefined when none is there.
 

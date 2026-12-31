@@ -112,7 +112,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   - The policy: scripts from our origin plus the hash of each inline script, plus
     `'wasm-unsafe-eval'` (WebAssembly compiles; JS eval stays blocked); images, fonts, media and
     fetches from our origin plus `data:`/`blob:`; no frames, no plugins; `base-uri` and
-    `form-action` our origin. Styles allow inline: Radix's dialog scroll lock injects a `<style>`
+    `form-action` our origin (the home page also names its email form's address, #4751). Styles allow inline: Radix's dialog scroll lock injects a `<style>`
     carrying the visitor's measured scrollbar width, which no hash can match, and blocking it
     lets the page scroll behind every open dialog. A nonce is a public constant on a static site.
     What injected CSS could do is read the page through selectors and leak it in a `url()`, and

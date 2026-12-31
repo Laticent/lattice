@@ -12,6 +12,7 @@
 //   license              the footer's license line. Default: the site's, AGPL-3.0. A library
 //                        page names its own (LICENSING.md), so a reader of an Apache-2.0
 //                        library's page is not told the library is AGPL
+import { BrandLockup } from '@/components/site/BrandLockup';
 import '../styles/landing.css';
 import '../styles/catalog.css';
 import { readFileSync } from 'node:fs';
@@ -74,8 +75,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Feybon</span>
+					<BrandLockup cap={15} label="Feybon" className="brand-logo" />
 				</a>
 				<nav aria-label="Footer">
 					<a href={url('getting-started/')}>Get started</a>
@@ -85,6 +85,8 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 					<a href={url('libraries/')}>Libraries</a>
 					<a href={url('plugins/')}>Plugins</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('news/')}>Newsletter</a>
+					<a href={url('privacy/')}>Privacy</a>
 					<a href={GITHUB_URL}>GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · {license}</span>

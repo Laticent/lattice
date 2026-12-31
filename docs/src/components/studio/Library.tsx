@@ -1,5 +1,6 @@
 import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Trash2, Upload, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PanelDock, PanelEmpty, PanelHeader, PanelSearch, PanelSection, PanelSheet } from '@/components/ui/panel';
@@ -7,7 +8,7 @@ import { PanelSearchButton, PanelSearchRow } from '@/components/ui/panel-actions
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Tip } from '@/components/ui/tooltip';
 import { driveFlagOn } from '@/lib/drive-auth/account-store';
-import { ACTION_DURATION, notify, notifyAction } from '@/lib/notify';
+import { notify, notifyAction } from '@/lib/notify';
 import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -257,7 +258,7 @@ function DeletedButton({ onOpen }: { onOpen?: () => void }) {
 	);
 }
 
-export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditLayout, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
+export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditLayout, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onError, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	/** Desktop-Craft: render as a docked left column (plain div, no Sheet portal). Compact: omit →
@@ -301,6 +302,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	onOpenDeck?: (file: File) => void;
 	/** Open the version-history sheet on its Deleted tab: photos and decks in the vault's Trash. */
 	onOpenDeleted?: () => void;
+	/** A dialog here could not load, or crashed: the shell says so. A prop, because importing the shell's helper splits a startup file. */
+	onError: (err: Error, name: string) => void;
 	onChanged: () => void;
 	/** Replace the open deck's markdown (the shell owns it live). Used when a photo's decks are rewritten to its new name. */
 	/** Rewrite the open deck from its text at that moment: `edit` gets the shell's latest source. */
@@ -325,6 +328,12 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	}, [backupOpen]);
 	// A pack or a restore in flight holds the dialog open: a restore reloads the page when it is done.
 	const [backupBusy, setBackupBusy] = React.useState<BackupBusy>(null);
+	const onBackupFailed = React.useCallback((err: Error) => {
+		setBackupOpen(false);
+		setBackupWanted(false);
+		setBackupBusy(null);
+		onError(err, 'Backup and restore');
+	}, [onError]);
 	// The kept files that are decks, listed under Decks rather than Files (library-decks.ts). Set in the same render as `docs`.
 	const [deckIds, setDeckIds] = React.useState<Set<string>>(() => new Set());
 	const [media, setMedia] = React.useState<MediaRecord[]>([]);
@@ -733,8 +742,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	function deleteFromShelf(kind: ShelfKind, id: string, name: string, description?: string) {
 		stageShelfDelete(kind, id);
 		reload();
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the record.
-		const purge = window.setTimeout(() => {
+		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as the toast leaves still finds the record.
+		const purge = () => {
 			if (!takeShelfDelete(kind, id)) return;
 			deleteShelfRecord(kind, id)
 				.then(() => {
@@ -746,12 +755,12 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					reload();
 					notify(`Could not delete ${name}.`, { tone: 'error' });
 				});
-		}, ACTION_DURATION + 1000);
+		};
 		notifyAction(`Deleted ${name}.`, {
 			description,
 			label: 'Undo',
+			onLapse: purge,
 			onClick: () => {
-				window.clearTimeout(purge);
 				if (restoreShelfDelete(kind, id)) reload();
 				else notify(`${name} was already deleted.`, { tone: 'error' });
 			},
@@ -1590,11 +1599,14 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				onOpenChange={(o) => { if (!o) setHistoryFor(null); }}
 				onRestored={() => { reload(); onChanged(); }}
 			/>
-			{backupWanted && (
-				<React.Suspense fallback={null}>
-					<BackupRestoreDialog open={backupOpen} onOpenChange={setBackupOpen} busy={backupBusy} onBusyChange={setBackupBusy} />
-				</React.Suspense>
-			)}
+			{/* A dialog that cannot load, or crashes, closes and says so: the Library and the Studio stay up (#4746's rule). */}
+			<ErrorBoundary label="Backup and restore" resetKeys={[backupOpen]} fallback={() => null} onError={onBackupFailed}>
+				{backupWanted && (
+					<React.Suspense fallback={null}>
+						<BackupRestoreDialog open={backupOpen} onOpenChange={setBackupOpen} busy={backupBusy} onBusyChange={setBackupBusy} />
+					</React.Suspense>
+				)}
+			</ErrorBoundary>
 			<PhotoFormatDialog
 				files={pendingPhotos}
 				onCancel={() => setPendingPhotos(null)}

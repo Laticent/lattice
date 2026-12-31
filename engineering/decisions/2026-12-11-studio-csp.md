@@ -214,7 +214,7 @@ picture from another site is IMPORTED once through a sealed frame.
   e2e build adds it (`sync:playground -- --allow-http`; `FEYBON_E2E_HTTP_FETCH=1` from a shell still works), for its
   plain-http stand-in sites.
 
-`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage
+`csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; only the home page's email form uses it (#4751). **As built in storage
 slice 5 (#4035):** the Drive sign-in's Google host did not need it. The sign-in code names `accounts.google.com`, so
 `ORIGIN_DIRECTIVES` gives `/studio/` `script-src https://accounts.google.com` and nothing else. `www.googleapis.com` is
 link-only on the page (it appears there only in the `drive.file` scope name); the Drive calls run in the token worker,

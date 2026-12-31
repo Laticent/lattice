@@ -1,13 +1,17 @@
 ---
 marp: true
 size: 4k
-palette: indaco
+palette: carbone
+color-mode: dark
+finish: nimbus
+typography: condensed
+venue: huddle
 pagination: true
 header: "Northwind · Sales narrative"
 footer: "Sample deck · names and figures are invented"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{layout=title, class=silent cover-poster} -->
 <!-- tier: short -->
 
 `For revenue leaders · 2026`
@@ -73,7 +77,7 @@ Each closed deal teaches the model what real buying signals look like in your bu
 
 ---
 
-<!-- @meta{layout=verdict-grid} -->
+<!-- @meta{layout=verdict-grid, class=venue-laptop} -->
 <!-- tier: standard -->
 
 ## Only Northwind closes the loop from signal to forecast to coaching.

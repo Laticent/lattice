@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { deckSwitcher, editorText, expect, gotoStudio, test } from './studio-fixture';
+import { deckSwitcher, editorText, expect, gotoStudio, openChatAtWidth, pressAcrossPopoverClose, setEditorContent, test } from './studio-fixture';
 
 // A CLICK MADE WHILE A MENU FADES OUT KEEPS ITS FOCUS. Radix hands focus back to a menu's trigger when the menu UNMOUNTS,
 // after its exit animation (150 ms, and the fade stays under reduced motion). A click in the editor inside that window
@@ -103,4 +103,26 @@ test.describe('a menu closing while the person clicks elsewhere @gecko', () => {
 		await expect(sheet).toHaveCount(0);
 		await expect(deckSwitcher(page)).toBeFocused();
 	});
+});
+
+// A POPOVER TOO (ui/popover.tsx). It hands focus back after its own fade, and Radix counts a press outside it only once the
+// click has ended, so a press that began in the fade and ended after it lost its focus. The chat's model menu and cost panel
+// have their own tests (model-spine.spec.ts).
+test.describe('a popover closing while the person presses in the deck @gecko', () => {
+	for (const [name, open] of [
+		['Reshape', async (page: Page) => page.getByRole('button', { name: 'Reshape slide', exact: true }).click()],
+		['the chat Library panel', async (page: Page) => {
+			await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+			await page.getByRole('button', { name: 'Attach from your Library' }).click();
+		}],
+	] as const)
+		test(`${name}: what is typed next lands in the deck`, async ({ page }) => {
+			await gotoStudio(page);
+			await setEditorContent(page, '<!-- @meta{layout=title} -->\n\n# One\n\nBody');
+			await open(page);
+			const panel = page.locator('[data-slot="popover-content"]');
+			await expect(panel).toBeVisible();
+			await pressAcrossPopoverClose(page, panel, () => page.keyboard.press('Escape'), page.getByLabel('Deck source'), 'Z');
+			await expect.poll(() => editorText(page, 'Deck source')).toContain('Z');
+		});
 });

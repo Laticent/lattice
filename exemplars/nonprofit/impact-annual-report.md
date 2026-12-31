@@ -1,13 +1,16 @@
 ---
 marp: true
 size: 4k
-palette: indaco
+palette: mustard
+finish: atrium
+typography: festival
+venue: huddle
 pagination: true
 header: "Harvest Table · 2025 impact report"
 footer: "Sample deck · names and figures are invented"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{layout=title, class=silent cover-column venue-laptop} -->
 <!-- tier: short -->
 
 `Annual impact report · fiscal year 2025`

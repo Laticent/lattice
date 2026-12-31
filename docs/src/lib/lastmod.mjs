@@ -59,12 +59,13 @@ export function lastCommitDates(repoRoot) {
 
 /**
  * The one Markdown file a collection page renders, or undefined for a page outside the collections:
- * a catalog entry (/plugins/<slug>/…, /libraries/<slug>/…) or a release (/releases/<version>/,
- * release-notes.mjs).
+ * a catalog entry (/plugins/<slug>/…, /libraries/<slug>/…), a release (/releases/<version>/,
+ * release-notes.mjs) or a newsletter email (/news/<slug>/, newsletter.mjs).
  */
 function collectionEntry(parts) {
 	if ((parts[0] === 'plugins' || parts[0] === 'libraries') && parts.length >= 2) return `docs/src/content/catalog/${parts[0]}/${parts[1]}.md`;
 	if (parts[0] === 'releases' && parts.length === 2) return `release-notes/${parts[1]}.md`;
+	if (parts[0] === 'news' && /^\d{4}-/.test(parts[1] ?? '')) return `docs/newsletter/${parts[1]}.md`;
 	return undefined;
 }
 

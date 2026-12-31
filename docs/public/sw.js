@@ -318,8 +318,26 @@ const leftServerAt = (res) => Date.parse(res?.headers.get('date')) - 1000 * (res
 /** The file on the site a URL names, as the list spells it. */
 const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).replace(/(^|\/)$/, '$1index.html');
 
+// THE PAGE A CHECK BROUGHT OPENS WITHOUT A SECOND REQUEST. Before a page replaces itself (src/lib/stale-deploy-recovery.js) it
+// reads the new page to its end, to check it, and then opens that address. Asked for again, the page could break off halfway,
+// and then nothing on it runs: 3 of 60 first visits with 1 request in 10 lost stayed stuck that way (#4772). So the answer waits
+// here for the next page load, which gets it if it asks for that very address (it adds the part after the `#`, which a check never
+// has) and drops it if not. If the browser stops the worker in between, the page comes over the network as before.
+// A redirected answer is a failed check to the page. It gets a plain failure, because Firefox never settles a fetch that a worker
+// answers with one, and the page would not try again.
+let heldPage = null;
+async function holdPage(request) {
+	const response = await fetch(request);
+	if (response.redirected) return Response.error();
+	if (response.ok) heldPage = { url: request.url, response: response.clone() };
+	return response;
+}
+
 /** Network-first: fresh page when online, cached copy (or offline page) when not. */
 async function networkFirst(event) {
+	const held = heldPage;
+	heldPage = null;
+	if (held && held.url === event.request.url.split('#')[0]) return held.response;
 	try {
 		const response = await fetch(event.request);
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
@@ -449,6 +467,37 @@ async function cacheFirst(event, cacheName) {
 	return response;
 }
 
+// A SECOND TRY COMES UNDER A NEW ADDRESS, because a browser remembers a failed import: `?astro-retry=<time>` for an island
+// (Astro), `?retry=<n>` for the engine (src/lib/load-engine.ts). No cache holds that address, so offline the second try failed
+// as well, and the Studio stayed without its slide with every file it needed stored here. The network still answers first: the
+// stored copy may be the very file that failed. Only when the network has no good answer does the stored copy serve.
+// A good answer for the engine is stored, under the plain address: the first try failed, so nothing else may have stored it.
+// Under the retry's address it would count as a newer version, and evict the plain copy (`sweepEntries`). Workers before
+// 2026-12-29 did store it so, and such a copy answers at once, as it did for them. A copy of an island's second try is never asked for again:
+// its address holds the time. So that one asks the network without reading the cache, which may be the very thing that failed. Only JavaScript is stored: a sign-in page of
+// some network, answered with a 200, would replace the good copy.
+const RETRY_PARAMS = ['astro-retry', 'retry'];
+async function secondTry(event, url) {
+	const engine = url.searchParams.has('retry');
+	const ownCopy = () => (engine ? caches.match(event.request) : undefined);
+	if (engine && (await readsCache(event.request))) {
+		const own = await ownCopy();
+		if (own) return own;
+	}
+	for (const param of RETRY_PARAMS) url.searchParams.delete(param);
+	let answer;
+	try {
+		answer = await fetch(event.request);
+		if (answer.ok) {
+			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
+			return answer;
+		}
+	} catch (e) {
+		answer = e;
+	}
+	return (await ownCopy()) || cachedOr(url.href, answer);
+}
+
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
 	if (request.method !== 'GET') return;
@@ -458,8 +507,12 @@ self.addEventListener('fetch', (event) => {
 	const url = new URL(request.url);
 	if (!url.protocol.startsWith('http')) return;
 	// The stale-deploy probe (src/lib/stale-deploy-recovery.js) asks the origin for a fresh page
-	// under a one-off `?__fresh=` URL. Caching it would only fill the cache with dead entries.
-	if (url.searchParams.has('__fresh')) return;
+	// under a one-off `?__fresh=` URL, then opens that URL. Caching the answer would only fill the
+	// cache with dead entries, so it is held in memory for that one page load (`heldPage`).
+	if (url.searchParams.has('__fresh') && request.mode !== 'navigate') {
+		if (url.origin === self.location.origin) event.respondWith(holdPage(request));
+		return;
+	}
 	// A request that explicitly bypasses caches (that probe's `cache: 'reload'` refresh of the
 	// page's own URL, for one) must not be answered from ours: stale-while-revalidate would hand
 	// back the old copy and file a page under ASSETS.
@@ -498,7 +551,7 @@ self.addEventListener('fetch', (event) => {
 			return;
 		}
 		if (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/')) {
-			event.respondWith(cacheFirst(event, ASSETS));
+			event.respondWith(RETRY_PARAMS.some((param) => url.searchParams.has(param)) ? secondTry(event, url) : cacheFirst(event, ASSETS));
 			return;
 		}
 		event.respondWith(staleWhileRevalidate(event, ASSETS));

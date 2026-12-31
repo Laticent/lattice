@@ -48,6 +48,8 @@ export interface DeckHooks {
 	compact?(id: string): Promise<boolean>;
 	/** Another device compacted `path` away: remove it here when this device's bases hold it. False keeps it (it goes up again). */
 	dropCompacted?(id: string, path: string): Promise<boolean>;
+	/** Was the review record with this sha256 answered on this device? */
+	reviewAnswered?(id: string, sha: string): Promise<boolean>;
 }
 
 /** What the Library does for sync: its photo and video records (`components/studio/media-sync.ts`). */
@@ -734,10 +736,7 @@ export class SyncEngine {
 					await this.mergeIn(state, merger, it.path, it.id, f, cur, again);
 					continue;
 				}
-				if (cur && cur.sha256 === remoteSha) {
-					state.files[it.path] = { id: it.id, remote: remoteSha, local: cur.sha256, created: f.createdTime ?? '' };
-					continue;
-				}
+				if (await this.settledHere(state, it.path, f, cur)) continue;
 				if (cur && known && cur.sha256 !== known.local) continue; // changed here since the last sync: ours goes up, Drive keeps the old revision
 				const size = Number(f.size ?? 0);
 				if (size > this.bigBytes && !it.path.startsWith('.feybon/')) {
@@ -763,6 +762,18 @@ export class SyncEngine {
 			this.applying = false;
 		}
 		if (arrived.length) await this.d.library?.arrived(arrived);
+	}
+
+	/** This device is done with this Drive file: it holds the same bytes, or it is a review answered here. The tab can close
+	 *  before sync saves that the review went up, and the answer then has no file to remove: it goes from Drive now. */
+	private async settledHere(state: SyncState, path: string, f: DriveFile, cur: Entry | undefined): Promise<boolean> {
+		const remote = f.sha256Checksum ?? '';
+		const review = cur ? null : REVIEW_RE.exec(path);
+		const answered = !!review && !!(await this.decks?.reviewAnswered?.(review[1], remote));
+		if (cur?.sha256 !== remote && !answered) return false;
+		state.files[path] = { id: f.id, remote, local: cur?.sha256 ?? '', created: f.createdTime ?? '' };
+		if (answered) this.markDirty(state, path);
+		return true;
 	}
 
 	private async applyDeckMd(state: SyncState, id: string, path: string, f: DriveFile): Promise<void> {

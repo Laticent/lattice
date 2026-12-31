@@ -1,0 +1,2 @@
+studio: +80
+In a live session each writer now says which slide it changed (#4735), so a click in an open menu lands on the slide it was opened on, also when another slide reads the same. The 80 bytes are the Studio's own writers passing that slide along (`StudioIsland`, +76) and the deck index they read it from (`deck-outline`, +4). The code that follows the slide loads with the live session, not at start-up.

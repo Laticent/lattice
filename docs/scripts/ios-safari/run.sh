@@ -24,7 +24,9 @@
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
 # and captures the device screen (office-capture.mjs). PROBE=narrated-export exports a 30-slide deck as a narrated Webpage
 # three times on the loaded runner, against a fake voice in the page, never OpenRouter (narrated-export-probe.js, PR 4085;
-# run through the warm harness, not a registered suite). Run from the repo root after `npm ci` and `npm run build` (the
+# run through the warm harness, not a registered suite). PROBE=email-form presses the home page's email form on an
+# iPhone, under main's policy and under this build's, to a stand-in this script puts behind buttondown.com, so nothing reaches
+# the real list (email-form.mjs, #4751; the warm harness too). Run from the repo root after `npm ci` and `npm run build` (the
 # platform-suites job does both).
 #
 # The simulator recipe is the one that is known to work on hosted runners (aletheia-works/formicarium#129):
@@ -155,9 +157,29 @@ start_driver() {
 bounded() { local secs=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV or die "exec: $!"' "$secs" "$@"; }
 # The most a Safari launch may take before the device counts as stuck (seconds); see the launch below.
 LAUNCH_LIMIT=${LAUNCH_LIMIT:-480}
+# The email form probe's stand-in: buttondown.com is this Mac for as long as the job runs, on both address families, and
+# never after it (a warm runner goes on to other jobs). email-form.mjs checks the name from Safari before it types.
+EMAIL_FORM_TAG='# feybon-email-form-probe'
+email_form_off() {
+  [ "$PROBE" = email-form ] || return 0
+  sudo sed -i '' "/$EMAIL_FORM_TAG/d" /etc/hosts || true
+  sudo dscacheutil -flushcache || true
+  sudo killall -HUP mDNSResponder || true
+  rm -rf "${EMAIL_FORM_CERT_DIR:-}"
+}
 # The server runs in a subshell (`(cd docs && node …) &`), so `$server` is the subshell: kill its children too, or the
 # Node server outlives the job and holds the port for the next one.
-trap 'pkill -P "$server" 2>/dev/null; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true' EXIT
+# `set -e` holds inside the trap too: a server that already died leaves pkill nothing to find, and without its `|| true` the rest never ran.
+# The email form's mapping goes last, once no Safari is open on a filled form.
+trap 'pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true; email_form_off' EXIT
+if [ "$PROBE" = email-form ]; then
+  EMAIL_FORM_CERT_DIR=$(mktemp -d)
+  export EMAIL_FORM_CERT_DIR
+  node docs/scripts/ios-safari/email-form.mjs "$EMAIL_FORM_CERT_DIR"
+  printf '127.0.0.1 buttondown.com %s\n::1 buttondown.com %s\n' "$EMAIL_FORM_TAG" "$EMAIL_FORM_TAG" | sudo tee -a /etc/hosts >/dev/null
+  sudo dscacheutil -flushcache
+  sudo killall -HUP mDNSResponder || true
+fi
 start_driver
 
 status=0
@@ -175,6 +197,8 @@ families='iPad iPhone'
 [ "$PROBE" = deck-delete ] && families='iPhone'
 # The Present memory probe stands in for the owner's iPhone, where Present on a deck of photos reloaded the tab (#3148).
 [ "$PROBE" = present-memory ] && families='iPhone'
+# The email form probe (#4751) stands in for a visitor's iPhone, upright and sideways.
+[ "$PROBE" = email-form ] && families='iPhone'
 # The narration codec probe answers for the owner's iPhone: what Apple's media stack decodes and encodes.
 [ "$PROBE" = codec-support ] && families='iPhone'
 # The Present narration probe stands in for the owner's iPhone too, where Present with narration reloaded the tab.
@@ -192,6 +216,10 @@ families='iPad iPhone'
 # Its Studio taps half (LT_STUDIO=taps, #4533) also runs on the iPad: Present's one-tap open on a tablet.
 [ "$PROBE" = link-tap ] && families='iPhone'
 [ "$PROBE" = link-tap ] && [ "${LT_STUDIO:-}" = taps ] && families='iPad iPhone'
+# The start-after-a-publish probe (start-late.mjs, #4651) turns a phone sideways: the iPhone alone, through the warm harness.
+[ "$PROBE" = start-late ] && families='iPhone'
+# The Compose place probe (compose-place.mjs, #4683) turns a phone sideways and back: the iPhone alone, through the warm harness.
+[ "$PROBE" = compose-place ] && families='iPhone'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run
@@ -251,6 +279,8 @@ for family in $families; do
     com.apple.mobilesafari:WebKitRemoteAutomationEnabled; do
     xcrun simctl spawn "$udid" defaults write "${key%%:*}" "${key#*:}" -bool true
   done
+  # Trust the email form probe's throwaway root on this simulator only, never in the Mac's own keychain.
+  [ "$PROBE" = email-form ] && xcrun simctl keychain "$udid" add-root-cert "$EMAIL_FORM_CERT_DIR/root.crt"
   # The office probe shows each file in QLProbe and captures the screen: no WebDriver session, no Safari
   # (docs/scripts/ios-safari/office-capture.mjs says why).
   if [ "$PROBE" = office ]; then
@@ -330,10 +360,24 @@ for family in $families; do
     [ "$rc" = 3 ] || break
     why='no session'
   done
+  # The email form probe's sideways half: the same device, with a Safari and a session of its own. Turned in the middle of
+  # the upright session, Safari kept its old page through every load (harness runs 52450474587 and 52465003943).
+  if [ "$PROBE" = email-form ] && [ "$rc" = 0 ]; then
+    bounded 10 xcrun simctl terminate "$udid" com.apple.mobilesafari || true
+    sleep 2
+    bounded "$LAUNCH_LIMIT" xcrun simctl launch "$udid" com.apple.mobilesafari || true
+    sleep 18
+    if start_driver; then
+      EMAIL_FORM_WAY=sideways PROBE="$PROBE" SIM_UDID="$udid" SIM_LABEL="$family-sideways" ARTIFACT_DIR="$OUT" STUDIO_URL="http://localhost:$PORT" node docs/scripts/ios-safari/run.mjs || rc=$?
+    else
+      rc=4
+    fi
+    [ "$rc" = 0 ] || why='no session for the sideways half (the upright half passed)'
+  fi
   if [ "$rc" != 0 ]; then
     status=1
     case "$rc" in 3|4|5) ;; *) probe_failed=1 ;; esac
-    case "$rc" in 3|4|5) echo "$family: $why, so no probe ran: the simulator or safaridriver failed, not the probe" >&2 ;; esac
+    case "$rc" in 3|4|5) echo "$family: $why, so that probe did not run: the simulator or safaridriver failed, not the probe" >&2 ;; esac
     xcrun simctl list devices booted || true
     for domain in com.apple.webinspectord com.apple.mobilesafari; do
       echo "--- $domain"; xcrun simctl spawn "$udid" defaults read "$domain" || true

@@ -125,8 +125,10 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // family names, the embedded-fonts and document ids, the lens events, the document's MIME type, the link helpers'
 // prefix, and the embedded source's format and engine fields (-4 in base64). Each new name is one byte shorter. The
 // subset fonts are byte-identical, the script-src hash moves with the script's text, and no packer stage changed.
-const GOLDEN_SHA = '0e8e5934ae2b84daf3fd01a490d4c3a7149a86089626e971db48719c8deceb0d';
-const GOLDEN_BYTES = 129392;
+// Re-blessed 2026-12-28 for Safari's text enlarging on an iPhone (#4699): 129,392 -> 129,449 (+57), both hosts. The page gains
+// one CSS rule, `html{-webkit-text-size-adjust:100%;text-size-adjust:100%}`; without it the output is main's, byte for byte.
+const GOLDEN_SHA = '21b77e603318d43b38e1a8516fd132c4b465fc27d6f7de4c31f0ec49b114adb1';
+const GOLDEN_BYTES = 129449;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
