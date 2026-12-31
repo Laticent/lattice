@@ -81,7 +81,7 @@ test(`@crosswidth${tablet ? '' : ' @webkit-phone'} reopening the deck settings m
 // The panel's header and the slide's body once had the same React key, so each reopening left the last header standing: the
 // panel said "Slide 1", "Slide 2" and "Slide 3" one under the other, and pushed the settings off the screen.
 for (const tablet of [false, true]) {
-test(`@crosswidth${tablet ? '' : ' @webkit-phone'} the slide settings have one header, however often they are opened${tablet ? ' — tablet (820px)' : ''}`, async ({ page }, testInfo) => {
+test(`@crosswidth${tablet ? '' : ' @webkit-phone @webkit-tablet @gecko'} the slide settings have one header, however often they are opened${tablet ? ' — tablet (820px)' : ''}`, async ({ page }, testInfo) => {
 	test.skip(tablet && testInfo.project.name !== 'desktop', 'the tablet width is driven from the desktop project');
 	if (tablet) await page.setViewportSize({ width: 820, height: 1180 });
 	await gotoStudio(page);
