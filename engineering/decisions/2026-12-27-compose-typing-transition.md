@@ -3,9 +3,9 @@ status: in-progress
 summary: >
   A key typed in Compose no longer waits for the whole Studio to redraw. An edit typed in its text now reaches the shell as a
   React transition, through the same function and echo list as Source, and the live preview draws right after the letter is
-  painted, ahead of React's render of the shell. At 4x CPU the wait for the letter falls from 180 to 72 ms at 40 slides and
-  from 276 to 128 at 120; in Source from 84 to 40 and from 108 to 40. The price is in Source in Chrome: the slide is done
-  changing 14 to 42 ms later at 4x. Live sessions, and every write made while the text does not have the focus, still render at
+  painted, ahead of React's render of the shell. At 4x CPU the wait for the letter falls from 168 to 56 ms at 40 slides and
+  from 252 to 104 at 120; in Source from 80 to 32 and from 96 to 32. The price shows with fast typing: in Source in Chrome and
+  WebKit the slide is done changing 13 to 23 ms later, and in Compose 5 to 15 ms later in four of eight cases. Live sessions, and every write made while the text does not have the focus, still render at
   once. Taking the deck text out of the shell's render is a separate step, sized here.
 ---
 
@@ -37,45 +37,58 @@ screen, and is the clock used below.
 
 ## Result
 
-Measured 2026-12-30: `main` at 4266d11c9 against this branch, four rounds, builds alternated, one machine, 20 keys a run.
+Measured 2026-12-31: `main` at 4266d11c9 against this branch, four rounds, builds alternated, one machine, 20 keys a run.
+(A three-round run the night before is not used: other work ran on the machine, and its figures jumped between rounds.)
 Each cell is the median of the rounds' medians, `main` → this branch, in ms. "4x" is Chrome with its CPU slowed four times;
 the other rows are unthrottled.
 
-- **Letter shows**: the key to the frame that shows it (Event Timing, 8 ms steps).
+- **Letter shows**: the key to the frame that shows it (Event Timing, 8 ms steps). The browser reports only keys that took
+  16 ms or more, so where it reported fewer than half of the keys the cell says "under 16".
 - **Slide starts**, **on screen**, **done**: the key to the preview's first change, to the next frame after it, and to its last
   change before the next key. Keys come 400 ms apart, and 110 ms apart in the last column.
 
 | Editor, browser, slides | Letter shows | Slide starts | Slide on screen | Slide done, one key at a time | Slide done, fast typing |
 |---|---|---|---|---|---|
-| Compose, Chrome, 4x, 40 | 180 → 72 | 136 → 103 | 193 → 145 | 306 → 295 | 142 → 150 |
-| Compose, Chrome, 4x, 120 | 276 → 128 | 216 → 176 | 318 → 251 | 392 → 387 | 384 → 238 |
-| Compose, Chrome at iPhone size, 4x, 40 | 200 → 176 | not measured | not measured | not measured | not measured |
-| Compose, Chrome at iPhone size, 4x, 120 | 504 → 420 | not measured | not measured | not measured | not measured |
-| Compose, Chrome, 40 | 40 → 24 | 28 → 28 | 40 → 40 | 182 → 183 | 31 → 46 |
-| Compose, Chrome, 120 | 60 → 32 | 46 → 42 | 66 → 58 | 201 → 197 | 50 → 60 |
-| Compose, Firefox, 40 | 16 → 24 | 58 → 26 | 68 → 34 | 215 → 184 | 70 → 33 |
-| Compose, Firefox, 120 | 24 → 24 | 82 → 38 | 92 → 46 | 238 → 198 | 90 → 45 |
-| Compose, WebKit, 40 | 48 → 24 | 44 → 38 | 91 → 74 | 198 → 191 | 48 → 68 |
-| Compose, WebKit, 120 | 80 → 40 | 75 → 65 | 146 → 107 | 228 → 219 | 78 → 97 |
-| Markdown, Chrome, 4x, 40 | 84 → 40 | 48 → 62 | 87 → 97 | 230 → 247 | 71 → 103 |
-| Markdown, Chrome, 4x, 120 | 108 → 40 | 65 → 72 | 108 → 122 | 260 → 274 | 93 → 135 |
-| Markdown, Chrome, 40 | 28 → 16 | 16 → 24 | 28 → 37 | 170 → 179 | 18 → 36 |
-| Markdown, Chrome, 120 | 32 → 16 | 20 → 26 | 31 → 39 | 175 → 182 | 22 → 38 |
-| Markdown, Firefox, 40 | 24 → 20 | 20 → 22 | 38 → 28 | 176 → 178 | 40 → 28 |
-| Markdown, Firefox, 120 | 32 → 24 | 22 → 28 | 42 → 34 | 180 → 185 | 40 → 32 |
-| Markdown, WebKit, 40 | 32 → 16 | 26 → 29 | 82 → 57 | 180 → 183 | 31 → 52 |
-| Markdown, WebKit, 120 | 40 → 16 | 29 → 32 | 90 → 57 | 183 → 187 | 33 → 56 |
+| Compose, Chrome, 4x, 40 | 168 → 56 | 124 → 83 | 180 → 117 | 291 → 260 | 135 → 128 |
+| Compose, Chrome, 4x, 120 | 252 → 104 | 196 → 146 | 292 → 210 | 367 → 337 | 365 → 212 |
+| Compose, Chrome at iPhone size, 4x, 40 | 180 → 152 | not measured | not measured | not measured | not measured |
+| Compose, Chrome at iPhone size, 4x, 120 | 468 → 392 | not measured | not measured | not measured | not measured |
+| Compose, Chrome, 40 | 36 → 16 | 24 → 25 | 36 → 45 | 178 → 179 | 28 → 36 |
+| Compose, Chrome, 120 | 56 → 24 | 42 → 36 | 62 → 49 | 197 → 190 | 46 → 51 |
+| Compose, Firefox, 40 | under 16 → under 16 | 51 → 21 | 60 → 26 | 208 → 178 | 58 → 30 |
+| Compose, Firefox, 120 | 24 → 24 | 76 → 34 | 84 → 41 | 232 → 192 | 80 → 41 |
+| Compose, WebKit, 40 | 48 → 20 | 41 → 34 | 87 → 68 | 194 → 187 | 45 → 60 |
+| Compose, WebKit, 120 | 72 → 40 | 64 → 56 | 114 → 85 | 218 → 209 | 69 → 79 |
+| Markdown, Chrome, 4x, 40 | 80 → 32 | 45 → 51 | 80 → 80 | 218 → 219 | 67 → 90 |
+| Markdown, Chrome, 4x, 120 | 96 → 32 | 55 → 62 | 94 → 109 | 249 → 247 | 86 → 106 |
+| Markdown, Chrome, 40 | 24 → 16 | 15 → 22 | 28 → 36 | 169 → 176 | 17 → 34 |
+| Markdown, Chrome, 120 | 32 → 16 | 18 → 24 | 35 → 35 | 173 → 178 | 20 → 36 |
+| Markdown, Firefox, 40 | 24 → under 16 | 14 → 20 | 27 → 26 | 171 → 177 | 30 → 26 |
+| Markdown, Firefox, 120 | 24 → under 16 | 20 → 22 | 40 → 29 | 175 → 180 | 39 → 32 |
+| Markdown, WebKit, 40 | 32 → 16 | 25 → 26 | 76 → 50 | 178 → 180 | 27 → 48 |
+| Markdown, WebKit, 120 | 32 → 16 | 27 → 30 | 82 → 46 | 180 → 184 | 30 → 43 |
 
-- **The letter** shows sooner everywhere but Firefox in Compose, where it moves by one 8 ms step or not at all. At iPhone size
-  the tool saw no slide change while typing, so only the letter is measured. The gain there is smaller, and its p90s overlap.
-- **The slide in Compose** starts sooner or at the same time. With keys 400 ms apart it is done no later. With fast typing
-  it is done 8 to 20 ms later in five cases, and sooner in the other three.
-- **The slide in Source** pays for the letter. In Chrome it is on screen 8 to 14 ms later, and done 7 to 17 ms later with keys
-  400 ms apart, 16 to 42 ms later with fast typing. In Firefox and WebKit it is on screen 8 to 33 ms
-  sooner, and WebKit's last change under fast typing comes about 22 ms later.
+- **The letter** shows sooner everywhere but Firefox in Compose, where it was already quick and does not change. At iPhone size
+  the tool saw no slide change while typing, so only the letter is measured, and the gain is smaller.
+- **The slide in Compose**, one key at a time, is done 7 to 40 ms sooner, and 1 ms later in Chrome at 40 slides. With fast typing it
+  is done sooner in four cases (7 to 153 ms) and later in the other four: Chrome 5 and 8 ms, WebKit 10 and 15 ms.
+- **The slide in Source** pays for the letter. One key at a time it is done at most 7 ms later. With fast typing it is
+  done 16 to 23 ms later in Chrome and 13 to 21 ms later in WebKit, and 4 to 7 ms sooner in Firefox.
+- **The slowest keys** (p90) follow the same pattern. The largest delays, all with fast typing: Source in Chrome at 4x and 120
+  slides 99 → 132 ms, Source in WebKit at 40 slides 31 → 56, Compose in Chrome at 40 slides 30 → 51.
 - **Bringing the end back.** The first version left the draw behind React's render of the shell, and Source at 4x and 120 slides
-  began to change at 123 ms, against 69 on `main`. Giving the draw priority brought that to 73. The rest is the order itself:
-  the letter is painted first, and the slide lands in the next frame.
+  began to change at 123 ms against 69 on `main`, in a run of its own. Giving the draw priority brought that to 73. In the table
+  above it is 55 → 62. The rest is the order itself: the letter is painted first, and the slide lands in the next frame.
+
+| Held key, 120 slides | Longest standstill of the slide, `main` → this branch |
+|---|---|
+| Markdown, Chrome, 4x | 0.2 to 0.6 s → 0.2 s |
+| Compose, Chrome, 4x | 7.4 to 11.8 s → 2.2 to 3.2 s |
+| Compose, Chrome | the slide moves 9 to 13 times in 60 keys → 32 to 37 times |
+| Compose, WebKit | 0.16 to 0.24 s → 0.19 to 0.30 s |
+
+In Compose in WebKit the slide moves less often while the key is held, but catches up sooner after it is let go: 1.9 to 2.2 s against
+2.6 to 4.0 s. The other cases are equal or better. Two rounds, 60 keys, one every 33 ms.
 
 ## What changed
 
