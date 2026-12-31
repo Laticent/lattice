@@ -1089,4 +1089,20 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(screen.queryByRole('button', { name: /use it/i })).toBeNull();
 		expect(box('Alt text for this slide').value).toBe('');
 	});
+
+	it.each<[string, (d: ReturnType<typeof deck>) => void]>([
+		['its slide was deleted', (d) => d.set([one, three])],
+		['the panel went to another slide', (d) => d.show(0)],
+	])('an AI draft that comes after %s is used nowhere, and the field says so', async (_, change) => {
+		let answer: (r: { status: 'ok'; text: string }) => void = () => {};
+		mockGenerate.mockReturnValueOnce(new Promise((done) => { answer = done; }));
+		const d = deck();
+		fireEvent.click(screen.getByRole('button', { name: /generate/i }));
+		change(d);
+		await act(async () => answer({ status: 'ok', text: 'AI words about two.' }));
+		expect(screen.getAllByText(/was for another slide, so it was not used/).length).toBeGreaterThan(0);
+		expect(screen.queryByRole('button', { name: /use it/i })).toBeNull();
+		expect(box('Alt text for this slide').value).toBe('');
+		expect(d.slides().join()).not.toContain('AI words');
+	});
 });
