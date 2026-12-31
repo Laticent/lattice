@@ -119,6 +119,9 @@ at full speed the slide follows each key by 24 to 27 ms, against 16 to 18. The o
 - **A live session.** Compose's text reaches the shared text from a render, not at the key as Source's does. A
   co-editor's change landing before that render would replace the author's last letters. Typing in Compose in a live
   session is as fast as before, no faster.
+- **A click with no press before it, in a live session** (assistive tech). Elsewhere such a click renders typing in flight first.
+  In a session that also drew a co-editor's change under the click, and Hide on a slide they had just deleted did nothing and
+  said nothing. The session's own handling says so (`filo-live.spec.ts`, "hides no other slide").
 - **A step of its own** (a slide delete, a pane pick, a panel's write). Its Undo notice compares itself with the rendered
   `source`, so a trailing `source` would dismiss the notice as it appeared.
 - **A note or title saved as its field loses the focus.** That save lands after the press has caught up and before the click,
@@ -157,6 +160,6 @@ that is fixed here.
 `docs/e2e/compose-typing-transition.spec.ts` asserts the cause, not a time: when the letter is in the editor, the
 shell's copy of the text is still pending, and the next plain key does not force it. Those two tests fail on the build before
 this change, and the undo and note tests fail when their protection is removed.
-Chat's refusal of a stale Auto edit, and text in flight as a live session begins, are held by `studio.typing-in-flight.test.tsx`. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
+Chat's refusal of a stale Auto edit, and text in flight as a live session begins, are held by `studio.live-copy.test.tsx`. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
 undo steps, a note saved as a press takes its focus, switching editors, undo, leaving the page, and an IME composition
 (Chromium only). `FocusedPreview.lead.test.tsx` covers the draw after the frame, its priority and its timer. `ComposeView.commit-sync.test.tsx` covers the trailing render, what counts as typing, and the fallback.

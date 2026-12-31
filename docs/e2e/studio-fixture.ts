@@ -1922,3 +1922,10 @@ export async function tapNewDeck(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
 	await expectComposeFocusedInTap(page);
 }
+
+/** Chromium also runs 6x slower, which widens every gap between a key and the shell's render of it. */
+export async function throttled(page: Page, browserName: string): Promise<void> {
+	if (browserName !== 'chromium') return;
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+}

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { openDeckInCompose, savedDeck } from './compose-insert';
-import { deckSwitcher, editorFocusSettled, expect, pressSettled, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { caretInBody, THREE_SLIDES as DECK, openDeckInCompose, savedDeck, slides } from './compose-insert';
+import { deckSwitcher, expect, pressSettled, studioUndo, test, throttled, toSourceIfCompose } from './studio-fixture';
 
 // COMPOSE'S TYPING IS A TRANSITION (StudioShell.tsx takeTyping), as Source's is (studio-typing-transition.spec.ts):
 // the letter is on screen before the shell renders it, and the shell's `source` can trail the editor by a few keys. The first
@@ -8,23 +8,7 @@ import { deckSwitcher, editorFocusSettled, expect, pressSettled, studioUndo, tes
 // that must not cost: a lost or reordered letter, a moved caret, a changed undo step, an action on older text.
 // engineering/decisions/2026-12-27-compose-typing-transition.md.
 
-const DECK = ['<!-- @meta{layout=content} -->\n\n# One\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
-const slides = (page: Page) => page.locator('.cs-host .cs-slide');
 type Shell = { filo: string | null; source: string; echoes: number };
-
-/** The caret at the end of slide `i`'s body, settled (filo-compose.spec.ts `caretInBody` says why). */
-async function caretInBody(page: Page, i: number): Promise<void> {
-	await slides(page).nth(i).locator('p').last().click();
-	await editorFocusSettled(page);
-	await pressSettled(page, 'End');
-}
-
-/** Chromium also runs 6x slower, which widens every gap between a key and the shell's render of it. */
-async function throttled(page: Page, browserName: string): Promise<void> {
-	if (browserName !== 'chromium') return;
-	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-}
 
 const caret = (page: Page) => page.evaluate(() => (window as unknown as { __feybonComposeProbe: () => { selection: { slide: number; line: string; offset: number } | null } }).__feybonComposeProbe().selection);
 
@@ -35,14 +19,25 @@ async function typeThenPress(el: Element, text: string): Promise<void> {
 	await Promise.resolve();
 	const pending = (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe();
 	if (!pending.source.includes(text) || pending.echoes === 0) throw new Error('the text is not in flight: the race this pins was not set up');
-	el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
-	el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
+	for (const type of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse' }));
 	(el as HTMLElement).click();
 }
 
 /** Every deck's saved text, by its storage key. */
 const savedDecks = (page: Page) =>
 	page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).map((k) => [k, JSON.parse(localStorage.getItem(k) as string) as string])));
+
+const WITH_NOTE = DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->');
+/** Open `deck` and write NEWNOTE over its note, unsaved. */
+async function typeInNote(page: Page, deck: string) {
+	await openDeckInCompose(page, deck);
+	await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
+	const field = page.getByRole('textbox', { name: 'note text' });
+	await expect(field).toBeFocused();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.type('NEWNOTE');
+	return field;
+}
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in flight ${tag}`, () => {
 	test('a key does not wait for the shell: its text is still pending when the letter is in the editor', async ({ page }) => {
@@ -128,12 +123,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 	});
 
 	test('a note saved as its field loses the focus is not left pending, so a click after it finds it', async ({ page }) => {
-		await openDeckInCompose(page, DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->'));
-		await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
-		const field = page.getByRole('textbox', { name: 'note text' });
-		await expect(field).toBeFocused();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('NEWNOTE');
+		const field = await typeInNote(page, WITH_NOTE);
 		// The press has already caught up when the blur saves the note, so the save itself must not trail.
 		const seen = await field.evaluate(async (el) => {
 			const shell = () => (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe();
@@ -147,13 +137,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 	});
 
 	test('a key typed right after a note is saved adds no undo step of its own making', async ({ page }) => {
-		const deck = DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->');
-		await openDeckInCompose(page, deck);
-		await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
-		const field = page.getByRole('textbox', { name: 'note text' });
-		await expect(field).toBeFocused();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.type('NEWNOTE');
+		const deck = WITH_NOTE;
+		const field = await typeInNote(page, deck);
 		// One page task: the note's save waits for React's next task, and a key lands in the text before it. React then renders
 		// the save alone, a text the author has already typed past, and the undo history must not take that render as a change.
 		await field.evaluate(async (el) => {

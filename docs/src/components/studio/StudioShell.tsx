@@ -831,12 +831,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			if (e.getModifierState?.('AltGraph')) return;
 			if (e.metaKey || e.ctrlKey) catchUpEditor();
 		};
+		// In a live session a click with no press is left to `click` below, which tells a co-editor's change that is not drawn yet from this one's.
+		const onClick = () => { if (!liveCollabRef.current) catchUpEditor(); };
 		document.addEventListener('pointerdown', onPointer, true);
-		document.addEventListener('click', onPointer, true);
+		document.addEventListener('click', onClick, true);
 		document.addEventListener('keydown', onKey, true);
 		return () => {
 			document.removeEventListener('pointerdown', onPointer, true);
-			document.removeEventListener('click', onPointer, true);
+			document.removeEventListener('click', onClick, true);
 			document.removeEventListener('keydown', onKey, true);
 		};
 	}, [catchUpEditor]);

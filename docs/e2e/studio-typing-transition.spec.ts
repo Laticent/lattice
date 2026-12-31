@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, persistedSource, setEditorContent, test, throttled } from './studio-fixture';
 
 // THE EDITOR'S TYPING IS A TRANSITION (StudioShell.tsx setSourceFromEditor): the shell's `source` can trail the
 // editor by a keystroke or two while React renders. Anything that is not typing must act on the LATEST text: a
@@ -11,12 +11,6 @@ import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, 
 const DECK = ['# One', '', 'First slide.', '', '---', '', '# Two', '', 'Second slide.', ''].join('\n');
 // biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle, as editor-cursor-channel.test.tsx does.
 const editorDoc = (page: Page) => page.evaluate(() => ((document.querySelector('.cm-content') as any)?.cmTile?.root?.view?.state?.doc?.toString() ?? ''));
-
-async function throttled(page: Page, browserName: string): Promise<void> {
-	if (browserName !== 'chromium') return;
-	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-}
 
 /** The Studio with DECK in the editor, proved on the editor's own document. */
 async function openDeck(page: Page): Promise<void> {
