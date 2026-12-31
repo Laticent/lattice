@@ -458,6 +458,41 @@ failed load would have replaced the whole Studio. It is 1.7KB gz and warms for e
 included. Against a build without this change, the first two tests fail
 at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …").
 
+### Backup and restore (2026-12-28, #4712)
+
+Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed" or
+"Restore failed", then "Failed to fetch dynamically imported module". From the Library, whose dialog is a file of its own,
+the whole Studio was replaced by the Reload card. A page left open while a new version was published failed the same way. The warm-up
+now fetches that code (the lists in `workspace-backup-warm.ts` and `workspace-restore-warm.ts`).
+
+It fetches the files and does not import them, unlike the panels above. Measured on the built site (2026-12-29), with the
+connection cut during the warm-up and back before the click: every browser asks again for a file that only an `import()`
+names, but WebKit never asks again for one that another module imports. Warmed by import, a lost `json-guard` broke the next
+backup of a Library until a reload, where a page that warms nothing works. A failed `fetch` leaves nothing behind. The file
+names come from the module's own built file (`warmFilesOf` in `studio-warm.ts`), because only the build knows them.
+
+It comes last in the queue, after the theme and the fonts, so nothing the warm-up already stored arrives later. An earlier
+cut ran it before Compose and Present: on slow 4G (1.6 Mbps) Present's files were then complete 1 to 4 s later than on
+`main`, and a connection that dropped in that gap lost Present offline. The price is that a first backup is ready for
+offline use later: the fonts wait for a pause in the typing, and on slow 4G they take until about 50 s after the page opens.
+
+| Part | Fetched in the background | Warmed for |
+|---|---|---|
+| A backup (your Library packed in it), and restoring decks from it | 47 KB gzip in 12 files | everyone, Save-Data and LITE included |
+| What a restore adds for Library items | 91 KB gzip in 8 files (174 KB on a LITE device, which has not loaded the layout core) | everyone, unless Save-Data or LITE |
+
+The first part goes to everyone because the Settings and Library panels that offer it do. On a LITE device or under
+Save-Data, restoring Library items offline still fails unless that browser has done it before. It stops before it writes.
+
+Two limits remain on every device. A layout whose sample slide draws a chart needs that chart's kernel, and only the
+kernels the deck on screen names are warmed; without it the restore keeps the decks and names the layout under "Not
+restored". And if the connection drops during the warm-up and stays down, a backup still fails offline; back online it
+works. A file the panels above import as well keeps their accepted tradeoff: in WebKit its loss lasts until a reload. A backup or restore whose own code did not load now says part of the app
+did not load and to reload, in place of the file's address.
+
+`workspace-backup.ts` no longer re-exports `workspace-backup-meta.ts`. With the re-export, the new `import()` split an
+icon into a startup file of its own (+63 B gzip and one request); without it, the startup files match `main`'s.
+
 ### The chart kernels of the deck on screen (2026-12-11)
 
 The docs site's ESM engine carries no chart kernels; `render-engine.ts` loads the ones a deck names before it renders

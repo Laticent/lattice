@@ -3,7 +3,7 @@ import { notify } from '@/lib/notify';
 import { guardHandOff } from '../../../../../lib/core/link-open.mjs';
 import type { LiveController } from './live-controller';
 import { IDLE_VIEW, type LiveActions, type LobbyActions } from './live-model';
-import { hasLiveFragment, type LiveCollab, type LiveDeps, type LiveShell, takeLiveIntent } from './live-store';
+import { END_QUESTION, ENDED, endSaved, hasLiveFragment, hostsSaved, type LiveCollab, type LiveDeps, type LiveShell, takeLiveIntent } from './live-store';
 
 // The always-loaded half of the Studio's live session. It does almost nothing on its own: it takes a
 // `#live=` link into memory (on load, or pasted into an open tab), and it loads the session code (live-controller.ts, with
@@ -158,8 +158,13 @@ export function useLiveSession(deps: LiveShell) {
 		goToSlide: (i) => depsRef.current.goToSlide(i),
 	};
 	const lobbyActions: LobbyActions = ctl?.lobbyActions ?? { setName: NOOP, knock: NOOP, cancel: NOOP, retry: NOOP };
-	const leaveQuestion = React.useCallback(() => ctl?.leaveQuestion() ?? null, [ctl]);
-	const leaveNow = React.useCallback(() => ctl?.leaveNow(), [ctl]);
+	const leaveQuestion = React.useCallback(() => (ctl ? ctl.leaveQuestion() : hostsSaved(depsRef.current.deckId) ? END_QUESTION : null), [ctl]);
+	const leaveNow = React.useCallback(() => {
+		if (ctl) return ctl.leaveNow();
+		// The session code is still on its way (a reload). Once here, it tells the others instead of bringing the session back.
+		endSaved();
+		notify(ENDED);
+	}, [ctl]);
 	const collab: LiveCollab | null = ctl?.collab() ?? null;
 	return { pointers: ctl?.pointerSource ?? null, view: ctl?.view() ?? IDLE_VIEW, actions, lobby: ctl?.lobby() ?? null, lobbyActions, now: ctl?.now ?? Date.now(), collab, leaveQuestion, leaveNow };
 }

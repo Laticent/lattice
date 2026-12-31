@@ -1651,6 +1651,42 @@ export async function pasteIntoEditor(page: Page, text: string, opts: { timeout?
 const SINGLE_PANE_MAX_WIDTH = 699;
 export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) <= SINGLE_PANE_MAX_WIDTH;
 
+/** Open the Version history panel, from the header or, on a phone, from its menu. */
+export async function openHistory(page: Page): Promise<Locator> {
+	const direct = page.getByRole('button', { name: CHROME.versionHistory, exact: true }).filter({ visible: true });
+	if (await direct.count()) await direct.first().click();
+	else {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Version history/ }).click();
+	}
+	const save = page.getByRole('button', { name: 'Save a version' });
+	await expect(save).toBeVisible();
+	return save;
+}
+
+/** Close every open sheet and dialog (on a phone, History opens over the Menu sheet), each Escape waiting for its
+ *  sheet to go. */
+export async function closeSheets(page: Page): Promise<void> {
+	const open = page.getByRole('dialog').filter({ visible: true });
+	for (let i = 0; i < 4 && (await open.count()); i++) {
+		const n = await open.count();
+		await page.keyboard.press('Escape');
+		// WebKit's phone Menu sheet can keep Escape from reaching it: then a tap on the dimmed page above it closes it.
+		const gone = await expect(open).toHaveCount(n - 1, { timeout: 3000 }).then(() => true, () => false);
+		if (!gone) await ((await page.evaluate(() => 'ontouchstart' in window)) ? page.touchscreen.tap(8, 8) : page.mouse.click(8, 8));
+		await expect(open).toHaveCount(n - 1);
+	}
+	await expect(open).toHaveCount(0);
+}
+
+/** Open the Live panel, from the panel bar or, on a phone, from its menu. */
+export async function openLive(page: Page): Promise<void> {
+	if (isPhone(page)) {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).first().click();
+		await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Live/ }).click();
+	} else await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+}
+
 /** Replace the deck source at any width: through the phone's one-pane layout when the box is that narrow. */
 export async function typeDeck(page: Page, deck: string): Promise<void> {
 	if (isPhone(page)) {

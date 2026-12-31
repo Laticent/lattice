@@ -1,0 +1,25 @@
+---
+// One email we sent: /news/<slug>/, from docs/newsletter/<slug>.md. No files yet, so no pages yet.
+import CatalogLayout from '../../layouts/CatalogLayout.astro';
+import { joinBase } from '../../lib/base-url.mjs';
+import { emailPictures, listEmails, longDate, renderEmail } from '../../lib/newsletter.mjs';
+
+export const getStaticPaths = () => listEmails().map((email) => ({ params: { email: email.slug }, props: { email } }));
+
+const { email } = Astro.props;
+const url = (p) => joinBase(import.meta.env.BASE_URL, p);
+const files = import.meta.glob('../../../newsletter/assets/*.{webp,png,jpg,jpeg,avif}', { eager: true, import: 'default' });
+const { html } = await renderEmail(email.body, emailPictures(files));
+---
+
+<CatalogLayout title={`${email.title} · Feybon newsletter`} description={email.summary}>
+	<header class="cat-learn-hero">
+		<div class="wrap"><div class="cat-learn-hero-inner">
+			<p class="cat-eyebrow"><a href={url('news/')}>Newsletter</a><time datetime={email.date}>{longDate(email.date)}</time></p>
+			<h1 class="cat-h1">{email.title}</h1>
+		</div></div>
+	</header>
+	<div class="wrap rel-body news-email">
+		<article class="cat-prose rel-prose" set:html={html} />
+	</div>
+</CatalogLayout>

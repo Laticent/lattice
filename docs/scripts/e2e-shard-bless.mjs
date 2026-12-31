@@ -11,9 +11,11 @@
  * A <run-dir> holds report.txt directly, or holds one sub-folder per leg that does. Folders that
  * share a run id (the digits after a leading `r`, as in `r43872709328-7`) are one run.
  *
- * Weight = seconds per (project, spec file): the sum of that pair's test durations in a run, then
- * the median over runs, so one slow night does not set the plan. Use three or more recent
- * SCHEDULED runs, not a dispatch: a dispatch can run a subset, and its pairs would read as cheap.
+ * Weight = seconds per (project, spec file): each test's median over the runs, so one slow night does not
+ * set the plan, summed over the tests the NEWEST run ran. Not the median of the file's own totals: a file that gains
+ * tests every night then weighs what it did on the middle night (webkit-tablet's filo-live read 624 s at 1,300, #4816).
+ * Use three or more recent runs of the WHOLE suite, scheduled or dispatched with `spec: e2e/`. A subset's pairs
+ * would read as cheap, and so would a leg cut in the newest run: it prints how many tests the newest run lacks.
  * Prints each run's measured per-leg minutes beside the new plan's (test seconds / 2 workers).
  */
 
@@ -23,35 +25,35 @@ import { fileURLToPath } from 'node:url';
 import { planLegs } from '../e2e/shard-plan.mjs';
 
 const WORKERS = 2; // playwright.config.ts: `workers: isCI ? 2 : undefined`
-const LINE = /^\s*[✓✘]\s+\d+\s+\[([^\]]+)\] › (e2e\/[^:]+):\d+:\d+ › .* \(([\d.]+)(ms|m|s)\)\s*$/;
+const LINE = /^\s*[✓✘]\s+\d+\s+\[([^\]]+)\] › (e2e\/[^:]+):\d+:\d+ › (.*) \(([\d.]+)(ms|m|s)\)\s*$/;
 
-/** Sum test seconds per "project|e2e/file" from one leg's report text. */
+/** Seconds per test from one leg's report text, keyed "project|e2e/file|title" (no line number: an edit moves it). */
 export function parseReport(text) {
 	const out = {};
 	for (const line of text.split('\n')) {
 		const m = LINE.exec(line);
 		if (!m) continue;
-		const v = Number(m[3]);
-		const s = m[4] === 'm' ? v * 60 : m[4] === 'ms' ? v / 1000 : v;
-		const k = `${m[1]}|${m[2]}`;
+		const v = Number(m[4]);
+		const s = m[5] === 'm' ? v * 60 : m[5] === 'ms' ? v / 1000 : v;
+		const k = `${m[1]}|${m[2]}|${m[3]}`;
 		out[k] = (out[k] ?? 0) + s;
 	}
 	return out;
 }
 
-/** Median per key across runs (runs: [{key: seconds}]), rounded to 0.1 s. */
-export function medianWeights(runs) {
-	const keys = new Set(runs.flatMap((r) => Object.keys(r)));
-	const out = {};
-	for (const k of [...keys].sort()) {
-		const v = runs.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b);
-		out[k] = Math.round(v[Math.floor(v.length / 2)] * 10) / 10;
+/** Seconds per "project|e2e/file" (runs: [{test: seconds}], oldest first): each of the last run's tests at its median, rounded to 0.1 s. */
+export function pairWeights(runs) {
+	const sums = {};
+	for (const t of Object.keys(runs.at(-1))) {
+		const v = runs.map((r) => r[t]).filter((x) => x != null).sort((a, b) => a - b);
+		const pair = t.split('|', 2).join('|');
+		sums[pair] = (sums[pair] ?? 0) + v[Math.floor(v.length / 2)];
 	}
-	return out;
+	return Object.fromEntries(Object.keys(sums).sort().map((k) => [k, Math.round(sums[k] * 10) / 10]));
 }
 
 function collect(dirs) {
-	const runs = new Map(); // run id -> { key: seconds, legs: [seconds per leg] }
+	const runs = new Map(); // run id -> { test: seconds, legs: [seconds per leg] }
 	const legsOf = (dir) =>
 		fs.existsSync(path.join(dir, 'report.txt'))
 			? [dir]
@@ -66,7 +68,7 @@ function collect(dirs) {
 			runs.set(id, run);
 		}
 	}
-	return runs;
+	return new Map([...runs].sort(([a], [b]) => Number(a) - Number(b))); // run ids grow with time
 }
 
 const fmt = (secs) => secs.map((s) => (s / WORKERS / 60).toFixed(1)).join(' / ');
@@ -81,7 +83,10 @@ function main(argv) {
 	}
 	const runs = collect(dirs);
 	for (const [id, r] of runs) console.log(`measured  run ${id}: ${fmt(r.legs)} min (max/mean ${ratio(r.legs)})`);
-	const weights = medianWeights([...runs.values()].map((r) => r.sums));
+	const sums = [...runs.values()].map((r) => r.sums);
+	const weights = pairWeights(sums);
+	const lacks = Object.keys(Object.assign({}, ...sums)).filter((t) => sums.at(-1)[t] == null).length;
+	console.log(`newest    run ${[...runs.keys()].at(-1)}: ${Object.keys(sums.at(-1)).length} tests timed, ${lacks} timed before are not in it (deleted, renamed, or cut with their leg)`);
 	// Project and spec lists come from the weights themselves, so the prediction covers measured pairs.
 	const projects = [...new Set(Object.keys(weights).map((k) => k.split('|')[0]))].map((name) => ({ name }));
 	const specs = [...new Set(Object.keys(weights).map((k) => k.split('|')[1].slice('e2e/'.length)))].sort();

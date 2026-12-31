@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { runComposePlaceProbe } from './compose-place.mjs';
 import { runDeckDeleteProbe } from './deck-delete.mjs';
 import { PAGE as EMAIL_FORM_PAGE, runEmailForm } from './email-form.mjs';
 import { runEngineRetryProbe } from './engine-retry.mjs';
@@ -183,7 +184,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'email-form' ? await runEmailFormProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'new-deck-keyboard' ? await runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, openUrl: (url) => execFileSync('xcrun', ['simctl', 'openurl', UDID, url], { timeout: 60000, stdio: 'ignore' }), restart: () => restartSimulator(UDID) }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : PROBE === 'start-late' ? await startLateProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'email-form' ? await runEmailFormProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'new-deck-keyboard' ? await runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, openUrl: (url) => execFileSync('xcrun', ['simctl', 'openurl', UDID, url], { timeout: 60000, stdio: 'ignore' }), restart: () => restartSimulator(UDID) }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : PROBE === 'start-late' ? await startLateProbe(id) : PROBE === 'compose-place' ? await composePlaceProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : !result.error && result.untested?.length ? `NOT TESTED, neither pass nor fail (${result.untested.join('; ')})` : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -220,8 +221,17 @@ async function studioPage(id, file, fn, { seed = true } = {}) {
 
 /** The start after a publish (start-late.mjs, #4651): PROBE=start-late, by hand on the warm harness. */
 function startLateProbe(id) {
-	const shot = async (name) => fs.writeFileSync(path.join(OUT, `${PROBE}-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
-	return runStartLateProbe(wd, id, { turn: () => turnSimulatorSideways(id), shot });
+	return runStartLateProbe(wd, id, { turn: () => turnSimulator(id), shot: shotOf(id) });
+}
+
+/** Compose's place after a turn (compose-place.mjs, #4683): PROBE=compose-place, by hand on the warm harness. */
+function composePlaceProbe(id) {
+	return runComposePlaceProbe(wd, id, { base: BASE, turn: (to) => turnSimulator(id, to), shot: shotOf(id) });
+}
+
+/** Saves what the screen shows as `<probe>-<device>-<name>.png`. */
+function shotOf(id) {
+	return async (name) => fs.writeFileSync(path.join(OUT, `${PROBE}-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
 }
 
 /**
@@ -849,7 +859,7 @@ async function runEmailFormProbe(id) {
 		title: () => wd('GET', `/session/${id}/title`),
 		shot: deviceShot,
 		turn: async () => {
-			const { by, notes } = await turnSimulatorSideways(id);
+			const { by, notes } = await turnSimulator(id);
 			if (!by) console.log(`${LABEL}: the simulator did not turn: ${notes.join(' | ')}`);
 			return by;
 		},
@@ -1223,27 +1233,28 @@ async function runGalleryMemoryProbe(id) {
 }
 
 /**
- * Turn the booted simulator sideways. simctl has no rotate verb, so this drives Simulator.app, the way a person at the
+ * Turn the booted simulator sideways, or back upright. simctl has no rotate verb, so this drives Simulator.app, the way a person at the
  * Mac does: show the device in it, then Device > Rotate Left from its menu bar; if the page is still upright, the same
  * command's shortcut (Command-Left). Each try waits for the PAGE to report a landscape viewport (a signal, bounded:
  * HARD RULE #32). Returns which try turned it, or '' with what each try said; the verdict then fails "the simulator is
  * turned to landscape" by name rather than judging an upright screen as a sideways one.
  */
-async function turnSimulatorSideways(id) {
+async function turnSimulator(id, to = 'sideways') {
+	const [item, key] = to === 'sideways' ? ['Rotate Left', 123] : ['Rotate Right', 124];
 	let size = '';
-	const sideways = async () => {
+	const there = async () => {
 		const [w, h] = (await wd('POST', `/session/${id}/execute/sync`, { script: 'return [innerWidth, innerHeight];', args: [] })) || [0, 0];
 		size = `${w}x${h}`;
-		return w > h;
+		return to === 'sideways' ? w > h : h > w;
 	};
 	const settled = async () => {
 		for (let i = 0; i < 30; i++) {
-			if (await sideways()) return true;
+			if (await there()) return true;
 			await sleep(500);
 		}
 		return false;
 	};
-	if (await sideways()) return { by: 'already sideways', notes: [] };
+	if (await there()) return { by: `already ${to}`, notes: [] };
 	const notes = [];
 	const osa = (lines) => execFileSync('osascript', lines.flatMap((l) => ['-e', l]), { timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 	try {
@@ -1253,8 +1264,8 @@ async function turnSimulatorSideways(id) {
 		notes.push(`open Simulator: ${String(e.message || e).slice(0, 120)}`);
 	}
 	const tries = [
-		['the Device menu', ['tell application "Simulator" to activate', 'delay 1', 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu 1 of menu bar item "Device" of menu bar 1']],
-		['Command-Left', ['tell application "Simulator" to activate', 'delay 1', 'tell application "System Events" to key code 123 using command down']],
+		['the Device menu', ['tell application "Simulator" to activate', 'delay 1', `tell application "System Events" to tell process "Simulator" to click menu item "${item}" of menu 1 of menu bar item "Device" of menu bar 1`]],
+		[to === 'sideways' ? 'Command-Left' : 'Command-Right', ['tell application "Simulator" to activate', 'delay 1', `tell application "System Events" to key code ${key} using command down`]],
 	];
 	for (const [by, lines] of tries) {
 		try {
@@ -1264,7 +1275,7 @@ async function turnSimulatorSideways(id) {
 			notes.push(`${by}: ${String(e.stderr || '').trim().slice(0, 160) || String(e.message || e).slice(0, 160)}`);
 		}
 		if (await settled()) return { by, notes };
-		notes.push(`${by}: ran, the page stayed upright (${size})`);
+		notes.push(`${by}: ran, the page did not turn (${size})`);
 	}
 	return { by: '', notes };
 }
@@ -1276,7 +1287,7 @@ async function turnSimulatorSideways(id) {
  * px, so the rule lays the deck out on HD (the Linux self-test read 1,099 px). An iPhone turned sideways plays the deck
  * with its spoken notes, so the captions ride over the slide (#3333) in the band #3304 sized to its sentence.
  *
- * Present opens upright and the simulator is turned after (turnSimulatorSideways): a phone held sideways shows the Studio
+ * Present opens upright and the simulator is turned after (turnSimulator): a phone held sideways shows the Studio
  * no Present button, and turning mid-Present is what a presenter does. Then the canvas is read (feybonPresentGeometry),
  * the captions played on the phone (feybonPresentCaptions), and six slides stepped. The footprint is read before
  * Present, after the turn and after the steps, judged against PRESENT_MEMORY_CAP_MB like the upright probe. The verdict
@@ -1368,7 +1379,7 @@ async function runPresentLandscapeProbe(id) {
 		const opened = await call('feybonPresentOpen()', 'opening Present');
 		Object.assign(out, { openMs: opened.openMs, slides: opened.total, heading: opened.heading });
 		await call('feybonPresentWatchTurn()', 'watching the turn');
-		const turned = await turnSimulatorSideways(id);
+		const turned = await turnSimulator(id);
 		out.rotatedBy = turned.by || `nothing (${turned.notes.join('; ')})`;
 		console.log(`${LABEL}: turned by ${out.rotatedBy}${turned.notes.length && turned.by ? ` after ${turned.notes.join('; ')}` : ''}`);
 		out.geo = await call('feybonPresentGeometry()', 'reading the canvas');
@@ -2954,7 +2965,7 @@ async function runLinkTapProbe(id) {
 									await linkTapPresentTap(k, b, 'upright', false);
 								}],
 								['a tap in Present, sideways', async (b) => {
-									const turned = await turnSimulatorSideways(id);
+									const turned = await turnSimulator(id);
 									k.add('the simulator is turned sideways', !!turned.by, turned.by || turned.notes.join('; '));
 									if (turned.by) await linkTapPresentTap(k, b, 'sideways', true);
 								}],

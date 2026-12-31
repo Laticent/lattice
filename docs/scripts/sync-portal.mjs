@@ -44,7 +44,7 @@ if (!existsSync(galleryPdf)) {
 copyFileSync(galleryPdf, join(publicDir, 'gallery.pdf'));
 copied++;
 // Stage the finished decks the home page links to (the hero's "See a finished deck" and the close's
-// three rooms, sections.tsx CLOSE_DECKS), so each opens as a PDF on our own site, never GitHub's file
+// four rooms, sections.tsx CLOSE_DECKS), so each opens as a PDF on our own site, never GitHub's file
 // viewer (owner, #3765). The committed exemplar is the source of truth (the nightly bless renders
 // it); this is a staged, gitignored copy at /examples/<name>.pdf.
 const exemplarDir = join(here, '..', '..', 'exemplars');
@@ -54,6 +54,7 @@ for (const path of [
 	'corporate/sales-deck',
 	'academic/lecture',
 	'nonprofit/impact-annual-report',
+	'government-public/policy-briefing',
 ]) {
 	const pdf = join(exemplarDir, `${path}.pdf`);
 	if (!existsSync(pdf)) {

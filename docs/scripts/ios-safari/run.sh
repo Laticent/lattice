@@ -237,6 +237,8 @@ fi
 [ "$PROBE" = link-tap ] && [ "${LT_STUDIO:-}" = taps ] && families='iPad iPhone'
 # The start-after-a-publish probe (start-late.mjs, #4651) turns a phone sideways: the iPhone alone, through the warm harness.
 [ "$PROBE" = start-late ] && families='iPhone'
+# The Compose place probe (compose-place.mjs, #4683) turns a phone sideways and back: the iPhone alone, through the warm harness.
+[ "$PROBE" = compose-place ] && families='iPhone'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run

@@ -12,6 +12,7 @@
 // slides (baked-slides.tsx) and falls back to the shared <DeckPreview> bridge
 // (src/components/DeckPreview.tsx → src/playground/single-slide-render.ts); none reimplements the engine render.
 // See engineering/decisions/2026-06-09-shadcn-migration.md §0.
+import { BrandLockup } from '@/components/site/BrandLockup';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../styles/landing.css';
@@ -205,8 +206,7 @@ const studioHref = STUDIO_URL;
 			<FooterDoors url={url} />
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Feybon</span>
+					<BrandLockup cap={15} label="Feybon" className="brand-logo" />
 				</a>
 				<nav>
 					<a href={url('introduction/')}>What is Feybon?</a>
@@ -221,6 +221,7 @@ const studioHref = STUDIO_URL;
 					<a href={url('faq/')}>FAQ</a>
 					<a href={url('libraries/')}>Libraries</a>
 					<a href={url(releasePath(latestVersion()))}>What's new</a>
+					<a href={url('news/')}>Newsletter</a>
 					<a href={url('privacy/')}>Privacy</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>

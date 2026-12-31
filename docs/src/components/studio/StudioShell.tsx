@@ -7,6 +7,7 @@ import { samplesBaseFor } from '@/lib/samples-base';
 import './asset-render-hook';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { BrandName } from '@/components/site/BrandLockup';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
 import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/mastro-edits.js';
@@ -142,6 +143,7 @@ import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from 
 import { isIOSLike } from './ios-like';
 import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import type { TagChange } from './LensesPanel';
+import { LoadingPresentCover } from './LoadingPresentCover';
 import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -211,7 +213,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SetSource, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -652,6 +654,9 @@ function resolvePreview(source: string, site: SiteLook, look: LiveLook | null, t
 function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'deleted'; deleted: React.ReactNode; children: React.ReactNode }) {
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
+
+/** The logo in the bar: beside the name on desktop, the symbol alone below 1100 px. */
+const brandClasses = (compact: boolean) => (compact ? { home: '', symbol: 'size-7', menu: '' } : { home: 'sm:pr-[2.5px]', symbol: 'h-[25px] w-6', menu: 'sm:pl-[2.5px]' });
 
 export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The layout catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
@@ -1941,6 +1946,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// hanging — `handoff-bench.mjs` tracks the app's own header, preview bar and Reader-view pill
 	// for sub-pixel movement after the reveal, and a settle would show up there as a shift.
 	React.useLayoutEffect(revealAppChrome, [revealAppChrome]);
+	/** Tell the shell how the live preview under it is doing: studio.astro's rules uncover its card, or its bar. An attribute
+	 *  and not `:has()`, which made every typed letter restyle the page (gotchas/css.md). */
+	const tellShell = React.useCallback((preview: 'ok' | 'failed' | 'crashed') => {
+		const el = document.getElementById('studio-ssr-shell');
+		if (el) el.dataset.preview = preview;
+	}, []);
+	const onPreviewFailed = React.useCallback((failed: boolean) => tellShell(failed ? 'failed' : 'ok'), [tellShell]);
 	React.useEffect(() => {
 		// Backstop: never trap the user behind the static shell if the engine never
 		// signals a first render. 8s — the primary dismissal is onPreviewFirstRender
@@ -3020,6 +3032,43 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const view = viewChunksRef.current;
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
 	});
+
+	// THE EARLY PRESS (early-press.ts) — Present pressed on the loading screen opens now. After the effect above, so it opens on the
+	// slide you left on, and not before the text shown is the deck's own, or it would show the placeholder. The text can be
+	// in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
+	// loading screen's cover stays up until this one has replaced it, so nothing shows in between.
+	const [vaultRead, setVaultRead] = React.useState(false);
+	React.useEffect(() => {
+		const early = window.__studioEarly;
+		if (early?.name) {
+			const kept = loadSource(deck.id);
+			if (!vaultRead && !deckLoaded(deck.id)) {
+				let gone = false;
+				const read = () => { if (!gone) setVaultRead(true); };
+				decksReady().then(read, read);
+				return () => { gone = true; };
+			}
+			if (kept != null && kept !== source) return;
+		}
+		if (early?.name === 'Present') {
+			early.name = '';
+			openPresent();
+			if (!isBlankDeck(source)) return;
+		}
+		early?.end();
+	}, [deck.id, source, openPresent, vaultRead]);
+	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
+	React.useEffect(() => {
+		const t = window.setTimeout(() => window.__studioEarly?.drop(), 20000);
+		return () => window.clearTimeout(t);
+	}, []);
+	React.useLayoutEffect(() => {
+		if (!presentOpen) return;
+		const cancel = 'button[aria-label="Cancel opening Present"]';
+		const focused = document.activeElement?.matches(`#studio-early ${cancel}`);
+		window.__studioEarly?.end();
+		if (focused) document.querySelector<HTMLButtonElement>(cancel)?.focus();
+	}, [presentOpen]);
 
 	// Persist the editor preference as it changes.
 	React.useEffect(() => {
@@ -4499,10 +4548,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const loadTourVoice = React.useCallback(() => import('./tours/tour-voice').then((m) => (tourVoiceRef.current = m)), []);
 	// Once per page load, by design: the effect reads only refs and a state setter.
 	React.useEffect(() => {
-		const t = window.setTimeout(() => {
+		let t = 0;
+		const show = () => {
 			if (demoActiveRef.current || lessonActiveRef.current) return;
+			// Not over Present, or over a press on it that is still waiting: the card comes when that is over.
+			if (presentOpenRef.current || window.__studioEarly?.name) { t = window.setTimeout(show, 500); return; }
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
-		}, 2500);
+		};
+		t = window.setTimeout(show, 2500);
 		return () => window.clearTimeout(t);
 	}, []);
 	// Both cards preload the voice: Start and Next build the narrator inside their click.
@@ -5352,6 +5405,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		activeSlide: practice ? practice.slide : activeFullIndex,
 		goToSlide: goToFullSlide,
+		keepCopy: (text, deckId) => {
+			const named = retitleSource(text, `${titleFromSource(text)} (my copy)`) ?? text;
+			const id = deckId ?? createDeck(titleFromSource(named), named).id;
+			const saved = saveSource(id, named); // `createDeck` doesn't say
+			if (!saved && !deckId) deleteDeckStore(id);
+			setTimeout(() => setDecks(loadDeckList()), 0); // called from inside the editor's update, where React can already be at its limit
+			return saved ? id : undefined;
+		},
 		openSharedDeck: ({ deckId, title, source: shared }) => {
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
@@ -8896,8 +8957,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{/* onError feeds the crash sentinel: a React fault is contained here and never
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
-					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => { tellShell('crashed'); noteCrashError(err, 'preview boundary'); }}>
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onFailed={onPreviewFailed} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
@@ -9139,18 +9200,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// keyboard user meets the Studio.
 	const BRAND_BOX =
 		'flex h-8 shrink-0 items-center rounded-md px-1 outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_9%,transparent)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-1.5';
+	const brand = brandClasses(compact);
 	const brandLauncher = (
 		<div className="flex shrink-0 items-center gap-0.5">
 			<Tip label="Feybon — home">
-				<a href={HOME_HREF} aria-label="Feybon — home" className={BRAND_BOX}>
-					<FeybonMark mode={mode} className="size-7" />
+				<a href={HOME_HREF} aria-label="Feybon — home" className={cn(BRAND_BOX, brand.home)}>
+					<FeybonMark mode={mode} className={brand.symbol} />
 				</a>
 			</Tip>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					{/* The chevron shows at EVERY width — below 1100 it is the whole trigger, and
 					    without it the compact launcher would be an invisible target beside the mark. */}
-					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2')} aria-label="Feybon — workspace launcher">
+					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2', brand.menu)} aria-label="Feybon — workspace launcher">
 						{/* DESKTOP ONLY. Below 1100 the header is out of room — adding the feedback
 						    button pushed the ⋯ Menu clean off an 820px tablet — and 64px of
 						    decoration is the first thing to spend when the mark and the chevron
@@ -9162,7 +9224,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    paid the feedback button's 44px straight out of the deck title (at
 						    1024 the title fell from `Markdo…` to `M…`). Same source of truth as
 						    every other gate in this header is what keeps that from recurring. */}
-						{!compact && <span className="font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)]" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>}
+						{!compact && <BrandName cap={15.14} height={27} className="text-[var(--text-heading)]" />}
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</DropdownMenuTrigger>
@@ -10107,7 +10169,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 									)}
 									{libraryOpen && (
 										<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} shell={(body) => <LibraryShell docked open onOpenChange={(v) => (v ? setLibraryOpen(true) : collapsePane())}>{body}</LibraryShell>}>
-											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyLibraryTheme} onApplyFinish={applyLibraryFinish} onInsert={opInsert} onEditTheme={editTheme} onEditLayout={editLayout} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onOpenDeleted={openDeleted} onChanged={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
+											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyLibraryTheme} onApplyFinish={applyLibraryFinish} onInsert={opInsert} onEditTheme={editTheme} onEditLayout={editLayout} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onOpenDeleted={openDeleted} onError={noteSurfaceFailure} onChanged={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
 										</PanelLoader></PanelDrillBack>
 									)}
 								</ResizablePanel>
@@ -10334,6 +10396,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							onEditFinish={editFinish}
 							onOpenDeck={importDeckFile}
 							onOpenDeleted={openDeleted}
+							onError={noteSurfaceFailure}
 							onChanged={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshAssets(); }}
 						/>
 					)}
@@ -10341,22 +10404,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{(presentOpen || presentEverOpened) && (
 				<React.Suspense
-					fallback={
-						// The cover itself takes no action: a second tap on Present while the chunk loads
-						// lands here, and it used to cancel the open it had started (an impatient
-						// double-tap on a slow phone; engineering/decisions/2026-08-23-studio-shell-
-						// decomposition.md §2). Cancel is a deliberate act: this button, in the middle,
-						// away from every door to Present, or Escape (the handler above). It does not
-						// take focus, or a second Enter on Present would cancel the same way.
-						<div className="lx-ui fixed inset-0 z-[100] grid place-items-center bg-background text-[13px] text-muted-foreground">
-							<div className="flex flex-col items-center gap-3">
-								<span role="status">Loading Present…</span>
-								<Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11 pointer-coarse:px-5" onClick={() => setPresentOpen(false)} aria-label="Cancel opening Present">
-									Cancel
-								</Button>
-							</div>
-						</div>
-					}
+					fallback={<LoadingPresentCover onCancel={() => setPresentOpen(false)} />}
 				>
 					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentSource.slides} frontMatter={presentSource.fm} lensFrontMatter={presentSource.authoredFm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
 				</React.Suspense>
