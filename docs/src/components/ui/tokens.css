@@ -200,6 +200,14 @@
 	max-height: var(--vvh);
 	box-shadow: 0 8rem var(--bg), 0 16rem var(--bg), 0 24rem var(--bg);
 }
+/* Over the keyboard of a phone held sideways, a notice stands narrow at one end of the strip (ui/sonner.tsx (11)), and would take
+ * the taps of what is under it. So a drawer ends beside it: 120 px, 6 px from the edge, and a gap of 6. A dialog stands in the
+ * middle, so it leaves that much at both ends. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) and (pointer: coarse) {
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="right"]) .lx-sheet-bottom.p-0 { padding-right: 132px; }
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="left"]) .lx-sheet-bottom.p-0 { padding-left: 132px; }
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"]) .lx-dialog-motion { max-width: calc(100% - 264px); }
+}
 @media (prefers-reduced-motion: no-preference) {
 	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
 	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }

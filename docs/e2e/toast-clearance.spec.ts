@@ -2,7 +2,7 @@ import { type Browser, expect, type Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
 import { revealComposeStack } from './quick-scroll-reveal';
 import { RENDER_NOTICES } from './storage-pin';
-import { gotoStudio, test } from './studio-fixture';
+import { CHROME, gotoStudio, openSection, test } from './studio-fixture';
 
 // A TOAST NEVER COVERS A CONTROL (owner, 2026-12-18: "the toast position should be bottom right like vscode on desktop
 // and tablet. on phone/mobile the toast should be bottom center or bottom left. maybe we lift the new slide button
@@ -251,6 +251,11 @@ for (const turn of [
 			const undo = await page.locator('[data-sonner-toast] [data-button]').first().boundingBox();
 			expect((undo?.y ?? 99) + (undo?.height ?? 99), `${message}: Undo in full`).toBeLessThanOrEqual(t.bottom);
 			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(28);
+			// What is open under it makes room, or the notice would take the taps of what stands there.
+			await expect.poll(async () => {
+				const f = await field.boundingBox();
+				return f && (turn.side === 'right' ? f.x + f.width <= t.left : f.x >= t.right);
+			}, { message: `${message}: the field ends beside the notice` }).toBe(true);
 		}
 		// One fits. A plain notice that comes after must not cover Undo, whose time runs on.
 		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'PDF ready.', opts: { duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
@@ -262,6 +267,39 @@ for (const turn of [
 		await expect.poll(() => shownToasts(page), { message: 'the notice behind it is next' }).toEqual(['PDF ready.']);
 		await field.evaluate((el) => (el as HTMLElement).blur());
 		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'typing over: back in its corner' }).toBe('bottom');
+		await ctx.close();
+	});
+}
+
+// The same for a drawer: the Studio's panels are drawers on a phone. (The dialog above is the slide picker.)
+for (const turn of [{ angle: 90, side: 'right' }, { angle: 270, side: 'left' }] as const) {
+	test(`@crosswidth @webkit-phone phone held sideways: a panel ends beside the notice at the ${turn.side}`, async ({ browser }) => {
+		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
+		const page = await ctx.newPage();
+		await page.addInitScript((angle) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle } }), turn.angle);
+		await gotoStudio(page);
+		await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click();
+		const scope = page.getByRole('button', { name: 'Slide scope' });
+		if ((await scope.getAttribute('aria-pressed')) !== 'true') await scope.click();
+		await page.setViewportSize({ width: 874, height: 292 });
+		await openSection(page, 'Comments');
+		const field = page.getByRole('textbox', { name: 'New comment for this slide' });
+		await field.focus();
+		await page.evaluate(() => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 60 });
+			vv.dispatchEvent(new Event('resize'));
+		});
+		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'Slide deleted.', opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		await expect(page.locator('[data-sonner-toast]').first()).toHaveAttribute('data-x-position', turn.side);
+		// Every control of the panel, not only the field: each would lose its taps to the notice.
+		await expect.poll(() => page.evaluate(() => {
+			const t = document.querySelector('[data-sonner-toast]')?.getBoundingClientRect();
+			return [...document.querySelectorAll('.lx-sheet-bottom :is(button, input, textarea, [role="switch"], [role="combobox"])')].filter((el) => {
+				const r = el.getBoundingClientRect();
+				return t && r.width && r.right > t.left && r.left < t.right;
+			}).map((el) => el.getAttribute('aria-label') ?? el.textContent);
+		}), { message: 'controls in the column where the notice stands' }).toEqual([]);
 		await ctx.close();
 	});
 }
