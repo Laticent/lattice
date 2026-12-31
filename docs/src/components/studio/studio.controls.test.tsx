@@ -1311,6 +1311,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	// THE LOGO ROWS, one job per test. They were one chain of three menus and two edits: 3 s on an idle machine, most of it
 	// the Studio's own render, so a busy machine spent the test's 20 s. Each one now starts from a deck that already holds
 	// the line it changes.
+	const OLD_LOGO_KEYS = /logo-finish|logo-on|logo-at|logo-color/;
 	/** The Studio with `logo: <line>` in the deck (none when empty), its Chrome section open. */
 	async function openLogoRows(line = '') {
 		if (line) localStorage.setItem('feybon-studio-src-q3-board', JSON.stringify(`---\nlogo: "${line}"\n---\n\n# Q3`)); // rename-vocabulary: keep
@@ -1335,15 +1336,17 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	});
 
 	// Every control writes its word on the ONE `logo:` line, after the file and beside the words already there.
-	it('the logo Show on pick writes its word after the file', async () => {
+	// TWO CHANGES IN A ROW, in each order: each write reads the line as it is now. One that kept the line from when the
+	// Studio opened would undo the change before it, and a test with a single change could not see that.
+	it('the logo Show on pick writes its word after the file, and the next pick keeps it', async () => {
 		const { user } = await openLogoRows('./brand/mark.svg');
 		await pick(user, 'Choose logo show on', 'Title slide only');
 		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg title"'));
-		expect(source()).not.toMatch(/logo-finish|logo-on|logo-at|logo-color/);
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg bottom-center title"'));
+		expect(source()).not.toMatch(OLD_LOGO_KEYS);
 	});
 
-	// TWO CHANGES IN A ROW, both ways round: each write reads the line as it is now. One that kept the line from when the
-	// Studio opened would undo the change before it, and a test with a single change could not see that.
 	async function editLogoFile(user: Awaited<ReturnType<typeof setup>>, field: HTMLElement) {
 		await user.clear(field);
 		await user.paste('./brand/other.svg');
@@ -1361,8 +1364,11 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('editing the logo file after a color pick keeps every word', async () => {
 		const { user, field } = await openLogoRows('./brand/mark.svg title');
 		await pick(user, 'Choose logo color', 'Accent + ink');
+		await waitFor(() => expect(source()).toContain('logo: "./brand/mark.svg accent-ink title"'));
+		expect(field).toHaveValue('./brand/mark.svg');
 		await editLogoFile(user, field);
 		await waitFor(() => expect(source()).toContain('logo: "./brand/other.svg accent-ink title"'));
+		expect(source()).not.toMatch(OLD_LOGO_KEYS);
 	});
 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {
