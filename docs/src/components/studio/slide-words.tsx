@@ -14,7 +14,7 @@ import { NEW_SLIDE } from './deck-ops';
 import { addComment } from './slide-comments';
 import { type NoteName, setSlideNote } from './slide-notes';
 import { lookSample } from './slide-variants';
-import { dropWords, goesBack, keepWords, onlyInThisTab, onWaitingWords, readsLikeNone, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
+import { dropWords, keepWords, onlyInThisTab, onWaitingWords, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
 
 /** A slide as it was when an edit began: slide `at` of the deck text `on`, and the slide's own text. */
 export type Start = { on: string; at: number; slide: string };
@@ -37,6 +37,9 @@ export type Here = {
 
 let seq = 0;
 const newKey = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+/** Whether no slide of `slides` reads exactly like `slide`. */
+const readsLikeNone = (slides: readonly string[], slide: string): boolean => slides.every((s) => s.trim() !== slide.trim());
 
 type Owner = { unit?: UnitId; number: number; deckId: string; slide: string; was: string; from?: Start; typed?: boolean };
 
@@ -179,6 +182,22 @@ export function useWaitingWords(deckId: string): WaitingWords[] {
 
 /** How the slide panel puts words on a slide: `at` of the deck, or the slide shown. False: refused. */
 export type PutWords = (words: WaitingWords, at?: number) => boolean;
+
+/** A slide's words without its comments, so two looks of one layout read the same. */
+const plain = (slide: string) => slide.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Where `words` go back by themselves: on their own slide, which Undo brought back, with its field as they found it (`has` reads
+ * it). Else -1, and they wait for a press. A slide nobody has written on yet reads like every new one (`starters`), so it can be
+ * another one. A comment is only ever added by its button.
+ */
+function goesBack(slides: readonly string[], words: WaitingWords, has: (slide: string, field: NoteName) => string, starters: readonly string[]): number {
+	if (!words.gone || !words.only || words.field === 'comment' || !words.text.trim()) return -1;
+	const at = slideBack(slides, words);
+	if (at < 0 || has(slides[at], words.field) !== (words.was ?? '')) return -1;
+	const mine = plain(words.slide);
+	return starters.some((s) => plain(s) === mine) ? -1 : at;
+}
 
 /** The box and buttons of waiting words, marked with the words' id. */
 const boxOf = (id: string) => ({ 'data-words-box': id });
