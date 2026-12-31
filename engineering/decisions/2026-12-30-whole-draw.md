@@ -21,7 +21,7 @@ Firefox and WebKit (Playwright's builds), explain every loss:
 2. A picture inside a drawing inside the slide (a photo in a logo) is late in every browser: always in Firefox as an `<image>` or `<img>` in the logo, in
    Chromium when the logo is a mask or a border, in WebKit when it is a CSS background in the logo. **Nothing says when it is ready**: `load`, `decode()`
    and `decoding="sync"` on the inner and the outer picture were each tried in 16 combinations of place and use, and none helped in Firefox or Chromium.
-   **Drawing the same image again shows it**, about 5 to 60 ms later, in every combination.
+   **Drawing the same image again shows it**, 10 to 60 ms later as a rule and 100 at most, in every combination.
 3. WebKit starts to decode a large bitmap (600x300, not 480x240) at its first draw. One more draw of the SAME image, about 20 ms later, shows it.
    Between images WebKit keeps one decode per picture, for the last use and up to the size drawn.
 
