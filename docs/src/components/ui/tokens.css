@@ -191,6 +191,14 @@
 .lx-sheet[data-swiping] {
 	transition: none;
 }
+/* Over the keyboard of a phone held sideways, a notice stands narrow at one end of the strip (ui/sonner.tsx (11)), and would take
+ * the taps of what is under it. So a drawer ends beside it: 120 px, 6 px from the edge, and a gap of 6. A dialog stands in the
+ * middle, so it leaves that much at both ends. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) and (pointer: coarse) {
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="right"]) .lx-sheet-bottom.p-0 { padding-right: 132px; }
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="left"]) .lx-sheet-bottom.p-0 { padding-left: 132px; }
+	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"]) .lx-dialog-motion { max-width: calc(100% - 264px); }
+}
 /* A phone drawer standing on the keyboard also paints the space below it: iOS draws the keyboard's own bar on a clear
  * strip there, and the page showed through it (the owner's iPhone, #4421). Copies of the box, one under the other: a
  * shadow is not clipped by the drawer's own scrolling, and the drawer's size and place do not change.
@@ -199,14 +207,6 @@
 .lx-sheet-bottom:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
 	max-height: var(--vvh);
 	box-shadow: 0 8rem var(--bg), 0 16rem var(--bg), 0 24rem var(--bg);
-}
-/* Over the keyboard of a phone held sideways, a notice stands narrow at one end of the strip (ui/sonner.tsx (11)), and would take
- * the taps of what is under it. So a drawer ends beside it: 120 px, 6 px from the edge, and a gap of 6. A dialog stands in the
- * middle, so it leaves that much at both ends. */
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) and (pointer: coarse) {
-	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="right"]) .lx-sheet-bottom.p-0 { padding-right: 132px; }
-	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"][data-x-position="left"]) .lx-sheet-bottom.p-0 { padding-left: 132px; }
-	:root:has([data-sonner-toast][data-removed="false"][data-y-position="top"]) .lx-dialog-motion { max-width: calc(100% - 264px); }
 }
 @media (prefers-reduced-motion: no-preference) {
 	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
