@@ -72,6 +72,26 @@ describe('two slide changes made at once', () => {
 	});
 });
 
+describe('Undo of a slide change', () => {
+	it.each(Object.entries(DECKS))('brings back the exact text, and Redo the change: every one, in a deck with %s', (_, text) => {
+		for (const op of ops('A')) {
+			const t = new Y.Doc().getText('t');
+			t.insert(0, text);
+			endLastLine(t);
+			const keeper = new BreakKeeper(t);
+			t.observe((e) => keeper.changed(e, t.toString()));
+			const undo = new Y.UndoManager(t, { captureTimeout: 0 });
+			const was = t.toString();
+			const { source, active, moved } = op.run(was);
+			t.doc?.transact(() => applyEdits(t, new TextCarry(was).viewOf(was)?.placeKnown(source, true, { slide: active, moved })?.edits ?? []));
+			undo.undo();
+			expect(t.toString()).toBe(was);
+			undo.redo();
+			expect(t.toString()).toBe(source);
+		}
+	});
+});
+
 describe('slideSteps', () => {
 	it('puts in and takes out whole lines, and touches no letter of another slide', () => {
 		const text = DECKS['ends alike'];
