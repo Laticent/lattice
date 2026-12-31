@@ -301,6 +301,17 @@ function previewTrace(e: string) {
 }
 
 /**
+ * A host's first draw is a task of its own. With the engine loaded nothing before it really waits, so it ran on at the
+ * end of the commit that mounted the host: opening Present drew its screen and wrote its slide in one freeze, and tiles
+ * mounted together all wrote theirs in one. Not the Studio's own preview: at startup nothing may go ahead of its slide.
+ */
+async function ownFirstTask(first: { current: boolean }, live: boolean | undefined): Promise<void> {
+	const wait = first.current && !live;
+	first.current = false;
+	if (wait) await nextTask();
+}
+
+/**
  * A figure host that live-renders ONE deck through the shared renderer. Renders
  * on engine-ready (lazy bundle load) and re-renders on a global palette/mode
  * flip; defers while `active` is false and renders on the rising edge.
@@ -949,11 +960,7 @@ export function DeckPreview({
 			if (!outlived(epoch, clock)) engineLoadFailed(err);
 			return undefined;
 		}
-		// A host's first draw is a task of its own. With the engine loaded nothing above really waits, so it ran on at the end
-		// of the commit that mounted the host: opening Present drew its screen and wrote its slide in one freeze, and tiles
-		// mounted together all wrote theirs in one. Not the Studio's own preview: at startup nothing may go ahead of its slide.
-		if (firstDrawRef.current && !liveLayout) await nextTask();
-		firstDrawRef.current = false;
+		await ownFirstTask(firstDrawRef, liveLayout);
 		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const status = await renderRef.current();

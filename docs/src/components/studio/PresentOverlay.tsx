@@ -1717,7 +1717,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// once-per-open cost is not worth bounding. A value outside the current window is the last
 	// measurement of that slide, which can only be stale toward over-reporting runway the viewer
 	// has not reached yet, and the window sweeps over it as they advance.
-	const { from: windowStart, to: windowEnd } = readinessWindow(clamped, open ? set.length : 0, lookahead);
+	const { from: windowStart, to: windowEnd } = readinessWindow(clamped, set.length, lookahead);
 	// False until this deck has had its one full sweep. Reset by the effect below whenever the
 	// deck (or Present's openness) changes, so a new deck never inherits the previous one's
 	// readiness and never skips its own sweep.
@@ -1728,7 +1728,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	}, [open, sentencesOf]);
 	React.useEffect(() => {
 		if (!open || muted) {
-			setReadyFractions([]);
+			setReadyFractions((was) => (was.length ? [] : was)); // the same empty list, so an edit behind a closed Present renders nothing here
 			return;
 		}
 		let live = true;

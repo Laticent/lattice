@@ -18,10 +18,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
+import { galleryDeck } from './lib/gallery-deck.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
 const list = (v, d) => (v || d).split(',').filter(Boolean);
 const ARMS = list(env.ARMS, `here=${env.URL || 'https://localhost:4430/studio/'}`).map((a) => ({ name: a.slice(0, a.indexOf('=')), url: a.slice(a.indexOf('=') + 1) }));
@@ -37,24 +36,11 @@ const EDITOR = env.EDITOR_MODE || 'source';
 const OUT = env.OUT || '';
 const TRACE = env.TRACE || '';
 
-/** Fence-aware split of the gallery deck: charts, diagrams, code, math and photos. */
-function mixedDeck(n) {
-	const src = fs.readFileSync(path.join(HERE, '../../test/integration/baseline-decks/gallery.md'), 'utf8');
-	const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/.exec(src)?.[0] ?? '';
-	const chunks = [[]];
-	let fence = false;
-	for (const line of src.slice(fm.length).split('\n')) {
-		if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-		if (!fence && /^-{3,}\s*$/.test(line)) chunks.push([]);
-		else chunks[chunks.length - 1].push(line);
-	}
-	return `${fm}${chunks.map((c) => c.join('\n').trim()).filter(Boolean).slice(0, n).join('\n\n---\n\n')}\n`;
-}
 const listDeck = (n) => `---\nmarp: true\ntheme: cuoio\n---\n\n${Array.from({ length: n }, (_, i) => `## Section ${i + 1}: results at a glance\n\n- Revenue rose ${i + 3}% on the quarter\n- Costs held flat for the third period\n- Two regions carried the growth`).join('\n\n---\n\n')}\n`;
 function deckSource(name) {
 	const m = /^(list|mixed)(\d+)$/.exec(name);
 	if (!m) throw new Error(`open-bench: unknown deck ${name} (list<N> or mixed<N>)`);
-	return m[1] === 'list' ? listDeck(Number(m[2])) : mixedDeck(Number(m[2]));
+	return m[1] === 'list' ? listDeck(Number(m[2])) : galleryDeck(Number(m[2]));
 }
 
 // Each surface: the control a person presses, and what is on screen once it is open.

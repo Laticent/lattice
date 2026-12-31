@@ -89,6 +89,12 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, onboarded: true, editMode: 'source' }));
 	});
 
+	const settledStudio = async () => {
+		const studio = <StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />;
+		const { rerender } = render(studio);
+		await screen.findAllByTestId('deck-preview');
+		rerender(studio); // carries out the renders the boot had queued
+	};
 	// Settings opens by its chord; Share and History by their buttons.
 	const press = (name: RegExp) => () => screen.getAllByRole('button', { name })[0].click();
 	it.each([
@@ -96,11 +102,8 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		['Version history', press(/^Version history/)],
 		['Settings', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true }))],
 	])('%s', async (_name, open) => {
-		const studio = <StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />;
-		const { rerender } = render(studio);
-		await screen.findAllByTestId('deck-preview');
 		// One synchronous act: every render the open causes happens inside it, and nothing of the Studio's own boot can.
-		rerender(studio); // carries out the renders the boot had queued
+		await settledStudio();
 		const before = shellRenders.gates;
 		act(() => open());
 		expect(screen.getByRole('dialog')).toBeTruthy();
@@ -109,10 +112,7 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 	});
 
 	it('search opens in the header and closes again; the toolbar yields to it', async () => {
-		const studio = <StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />;
-		const { rerender } = render(studio);
-		await screen.findAllByTestId('deck-preview');
-		rerender(studio);
+		await settledStudio();
 		const chord = () => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })));
 		const share = () => screen.queryAllByRole('button', { name: /^Share/ }).length;
 		expect(share()).toBeGreaterThan(0);
@@ -129,7 +129,7 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 
 	// A docked pane does render the Studio. As a transition React cuts that render into short pieces; as an urgent update
 	// it is one long task, and the press is not painted until it ends.
-	it.each(['Deck scope', 'Toggle Coach', 'Toggle Chat'])('%s opens its pane in a transition', async (name) => {
+	it.each(['Deck scope', 'Toggle Coach', 'Toggle Chat', 'Slide map'])('%s opens its pane in a transition', async (name) => {
 		render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
 		await screen.findAllByTestId('deck-preview');
 		const button = screen.getByRole('button', { name });

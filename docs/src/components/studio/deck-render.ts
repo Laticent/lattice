@@ -5,6 +5,9 @@
 
 import { splitSections } from '@laticent/ordito';
 import { nextTask } from '@laticent/squadra';
+import { fenceGrammarsMissing } from '@/lib/ensure-hljs-language';
+import { pluginDataMissing } from '@/lib/ensure-plugin-data';
+import { pluginLibrariesFor, pluginLibrariesReady } from '@/lib/ensure-plugin-libraries';
 import { ensureEngine } from '@/lib/load-engine';
 import type { FeybonPlaygroundEngine } from '@/lib/playground-global';
 import { pluginsUsed } from '@/lib/plugin-use';
@@ -201,6 +204,20 @@ export async function buildDeckRender(
 	};
 }
 
+/**
+ * Did every file this deck's render waits for arrive? Each loader lets the render go on without its file: math stays as
+ * its source, an icon as its code, a code block without its colors. A render like that must not be kept.
+ */
+async function inputsArrived(options: SingleSlideOptions, source: string): Promise<boolean> {
+	const faces = createThemeFetcher(options.themeBase).pluginFacesActive().split(',');
+	return (
+		pluginLibrariesReady(pluginLibrariesFor(source)) &&
+		!pluginDataMissing(source) &&
+		pluginsUsed(source, FACED_PLUGINS).every((p) => faces.includes(p)) &&
+		!(await fenceGrammarsMissing(source))
+	);
+}
+
 let live: { key: readonly unknown[]; render: Promise<DeckRender> } | null = null;
 
 /**
@@ -215,8 +232,9 @@ export function liveDeckRender(options: SingleSlideOptions, source: string, pale
 	const render = buildDeckRender(options, source, palette, mode, extra, extraCss, 'scoped', 'live', true);
 	const mine = { key, render };
 	live = mine;
-	// A failed render is not an answer to keep: the next ask tries again.
-	render.catch(() => { if (live === mine) live = null; });
+	// Neither a failed render nor one drawn without a file that did not load is an answer to keep: the next ask tries again.
+	const drop = () => { if (live === mine) live = null; };
+	render.then(async () => { if (!(await inputsArrived(options, source))) drop(); }).catch(drop);
 	return render;
 }
 

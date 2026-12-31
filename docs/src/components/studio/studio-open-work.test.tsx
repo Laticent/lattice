@@ -7,7 +7,7 @@ import { loadAuthoring } from '@/playground/authoring-door.js';
 const work = vi.hoisted(() => ({ renders: 0, fail: false, docs: 0, split: [] as string[], task: 0, sheetTask: -1 }));
 
 vi.mock('@/lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => '' }),
+	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => 'math', fetch: async () => '' }),
 }));
 vi.mock('@/lib/load-engine', () => ({ ensureEngine: async () => {} }));
 vi.mock('@/lib/render-engine', () => ({
@@ -69,6 +69,27 @@ describe('the deck Present renders', () => {
 		await expect(liveDeckRender(options, '# fails', 'indaco', 'light')).rejects.toThrow('engine');
 		work.fail = false;
 		await expect(liveDeckRender(options, '# fails', 'indaco', 'light')).resolves.toBeTruthy();
+	});
+
+	// The loaders let a render go on without a file that did not arrive, so that render is not one to keep.
+	const page = window as unknown as { FeybonPlayground: Record<string, unknown>; __feybonLibraryReady?: Record<string, boolean> };
+	it.each([
+		['the math library', '# $x^2$', () => { delete page.__feybonLibraryReady; }, () => { page.__feybonLibraryReady = { katex: true }; }],
+		['a code language', '```powershell\nls\n```', () => { page.FeybonPlayground.missingLanguages = () => ['powershell']; }, () => { page.FeybonPlayground.missingLanguages = () => []; }],
+	])('is drawn again when %s did not load, and kept once it has', async (_what, source, lost, arrived) => {
+		const ask = async () => {
+			await liveDeckRender(options, source, 'indaco', 'light');
+			await new Promise((r) => setTimeout(r)); // the check that follows a render
+		};
+		lost();
+		await ask();
+		await ask();
+		expect(work.renders).toBe(2);
+		arrived();
+		await ask();
+		await ask();
+		expect(work.renders).toBe(3);
+		delete page.__feybonLibraryReady;
 	});
 });
 

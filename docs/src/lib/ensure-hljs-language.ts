@@ -174,6 +174,44 @@ export function languageFiles(tags: string[], manifest: Manifest, registered: (n
 }
 
 /**
+ * The grammar files `markdown` still needs, or null when the manifest that would say could not be read.
+ *
+ * Each requested tag resolves to a file through the aliases the build resolved ahead of time — `ps1` → powershell.js —
+ * which is why the manifest exists at all: a grammar declares its aliases INSIDE the file, so without it the browser
+ * would have to fetch speculatively to find out whether the file it wants is the file it asked for. `languageFiles` adds
+ * the grammars each one embeds.
+ */
+async function wantedGrammars(markdown: string, base?: string | null): Promise<{ dir: string; files: Set<string> } | null> {
+	const none = { dir: '', files: new Set<string>() };
+	if (typeof window === 'undefined' || typeof document === 'undefined') return none;
+	const pg = window.FeybonPlayground;
+	if (!pg?.missingLanguages) return none; // an engine bundle older than this feature
+
+	let missing: string[];
+	try {
+		missing = pg.missingLanguages(markdown);
+	} catch {
+		return none;
+	}
+	if (missing.length === 0) return none;
+
+	const dir = base ?? deriveHljsBase();
+	const manifest = dir ? await loadManifest(dir) : null;
+	if (!dir || !manifest) return null;
+	return { dir, files: languageFiles(missing, manifest, (name) => Boolean(pg.languages?.has?.(name))) };
+}
+
+/**
+ * Does a fence in `markdown` still wait for a grammar that exists? A render of it has a plain code block, and a caller that
+ * keeps renders must not keep that one (`pluginDataMissing`, for a plugin's data). A tag highlight.js has no grammar for
+ * waits for nothing.
+ */
+export async function fenceGrammarsMissing(markdown: string): Promise<boolean> {
+	const wanted = await wantedGrammars(markdown);
+	return wanted === null || wanted.files.size > 0;
+}
+
+/**
  * Make sure every grammar `markdown` asks for is registered before it is rendered.
  *
  * Resolves to whatever the FINAL drain returns, which is normally `[]` even when
@@ -191,31 +229,10 @@ export function languageFiles(tags: string[], manifest: Manifest, registered: (n
  * @param base     the grammar directory; defaults to `deriveHljsBase()`
  */
 export async function ensureFenceLanguages(markdown: string, base?: string | null): Promise<string[]> {
-	if (typeof window === 'undefined' || typeof document === 'undefined') return [];
-	const pg = window.FeybonPlayground;
-	if (!pg?.missingLanguages) return []; // an engine bundle older than this feature
+	const wanted = await wantedGrammars(markdown, base);
+	if (wanted === null || wanted.files.size === 0) return []; // nothing to fetch, or genuinely not a highlight.js language
 
-	let missing: string[];
-	try {
-		missing = pg.missingLanguages(markdown);
-	} catch {
-		return [];
-	}
-	if (missing.length === 0) return [];
-
-	const dir = base ?? deriveHljsBase();
-	if (!dir) return [];
-	const manifest = await loadManifest(dir);
-	if (!manifest) return [];
-
-	// Resolve each requested tag to a file through the aliases the build resolved
-	// ahead of time — `ps1` → powershell.js — which is why the manifest exists at all:
-	// a grammar declares its aliases INSIDE the file, so without it the browser would
-	// have to fetch speculatively to find out whether the file it wants is the file it
-	// asked for. `languageFiles` adds the grammars each one embeds.
-	const files = languageFiles(missing, manifest, (name) => Boolean(pg.languages?.has?.(name)));
-	if (files.size === 0) return []; // genuinely not a highlight.js language
-
+	const { dir, files } = wanted;
 	await Promise.all([...files].map((f) => injectGrammar(dir + f)));
 	// One final drain covers a grammar whose script fired `load` before this module
 	// attached its listener (a warm HTTP cache does exactly that).
