@@ -107,11 +107,12 @@ describe('mergeStartFiles', () => {
 		expect(joined(groups)).toEqual(['two,one', 'y,z']);
 	});
 
-	it('leaves a file alone that one script loads later, though another on the page starts with it', async () => {
+	it('leaves files alone that one script loads later, though another on the page starts with them', async () => {
+		// The menu loads `x` later, and `x` needs `one` and `two`.
 		const dist = site({ ...SITE, 'Menu.aaaaaaaa.js': 'ran("Menu");const open=()=>import("./x.aaaaaaaa.js");export{open};' });
 		fs.appendFileSync(path.join(dist, 'studio/index.html'), '<script type="module" src="/_astro/Menu.aaaaaaaa.js"></script>');
 		const { groups } = await mergeStartFiles(dist);
-		expect(joined(groups)).toEqual(['two,one', 'y,z']);
+		expect(joined(groups)).toEqual(['y,z']);
 	});
 
 	it('joins around a file that stays on its own and lies between two members', async () => {
