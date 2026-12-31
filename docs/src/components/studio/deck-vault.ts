@@ -25,7 +25,7 @@ import { b64, unb64 } from '@/lib/base64';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksAt, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headOf, holds, type Joined, joinedIn, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, partLines, playSteps, textAt, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksAt, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headOf, holds, type Joined, joinedIn, lessTakenBack, loadDoc, localSave, mergeUpdates, onlyOnce, pageClient, partLines, playSteps, textAt, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { cutsId, idsOf, type Step, stepped, stepsOf } from '@/lib/vault/text-steps';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
@@ -181,7 +181,9 @@ function onlyAdds(from: string, to: string): boolean {
 function alreadySaved(vault: VaultText, update: Uint8Array): Uint8Array | null {
 	if (!fits(vault.doc, update)) return null;
 	const want = lessTakenBack(vault.doc, update);
-	return localSave(vault.doc, docText(vault.doc), want).delta;
+	// Its own copy of a line goes, by its letters: told by the text alone, it could be the other tab's, which that one types on beside.
+	const cuts = [onlyOnce(vault.doc, update), localSave(vault.doc, docText(vault.doc), want).delta].filter((u) => u !== null);
+	return cuts.length ? mergeUpdates(cuts) : null;
 }
 
 /**
@@ -285,7 +287,8 @@ export class DeckVault {
 			if (!m || m[2] !== device || (Number(m[3]) !== slot && !free?.has(Number(m[3])))) continue;
 			await this.withDeckLock(m[1], async () => {
 				const bytes = await bytesOf(this.vault, e.path).catch(() => null);
-				if (bytes?.length) await this.vault.write(`${deckMetaDir(m[1])}/updates/${device}-${seqName(await this.vault.nextSeq())}.yjsu`, bytes);
+				if (!bytes) return; // gone, or it could not be read this time: then it stays for the next page
+				if (bytes.length) await this.vault.write(`${deckMetaDir(m[1])}/updates/${device}-${seqName(await this.vault.nextSeq())}.yjsu`, bytes);
 				// Bookkeeping, not a delete: its edits now live in the update file, so it never waits in the Trash.
 				await this.vault.remove(e.path, { trash: false }).catch(notFound);
 			});
@@ -397,6 +400,7 @@ export class DeckVault {
 		const vault = await this.vaultNow(id);
 		const taken = this.taken.get(id) ?? new Map<string, string>();
 		this.taken.set(id, taken);
+		let torn = false;
 		for (const r of found) {
 			if (taken.get(r.key) === r.raw) continue;
 			try {
@@ -406,8 +410,10 @@ export class DeckVault {
 				if (whole) taken.set(r.key, r.raw);
 			} catch (err) {
 				console.warn(`feybon: an entry of another tab cannot be read (${r.key})`, err); // it must not stop this deck's saves
+				torn = true;
 			}
 		}
+		if (torn && this.records?.early.rescue(id)) await this.takeRecords(id, open, from);
 	}
 	/** What closed pages left for `open`. Nothing yet for a deck with no file: it starts with its first version (`land`), for
 	 *  without one its files read as strays of a deleted deck once it is emptied. */
@@ -434,6 +440,12 @@ export class DeckVault {
 		// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
 		const back = vault && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
 		for (const u of [...updates, back]) this.takeIn(id, open, u);
+		if (!back) this.once(id, open, mergeUpdates(updates));
+	}
+	/** What `update` and another tab both put in, at once and in one place, stays there once (deck-doc `onlyOnce`). */
+	private once(id: string, open: Open, update: Uint8Array | null): void {
+		const cut = update && onlyOnce(open.doc, update);
+		if (cut) this.hold(id, open, cut);
 	}
 	/** Another page's update, in this doc now: what it adds here is this page's to save. */
 	private takeIn(id: string, open: Open, update: Uint8Array | null): void {
@@ -777,6 +789,7 @@ export class DeckVault {
 	private takeEarly(id: string, open: Open, landing = false): void {
 		const early = this.early.get(id) ?? [];
 		if (!early.length) return;
+		const n = open.own.length;
 		this.early.delete(id);
 		const took = new Set<Early>();
 		for (const [i, e] of early.entries()) {
@@ -791,6 +804,7 @@ export class DeckVault {
 			if (delta) this.put(id, open, delta);
 		}
 		open.took = new Set([...(open.took ?? []), ...took]);
+		if (landing && open.own.length > n) this.once(id, open, mergeUpdates(open.own.slice(n)));
 		this.record(id, open);
 	}
 	/** Put an early record's steps into the doc, all at once, as any other page would. `text`: no state to put them on, so each
@@ -852,6 +866,7 @@ export class DeckVault {
 			yApply(open.doc, all); // as one: two files can each need the other (#4696)
 			markRead(open, fresh, bytes);
 			this.heard(id, open, had);
+			if (typed) this.once(id, open, typed.update);
 		}
 		return { text: this.textOf(id) };
 	}
@@ -904,6 +919,7 @@ export class DeckVault {
 			// Another program wrote deck.md while the deck was open here: its change goes in before this page writes the file.
 			if (md !== null && head && ![head.sha256, head.prev?.sha256].includes(await shaText(md))) await this.reconcile(id, open, mine);
 			if (typed && md !== null && savedSince([...(head?.texts ?? []), sumOf(md)], typed)) await this.dropSaved(id, open, typed);
+			else if (typed) this.once(id, open, typed.update);
 			if (!open.seen.size && !open.own.length && !this.early.has(id) && md === null) await this.fromRecords(id, open, mine);
 			// From here to `takeEarly` nothing is waited for unless a first version is made: an edit typed in between would go in without it.
 			const early = this.early.get(id)?.[0];

@@ -246,9 +246,9 @@ export function queueSave(id: string, base: string, source: string, early?: Edit
 	waiting.set(id, mine);
 	return mine.done;
 }
-/** A listed deck this page has no text of. With a record waiting, it is a new deck whose page closed before its first save:
- *  the record is all there is of it. A deleted deck is not listed. */
-const unborn = (id: string): boolean => !shelfOf().shelf.has(id) && !leavingList(id, shelfOf().stagedIds()) && shelfOf().loadIndex().some((x) => x.id === id);
+/** Whether `id` is in the deck list, to stay. What was typed for it and not saved is kept for as long as it is: with no file yet,
+ *  that is all there is of a new deck whose page closed before its first save. A deleted deck is not listed. */
+const listed = (id: string): boolean => !leavingList(id, shelfOf().stagedIds()) && shelfOf().loadIndex().some((x) => x.id === id);
 /** Land what other pages left waiting for `id`, behind this page's own work on it, and show the result. */
 function landRecords(dv: DeckVault, id: string): void {
 	if (taking.has(id)) return;
@@ -286,7 +286,7 @@ function awaitPages(dv: DeckVault, pages: Iterable<string>): void {
 			.request(TAB_LOCK + page, { mode: 'shared' }, () => {})
 			.then(() => {
 				awaited.delete(page);
-				for (const id of dv.recordDecks(page)) if ((shelfOf().shelf.has(id) || unborn(id)) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+				for (const id of dv.recordDecks(page)) if ((shelfOf().shelf.has(id) || listed(id)) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
 			})
 			.catch(() => {});
 	}
@@ -555,7 +555,7 @@ function unmarkGone(dv: DeckVault, index: ReturnType<ReturnType<typeof shelfOf>[
 	// A mark with no file: the deck was deleted in another tab, or never written. An unreadable file keeps its mark.
 	for (const e of index) {
 		// Not one saved while the vault was being read (it has a shelf entry or a write in flight): its file is coming.
-		// Nor one with a record waiting: that is a new deck's first text (`unborn`).
+		// Nor one with a record waiting: that is a new deck's first text (`listed`).
 		if (e.vault && !texts.has(e.id) && !left.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
 			delete e.vault;
 			changed = true;
@@ -666,9 +666,10 @@ export async function hydrate(): Promise<void> {
 		else await showRead(dv, id, text, { recorded, again: heardEarly });
 	}
 	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
-	for (const id of recorded)
-		if (!texts.has(id) && (unreadable.includes(id) || !unborn(id))) void dv.expireRecords(id);
-		else if (!shelfOf().hasLegacySource(id)) landRecords(dv, id);
+	for (const id of recorded) {
+		if (!texts.has(id) && !shelfOf().loadIndex().some((x) => x.id === id)) void dv.expireRecords(id);
+		else if ((texts.has(id) || listed(id)) && !unreadable.includes(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
+	}
 	awaitPages(dv, dv.recordPages());
 	if (!onEntry && typeof addEventListener === 'function') {
 		onEntry = (e) => {
@@ -841,13 +842,15 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	} catch {
 		return false;
 	}
+	// The mark first: with no room for it the key stays, or nothing would say that the deck is in the vault.
+	shelfOf().markVault(id, true);
+	if (!shelfOf().isVaultDeck(id)) return false;
 	// The key may hold what another tab typed over this editor's text: the editor hears it, as from the vault (`heardDeck`).
 	// Taken without a word, the next save here deleted it (#4728).
 	const base = (shelfOf().openDeckId() === id ? shelfOf().openedText.get(id) : undefined) ?? text; // '' is a new deck's text
 	shelfOf().openedText.delete(id);
 	shelfOf().shelf.set(id, { text, base });
 	shelfOf().vaultText.set(id, text);
-	shelfOf().markVault(id, true);
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
 	shelfOf().writeBootCache(id);

@@ -67,6 +67,7 @@ export function dropText({ local, session }: Stores, key: string): void {
 /** One page's edits that no doc has yet, per deck, and where the text it shows comes from. */
 export function earlyTyped(page: string, stores: Stores) {
 	const typed = new Map<string, { list: Early[]; text: string }>();
+	const copies = new Map<string, { base: string; text: string }>();
 	/** The text last learned, and the one an editor that does not listen yet still shows. */
 	const known = new Map<string, { text: string; early: Early }[]>();
 	const knownOf = (deck: string, text: string | undefined): Early | undefined => known.get(deck)?.find((k) => k.text === text)?.early;
@@ -139,6 +140,18 @@ export function earlyTyped(page: string, stores: Stores) {
 		keepOld(deck: string, base: string, text: string): void {
 			const sum = sumOf(text);
 			if (sum !== base) write(`old${sum.replace(':', 'x')}`, deck, [{ on: { text: base }, runs: [{ by: OLD, steps: [[0, 0, text]] }], from: base }], sum);
+		},
+		/** The startup copy of `deck` this page began on: `text`, on the saved text that hashes to `base`. This tab's own comes first. */
+		copy: (deck: string, base: string, text: string) => void (copies.has(deck) || copies.set(deck, { base, text })),
+		copyOf: (deck: string) => copies.get(deck),
+		/** A record of `deck` cannot be read: what it held is in the startup copy, which goes in as an older version's does. True when
+		 *  there is a record of that to take in now. */
+		rescue(deck: string): boolean {
+			const c = copies.get(deck);
+			if (!c?.text) return false;
+			copies.set(deck, { ...c, text: '' }); // once
+			this.keepOld(deck, c.base, c.text);
+			return true;
 		},
 	};
 }

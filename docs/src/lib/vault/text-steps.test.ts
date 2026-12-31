@@ -34,6 +34,21 @@ describe('stepsOf', () => {
 	])('%s: no more than that', (_, a, b, steps) => expect(stepsOf(a, b)).toEqual(steps));
 });
 
+it('a paste of 50 lines of 100 words over 50 others: the page does not stand still', () => {
+	const r = random(5);
+	const word = () => `w${Math.floor(r() * 2000)}`;
+	const was = Array.from({ length: 50 }, () => Array.from({ length: 100 }, word));
+	const now = was.map((line) => line.map((w, i) => (i % 3 ? w : word())));
+	const [a, b] = [was, now].map((t) => t.map((l) => l.join(' ')).join('\n'));
+	// The quickest of five, so a busy machine does not count: 65 ms, and 2,000 when every line was matched with every other word by word.
+	const took = Array.from({ length: 5 }, () => {
+		const t = performance.now();
+		expect(stepsOf(a, b).reduce(stepped, a) === b).toBe(true);
+		return performance.now() - t;
+	});
+	expect(Math.min(...took)).toBeLessThan(500);
+});
+
 describe('bothTyped: one text of two typed on the same one', () => {
 	it.each([
 		['mine first', 'a\nb\n', 'a\nb\nT\n', 'M\na\nb\n', 'M\na\nb\nT\n'],
@@ -51,6 +66,12 @@ describe('bothTyped: one text of two typed on the same one', () => {
 		['with the line above it changed too', 'aa\nXb cc\ndd\n', 'a\ndd\n', 'a\nX\ndd\n'],
 		['the first one', 'aa\nXb cc\ndd\n', 'dd\n', 'X\ndd\n'],
 	])('typed on a line that they took out, %s: it has a line of its own there', (_, mine, theirs, both) => expect(bothTyped('aa\nb cc\ndd\n', theirs, mine)).toBe(both));
+	it.each([
+		['one change', 'a\nb\n', 'a\nT\nb\n', 'a\nT\nb\n', 'a\nT\nb\n'],
+		['its first line', 'a\nb\n', 'a\nX\nT\nb\n', 'a\nX\nM\nb\n', 'a\nX\nT\nM\nb\n'],
+		['its last line', 'a\nb\n', 'a\nT\nX\nb\n', 'a\nM\nX\nb\n', 'a\nM\nT\nX\nb\n'],
+		['only an empty line', 'a\nb\n', 'a\n\nT\nb\n', 'a\n\nM\nb\n', 'a\n\nT\n\nM\nb\n'],
+	])('the same typed on both sides at one place, %s: once, but an empty line twice', (_, base, theirs, mine, both) => expect(bothTyped(base, theirs, mine)).toBe(both));
 	it('keeps every line typed on either side, once, wherever they were typed', () => {
 		const at = (n: number, k: number) => (n * 7919 + k * 104729) % 97;
 		for (let n = 0; n < 3000; n++) {

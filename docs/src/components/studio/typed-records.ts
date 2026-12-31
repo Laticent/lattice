@@ -81,6 +81,8 @@ function parse(key: string, raw: string): TypedRecord | null {
 	return { key, page, raw, at: Number(at), from, sum, update: toBytes(raw.slice(cut + 1)) };
 }
 
+/** Whether a newer version wrote `raw`: that one reads it. */
+const isNewer = (raw: string): boolean => Number(/^(?:\{"v":)?(\d{1,3})[ ,]/.exec(raw)?.[1] ?? 0) > VERSION;
 /** An older version's copy: whole when it was made, and asked only once (deck-vault `fromOld`). */
 const isOld = (r: TypedRecord) => !!r.steps && r.steps[0].runs[0]?.by === OLD;
 
@@ -115,11 +117,14 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 		return [...out];
 	};
 	const get = (key: string) => session?.getItem(key) ?? local.getItem(key);
-	const others = (deck: string) =>
-		found(deck).flatMap(([k, raw]) => {
+	const others = (deck: string): TypedRecord[] => {
+		const all = found(deck);
+		const out = all.flatMap(([k, raw]) => {
 			const r = parse(k, raw);
 			return r ? { ...r, placed: r.steps && placedOf(get(atKey(k))) } : [];
 		});
+		return out.length < all.length && all.some(([k, raw]) => !parse(k, raw) && !isNewer(raw)) && early.rescue(deck) ? others(deck) : out;
+	};
 	const drop = (key: string): void => {
 		dropText(stores, key);
 		if (key.startsWith(EARLY_PREFIX)) dropText(stores, atKey(key));

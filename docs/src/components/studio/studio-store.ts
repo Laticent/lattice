@@ -532,9 +532,10 @@ export const BOOT_SRC_LS = 'feybon-studio-boot-src';
  *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
 export const TAB_BOOT_SRC_SS = 'feybon-studio-tab-boot-src';
 /** `v: 1`: the text is only shown. What of it is not saved yet is in the page's records (typed-early.ts, typed-records.ts), and
- *  `early` says how the text is made, so a page that types on it can say what it typed on. Without `v`, an older version wrote
- *  it: the text may be the only copy of a save, typed on the text that hashes to `base`. */
-type BootSlot = { id?: string; text?: string; v?: 1; early?: Early; base?: string };
+ *  `early` says how the text is made, so a page that types on it can say what it typed on. `sum`: the hash of the saved text it
+ *  stands on, for when a record cannot be read (`rescue`). Without `v`, an older version wrote it: the text may be the only
+ *  copy of a save, typed on the text that hashes to `base`. */
+type BootSlot = { id?: string; text?: string; v?: 1; early?: Early; sum?: string; base?: string };
 type FilledSlot = BootSlot & { id: string; text: string };
 const filled = (c: BootSlot | null): c is FilledSlot => typeof c?.id === 'string' && typeof c.text === 'string';
 // Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
@@ -693,6 +694,7 @@ function seedBoot(): void {
 	for (const c of [readTabSlot(), read<BootSlot>(BOOT_SRC_LS)]) {
 		if (!filled(c) || !isVaultDeck(c.id)) continue;
 		keepOldSlot(c);
+		if (c.sum) early.copy(c.id, c.sum, normalizeSourceText(c.text));
 		if (!shelf.has(c.id)) shelveSlot(c);
 	}
 }
@@ -755,7 +757,9 @@ function slotFor(id: string): FilledSlot | null {
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
 	if (text == null) return null;
 	const from = originOf(id, text);
-	return { id, text, v: 1, ...(from ? { early: from } : {}) };
+	const saved = vaultText.get(id);
+	const sum = saved === undefined ? early.copyOf(id)?.base : fnv(saved);
+	return { id, text, v: 1, ...(sum ? { sum } : {}), ...(from ? { early: from } : {}) };
 }
 function slotJson(slot: BootSlot): string {
 	const raw = JSON.stringify(slot);

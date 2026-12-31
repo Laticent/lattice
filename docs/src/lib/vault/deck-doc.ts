@@ -22,7 +22,7 @@
  */
 import * as Y from 'yjs';
 import { unsliced } from '../filo/patch';
-import { bothTyped, cutsId, diffOf, idFor, markId, newPageId, type Step, stepped, stepsOf } from './text-steps';
+import { bothTyped, cutsId, diffOf, idFor, markId, newPageId, type Step, sameStretch, stepped, stepsOf } from './text-steps';
 
 /** The deck's text. */
 export const DECK_TEXT = 'source';
@@ -168,7 +168,7 @@ function insertBehind(tr: Y.Transaction, ytext: Y.Text, at: number, add: string)
 }
 /** Whether a merge has put a break behind `mark` before: it can be gone again, by a person's own join. */
 function hasBreak(mark: Y.Item): boolean {
-	for (let i = mark.right; i && Y.compareIDs(i.origin, mark.lastId); i = i.right) if (i.id.client >= BREAKS_BELOW && i.id.client < BREAKS_BELOW + 2 ** 30) return true;
+	for (let i = mark.right; i && Y.compareIDs(i.origin, mark.lastId); i = i.right) if (isBreak(i.id)) return true;
 	return false;
 }
 const putBehind = (tr: Y.Transaction, ytext: Y.Text, left: Y.Item, by: number, add: string) =>
@@ -335,6 +335,8 @@ export function partLines(doc: Y.Doc, had: Joined): Uint8Array[] {
 const BREAKS = Number.MAX_SAFE_INTEGER - 2 ** 30;
 /** Below them: behind a mark, what still comes in is for the line below. */
 const BREAKS_BELOW = 2 ** 31;
+/** Whether a merge put `i` in, between two lines (`partLines`). */
+const isBreak = ({ client }: Y.ID): boolean => client >= BREAKS || (client >= BREAKS_BELOW && client < BREAKS_BELOW + 2 ** 30);
 const stringOf = (i: Y.Item): string => (!i.deleted && i.content instanceof Y.ContentString ? i.content.str : '');
 /** Whether what was typed right behind `id` began a line. */
 function lineStart(doc: Y.Doc, id: Y.ID | null): boolean {
@@ -394,6 +396,87 @@ export function lessTakenBack(doc: Y.Doc, update: Uint8Array): string {
 		return doc.getText(DECK_TEXT).toDelta(now, was, (type, id) => ({ type, own: id.clock >= (own.get(id.client) ?? Number.POSITIVE_INFINITY) })) as { insert: string; attributes?: { ychange?: { type: 'added' | 'removed'; own: boolean } } }[];
 	});
 	return parts.map(({ insert, attributes: a }) => (a?.ychange && (a.ychange.type === 'added' || a.ychange.own) ? '' : insert)).join('');
+}
+
+/**
+ * One change made in two tabs at once, each before it had the other's (one live session open in both, one Replace all in each), is
+ * there once: of what `update` put in, and what others put in at the very same place without knowing it, whole lines or a whole
+ * change that are the same go in one of the two. A change is what was put in at first: a copy that was typed in since stays, and
+ * the other one goes. What it took out, or null. The rest keeps its order, so nothing else moves.
+ */
+export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
+	const { from, to } = Y.parseUpdateMeta(update);
+	const isOwn = (id: Y.ID | null) => !!id && !isBreak(id) && id.clock >= (from.get(id.client) ?? Number.POSITIVE_INFINITY) && id.clock < (to.get(id.client) ?? 0);
+	const text = doc.getText(DECK_TEXT);
+	return changeOf(doc, (tr) => {
+		for (const [client, clock] of from) if (Y.getState(doc.store, client) > clock) Y.getItemCleanStart(tr, Y.createID(client, clock));
+		/** Letters side by side, `at` a place in the text; `first`: what was put in there before any was typed in between, and `places`: where
+		 *  that is. */
+		type Run = { items: Y.Item[]; at: number; text: string; first: string; places: [at: number, length: number][] };
+		const runOf = (items: Y.Item[], at: number): Run => {
+			const here = new Set(items);
+			const has = (id: Y.ID | null) => !!id && here.has(Y.getItem(doc.store, id));
+			const run: Run = { items, at, text: '', first: '', places: [] };
+			for (const i of items) {
+				const s = stringOf(i);
+				if (!has(i.rightOrigin)) {
+					run.first += s;
+					run.places.push([at + run.text.length, s.length]);
+				}
+				run.text += s;
+			}
+			return run;
+		};
+		const runs: Run[] = [];
+		let own: Y.Item[] = [];
+		let at = 0;
+		const end = () => {
+			if (own.length) runs.push(runOf(own, at - own.reduce((n, i) => n + stringOf(i).length, 0)));
+			own = [];
+		};
+		for (let i = text._start; i; i = i.right) {
+			const s = stringOf(i);
+			if (!s) continue;
+			if (isOwn(i.id)) own.push(i);
+			else end();
+			at += s.length;
+		}
+		end();
+		/** What others put in next to `run` that it was typed without, and the break a merge put between them. */
+		const beside = ({ items, at, text }: Run, side: 'left' | 'right'): { theirs: Run; between: Run['places'] } => {
+			const start = side === 'left' ? items[0] : (items.at(-1) as Y.Item);
+			const stop = side === 'left' ? start.origin : start.rightOrigin;
+			const found: Y.Item[] = [];
+			let parted = 0;
+			for (let i = start[side]; i && !(stop && Y.compareIDs(side === 'left' ? i.lastId : i.id, stop)); i = i[side]) {
+				if (!stringOf(i)) continue; // a mark, or letters that went
+				if (isBreak(i.id) && !found.length) parted = 1;
+				else if ([i.id, i.origin, i.rightOrigin].some(isOwn)) break;
+				else found.push(i);
+			}
+			if (side === 'left') found.reverse();
+			const length = found.reduce((n, i) => n + stringOf(i).length, 0);
+			const [from, gap] = side === 'left' ? [at - parted - length, at - parted] : [at + text.length + parted, at + text.length];
+			return { theirs: runOf(found, from), between: parted ? [[gap, 1]] : [] };
+		};
+		const cuts: [at: number, length: number][] = [];
+		for (const run of runs) {
+			for (const side of ['left', 'right'] as const) {
+				const { theirs, between } = beside(run, side);
+				if (theirs.first === run.first) {
+					cuts.push(...(theirs.text === theirs.first && run.text !== run.first ? theirs : run).places, ...between);
+					break;
+				}
+				const { length, from: end } = sameStretch(run.text, theirs.text);
+				if (!length) continue;
+				// Of the same start the later one goes, of the same end the earlier: what is left of both stays in its order.
+				const { at, text } = length === run.text.length || (end === 'start') === (side === 'left') ? run : theirs;
+				cuts.push([end === 'start' ? at : at + text.length - length, length], ...(length === text.length ? between : []));
+				break;
+			}
+		}
+		for (const [p, n] of cuts.sort((a, b) => b[0] - a[0])) text.delete(p, n);
+	});
 }
 
 /** Whether `doc` holds everything `update` was typed on. Tried on a copy: an update that does not fit stays parked in a doc. */

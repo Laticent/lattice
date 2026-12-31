@@ -98,22 +98,44 @@ function wordSteps(at: number, a: string, b: string): Step[] {
 const size = (text: string): number => text.replace(/\s/g, '').length;
 /** How many letters of `a` are still in `b`. */
 const staying = (a: string, b: string): number => size(b) + wordSteps(0, a, b).reduce((n, [, , x]) => n - size(x), 0);
-/** How much of line `a` is left in line `b`: 0 when they are two lines, not one that changed. */
-function likeness(a: string, b: string): number {
-	if (a === b) return 2 * size(a) + 1;
-	const [p, q] = [size(a), size(b)];
-	if (!p || !q) return 0;
-	const [, out, add] = span(a, b);
-	if (!out || !add) return 2 * Math.min(p, q);
-	const stay = staying(a, b);
-	return stay * 2 >= Math.min(p, q) ? 2 * stay : 0;
-}
 /** Above this many pairs of lines, only the same lines are paired. */
 const PAIRS_MAX = 2_500;
+/** Up to this many pairs of words, any two lines are compared word by word. Above it only two that share enough words are, and only
+ *  this many more: a paste over long lines compared each with each, for seconds. */
+const WORDS_MAX = 100_000;
+type Line = { text: string; size: number; words: number; count: Map<string, number> };
+function lineOf(text: string): Line {
+	const words = wordsOf(text);
+	const count = new Map<string, number>();
+	for (const w of words) if (w.trim()) count.set(w, (count.get(w) ?? 0) + 1);
+	return { text, size: size(text), words: words.length, count };
+}
+/** The letters of the words that are in both. */
+function shared(a: Line, b: Line): number {
+	const [few, many] = a.count.size < b.count.size ? [a, b] : [b, a];
+	let n = 0;
+	for (const [w, k] of few.count) n += w.length * Math.min(k, many.count.get(w) ?? 0);
+	return n;
+}
 type Pair = [was: string, now: string];
 /** Lines `a` beside lines `b`: the same line, or one that changed, side by side; one that went or came beside nothing. */
 function pairsOf(a: readonly string[], b: readonly string[]): Pair[] {
-	const like = a.map((x) => b.map((y) => likeness(x, y)));
+	const [was, now] = [a.map(lineOf), b.map(lineOf)];
+	const words = (x: readonly Line[]) => x.reduce((n, l) => n + l.words, 0);
+	const few = words(was) * words(now) <= WORDS_MAX;
+	let left = WORDS_MAX;
+	/** How much of line `x` is left in line `y`: 0 when they are two lines, not one that changed. */
+	const likeness = (x: Line, y: Line): number => {
+		if (x.text === y.text) return 2 * x.size + 1;
+		const least = Math.min(x.size, y.size);
+		if (!least) return 0;
+		const [, out, add] = span(x.text, y.text);
+		if (!out || !add) return 2 * least;
+		let stay = few ? 0 : shared(x, y);
+		if (few || (stay * 2 >= least && (left -= x.words * y.words) >= 0)) stay = staying(x.text, y.text);
+		return stay * 2 >= least ? 2 * stay : 0;
+	};
+	const like = was.map((x) => now.map((y) => likeness(x, y)));
 	const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
 	for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], like[i][j] && like[i][j] + best[i + 1][j + 1]);
 	const pairs: Pair[] = [];
@@ -132,12 +154,12 @@ function linePairs(a: readonly string[], b: readonly string[]): Pair[] {
 	let now: string[] = [];
 	const part = () => {
 		const [x, y] = [was.join(''), now.join('')];
-		const lines: Pair[] = was.length * now.length <= PAIRS_MAX ? pairsOf(was, now) : [[x, ''], ['', y]];
+		const lines = was.length * now.length <= PAIRS_MAX ? pairsOf(was, now) : ([[x, ''], ['', y]] as Pair[]);
 		// A line parted, or two joined, is no line of the other text: then the words of all of them say more.
-		const stay = x && y ? staying(x, y) : 0;
 		const [, out, add] = x === y ? [0, 0, ''] : span(x, y);
-		const less = !out || !add || stay > lines.reduce((n, [a, b]) => n + (a && b ? staying(a, b) : 0), 0);
-		pairs.push(...(less && stay * 2 >= Math.min(size(x), size(y)) ? [[x, y] as Pair] : lines));
+		const stay = out && add && wordsOf(x).length * wordsOf(y).length <= 10 * WORDS_MAX ? staying(x, y) : 0;
+		const more = stay && stay * 2 >= Math.min(size(x), size(y)) && stay > lines.reduce((n, [a, b]) => n + (a && b ? staying(a, b) : 0), 0);
+		pairs.push(...(!out || !add || more ? [[x, y] as Pair] : lines));
 		was = [];
 		now = [];
 	};
@@ -214,8 +236,27 @@ function stillThere(there: readonly Change[], from: number, to: number): [from: 
 	const edges = [from, ...there.flatMap((c) => [c.from, c.to]).filter((p) => p > from && p < to), to];
 	return edges.slice(0, -1).flatMap((p, i) => (edges[i + 1] > p && !there.some((c) => c.from <= p && c.to >= edges[i + 1]) ? [[p, edges[i + 1]] as [number, number]] : []));
 }
-/** `theirs` and `mine` were both typed on `base`: `theirs` with the steps of `mine`. No letter goes in twice, and what either took
- *  out is out. */
+/** The parts of `text` a line each, with the break they were typed with: behind the line, or ahead of it at the end of the text. */
+const typedLines = (text: string): string[] => text.split(text.endsWith('\n') ? /(?<=\n)/ : /(?=\n)/);
+const hasWord = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
+/** How much of `a` and `b`, typed at one place, is the same: all of it, or whole lines at the start or the end. No
+ *  lines without a word: an empty line between two paragraphs can be the only one. */
+export function sameStretch(a: string, b: string): { length: number; from: 'start' | 'end' } {
+	if (a === b) return { length: a.length, from: 'start' };
+	if (a.endsWith('\n') !== b.endsWith('\n') || (!a.endsWith('\n') && !(a[0] === '\n' && b[0] === '\n'))) return { length: 0, from: 'start' };
+	const [x, y] = [typedLines(a), typedLines(b)];
+	const run = (i: (n: number, k: number) => number) => {
+		let k = 0;
+		let length = 0;
+		for (; k < Math.min(x.length, y.length) && x[i(x.length, k)] === y[i(y.length, k)]; k++) length += x[i(x.length, k)].length;
+		return length;
+	};
+	const [start, end] = [run((_, k) => k), run((n, k) => n - 1 - k)];
+	const [length, from] = start >= end ? [start, 'start' as const] : [end, 'end' as const];
+	return { length: hasWord(from === 'start' ? a.slice(0, length) : a.slice(a.length - length)) ? length : 0, from };
+}
+/** `theirs` and `mine` were both typed on `base`: `theirs` with the steps of `mine`. No letter goes in twice, a line both put in at one
+ *  place neither, and what either took out is out. */
 export function bothTyped(base: string, theirs: string, mine: string): string {
 	if (theirs === mine) return mine;
 	const there = changesOf(stepsOf(base, theirs));
@@ -230,9 +271,13 @@ export function bothTyped(base: string, theirs: string, mine: string): string {
 		text = stepped(text, [at + grown, out, add]);
 		grown += add.length - out;
 	};
-	const type = (from: number, add: string) => {
+	const type = (from: number, typed: string) => {
+		let add = typed;
 		const same = there.find((c) => c.from === from && c.add);
-		const at = place(from, !!same && rank(add) < rank(same.add));
+		const twice = same ? sameStretch(add, same.add) : { length: 0, from: 'start' };
+		if (twice.length === add.length) return;
+		if (twice.length) add = twice.from === 'start' ? add.slice(twice.length) : add.slice(0, -twice.length);
+		const at = place(from, !!same && (twice.length ? twice.from === 'end' : rank(add) < rank(same.add)));
 		const line = add.endsWith('\n') ? null : wentAt(base, there, from);
 		const starts = !at || theirs[at - 1] === '\n';
 		if (line === null) put(at, 0, from === end && !starts ? `\n${add}` : add);

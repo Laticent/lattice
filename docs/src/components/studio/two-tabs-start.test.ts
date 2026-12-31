@@ -117,12 +117,16 @@ function storageOf(page: EventTarget): Storage {
 		setItem(key, value) {
 			if (!pages.has(page)) return; // a closed tab runs no more
 			const was = mem.get(key) ?? null;
+			const more = String(value).length - (was?.length ?? -key.length);
+			if (more > room) throw new DOMException('full', 'QuotaExceededError');
+			room -= more;
 			localStorage.setItem(key, value);
 			tell(key, was, String(value));
 		},
 		removeItem(key) {
 			if (!pages.has(page)) return;
 			const was = mem.get(key) ?? null;
+			if (was !== null) room += key.length + was.length;
 			localStorage.removeItem(key);
 			tell(key, was, null);
 		},
@@ -154,6 +158,9 @@ const tick = async (n: number) => { for (let i = 0; i < n; i++) await (i % 4 ===
 /** A second deck, which a starting tab reads after the first, and what that read waits for. */
 const LATER = 'deck-b';
 let laterRead = (_tab: string): Promise<unknown> => Promise.resolve();
+let failRead: RegExp | null = null;
+/** How many letters localStorage has left. */
+let room = Number.POSITIVE_INFINITY;
 async function laterDeck(): Promise<void> {
 	const seed = await openVault({ ...shared });
 	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
@@ -180,6 +187,7 @@ async function openEd(n: string, deck = ID, edits = ID): Promise<Ed> {
 				if (stalled === 'fail' && k === 'write') throw new DOMException('full', 'QuotaExceededError');
 				if (!(stalled instanceof RegExp) || (k === 'write' && stalled.test(String(args[0])))) await resumed;
 				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead(n);
+				if (k === 'read' && failRead?.test(String(args[0]))) throw new DOMException('the file could not be read', 'NotReadableError');
 				if (closed) throw new Error('the tab is closed');
 				return v.apply(t, args);
 			};
@@ -218,7 +226,7 @@ async function freshDeck(): Promise<void> {
 	await dropCheckpoints(ID);
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
 }
-beforeEach(() => { importTurns = () => 0; laterRead = () => Promise.resolve(); return freshDeck(); });
+beforeEach(() => { failRead = null; room = Number.POSITIVE_INFINITY; importTurns = () => 0; laterRead = () => Promise.resolve(); return freshDeck(); });
 afterEach(() => expect(faults.splice(0)).toEqual([]));
 /** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
 const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
@@ -884,9 +892,8 @@ it('the same, and a version put back at that moment: the deck is that version', 
 it('a line cut off mid-save, the Studio opened again after eight days and closed before it saved: the next page has the line', async () => {
 	const a = await openEd('1'); await idle(a);
 	a.stall('wait'); a.type('cut off'); a.save(); await tick(100); await a.close(); eds = [];
-	const old = Date.now() - 8 * 24 * 3600e3;
 	const keys = waitingKeys();
-	for (const k of keys) mem.set(k, (mem.get(k) as string).replace(/^1 \d+ /, `1 ${old} `).replace(/"at":\d+/, `"at":${old}`));
+	aWeekGoesBy();
 	const p = await openEd('1');
 	expect(p.src()).toContain('cut off');
 	// Its phone is slow: the vault answers nothing more from the moment the record is dropped.
@@ -1025,6 +1032,162 @@ it.each([
 		expect(await reopened(), `listening: ${hears}, order ${i}`).toBe(both);
 	}
 }, 120_000);
+// ── One change that comes to two tabs: one live session open in both, one Replace all in each ──
+const SHARED = '---\ntheme: feybon\n---\n# Alpha\n\n- same word\n- two\n';
+it.each([
+	['a word changed', '- same word', '- SAME word'],
+	['a line that goes on', '- same word', '- same word more'],
+	['a new line', '- two', '- two\n- three'],
+	['a line written again', '- same word', '- all new text'],
+	['a line taken out', '- same word\n', ''],
+	['front matter added', 'theme: feybon', 'theme: feybon\npaginate: true'],
+	['a word on the empty last line', '- two\n', '- two\nnew words'],
+	['a word there, Enter and another', '- two\n', '- two\nnew words\nmore'],
+	['Enter alone', '- two\n', '- two\n\n'],
+])('the same change in two tabs, %s: it is there once', async (_, from, to) => {
+	const want = SHARED.replace(from, to);
+	for (const gap of [0, 2, 10, 60, null]) {
+		await freshDeck();
+		const [a, b] = await twoOn(SHARED);
+		a.put(want);
+		b.put(want);
+		a.save();
+		if (gap !== null) await tick(gap);
+		b.save();
+		if (gap === null) { await b.close(); eds = [a]; } // closed with its save under way
+		expect(await reopened(), `the second save ${gap ?? 'closes'}`).toBe(want);
+	}
+}, 60_000);
+it.each([
+	['in a new line', '- two\n- new line\n', '- two\n- new Z line\n'],
+	['behind it', '- two\n- new line\n', '- two\n- new lineZ\n'],
+	['in a changed line', '- two more words\n', '- two more Zwords\n'],
+])('the same change in two tabs, and one goes on typing before it has the other’s, %s: once, with what was typed', async (_, both, more) => {
+	for (const gap of [0, 1, 2, 10]) for (const later of [true, false]) {
+		await freshDeck();
+		const [a, b] = await twoOn(SHARED);
+		const text = SHARED.replace('- two\n', both);
+		b.put(text);
+		saves(a, text);
+		if (!later) b.save();
+		await tick(gap);
+		saves(a, a.src().replace(both, more));
+		await tick(3);
+		b.save();
+		expect(await reopened(), `gap ${gap}, ${later}`).toBe(SHARED.replace('- two\n', more));
+	}
+}, 60_000);
+it('one live session in two tabs, each saving every line that comes in: each line is there once', async () => {
+	for (let seed = 1; seed <= 12; seed++) {
+		const r = random(seed);
+		await freshDeck();
+		const [a, b] = await twoOn(START);
+		let text = START;
+		for (let i = 0; i < 6; i++) {
+			text = text.replace('\nx\n', `\nx\nline ${i}\n`);
+			const [first, second] = r() < 0.5 ? [a, b] : [b, a];
+			a.put(text);
+			b.put(text);
+			first.save();
+			await tick(Math.floor(r() * 12));
+			second.save();
+			await tick(Math.floor(r() * 400));
+		}
+		expect(await reopened(), `seed ${seed}`).toBe(text);
+	}
+}, 60_000);
+
+// ── What a closed tab left, days later or damaged ──
+/** `deck` too in the deck list. */
+const list = (deck: string) => mem.set('feybon-studio-deck-index', JSON.stringify([...JSON.parse(mem.get('feybon-studio-deck-index') ?? '[]'), { id: deck, title: 'Beta', builtin: false, vault: true }]));
+/** The next page shows `id`, goes to another deck and closes: its startup copy holds that one. */
+async function shownThenLeft(id: string): Promise<string> {
+	const b = await openEd('2', id, id);
+	const text = b.src();
+	b.attach();
+	await idle(b);
+	b.go(LATER);
+	saves(b, `${b.src()}more\n`);
+	await idle(b);
+	await b.close();
+	eds = [];
+	return text;
+}
+it.each(['wait', /base-/, /pending/, /head\.json$/, /\.md$/] as Stall[])('a new deck whose first save stopped at %s, opened again after eight days, and another deck after it: its words stay', async (how) => {
+	await laterDeck();
+	list(LATER);
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	const id = a.go(a.store.createDeck('Made', '# Made\n\none\n').id);
+	a.stall(how);
+	saves(a, '# Made\n\none word\n');
+	await tick(120);
+	await a.close();
+	eds = [];
+	aWeekGoesBy();
+	expect(await shownThenLeft(id)).toBe('# Made\n\none word\n');
+	expect(await finalText(id)).toBe('# Made\n\none word\n');
+});
+it.each([
+	['cut short', (v: string) => v.slice(0, Math.floor(v.length * 0.7))],
+	['emptied', () => ''],
+	['without its start', (v: string) => v.slice(9)],
+] as const)('what a closed tab left is %s: its words come from the startup copy', async (_, damage) => {
+	for (const early of [true, false]) for (const how of ['wait', /pending/] as Stall[]) {
+		await freshDeck();
+		await laterDeck();
+		list(LATER);
+		const a = await openEd('1');
+		a.attach();
+		if (!early) { await idle(a); saves(a, START.replace('\ny\n', '\ny one\n')); await idle(a); }
+		a.stall(how);
+		saves(a, a.src().replace('\nx\n', '\nx word\n'));
+		const text = a.src();
+		await tick(150);
+		await a.close();
+		eds = [];
+		const keys = waitingKeys();
+		expect(keys.length).toBeGreaterThan(0);
+		for (const k of keys) mem.set(k, damage(mem.get(k) as string));
+		await shownThenLeft(ID);
+		expect(await finalText(ID), `${early} ${String(how)}`).toBe(text);
+	}
+});
+it('a closed tab’s file cannot be read as the next page starts: its saved word stays', async () => {
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	saves(a, START.replace('\nx\n', '\nx word\n'));
+	await idle(a);
+	await a.close();
+	eds = [];
+	failRead = /pending/;
+	const b = await openEd('2');
+	b.attach();
+	await idle(b);
+	failRead = null;
+	saves(b, b.src().replace('\ny\n', '\ny other\n'));
+	expect(await reopened()).toBe(START.replace('\nx\n', '\nx word\n').replace('\ny\n', '\ny other\n'));
+});
+it.each([0, 5, 20, 40])('localStorage has room for %s letters more as a deck in its key moves into the vault: the deck stays', async (left) => {
+	await inItsKey();
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	room = left;
+	await a.moveDecksIntoVault({ pack });
+	await idle(a);
+	await a.close();
+	room = Number.POSITIVE_INFINITY;
+	eds = [];
+	const b = await openEd('2');
+	const shown = b.src(); // a page typed in at once saves what it shows
+	saves(b, `${shown}\nmore`);
+	b.attach();
+	expect(await reopened()).toBe(shown ? `${START}\nmore` : START);
+});
+
 it('each tab adds a last line, one with keys not saved yet when the other’s comes in: both are lines of their own', async () => {
 	for (let i = 0; i < 12; i++) {
 		await freshDeck();
@@ -1629,6 +1792,11 @@ class Typed {
 	}
 }
 const pack = async () => new Blob(['z']);
+/** What waits in the browser was typed eight days ago. */
+function aWeekGoesBy(): void {
+	const old = Date.now() - 8 * 24 * 3600e3;
+	for (const k of waitingKeys()) mem.set(k, (mem.get(k) as string).replace(/^1 \d+ /, `1 ${old} `).replace(/"at":\d+/, `"at":${old}`));
+}
 /** One run on a deck of this kind: people in one to three tabs, who do things at random. */
 class RandomRun {
 	private readonly r: () => number;
@@ -1639,9 +1807,12 @@ class RandomRun {
 	private readonly refused = new Set<Ed>();
 	private deck: string;
 	private tabs = 0;
+	/** `more`: also the same edit in two tabs, a word written again, another deck for a while, and a week that goes by. The seeds
+	 *  found before those keep to what they did. */
 	constructor(
 		private readonly kind: string,
 		seed: number,
+		private readonly more = true,
 	) {
 		this.r = random(seed);
 		const waits = random(seed + 0.5);
@@ -1712,7 +1883,33 @@ class RandomRun {
 		way.call(this, e, src, n > 0.45 && n < 0.84 ? letters[this.pick(letters.length)] : at, from);
 	}
 	private types(e: Ed, src: string, at: number): void {
-		this.edit(e, src.slice(0, at) + this.typed.word(1 + this.pick(5)) + src.slice(at));
+		if (this.more && this.r() < 0.2) this.writesAgain(e, src);
+		else this.edit(e, src.slice(0, at) + this.typed.word(1 + this.pick(5)) + src.slice(at));
+	}
+	private writesAgain(e: Ed, src: string): void {
+		const words = [...src.matchAll(/[\u4e00-\u9fff]{2,}/g)];
+		const w = words[this.pick(words.length)];
+		if (w) this.edit(e, src.slice(0, w.index) + this.typed.word(2) + src.slice(w.index + w[0].length));
+	}
+	/** One change comes to two tabs that show the same, as in one live session: at once, or a little apart. */
+	private async inBoth(e: Ed): Promise<void> {
+		const src = e.src();
+		const other = eds.find((x) => x !== e && x.src() === src && !x.store.textAwaited(this.deck));
+		if (!other) return;
+		this.change(e);
+		for (let more = this.pick(3); more; more--) this.change(e);
+		this.edit(other, e.src());
+		this.save(e);
+		await tick(this.pick(12));
+		this.save(other);
+		if (this.r() < 0.3) await this.close(other);
+	}
+	/** Another deck for a while, and back. */
+	private async leaves(e: Ed): Promise<void> {
+		this.save(e);
+		e.go(LATER);
+		await tick(this.pick(200));
+		e.go(this.deck);
 	}
 	private enters(e: Ed, src: string, i: number): void {
 		this.typed.enter(src.slice(src.lastIndexOf('\n', i - 1) + 1, i), src.slice(i).split('\n')[0]);
@@ -1759,8 +1956,13 @@ class RandomRun {
 			if (this.r() < 0.8) this.save(e);
 			await this.close(e);
 		} else if (k < 0.9) await this.stop(e);
+		else if (!this.more) return;
+		else if (k < 0.92) aWeekGoesBy();
+		else if (k < 0.94) await this.leaves(e);
+		else await this.inBoth(e);
 	}
 	private async start(): Promise<void> {
+		if (this.more) await laterDeck();
 		if (this.kind === 'not moved') await inItsKey(this.text);
 		if (this.kind === 'saved') {
 			const e = await openEd('0');
@@ -1824,7 +2026,7 @@ it.each(['saved', 'not moved', 'blank', 'made', 'built-in'])('letters typed at r
 	for (const seed of seeds(20, FOUND.letters)) {
 		vi.spyOn(Math, 'random').mockImplementation(random(seed * 7 + 3)); // a page's id orders what two typed at one place
 		await freshDeck();
-		const wrong = await new RandomRun(kind, seed).run();
+		const wrong = await new RandomRun(kind, seed, !FOUND.letters.includes(seed)).run();
 		if (wrong) bad.push(`${seed}: ${wrong}`);
 	}
 	expect(bad).toEqual([]);
