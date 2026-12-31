@@ -176,3 +176,33 @@ test('the layout picker stays open and in use when the phone turns @mobile @webk
 	await expect(cinema(page)).toHaveCount(0);
 	await expect(picker).toBeVisible();
 });
+
+test('a note typed while the phone turns is in the deck at once, and typing in it goes on @mobile @webkit-phone @gecko', async ({ page }) => {
+	const deck = () => page.evaluate(() => (window as unknown as { __feybonFiloProbe?: () => { source: string } }).__feybonFiloProbe?.().source ?? '');
+	await openAt(page, 'Compose');
+	await page.locator('.cs-host .cs-notes-add-btn').first().click();
+	await expect(page.locator('.cs-comment-field')).toBeFocused();
+	await mark(page);
+	await page.keyboard.type('note ab ');
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect.poll(deck).toContain('note ab');
+	await page.keyboard.type('cd ');
+	await expect.poll(() => keyboard(page)).toBe('none');
+	await expect.poll(deck).toContain('note ab cd');
+	await page.setViewportSize(UP);
+	await expect(cinema(page)).toHaveCount(0);
+	await page.keyboard.type('ef');
+	expect(await still(page)).toEqual({ editor: true, slide: true });
+	await expect(page.locator('.cs-comment-field')).toHaveValue('note ab cd ef');
+});
+
+test('an empty note stays open for the letters that come after the turn @mobile @webkit-phone @gecko', async ({ page }) => {
+	await openAt(page, 'Compose');
+	await page.locator('.cs-host .cs-notes-add-btn').first().click();
+	await expect(page.locator('.cs-comment-field')).toBeFocused();
+	await page.setViewportSize(SIDE);
+	await expect.poll(() => keyboard(page)).toBe('none');
+	await page.keyboard.type('late');
+	await expect(page.locator('.cs-comment-field')).toHaveValue('late');
+});

@@ -2325,7 +2325,8 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			original = editable(next, open.at);
 			// The field shows what is now written, read the same way it was on opening. Words indented further than the note's hanging indent
 			// become part of it; leaving the typed form in the field would put that indent back again on every later write.
-			if (field.value !== original) {
+			// A space at the end stays: the next word may be on its way (a note is also written while the phone turns).
+			if (field.value !== original && field.value.trimEnd() !== original) {
 				const at = Math.min(field.selectionStart ?? original.length, original.length);
 				field.value = original;
 				typed = original;

@@ -20,6 +20,12 @@ function sendKeyboardAway(field: Element): () => void {
 	};
 }
 
+/** Compose's note field writes to the deck only when it is left. Held, it isn't left, so ask it to write: a reload would lose the note.
+ *  An empty note would close instead, and take the focus with it. */
+function writeNote(field: Element | null) {
+	if (field instanceof HTMLTextAreaElement && field.value.trim()) field.dispatchEvent(new CustomEvent('cs-note-commit', { detail: { dirty: false } }));
+}
+
 /** What a hardware keyboard does besides writing: these move, close or command, and sideways they are for the slide. */
 const NOT_TEXT = /^(Tab|Escape|Arrow\w+|Home|End|Page\w+|F\d+)$/;
 /** These take text away, which nobody should do unseen. */
@@ -78,9 +84,11 @@ export function useTurnHold(sideways: boolean, pane: React.RefObject<HTMLElement
 			stopWaiting = whenTypingSettles(() => {
 				settled = true;
 				const field = typedIn();
+				writeNote(field);
 				if (field && !bringBack) bringBack = sendKeyboardAway(field);
 			});
 		};
+		writeNote(typedIn());
 		waitForQuiet();
 		const letGo = () => setTurn((t) => (t.held ? { ...t, held: false } : t));
 		// The focus is read a moment later: between two fields of the pane it is on neither, and a page in the background keeps it.
