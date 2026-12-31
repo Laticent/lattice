@@ -1,5 +1,5 @@
-import type { BrowserContext, Page } from '@playwright/test';
-import { deckToRead, early, LEAVING, limitCounts, middleOf, openLoading, pressNothing, reloadLoading } from './early-press-page';
+import type { Page } from '@playwright/test';
+import { cardWaitsFor, early, LEAVING, middleOf, openLoading, pressedWithoutStorage, pressNothing, reloadLoading } from './early-press-page';
 import { pressAt } from './press-at';
 import { expect, test, waitForStudioPaint } from './studio-fixture';
 
@@ -125,19 +125,42 @@ for (const [how, act] of [
 	});
 }
 
-test(`${ALL} the last button pressed is the one that counts, and pressing it twice still opens it once`, async ({ page }) => {
+test(`${ALL} the same button pressed twice opens once, and closing it leaves it closed`, async ({ page }) => {
 	await watchApp(page);
 	const release = await openLoading(page);
-	await press(page, 'Collapse preview').catch(() => press(page, 'Toggle Coach'));
-	await press(page, 'Share');
-	await press(page, 'Share');
-	await expect(lit(page)).toHaveCount(1);
-	await expect(lit(page)).toHaveAttribute('aria-label', 'Share');
+	for (let n = 1; n <= 2; n++) {
+		await press(page, 'Share');
+		await expect(lit(page), `after press ${n}`).toHaveAttribute('aria-label', 'Share');
+	}
 	await release();
 	await expect(share(page)).toBeVisible({ timeout: 60_000 });
 	expect(await pressed(page)).toEqual(['pointerdown Share', 'click Share']);
 	await page.keyboard.press('Escape');
 	await expect(share(page)).toHaveCount(0);
+});
+
+test(`${ALL} Share, then the menu: only the menu opens`, async ({ page }) => {
+	await watchApp(page);
+	const release = await openLoading(page);
+	const menu = (await buttons(page)).map((b) => b.name).find((n) => /^Menu$|launcher/.test(n)) ?? '';
+	await press(page, 'Share');
+	await press(page, menu);
+	await expect(lit(page)).toHaveAttribute('aria-label', menu);
+	await release();
+	await started(page);
+	expect(await pressed(page)).toEqual([`pointerdown ${menu}`, `click ${menu}`]);
+	await expect(share(page)).toHaveCount(0);
+});
+
+test(`${ALL} Share, then Present: only Present opens`, async ({ page }) => {
+	await watchApp(page);
+	const release = await openLoading(page);
+	await press(page, 'Share');
+	await press(page, 'Present');
+	await expect(page.getByText('Loading Present…', { exact: true })).toBeVisible();
+	await release();
+	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible({ timeout: 60_000 });
+	expect(await pressed(page)).toEqual([]);
 });
 
 for (const [what, query] of [['a live-session link', '#live=probe'], ['a lesson link', '?lesson=probe']] as const) {
@@ -189,32 +212,23 @@ test(`${ALL} a slide map left on is not closed by an early press on its button, 
 });
 
 /** A saved deck this tab has to read from storage that has not answered yet. */
-async function waitingForStorage(page: Page, context: BrowserContext) {
-	const id = await deckToRead(page);
-	const tab = await context.newPage();
-	await tab.clock.install();
-	await tab.addInitScript(() => {
-		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
+const waitingForStorage = (page: Page) =>
+	pressedWithoutStorage(page, async (tab) => {
+		await press(tab, 'Share');
+		await expect(lit(tab)).toHaveCount(1);
 	});
-	const release = await openLoading(tab, `?deck=${id}`);
-	await press(tab, 'Share');
-	await expect(lit(tab)).toHaveCount(1);
-	await release();
-	await limitCounts(tab);
-	return tab;
-}
 const waiting = (page: Page) => page.evaluate(() => window.__studioEarly?.name);
 
-test('@gecko @webkit-tablet a press that waits for the deck is forgotten by a tap in the Studio itself', async ({ page, context }) => {
-	const tab = await waitingForStorage(page, context);
+test('@gecko @webkit-tablet a press that waits for the deck is forgotten by a tap in the Studio itself', async ({ page }) => {
+	const tab = await waitingForStorage(page);
 	expect(await waiting(tab)).toBe('Share');
 	await tab.locator('[data-studio-root] button[aria-label="Search or run ⌘K, command palette"]:visible').click();
 	expect(await waiting(tab)).toBe('');
 	await expect(share(tab)).toHaveCount(0);
 });
 
-test('@gecko @webkit-tablet storage that never answers ends an early press on Share after 20 s', async ({ page, context }) => {
-	const tab = await waitingForStorage(page, context);
+test('@gecko @webkit-tablet storage that never answers ends an early press on Share after 20 s', async ({ page }) => {
+	const tab = await waitingForStorage(page);
 	await tab.clock.runFor(15_000);
 	expect(await waiting(tab)).toBe('Share');
 	await tab.clock.runFor(6_000);
@@ -223,18 +237,7 @@ test('@gecko @webkit-tablet storage that never answers ends an early press on Sh
 });
 
 test(`${ALL} the first-visit card waits while what the press opened is open`, async ({ page }) => {
-	await page.clock.install();
-	const release = await openLoading(page, '?welcome=1');
-	await press(page, 'Share');
-	await release();
-	await expect(share(page)).toBeVisible({ timeout: 60_000 });
-	await page.clock.runFor(5000);
-	const card = page.getByRole('dialog', { name: 'Welcome to Feybon' });
-	await expect(card).toHaveCount(0);
-	await page.keyboard.press('Escape');
-	await expect(share(page)).toHaveCount(0);
-	await page.clock.runFor(1000);
-	await expect(card).toBeVisible({ timeout: 60_000 });
+	await cardWaitsFor(page, () => press(page, 'Share'), share(page));
 });
 
 test(`${ALL} the reader view button works on a deck with one view, where the app's button has another name`, async ({ page }) => {

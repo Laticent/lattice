@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installEarlyPress } from './early-press';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installEarlyPress, pressEarly } from './early-press';
 
 // The browser behavior is e2e/present-early-press.spec.ts. Here: what a press is, and that `end` leaves nothing behind.
 const box = { left: 10, right: 60, top: 10, bottom: 50, width: 50, height: 40, x: 10, y: 10, toJSON: () => ({}) };
@@ -138,5 +138,30 @@ describe('installEarlyPress', () => {
 		document.body.innerHTML = '<div id="studio-ssr-shell"></div><div><div id="studio-early"><button></button></div></div>';
 		new Function(`(${installEarlyPress.toString()})([],[])`)();
 		expect(window.__studioEarly?.name).toBe('');
+	});
+	it('counts a press on the layer that catches taps while a press waits', () => {
+		window.__studioEarly?.end();
+		document.body.innerHTML = '<div id="studio-ssr-shell"><button aria-label="Share"></button></div><div><div id="studio-early"><button></button></div><span></span></div>';
+		(shell().firstElementChild as HTMLElement).getBoundingClientRect = () => box;
+		installEarlyPress([], []);
+		press();
+		const on = document.querySelector('span') as HTMLElement;
+		for (const type of ['pointerdown', 'pointerup']) fire(type, 20, 20, {}, on);
+		expect(window.__studioEarly?.name).toBe('Share');
+	});
+});
+
+describe('pressEarly', () => {
+	it('presses the button on screen, also where the browser has no checkVisibility', () => {
+		vi.stubGlobal('PointerEvent', MouseEvent);
+		document.body.innerHTML = '<button aria-label="Share"></button><button aria-label="Share"></button>';
+		const [hidden, shown] = document.querySelectorAll('button');
+		expect(shown.checkVisibility).toBeUndefined();
+		shown.getClientRects = () => [box] as unknown as DOMRectList;
+		const clicked: Element[] = [];
+		for (const b of [hidden, shown]) b.addEventListener('click', () => clicked.push(b));
+		pressEarly('Share');
+		expect(clicked).toEqual([shown]);
+		vi.unstubAllGlobals();
 	});
 });

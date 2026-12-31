@@ -36,7 +36,7 @@ declare global {
  *  already (a pane or map the last visit left open) is left alone, or the press would close it. */
 export function pressEarly(name: string): void {
 	const button = [...document.querySelectorAll<HTMLButtonElement>('button:enabled')].find(
-		(b) => (b.getAttribute('aria-label') === name || b.dataset.demo === name) && b.checkVisibility({ visibilityProperty: true }) && !b.closest('#studio-ssr-shell'),
+		(b) => (b.getAttribute('aria-label') === name || b.dataset.demo === name) && (b.checkVisibility?.({ visibilityProperty: true }) ?? b.getClientRects().length > 0) && !b.closest('#studio-ssr-shell'),
 	);
 	if (!button || button.matches('[aria-pressed="true"],[aria-expanded="true"]')) return;
 	button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, pointerType: 'mouse' }));
@@ -87,9 +87,10 @@ export function installEarlyPress(skip: string[], liveKeys: string[]): void {
 		const r = b.getBoundingClientRect();
 		return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 	};
-	/** The kept button under this pointer. The screen is inert, so a press on it lands on the page itself. */
+	/** The kept button under this pointer. The screen is inert, so a press on it lands on the page itself,
+	 *  or on the layer that catches taps while a press waits. */
 	const at = (e: PointerEvent) => {
-		const onPage = e.target === document.body || e.target === document.documentElement;
+		const onPage = e.target === document.body || e.target === document.documentElement || e.target === say;
 		if (!onPage || !e.isPrimary || e.button > 0 || late || shell.dataset.handoff || spokenFor()) return;
 		return [...shell.querySelectorAll<HTMLElement>('button:enabled')].find((b) => !skip.includes(nameOf(b)) && covers(b, e));
 	};

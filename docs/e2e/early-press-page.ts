@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { pressAt } from './press-at';
 import { routeHolds } from './route-hold';
 import { deckSwitcher, expect, waitForStudioPaint } from './studio-fixture';
@@ -94,3 +94,34 @@ export const LEAVING: [string, (page: Page) => Promise<void>][] = [
 		await expect(page.getByText('The Studio is still loading.')).toBeVisible();
 	}],
 ];
+
+/** A new tab on a saved deck it has to read from storage that never answers, with `press` made while it loads. The app runs. */
+export async function pressedWithoutStorage(page: Page, press: (tab: Page) => Promise<void>) {
+	const id = await deckToRead(page);
+	const tab = await page.context().newPage();
+	await tab.clock.install();
+	await tab.addInitScript(() => {
+		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
+	});
+	const release = await openLoading(tab, `?deck=${id}`);
+	await press(tab);
+	await release();
+	await limitCounts(tab);
+	return tab;
+}
+
+/** A first visit: its card waits until what `press` opened (`opened`) is closed. The clock is the test's. */
+export async function cardWaitsFor(page: Page, press: () => Promise<void>, opened: Locator) {
+	await page.clock.install();
+	const release = await openLoading(page, '?welcome=1');
+	await press();
+	await release();
+	await expect(opened).toBeVisible({ timeout: 60_000 });
+	await page.clock.runFor(5000);
+	const card = page.getByRole('dialog', { name: 'Welcome to Feybon' });
+	await expect(card).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(opened).toHaveCount(0);
+	await page.clock.runFor(1000);
+	await expect(card).toBeVisible({ timeout: 60_000 });
+}

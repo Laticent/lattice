@@ -3057,10 +3057,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			openPresent();
 			if (!isBlankDeck(source)) return;
 		}
-		const pressed = early?.name;
-		early?.end();
-		// The frame after: the edit bar has then measured which of its buttons it has room for.
-		if (pressed) requestAnimationFrame(() => pressEarly(pressed));
+		if (!early?.name) return early?.end();
+		// The frame after: the edit bar has then measured which of its buttons it has room for. Until then it can still be forgotten.
+		requestAnimationFrame(() => {
+			const { name } = early;
+			early.end();
+			if (name) pressEarly(name);
+		});
 	}, [deck.id, source, openPresent, vaultRead]);
 	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
 	React.useEffect(() => {

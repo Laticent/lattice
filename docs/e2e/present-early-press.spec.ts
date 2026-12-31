@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { deckToRead, early, hold, LEAVING, limitCounts, middleOf, openLoading, pauseLateBar, pressNothing, reloadLoading } from './early-press-page';
+import { cardWaitsFor, deckToRead, early, hold, LEAVING, middleOf, openLoading, pauseLateBar, pressedWithoutStorage, pressNothing, reloadLoading } from './early-press-page';
 import { pressAt } from './press-at';
 import { deckSwitcher, expect, test, waitForStudioPaint } from './studio-fixture';
 
@@ -176,19 +176,10 @@ test('@gecko @webkit-tablet a deck this tab has not read yet is presented itself
 	await expect(present(tab).locator('iframe').first().contentFrame().getByText('Deck title goes here').first()).toBeVisible();
 });
 
-test('@gecko @webkit-tablet storage that never answers ends an early press after 20 s, so the cover does not stay', async ({ page, context }) => {
+test('@gecko @webkit-tablet storage that never answers ends an early press after 20 s, so the cover does not stay', async ({ page }) => {
 	test.setTimeout(180_000);
-	const id = await deckToRead(page);
-	const tab = await context.newPage();
-	await tab.clock.install();
-	await tab.addInitScript(() => {
-		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
-	});
-	const release = await openLoading(tab, `?deck=${id}`);
-	await pressPresent(tab);
-	await release();
 	// The page's own 20 s limit is paused, and it ends when the app takes over: only the app's limit is left.
-	await limitCounts(tab);
+	const tab = await pressedWithoutStorage(page, pressPresent);
 	await tab.clock.runFor(15_000);
 	await expect(cover(tab)).toBeVisible();
 	await tab.clock.runFor(6_000);
@@ -212,18 +203,7 @@ test('an empty deck says what is missing, as a press on Present does', async ({ 
 });
 
 test(`${ALL} the first-visit card waits while Present is open, and comes once it closes`, async ({ page }) => {
-	await page.clock.install();
-	const release = await openLoading(page, '?welcome=1');
-	await pressPresent(page);
-	await release();
-	await expect(present(page)).toBeVisible({ timeout: 60_000 });
-	await page.clock.runFor(5000);
-	const card = page.getByRole('dialog', { name: 'Welcome to Feybon' });
-	await expect(card).toHaveCount(0);
-	await page.keyboard.press('Escape');
-	await expect(present(page)).toHaveCount(0);
-	await page.clock.runFor(1000);
-	await expect(card).toBeVisible({ timeout: 60_000 });
+	await cardWaitsFor(page, () => pressPresent(page), present(page));
 });
 
 test('@mobile @webkit-phone once the Studio runs, one press opens Present once, with the loading screen still in the page', async ({ page }) => {
