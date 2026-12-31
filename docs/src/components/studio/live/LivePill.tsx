@@ -1,4 +1,4 @@
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LiveAvatar } from './LiveAvatar';
@@ -14,17 +14,19 @@ export function LivePill({ view, onOpen, onToggleMic }: { view: LiveView; onOpen
 	const shown = view.people.slice(0, 4);
 	const onAir = !!me && (me.mic === 'on' || me.mic === 'speaking');
 	const muted = me?.mic === 'muted';
+	const stuck = others.filter((p) => p.stuck && !p.away);
 	return (
 		<div className="flex items-center rounded-full border border-border bg-background" data-live-pill>
 			<button
 				type="button"
 				onClick={onOpen}
 				className={cn('flex items-center gap-1.5 py-0.5 pr-1.5 pl-1 hover:bg-accent', view.audio ? 'rounded-l-full' : 'rounded-full')}
-				aria-label={`Live session with ${others.length === 0 ? 'nobody else yet' : others.map((p) => p.name).join(', ')}${view.waiting.length ? `; ${view.waiting.length} waiting` : ''}. Open the Live panel`}
+				aria-label={`Live session with ${others.length === 0 ? 'nobody else yet' : others.map((p) => p.name).join(', ')}${view.waiting.length ? `; ${view.waiting.length} waiting` : ''}${stuck.length ? `; poor connection to ${stuck.map((p) => p.name).join(', ')}` : ''}. Open the Live panel`}
 			>
 				<span className="flex -space-x-1.5">
 					{shown.map((p) => <LiveAvatar key={p.id} person={p} size={22} ring={p.mic === 'speaking'} className="border-2 border-[var(--bg)]" />)}
 				</span>
+				{stuck.length > 0 && <WifiOff className="size-3.5 text-foreground" aria-hidden="true" data-live-stuck />}
 				{view.waiting.length > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--on-accent)]">{view.waiting.length}</span>}
 			</button>
 			{view.audio && <Button

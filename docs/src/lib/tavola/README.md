@@ -59,6 +59,13 @@ drops and sends it nothing until a fresh signed hello; a member whose link drops
 roster at once, and comes back only when the host vouches for it (`roster?`). The host's word is a
 vouch, not a proof: per-member signing keys would make it one, and are not built yet.
 
+- **nothing lost for good** — members compare what they have (a digest and a state vector, about 50 bytes): 2 s after someone stops
+  writing, every 30 s, after a message the transport gave up, and when a change waits for one that never came. The other side
+  sends only what is missing (`heal.ts`). It needs `have`, `since` and `gap` on the document's `Stream`; the Yjs adapter has them
+  (`yjsHave`, `yjsSince`, `yjsGap`). Without them a lost message stays lost until a link is replaced.
+- **a line that carries nothing is named** — `getState().stuck` lists the members our changes do not reach just now, and
+  `getState().tooBig` says that a change is over the 16 MB limit and went to nobody.
+
 It does **not** own the document. The app passes its own replicated streams in (`Stream`), so Yjs
 stays the app's dependency, and the transport is passed in too (`Transport`) — the way Trama takes
 dagre. The core imports nothing outside this folder.

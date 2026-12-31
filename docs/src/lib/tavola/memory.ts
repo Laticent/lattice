@@ -34,7 +34,11 @@ export type MemoryNetwork = {
 	announce(to: PeerId, peer: PeerId, kind: 'join' | 'leave'): void;
 };
 
-export function createMemoryNetwork(): MemoryNetwork {
+/** What a bad line does to one message: lose it without a word, give it up and say so, deliver it twice, or after others. */
+export type Fault = 'lost' | 'failed' | 'twice' | 'late';
+
+/** `fault` decides for each message what goes wrong with it, if anything. */
+export function createMemoryNetwork(fault: (data: Uint8Array, from: PeerId, to: PeerId) => Fault | undefined = () => undefined): MemoryNetwork {
 	const peers: Peer[] = [];
 	const cuts = new Set<string>();
 	const pair = (a: PeerId, b: PeerId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -71,9 +75,15 @@ export function createMemoryNetwork(): MemoryNetwork {
 					const target = peers.find((q) => q.id === to && !q.gone && q.key === key);
 					if (!target || !linked(me, target)) return;
 					const copy = data.slice();
-					later(() => {
+					const wrong = fault(copy, me.id, to);
+					if (wrong === 'failed') return Promise.resolve(false);
+					const deliver = () => {
 						if (!target.gone && !me.gone) target.onMessage(copy, me.id);
-					});
+					};
+					if (wrong === 'late') later(() => later(() => later(deliver)));
+					else if (wrong !== 'lost') later(deliver);
+					if (wrong === 'twice') later(deliver);
+					return Promise.resolve(true);
 				},
 				onMessage(cb) {
 					me.onMessage = cb;

@@ -1198,7 +1198,7 @@ describe('what you share (2026-10-12)', () => {
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			const shell = (t.h as any).host as LiveHost;
 			shell.keepCopy = () => undefined;
-			shell.notifySticky = (_m, o) => offers.push(o);
+			shell.notifySticky = (_m, o) => offers.push(o as (typeof offers)[number]);
 			const copied: string[] = [];
 			let refuse = true;
 			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });

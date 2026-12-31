@@ -344,6 +344,37 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`joining a live se
 	});
 });
 
+/** An init script: the first message on a data channel that carries `text` never leaves this browser, and nobody is told. */
+function loseOneMessage(text: string) {
+	const w = window as unknown as { __lost: number };
+	w.__lost = 0;
+	const { send } = RTCDataChannel.prototype;
+	RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: never) {
+		if (w.__lost === 0 && new TextDecoder().decode(data).includes(text)) {
+			w.__lost++;
+			return;
+		}
+		send.call(this, data);
+	} as typeof send;
+}
+
+// One lost message used to take everything its writer added afterwards with it, for good, while the panel said "connected"
+// (#4874). The two browsers now compare what they have when the writing pauses (docs/src/lib/tavola/heal.ts).
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a lost message in a live session ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test('a change that never arrived is sent again, with what was written on top of it', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(loseOneMessage, 'LOSTWORD');
+		});
+		await caretInSource(pair.guest, 'Body three.');
+		await pair.guest.keyboard.insertText(' LOSTWORD');
+		await expect.poll(() => pair.guest.evaluate(() => (window as unknown as { __lost: number }).__lost), { message: 'witness: the message was lost' }).toBe(1);
+		await pair.guest.keyboard.insertText(' and more');
+		await bothHold(pair, (s) => s.includes('Body three. LOSTWORD and more'), 'the lost change and the one after it');
+	});
+});
+
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live session ${tag}`, () => {
 	// Two Studios boot and a session connects before the first step: more than the 60 s default.
 	test.describe.configure({ timeout: 180_000 });

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ArrowUp, Check, ChevronDown, Copy, Crown, Eye, Headphones, Link2, LogOut, Mic, MicOff, MoreHorizontal, Pencil, PhoneOff, Presentation, Server, Share2, Sparkles, UserMinus, UsersRound, Volume2, VolumeX, Wifi, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowUp, Check, ChevronDown, Copy, Crown, Eye, Headphones, Link2, LogOut, Mic, MicOff, MoreHorizontal, Pencil, PhoneOff, Presentation, Server, Share2, Sparkles, UserMinus, UsersRound, Volume2, VolumeX, Wifi, WifiOff, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -299,7 +299,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 	const MicGlyph = p.mic === 'muted' ? MicOff : Mic;
 	const canManage = view.isHost && !p.me && p.role !== 'host';
 	const following = view.following === p.id;
-	const LinkGlyph = p.link && !p.away ? LINK_ICON[p.link.kind] : null;
+	const LinkGlyph = p.link && !p.away && !p.stuck ? LINK_ICON[p.link.kind] : null;
 	return (
 		<li className={cn('group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-accent', p.away && 'opacity-55')} data-live-speaking={p.mic === 'speaking'}>
 			<LiveAvatar person={p} size={26} ring={p.mic === 'speaking'} />
@@ -313,6 +313,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 					{/* "You" sits here rather than beside the name: your row also carries the call buttons,
 					    and in the docked column a "(you)" beside the name squeezed the name itself out. */}
 					<span className="truncate">{p.me ? `You · ${whereLabel(p)}` : following ? `Following · ${whereLabel(p)}` : whereLabel(p)}</span>
+					{p.stuck && !p.away && <WifiOff className="size-3 shrink-0 text-foreground" role="img" aria-label="Poor connection" data-live-stuck />}
 					{LinkGlyph && p.link && <LinkGlyph className="size-3 shrink-0 text-muted-foreground/70" role="img" aria-label={`${LINK_LABEL[p.link.kind]} (${p.link.detail})`} data-live-link={p.link.kind} />}
 				</div>
 				{p.changed && <div className="truncate text-[11px] font-medium text-[var(--accent)]">{p.changed}</div>}
@@ -339,7 +340,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 						)}
 						{p.link && (
 							<DropdownMenuLabel className="flex flex-col gap-0.5 py-1 text-[11px] font-normal text-muted-foreground" data-live-link-detail>
-								<span>Connection: {LINK_LABEL[p.link.kind].toLowerCase()}</span>
+								<span>Connection: {p.stuck ? 'poor just now' : LINK_LABEL[p.link.kind].toLowerCase()}</span>
 								<span className="font-mono text-[10.5px]">{p.link.detail}</span>
 							</DropdownMenuLabel>
 						)}
@@ -877,6 +878,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 	}, [chatCount]);
 	const live = view.status === 'live';
 	const full = view.people.length >= view.cap;
+	const stuck = view.people.filter((p) => p.stuck && !p.away).map((p) => p.name);
 	const [root, setRoot] = React.useState<HTMLElement | null>(null);
 	return (
 		<LiveRoot.Provider value={root}>
@@ -903,6 +905,11 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 									</p>
 								)}
 							</div>
+						)}
+						{stuck.length > 0 && (
+							<p role="status" className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-stuck-note>
+								The connection to {new Intl.ListFormat('en').format(stuck)} is poor. Your latest changes may not have arrived yet. They get there on their own once it's better.
+							</p>
 						)}
 						{view.hostAway && (
 							<p className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-away-note>

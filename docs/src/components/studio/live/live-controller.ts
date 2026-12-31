@@ -6,7 +6,7 @@ import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
-import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
+import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
@@ -220,6 +220,8 @@ type Post =
 /** How long a dropped member shows as reconnecting before the chat says they left. A phone that
  *  backgrounds a tab drops its connection within seconds and comes back when the tab returns. */
 const AWAY_GRACE_MS = 60_000;
+/** A change the session cannot carry (Tavola's `MAX_MESSAGE`). Undo does not help: what was put in stays part of the session's text. */
+const TOO_BIG = { message: 'Your last change is too big for a live session', description: "It's over 16 MB. The others don't get it, or anything you change after it. Your own deck has everything. To go on together, end the session and start a new one with a smaller deck." };
 /** With the slide hidden, a "Bring everyone" stays in presence this long, then is withdrawn. */
 const SUMMON_SHOWN_MS = 6000;
 /** A "typing" post counts for this long; the typist re-sends at most every TYPING_POST_MS. */
@@ -1177,6 +1179,9 @@ export class LiveController {
 		};
 		const docStream = {
 			encodeAll: () => Y.encodeStateAsUpdate(doc),
+			have: () => yjsHave(doc),
+			since: (have: Uint8Array) => yjsSince(doc, have),
+			gap: () => yjsGap(doc),
 			applyRemote: (u: Uint8Array) => {
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc) {
@@ -1213,6 +1218,11 @@ export class LiveController {
 			}, drop: (from) => audio.dropRemote(from) },
 			transport: transport,
 			doc: docStream,
+			onResend: (to) => {
+				if (!rt) return;
+				if (rt.session.getState().isHost) this.bring(to, rt);
+				else if (to === this.hostId()) this.catchUp();
+			},
 			awareness: awStream,
 			...(args.host && key ? { host: { name: args.host.name, key, tokens: args.host.tokens, ...(args.host.succession ? { succession: args.host.succession } : {}), ...(args.host.selfToken ? { selfToken: args.host.selfToken } : {}), invite: { title: d.deckTitle, hostName: args.host.name, slides: d.slideCount, theme: this.inviteTheme() } } } : { hostFingerprint: args.hostFingerprint }),
 			...(args.token ? { token: args.token } : {}),
@@ -1281,14 +1291,7 @@ export class LiveController {
 							this.floorFrom.delete(to);
 							this.sinceAt.delete(to);
 							this.later(() => {
-								if (this.rt !== r) return;
-								// The records first: a look naming a shared theme is taken only once its record is here.
-								this.sendRecords(to);
-								// Every shared comment, before the newcomer can act on any.
-								for (const list of chunksWithin([...this.cmts.values()], HISTORY_BYTES / 2)) this.post({ k: 'cmts', list }, to);
-								this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, ...(this.look ? { look: this.look } : {}) }, to);
-								// A presentation in progress: the newcomer joins it where it is.
-								if (this.presentingToAll) this.post({ k: 'present', on: true, ...transportPost(this.transport) }, to);
+								if (this.rt === r) this.bring(to, r);
 							}, 400);
 						}
 						// A newcomer learns whether our microphone is on (who is speaking it measures itself).
@@ -1356,6 +1359,7 @@ export class LiveController {
 					this.sys('You can now only view, so your unsent messages were not sent.');
 				}
 				// The host is back (its link returned): catch up, and send what waited.
+				if (s.tooBig && !prev.tooBig) this.host.notifySticky?.(TOO_BIG.message, { description: TOO_BIG.description, type: 'warning' });
 				if (!s.isHost && s.stage === 'live' && prev.hostAway && !s.hostAway) this.catchUp();
 				if (s.token && s.token !== prev.token) {
 					const tok = s.token;
@@ -2451,6 +2455,17 @@ export class LiveController {
 		);
 	}
 
+	/** Host: give one member everything that is shared beside the deck, as it stands: on joining, and after a message was lost. */
+	private bring(to: string, r: Runtime) {
+		// The records first: a look naming a shared theme is taken only once its record is here.
+		this.sendRecords(to);
+		// Every shared comment, before the newcomer can act on any.
+		for (const list of chunksWithin([...this.cmts.values()], HISTORY_BYTES / 2)) this.post({ k: 'cmts', list }, to);
+		this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, ...(this.look ? { look: this.look } : {}) }, to);
+		// A presentation in progress: the newcomer joins it where it is.
+		if (this.presentingToAll) this.post({ k: 'present', on: true, ...transportPost(this.transport) }, to);
+	}
+
 	private post(p: Post, to?: string) {
 		this.rt?.session.post(enc.encode(JSON.stringify(p)), to);
 	}
@@ -3157,7 +3172,7 @@ export class LiveController {
 		const people: LivePerson[] = s.members.map((m) => {
 			const st = byPeer.get(m.id);
 			const me = m.id === s.selfId;
-			return { id: m.id, name: m.name, color: m.color, role: m.role, me, slide: me ? this.deps.activeSlide : (st?.slide ?? null), ...(!me && st?.slideHidden ? { slideHidden: true } : {}), ...(!me && st?.doing ? { doing: st.doing } : {}), ...(!me && this.rt ? this.placeOfPeer(m.id) : {}), editing: !!st?.editingAt && this.now - st.editingAt < TYPING_MS && st.editingAt < this.now + 5000, mic: this.micOf(m.id, me), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) ? { volume: this.audio.volume(m.id) } : {}), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) && Object.keys(this.quality[m.id] ?? {}).length ? { quality: this.quality[m.id] } : {}), ...(!me && this.paths[m.id] ? { link: { kind: linkKind(this.paths[m.id]), detail: `${this.paths[m.id].local}→${this.paths[m.id].remote} (${this.paths[m.id].protocol})` } } : {}) };
+			return { id: m.id, name: m.name, color: m.color, role: m.role, me, slide: me ? this.deps.activeSlide : (st?.slide ?? null), ...(!me && st?.slideHidden ? { slideHidden: true } : {}), ...(s.stuck.includes(m.id) ? { stuck: true } : {}), ...(!me && st?.doing ? { doing: st.doing } : {}), ...(!me && this.rt ? this.placeOfPeer(m.id) : {}), editing: !!st?.editingAt && this.now - st.editingAt < TYPING_MS && st.editingAt < this.now + 5000, mic: this.micOf(m.id, me), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) ? { volume: this.audio.volume(m.id) } : {}), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) && Object.keys(this.quality[m.id] ?? {}).length ? { quality: this.quality[m.id] } : {}), ...(!me && this.paths[m.id] ? { link: { kind: linkKind(this.paths[m.id]), detail: `${this.paths[m.id].local}→${this.paths[m.id].remote} (${this.paths[m.id].protocol})` } } : {}) };
 		});
 		for (const [k, a] of this.away) {
 			if (!people.some((p) => p.name === a.name && p.color === a.color)) people.push({ id: `away:${k}`, name: a.name, color: a.color, role: a.role === 'host' && s.members.some((m) => m.role === 'host') ? 'edit' : a.role, slide: null, editing: false, mic: 'off', away: true });

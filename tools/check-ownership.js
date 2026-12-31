@@ -11842,7 +11842,7 @@ function checkCalcoBoundary(errors, dir = CALCO_DIR) {
 const TAVOLA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'tavola');
 const TAVOLA_ADAPTERS = {
   'adapters/trystero.ts': ['trystero/nostr'],
-  'adapters/yjs.ts': ['yjs', 'y-protocols/awareness', 'lib0/decoding', 'lib0/encoding'],
+  'adapters/yjs.ts': ['yjs', 'y-protocols/awareness', 'lib0/decoding', 'lib0/encoding', 'lib0/hash/sha256'],
 };
 function checkTavolaBoundary(errors, dir = TAVOLA_DIR, adapters = TAVOLA_ADAPTERS) {
   const sanctioned = new Set(Object.values(adapters).flat());
