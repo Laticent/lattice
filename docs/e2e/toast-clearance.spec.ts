@@ -209,6 +209,15 @@ test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the t
 	await page.context().close();
 });
 
+/** The Studio on an upright phone that says it is turned by `angle` once it is held sideways. Firefox has no phone mode. */
+async function phoneThatTurns(browser: Browser, angle: number) {
+	const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, ...(browser.browserType().name() !== 'firefox' && { isMobile: true }) });
+	const page = await ctx.newPage();
+	await page.addInitScript((a) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle: a } }), angle);
+	await gotoStudio(page);
+	return { ctx, page };
+}
+
 // A phone held sideways is wider than 600 px, so its toast kept the desktop's corner, all of it under the keys, and was gone
 // with its Undo after 6 s (#4833). The sizes are the iPhone 17 Pro Simulator's picture (iOS 26.5, run 52873589241): 874 x 292
 // px of page, 85 of them above the keys, and Safari's own bar over x 132 to 742 of those. Safari takes the bar out of the
@@ -218,10 +227,7 @@ for (const turn of [
 	{ name: 'camera at the right', angle: 270, side: 'left' },
 ] as const) {
 	test(`@crosswidth @webkit-phone phone held sideways, ${turn.name}: with the keyboard up the whole toast can be seen, beside Safari's bar`, async ({ browser }, testInfo) => {
-		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
-		const page = await ctx.newPage();
-		await page.addInitScript((angle) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle } }), turn.angle);
-		await gotoStudio(page);
+		const { ctx, page } = await phoneThatTurns(browser, turn.angle);
 		// Sideways the Studio only shows the deck, so the panel is opened upright, and then the phone is turned.
 		await page.getByRole('button', { name: /^New slide$/ }).first().click();
 		await page.getByRole('button', { name: /^New slide after$/ }).first().click();
@@ -271,14 +277,11 @@ for (const turn of [
 	});
 }
 
-// The same for a drawer: the Studio's panels are drawers on a phone. (The dialog above is the slide picker.)
+// The same for a drawer: the Studio's panels are drawers on a phone. (The dialog above is the slide picker.) Firefox runs it for
+// how it draws anew: a `:has` rule for this matched there and did nothing.
 for (const turn of [{ angle: 90, side: 'right' }, { angle: 270, side: 'left' }] as const) {
 	test(`@crosswidth @webkit-phone @gecko phone held sideways: a panel ends beside the notice at the ${turn.side}`, async ({ browser }) => {
-		// Firefox has no phone mode, and is here for how it draws anew: a `:has` rule for this matched there and did nothing.
-		const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, ...(browser.browserType().name() !== 'firefox' && { isMobile: true }) });
-		const page = await ctx.newPage();
-		await page.addInitScript((angle) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle } }), turn.angle);
-		await gotoStudio(page);
+		const { ctx, page } = await phoneThatTurns(browser, turn.angle);
 		await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click();
 		const scope = page.getByRole('button', { name: 'Slide scope' });
 		if ((await scope.getAttribute('aria-pressed')) !== 'true') await scope.click();
