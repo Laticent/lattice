@@ -1,3 +1,4 @@
+// @critical: Google Drive sync
 import type { BrowserContext, Page } from '@playwright/test';
 import { ID, livePair, test } from './drive-fixture';
 import { connectMockModel, routeMockModel, say } from './mock-model';

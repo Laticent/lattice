@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, test } from '@playwright/test';
 
 // The /libraries/segno-languages/ demo, driven in all three engines and at phone width. The page

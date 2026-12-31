@@ -94,7 +94,7 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
   `@smoke` subset on `desktop` (`studio-smoke`) and the `@phone-smoke` subset on `webkit-phone`
-  (`studio-smoke-phone`, `npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly. In the merge queue,
+  (`studio-smoke-phone`, `npm run test:e2e:smoke:phone`); the critical specs (`// @critical:`) run in the Studio E2E nightly and the rest on Sundays (`engineering/development/docs-site.md`). In the merge queue,
   `studio-journeys` (BLOCKING) runs every test tagged `@journey-<n>` on `desktop` and `webkit-phone`: one or two
   tests for each of the 13 core journeys in `docs/e2e-live/journeys.ts`, and the typed-text invariants.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry

@@ -1,3 +1,4 @@
+// @critical: security and privacy
 // The key store against the WebKit fault it guards (followups 3079-p2), injected in the REAL engine:
 // IndexedDB still holds the sealing key, but a read of it answers nothing. The store must keep the
 // sealed OpenRouter key (a read that failed is transient), and must still remove it when the sealing

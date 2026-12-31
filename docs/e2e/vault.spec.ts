@@ -1,3 +1,4 @@
+// @critical: versions, backup and restore
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';

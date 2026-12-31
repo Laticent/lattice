@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import type { Page } from '@playwright/test';
 import { expect, gotoStudio, test } from './studio-fixture';
 import { vaultRecords } from './vault-index';

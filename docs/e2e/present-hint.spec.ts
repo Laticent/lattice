@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { HINT_FADE_MS, HINT_LEAVE_AT_MS } from '../src/components/studio/present/use-present-hint';
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';

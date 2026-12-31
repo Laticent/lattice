@@ -1,3 +1,4 @@
+// @critical: bring in a deck or a picture
 import type { Page } from '@playwright/test';
 import { jpegQuality } from '../src/lib/lastra/read';
 import { motionSettled } from './barriers';

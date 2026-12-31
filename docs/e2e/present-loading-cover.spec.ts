@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import type { Page, Route } from '@playwright/test';
 import { pressAt } from './press-at';
 import { expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';

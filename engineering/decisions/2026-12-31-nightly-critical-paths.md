@@ -1,0 +1,56 @@
+---
+status: in-progress
+summary: >
+  The Studio nightly runs only the specs that guard a critical path: 340 of the suite's 932 test-minutes, in 8 legs, with
+  a trace of each failed test. Everything else runs on Sundays in 13 legs, without recording. One line in the
+  spec marks it critical: `// @critical: <what a person does>`. The cost: most of the weekly checks run nowhere else in a browser.
+---
+
+# Critical paths every night, the rest weekly
+
+**Asked.** The owner, 2026-12-30: "we record critical paths only. this means we need to identify what is critical. I would move
+the rest to weekly tests". The suite had grown by about 97 test-minutes in ten nights, most of it new tests. The owner then approved the
+list below with "yes. let's include basic deck and slide settings too". It lands after 1.0.0.
+
+## What is critical
+
+It loses work, blocks starting, or fails in front of an audience. The owner added security, narration and basic settings.
+Minutes are from run 52747721885 (2026-12-29), all browsers together.
+
+| Path | Files | Minutes |
+|---|---:|---:|
+| Open the Studio, also offline or after an update | 8 | 30 |
+| Type, reload or close, and keep the text | 10 | 18 |
+| Undo and redo | 2 | 5 |
+| Switch, rename, delete and bring back a deck | 3 | 17 |
+| Edit in two tabs | 4 | 16 |
+| Host or join a live session | 4 | 49 |
+| Present to an audience | 7 | 13 |
+| Export a PDF | 6 | 5 |
+| Export PowerPoint or a web page, and share | 5 | 6 |
+| Bring in a deck or a picture | 5 | 15 |
+| Google Drive sync | 5 | 40 |
+| Earlier versions, backup and restore | 5 | 20 |
+| Security and privacy | 20 | 47 |
+| Present: details and narration | 34 | 36 |
+| Basic deck and slide settings | 10 | 17 |
+| Two more files that hold a core journey | 2 | 7 |
+| **Total** | **130** | **340** |
+
+## What the split costs
+
+About nine in ten of the weekly checks run in no PR job: a PR runs the `@smoke` specs in Chrome and a few on Safari at phone size.
+A break in one can stay on `main` for up to a week, and the red Sunday run then has a week of merges to search. A spec that
+turns out to matter more gets the line.
+
+## Basics with no direct test (2026-12-31)
+
+Found by reading the specs, and listed, not built, on the owner's instruction: light or dark set in the deck settings and seen on the slide; the
+footer set outside a live session; a setting that survives a reload; Undo of a plain setting (size, page numbers, header);
+settings on a phone held sideways.
+
+## Not done: running filo-live once
+
+`filo-live.spec.ts` is the largest file, 47 minutes, and runs twice on desktop: once with Source stored, once with the shipped
+default, Compose. Only nine of its tests open the same editors themselves in both runs. Dropping their second run
+would save about 3 minutes a night and need a tag of its own.

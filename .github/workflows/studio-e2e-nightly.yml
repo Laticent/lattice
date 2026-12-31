@@ -19,13 +19,20 @@ name: Studio E2E nightly (playwright)
 
 on:
   schedule:
-    - cron: '41 4 * * *' # daily 04:41 UTC — between preview-e2e (04:23) and perf (05:37)
+    - cron: '41 4 * * *' # daily 04:41 UTC — between preview-e2e (04:23) and perf (05:37): the critical specs
+    - cron: '11 7 * * 0' # Sundays 07:11 UTC, after that night's run: every other spec
   workflow_dispatch:
     # Optional: run ONE spec (or a folder) across every project instead of the whole suite.
     # The whole suite overruns the 45-minute step (5 of 6 scheduled runs, 2026-09-20..25), so a
     # hand-run on a PR branch never reached the spec it was started for (#2373). A filtered run
     # is a probe, not the nightly: it files nothing on the rolling issue and skips e2e-ai.
     inputs:
+      scope:
+        description: 'Which specs: all, nightly (those tagged `// @critical:`) or weekly (the rest). A run with `spec` ignores it.'
+        required: false
+        type: choice
+        options: [all, nightly, weekly]
+        default: all
       spec:
         description: 'Spec path(s) under docs/, space-separated (e.g. e2e/workspace-backup-size.spec.ts). Empty = the whole suite. Not e2e/player-host-parity.spec.ts: the `player-parity` job runs that on every dispatch, and this suite skips it.'
         required: false
@@ -72,7 +79,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # CRITICAL SPECS EVERY NIGHT, THE REST WEEKLY (owner, 2026-12-30: "we record critical paths only"). A spec is critical when
+  # it has a `// @critical: <what a person does>` line; a new spec is weekly until someone adds one. A hand-run takes all of
+  # them, or the scope it picks. The weekly run records nothing: to see a failed test's film, run it by hand with `spec`.
+  # The leg counts hold a slow runner under the step's limit (test/unit/tools/e2e-shard-plan.test.js).
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      shards: ${{ steps.plan.outputs.shards }}
+      legs: ${{ steps.plan.outputs.legs }}
+      record: ${{ steps.plan.outputs.record }}
+    steps:
+      - name: Pick the specs, the legs and the recording
+        id: plan
+        env:
+          SCOPE: ${{ github.event.schedule == '11 7 * * 0' && 'weekly' || github.event_name == 'schedule' && 'nightly' || inputs.spec == '' && inputs.scope || 'all' }}
+        run: |
+          set -euo pipefail
+          record=on-failure
+          case "$SCOPE" in
+            nightly) legs=8 ;;
+            weekly) legs=13; record=off ;;
+            all) legs=20 ;;
+            *) echo "unknown scope: $SCOPE" >&2; exit 2 ;;
+          esac
+          { echo "scope=$SCOPE"; echo "legs=$legs"; echo "record=$record"; echo "shards=$(seq -s, 1 "$legs" | sed 's/.*/[&]/')"; } >> "$GITHUB_OUTPUT"
+
   e2e:
+    needs: [plan]
     # RESTORED. `runs-on` was dropped by #1500 (5e9deb3), whose diff replaced the
     # `runs-on: ubuntu-latest` + `timeout-minutes: 30` pair with the comment below and
     # `timeout-minutes: 60` — and did not put `runs-on` back. A job without it fails
@@ -95,7 +131,7 @@ jobs:
     # not. Note the webServer also builds the site inside this budget (up to the
     # 300s webServer.timeout in playwright.config.ts) before a single test runs.
     timeout-minutes: 60
-    # TWENTY LEGS (owner's pick, 2026-12-30; sixteen from 2026-12-23; twelve from 2026-12-04, pick A; eight from 2026-10-29, followups 2945-p7).
+    # TWENTY LEGS for the whole suite (owner's pick, 2026-12-30; sixteen from 2026-12-23; twelve from 2026-12-04, pick A; eight from 2026-10-29, followups 2945-p7).
     # One job ran the whole suite and hit its 45-minute step every scheduled night from 2026-09-22 (on 2026-10-28 it
     # reached test 509 of 2,118). Eight legs were about 23 minutes each in October; by December they ran 30 to 44 minutes
     # on a normal runner, and the same tests run 0.73x to 1.46x as fast from one runner to the next, so a slow runner put
@@ -114,8 +150,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-    name: e2e (shard ${{ matrix.shard }}/20)
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    name: e2e (${{ needs.plan.outputs.scope }}, shard ${{ matrix.shard }}/${{ strategy.job-total }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -233,6 +269,8 @@ jobs:
           # this leg, dealt by measured seconds (e2e/shard-plan.mjs, e2e/shard-weights.json). `--shard`
           # split by test COUNT in project order and stacked WebKit and Gecko into the last legs.
           E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          E2E_SCOPE: ${{ needs.plan.outputs.scope }}
+          E2E_RECORD: ${{ needs.plan.outputs.record }}
 
       # The leg's report text and verdict, for the `e2e-report` job. A leg whose run step timed out
       # writes no verdict, and the report job reads that absence as a failure, never as a pass.
@@ -272,7 +310,7 @@ jobs:
   # verdict (its run step timed out, or the leg never started) is a failure: the suite was not measured.
   # The pass count is summed over the legs, so the stand-down's "N passed" is the whole suite's.
   e2e-report:
-    needs: [e2e]
+    needs: [plan, e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -281,7 +319,8 @@ jobs:
       actions: read # download the legs' artifacts
       issues: write # open / append the rolling tracking issue
     env:
-      LEGS: 20 # the e2e matrix's shard count
+      LEGS: ${{ needs.plan.outputs.legs || 1 }} # the e2e matrix's shard count; 1 if the plan failed, so the missing leg reads as a failure
+      SCOPE: ${{ needs.plan.outputs.scope }}
       # This job checks nothing out, so `gh` has no git remote to read the repository from: the first
       # full run (40914402541) failed its filing step with "failed to run git: not a git repository".
       GH_REPO: ${{ github.repository }}
@@ -338,14 +377,17 @@ jobs:
         run: |
           set -euo pipefail
           TITLE='[studio-e2e] Studio E2E suite failing on main'
+          # The weekly run has a thread of its own, so a green night never answers for a red week.
+          [ "${SCOPE:-}" != weekly ] ||
+          TITLE='[studio-e2e-weekly] Studio E2E weekly suite failing on main'
           REPORT="$GITHUB_WORKSPACE/studio-e2e-report.txt"
           BODY="$GITHUB_WORKSPACE/studio-e2e-body.md"
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           [ -f "$REPORT" ] || echo '(the run step produced no report — it was killed before writing one)' > "$REPORT"
           {
-            echo "The nightly Studio E2E suite failed on \`main@${{ github.sha }}\` (legs: ${{ steps.merge.outputs.legs }})."
+            echo "The Studio E2E suite (${SCOPE:-no} specs) failed on \`main@${{ github.sha }}\` (legs: ${{ steps.merge.outputs.legs }})."
             echo ""
-            echo "What failed (full report + a trace per failed test in the run's artifact):"
+            echo "What failed (the full report is in the run's artifact, with a trace per failed test unless this is the weekly run):"
             echo ""
             echo '```'
             # Matches the never-started case explicitly, not just spec-failure lines: a grep
@@ -434,6 +476,9 @@ jobs:
         run: |
           set -uo pipefail
           TITLE='[studio-e2e] Studio E2E suite failing on main'
+          # The weekly run has a thread of its own, so a green night never answers for a red week.
+          [ "${SCOPE:-}" != weekly ] ||
+          TITLE='[studio-e2e-weekly] Studio E2E weekly suite failing on main'
           REPORT="$GITHUB_WORKSPACE/studio-e2e-report.txt"
           # Condition 3, guarded on the file existing as well — a missing report is the
           # killed-before-writing case the filing step above calls out, and an absent file
@@ -456,7 +501,7 @@ jobs:
           # start at column 0 to avoid leading spaces in the issue text, and a column-0 line
           # ENDS the `run: |` block scalar — the workflow then parses as something else.
           {
-            echo "Measured green on \`main@${{ github.sha }}\`: the deterministic Studio E2E suite passed (${PASSED})."
+            echo "Measured green on \`main@${{ github.sha }}\`: the deterministic Studio E2E suite (${SCOPE} specs) passed (${PASSED})."
             echo ""
             echo "**Left open deliberately.** Part of this suite asserts screenshots against committed baselines, so a green night cannot distinguish a fix from a blessed baseline. Check which happened and close by hand; a recurrence appends here."
             echo ""
@@ -481,6 +526,7 @@ jobs:
   # `--retries=0`: a leak that shows on one try in three is still a leak, and a retry would let
   # it pass as `1 flaky`.
   security:
+    if: github.event.schedule != '11 7 * * 0' # nightly, not in the weekly run
     # No `spec` filter: it runs on every dispatch too (about 3 minutes), so a hand-run probe of a
     # branch proves this job as well. Its issue steps file only for `main`.
     runs-on: ubuntu-24.04
@@ -640,6 +686,7 @@ jobs:
   # docs/package-lock.json's @playwright/test (1.65.1). `--retries=0`: a session that connects on
   # one try in two is still broken.
   firefox-webrtc:
+    if: github.event.schedule != '11 7 * * 0' # nightly, not in the weekly run
     # No `spec` filter, like `security`: it runs on every dispatch, so a hand-run on a branch
     # proves this job as well. Its issue steps file only for `main`.
     runs-on: ubuntu-24.04
@@ -861,6 +908,7 @@ jobs:
   # Chromium only: the claim is per browser build, and the spec runs the CLI on the same Chromium
   # the suite drives. `--retries=0`: a byte that differs on one run in three is still a gap.
   player-parity:
+    if: github.event.schedule != '11 7 * * 0' # nightly, not in the weekly run
     # No `spec` filter, like `security`: it runs on every dispatch, so a hand-run on a branch
     # proves this job as well. Its issue steps file only for `main`.
     #
@@ -1036,7 +1084,7 @@ jobs:
   # the key never reaches an uploaded artifact.
   e2e-ai:
     # A filtered probe (the `spec` input) runs only the specs it names.
-    if: inputs.spec == ''
+    if: inputs.spec == '' && github.event.schedule != '11 7 * * 0'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

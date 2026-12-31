@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { BEACON_HOST, HOSTILE, SEEDED_KEY } from './hostile-deck';
 import { storedOpenRouterKey } from './openrouter-key-helper';
 import { expect, gotoStudio, LIVE_PREVIEW, livePreview, test, typeDeck } from './studio-fixture';

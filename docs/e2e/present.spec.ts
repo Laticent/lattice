@@ -1,3 +1,4 @@
+// @critical: present
 import { expect, gotoStudio, slideCount, test } from './studio-fixture';
 
 // The Present overlay: enter, navigate, switch reader lens, open the slide

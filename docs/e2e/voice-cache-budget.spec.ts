@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import fs from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import os from 'node:os';

@@ -1,3 +1,4 @@
+// @critical: switch and delete decks
 import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, pressNotice, readStorage, test, waitForStudioPaint } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the

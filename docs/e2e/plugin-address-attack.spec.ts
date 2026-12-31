@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, FrameLocator, Page } from '@playwright/test';

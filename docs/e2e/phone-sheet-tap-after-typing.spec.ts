@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import type { Page } from '@playwright/test';
 import { schedulerDrained } from './barriers';
 import { expect, gotoStudio, openDeckSettingsAt, openSection, test } from './studio-fixture';

@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';

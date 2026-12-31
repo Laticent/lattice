@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import type { Page } from '@playwright/test';
 import { CHROME, expect, expectNotice, gotoStudio, openInspector, openSection, persistedCheckpoints, persistedSource, setEditorContent, test } from './studio-fixture';
 

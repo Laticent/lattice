@@ -1,3 +1,4 @@
+// @critical: undo and redo
 // ⌘Z from any focus, on the real Studio (HARD RULE #23): Filo slice 3,
 // engineering/decisions/2026-10-27-filo-undo-history.md §3.5 and §10. Every writer of the deck
 // source commits to ONE history, and the Studio root sends ⌘Z / ⌘⇧Z / Ctrl+Y to it from the

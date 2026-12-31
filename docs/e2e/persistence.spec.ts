@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { appendToEditor, expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, pickTheme, railButtons, readStorage, slideCount, test, waitForStudioPaint } from './studio-fixture';
 
 // Persistence: edits and the palette choice survive a full reload (the app

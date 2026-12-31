@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { expect, gotoStudio, test } from './studio-fixture';
 
 // A reload saves the caret's line and column on the way out (StudioShell `flushActiveDeck`, on pagehide) and puts the caret

@@ -1,3 +1,4 @@
+// @critical: bring in a deck or a picture
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';

@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { expect, type Page } from '@playwright/test';
 import { connectMockModel, routeMockModel, say, toolCall } from './mock-model';
 import { CHROME, checkpointLabels, closeSheets, countNotices, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, openDeckSettingsAt, openHistory, openInspectorTab, openLive, openSection, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';

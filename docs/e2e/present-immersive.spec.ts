@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 // Present on a phone turned sideways (2026-11-20 owner report, defect 2). Docked chrome above and below the slide left
 // it a thumbnail in a 393px-tall landscape box. Now the slide fills the screen and the chrome floats over it, fading a
 // few seconds after the last touch; a tap brings it back, and a tap while it shows hides it.

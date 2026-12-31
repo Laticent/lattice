@@ -1,3 +1,4 @@
+// @critical: present
 import type { Page } from '@playwright/test';
 import { expect, gotoStudio, railButtons, setEditorContent, test, writeDeck } from './studio-fixture';
 

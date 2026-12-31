@@ -1,3 +1,4 @@
+// @critical: live session
 // Live calls: quality readout, per-person volume and High fidelity, against fixtures.
 //
 // Why a bundled harness and not the Studio: the Studio mounts the panel only inside a live session,

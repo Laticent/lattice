@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { devices } from '@playwright/test';
 import { deckEditorText, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 

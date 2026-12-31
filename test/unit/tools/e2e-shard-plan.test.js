@@ -151,16 +151,45 @@ async function nightly() {
 	const { readFileSync } = await import('node:fs');
 	const { default: YAML } = await import('yaml');
 	const { jobs } = YAML.parse(readFileSync(path.join(root, '.github/workflows/studio-e2e-nightly.yml'), 'utf8'));
-	return { e2e: jobs.e2e, report: jobs['e2e-report'] };
+	const script = jobs.plan.steps.find((s) => s.id === 'plan').run;
+	const legs = Object.fromEntries([...script.matchAll(/^\s*(\w+)\) legs=(\d+)/gm)].map((m) => [m[1], Number(m[2])]));
+	return { e2e: jobs.e2e, report: jobs['e2e-report'], script, legs };
 }
 
-test('the report job reads every leg the nightly runs, and no other', async () => {
+test('the report job reads every leg the run has, and no other, in every scope', async () => {
 	// A leg past LEGS is never read, so its failures go unreported; a LEGS past the matrix reads as a leg that never ran.
-	const { e2e, report } = await nightly();
-	const legs = e2e.strategy.matrix.shard;
-	assert.deepEqual(legs, Array.from({ length: legs.length }, (_, i) => i + 1));
-	assert.equal(report.env.LEGS, legs.length);
-	assert.ok(e2e.name.endsWith(`/${legs.length})`), e2e.name);
+	const { execFileSync } = await import('node:child_process');
+	const { mkdtempSync, readFileSync, rmSync } = await import('node:fs');
+	const { tmpdir } = await import('node:os');
+	const { e2e, report, script, legs } = await nightly();
+	assert.equal(e2e.strategy.matrix.shard, '${{ fromJSON(needs.plan.outputs.shards) }}');
+	assert.match(report.env.LEGS, /needs\.plan\.outputs\.legs/);
+	assert.deepEqual(Object.keys(legs), ['nightly', 'weekly', 'all']);
+	const dir = mkdtempSync(path.join(tmpdir(), 'e2e-plan-'));
+	try {
+		for (const [SCOPE, n] of Object.entries(legs)) {
+			const out = path.join(dir, SCOPE);
+			execFileSync('bash', ['-c', script], { env: { ...process.env, SCOPE, GITHUB_OUTPUT: out } });
+			const got = Object.fromEntries(readFileSync(out, 'utf8').trim().split('\n').map((l) => l.split('=')));
+			assert.deepEqual(got, { scope: SCOPE, legs: String(n), record: SCOPE === 'weekly' ? 'off' : 'on-failure', shards: JSON.stringify(Array.from({ length: n }, (_, k) => k + 1)) });
+		}
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('every spec runs nightly or weekly, never both and never neither; an untagged one is weekly', async () => {
+	const { readFileSync } = await import('node:fs');
+	const { listSpecs, scopeSpecs } = await load('docs/e2e/shard-plan.mjs');
+	const dir = path.join(root, 'docs/e2e');
+	const all = listSpecs(dir);
+	const of = (scope) => scopeSpecs(all, scope, (f) => readFileSync(path.join(dir, f), 'utf8'));
+	assert.deepEqual([...of('nightly'), ...of('weekly')].sort(), all);
+	assert.deepEqual(of('all'), all);
+	assert.ok(of('nightly').length && of('weekly').length);
+	const text = { 'a.spec.ts': '// @critical: undo and redo\nx', 'b.spec.ts': 'x // about @critical: specs', 'c.spec.ts': '// @critical:\n' };
+	assert.deepEqual(scopeSpecs(Object.keys(text), 'nightly', (f) => text[f]), ['a.spec.ts']);
+	assert.throws(() => scopeSpecs(all, 'daily', () => ''), /nightly, weekly or all/);
 });
 
 /** Minutes a leg's step should take on a slow runner: the site build, then its tests over 2 workers at the slow rate. */
@@ -178,16 +207,19 @@ test('no leg is expected past 90% of its step limit on a slow runner', async () 
 	// its legs, so add legs or cut test time (both change CI or the suite: the owner's call), not this number.
 	// It reads the committed weights only: a spec with no weight yet, or growth since the last re-bless, is not in it.
 	const { readFileSync } = await import('node:fs');
-	const { planLegs } = await load('docs/e2e/shard-plan.mjs');
-	const { e2e } = await nightly();
+	const { planLegs, scopeSpecs } = await load('docs/e2e/shard-plan.mjs');
+	const { e2e, legs } = await nightly();
 	const limit = e2e.steps.find((s) => s.id === 'e2e')['timeout-minutes'];
 	const weights = JSON.parse(readFileSync(path.join(root, 'docs/e2e/shard-weights.json'), 'utf8'));
 	const pairs = Object.keys(weights).map((k) => k.split('|e2e/'));
 	const projects = [...new Set(pairs.map((p) => p[0]))].map((name) => ({ name }));
 	const specs = [...new Set(pairs.map((p) => p[1]))].sort();
-	const loads = planLegs({ projects, specs, weights, n: e2e.strategy.matrix.shard.length }).map((l) => l.load);
-	const worst = tooLong(loads, limit);
-	assert.equal(worst, null, `a leg is expected to take ${worst?.toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
+	for (const [scope, n] of Object.entries(legs)) {
+		const mine = scopeSpecs(specs, scope, (f) => readFileSync(path.join(root, 'docs/e2e', f), 'utf8'));
+		const loads = planLegs({ projects, specs: mine, weights, n }).map((l) => l.load);
+		const worst = tooLong(loads, limit);
+		assert.equal(worst, null, `${scope}: a leg is expected to take ${worst?.toFixed(1)} min on a slow runner, past 90% of the ${limit}-minute step`);
+	}
 });
 
 test('the headroom check catches the load that was cut on 2026-12-30', () => {

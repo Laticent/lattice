@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 // A deck save the browser refuses is REPORTED, on the real Studio (HARD RULE #23). A full
 // localStorage used to swallow the write in `saveSource`, so the author's edits were lost on
 // reload without a word (engineering/decisions/2026-11-11-studio-storage-pointer-records.md §3).

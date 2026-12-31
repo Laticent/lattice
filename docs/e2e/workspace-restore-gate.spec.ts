@@ -1,3 +1,4 @@
+// @critical: versions, backup and restore
 import fs from 'node:fs';
 import JSZip from 'jszip';
 import type { Notice } from './notices';

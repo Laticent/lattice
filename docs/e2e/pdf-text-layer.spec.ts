@@ -1,3 +1,4 @@
+// @critical: export a PDF
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { type PDFArray, PDFDict, PDFDocument, PDFName, type PDFObject, PDFRawStream } from 'pdf-lib';

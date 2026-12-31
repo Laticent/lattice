@@ -1,3 +1,4 @@
+// @critical: present
 import { schedulerDrained } from './barriers';
 import { expect, expectNotice, gotoStudio, notices, noticeTexts, setEditorContent, slideCount, test } from './studio-fixture';
 

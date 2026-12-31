@@ -1,3 +1,4 @@
+// @critical: export a PDF
 import { readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { expect, expectNotice, gotoStudio, noNotice, railButtons, setEditorContent, test } from './studio-fixture';

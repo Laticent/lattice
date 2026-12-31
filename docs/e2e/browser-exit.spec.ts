@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { execFileSync } from 'node:child_process';
 import { browserExit, exitLine, watchBrowser } from './browser-exit';
 import { expect, test } from './studio-fixture';

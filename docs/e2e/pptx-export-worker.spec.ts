@@ -1,3 +1,4 @@
+// @critical: export PowerPoint or a web page, share
 import { readFileSync } from 'node:fs';
 import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 

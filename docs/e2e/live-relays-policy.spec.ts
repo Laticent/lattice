@@ -1,3 +1,4 @@
+// @critical: security and privacy
 // Live's relays get past the Studio's Content-Security-Policy (#22; engineering/decisions/2026-12-11-studio-csp.md §8).
 //
 // The Studio's policy shipped on 2026-12-12 and refused every relay Live finds peers through: the host went live, the

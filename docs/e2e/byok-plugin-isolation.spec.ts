@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import JSZip from 'jszip';
 import { fakeKey } from '../src/test/fake-key';
 import { storedOpenRouterKey } from './openrouter-key-helper';

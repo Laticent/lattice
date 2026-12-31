@@ -373,7 +373,12 @@ workflow, or `workflow_dispatch` with `spec: e2e/<name>.spec.ts`). It runs only 
 across every project, and files nothing on the rolling issue (only a scheduled or unfiltered
 run on `main` does).
 
-**The nightly's twenty `e2e` legs (eight until 2026-12-04, twelve until 2026-12-23, sixteen until 2026-12-30, each the owner's pick) are dealt by measured time, not by Playwright's `--shard`.** Twenty gives a leg on a slow runner room under the 45-minute step: runners differ about 1.4× in speed, and which leg draws a slow one is chance (`engineering/decisions/2026-12-23-nightly-legs-headroom.md`).
+**Critical specs run every night, the rest on Sundays** (`engineering/decisions/2026-12-31-nightly-critical-paths.md`). A spec
+is critical when its file has the line `// @critical: <what a person does>`; a new spec is weekly unless it has one. The
+nightly keeps a trace, with its film, of each failed test. The weekly run keeps only a screenshot: run the test again with the
+`spec` input to see it on film. Each has its own rolling issue. A hand-run on a branch takes every spec, or one `scope`.
+
+**The whole suite's twenty `e2e` legs (the nightly has 8 and the weekly run 13; the whole suite had eight until 2026-12-04, twelve until 2026-12-23, sixteen until 2026-12-30, each the owner's pick) are dealt by measured time, not by Playwright's `--shard`.** Twenty gives a leg on a slow runner room under the 45-minute step: runners differ about 1.4× in speed, and which leg draws a slow one is chance (`engineering/decisions/2026-12-23-nightly-legs-headroom.md`).
 `--shard=K/N` cuts the test list into equal counts in project order, so every WebKit and Gecko
 test landed in the last legs (2026-11-16: legs 7 and 8 at 38.7 and 43.9 min against the
 45-minute step, leg 1 at 22.1). Each leg sets `E2E_SHARD=K/20` instead, and
@@ -396,8 +401,8 @@ union is the unsharded `--list` with no duplicates (both need a site build in `d
 per-PR jobs run as before.
 
 **Re-bless the weights** when the legs drift past about 1.5x their mean. Download
-`studio-e2e-text-1` to `-20` from three or more recent runs of the whole suite, scheduled or
-dispatched with `spec: e2e/` (a subset's pairs would read as cheap, and so would a leg cut in the newest run), unzip each into `r<run id>-<K>/`, then run
+`studio-e2e-text-1` to `-20` from three or more recent runs of the whole suite, each
+dispatched with `scope: all` (a nightly or weekly run holds only its part, and a leg cut in the newest run would read as cheap), unzip each into `r<run id>-<K>/`, then run
 `node scripts/e2e-shard-bless.mjs <dir>` from `docs/`. It prints each run's measured legs and the
 plan the new weights would give (test seconds over 2 workers). A weight is each test's median over
 the runs, summed over the tests in the newest one, so a file that grew is weighed at its new size; `--write` rewrites the weights.

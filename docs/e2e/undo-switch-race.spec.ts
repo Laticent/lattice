@@ -1,3 +1,4 @@
+// @critical: undo and redo
 import { expect, type Page } from '@playwright/test';
 import { deckSwitcher, expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
 import { deckEditorText, onVault, test, type } from './vault-profile';

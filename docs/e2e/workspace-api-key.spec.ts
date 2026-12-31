@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { storedOpenRouterKey, storedOpenRouterRaw } from './openrouter-key-helper';
 import { expect, gotoStudio, openSettings, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 

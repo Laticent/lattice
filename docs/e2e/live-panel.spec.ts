@@ -1,3 +1,4 @@
+// @critical: live session
 // The Live panel against fixtures: the real <LivePanel> (real menus, Tailwind and palette tokens).
 //
 // Why a bundled harness and not the Studio: the Studio mounts the panel only inside a live session,

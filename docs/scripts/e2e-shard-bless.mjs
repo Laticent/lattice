@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Re-bless e2e/shard-weights.json from scheduled Studio E2E nightly runs.
+ * Re-bless e2e/shard-weights.json from whole-suite Studio E2E runs.
  *
  * Each nightly leg uploads `studio-e2e-text-K` (report.txt, the `list` reporter's output).
  * Unzip those into one folder per run and leg, then:
@@ -14,8 +14,8 @@
  * Weight = seconds per (project, spec file): each test's median over the runs, so one slow night does not
  * set the plan, summed over the tests the NEWEST run ran. Not the median of the file's own totals: a file that gains
  * tests every night then weighs what it did on the middle night (webkit-tablet's filo-live read 624 s at 1,300, #4816).
- * Use three or more recent runs of the WHOLE suite, scheduled or dispatched with `spec: e2e/`. A subset's pairs
- * would read as cheap, and so would a leg cut in the newest run: it prints how many tests the newest run lacks.
+ * Use three or more recent runs of the WHOLE suite: a hand-run with `scope: all`. The nightly and the weekly run each hold
+ * a part of it, and `--write` would drop the other part's weights. A subset's pairs would read as cheap, and so would a leg cut in the newest run: it prints how many tests the newest run lacks.
  * Prints each run's measured per-leg minutes beside the new plan's (test seconds / 2 workers).
  */
 

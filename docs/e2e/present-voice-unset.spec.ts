@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 
 // PRESENT PLAYS ON A PHONE THAT HAS NEVER PICKED A VOICE.

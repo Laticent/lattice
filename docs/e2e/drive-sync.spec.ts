@@ -1,3 +1,4 @@
+// @critical: Google Drive sync
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';

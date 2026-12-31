@@ -1,3 +1,4 @@
+// @critical: a core journey
 import type { Page } from '@playwright/test';
 import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, pressNotice, setEditorContent, test } from './studio-fixture';
 

@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { CHROME, expect, gotoStudio, openDeckSettingsAt, openSection, test } from './studio-fixture';

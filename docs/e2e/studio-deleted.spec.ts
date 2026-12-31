@@ -1,3 +1,4 @@
+// @critical: switch and delete decks
 import type { Page, Route } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { RENDER_NOTICES } from './storage-pin';

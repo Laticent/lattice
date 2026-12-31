@@ -1,3 +1,4 @@
+// @critical: bring in a deck or a picture
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';

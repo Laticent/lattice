@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { documentSettled } from './barriers';
 import { ganttZip } from './plugin-fence-fixture';
 import { logPolicyRefusals } from './policy-refusals';

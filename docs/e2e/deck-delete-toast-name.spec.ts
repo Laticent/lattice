@@ -1,3 +1,4 @@
+// @critical: switch and delete decks
 import type { Page } from '@playwright/test';
 import { deckSwitcher, expect, expectNotice, gotoStudio, setEditorContent, test } from './studio-fixture';
 

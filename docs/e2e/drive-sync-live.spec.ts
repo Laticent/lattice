@@ -1,3 +1,4 @@
+// @critical: Google Drive sync
 import { expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
 import { CADENCE, chip, closeLibrary, connect, deckText, livePair, mdText, openLibrary, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';

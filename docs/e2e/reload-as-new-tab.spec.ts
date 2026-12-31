@@ -1,3 +1,4 @@
+// @critical: two tabs
 import type { Page } from '@playwright/test';
 import { deckEditorText, expect, gotoStudio, reloadAsNewTab, test } from './studio-fixture';
 

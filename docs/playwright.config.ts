@@ -70,18 +70,20 @@ const isCI = !!process.env.CI;
 // 45-minute step, leg 1 at 22.1). With E2E_SHARD set, each project's testMatch becomes the spec files
 // it runs in this leg, dealt by measured seconds per (project, spec) from e2e/shard-weights.json. Every
 // pair lands in exactly one leg. Unset (a laptop, the per-PR jobs), nothing changes. e2e/shard-plan.mjs.
+// E2E_SCOPE, read only with it, keeps the critical specs (`nightly`), the rest (`weekly`) or both (`all`, or unset).
 const E2E_SHARD = process.env.E2E_SHARD;
 const shard = (projects: Project[]): Project[] =>
 	E2E_SHARD
 		? shardProjects(projects, E2E_SHARD, {
 				testDir: fileURLToPath(new URL('./e2e', import.meta.url)),
 				weightsFile: fileURLToPath(new URL('./e2e/shard-weights.json', import.meta.url)),
+				scope: process.env.E2E_SCOPE,
 			})
 		: projects;
 // E2E_RECORD picks what each test records (decision doc §"Watching a run"). Unset or `on`: a trace and a video for every
 // test, the local default, so a run you start yourself leaves the full scrubable record. `on-failure`: no video, and a
 // trace kept only for a test that failed; the Studio nightly sets it (owner's 15A, 2026-12-21). `off`: neither; the
-// per-PR smoke jobs and the platform suites set it. Unset or empty means `on`. Any other value stops the run, so a typo cannot quietly change what is kept.
+// weekly run, the per-PR smoke jobs and the platform suites set it. Unset or empty means `on`. Any other value stops the run, so a typo cannot quietly change what is kept.
 const E2E_RECORD = process.env.E2E_RECORD || 'on'; // empty counts as unset, as it did before
 const RECORDING = {
 	on: { trace: 'on', video: 'on' },

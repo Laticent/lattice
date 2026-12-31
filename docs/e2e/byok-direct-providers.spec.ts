@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { fakeKey } from '../src/test/fake-key';
 import { CHROME, closeSettings, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 

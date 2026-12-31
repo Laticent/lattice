@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import type { BrowserContext, Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { BEACON_HOST, HOSTILE, SEEDED_KEY } from './hostile-deck';

@@ -1,3 +1,4 @@
+// @critical: export PowerPoint or a web page, share
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, expectNotice, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './studio-fixture';

@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, isPhone, railButtons, setEditorContent, test, typeDeck } from './studio-fixture';
 
 // Steps are a behavior: one slide, walked in place

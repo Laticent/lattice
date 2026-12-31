@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { expect, type Page, test } from '@playwright/test';
 import { askWorker as ask, cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
 import { waitForStudioPaint } from './studio-fixture';

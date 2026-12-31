@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { layoutSettled } from './barriers';
 import { watchStillness } from './stillness';
 import { expect, gotoStudio, test } from './studio-fixture';

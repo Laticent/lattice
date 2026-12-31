@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 
 // The caption band and the slide each own their space: pressing Play, which fades the caption crawl in, and Pause,

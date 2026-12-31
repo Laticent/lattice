@@ -1,3 +1,4 @@
+// @critical: export PowerPoint or a web page, share
 import { createRequire } from 'node:module';
 import type JSZip from 'jszip';
 import { currentSlide, expect, expectNotice, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';

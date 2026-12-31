@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // THE CHART CARD IN PRESENT, on the real Present surface (HARD RULE #23). Present mounts the same

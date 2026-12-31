@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { pauseFrames } from './frame-clock';
 import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { expect, openPresentWithGuide, test } from './studio-fixture';

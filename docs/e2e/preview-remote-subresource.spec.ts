@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { expect, test } from './studio-fixture';
 
 // ── #1753: a deck cannot make the preview frame fetch a remote URL ─────────────────────

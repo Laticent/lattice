@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // A Play pressed in the navigation gap still plays the slide that is up.

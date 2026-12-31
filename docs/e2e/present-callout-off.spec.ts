@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { enterPresent, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // The callout plugin's off switch on the real Present overlay (lib/plugins/callout/callout.docs.md).
