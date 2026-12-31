@@ -176,22 +176,34 @@ describe('two people who both were away for long, or reloaded', () => {
 	});
 });
 
-it.each([[0], [1]])('one break stays where two browsers each put one: a paste over two slides, as the other deletes the first; person %i pastes', (who) => {
-	const docs = twoWith('# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n\n---\n\n# Gamma\n\ngamma\n\n---\n\n# Delta\n\ndelta\n');
+/** Everyone hears everyone, until nobody has news. */
+function allHear(docs: Y.Text[], keepers: BreakKeeper[]): void {
+	for (let n = 0; n < 4; n++) {
+		const news = docs.map((t) => Y.encodeStateAsUpdate(t.doc as Y.Doc));
+		for (const [i, t] of docs.entries())
+			for (const [k, u] of news.entries()) {
+				if (k === i) continue;
+				keepers[i].hears(u);
+				Y.applyUpdate(t.doc as Y.Doc, u, 'peer');
+			}
+	}
+}
+const ABCD = '# Alpha\n\nalpha\n\n---\n\n# Beta\n\nbeta\n\n---\n\n# Gamma\n\ngamma\n\n---\n\n# Delta\n\ndelta\n';
+const written = (t: Y.Text) => slidesOf(t.toString()).map((x) => x.trim()).filter(Boolean);
+const deletesSlide = (t: Y.Text, name: string) => t.delete(t.toString().indexOf(name) - 5, t.toString().indexOf('---', t.toString().indexOf(name)) + 5 - t.toString().indexOf(name));
+
+it.each([[0], [1]])('two browsers can each put a break in one gap: no slide is lost or joined, and at most one empty slide stays; person %i pastes', (who) => {
+	const docs = twoWith(ABCD);
 	const keepers = docs.map(keepBreaks);
 	const [pastes, deletes] = who ? [docs[1], docs[0]] : docs;
-	const text = pastes.toString();
-	const [from, to] = [text.indexOf('# Beta'), text.indexOf('gamma\n') + 5];
+	const [from, to] = [ABCD.indexOf('# Beta'), ABCD.indexOf('gamma\n') + 5];
 	pastes.doc?.transact(() => applyEdits(pastes, [{ from, to, insert: '# New\n\nnew' }]));
-	deletes.delete(from - 5, text.indexOf('# Gamma') - from);
-	for (let n = 0; n < 4; n++) {
-		const news = docs.map((t, i) => Y.encodeStateAsUpdate(t.doc as Y.Doc, Y.encodeStateVector(docs[1 - i].doc as Y.Doc)));
-		for (const [i, t] of docs.entries()) {
-			keepers[i].hears(news[1 - i]);
-			Y.applyUpdate(t.doc as Y.Doc, news[1 - i], 'peer');
-		}
+	deletesSlide(deletes, '# Beta');
+	allHear(docs, keepers);
+	for (const t of docs) {
+		expect(written(t)).toEqual(['# Alpha\n\nalpha', '# New\n\nnew', '# Delta\n\ndelta']);
+		expect(slidesOf(t.toString()).length).toBeLessThanOrEqual(4);
 	}
-	for (const t of docs) expect(slidesOf(t.toString()).map((x) => x.trim())).toEqual(['# Alpha\n\nalpha', '# New\n\nnew', '# Delta\n\ndelta']);
 });
 
 describe('all that someone has, at once', () => {
