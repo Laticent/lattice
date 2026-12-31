@@ -25,7 +25,7 @@ import { b64, unb64 } from '@/lib/base64';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, type Joined, joinedIn, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, partLines, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 import { type Early, type State, stepOf, sumOf } from './typed-early';
@@ -324,15 +324,21 @@ export class DeckVault {
 		const fresh = files.filter((e) => DOC_RE.test(e.path) && e.path !== mine && open.seen.get(e.path)?.revision !== e.revision);
 		return { files, fresh, bytes: await Promise.all(fresh.map((e) => bytesOf(this.vault, e.path))) };
 	}
+	/** Files are in the doc, which was at `had`. A break they were short of is this page's to save (`appliedApart`). */
+	private heard(id: string, open: Open, had: Joined): void {
+		rebase(open);
+		for (const u of partLines(open.doc, had)) this.hold(id, open, u);
+	}
 	private async readFiles(id: string, open: Open, mine: string): Promise<void> {
 		const { files, fresh, bytes } = await this.unread(id, open, mine);
 		if ((gone(open, files, mine) || rewritten(open, fresh, bytes)) && !(await this.reread(id, open, mine))) return this.toNewHistory(id, open, mine);
 		// Every new file first: the list is in path order, not causal order, and Yjs parks an early update until what it
 		// depends on arrives. Only what is still pending after all of them is from history this doc lacks.
+		const had = joinedIn(open.doc);
 		for (const u of bytes) yApply(open.doc, u);
 		if (!hasPending(open.doc)) {
 			if (docText(open.doc) !== '' || files.some((e) => BASE_RE.test(e.path))) markRead(open, fresh, bytes);
-			rebase(open);
+			this.heard(id, open, had);
 			return;
 		}
 		// Finding 2b-ii: reopen from the files, which sets the stray update aside (and never marks it seen), and keep
@@ -559,7 +565,7 @@ export class DeckVault {
 			updates.push({ name: e.path, bytes });
 			seen.set(e.path, read(e, bytes));
 		}
-		const { doc, pending } = loadDoc(pageClient(), base, updates);
+		const { doc, joined, pending } = loadDoc(pageClient(), base, updates);
 		for (const name of pending) seen.delete(name); // a set-aside file is tried again on the next catch-up
 		// This page's own file can be here before the doc is: the deck was deleted and brought back. What it holds is this
 		// page's to write again with the rest, or the next save would write over it.
@@ -567,6 +573,7 @@ export class DeckVault {
 		seen.delete(mine);
 		// No base and no text: strays of a deleted deck, not a deck. (An older deck can lack a base: its updates hold its text.)
 		if (!bases.length && docText(doc) === '') return { ...this.nothing(), promotedAt: this.now() };
+		own.push(...partLines(doc, joined)); // two pages' files can run two lines together
 		return { doc, seen, own, kept: 0, level: 0, behind: own.length > 0, base: docText(doc), sent: { from: '', sum: '' }, ready: false, promotedAt: this.now(), since: own.length ? this.now() : null, timer: null };
 	}
 
@@ -837,9 +844,10 @@ export class DeckVault {
 		if (gone(open, files, mine) || rewritten(open, fresh, bytes)) {
 			if (await this.reread(id, open, mine)) rebase(open);
 		} else if (all && fits(open.doc, all)) {
+			const had = joinedIn(open.doc);
 			yApply(open.doc, all); // as one: two files can each need the other (#4696)
 			markRead(open, fresh, bytes);
-			rebase(open);
+			this.heard(id, open, had);
 		}
 		return { text: this.textOf(id) };
 	}

@@ -200,11 +200,22 @@ made two, and text deleted since could come back. An empty first version still h
 edits hang on it, so they fit this deck and no other history. A built-in deck nobody saved has a text of its own: that is
 its first version, and the first edit goes on top as steps too.
 
-**Two pages that type on one empty line get a line each** (`appliedApart` in `deck-doc.ts`). Yjs puts "one" and "two" side
-by side, which reads "onetwo". The letters say what each page had in front of it when it typed: where neither had the
-other's, a line break goes between them. A line that one page typed and the next one typed on stays one line. Telling
-the two apart by the text alone cut such lines in two. The break's client id is made from the two letters it parts, so
-every page makes the same one, and a break a person took out does not come back.
+**A line written again goes in where the old one stood** (`applyLineEdit` in `deck-doc.ts`). A save writes whole lines. The
+new line used to go beside the old one, so the pages' ids decided whether another page's line landed above it or below, and
+a change to the deck's last line took out the break ahead of it. Now it goes in among the old line's letters: a line put
+above stays above, one put below stays below, and that break stays. A deck's first version and an edit from outside keep the
+old way (`applyLineDiff`), because two devices, perhaps on two versions of the code, must make the same letters of them.
+
+**A merge that runs two lines together gets its line break back** (`appliedApart`, `partLines`). Two pages can type on one
+empty line, or one can take out the break the other's line stands on, and Yjs then puts "one" and "two" side by side:
+"onetwo". A save writes whole lines, so letters on one line are always one run of one page's; two runs side by side had a
+break between them. It goes in wherever another page's letters come in: from its record, from the deck's files, from an edit
+made outside. A line that already read so before is left alone. The break's client id is made from the two letters it parts,
+so every page makes the same one, and a break a person took out does not come back.
+
+**A page remembers how the text on its screen was made, not only the newest text.** Until the editor listens, the screen can
+show an older text than the page's store. The next keys stand on what is on the screen. Before, they were kept as typed on a
+text with no state, which no later page could place.
 
 **A startup copy can be behind its page's doc.** Another tab's line comes into the doc a moment before it is on the screen.
 The copy then names the doc's state and the step from that text to the one shown (`view`). What the next page types on the

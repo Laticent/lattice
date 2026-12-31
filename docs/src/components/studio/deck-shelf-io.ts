@@ -158,7 +158,7 @@ export async function learnState(id: string): Promise<void> {
 	if (text === undefined || shelfOf().early().originOf(id, text)) return;
 	const head = await (await shelfEngine())?.headAt(id, text).catch(() => null);
 	if (!head || shelfOf().early().originOf(id, text)) return;
-	shelfOf().early().know(id, text, { on: { head }, runs: [], from: '' });
+	shelfOf().early().know(id, text, { on: { head }, runs: [], from: '' }, shelfOf().shelf.get(id)?.base);
 	if (shelfOf().shelf.get(id)?.text === text) shelfOf().writeBootCache(id); // the startup copy says so too
 }
 /** The startup copy of `id`, when this page has its text. */
@@ -182,7 +182,7 @@ function showLanded(dv: DeckVault, id: string, merged: string): void {
 	const shown = shelfOf().shelf.get(id)?.text;
 	if (lacks(dv, id, merged)) {
 		if (!coming.get(id)?.size) landRecords(dv, id); // no landing waits that could carry it
-	} else if (shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? shown)) heardDeck(id, merged, shown);
+	} else if (shown !== undefined && merged !== shown && shown === (lastSaved.get(id) ?? shown)) heardDeck(id, merged, lastSaved.get(id));
 }
 /**
  * Save `source` over `base`. The edit goes into this page's doc and its record at once, in this turn, when the doc is open

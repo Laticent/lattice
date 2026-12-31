@@ -94,7 +94,10 @@ export function dropText({ local, session }: Stores, key: string): void {
 /** One page's edits that no doc has yet, per deck, and where the text it shows comes from. */
 export function earlyTyped(page: string, stores: Stores) {
 	const typed = new Map<string, { list: Early[]; text: string }>();
-	const known = new Map<string, { text: string; early: Early }>();
+	/** The text last learned, and the one an editor that does not listen yet still shows. */
+	const known = new Map<string, { text: string; early: Early }[]>();
+	const knownOf = (deck: string, text: string | undefined): Early | undefined => known.get(deck)?.find((k) => k.text === text)?.early;
+	const learn = (deck: string, text: string, early: Early, shown?: string) => void known.set(deck, [{ text, early }, ...(known.get(deck) ?? []).filter((k) => k.text === shown && k.text !== text)]);
 	const write = (name: string, deck: string, list: Early[], sum: string) => keepText(stores, `${EARLY_PREFIX}${name}-${deck}`, JSON.stringify({ v: 1, at: Date.now(), sum, list }));
 	const drop = (deck: string) => {
 		typed.delete(deck);
@@ -103,19 +106,19 @@ export function earlyTyped(page: string, stores: Stores) {
 	return {
 		/** In the keys of what this page keeps, and in the Web Lock that says it is open. */
 		page,
-		/** The deck's shown text is `text`, and `early` says how to make it. */
-		know: (deck: string, text: string, early: Early) => void known.set(deck, { text, early }),
+		/** `early` says how to make `text`, the deck's now. `shown`: what the editor still shows; how to make that stays known, for
+		 *  it is what is typed on next. */
+		know: learn,
 		/** How to make `text`, for the startup copy; undefined while that is not known. */
 		originOf(deck: string, text: string): Early | undefined {
 			const t = typed.get(deck);
 			if (t?.text === text && t.list.length === 1) return t.list[0];
-			const k = known.get(deck);
-			return k?.text === text ? k.early : undefined;
+			return knownOf(deck, text);
 		},
 		/** How to make `text`, when it was shown before its last lines were saved: another page's steps are in it. */
 		borrowed(deck: string, text: string | undefined): Early | undefined {
-			const k = known.get(deck);
-			return k?.text === text && k?.early.runs.length ? k.early : undefined;
+			const k = knownOf(deck, text);
+			return k?.runs.length ? k : undefined;
 		},
 		/** `deck` starts here with `text` in it, new or after it was deleted elsewhere: that is its first version, and what is
 		 *  typed next stands on it. */
@@ -133,8 +136,7 @@ export function earlyTyped(page: string, stores: Stores) {
 			let t = typed.get(deck);
 			if (base === next && t?.text !== base) return undefined;
 			if (!t || t.text !== base) {
-				const k = known.get(deck);
-				const from = k?.text === base ? k.early : { on: { text: base }, runs: [] };
+				const from = knownOf(deck, base) ?? { on: { text: base }, runs: [] };
 				const run = { by: newLetters(), steps: [] };
 				t = { list: [...(t?.list ?? []), { on: from.on, runs: [...from.runs.map((r) => ({ by: r.by, steps: [...r.steps] })), run], from: sumOf(base) }], text: base };
 				typed.set(deck, t);
@@ -151,7 +153,7 @@ export function earlyTyped(page: string, stores: Stores) {
 			const t = typed.get(deck);
 			if (!t) return;
 			const last = t.list[t.list.length - 1];
-			if (took.has(last) && 'head' in last.on && asSteps(last)) known.set(deck, { text: t.text, early: last });
+			if (took.has(last) && 'head' in last.on && asSteps(last)) learn(deck, t.text, last);
 			t.list = t.list.filter((e) => !took.has(e));
 			if (t.list.length) write(page, deck, t.list, sumOf(t.text));
 			else drop(deck);

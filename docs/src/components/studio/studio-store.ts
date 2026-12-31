@@ -707,7 +707,7 @@ function shelveSlot(c: FilledSlot): void {
 	// A deck this tab opened from its key: its editor shows that text, and the copy is another tab's by now.
 	const text = openedText.get(c.id) ?? normalizeSourceText(c.text);
 	shelf.set(c.id, { text, base: text });
-	if (c.early && text === c.text) early.know(c.id, text, c.early);
+	if (c.early && text === c.text) early.know(c.id, text, c.early, shelf.get(c.id)?.base);
 }
 function shelfText(id: string): string | null {
 	if (!isVaultDeck(id)) return null;
@@ -739,13 +739,13 @@ function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 
 /** How `text` of `id` is made: this page's doc says so once it is open, else the slot or the stamp it came from. */
 function originOf(id: string, text: string): Early | undefined {
 	const at = ioMod?.stateOf(id, text);
-	const know = () => at && early.know(id, text, { on: at, runs: [], from: '' });
+	const know = () => at && early.know(id, text, { on: at, runs: [], from: '' }, shelf.get(id)?.base);
 	if (!at?.view) know();
 	const known = early.originOf(id, text);
 	if (known) return known;
 	// Heard from the tab that saved it: that tab's copy says it, and this one goes over it.
 	const theirs = read<BootSlot>(BOOT_SRC_LS);
-	if (theirs?.early && theirs.id === id && theirs.text === text) early.know(id, text, theirs.early);
+	if (theirs?.early && theirs.id === id && theirs.text === text) early.know(id, text, theirs.early, shelf.get(id)?.base);
 	else know(); // the screen is behind this page's doc: another tab's line is in it and not shown yet
 	return early.originOf(id, text);
 }

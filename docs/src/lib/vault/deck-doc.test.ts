@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { stepOf } from '../../components/studio/typed-early';
 import { flat, heapHeld } from '../heap-held.test-helper';
-import { adoptOutside, appliedApart, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, playSteps, spliceTo, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, appliedApart, applyLineDiff, applyLineEdit, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, firstVersion, hasPending, headOf, holds, lineDiff, loadDoc, localSave, partLines, playSteps, spliceTo, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -632,4 +632,88 @@ it('playSteps on a screen that was behind the doc: the line it did not show stay
 	expect(play()).toEqual(play());
 	Y.applyUpdate(doc, play());
 	expect(docText(doc)).toBe('unseen\nb\nmine\n');
+});
+
+describe('two pages’ saves of one deck, neither having seen the other', () => {
+	const docOf = (text: string) => {
+		const d = deckDoc(7);
+		localSave(d, '', text);
+		return d;
+	};
+	const WORDS = ['', '', '- a', '- b', '# H', 'x'];
+	const lines = (r: () => number) => Array.from({ length: Math.floor(r() * 5) }, () => WORDS[Math.floor(r() * WORDS.length)]);
+	const changed = (r: () => number, text: string, tag: string) => {
+		const L = text.split('\n');
+		for (let k = 0; k < 1 + r() * 3; k++) {
+			const x = Math.floor(r() * (L.length + 1));
+			const q = r();
+			if (q < 0.4) L.splice(x, 0, `${tag}${k}`);
+			else if (q < 0.6) L.splice(x, 1);
+			else if (x < L.length) L[x] += `${tag}${k}`;
+		}
+		return L.join('\n');
+	};
+
+	it('any two edits, in either order: one text, and every line of it is a whole line of one page’s', () => {
+		const r = rng(SEED + 40);
+		for (let round = 0; round < 4_000; round++) {
+			const on = docOf(lines(r).join('\n'));
+			const was = docText(on);
+			const [a, b] = [clone(on, 1001 + (round % 2)), clone(on, 1002 - (round % 2))];
+			const texts = [changed(r, was, 'p'), changed(r, was, 'q')];
+			for (const [i, d] of [a, b].entries()) {
+				localSave(d, was, texts[i]);
+				expect(docText(d)).toBe(texts[i]);
+			}
+			const [ua, ub] = [encodeDoc(a), encodeDoc(b)];
+			appliedApart(a, ub);
+			appliedApart(b, ua);
+			appliedApart(a, encodeDoc(b)); // the breaks each put in
+			appliedApart(b, encodeDoc(a));
+			const what = JSON.stringify([was, ...texts, docText(a)]);
+			expect(docText(b), what).toBe(docText(a));
+			const known = new Set([was, ...texts].flatMap((x) => x.split('\n')).concat(''));
+			expect(docText(a).split('\n').filter((l) => !known.has(l)), what).toEqual([]);
+			for (const w of texts.flatMap((x) => x.match(/[pq]\d/g) ?? [])) expect(docText(a).split(w), what).toHaveLength(2);
+		}
+	});
+	it('a line put above one that changes stays above it, and one put below stays below', () => {
+		const was = 'one\ntwo\nthree';
+		for (const [mine, theirs, both] of [
+			['one\nTWO\nthree', 'one\nnew\ntwo\nthree', 'one\nnew\nTWO\nthree'],
+			['one\nTWO\nthree', 'one\ntwo\nnew\nthree', 'one\nTWO\nnew\nthree'],
+			['one\ntwo\nTHREE', 'one\ntwo\nnew\nthree', 'one\ntwo\nnew\nTHREE'],
+			['one\ntwo\nTHREE', 'one\ntwo\nthree\nnew', 'one\ntwo\nTHREE\nnew'],
+		])
+			for (const ids of [[11, 12], [12, 11]]) {
+				const on = docOf(was);
+				const [a, b] = ids.map((id) => clone(on, id));
+				localSave(a, was, mine);
+				localSave(b, was, theirs);
+				appliedApart(a, encodeDoc(b));
+				expect(docText(a)).toBe(both);
+				expect(threeWayText(was, mine, theirs)).toBe(both);
+			}
+	});
+	it('a line that ran together before stays as it is when something else comes in', () => {
+		const on = docOf('a\n');
+		const [one, two] = [clone(on, 11), clone(on, 12)];
+		localSave(one, 'a\n', 'a\none');
+		localSave(two, 'a\n', 'a\ntwo');
+		Y.applyUpdate(one, encodeDoc(two)); // as an older version did
+		const joined = docText(one);
+		expect(['a\nonetwo', 'a\ntwoone']).toContain(joined);
+		const other = clone(one, 13);
+		localSave(other, joined, `new\n${joined}`);
+		appliedApart(one, encodeDoc(other));
+		expect(docText(one)).toBe(`new\n${joined}`);
+		expect(partLines(one, loadDoc(9, encodeDoc(one), []).joined)).toEqual([]);
+	});
+	it('a deck’s first version keeps the bytes every version of the code has written: two devices make the same letters', async () => {
+		const sum = async (text: string) => Buffer.from(await crypto.subtle.digest('SHA-256', firstVersion('deck', { text, sha: 'sha' }, { text, sha: 'sha' }).slice())).toString('hex').slice(0, 16);
+		expect(await Promise.all(['# A\n\none\n', '# A\n\none', 'x'].map(sum))).toEqual(['6ccb8a9ddd40ce81', '9f8a249fb7873899', 'e04a7246b7a43398']);
+	});
+	it('applyLineEdit refuses a text that is not the doc’s', () => {
+		expect(() => applyLineEdit(docOf('a').getText(DECK_TEXT), 'b', 'c')).toThrow('not at `from`');
+	});
 });
