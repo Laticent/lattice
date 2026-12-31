@@ -1,6 +1,6 @@
 ---
 summary: Why each door in the Studio froze the page, what fixed it, and the five habits that keep it gone.
-status: in-progress
+status: shipped
 ---
 
 # Opening anything in the Studio, without a freeze
