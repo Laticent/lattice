@@ -9,6 +9,7 @@ import { notify, notifyAction } from '@/lib/notify';
 import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
+import { notesOf } from '../../lib/slide-directives';
 import { addComment } from './slide-comments';
 import { type NoteName, setSlideNote } from './slide-notes';
 import { dropWords, keepWords, onlyInThisTab, onWaitingWords, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
@@ -172,27 +173,51 @@ export function useWaitingWords(deckId: string): WaitingWords[] {
 	return list.deckId === deckId ? list.words : [];
 }
 
-/** The lines of `slide` as they read without its notes, which keep their place as spaces. */
-const linesOf = (slide: string) => slide.replace(/<!--[\s\S]*?(?:-->|$)/g, (note) => note.replace(/[^\n]/g, ' ')).split('\n');
+type Line = { at: number; from: number; to: number; text: string };
+/** The lines of `slide` that say something once its notes are left out. */
+function linesOf(slide: string): Line[] {
+	const bare = notesOf(slide).reduce((t, n) => t.slice(0, n.from) + t.slice(n.from, n.to).replace(/[^\n]/g, ' ') + t.slice(n.to), slide);
+	let at = 0;
+	return bare.split('\n').flatMap((line) => {
+		const text = line.trim();
+		const from = at + line.indexOf(text);
+		const read = { at, from, to: from + text.length, text };
+		at += line.length + 1;
+		return text ? [read] : [];
+	});
+}
 
-/** At which lines `slide` has `text`, as whole lines: "cost" is not on a slide that says "costs". */
-function linesAt(slide: string, text: string): number[] {
-	const [lines, find] = [linesOf(slide), text.split('\n')];
-	return lines.flatMap((_, i) => (find.every((line, k) => lines[i + k]?.trim() === line.trim()) ? [i] : []));
+/** The places where `slide` has `text`, as whole lines: "cost" is not on a slide that says "costs". Blank lines don't count. */
+function linesAt(slide: string, text: string): Line[][] {
+	const [lines, find] = [linesOf(slide), linesOf(text)];
+	return find.length ? lines.flatMap((_, i) => (find.every((line, k) => lines[i + k]?.text === line.text) ? [lines.slice(i, i + find.length)] : [])) : [];
+}
+
+/** `text` with `by` more spaces or tabs before each of its lines; and without those all of them have. */
+const indent = (text: string, by: string) => text.replace(/^(?=.*\S)/gm, by);
+function dedent(text: string): string {
+	const all = text.split('\n').filter((line) => line.trim()).map((line) => /^\s*/.exec(line)?.[0].length ?? 0);
+	return text.split('\n').map((line) => line.slice(Math.min(...all))).join('\n').trim();
 }
 
 /** `slide` with `text` in the lines it was typed in, when the slide still has them as they `was`; else after its own text. */
-export function putLines(slide: string, { text, was }: Pick<WaitingWords, 'text' | 'was'>): string {
+export function putLines(slide: string, { text, was = '' }: Pick<WaitingWords, 'text' | 'was'>): string {
 	if (linesAt(slide, text).length) return slide;
-	const at = was ? linesAt(slide, was) : [];
-	if (!was || at.length !== 1) return `${slide.trimEnd()}\n\n${text}`;
-	const [lines, read, before, after] = [slide.split('\n'), linesOf(slide), was.split('\n'), text.split('\n')];
-	before.forEach((line, k) => {
-		const from = read[at[0] + k].indexOf(line.trim());
-		const now = k === before.length - 1 ? after.slice(k).join('\n') : (after[k] ?? '');
-		lines[at[0] + k] = lines[at[0] + k].slice(0, from) + now + lines[at[0] + k].slice(from + line.trim().length);
-	});
-	return lines.join('\n');
+	const places = linesAt(slide, was);
+	if (places.length !== 1) {
+		const [above, below] = [slide.trimEnd(), dedent(text)];
+		// Two rows of a table, or two points of a list, stay together.
+		const alike = [/^\s*\|/, /^\s*(?:[-*+]|\d+[.)])\s/].some((kind) => kind.test(above.split('\n').at(-1) ?? '') && kind.test(below));
+		return `${above}${alike ? '\n' : '\n\n'}${below}`;
+	}
+	const [first, last] = [places[0][0], places[0].at(-1) as Line];
+	// The lines may be further in than they were.
+	const [now, old] = [slide.slice(first.at, first.from), /^\s*/.exec(was)?.[0] ?? ''];
+	const alone = !now.trim();
+	const lines = alone && now.startsWith(old) ? indent(text.trimEnd(), now.slice(old.length)) : text.trimEnd();
+	const start = alone ? first.at : first.from;
+	const inside = notesOf(slide).filter((n) => n.from >= start && n.to <= last.to).map((n) => `\n\n${slide.slice(n.from, n.to)}`);
+	return slide.slice(0, start) + (alone ? lines : lines.trimStart()) + inside.join('') + slide.slice(last.to);
 }
 
 /** How the slide panel puts words on a slide: `at` of the deck, or the slide shown. False: refused. */

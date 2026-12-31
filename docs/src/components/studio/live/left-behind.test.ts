@@ -117,6 +117,41 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		expect(p.found[2]).toEqual([]);
 	});
 
+	// The delete takes the separator above the slide, so my letters come right after the last letter of the slide above.
+	it.each(['alpha', '- a bullet', 'alpha.'])('are found at the start of a line, and over a word, below a slide that ends in %j', (last) => {
+		const deck = DECK.replace('alpha', last);
+		for (const [typed, over, was] of [['MINE ', '', 'beta'], ['MINE', 'beta', '']]) for (const op of [deleteSlide(deck, 1), moveSlide(deck, 1, 2)]) {
+			const p = people(2, deck);
+			const at = deck.indexOf('beta');
+			p.edit(1, [{ from: at, to: at + over.length, insert: typed }]);
+			p.edit(0, studioEdits(deck, op));
+			p.meet();
+			expect(p.found[1].map((x) => x.words)).toEqual([[{ field: 'text', text: over ? 'MINE' : 'MINE beta', was }]]);
+			expect(cleaned(p.text(1), p.found[1])).not.toContain('MINE');
+		}
+	});
+
+	it.each([
+		['nested bullets, with their indentation', '- Title', '\n  - body one', '  - body one', ''],
+		['code, with its indentation', 'def f():', '\n    return 1', '    return 1', ''],
+		['two paragraphs, apart', 'beta', '\n\nfirst\n\nsecond', 'first\n\nsecond', ''],
+	])('are kept as they were typed: %s', (_, line, typed, text, was) => {
+		const p = people(2, DECK.replace('beta', line));
+		p.add(1, line, typed);
+		p.cut(0, '# Two', '# Three');
+		p.meet();
+		expect(p.found[1].map((x) => x.words)).toEqual([[{ field: 'text', text, was }]]);
+	});
+
+	it('are one text when two lines of the slide have some, with what is between them', () => {
+		const p = people(2, DECK.replace('beta', 'beta\n\n<!-- @say{said} -->\n\nmore'));
+		p.add(1, '# Two', ' MINE1');
+		p.add(1, 'more', ' MINE2');
+		p.cut(0, '# Two', '# Three');
+		p.meet();
+		expect(p.found[1].map((x) => x.words)).toEqual([[{ field: 'text', text: '# Two MINE1\n\nbeta\n\nmore MINE2', was: '# Two\n\nbeta\n\nmore' }]]);
+	});
+
 	it('are not looked for when the other person had them and says so late: their change has the letters next to its own', () => {
 		const [me, other] = [1, 2].map((clientID) => Object.assign(new Y.Doc(), { clientID }));
 		const [mine, theirs] = [me, other].map((d) => d.getText('t'));
@@ -147,7 +182,7 @@ describe('words whose slide a co-editor deleted before they had them', () => {
 		['another slide goes', (p) => { p.add(1, 'beta', ' MINE'); p.cut(0, '\n---\n\n# Three'); }],
 		['a slide is added next to the one that goes', (p) => { p.add(1, 'beta\n', '\n---\n\n# New\n\nMINE\n'); p.cut(0, '\n---\n\n# Three'); }],
 		['a slide is added after the one that goes', (p) => { p.add(1, 'gamma', '\n\n---\n\n# New\n\nMINE'); p.cut(0, '\n---\n\n# Three'); }],
-		['they run on into a word that stays', (p) => { p.add(1, 'beta\n\n---\n\n# ', 'MINE'); p.add(1, 'beta', ' MINE'); p.cut(0, '\n---\n\n# Two', 'Three'); }],
+		['they run on into a word that stays', (p) => { p.add(1, 'beta\n\n---\n\n# ', 'MINE'); p.cut(0, '\n---\n\n# Two', 'Three'); }],
 		['they hold a slide break', (p) => { p.add(1, 'beta', ' MINE\n---\n\n# New\n\nnew'); p.cut(0, '# Two', '# Three'); }],
 		['the new letters are only spaces', (p) => { p.add(1, 'beta', '  \n'); p.cut(0, '# Two', '# Three'); }],
 	] as [string, (p: ReturnType<typeof people>) => void][])('are not looked for when %s', (_, act) => {
@@ -172,17 +207,18 @@ describe('one person types while another adds, moves or deletes one slide', () =
 	]);
 	it.each(ops)('%s', (what, op) => {
 		const wrong: string[] = [];
-		for (const end of ['', '\n']) for (const author of [0, 1]) for (const h of NAMES) for (const [where, after, words] of [['in a line', `body ${h}`, 'MINE'], ['at the end', `body ${h}.`, ' MINE'], ['as a note', `body ${h}.`, '\n\n<!-- @say{MINE} -->']]) {
+		for (const last of ['.', '']) for (const end of ['', '\n']) for (const author of [0, 1]) for (const h of NAMES) for (const [where, after, words] of [['in a line', `body ${h}`, last && 'MINE'], ['at the end', `body ${h}${last}`, ' MINE'], ['at the start of a line', `# ${h}\n\n`, 'MINE '], ['as a note', `body ${h}${last}`, '\n\n<!-- @say{MINE} -->']]) {
+			if (!words) continue;
 			// Nothing follows the last slide of such a deck, so a slide put in after it is in the same place as what is typed there.
-			if (!end && h === 'D' && where !== 'in a line' && /after D|to 3/.test(what)) continue;
-			const p = people(2, NAMES.map((x) => `# ${x}\n\nbody ${x}.`).join('\n\n---\n\n') + end);
+			if (!end && h === 'D' && /^a[ts] (the end|a note)/.test(where) && /after D|to 3/.test(what)) continue;
+			const p = people(2, NAMES.map((x) => `# ${x}\n\nbody ${x}${last}`).join('\n\n---\n\n') + end);
 			p.add(author, after, words);
 			p.edit(author ? 0 : 1, studioEdits(p.text(author ? 0 : 1), op(p.text(author ? 0 : 1))));
 			p.meet();
 			const deck = cleaned(p.text(author), p.found[author]);
 			const on = deck.split('---').filter((x) => x.includes('MINE')).map((x) => x.match(/# \w/g)?.join());
 			const waits = p.found[author].length;
-			if (on.length + waits !== 1 || (on.length && on[0] !== `# ${h}`) || p.found[author ? 0 : 1].length) wrong.push(`${where} of ${h}, by ${author}${end && ', deck ends in a line break'}: on ${on}, waits ${waits}`);
+			if (on.length + waits !== 1 || (on.length && on[0] !== `# ${h}`) || p.found[author ? 0 : 1].length) wrong.push(`${where} of ${h}, which ends in ${last || 'a letter'}, by ${author}${end && ', deck ends in a line break'}: on ${on}, waits ${waits}`);
 		}
 		expect(wrong, what).toEqual([]);
 	});
@@ -210,11 +246,24 @@ function wrongOf({ word, by, slide }: Word, end: string[], boxes: string[][], kn
 	return checks.filter(([bad]) => bad).map(([, what]) => `${word} ${what}`);
 }
 
-/** `people` copies of one deck of four slides, with what waits for each person. `send` takes one's changes to another. */
-function crowd(people: number, rescue: boolean, stale: (n: number) => number = () => 0) {
+/** Types `word` on the slide `slide` that starts at `at`: at its end, at the start of a line, over a word, or as a note. When people
+ *  undo (`inside`), after its first word instead of at its end: a slide put back right after words at the end can take them. */
+function typeOn(text: Y.Text, { at, slide }: { at: number; slide: string }, word: string, how: number, inside: boolean) {
+	const body = slide.indexOf('body');
+	const end = inside && body >= 0 ? body + 4 : slide.trimEnd().length;
+	if (how === 1) text.insert(at + (inside ? slide.trimEnd().length - 1 : end), `\n\n<!-- @say{${word}} -->`);
+	else if (how < 2 || body < 0) text.insert(at + end, ` ${word}`);
+	else (text.doc as Y.Doc).transact(() => {
+		if (how === 3) text.delete(at + body, 4);
+		text.insert(at + body, how === 3 ? word : `${word} `);
+	});
+}
+
+/** `people` copies of one deck of four slides, each ending in `end`, with what waits for each person. `send` takes one's changes to another. */
+function crowd(people: number, rescue: boolean, end: string, stale: (n: number) => number = () => 0) {
 	const docs = Array.from({ length: people }, (_, i) => Object.assign(new Y.Doc(), { clientID: i + 1 }));
 	const text = (i: number) => docs[i].getText('t');
-	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}.`).join('\n\n---\n\n').concat('\n'));
+	text(0).insert(0, ['A', 'B', 'C', 'D'].map((h) => `# ${h}\n\nbody ${h}${end}`).join('\n\n---\n\n').concat('\n'));
 	const seen = docs.map(() => new Map<number, Record<string, number>>());
 	const boxes: string[][] = docs.map(() => []);
 	/** What waits for each person as it was without their new letters: what everyone had. */
@@ -254,13 +303,14 @@ function crowd(people: number, rescue: boolean, stale: (n: number) => number = (
  * `mix`: they add slides too, and undo in a session with moves.
  */
 function session(rnd: (n: number) => number, people: number, rescue = true, moves = false, late = false, mix = false) {
-	const { docs, text, boxes, known, undo, send, all, dropped } = crowd(people, rescue, late ? rnd : undefined);
+	// A slide's text ends in a full stop, or in a letter, as a bullet does.
+	const end = rnd(2) ? '.' : '';
+	const { docs, text, boxes, known, undo, send, all, dropped } = crowd(people, rescue, end, late ? rnd : undefined);
 	const out = new Set<string>();
 	const words: Word[] = [];
 	const slides = (i: number) => text(i).toString().split('\n\n---\n\n');
 	const log: string[] = [];
 	const studio = (i: number, op: DeckOpResult) => docs[i].transact(() => { for (const { from, to, insert } of studioEdits(text(i).toString(), op)) { text(i).delete(from, to - from); text(i).insert(from, insert); } });
-	// Words go at the end of a slide, or inside it when people undo: a slide put back right after them can take words at the end.
 	const undoes = rnd(2) === 1;
 	let added = 0;
 	/** Slide `n` of person `i`'s deck: its heading, its text, and where it starts. */
@@ -272,7 +322,7 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 		const { head, slide, at } = slideOf(i, n);
 		const word = `w${words.length}w`;
 		words.push({ word, by: i, slide: head as string });
-		text(i).insert(at + (undoes ? slide.indexOf('.') : slide.trimEnd().length), rnd(2) ? ` ${word}` : `\n\n<!-- @say{${word}} -->`);
+		typeOn(text(i), { at, slide }, word, rnd(4), undoes);
 		log.push(`${i} adds ${word} to ${head}`);
 	};
 	const changes = (i: number, n: number, moving: boolean) => {
@@ -291,7 +341,7 @@ function session(rnd: (n: number) => number, people: number, rescue = true, move
 		else if (what < 6 && moves && count > 1) changes(i, n, true);
 		else if (what >= 10) {
 			const name = String.fromCharCode(69 + added++);
-			studio(i, addSlideAfter(text(i).toString(), n, `# ${name}\n\nbody ${name}.`));
+			studio(i, addSlideAfter(text(i).toString(), n, `# ${name}\n\nbody ${name}${end}`));
 			log.push(`${i} adds slide ${name} after ${head}`);
 		} else if (what < (mix ? 7 : 6) && undoes) {
 			undo[i].undo();
@@ -352,7 +402,8 @@ describe('what crosses in a session, against the shared text alone', () => {
 	/** Everyone has the same deck, then each `op` is made by someone who has none of the others'. Then all arrive, in any order. */
 	function round(rnd: (n: number) => number, plan: [who: number, op: Op][], rescue: boolean): string[] {
 		const people = Math.max(...plan.map(([who]) => who)) + 1;
-		const { docs, text, boxes, known, send, all } = crowd(people, rescue);
+		const end = rnd(2) ? '.' : '';
+		const { docs, text, boxes, known, send, all } = crowd(people, rescue, end);
 		// Who has the lower id comes first where two people write in one place, so either may.
 		const turn = rnd(people);
 		const words: Word[] = [];
@@ -364,10 +415,10 @@ describe('what crosses in a session, against the shared text alone', () => {
 			const had = text(i).toString();
 			if (op === 'types') {
 				words.push({ word: 'w0w', by: i, slide: /^# (\w)/m.exec(all[n])?.[1] as string });
-				text(i).insert(all.slice(0, n).join('\n\n---\n\n').length + (n ? 7 : 0) + all[n].trimEnd().length, rnd(2) ? ' w0w' : '\n\n<!-- @say{w0w} -->');
+				typeOn(text(i), { at: all.slice(0, n).join('\n\n---\n\n').length + (n ? 7 : 0), slide: all[n] }, 'w0w', rnd(4), false);
 			} else {
 				const to = (n + 1 + rnd(all.length - 1)) % all.length;
-				const made = op === 'moves' ? moveSlide(had, n, to) : op === 'deletes' ? deleteSlide(had, n) : addSlideAfter(had, n, `# ${'WXYZ'[k]}\n\nbody ${'WXYZ'[k]}.`);
+				const made = op === 'moves' ? moveSlide(had, n, to) : op === 'deletes' ? deleteSlide(had, n) : addSlideAfter(had, n, `# ${'WXYZ'[k]}\n\nbody ${'WXYZ'[k]}${end}`);
 				docs[i].transact(() => { for (const { from, to: end, insert } of studioEdits(had, made)) { text(i).delete(from, end - from); text(i).insert(from, insert); } });
 			}
 			if (had.includes('w0w') && !text(i).toString().includes('w0w')) out.add('w0w');

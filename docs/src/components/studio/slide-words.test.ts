@@ -32,6 +32,19 @@ describe('words of the slide itself, put on a slide', () => {
 		expect(put(chunk, { text: '- one\n- two', was: '' })).toEqual({ landed: true, slide: chunk });
 	});
 
+	it('settings a slide already has are not written again', () => {
+		const chunk = '<!-- @meta{layout=content} -->\n\n# X\n';
+		expect(put(chunk, { text: '<!-- @meta{layout=content} -->', was: '' })).toEqual({ landed: true, slide: chunk });
+	});
+
+	it.each([
+		['a point after a list', '# X\n\n- one\n', '- two', '# X\n\n- one\n- two'],
+		['a row after a table', '| a |\n|---|\n| b |\n', '| c |', '| a |\n|---|\n| b |\n| c |'],
+		['nested points on another slide, no further in than need be', '# X\n', '    - a\n      - b', '# X\n\n- a\n  - b'],
+	])('go after the text of a slide: %s', (_, slide, text, after) => {
+		expect(putLines(slide, { text, was: '' })).toBe(after);
+	});
+
 	it.each([
 		['-', '- My point', 'A well-known fact'],
 		['1.', '1. Ship it', 'It is 41.5m long'],
@@ -47,7 +60,12 @@ describe('words of the slide itself, put on a slide', () => {
 		['the line they were typed in', '# X\n\nbeta\n\ngamma\n', 'beta', 'beta MINE', '# X\n\nbeta MINE\n\ngamma\n'],
 		['an empty bullet, where it is', '# X\n\n- one\n  -\n- two\n', '-', '- MINE', '# X\n\n- one\n  - MINE\n- two\n'],
 		['a line with a note after it, which stays', '# X\n\nbeta <!-- @note{keep beta} -->\n', 'beta', 'beta MINE', '# X\n\nbeta MINE <!-- @note{keep beta} -->\n'],
-		['two lines, and one more', '# X\n\n  - a\n  - b\n\nend\n', '- a\n- b', '- a1\n- b1\n- c', '# X\n\n  - a1\n  - b1\n- c\n\nend\n'],
+		['two lines, and one more', '# X\n\n  - a\n  - b\n\nend\n', '- a\n- b', '- a1\n- b1\n- c', '# X\n\n  - a1\n  - b1\n  - c\n\nend\n'],
+		['a nested bullet, with its indentation', '# X\n\n- Title\n  - body\n', '  - body', '  - body MINE', '# X\n\n- Title\n  - body MINE\n'],
+		['two lines with one between them, and a note, which goes after them', '# X\n\nbeta\n<!-- @say{s} -->\n\ngamma\n', '# X\n\nbeta\n\ngamma', '# X MINE\n\nbeta\n\ngamma MINE', '# X MINE\n\nbeta\n\ngamma MINE\n\n<!-- @say{s} -->\n'],
+		['a line with a note before it, which stays', '<!-- @say{s} --> beta\n', 'beta', 'beta MINE', '<!-- @say{s} --> beta MINE\n'],
+		['the settings line of a slide', '<!-- @meta{layout=content} -->\n\n# X\n', '<!-- @meta{layout=content} -->', '<!-- @meta{layout=content invert} -->', '<!-- @meta{layout=content invert} -->\n\n# X\n'],
+		['a slide with a comment never closed inside code', '```\n<!-- x\n```\n\nbeta\n', 'beta', 'beta MINE', '```\n<!-- x\n```\n\nbeta MINE\n'],
 	])('go back in %s', (_, slide, was, text, after) => {
 		expect(putLines(slide, { text, was })).toBe(after);
 	});

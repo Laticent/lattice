@@ -92,6 +92,12 @@ export type Comment = { start: number; end: number; body: string; bodyStart: num
  *  notes channel's reader (lib/core/meta-record.mjs `comments`). */
 export const comments: (chunk: string) => Comment[] = sharedComments;
 
+/** Where the slide's notes are. Any other comment, such as `@meta`, is text of the slide. */
+export const notesOf = (chunk: string): { field: NoteName; from: number; to: number }[] => comments(chunk).flatMap((c) => {
+	const field = readNoteBody(c.body)?.name;
+	return field ? [{ field, from: c.start, to: c.end }] : [];
+});
+
 /** Every comment the engine reads a DIRECTIVE from: those inside the deck model's comment blocks
  *  (lib/core/meta-record.mjs `commentBlocks`). The directive editors read this. */
 export const commentBlocks: (chunk: string) => Comment[] = sharedCommentBlocks;

@@ -9,7 +9,7 @@
 import type * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { slideNote } from '../../../../../lib/core/slide-notes.mjs';
-import { comments, readNoteBody } from '../../../lib/slide-directives';
+import { notesOf } from '../../../lib/slide-directives';
 import type { WordsField } from '../waiting-words';
 import type { Delta } from './text-carry';
 
@@ -54,33 +54,33 @@ function unseenIn(ytext: Y.Text, { from, to }: Range, seen: Seen, had: readonly 
 
 const cut = (text: string, ranges: readonly Range[]) => ranges.reduceRight((t, { from, to }) => t.slice(0, from) + t.slice(to), text);
 
-/** What `mine`, ranges of `slide`, say: a note as a whole, and any other text in whole lines. */
+/** What `mine`, ranges of `slide`, say: a note as a whole, and any other text in whole lines, from the first of my lines to the
+ *  last, with their indentation and what is between them. */
 function wordsIn(slide: string, mine: readonly Range[]): LeftBehind['words'] {
 	const before = cut(slide, mine);
-	const notes = comments(slide).flatMap((c) => {
-		const field = readNoteBody(c.body)?.name;
-		return field ? [{ field, from: c.start, to: c.end }] : [];
-	});
-	const fields = new Set(notes.filter((n) => mine.some((m) => m.from < n.to && m.to > n.from && slide.slice(m.from, m.to).trim())).map((n) => n.field));
-	// The slide with its notes left out, line by line, and the lines my letters are on.
-	const letters = mine.flatMap((m) => {
-		// What the notes do not hold of it.
-		let left: Range[] = [m];
-		for (const n of notes) left = left.flatMap((x) => [{ from: x.from, to: Math.min(x.to, n.from) }, { from: Math.max(x.from, n.to), to: x.to }].filter((y) => y.from < y.to));
-		return left;
-	});
-	const lines: { is: string; was: string }[] = [];
+	const notes = notesOf(slide);
+	const says = (all: readonly Range[]) => all.some((m) => slide.slice(m.from, m.to).trim());
+	const fields = new Set(notes.filter((n) => says(mine.map((m) => ({ from: Math.max(m.from, n.from), to: Math.min(m.to, n.to) })).filter((m) => m.from < m.to))).map((n) => n.field));
+	const lines: { is: string; was: string; mine: boolean }[] = [];
 	let at = 0;
+	let noted = false;
 	for (const line of slide.split('\n')) {
 		const to = at + line.length;
-		const within = (all: readonly Range[]) => all.flatMap((x) => (x.from < to && x.to > at ? [{ from: Math.max(x.from, at) - at, to: Math.min(x.to, to) - at }] : []));
-		const typed = within(letters);
-		const without = (all: Range[]) => cut(line, all.sort((a, b) => a.from - b.from)).trim();
-		if (typed.some((x) => line.slice(x.from, x.to).trim())) lines.push({ is: without(within(notes)), was: without([...within(notes), ...typed]) });
+		const within = (all: readonly Range[]) => all.map((x) => ({ from: Math.max(x.from, at), to: Math.min(x.to, to) })).filter((x) => x.from < x.to);
+		// My letters on this line that no note holds.
+		const typed = within(mine).flatMap((m) => notes.reduce<Range[]>((left, n) => left.flatMap((x) => [{ from: x.from, to: Math.min(x.to, n.from) }, { from: Math.max(x.from, n.to), to: x.to }].filter((y) => y.from < y.to)), [m]));
+		const without = (all: Range[]) => cut(line, all.map((x) => ({ from: x.from - at, to: x.to - at })).sort((a, b) => a.from - b.from)).trimEnd();
+		const is = without(within(notes));
+		// A line of notes alone is no line of the text, nor is the blank one after it.
+		if (is || !notes.some((n) => n.from <= to && n.to >= at)) {
+			if (is || !noted || lines.at(-1)?.is) lines.push({ is, was: without([...within(notes), ...typed]), mine: says(typed) });
+			noted = false;
+		} else noted = true;
 		at = to + 1;
 	}
-	const [body, was] = [lines.map((x) => x.is).join('\n').trim(), lines.map((x) => x.was).join('\n').trim()];
-	return [...(body ? [{ field: 'text' as const, text: body, was }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
+	const body = lines.slice(lines.findIndex((x) => x.mine), lines.findLastIndex((x) => x.mine) + 1);
+	const read = (of: 'is' | 'was') => body.map((x) => x[of]).join('\n');
+	return [...(body.length ? [{ field: 'text' as const, text: read('is'), was: read('was').replace(/^\s*\n|\s+$/g, '') }] : []), ...[...fields].map((field) => ({ field, text: slideNote(slide, field), was: slideNote(before, field) }))];
 }
 
 /** The slides that someone else's change `delta` to the text `before` deleted around words of mine. `mine`: this
@@ -121,10 +121,17 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		if (!first || !last) return false;
 		return [gone[gone.indexOf(first) - 1], gone[gone.indexOf(last) + 1]].some((g) => g && before.slice(g.from, g.to).includes('---'));
 	};
-	/** Whether the same change put the slide `text` in somewhere else: it was moved, whatever became of its separators. */
+	/** Whether the same change put the slide `text` in somewhere else: it was moved, whatever became of its separators. `text` lacks
+	 *  what I typed over, so most of the other slide, in the same order, is enough. */
 	const moved = (text: string) => {
 		const after = ytext.toString();
-		return added.some((a) => after.slice(a.from, a.to).includes(text)) && buildDeckIndex(after).units.some((u) => after.slice(u.start, u.end).trim() === text && added.some((a) => a.from < u.end && a.to > u.start));
+		return buildDeckIndex(after).units.some((u) => {
+			const slide = after.slice(u.start, u.end).trim();
+			if (text.length * 2 < slide.length || !added.some((a) => a.from < u.end && a.to > u.start)) return false;
+			let at = 0;
+			for (const letter of slide) if (text.startsWith(letter, at)) at += letter.length;
+			return at === text.length;
+		});
 	};
 	const took = (from: number, to: number) => gone.some((g) => g.from < to && g.to > from && before.slice(Math.max(g.from, from), Math.min(g.to, to)).includes('---'));
 	return units.flatMap(({ start, end }, i) => {
@@ -152,7 +159,9 @@ export function leftBehind(before: string, delta: Delta, ytext: Y.Text, mine: Re
 		if (!theirs.trim()) return [];
 		// Letters that hold a slide's end are a slide I moved, not words, and letters inside a word that stays would split it.
 		const text = ytext.toString();
-		const inWord = (at: number) => /\w/.test(text[at - 1] ?? '') && /\w/.test(text[at] ?? '');
+		// Two letters that only met because what was between them went are two words.
+		const wasAt = (at: number) => stays.flatMap((s) => (at >= s.now && at < s.now + s.to - s.from ? [s.from + at - s.now] : []))[0];
+		const inWord = (at: number) => /[\p{L}\p{N}_]{2}/u.test(text.slice(at - 1, at + 1)) && wasAt(at) === (wasAt(at - 1) ?? Number.NaN) + 1;
 		const edges = (at: number) => places.some((x) => x.from === at) !== places.some((x) => x.to === at);
 		if (letters.some((x) => /^---$/m.test(slide.slice(x.from, x.to))) || places.some((x) => [x.from, x.to].some((at) => edges(at) && inWord(at)))) return [];
 		// With both its separators still there the slide is only empty, and the words are where they belong.
