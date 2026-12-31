@@ -206,3 +206,22 @@ test('an empty note stays open for the letters that come after the turn @mobile 
 	await page.keyboard.type('late');
 	await expect(page.locator('.cs-comment-field')).toHaveValue('late');
 });
+
+// WebKit moves only an element with a role to its `aria-owns` place. Without one, an iPhone's accessibility tree held the text twice, before the
+// slide and after it (the Simulator run on 0bedad540). Playwright's own snapshot leaves `aria-owns` out, so the two halves are asked for here.
+test('held behind the slide, the editor is one named group that is read after the slide @mobile @webkit-phone @gecko', async ({ page }) => {
+	const group = page.getByRole('group', { name: 'Editor, behind the slide' });
+	const owner = page.locator('[aria-owns]').filter({ has: page.locator('[data-pane-role="editor"]') });
+	for (const surface of ['Source', 'Compose'] as const) {
+		await openAt(page, surface);
+		await expect(group).toHaveCount(0);
+		await page.setViewportSize(SIDE);
+		await expect(cinema(page)).toBeVisible();
+		await expect(group).toHaveCount(1);
+		await expect(owner).toHaveAttribute('aria-owns', (await group.getAttribute('id')) ?? 'no id');
+		await page.setViewportSize(UP);
+		await expect(cinema(page)).toHaveCount(0);
+		await expect(group).toHaveCount(0);
+		await expect(owner).toHaveCount(0);
+	}
+});

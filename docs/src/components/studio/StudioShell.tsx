@@ -656,8 +656,9 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
 
-/** A phone shows one of its two panes (the CSS is in studio.astro). The other can't be reached, except the editor while it is held. */
-const paneOff = (off: boolean, held = false) => (off ? { 'data-pane-off': held ? 'held' : '', inert: held ? undefined : true } : {});
+/** A phone shows one of its two panes (the CSS is in studio.astro). The other can't be reached, except the editor while it is held. Held, it is
+ *  a named group: WebKit moves only an element with a role to its `aria-owns` place, and lists the text of one without a role twice. */
+const paneOff = (off: boolean, held = false) => (!off ? {} : held ? { 'data-pane-off': 'held', role: 'group', 'aria-label': 'Editor, behind the slide' } : { 'data-pane-off': '', inert: true });
 
 /** The logo in the bar: beside the name on desktop, the symbol alone below 1100 px. */
 const brandClasses = (compact: boolean) => (compact ? { home: '', symbol: 'size-7', menu: '' } : { home: 'sm:pr-[2.5px]', symbol: 'h-[25px] w-6', menu: 'sm:pl-[2.5px]' });
