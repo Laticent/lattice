@@ -115,10 +115,11 @@ export function earlyTyped(page: string, stores: Stores) {
 			if (t?.text === text && t.list.length === 1) return t.list[0];
 			return knownOf(deck, text);
 		},
-		/** How to make `text`, when it was shown before its last lines were saved: another page's steps are in it. */
-		borrowed(deck: string, text: string | undefined): Early | undefined {
+		/** How to make `text`, when it was shown before its last lines were saved: another page's steps are in it. `waits`: another
+		 *  page keeps something for the deck, so its letters can be in the state itself. */
+		borrowed(deck: string, text: string | undefined, waits = false): Early | undefined {
 			const k = knownOf(deck, text);
-			return k?.runs.length ? k : undefined;
+			return waits || k?.runs.length ? k : undefined;
 		},
 		/** `deck` starts here with `text` in it, new or after it was deleted elsewhere: that is its first version, and what is
 		 *  typed next stands on it. */
@@ -146,6 +147,16 @@ export function earlyTyped(page: string, stores: Stores) {
 			t.text = next;
 			write(page, deck, t.list, sumOf(next));
 			return early;
+		},
+		/** Stand the last run of `early`, this page's own, on `on` in place of what it names, with new letters: in its record first, so nobody
+		 *  plays both. False when there was no room, and nothing changed. */
+		restand(deck: string, early: Early, on: State): boolean {
+			const t = typed.get(deck);
+			if (!t?.list.includes(early)) return false;
+			const next: Early = { ...early, on, runs: [{ ...early.runs[early.runs.length - 1], by: newLetters() }] };
+			const kept = write(page, deck, t.list.map((e) => (e === early ? next : e)), sumOf(t.text));
+			if (kept) Object.assign(early, next);
+			return kept;
 		},
 		/** The doc has these, and the page's record of it holds them: they need no steps. `asSteps`: put in as steps, so they
 		 *  still say how the text they end on is made, for the next edit and the startup copy. */

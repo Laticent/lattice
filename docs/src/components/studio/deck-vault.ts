@@ -25,7 +25,7 @@ import { b64, unb64 } from '@/lib/base64';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Entry, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, type Joined, joinedIn, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, partLines, playSteps, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, applied, appliedApart, clientIdFor, clocksOf, compactDoc, covers, type DeckDoc, docText, encodeDoc, firstVersion, fits, hasPending, headHas, headOf, holds, type Joined, joinedIn, keepsLine, lessTakenBack, loadDoc, localSave, mergeUpdates, pageClient, partLines, playSteps, textAt, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 import { type Early, type State, stepOf, sumOf } from './typed-early';
@@ -315,7 +315,7 @@ export class DeckVault {
 	 *  no base is fine: its first save's update is the whole text, and a later compaction (slice 6) makes the base. */
 	private async catchUp(id: string, open: Open, mine: string, everyPage = false): Promise<void> {
 		await this.readFiles(id, open, mine);
-		await this.takeRecords(id, open, everyPage);
+		await this.takeRecords(id, open, everyPage ? 'every' : 'closed');
 	}
 	/** The deck's doc files, and those `open` has not read yet. Read first and applied in one go, so an edit made while a read
 	 *  is out never lands on half of them. */
@@ -371,9 +371,10 @@ export class DeckVault {
 	}
 
 	/** Take in what closed pages typed and could not save: their text is this page's to save now. An open page saves its own,
-	 *  unless `everyPage` (the deck is being deleted). A record that does not fit this deck's history is left where it is. */
-	private async takeRecords(id: string, open: Open, everyPage = false): Promise<void> {
-		const found = everyPage ? this.records?.others(id) : await this.leftFor(id, open);
+	 *  unless `every` page's is asked for (the deck is being deleted), or what is in every page's `docs`: taken in twice, that is
+	 *  there once. (Steps no doc has yet can still change, `restand`.) A record that does not fit this deck's history is left where it is. */
+	private async takeRecords(id: string, open: Open, from: 'closed' | 'every' | 'docs' = 'closed'): Promise<void> {
+		const found = from === 'closed' ? await this.leftFor(id, open) : this.records?.others(id).filter((r) => from === 'every' || r.update);
 		if (!found?.length) return;
 		const vault = await this.vaultNow(id);
 		const stamped = await this.stamped(id);
@@ -383,7 +384,7 @@ export class DeckVault {
 		for (const r of found) {
 			if (taken.get(r.key) === r.raw) continue;
 			try {
-				const { updates, whole } = await this.fitted(id, open, r, stamped, !everyPage);
+				const { updates, whole } = await this.fitted(id, open, r, stamped, from === 'closed');
 				if (!whole) this.records?.expire(r);
 				if (updates.length) this.takeRecord(id, open, r, updates, whole ? vault : null);
 				if (whole) taken.set(r.key, r.raw);
@@ -470,14 +471,15 @@ export class DeckVault {
 		const head = 'head' in on ? unb64(on.head) : same ? stamped.head : this.headOn(id, doc, on);
 		return head && b64(head);
 	}
-	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell. */
-	async textWith(id: string, early: Early): Promise<string | null | undefined> {
+	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell.
+	 *  `waits`: another page keeps something for the deck, so a state the files lack is in that. */
+	async textWith(id: string, early: Early, waits = false): Promise<string | null | undefined> {
 		if ('text' in early.on) await this.firstOf(id, early.on.text);
 		// A file can be promoted or compacted away between the listing and its read: look again.
 		const { doc } = await this.loadOpen(id, '').catch(() => this.loadOpen(id, ''));
 		const head = this.headOn(id, doc, early.on);
 		const u = head && playSteps(doc, head, early.runs, viewOf(early.on));
-		if (!u) return undefined;
+		if (!u) return waits ? null : undefined;
 		return applied(doc, u).delta ? null : docText(doc);
 	}
 	/** The state steps were typed on, when `doc` can tell: the one they name, or the deck's first version from their text. */
@@ -796,7 +798,13 @@ export class DeckVault {
 		if (took.has(early)) return was ?? 'text';
 		if (was === 'text') return was;
 		if (this.lacksFirst(id, early.on, landing)) return 'later';
-		const head = this.headOn(id, open.doc, early.on);
+		let head = this.headOn(id, open.doc, early.on);
+		// Steps that are in no doc yet can still be put on what the deck is now.
+		const base = head && !was ? keepsLine(open.doc, head, early.runs, viewOf(early.on)) : null;
+		if (base !== null) {
+			const now = headOf(open.doc);
+			if (this.records?.early.restand(id, early, { head: b64(now), view: stepOf(docText(open.doc), base) })) head = now;
+		}
 		const u = head && playSteps(open.doc, head, early.runs, viewOf(early.on));
 		// The state can be in what a closed page typed: a landing takes that in first.
 		if (!u && !landing && 'head' in early.on) return 'later';
@@ -893,6 +901,8 @@ export class DeckVault {
 			}
 			const typed = this.typed(open);
 			await this.catchUp(id, open, mine);
+			// Typed on words an open page shows and could not save: their letters first, or what was typed goes in as a text of its own.
+			if (this.early.get(id)?.some(({ early: e }) => e && 'head' in e.on && textAt(open.doc, unb64(e.on.head)) === null)) await this.takeRecords(id, open, 'docs');
 			const md = await this.readDeck(id);
 			const head = md === null ? null : await this.readHead(id);
 			// Another program wrote deck.md while the deck was open here: its change goes in before this page writes the file.

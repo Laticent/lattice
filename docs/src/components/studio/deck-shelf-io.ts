@@ -260,8 +260,10 @@ function landRecords(dv: DeckVault, id: string): void {
 			started = true;
 			const text = await dv.land(id);
 			if (text !== null && !shelfOf().isVaultDeck(id)) shelfOf().markVault(id, true); // a new deck, saved here first
-			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text);
-			if (lines && (await dv.textWith(id, lines)) === null) return; // older than the screen (`onChange`)
+			// What closed pages kept is in. A page that is still open can have words on this screen that the store refuses.
+			const waits = dv.recordDecks().includes(id);
+			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text, waits);
+			if (lines && (await dv.textWith(id, lines, waits)) === null) return; // older than the screen (`onChange`)
 			const shown = shelfOf().shelf.get(id)?.text;
 			if (text !== null && !lacks(dv, id, text) && (shown === undefined || shown === (lastSaved.get(id) ?? shown))) heardDeck(id, text, lastSaved.get(id));
 		},

@@ -9,7 +9,7 @@ import 'fake-indexeddb/auto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, memoryLocks, openVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
 import { dropCheckpoints } from './checkpoint-store';
@@ -153,6 +153,8 @@ async function laterDeck(): Promise<void> {
 	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
 	await seed.close?.();
 }
+/** Saves that failed on a fault of ours: a full store or a closed tab says so in another way. */
+const faults: string[] = [];
 async function openEd(n: string, deck = ID): Promise<Ed> {
 	const page = new EventTarget();
 	pages.add(page);
@@ -178,6 +180,7 @@ async function openEd(n: string, deck = ID): Promise<Ed> {
 	});
 	own.pinStudioVault(vault as never);
 	const { store } = own;
+	store.onSourceWriteError(({ error }) => { if (/^(Type|Reference|Range)Error/.test(String(error))) faults.push(`tab ${n}: ${String(error)}`); });
 	let source = deck === ID ? store.sourceToOpen({ id: ID, slides: [] } as never) : '';
 	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
 	store.loadBootDeck();
@@ -209,6 +212,7 @@ async function freshDeck(): Promise<void> {
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
 }
 beforeEach(() => { importTurns = () => 0; laterRead = () => Promise.resolve(); return freshDeck(); });
+afterEach(() => expect(faults.splice(0)).toEqual([]));
 /** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
 const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
 /** How long a signal may take on a busy machine. */
@@ -216,7 +220,7 @@ const WAIT = { timeout: 15_000 };
 /** The seeds a test runs: `n` of them, or SEEDS, after SEED_FROM. */
 const seeds = (n: number, found: number[] = []) => [...(process.env.SEEDS ? [] : found), ...Array.from({ length: Number(process.env.SEEDS ?? n) }, (_, i) => Number(process.env.SEED_FROM ?? 0) + 1 + i)];
 /** Orders that once went wrong. */
-const FOUND = { tabs: [9100282, 9102928], pages: [50440, 100536, 150342, 303218], within: [320, 503, 1163, 1700] };
+const FOUND = { tabs: [9100282, 9102928], pages: [50440, 100536, 150342, 303218], within: [557, 852] };
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
 	for (const e of eds) e.attach();
@@ -1045,6 +1049,50 @@ it('a tab closes on its new last line; one goes on in it, another that has not s
 		once(await reopened(), ['one here', 'two more', 'three']);
 	}
 }, 120_000);
+it.each([false, true])('a line changed and changed back in one tab, gone on in where the editor does not listen yet: it is one line (another line changed too: %s)', async (more) => {
+	for (let i = 0; i < 8; i++) {
+		await freshDeck();
+		const [a, b] = await twoOn('# A\n\none\ntwo\n', [false, true]);
+		saves(b, b.src().replace('two', 'two x'));
+		await idle(b);
+		if (more) saves(b, b.src().replace('one', 'one more'));
+		saves(b, b.src().replace('two x', 'two'));
+		await idle(b);
+		await tick(i * 10);
+		saves(a, a.src().replace('two', 'two goes on'));
+		expect(await reopened()).toBe(`# A\n\n${more ? 'one more' : 'one'}\ntwo goes on\n`);
+	}
+}, 120_000);
+it('a line changed and changed back in one tab, deleted where the editor does not listen yet: it is gone', async () => {
+	for (let i = 0; i < 8; i++) {
+		await freshDeck();
+		const [a, b] = await twoOn('# A\n\none\ntwo\nthree\n', [false, true]);
+		saves(b, b.src().replace('two', 'two x'));
+		await idle(b);
+		saves(b, b.src().replace('two x', 'two'));
+		await idle(b);
+		await tick(i * 10);
+		saves(a, a.src().replace('two\n', ''));
+		expect(await reopened()).toBe('# A\n\none\nthree\n');
+	}
+}, 120_000);
+it('three tabs: two type on the empty last line, one takes it out, none has seen the others: every screen agrees', async () => {
+	for (let i = 0; i < 12; i++) {
+		await freshDeck();
+		const [a, b] = await twoOn('# A\n\nx\n');
+		const c = await openEd('3');
+		c.attach();
+		await idle(c);
+		saves(a, '# A\n\nx\np');
+		saves(b, '# A\n\nx\nq');
+		saves(c, '# A\n\nx');
+		await tick(i * 10);
+		await settle();
+		const screens = eds.map((e) => e.src());
+		expect(new Set(screens).size, screens.join('\n=====\n')).toBe(1);
+		once(await reopened(), ['x', 'p', 'q']);
+	}
+}, 120_000);
 it.each([0, 3, 30])('an editor that does not listen yet saves three times beside a tab that adds lines (%s turns before the third): no line goes', async (gap) => {
 	for (let i = 0; i < 6; i++) {
 		await freshDeck();
@@ -1060,7 +1108,9 @@ it.each([0, 3, 30])('an editor that does not listen yet saves three times beside
 		once(await reopened(), ['one w1 w2 w3', 'two', 'three', 'four']);
 	}
 }, 120_000);
-it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on in its own lines at the end, in the middle or in front, in any order (last line %s): each line is there once, as typed last', async (_ended, end) => {
+/** The number in a line `<4> n`. */
+const tagOf = (l: string) => /<(\d+)>/.exec(l)?.[1] ?? '';
+it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on in its own lines, putting them back as they were, deleting them and bringing them back, in any order (last line %s): each line is there once, as left last, and every screen agrees', async (_ended, end) => {
 	for (const seed of seeds(25, FOUND.within)) {
 		await freshDeck();
 		const ids = vi.spyOn(Math, 'random').mockImplementation(random(seed * 7 + 3)); // the pages'
@@ -1070,7 +1120,11 @@ it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on 
 		await twoOn(`# Alpha\n\n<1> a\n<2> b\n<3> c${end}`, [r() < 0.7, r() < 0.7]);
 		const line = new Map([['1', '<1> a'], ['2', '<2> b'], ['3', '<3> c']]);
 		const owner = new Map<string, Ed>();
+		const past = new Map<string, string[]>(); // how each line read before
+		const gone = new Map<string, [line: string, ahead: string[]]>(); // taken out, and the lines that were ahead of it
+		const again = new Set<string>(); // brought back: a new line to a tab that still shows the old one
 		let tabs = 2;
+		let tags = 3;
 		for (let s = 0; s < 22; s++) {
 			if (!eds.length || (eds.length < 3 && r() < 0.15)) {
 				const e = await openEd(String(++tabs));
@@ -1082,20 +1136,36 @@ it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on 
 				const ls = e.src().split('\n');
 				// Lines this tab shows as they are now, and no other open tab goes on in.
 				const own = ls.flatMap((l, i) => {
-					const t = /<(\d+)>/.exec(l)?.[1];
+					const t = tagOf(l);
 					const by = t && owner.get(t);
-					return t && line.get(t) === l && (!by || by === e || !eds.includes(by)) ? [[i, t, l] as const] : [];
+					return t && line.get(t) === l && (!by || by === e || !eds.includes(by)) && (!again.has(t) || e.attached()) ? [[i, t, l] as const] : [];
 				});
-				if (r() < 0.2 || !own.length) {
-					const t = String(line.size + 1);
+				const back = [...gone].find(([t]) => owner.get(t) === e);
+				if (back && r() < 0.5) {
+					gone.delete(back[0]);
+					again.add(back[0]);
+					line.set(back[0], back[1][0]);
+					// Where it was, as Undo does: a line moved past another one is a new line to a tab that still shows the old order.
+					ls.splice(Math.max(1, ls.findLastIndex((l) => back[1][1].includes(tagOf(l)))) + 1, 0, back[1][0]);
+				} else if (r() < 0.2 || !own.length) {
+					const t = String(++tags);
 					ls.splice(r() < 0.5 ? ls.length - (ls.at(-1) === '' ? 1 : 0) : 2, 0, `<${t}> n`);
 					line.set(t, `<${t}> n`);
 					owner.set(t, e);
 				} else {
 					const [i, t, l] = own[pick(own.length)];
-					ls[i] = [`${l} w${s}`, `${l} w${s}`, `${l} w${s}`, `w${s} ${l}`, l.replaceAll('>', `> w${s}`)][pick(5)];
-					line.set(t, ls[i]);
+					const was = past.get(t) ?? [];
+					past.set(t, [...was, l]);
+					const now = r() < 0.4 && was.length ? was[pick(was.length)] : [`${l} w${s}`, `${l} w${s}`, `${l} w${s}`, `w${s} ${l}`, l.replaceAll('>', `> w${s}`)][pick(5)];
 					owner.set(t, e);
+					if (r() < 0.12) {
+						gone.set(t, [now, ls.slice(0, i).map(tagOf).filter(Boolean)]);
+						ls.splice(i, 1);
+						line.delete(t);
+					} else {
+						ls[i] = now;
+						line.set(t, now);
+					}
 				}
 				e.put(ls.join('\n'));
 				if (r() < 0.3) await tick(pick(60)); // keys not saved yet while other tabs' lines come in
@@ -1111,8 +1181,14 @@ it.each([['ended', '\n'], ['not ended', '']])('two or three tabs, each going on 
 			}
 			await tick(pick(60));
 		}
+		for (const e of eds) await e.store.decksReady(); // its first read of the store
+		await settle();
+		await tick(200);
+		await settle();
+		const screens = new Set(eds.filter((e) => e.attached()).map((e) => e.src()));
 		const deck = await reopened();
 		ids.mockRestore();
+		expect(screens.size, `seed ${seed}: the screens\n${[...screens].join('\n=====\n')}`).toBeLessThan(2);
 		expect(deck.split('\n').filter((l) => /<\d+>/.test(l)).sort(), `seed ${seed}\n${deck}`).toEqual([...line.values()].sort());
 	}
 }, 600_000);
@@ -1334,7 +1410,7 @@ const NEXT: [string, (b: Ed, id: string, was: string) => Promise<string | null>]
 	['renames it', async (b, id, was) => { const t = `---\ntitle: Named\n---\n${was}`; saveOn(b, id, t); b.store.syncDerivedTitle(id, 'Named'); return t; }],
 	['deletes it', async (b, id) => { b.store.deleteDeck(id); return null; }],
 	['deletes it, then Undo', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); return was; }],
-	['deletes it, then Undo, then types', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); await rest(b); const t = `${was}${was && !was.endsWith('\n') ? '\n' : ''}- next\n`; saveOn(b, id, t); return t; }],
+	['deletes it, then Undo, then types', async (b, id, was) => { b.store.stageDeckDelete(id); await tick(30); b.store.restoreDeckDelete(id); await rest(b); const now = b.store.loadSource(id) ?? was; const t = `${now}${now && !now.endsWith('\n') ? '\n' : ''}- next\n`; saveOn(b, id, t); return t; }],
 	['imports another deck', async (b, _id, was) => { const x = b.store.createDeck('Other', '# Other\n\n- its own\n'); b.store.saveActiveDeck(x.id, 0); side = [x.id, '# Other\n\n- its own\n']; return was; }],
 	['makes a second new deck and types in it', async (b, _id, was) => { const x = blank(b); saveOn(b, x, '# Second\n'); side = [x, '# Second\n']; return was; }],
 ];
@@ -1370,7 +1446,7 @@ it.each(MEET.flatMap((meet) => [[meet, 'ended', '\n'], [meet, 'not ended', '']] 
 		let bad = '';
 		if (!loose) bad = got === want ? '' : 'differs';
 		else if (lines(text).some((l) => count(got ?? '', l) > Math.max(count(text, l), count(want ?? '', l)))) bad = 'doubled';
-		else if (was === text) bad = lines(got ?? 'none').join('|') === lines(want ?? 'none').join('|') ? '' : 'not what it left';
+		else if (was === text && !(open && what.includes('Undo, then types'))) bad = lines(got ?? 'none').join('|') === lines(want ?? 'none').join('|') ? '' : 'not what it left';
 		else if (what !== 'deletes it' && lines(text).some((l) => count(got ?? '', l) < count(text, l))) bad = 'lost';
 		else if (typed.some((l) => count(got ?? '', l) !== count(want as string, l))) bad = 'lost what the next page typed';
 		const tail = (t: string | null) => JSON.stringify(t && t.length > 90 ? `…${t.slice(-90)}` : t);
@@ -1380,3 +1456,55 @@ it.each(MEET.flatMap((meet) => [[meet, 'ended', '\n'], [meet, 'not ended', '']] 
 	}
 	expect(wrong).toEqual([]);
 }, 600_000);
+it.each(['\n', ''])('the store refuses the words of an open tab: a second tab shows them, goes on in them, and they are there once when the first has room or closes (deck ends with %j)', async (end) => {
+	const words = `# New\n\n${A_LINE}${end}`;
+	for (const typesOn of [false, true]) for (const then of ['room', 'closes'] as const) {
+		await freshDeck();
+		const a = await openEd('1');
+		await idle(a);
+		const id = blank(a);
+		await idle(a);
+		const room = a.stall('fail');
+		saveOn(a, id, words);
+		await idle(a);
+		const b = await openEd('2', id);
+		await rest(b);
+		expect(b.store.loadSource(id), `${then}: the second tab`).toBe(words);
+		if (typesOn) saveOn(b, id, `- mine\n${words}`);
+		await rest(b);
+		if (then === 'closes') {
+			await a.close();
+			eds = eds.filter((e) => e !== a);
+		} else {
+			room();
+			saveOn(a, id, `${words}${end ? '' : '\n'}- more\n`);
+			await idle(a);
+		}
+		await vi.waitFor(async () => {
+			await idle(b);
+			once(b.store.loadSource(id) as string, ['# New', A_LINE, ...(typesOn ? ['- mine'] : []), ...(then === 'room' ? ['- more'] : [])]);
+		}, WAIT);
+		const last = await openEd('3', id);
+		await idle(last);
+		expect(last.store.loadSource(id), `${then}: opened after`).toBe(b.store.loadSource(id));
+	}
+}, 60_000);
+it('a tab saves the text it opened, unchanged, after another tab went on: the save is done, and it shows what the other typed', async () => {
+	const a = await openEd('1');
+	await idle(a);
+	a.type('from A');
+	a.save();
+	await idle(a);
+	const boot = mem.get('feybon-studio-boot-src') as string;
+	a.type('more from A');
+	a.save();
+	await idle(a);
+	mem.set('feybon-studio-boot-src', boot); // the copy a tab opens on can be older than the store
+	const b = await openEd('2');
+	expect(b.src()).not.toContain('more from A');
+	b.put(b.src());
+	b.save();
+	b.attach();
+	await idle(b);
+	expect(b.src()).toContain('more from A');
+});

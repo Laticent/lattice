@@ -210,8 +210,22 @@ old way (`applyLineDiff`), because two devices, perhaps on two versions of the c
 empty line, or one can take out the break the other's line stands on, and Yjs then puts "one" and "two" side by side:
 "onetwo". A save writes whole lines, so letters on one line are always one run of one page's; two runs side by side had a
 break between them. It goes in wherever another page's letters come in: from its record, from the deck's files, from an edit
-made outside. A line that already read so before is left alone. The break's client id is made from the two letters it parts,
-so every page makes the same one, and a break a person took out does not come back.
+made outside. A line that already read so before is left alone. The break goes right behind the last letter of
+the first line, ahead of what was deleted there, and its client id is made from the two items it stands between. Yjs brings
+pages to one text only when an item names the two it was put between. A page that knows of fewer deleted letters can make a
+second break beside the first: at worst an empty line, never two texts.
+
+**A line changed and changed back has new letters** (`keepsLine`). A tab that does not listen yet still stands on the old
+ones, so its steps took out letters that were gone, and the line stayed beside the new one. When a run would keep a line it
+changes, and no doc has that run yet, the page puts it on the deck as it is now, by its text, as a stale tab's save. Its
+record says so first, so no page plays the old steps.
+
+**What still shows a line twice:** one tab moves a line, or deletes it and puts it back, and a tab that still shows the old
+order goes on in it. The moved line is a new line, so both stay. No words are lost, and `main` loses text in the same orders.
+
+**A startup copy can hold words the store refuses.** The tab that typed them is still open and the browser is full. Then the
+files are older than the screen, so the page keeps the copy (`borrowed`, `textWith` with `waits`) until that tab has room
+or closes.
 
 **A page remembers how the text on its screen was made, not only the newest text.** Until the editor listens, the screen can
 show an older text than the page's store. The next keys stand on what is on the screen. Before, they were kept as typed on a

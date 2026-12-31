@@ -640,6 +640,8 @@ describe('two pages’ saves of one deck, neither having seen the other', () => 
 		localSave(d, '', text);
 		return d;
 	};
+	/** Seeds that once left pages apart, or ran two lines together. */
+	const FOUND = [334, 392, 508, 677, 1289, 1475];
 	const WORDS = ['', '', '- a', '- b', '# H', 'x'];
 	const lines = (r: () => number) => Array.from({ length: Math.floor(r() * 5) }, () => WORDS[Math.floor(r() * WORDS.length)]);
 	const changed = (r: () => number, text: string, tag: string) => {
@@ -677,6 +679,29 @@ describe('two pages’ saves of one deck, neither having seen the other', () => 
 			for (const w of texts.flatMap((x) => x.match(/[pq]\d/g) ?? [])) expect(docText(a).split(w), what).toHaveLength(2);
 		}
 	});
+	it('two to four pages, edits and exchanges in any order: all end on one text, of whole lines', () => {
+		const wrong: string[] = [];
+		for (const seed of [...(process.env.DECK_DOC_PAGES_FROM ? [] : FOUND), ...Array.from({ length: Number(process.env.DECK_DOC_PAGES_N ?? 2_000) }, (_, i) => Number(process.env.DECK_DOC_PAGES_FROM ?? 0) + i)]) {
+			const r = rng(seed);
+			const on = docOf(lines(r).join('\n'));
+			const pages = Array.from({ length: 2 + (seed % 3) }, () => clone(on, 1000 + Math.floor(r() * 1e6)));
+			const known = new Set(['', ...docText(on).split('\n')]);
+			const take = (i: number, j: number) => void appliedApart(pages[i], encodeDoc(pages[j]));
+			for (let k = 0; k < 14; k++) {
+				const i = Math.floor(r() * pages.length);
+				if (r() < 0.55) {
+					const was = docText(pages[i]);
+					const next = changed(r, was, `${'pqrs'[i]}${k}`);
+					localSave(pages[i], was, next);
+					for (const l of next.split('\n')) known.add(l);
+				} else take(i, (i + 1 + Math.floor(r() * (pages.length - 1))) % pages.length);
+			}
+			for (let pass = 0; pass < 4; pass++) for (const i of pages.keys()) for (const j of pages.keys()) if (i !== j) take(i, j);
+			const texts = [...new Set(pages.map(docText))];
+			if (texts.length > 1 || texts[0].split('\n').some((l) => !known.has(l))) wrong.push(`${seed}: ${JSON.stringify(texts)}`);
+		}
+		expect(wrong).toEqual([]);
+	}, 120_000);
 	it('a line put above one that changes stays above it, and one put below stays below', () => {
 		const was = 'one\ntwo\nthree';
 		for (const [mine, theirs, both] of [
