@@ -54,7 +54,8 @@ export const Frozen = React.memo(
  */
 export function ScrollTopOnMount({ target }: { target: React.RefObject<HTMLElement | null> }) {
   React.useLayoutEffect(() => {
-    if (target.current) target.current.scrollTop = 0
+    // On a phone held sideways the whole sheet scrolls, not the body in it (ui/tokens.css).
+    for (const el of [target.current, target.current?.closest(".lx-sheet-bottom")]) if (el) el.scrollTop = 0
   }, [target])
   return null
 }

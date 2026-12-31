@@ -54,6 +54,12 @@ const hidden = (field: Locator): Promise<number> =>
 /** All of the field shows, a tall one too: it shrinks to the strip, so the line being typed is never outside it. */
 async function expectShown(field: Locator): Promise<void> {
 	await expect.poll(() => hidden(field), 'rows of the field you cannot see').toBe(0);
+	await expectFits(field.page());
+}
+
+/** Nothing in the panel is wider than the phone. */
+async function expectFits(page: Page): Promise<void> {
+	await expect.poll(() => sheetOf(page).evaluate((el) => el.scrollWidth - el.clientWidth), 'px the panel is wider than the phone').toBe(0);
 }
 
 /** Deck or Slide settings at one section. The section is picked after the turn: a turn draws the panel anew, at its first. */
@@ -144,7 +150,7 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 		});
 	}
 
-	test('with a notice up, the field ends beside it and shows in full, keyboard down', async ({ page }) => {
+	test('with a notice up, the field ends beside it and shows in full, keyboard down and up', async ({ page }) => {
 		await gotoStudio(page);
 		await openScope(page, 'Slide', CHROME.slideTab.notes);
 		const field = page.getByRole('textbox', { name: 'Handout for this slide' });
@@ -161,37 +167,59 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 				return f && t ? f.x + f.width <= t.x : null;
 			})
 			.toBe(true);
+		// While you type, the notice is behind the keyboard (#4833), and the field is not.
+		await setVisible(page, VISIBLE);
+		await expectShown(field);
 	});
 
-	test('a finger on the title scrolls the panel both ways and does not close it', async ({ page, browserName }) => {
-		test.skip(browserName !== 'chromium', 'only Chromium takes real touch input here');
-		await gotoStudio(page);
-		await openScope(page, 'Slide', CHROME.slideTab.notes);
-		const sheet = sheetOf(page);
-		await expect(sheet).toHaveAttribute('data-swipe-ready', '');
-		const top = await sheet.evaluate((el) => el.getBoundingClientRect().top);
-		const cdp = await page.context().newCDPSession(page);
-		const swipe = async (from: number, to: number) => {
-			const at = (y: number) => [{ x: 437, y, id: 1 }];
-			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
-			for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 8) });
+	// Settings pages with long lines of text: each stays as wide as the phone.
+	for (const name of ['OpenRouter', 'Narration', 'Export', 'Advanced']) {
+		test(`the Settings page ${name} is as wide as the phone, and scrolls`, async ({ page }) => {
+			await gotoStudio(page);
+			await openSettings(page);
+			await turn(page);
+			await sheetOf(page).getByRole('button', { name: new RegExp(`^${name}`) }).click();
+			await expect(sheetOf(page).locator('[data-settings-title]')).toHaveText(name);
+			await expectFits(page);
+			if (name === 'OpenRouter') {
+				const key = sheetOf(page).getByRole('textbox').first();
+				await typeIn(page, key);
+				await expectShown(key);
+			}
+		});
+	}
+
+	// Each finger starts on the title row, from a place the test sets, so no glide decides where it lands.
+	for (const { name, from, by, after } of [
+		{ name: 'up, the panel scrolls and stays open', from: 0, by: -78, after: 'scrolled' },
+		{ name: 'down in a scrolled panel, it scrolls back and stays open', from: 30, by: 158, after: 'at the top' },
+		{ name: 'down at the top, the panel closes', from: 0, by: 200, after: 'closed' },
+	]) {
+		test(`a finger on the title: ${name}`, async ({ page, browserName }) => {
+			test.skip(browserName !== 'chromium', 'only Chromium takes real touch input here');
+			await gotoStudio(page);
+			await openScope(page, 'Slide', CHROME.slideTab.notes);
+			const sheet = sheetOf(page);
+			await expect(sheet).toHaveAttribute('data-swipe-ready', '');
+			// The section menu opens when the strip is too short for every tab. It fades out over the title, and gives the focus
+			// back to its button, which scrolls the panel: so the place is set once it has gone.
+			await expect(page.locator('[role="menu"]')).toHaveCount(0);
+			await sheet.evaluate((el, y) => {
+				el.scrollTop = y;
+			}, from);
+			await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(from);
+			const y0 = (await sheet.evaluate((el) => el.getBoundingClientRect().top)) + (from ? 12 : 40);
+			// Over the panel's name: a notice takes room at the right and moves the buttons.
+			const x = await sheet.locator('h2').first().evaluate((el) => el.getBoundingClientRect().left + 20);
+			const cdp = await page.context().newCDPSession(page);
+			const at = (y: number) => [{ x, y, id: 1 }];
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(y0) });
+			for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y0 + (by * i) / 8) });
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		};
-		await swipe(top + 40, 4);
-		await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(20);
-		// The glide ends where the machine's speed puts it, and there the finger could land on a button. So the way back
-		// starts from one place, with the title row still under the finger. It holds once the glide is over.
-		await expect
-			.poll(() =>
-				sheet.evaluate(async (el) => {
-					el.scrollTop = 30;
-					await new Promise((r) => setTimeout(r, 200));
-					return el.scrollTop;
-				}),
-			)
-			.toBe(30);
-		await swipe(top + 12, top + 170);
-		await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(0);
-		await expect(sheet).toHaveAttribute('data-state', 'open');
-	});
+			if (after === 'closed') return void (await expect(page.locator('.lx-sheet-bottom[data-state="open"]')).toHaveCount(0));
+			if (after === 'scrolled') await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(20);
+			else await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(0);
+			await expect(sheet).toHaveAttribute('data-state', 'open');
+		});
+	}
 });

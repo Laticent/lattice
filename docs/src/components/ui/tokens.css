@@ -204,14 +204,15 @@
  * took 155 px of it, so the field being typed in had none. There the whole sheet scrolls, and those rows leave with the
  * fields. The query is `LANDSCAPE_PHONE_QUERY` (lib/use-breakpoint.ts). It reads the two classes every panel's main
  * scroller carries (`flex-1 overflow-y-auto`: `PanelBody` and the panels that scroll themselves), so a new panel gets it:
- *   - a scroller with a field or a setting in it opens to its full height, so one scroll moves everything;
+ *   - a scroller with a field or a setting in it, or one inside another, opens to its full height, so one scroll moves
+ *     everything (`min-height: auto` is what keeps it that tall; `min-width: 0` keeps it as wide as the phone in a row);
  *   - a list with none (search results, a chat) stays its own scroller and takes what the rows leave, two lines at
  *     least, so its scroll position and its "is this tile on screen" checks keep working (`0px`, not the class's `0%`: a
  *     percentage counts as the list's full height inside a parent that is as tall as its content);
  *   - a dock (`panel-dock`) stays at the bottom edge;
  *   - snapping, not a script, keeps the focused field in view when the keyboard shortens the sheet under it. `proximity`,
  *     so a finger can still scroll away from it.
- * A notice stands at the bottom right at this width (356 px, ui/sonner.tsx), so the room for it comes off the right side:
+ * A notice stands at the bottom right at this width (356 px, ui/sonner.tsx), so the room for it comes off a panel's right side:
  * off the bottom it left no row at all. While you type, a notice behind the keyboard needs none. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
 	.lx-sheet-bottom {
@@ -219,8 +220,9 @@
 		overscroll-behavior: contain;
 	}
 	.lx-sheet-bottom :is(.flex-1, .h-full).min-h-0:not(.overflow-y-auto) {
-		flex: 1 0 auto;
+		flex: 1 1 auto;
 		height: auto;
+		min-width: 0;
 		min-height: auto;
 		overflow: visible;
 	}
@@ -228,8 +230,11 @@
 		flex: 1 1 0px;
 		min-height: 2rem;
 	}
-	.lx-sheet-bottom .flex-1.overflow-y-auto:has(textarea, [contenteditable="true"], [role="combobox"], [role="switch"], input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])) {
-		flex: 1 0 auto;
+	.lx-sheet-bottom .flex-1.overflow-y-auto:has(textarea, [contenteditable="true"], [role="combobox"], [role="switch"], input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])),
+	.lx-sheet-bottom .overflow-y-auto .flex-1.overflow-y-auto {
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: auto;
 		overflow: visible;
 	}
 	.lx-sheet-bottom .panel-dock {
@@ -256,11 +261,11 @@
 		inset: auto;
 	}
 	@media (min-width: 601px) {
-		.lx-sheet-bottom {
+		.lx-sheet-bottom.p-0 {
 			padding-right: min(var(--toast-reach) * 100, 396px);
 			padding-bottom: env(safe-area-inset-bottom);
 		}
-		.lx-sheet-bottom:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
+		.lx-sheet-bottom.p-0:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
 			padding-right: min(max(0px, var(--toast-reach) - var(--kb)) * 100, 396px);
 		}
 	}
