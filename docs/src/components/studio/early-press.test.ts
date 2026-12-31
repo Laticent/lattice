@@ -24,7 +24,7 @@ describe('installEarlyPress', () => {
 		const [hidden, shown] = shell().querySelectorAll('button');
 		hidden.getBoundingClientRect = () => none;
 		shown.getBoundingClientRect = () => box;
-		installEarlyPress(['Present'], ['live-key']);
+		installEarlyPress(['Reshape slide'], ['live-key']);
 	});
 	afterEach(() => {
 		window.__studioEarly?.end();

@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { deckToRead, early, hold, LEAVING, limitCounts, middleOf, openLoading, pauseLateBar, pressNothing, reloadLoading } from './early-press-page';
 import { pressAt } from './press-at';
 import { deckSwitcher, expect, test, waitForStudioPaint } from './studio-fixture';
 
@@ -8,51 +9,15 @@ import { deckSwitcher, expect, test, waitForStudioPaint } from './studio-fixture
 // is for that state, never a duration (HARD RULE #32). A finger where the project has touch: WebKit sends no `click` for a
 // finger on an inert layer, so a mouse alone would pass a build that no iPhone could use.
 
-async function hold(page: Page, file: RegExp) {
-	const held: Route[] = [];
-	let open = false;
-	await page.route(file, (route) => (open ? route.continue() : held.push(route)));
-	return async () => {
-		open = true;
-		for (const r of held.splice(0)) await r.continue();
-	};
-}
-const holdApp = (page: Page) => hold(page, /\/_astro\/StudioIsland\.[^/]*\.js/);
 // Eight browsers at once on four cores held one menu click for more than the usual 15 s.
 test.describe.configure({ timeout: 120_000 });
 test.use({ actionTimeout: 60_000 });
 const holdPresent = (page: Page) => hold(page, /\/_astro\/PresentOverlay\.[^/]*\.js/);
 
 const cover = (page: Page) => page.getByText('Loading Present…', { exact: true });
-const early = (page: Page) => page.locator('#studio-early');
 const cancel = (page: Page) => page.getByRole('button', { name: 'Cancel opening Present' });
 const present = (page: Page) => page.getByRole('dialog', { name: 'Present' });
 
-/** The middle of one of the loading screen's buttons. They are inert, so no click helper can reach one. */
-async function middleOf(page: Page, name: string) {
-	const boxes = page.locator(`#studio-ssr-shell [aria-label="${name}"]`);
-	await expect(boxes.filter({ visible: true }).first()).toBeAttached();
-	const b = await boxes.filter({ visible: true }).first().boundingBox();
-	if (!b) throw new Error(`the loading screen shows no ${name}`);
-	return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-}
-/** The "still loading" bar comes 20 s after the page and ends a kept press. Its delay is a CSS animation: stop that clock, or a
- *  loaded runner decides the test. */
-const pauseLateBar = (page: Page) =>
-	expect
-		.poll(() => page.evaluate(() => {
-			const late = document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'studio-late');
-			for (const a of late) a.pause();
-			return late.length;
-		}))
-		.toBe(1);
-async function openLoading(page: Page, query = '') {
-	const release = await holdApp(page);
-	await page.goto(`/studio/${query}`, { waitUntil: 'commit' });
-	await expect(early(page)).toBeAttached();
-	await pauseLateBar(page);
-	return release;
-}
 async function pressPresent(page: Page) {
 	const at = await middleOf(page, 'Present');
 	await pressAt(page, at.x, at.y);
@@ -84,15 +49,8 @@ test(`${ALL} a press on Present before the Studio has started shows the cover at
 
 for (const [how, act] of [
 	['Cancel', async (page: Page) => { const b = await cancel(page).boundingBox(); await pressAt(page, (b?.x ?? 0) + 8, (b?.y ?? 0) + 8); }],
-	['Escape', (page: Page) => page.keyboard.press('Escape')],
 	['Tab and Enter', async (page: Page) => { await page.keyboard.press('Tab'); await expect(cancel(page)).toBeFocused(); await page.keyboard.press('Enter'); }],
-	['leaving the tab', (page: Page) => page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); })],
-	['leaving the page', (page: Page) => page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); })],
-	['the "still loading" bar', async (page: Page) => {
-		// Its 20 s are a CSS delay: move that animation on instead of waiting.
-		await page.evaluate(() => { for (const a of document.getAnimations()) if ((a as CSSAnimation).animationName === 'studio-late') { a.currentTime = 20_050; a.play(); } });
-		await expect(page.getByText('The Studio is still loading.')).toBeVisible();
-	}],
+	...LEAVING,
 ] as const) {
 	test(`${ALL} ${how} drops an early press`, async ({ page }) => {
 		const release = await openLoading(page);
@@ -139,12 +97,11 @@ test(`${ALL} a tap the browser ends with a cancel on the spot opens Present, and
 	await expect(present(page)).toBeVisible({ timeout: 60_000 });
 });
 
-test(`${ALL} a press elsewhere, and a slide off the button, do nothing`, async ({ page }) => {
+test(`${ALL} a press on nothing, and a slide off the button, do nothing`, async ({ page }) => {
 	const release = await openLoading(page);
-	const share = await middleOf(page, 'Share');
-	await pressAt(page, share.x, share.y);
-	await expect(cover(page)).toBeHidden();
 	const at = await middleOf(page, 'Present');
+	await pressNothing(page);
+	await expect(cover(page)).toBeHidden();
 	await page.mouse.move(at.x, at.y);
 	await page.mouse.down();
 	await page.mouse.move(at.x, at.y + 200);
@@ -200,38 +157,13 @@ test(`${ALL} on a return visit Present opens on the slide you left`, async ({ pa
 	await waitForStudioPaint(page);
 	await page.getByRole('button', { name: /^Slide 3\b/ }).first().click();
 	await expect(page.getByRole('button', { name: /^Slide 3\b/ }).first()).toHaveAttribute('aria-current', 'true');
-	const release = await holdApp(page);
-	await page.reload({ waitUntil: 'commit' });
-	await expect(early(page)).toBeAttached();
-	await pauseLateBar(page);
+	const release = await reloadLoading(page);
 	await pressPresent(page);
 	await expect(cover(page)).toBeVisible();
 	await release();
 	await expect(present(page)).toBeVisible({ timeout: 60_000 });
 	await expect(present(page).getByText('3 / 6', { exact: true }).first()).toBeAttached();
 });
-
-/** A saved deck the start cache does not hold, so a new tab on it has to read it. */
-async function deckToRead(page: Page) {
-	const start = async (layout: string) => {
-		await deckSwitcher(page).click();
-		await page.getByRole('menuitem', { name: 'New deck' }).click();
-		await page.getByRole('button', { name: `Insert ${layout} —` }).first().click();
-		await expect(deckSwitcher(page)).toContainText('1 page');
-	};
-	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'vault'));
-	await page.goto('/studio/');
-	await waitForStudioPaint(page);
-	await start('title');
-	const id = new URL(page.url()).searchParams.get('deck');
-	expect(id).toBeTruthy();
-	await start('big-number');
-	await expect.poll(() => new URL(page.url()).searchParams.get('deck')).not.toBe(id);
-	// Saved, and the start cache holds the second deck.
-	await page.reload();
-	await waitForStudioPaint(page);
-	return id;
-}
 
 test('@gecko @webkit-tablet a deck this tab has not read yet is presented itself, never its placeholder', async ({ page, context }) => {
 	test.setTimeout(180_000);
@@ -256,7 +188,7 @@ test('@gecko @webkit-tablet storage that never answers ends an early press after
 	await pressPresent(tab);
 	await release();
 	// The page's own 20 s limit is paused, and it ends when the app takes over: only the app's limit is left.
-	await expect(tab.locator('astro-island[component-url*="/StudioIsland."]')).not.toHaveAttribute('ssr', /.*/, { timeout: 60_000 });
+	await limitCounts(tab);
 	await tab.clock.runFor(15_000);
 	await expect(cover(tab)).toBeVisible();
 	await tab.clock.runFor(6_000);
