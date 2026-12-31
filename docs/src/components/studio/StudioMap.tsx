@@ -92,8 +92,8 @@ const STORE = createPosterStore('feybon-studio-posters');
 /** The capture's own version, in every poster key. The engine build is already in the key (`options.themeBase`), but the
  *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or the slide camera change what a poster
  *  looks like, so stored posters are retired with it. 3: the slide camera replaced html-to-image, whose posters drew every
- *  chart black (2026-12-11). */
-const POSTER_FORMAT = 3;
+ *  chart black (2026-12-11). 4: a poster could be taken before the slide's diagram was drawn (2026-12-31). */
+const POSTER_FORMAT = 4;
 
 /** A library photo reference anywhere in a slide's inputs, matched as the resolver matches it (case-insensitive). */
 const ASSET = /asset:/i;

@@ -14,10 +14,11 @@ import { gotoStudio, LIVE_PREVIEW, setEditorContent } from './studio-fixture';
 const RAIL = '[data-map-rail]';
 const FORTY = Array.from({ length: 40 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n');
 
-async function open(page: Page, deck = FORTY) {
+async function open(page: Page, deck = FORTY, beforeMap?: () => Promise<void>) {
 	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 	await gotoStudio(page);
 	await setEditorContent(page, deck);
+	await beforeMap?.();
 	await page.getByRole('button', { name: 'Slide map' }).click();
 	await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 40_000 });
 	// Every scroll of the rail, on the page's own clock, so a capture's start can be checked against them.
@@ -416,55 +417,162 @@ async function posterShowsWhatTheSlideShows(page: Page) {
 test('a slide with a blocked web picture gets the poster of what it shows, and the web host is never asked', async ({ page }) => posterShowsWhatTheSlideShows(page));
 test('@webkit-phone on WebKit, a slide with a blocked web picture gets the poster of what it shows', async ({ page }) => posterShowsWhatTheSlideShows(page));
 
-// ── A SLOW LOAD STILL ENDS IN A POSTER ──────────────────────────────────────────────────────────────────────────────
-// A tile's poster is a capture of its live frame, so it has to wait for the frame's document. The pool used to ask 8 times,
-// 250 ms apart, and then never again: a tile whose document took over about 3 s showed its slide and never got a poster.
-// Here a script in each new tile's head is held by a real server (on `localhost`: the Studio's policy refuses
-// `127.0.0.1`), so the document is truly still loading, for longer than
-// those 8 asks lasted (HELD_MS on the page's clock). No poster can exist while it is held; every tile has one after.
-const HELD_MS = 5_000;
-async function slowLoadStillGetsAPoster(page: Page) {
-	test.setTimeout(120_000);
+// ── A SLOW TILE STILL ENDS IN A POSTER ──────────────────────────────────────────────────────────────────────────────
+// A tile's poster is a capture of its live frame, so it has to wait for the frame's document, and for its diagram. The pool
+// used to ask 8 times, 250 ms apart, and then never again: a tile whose document took over about 3 s showed its slide and
+// never got a poster, and one captured between its document and its diagram kept a poster with a hole in it.
+// A tile is made slow by a script in its document's head that a real server holds (on `localhost`: the Studio's policy
+// refuses `127.0.0.1`), so the document is truly still loading.
+type Holder = { held: () => number; release: () => void; hold: (which: 'all' | number) => Promise<void>; close: () => void };
+async function tileHolder(page: Page): Promise<Holder> {
 	const http = await import('node:http');
-	const held: Array<() => void> = [];
+	let open = false;
+	const waiting: Array<() => void> = [];
 	const server = http.createServer((_req, res) => {
-		held.push(() => {
+		const answer = () => {
 			res.writeHead(200, { 'Content-Type': 'text/javascript', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
 			res.end('');
-		});
+		};
+		if (open) answer();
+		else waiting.push(answer);
 	});
 	await new Promise<void>((r) => server.listen(0, 'localhost', () => r()));
 	const { port } = server.address() as { port: number };
+	await page.addInitScript((src) => {
+		const w = window as unknown as { __hold: 'all' | number | null; __heldFrame: HTMLIFrameElement | null };
+		w.__hold = null;
+		w.__heldFrame = null;
+		// Its own address per frame: WebKit fetches one shared address once, for all of them.
+		let n = 0;
+		const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc') as PropertyDescriptor;
+		Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
+			...own,
+			set(this: HTMLIFrameElement, doc: string) {
+				const slow = w.__hold !== null && (w.__hold === 'all' || w.__hold === n);
+				if (w.__hold !== null) n++;
+				if (slow) w.__heldFrame = this;
+				own.set?.call(this, slow ? String(doc).replace('<head>', `<head><script src="${src}?${n}"></script>`) : doc);
+			},
+		});
+	}, `http://localhost:${port}/held.js`);
+	const release = () => {
+		open = true;
+		for (const answer of waiting.splice(0)) answer();
+	};
+	return {
+		held: () => waiting.length,
+		release,
+		hold: (which) => page.evaluate((which) => { (window as unknown as { __hold: 'all' | number }).__hold = which; }, which),
+		close: () => {
+			release();
+			server.close();
+		},
+	};
+}
+const tilesWithoutPoster = (page: Page, units: number[]) =>
+	page.evaluate((units) => units.filter((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !(i?.complete && i.naturalWidth > 0); }), units);
+
+// Held for longer than the 8 asks lasted, on the page's clock. No poster can exist meanwhile; every tile has one after.
+const HELD_MS = 5_000;
+async function slowLoadStillGetsAPoster(page: Page) {
+	test.setTimeout(120_000);
+	const tiles = await tileHolder(page);
 	try {
-		await page.addInitScript((src) => {
-			window.localStorage.setItem('feybon-studio-map-slots', '3');
-			const w = window as unknown as { __holdTiles?: boolean };
-			// Its own address per tile: WebKit fetches one shared address once, for all of them.
-			let n = 0;
-			const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc') as PropertyDescriptor;
-			Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
-				...own,
-				set(this: HTMLIFrameElement, doc: string) {
-					own.set?.call(this, w.__holdTiles ? String(doc).replace('<head>', `<head><script src="${src}?${n++}"></script>`) : doc);
-				},
-			});
-		}, `http://localhost:${port}/held.js`);
+		await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 		await gotoStudio(page);
 		await setEditorContent(page, ['# One', '# Two', '# Three'].join('\n\n---\n\n'));
-		await page.evaluate(() => { (window as unknown as { __holdTiles: boolean }).__holdTiles = true; });
+		await tiles.hold('all');
 		await page.getByRole('button', { name: 'Slide map' }).click();
-		await expect.poll(() => held.length, { message: 'the three tiles never asked for the held script', timeout: 40_000 }).toBeGreaterThanOrEqual(3);
+		await expect.poll(tiles.held, { message: 'the three tiles never asked for the held script', timeout: 40_000 }).toBeGreaterThanOrEqual(3);
 		await pastWindow(page, HELD_MS);
 		expect(await page.locator(`${RAIL} button[data-unit] img`).count(), 'a poster was taken of a tile that was still loading').toBe(0);
-		await page.evaluate(() => { (window as unknown as { __holdTiles: boolean }).__holdTiles = false; });
-		for (const release of held.splice(0)) release();
-		await expect
-			.poll(() => page.evaluate(() => [0, 1, 2].filter((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !(i?.complete && i.naturalWidth > 0); })), { message: 'tiles with no poster after their slow load ended', timeout: 20_000 })
-			.toEqual([]);
+		tiles.release();
+		await expect.poll(() => tilesWithoutPoster(page, [0, 1, 2]), { message: 'tiles with no poster after their slow load ended', timeout: 20_000 }).toEqual([]);
 	} finally {
-		for (const release of held) release();
-		server.close();
+		tiles.close();
 	}
 }
 test('a tile whose load is slow still gets its poster', async ({ page }) => slowLoadStillGetsAPoster(page));
 test('@webkit-tablet on WebKit, a tile whose load is slow still gets its poster', async ({ page }) => slowLoadStillGetsAPoster(page));
+
+// The reader scrolls away from a tile whose frame is still loading and back, and the tile lands on another frame, which is
+// ready: its poster comes from that one, while the first frame is still held.
+async function slowFrameDoesNotBlockTheTile(page: Page) {
+	test.setTimeout(120_000);
+	const tiles = await tileHolder(page);
+	try {
+		await open(page, Array.from({ length: 24 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n'), () => tiles.hold(1));
+		await expect.poll(tiles.held, { message: 'no tile asked for the held script', timeout: 40_000 }).toBe(1);
+		/** The tile the held frame stands over now, or -1. */
+		const under = () =>
+			page.evaluate(() => {
+				const box = (window as unknown as { __heldFrame: HTMLElement }).__heldFrame.closest('[data-slide-frame]')?.getBoundingClientRect();
+				if (!box || box.width === 0) return -1;
+				const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+				const tile = [...document.querySelectorAll<HTMLElement>('[data-map-rail] button[data-unit]')].find((b) => { const r = b.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; });
+				return tile ? Number(tile.dataset.unit) : -1;
+			});
+		await expect.poll(under).toBeGreaterThanOrEqual(0);
+		// Its render has settled and asked for a picture: the wait under test is on.
+		await pastWindow(page, 1_500);
+		const slow = await under();
+		const { full } = await railLength(page);
+		await scrollRail(page, 0);
+		await railSettled(page);
+		await expect.poll(under, { message: 'the held frame never left its tile' }).not.toBe(slow);
+		await pastWindow(page, 1_500);
+		await scrollRail(page, full);
+		await railSettled(page);
+		await expect.poll(() => tilesWithoutPoster(page, [slow]), { message: 'the tile waits on a frame it left', timeout: 20_000 }).toEqual([]);
+		expect(tiles.held(), 'the first frame was released, so this proved nothing').toBe(1);
+	} finally {
+		tiles.close();
+	}
+}
+test('a tile that left a slow frame gets its poster from the next one', async ({ page }) => slowFrameDoesNotBlockTheTile(page));
+test('@webkit-tablet on WebKit, a tile that left a slow frame gets its poster from the next one', async ({ page }) => slowFrameDoesNotBlockTheTile(page));
+
+// The frame that draws the diagrams (`/frames/mermaid/`, lib/preview-draw-host.ts) is held, so each slide is loaded and undrawn.
+async function posterWaitsForTheDiagram(page: Page) {
+	test.setTimeout(120_000);
+	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
+	let draw = () => {};
+	const gate = new Promise<void>((go) => { draw = go; });
+	let asked = 0;
+	await page.route(/\/frames\/mermaid\//, async (route) => {
+		asked++;
+		await gate;
+		await route.continue();
+	});
+	await gotoStudio(page);
+	await setEditorContent(page, ['Alpha', 'Beta', 'Gamma'].map((k) => `# ${k}\n\n\`\`\`mermaid\nflowchart LR\n  A[${k} start] --> B[Middle] --> C[End]\n\`\`\``).join('\n\n---\n\n'));
+	await page.getByRole('button', { name: 'Slide map' }).click();
+	await expect.poll(() => asked, { message: 'no diagram asked to be drawn', timeout: 40_000 }).toBeGreaterThan(0);
+	// Each of the map's three frames has loaded, and holds a diagram that is not drawn.
+	await expect
+		.poll(() => page.evaluate((rail) => [...document.querySelectorAll<HTMLIFrameElement>(`${rail} [data-slide-frame] iframe`)].filter((f) => f.contentDocument?.querySelector('[data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"])')).length, RAIL), { message: 'the three tiles never loaded with their diagram undrawn', timeout: 40_000 })
+		.toBe(3);
+	await pastWindow(page, HELD_MS);
+	expect(await page.locator(`${RAIL} button[data-unit] img`).count(), 'a poster was taken of a slide whose diagram was not drawn').toBe(0);
+	draw();
+	await expect.poll(() => tilesWithoutPoster(page, [0, 1, 2]), { message: 'tiles with no poster after their diagram was drawn', timeout: 20_000 }).toEqual([]);
+	// The lower part of each poster, under the title, holds the diagram: pixels unlike the slide's own paper.
+	const ink = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLImageElement>('[data-map-rail] button[data-unit] img')].map((i) => {
+			const c = document.createElement('canvas');
+			c.width = i.naturalWidth;
+			c.height = i.naturalHeight;
+			const g = c.getContext('2d') as CanvasRenderingContext2D;
+			g.drawImage(i, 0, 0);
+			const top = Math.round(c.height * 0.4);
+			const d = g.getImageData(Math.round(c.width * 0.1), top, Math.round(c.width * 0.8), Math.round(c.height * 0.45)).data;
+			let n = 0;
+			for (let p = 0; p < d.length; p += 4) if (Math.abs(d[p] - d[0]) + Math.abs(d[p + 1] - d[1]) + Math.abs(d[p + 2] - d[2]) > 60) n++;
+			return n;
+		}),
+	);
+	test.info().annotations.push({ type: 'diagram-ink', description: `pixels unlike the paper, per poster: ${ink.join(', ')}` });
+	expect(ink.filter((n) => n < 50), `posters with no diagram (${ink.join(', ')})`).toEqual([]);
+}
+test('a poster waits for the slide\'s diagram', async ({ page }) => posterWaitsForTheDiagram(page));
+test('@webkit-tablet on WebKit, a poster waits for the slide\'s diagram', async ({ page }) => posterWaitsForTheDiagram(page));

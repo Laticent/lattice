@@ -42,7 +42,7 @@ vi.mock('@/components/DeckPreview', async () => {
 	};
 });
 
-import { loadInFlight, slotShows } from './pool-capture';
+import { slotShows, stillToCome } from './pool-capture';
 import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
 
 // A controllable IntersectionObserver: jsdom has none, and the pool's no-IO fallback treats
@@ -1210,12 +1210,47 @@ describe('slotShows, the frame-side check before a poster capture', () => {
 	it('is false with no slide in the frame', () => {
 		expect(slotShows(slot({}, false), props)).toBe(false);
 	});
-	it('names the load to wait for only while one is in flight', () => {
-		const load = Promise.resolve();
-		expect(loadInFlight(slot({ __feybonPendingLoad: true, __feybonDocLoad: load }))).toBe(load);
-		expect(loadInFlight(slot({ __feybonPendingLoad: false, __feybonDocLoad: load }))).toBeNull();
-		expect(loadInFlight(slot({ __feybonPendingLoad: true }))).toBeNull();
-		expect(loadInFlight(undefined)).toBeNull();
+	const FENCE = '<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"></pre>';
+	const docOf = (s: HTMLElement) => s.querySelector('iframe')?.contentDocument as Document;
+	it('is false while a diagram is still to draw, and before the runtime has reached its fence', () => {
+		const s = slot({ __feybonShownSlide: { index: 2 } });
+		const section = docOf(s).querySelector('section') as HTMLElement;
+		section.innerHTML = '<pre><code class="language-mermaid">flowchart LR</code></pre>';
+		expect(slotShows(s, props)).toBe(false);
+		section.innerHTML = FENCE;
+		expect(slotShows(s, props)).toBe(false);
+		section.firstElementChild?.setAttribute('data-feybon-settle', 'unavailable');
+		expect(slotShows(s, props)).toBe(false);
+		section.firstElementChild?.setAttribute('data-feybon-settle', 'rendered');
+		expect(slotShows(s, props)).toBe(true);
+	});
+	it('stillToCome: nothing for a finished slide, then the load, then the diagram', async () => {
+		expect(stillToCome(undefined)).toBeNull();
+		expect(stillToCome(slot({ __feybonPendingLoad: false }))).toBeNull();
+		let loaded = () => {};
+		const s = slot({ __feybonPendingLoad: true, __feybonDocLoad: new Promise<void>((r) => { loaded = r; }) });
+		(docOf(s).querySelector('section') as HTMLElement).innerHTML = FENCE;
+		const load = stillToCome(s);
+		(s.firstElementChild as unknown as { __feybonPendingLoad: boolean }).__feybonPendingLoad = false;
+		loaded();
+		await load;
+		const figure = stillToCome(s);
+		expect(figure).not.toBeNull();
+		docOf(s).querySelector('pre')?.setAttribute('data-feybon-settle', 'rendered');
+		await figure;
+		expect(stillToCome(s)).toBeNull();
+	});
+	it('stillToCome: a load the engine gave up on is followed by the frame\'s own load event', async () => {
+		const s = slot({ __feybonPendingLoad: true, __feybonDocLoad: Promise.resolve() });
+		await stillToCome(s);
+		let late = false;
+		const wait = stillToCome(s)?.then(() => { late = true; });
+		await Promise.resolve();
+		expect(late).toBe(false);
+		s.querySelector('iframe')?.dispatchEvent(new Event('load'));
+		await vi.advanceTimersByTimeAsync(0);
+		await wait;
+		expect(late).toBe(true);
 	});
 });
 
