@@ -15,6 +15,22 @@ test('an SVG mark becomes the real <svg>, and keeps its name', () => {
   assert.match(out, /^<span class="logo-mark logo-mark-svg" role="img" aria-label="Acme"><svg /);
 });
 
+test('an SVG with colors of its own takes the ink, and one whose colors decide what is solid stays a mask', () => {
+  const colors = (src) => inlineLogoMarks(mark(src), pathToFileURL(`${path.join(FILES, '../logo-colors')}/`).href);
+  for (const file of ['one-color.svg', 'two-colors.svg', 'style-sheet.svg']) {
+    assert.match(colors(file), /<svg [^>]*fill="(?:currentColor|none)"/);
+    assert.doesNotMatch(colors(file), /#[0-9a-f]{6}|"white"/i);
+  }
+  assert.match(colors('gradient.svg'), /--logo-mask:url\('data:image\/svg\+xml;base64,/);
+});
+
+test('two logos on one page keep their own class names and ids', () => {
+  const base = pathToFileURL(`${path.join(FILES, '../logo-colors')}/`).href;
+  const out = inlineLogoMarks(mark('style-sheet.svg') + mark('style-sheet.svg') + mark('two-colors.svg'), base);
+  assert.match(out, /\.logo-0-st0\{.*class="logo-0-st0".*\.logo-1-st0\{.*class="logo-1-st0"/s);
+  assert.match(out, /clip-path="url\(#logo-2-clip0\)".*id="logo-2-clip0"/s);
+});
+
 for (const type of ['png', 'webp', 'avif', 'gif']) {
   test(`a ${type} mark stays a mask, with the file's own bytes in it, and nothing of it becomes text`, () => {
     const bytes = fs.readFileSync(path.join(FILES, `northwind.${type}`)).toString('base64');
@@ -41,7 +57,7 @@ test('an SVG that opens with a long comment is still an SVG, and a name with & i
   fs.copyFileSync(path.join(FILES, 'northwind.png'), path.join(dir, 'A&B.png'));
   fs.writeFileSync(path.join(dir, 'code.js'), "const a = '<svg >';");
   const base = pathToFileURL(`${dir}/`).href;
-  assert.match(inlineLogoMarks(mark('long.svg'), base), /-->\s*<svg /);
+  assert.match(inlineLogoMarks(mark('long.svg'), base), /"><svg /);
   assert.match(inlineLogoMarks(mark('A&amp;B.svg'), base), /><svg /);
   assert.match(inlineLogoMarks(mark('A&amp;B.png'), base), /url\('data:image\/png;base64,/);
   assert.equal(inlineLogoMarks(mark('code.js'), base), mark('code.js'));

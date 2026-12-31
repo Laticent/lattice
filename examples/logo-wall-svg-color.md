@@ -1,0 +1,40 @@
+---
+marp: true
+palette: indaco
+pagination: true
+header: "Feybon · Logo walls"
+---
+
+<!-- @meta{layout=logo-wall} -->
+
+`SVG logos with their own colors`
+
+## Every logo takes the slide's color.
+
+- ![Peak, in one dark color](media/logo-colors/one-color.svg)
+  - One color
+- ![Cross, in two colors](media/logo-colors/two-colors.svg)
+  - Two colors
+- ![Frame, colored by a style sheet](media/logo-colors/style-sheet.svg)
+  - Style sheet
+- ![Diamond, in a gradient](media/logo-colors/gradient.svg)
+  - Gradient
+
+---
+
+<!-- @meta{layout=logo-wall, class=dark} -->
+
+`SVG logos with their own colors`
+
+## On a dark slide they stay readable.
+
+- ![Peak, in one dark color](media/logo-colors/one-color.svg)
+  - One color
+- ![Cross, in two colors](media/logo-colors/two-colors.svg)
+  - Two colors
+- ![Frame, colored by a style sheet](media/logo-colors/style-sheet.svg)
+  - Style sheet
+- ![Diamond, in a gradient](media/logo-colors/gradient.svg)
+  - Gradient
+
+<!-- @note Before this fix, a deck exported from the command line kept each file's own colors, so these four almost vanished on the dark slide. The Studio already drew them this way. -->
