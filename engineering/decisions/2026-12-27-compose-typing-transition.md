@@ -157,6 +157,6 @@ that is fixed here.
 `docs/e2e/compose-typing-transition.spec.ts` asserts the cause, not a time: when the letter is in the editor, the
 shell's copy of the text is still pending, and the next plain key does not force it. Those two tests fail on the build before
 this change, and the undo and note tests fail when their protection is removed.
-Two fixes have no test of their own: Chat's refusal of a stale Auto edit, and text in flight as a live session begins. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
+Chat's refusal of a stale Auto edit, and text in flight as a live session begins, are held by `studio.typing-in-flight.test.tsx`. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
 undo steps, a note saved as a press takes its focus, switching editors, undo, leaving the page, and an IME composition
 (Chromium only). `FocusedPreview.lead.test.tsx` covers the draw after the frame, its priority and its timer. `ComposeView.commit-sync.test.tsx` covers the trailing render, what counts as typing, and the fallback.
