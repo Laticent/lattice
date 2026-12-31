@@ -121,7 +121,7 @@ faster than 09-22. **Lesson, kept in the harness:** decide request-count trades 
 fewer requests are worth in seconds. A stuck start asks something else: each file is a request that can get lost, and one lost
 file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when the same scripts
 of the pages need them, so no page and no script loads more, and React stays where it was. The Studio page goes from 195 script
-files to 125 and is 14.5 KB lighter (gzipped). With 1 request in 10 lost, 3 of 60 first visits stayed stuck in WebKit instead of
+files to 128 and is 14.1 KB lighter (gzipped); every other page keeps the files it had. With 1 request in 10 lost, 3 of 60 first visits stayed stuck in WebKit instead of
 12, and in those 3 the page itself arrived half. On HTTP/2 with nothing lost, no engine starts slower: a return visit is 43 ms
 faster in Chromium and 254 ms in Firefox.
 
@@ -131,7 +131,8 @@ publish costs the same as before.
 
 **Per script, not per page.** The first build joined what every *page* needs together and reached 109 files. Review found that the
 crash recorder, a script of its own with 2 files, then waited for 83 of the Studio's: its first record came 2 s later on a slow
-line, and never when one of those got lost. Do not widen the rule back.
+line, and never when one of those got lost. A file that one script starts with and another loads later stays on its own for the same
+reason. Do not widen the rule back.
 
 ## E5. Chart builders out of the preview runtime
 

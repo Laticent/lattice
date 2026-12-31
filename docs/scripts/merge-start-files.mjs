@@ -6,7 +6,7 @@
 //
 // THE RULE: files are joined when the same scripts of the pages need them. A page names several scripts that start on their own: the
 // Studio, the crash recorder, a device check. If one of them needs a file, it needs every file joined with it, so no script waits for more
-// than it did before. A file that some page loads later, on demand, and does not start with stays as it is.
+// than it did before. A file that any of these scripts loads later, on demand, stays as it is, so nothing opened later waits for more either.
 //
 // NO CIRCLES: whatever needs a file needs what that file imports as well. So a way back into a joined file can only lead through a file
 // that the same scripts need and that stays on its own. Members on the two sides of such a file are not joined with each other (`layers`).
@@ -100,11 +100,11 @@ function layers(members, imports) {
 export function mergeGroups({ imports, refs, pages, keep }) {
 	const scripts = [...new Set([...pages.values()].flat())].sort();
 	const neededBy = new Map();
-	for (const script of scripts) for (const file of reach([script], imports)) neededBy.set(file, `${neededBy.get(file) ?? ''}${script}\n`);
 	const later = new Set();
-	for (const files of pages.values()) {
-		const start = reach(files, imports);
-		for (const file of reach(files, refs)) if (!start.has(file)) later.add(file);
+	for (const script of scripts) {
+		const start = reach([script], imports);
+		for (const file of start) neededBy.set(file, `${neededBy.get(file) ?? ''}${script}\n`);
+		for (const file of reach([script], refs)) if (!start.has(file)) later.add(file);
 	}
 	const named = new Set(scripts);
 	const joinable = [...neededBy.keys()].filter((file) => !later.has(file) && !named.has(file) && !keep(file)).sort();
