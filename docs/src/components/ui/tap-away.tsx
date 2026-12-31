@@ -18,8 +18,7 @@ if (typeof document !== "undefined") {
  * A dropdown menu's `onCloseAutoFocus`: `handler` (the caller's own) first, then focus goes back to the trigger only while
  * the PERSON has not put it elsewhere. Radix hands focus back when the menu UNMOUNTS, after its exit animation, and a
  * modal menu stops blocking the page as soon as it closes (react-menu: `disableOutsidePointerEvents: context.open`).
- * A Select and a modal Popover block the page until they unmount, and a non-modal one records an outside press itself,
- * so neither needs this. A click in
+ * A Select blocks the page until it unmounts, so it needs no such rule; a Popover adds to this one (popover.tsx). A click in
  * that window (the editor, a field) already moved focus, and the hand-back took it away again, so the next keys went to
  * the trigger (undo-switch-race.spec.ts: Escape on the deck menu, a click in the editor, then Z typed into the deck
  * switcher). A claim is focus outside the popup and off the page, with the last press outside the popup, on or inside

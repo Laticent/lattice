@@ -39,6 +39,51 @@ describe('a popover with a text field', () => {
 	});
 });
 
+// The moment Radix hands focus back is a tick after the panel leaves the page, and it does not know of a press whose click has
+// not ended yet (e2e/menu-close-keeps-focus.spec.ts has the real presses). jsdom runs no exit animation, so the panel leaves
+// at once and focus is moved inside that tick.
+describe('where focus goes when a popover closes', () => {
+	const setup = (keepFocus = false) => {
+		pointer(true);
+		vi.useFakeTimers();
+		render(
+			<>
+				<textarea aria-label="Message" />
+				<Popover>
+					<PopoverTrigger>Size</PopoverTrigger>
+					<PopoverContent aria-label="Size" onOpenAutoFocus={(e) => keepFocus && e.preventDefault()}><input aria-label="Width" /></PopoverContent>
+				</Popover>
+			</>,
+		);
+		const box = screen.getByLabelText('Message');
+		if (keepFocus) box.focus();
+		else screen.getByText('Size').focus();
+		fireEvent.click(screen.getByText('Size'));
+		fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+		expect(screen.queryByRole('dialog')).toBeNull();
+		return { box, tick: () => act(() => { vi.runAllTimers(); }) };
+	};
+	it('back to its button after Escape or a pick', () => {
+		setup().tick();
+		expect(document.activeElement).toBe(screen.getByText('Size'));
+	});
+	it('nowhere else when a field took it meanwhile', () => {
+		const { box, tick } = setup();
+		box.focus();
+		tick();
+		expect(document.activeElement).toBe(box);
+	});
+	it('back to its button when focus never left the field, unless the field was pressed again', () => {
+		setup(true).tick();
+		expect(document.activeElement).toBe(screen.getByText('Size'));
+		cleanup();
+		const { box, tick } = setup(true);
+		fireEvent.pointerDown(box);
+		tick();
+		expect(document.activeElement).toBe(box);
+	});
+});
+
 function Typing() {
 	useKeyboardInset(true);
 	return <input aria-label="Name" />;
