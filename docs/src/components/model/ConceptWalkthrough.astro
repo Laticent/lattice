@@ -315,10 +315,17 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     const schedule = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; render(); }); };
     // Scrolling always hands control back to the page: the slider is a detour, not a
     // one-way door, so scrolling up after using it returns to the graph.
-    // A `scroll` event reports a move the page has already made, up to a frame late. One that arrives after the reader
-    // moved the slider, with the page where it was then, is about the scroll BEFORE it: it must not undo the slider.
-    let yAtSlider = -1;
-    if (!reduce) addEventListener('scroll', () => { if (mode === 'manual' && scrollY === yAtSlider) return; mode = 'scroll'; schedule(); }, { passive: true });
+    // A `scroll` event reports a move the page has already made, up to a frame late. When the reader moves the slider with
+    // such a report still owed, that report is about the scroll BEFORE the slider: it must not undo it.
+    let yReported = scrollY, yAtSlider = -1, owed = false;
+    if (!reduce) addEventListener('scroll', () => {
+      const late = owed && scrollY === yAtSlider;
+      owed = false;
+      yReported = scrollY;
+      if (late) return;
+      mode = 'scroll';
+      schedule();
+    }, { passive: true });
     addEventListener('resize', () => { measure(); schedule(); }, { passive: true });
     measure();
 
@@ -328,7 +335,7 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
       requestAnimationFrame(tick);
     }
 
-    slider.addEventListener('input', () => { mode = 'manual'; yAtSlider = scrollY; pManual = +slider.value / 100; schedule(); });
+    slider.addEventListener('input', () => { mode = 'manual'; yAtSlider = scrollY; owed = scrollY !== yReported; pManual = +slider.value / 100; schedule(); });
     reset.addEventListener('click', () => { yaw = 0; pitch = 0; if (reduce) { pManual = 0.55; slider.value = '55'; } else { mode = 'scroll'; } schedule(); });
 
     // drag to orbit — both acts share the offsets
