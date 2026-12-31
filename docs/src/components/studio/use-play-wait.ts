@@ -63,8 +63,9 @@ export function usePlayWait(deck: PlayWaitDeck) {
 	const counting = open && (kind !== null || (deck.listening && !deck.muted && !deck.bookend && !final));
 	React.useEffect(() => {
 		if (!counting) return;
-		const id = window.setTimeout(() => now.current.deck.giveUp(now.current.deck.set), PLAY_WAIT_MS);
-		return () => window.clearTimeout(id);
+		// Again if it is still waiting: a new set of slides can arrive as the 6 s end, and only the old set was given up.
+		const id = window.setInterval(() => now.current.deck.giveUp(now.current.deck.set), PLAY_WAIT_MS);
+		return () => window.clearInterval(id);
 	}, [counting]);
 
 	// Between a held start going and the commit that shows it, nothing is held and nothing is playing yet, while the button
@@ -115,8 +116,11 @@ export function usePlayWait(deck: PlayWaitDeck) {
 				if (now.current.deck.bookend || now.current.final) now.current.deck.reader.play();
 				else hold('slide');
 			},
-			/** Must a listening member's slide keep waiting? Also while a Play of their own is held. */
-			keepsRoomWaiting: () => kindRef.current !== null || !(now.current.final || now.current.deck.reader.paused()),
+			/** Must a listening member's slide keep waiting? Also while a Play of their own is held: from then on the slide is `theirs`. */
+			keepsRoomWaiting: (theirs: () => void) => {
+				if (kindRef.current === 'press') theirs();
+				return kindRef.current !== null || !(now.current.final || now.current.deck.reader.paused());
+			},
 			/**
 			 * Chromium and Firefox keep the Escape that leaves full screen to themselves, so a Play still waiting would go
 			 * off after it. Leaving by our own button (`leaveFull`) is not an Escape.

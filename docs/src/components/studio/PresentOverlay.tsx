@@ -1326,7 +1326,12 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			return;
 		}
 		// The last test: a Play of their own is held, or the reading is not final yet. This runs again when it is.
-		if (bookend || narration.idx !== clamped || listenedRef.current === clamped || waitVerbs.keepsRoomWaiting()) return;
+		// A Play of their own makes the slide theirs, read or taken back: it is not read to them again.
+		const theirs = () => {
+			arrivedRef.current = clamped;
+			listenedRef.current = clamped;
+		};
+		if (bookend || narration.idx !== clamped || listenedRef.current === clamped || waitVerbs.keepsRoomWaiting(theirs)) return;
 		const r = readerRef.current;
 		if (r.track.cues.length === 0) return;
 		// On the render that brings a new slide, a playing flag is the old slide's, still winding down. On any
@@ -1339,7 +1344,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		}
 		listenedRef.current = clamped;
 		r.play();
-	}, [roomVoiceOn, muted, bookend, narration.idx, clamped, reader.track, reader.playing, playWait.final]);
+	}, [roomVoiceOn, muted, bookend, narration.idx, clamped, reader.track, reader.playing, playWait.final, playWait.kind]);
 	// After an autoplay advance, start the NEW slide's reader. Keyed on the NARRATION RECORD,
 	// NOT on `clamped` and no longer on `reader.track`.
 	//

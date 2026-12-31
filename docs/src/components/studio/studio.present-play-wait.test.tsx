@@ -21,8 +21,14 @@ const SLIDES = ['# One\n\nQuick words here.', '# Two\n\nQuick second slide.'];
 const FULL = [{ text: 'Full words of the first slide.', emphasis: [], refs: [] }, { text: 'Full words of the second slide.', emphasis: [], refs: [] }];
 
 const tick = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-/** `last` is the newest reading asked for: a set or theme change asks again. */
-const land = async (scripts: unknown[] = FULL) => { await act(async () => reading.asks.at(-1)?.ok(scripts)); await tick(50); };
+/** The newest reading asked for (a set or theme change asks again). The ask sits behind a real `import()`, which the fake clock does not run, so wait for it. */
+let answered = 0;
+const asked = async () => {
+	await act(() => vi.waitFor(() => { if (reading.asks.length <= answered) throw new Error('the full reading was never asked for'); }, { timeout: 5000 }));
+	answered = reading.asks.length;
+	return reading.asks[answered - 1];
+};
+const land = async (scripts: unknown[] = FULL) => { const ask = await asked(); await act(async () => ask.ok(scripts)); await tick(50); };
 const dialog = () => document.querySelector<HTMLElement>('[data-narration]');
 const waits = () => dialog()?.getAttribute('data-play-wait') ?? null;
 const press = async (name: string) => { fireEvent.click(screen.getByRole('button', { name })); await tick(); };
@@ -43,6 +49,7 @@ function show(over: Record<string, unknown> = {}) {
 
 beforeEach(() => {
 	reading.asks.length = 0;
+	answered = 0;
 	localStorage.setItem('feybon-present-pace', 'brisk');
 	localStorage.setItem('feybon-present-slide-beat', '0');
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
@@ -143,7 +150,7 @@ it('a slide paused partway is not started over by a reading that lands during th
 });
 
 it.each([
-	['fails', async () => { await act(async () => reading.asks.at(-1)?.fail()); await tick(50); }],
+	['fails', async () => { const ask = await asked(); await act(async () => ask.fail()); await tick(50); }],
 	['has another number of slides', () => land([FULL[0]])],
 ])('when the full reading %s, Play does not wait for it', async (_name, lose) => {
 	show();
@@ -234,6 +241,77 @@ it('a change of colors on a slide paused partway does not start it over', async 
 	expect(waits()).toBeNull();
 	await tick(100);
 	expect(speaking()).toContain('Then the second line.');
+});
+
+const LAST = [FULL[0], { ...FULL[1], text: 'Gamma line. Delta line.' }];
+/** A member listening on the last slide, with a Play of their own pressed during the wait. `heard` lists each line as it starts. */
+async function memberPlays() {
+	const clips = async () => null;
+	show({ live: { follow: { idx: 1, page: 0, lens: 'full', by: 'Sam' }, inertKeys: true, clips } });
+	await tick();
+	await press('Narration off — turn on to hear it spoken');
+	await play();
+	expect(waits()).toBe('press');
+	return async (ms: number) => {
+		const heard: string[] = [];
+		for (let t = 0; t < ms; t += 50) {
+			await tick(50);
+			const line = document.querySelector('[data-cue][data-state="now"]:has([data-spoken="1"])')?.textContent?.trim() ?? '';
+			if (line && line !== heard.at(-1)) heard.push(line);
+		}
+		return heard;
+	};
+}
+
+it('a member who presses Play during the wait hears the slide once', async () => {
+	const listen = await memberPlays();
+	await land(LAST);
+	expect(await listen(15_000)).toEqual(['Gamma line.', 'Delta line.']);
+	expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+});
+
+it('a member who presses Play during the wait can pause it', async () => {
+	const listen = await memberPlays();
+	await land(LAST);
+	await readTo('Gamma line.');
+	await press('Pause');
+	expect(await listen(15_000)).not.toContain('Delta line.');
+	expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+});
+
+it('a member who takes their waiting Play back does not hear the slide when its reading lands', async () => {
+	await memberPlays();
+	await press('Pause');
+	await land(LAST);
+	await tick(1000);
+	expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+});
+
+it.each([['the presenter', false], ['a listening member', true]])('for %s, the quick reading never said is not kept above the full one', async (_who, member) => {
+	const clips = async () => null;
+	show(member ? { live: { follow: { idx: 0, page: 0, lens: 'full', by: 'Sam' }, inertKeys: true, clips } } : {});
+	await tick();
+	if (member) await press('Narration off — turn on to hear it spoken');
+	else await play();
+	await tick(1000);
+	await land();
+	await readTo('Full words of the first slide.');
+	expect([...document.querySelectorAll('[data-past]')].map((e) => e.textContent)).toEqual([]);
+});
+
+it('a Play that waits through a change of slides still starts by itself', async () => {
+	const { rerender, props } = show();
+	await tick();
+	await play();
+	await tick(PLAY_WAIT_MS - 1);
+	const next = <PresentOverlay {...(props as unknown as Parameters<typeof PresentOverlay>[0])} slides={['# One\n\nOther quick words.', SLIDES[1]]} />;
+	await act(async () => {
+		vi.advanceTimersByTime(1); // the 6 s end in the same commit as the new slides
+		rerender(next);
+	});
+	await tick(PLAY_WAIT_MS + 100);
+	expect(waits()).toBeNull();
+	await readTo('Other quick words.');
 });
 
 it('a member listening to the presenter hears a slide once its full reading is in, or after 6 s, and sees no waiting button', async () => {

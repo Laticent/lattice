@@ -44,7 +44,7 @@ export function PresentCaption({ track, active, className, announce = true, wait
 		const left = lastTrackRef.current;
 		lastTrackRef.current = track;
 		heldRef.current = { cueIndex: 0, wordIndex: 0 };
-		if (carry && left.cues.length) {
+		if (carry && !waiting && left.cues.length) { // a swap during the wait replaces lines nobody has heard
 			const add = left.cues.map((c) => ({ id: nextIdRef.current++, text: c.words.map((w) => w.display).join(' ') }));
 			setPast((p) => [...p, ...add].slice(-CARRY_LINES));
 		}

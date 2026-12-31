@@ -1,4 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
+import { feybonCutAdapter } from '../../lib/core/lente-cut.mjs';
+import { approvalHashV2, openDoc } from '../src/lib/lente/index';
 import { pauseFrames, stepFrame } from './frame-clock';
 import { GUIDE_DECK, type Mark, marksOf, proportionMisses, readToEnd as readMarksToEnd, recordMarks } from './guide-marks';
 import { holdReading } from './hold-reading';
@@ -41,9 +43,9 @@ async function openPresent(page: Page, text: string, highlight = true) {
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	// A hang guard, not a speed check: with every core busy, Present's own files took up to 20 s to load here.
-	await expect(dialog.getByText(/^[12] \/ 2$/).first()).toBeVisible({ timeout: 60_000 });
-	await page.keyboard.press('ArrowLeft'); // it opens on the slide being written
-	await expect(dialog.getByText('1 / 2', { exact: true })).toBeVisible();
+	await expect(dialog.getByText(/^\d \/ \d$/).first()).toBeVisible({ timeout: 60_000 });
+	await page.keyboard.press('Home'); // it opens on the slide being written
+	await expect(dialog.getByText(/^1 \/ \d$/)).toBeVisible();
 	const captions = dialog.getByRole('button', { name: 'Captions' }); // the sentence being read is seen in them
 	if ((await captions.getAttribute('aria-pressed')) !== 'true') await captions.click();
 	if (highlight) await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
@@ -66,7 +68,7 @@ async function record(page: Page): Promise<() => Promise<Step[]>> {
 		const said = () => {
 			const dialog = document.querySelector('[role="dialog"][data-narration]');
 			const now = dialog?.querySelector('[data-cue][data-state="now"]');
-			return { page: /(\d) \/ 2/.exec(text(dialog))?.[1] ?? '', cue: now ? Number(now.getAttribute('data-cue')) : -1 };
+			return { page: /(\d) \/ \d/.exec(text(dialog))?.[1] ?? '', cue: now ? Number(now.getAttribute('data-cue')) : -1 };
 		};
 		const read = () => {
 			const doc = document.querySelector<HTMLIFrameElement>('[aria-label="Presented slide"] iframe.live')?.contentDocument ?? null;
@@ -219,6 +221,45 @@ test(`a slide paused before the full reading lands goes on from its sentence ${T
 	await readToEnd(page, dialog);
 	// The pause itself shows no sentence (-1). A slide started over would say its title again.
 	readsOnce((await steps()).filter((s) => s.cue >= 0), '1', 4);
+});
+
+test(`a slide with a line of its own is read at once ${TAGS}`, async ({ page }) => {
+	await holdReading(page); // and never let in
+	await page.clock.install();
+	const dialog = await openPresent(page, deck('somber').replace('\n---\n\n## What', '\n<!-- @say{This line is mine.} -->\n\n---\n\n## What'), false);
+	await pauseFrames(page);
+	await playButton(dialog).click();
+	await stepFrame(page);
+	await reading(dialog);
+	await expect(dialog.getByRole('button', { name: 'Pause' })).toBeVisible();
+	await stepFrame(page, Math.floor(FRAMES_PER_S));
+	await expect(dialog.locator('[data-cue][data-state="now"] [data-spoken="1"]').first(), 'it is being said').toBeAttached();
+	await expect(dialog.locator('[data-cue][data-state="now"]')).toContainText('This line is mine.');
+});
+
+test(`a reader view picked during play goes on to its own next slide, with the right bullet lit ${TAGS}`, async ({ page }) => {
+	// Three slides, and a view for readers that leaves the middle one out.
+	const text = (approved = '') =>
+		deck('somber')
+			.replace('delivery: somber', `delivery: somber\nlenses:\n  board: { label: For the board, base: all${approved} }`)
+			.replace('## What comes next', '<!-- @meta{lens=-board} -->\n\n## Backstage\n\n- Who speaks first.\n\n---\n\n## What comes next');
+	const letIn = await holdReading(page);
+	await page.clock.install();
+	const dialog = await openPresent(page, text(`, approved: "${approvalHashV2(openDoc(feybonCutAdapter, text()), 'board')}"`));
+	await expect(dialog.getByText('1 / 3', { exact: true })).toBeVisible();
+	await letIn(dialog);
+	await pauseFrames(page);
+	const steps = await record(page);
+	await playButton(dialog).click();
+	await stepUntil(page, async () => (await dialog.locator('[data-cue="1"][data-state="now"]').count()) === 1, 5);
+	await dialog.getByRole('button', { name: 'Reader view' }).click();
+	await page.getByRole('menuitem', { name: /For the board/ }).click();
+	await expect(dialog.getByText('1 / 2', { exact: true })).toBeVisible();
+	await readToEnd(page, dialog);
+	const seen = await steps();
+	readsOnce(seen, '2', 4);
+	expect(litOn(seen, 'What comes next')[0]).toContain(NEXT_KEY);
+	expect(seen.filter((s) => s.slide === 'Backstage'), 'the slide the view leaves out never shows').toEqual([]);
 });
 
 // The Stage window takes its reader from here. It has no test of its own: it never gets ready while Playwright intercepts
