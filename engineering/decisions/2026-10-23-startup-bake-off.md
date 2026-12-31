@@ -117,6 +117,16 @@ corrects the regression framing: on HTTP/2 the PR base was 0.1 s slower than 09-
 faster than 09-22. **Lesson, kept in the harness:** decide request-count trades on HTTP/2 (`npm run preview:h2`, then
 `URL=https://localhost:<port>/studio/ npm run perf:startup`).
 
+**2026-12-31: a wider version was built, for another reason** (`docs/scripts/merge-start-files.mjs`). This table asked what
+fewer requests are worth in seconds. A stuck start asks something else: each file is a request that can get lost, and one lost
+file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when every page
+starts with all of them or can never load any, so no page loads more and React stays where it was. The Studio page goes from
+195 script files to 109 and is 17 KB lighter (gzipped). With 1 request in 10 lost, 3 of 60 first visits stayed stuck in WebKit
+instead of 11, 0 instead of 2 in Chromium and 0 instead of 1 in Firefox. On HTTP/2 with nothing lost, a first visit is 52 ms
+faster in Chromium and 98 ms in Firefox; a return visit 36 and 303 ms. WebKit shows no measurable difference. The price is paid by a returning visitor: after a bigger
+publish the Studio downloads 35 to 51 KB more than before, since one changed file takes its group along. A file over 20 KB
+stays on its own, so a small publish costs the same as before.
+
 ## E5. Chart builders out of the preview runtime
 
 Not rebuilt here. The stub experiment's ceiling stands at 0.2 s and 580 KB (`2026-10-23-studio-boot-order.md` §3), and
