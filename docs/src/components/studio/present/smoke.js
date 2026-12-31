@@ -119,10 +119,10 @@ ${CHROME} button:disabled{opacity: .38;}
 .fey-cc-over .fey-cc-band, .fey-cc-over .fey-cc{overflow: visible;}
 .fey-cc-over .fey-cc-line[data-state="now"]{color: var(--smk-ink); background: var(--smk-bg); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); border-radius: 1.1em; padding: .18em .6em; font-weight: 600; letter-spacing: .005em;}
 .fey-cc-over .fey-cc-line[data-state="now"] .fey-cc-w[data-spoken]{color: var(--smk-ink);}
-/* The voice's load ring (PresentOverlay VoiceLoadRing) inside a pill: 3px clear of the button, so it stays inside the
+/* The voice's load ring and Play's waiting ring (PresentOverlay VoiceLoadRing, PlayWaitRing) inside a pill: 3px clear of the button, so it stays inside the
    pill's own 4px, and its track is the pill's catch-light. */
-[data-immersive] [data-voice-ring]{inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);}
-[data-immersive] [data-voice-ring] rect:first-child{stroke: var(--smk-catch);}
+[data-immersive] :is([data-voice-ring], [data-play-ring]){inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);}
+[data-immersive] :is([data-voice-ring] rect, [data-play-ring] circle):first-child{stroke: var(--smk-catch);}
 /* REHEARSE (owner's phone, 2026-12-06). The coaching line was pinned to the slide area's bottom, which in immersive is
    the screen's: it ran under the dock and off the edge. It floats 8px above the dock instead, in the same smoke, so the
    bottom edge still holds only the dock. The pace chip ("On pace") sits flat in the pill like every other item, its

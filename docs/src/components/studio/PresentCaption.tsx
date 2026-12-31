@@ -89,7 +89,8 @@ export function PresentCaption({ track, active, className, announce = true, carr
 		<div className={`fey-cc${className ? ` ${className}` : ''}`}>
 			{/* Scoped live status region — announces only the sentence being read (not the whole
 			    narration). role=status makes the read-along queryable as the live prompter. Skipped
-			    when Voice (TTS) is speaking, so a screen-reader user doesn't hear each line twice. */}
+			    when Voice (TTS) is speaking, so a screen-reader user doesn't hear each line twice, and while
+			    a Play waits (present-play-wait.ts), so the opening line is said when it is read. */}
 			{announce ? (
 				<span className="fey-sr" role="status" aria-live="polite" aria-atomic="true">
 					{activeText}

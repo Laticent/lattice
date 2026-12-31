@@ -194,6 +194,10 @@ export type ReadAloudState = {
 	debugLive: ReadAloudDebugLive | null;
 	play: () => void;
 	pause: () => void;
+	/** Stopped partway by `pause`: the next `play` goes on from there. */
+	paused: () => boolean;
+	/** Call inside a tap whose Play will start later: unlocks sound and starts getting the voice ready. */
+	prime: () => void;
 	toggle: () => void;
 	stop: () => void;
 };
@@ -1406,6 +1410,20 @@ export function useReadAloud(
 
 	playRef.current = play;
 
+	const paused = React.useCallback(() => pausedRef.current, []);
+	/**
+	 * A Play that will start later (present-play-wait.ts), called INSIDE the tap: iPhone lets sound start only from there.
+	 * The voice starts getting ready now too, so its own wait (`PREPARE_WAIT_MS`) runs beside this one, not after it.
+	 */
+	const prime = React.useCallback(() => {
+		try {
+			getStage().unlock();
+		} catch {
+			/* best-effort */
+		}
+		if (!mutedRef.current) void getVoice().then((v) => v?.prepareSelectedVoice?.()).catch(() => {});
+	}, []);
+
 	const toggle = React.useCallback(() => {
 		if (playingRef.current) pause();
 		else play();
@@ -1475,7 +1493,7 @@ export function useReadAloud(
 		resumeClockedFromCurrentRef.current();
 	}, [mutedProp, clearBuffering]);
 
-	return { playing, track, active, guideCue, reportGuidePaint, progress, rung, buffering, debugEvents, debugLive, play, pause, toggle, stop };
+	return { playing, track, active, guideCue, reportGuidePaint, progress, rung, buffering, debugEvents, debugLive, play, pause, paused, prime, toggle, stop };
 }
 
 // ── TTS settings bridge (the Workspace AI-tab TTS section) ──────────────────

@@ -1,4 +1,5 @@
 import { FRAME_MS, pauseFrames, stepFrame, stepFramesUntil } from './frame-clock';
+import { holdReading } from './hold-reading';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // The page's frames go 25 at a time: each `stepFrame` call is a traced round trip in the nightly, and these readings watch
@@ -19,7 +20,10 @@ test.describe.configure({ timeout: 180_000 });
 
 const CURSOR = '.vetrina-cursor';
 
-test('Guide points the cursor INTO the slide, and stops when it is switched off', async ({ page }) => {
+// Again with the full reading landing 5 s after Play: Play waits for it, so the hand has it from the first word. An early Play
+// used to read the slide on Present's quick reading, and the hand came to rest on the heading (#4824).
+for (const early of [false, true]) test(`Guide points the cursor INTO the slide, and stops when it is switched off${early ? ' (Play pressed before the full reading is in)' : ''}`, async ({ page }) => {
+	const letIn = early ? await holdReading(page) : null;
 	// On a fake clock, stepped one frame at a time from Play (frame-clock.ts): "held still for half a second" and "two
 	// places within the reading" are then virtual time, the same on a loaded runner as an idle one (HARD RULE #32).
 	await page.clock.install();
@@ -89,10 +93,12 @@ test('Guide points the cursor INTO the slide, and stops when it is switched off'
 			let held = 0;
 			const tick = () => {
 				requestAnimationFrame(tick);
-				const cur = document.querySelector('.vetrina-cursor');
+				const cur = document.querySelector<HTMLElement>('.vetrina-cursor');
 				const frame = document.querySelector('[role="dialog"] [aria-label="Presented slide"] iframe.live') as HTMLIFrameElement | null;
 				const doc = frame?.contentDocument;
-				if (!cur || !frame || !doc || getComputedStyle(cur).opacity === '0') {
+				// Where the hand is SENT to show, not how far its fade has got: the fade is a CSS transition on the real clock,
+				// so on this stepped one a hand on the heading was seen in about 1 run in 5.
+				if (!cur || !frame || !doc || cur.style.opacity === '0') {
 					held = 0;
 					last = '';
 					return;
@@ -133,6 +139,10 @@ test('Guide points the cursor INTO the slide, and stops when it is switched off'
 		{ box: frame as { x: number; y: number; width: number; height: number }, spawn: { x: 1440 / 2, y: 900 * 0.42 }, STILL: 30 },
 	);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
+	if (letIn) {
+		await stepFrame(page, Math.floor(5_000 / FRAME_MS));
+		await letIn(dialog);
+	}
 	// The whole reading, plus room: 45 s of virtual time. The paragraph slide reads in well under that.
 	for (let i = 0; i < Math.ceil(45_000 / FRAME_MS / BATCH); i++) await stepFrame(page, BATCH);
 	// The clock stays paused to the end: the teardown below is stepped, not waited out. A `resume()` stood here, and a

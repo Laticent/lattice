@@ -16,7 +16,8 @@ vi.mock('@/playground/voice-model.js', () => ({
 	createVoiceModel: () => ({ synthOne: async () => ({ rung: 'silent', bytes: null, key: 'k' }), speakThis() {}, stop() {}, pause() {}, resume() {}, rung: () => 'silent', warm: () => {} }),
 }));
 vi.mock('./studio-stage', () => ({ buildStageDocument: vi.fn(async () => ({ doc: '', total: 0 })) }));
-vi.mock('./narration-projection', () => ({ projectDeckScript: () => new Promise(() => {}) }));
+// No full reading, so Play starts at once on the quick one (present-play-wait.ts).
+vi.mock('./narration-projection', () => ({ projectDeckScript: () => Promise.reject(new Error('no full reading here')) }));
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 const FM = '---\ngreeting: "{greeting}, everyone."\nclosing: "Thank you, and goodbye."\n---\n';
