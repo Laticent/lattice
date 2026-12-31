@@ -191,7 +191,7 @@ function useGoBack(deckId: string, list: WaitingWords[], slides: readonly string
 	const pressed = React.useRef<string | undefined>(undefined);
 	const refused = React.useRef(new Set<string>());
 	const [, left] = React.useReducer((n: number) => n + 1, 0);
-	React.useEffect(() => {
+	const go = () => {
 		const hand = inHand(pressed.current);
 		const back = list.filter((w) => w.id !== hand && !refused.current.has(w.id) && slideBack(slides, w) >= 0);
 		if (!back.length) return;
@@ -208,6 +208,13 @@ function useGoBack(deckId: string, list: WaitingWords[], slides: readonly string
 			}
 			return; // the deck has changed: the rest are looked at in it
 		}
+	};
+	React.useEffect(() => {
+		if (!list.length) return;
+		let drawn = true;
+		// After the effects of this draw: the live session hears in one of them what is on screen, and refuses a write before that.
+		queueMicrotask(() => drawn && go());
+		return () => { drawn = false; };
 	});
 	return { onPress: (id: string) => { pressed.current = id; }, onLeft: () => { left(); }, onEnter: () => { pressed.current = undefined; } };
 }

@@ -1063,7 +1063,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 			await press(page.getByRole('menuitem', { name: /^Delete/ }));
 			await press(page.getByRole('menuitem', { name: /^Confirm Delete/ }));
 		};
-		const typeOnTwo = async (page: Page, field: RegExp, words: string) => {
+		const typeOnTwo = async (page: Page, field: RegExp | string, words: string) => {
 			await rail(page, 1).click();
 			await openSlideSettings(page);
 			await openSection(page, CHROME.slideTab.notes);
@@ -1106,19 +1106,19 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expect(guest.locator('[data-waiting-words]')).toHaveCount(0);
 
 		// Both have words for one field when the slide comes back, and both go on it in that moment.
-		await typeOnTwo(guest, /^Say \(voice.* for this slide$/, 'from the guest');
+		await typeOnTwo(guest, 'Alt text for this slide', 'from the guest');
 		await deleteTwo(host);
-		await expect(guest.getByLabel(/^Say .* for a deleted slide$/)).toBeFocused();
+		await expect(guest.getByLabel('Alt text for a deleted slide')).toBeFocused();
 		await guest.reload();
 		await expect(guest.locator('[data-live-pill]')).toBeVisible({ timeout: 40_000 });
 		await studioUndo(host).click();
 		await bothHold(pair, (x) => x.includes('# Two'), 'the slide did not come back');
-		await typeOnTwo(host, /^Say \(voice.* for this slide$/, 'from the host');
+		await typeOnTwo(host, 'Alt text for this slide', 'from the host');
 		await deleteTwo(guest);
-		await expect(say).toBeFocused();
+		await expect(host.getByLabel('Alt text for a deleted slide')).toBeFocused();
 		await leave(host);
 		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
-		await expect(guest.getByLabel(/^Say .* for a deleted slide$/)).toHaveValue('from the guest');
+		await expect(guest.getByLabel('Alt text for a deleted slide')).toHaveValue('from the guest');
 		await studioUndo(guest).click();
 		await bothHold(pair, (x) => ['from the guest', 'from the host'].every((w) => x.split(w).length === 2 && /# Two[^#]*$/.test(x.split(w)[0])), 'the words of both are not on their slide once');
 		for (const page of [host, guest]) await expect(page.locator('[data-waiting-words]')).toHaveCount(0);
