@@ -69,10 +69,12 @@ export class BreakKeeper {
 	private text: string;
 	private both = false;
 	private lump = false;
-	/** `mayWrite`: someone who only views leaves the text alone, also what they wrote before. */
+	/** `mayWrite`: someone who only views leaves the text alone, also what they wrote before. `isUndo`: whether a change of mine with
+	 *  this origin is an Undo or a Redo. */
 	constructor(
 		private readonly ytext: Y.Text,
 		private readonly mayWrite = () => true,
+		private readonly isUndo: (origin: unknown) => boolean = () => false,
 	) {
 		this.text = ytext.toString();
 	}
@@ -129,7 +131,7 @@ export class BreakKeeper {
 			}
 			if (typeof d.insert === 'string') {
 				if (isBreak.test(d.insert)) this.places.push(Y.createRelativePositionFromTypeIndex(this.ytext, at), Y.createRelativePositionFromTypeIndex(this.ytext, at + d.insert.length));
-				if (transaction.origin instanceof Y.UndoManager) back.push(...this.wholeAgain(d.insert, at, text));
+				if (this.isUndo(transaction.origin)) back.push(...this.wholeAgain(d.insert, at, text));
 			}
 			at += d.retain ?? (typeof d.insert === 'string' ? d.insert.length : 0);
 			was += d.retain ?? d.delete ?? 0;

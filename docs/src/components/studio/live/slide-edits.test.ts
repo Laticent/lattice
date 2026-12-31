@@ -40,7 +40,7 @@ function together(text: string, how: { cutOff?: boolean | 'and reloaded'; undone
 	const own = docs.map(() => new Changes());
 	const keepers = docs.map((d, i) => {
 		const t = d.getText('t');
-		const keeper = new BreakKeeper(t);
+		const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
 		t.observe((e) => keeper.changed(e, t.toString()));
 		d.on('update', (u: Uint8Array, origin: unknown) => {
 			if (origin === 'peer') return;
@@ -152,7 +152,7 @@ describe('Undo of a slide change', () => {
 			const t = new Y.Doc().getText('t');
 			t.insert(0, text);
 			endLastLine(t);
-			const keeper = new BreakKeeper(t);
+			const keeper = new BreakKeeper(t, undefined, (origin) => origin instanceof Y.UndoManager);
 			t.observe((e) => keeper.changed(e, t.toString()));
 			const undo = new Y.UndoManager(t, { captureTimeout: 0 });
 			const was = t.toString();

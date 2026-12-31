@@ -1419,7 +1419,7 @@ export class LiveController {
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
 		this.carry = new TextCarry(ytext.toString());
-		const breaks = new BreakKeeper(ytext, () => this.rt?.session.getState().me?.role !== 'view');
+		const breaks = new BreakKeeper(ytext, () => this.rt?.session.getState().me?.role !== 'view', (origin) => origin === this.rt?.um);
 		this.breaks = breaks;
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
