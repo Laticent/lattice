@@ -13,17 +13,18 @@ import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
+import { applyEdits, BreakKeeper, endLastLine } from './break-keeper';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
-import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type Known, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { type Known, type Span, TextCarry } from './text-carry';
+import { TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
@@ -612,6 +613,7 @@ export class LiveController {
 	private systemLines: LiveChatLine[] = [];
 	/** The shared text's latest changes, for a write made on a text that trails it (text-carry.ts). */
 	private carry: TextCarry | null = null;
+	private breaks: BreakKeeper | null = null;
 	/** The shared deck's text on screen. */
 	private screen: string;
 	/** Goes up when the Source editor has to be built again from the shared text (`checkLink`). */
@@ -1108,6 +1110,7 @@ export class LiveController {
 		const docStream = {
 			encodeAll: () => Y.encodeStateAsUpdate(doc),
 			applyRemote: (u: Uint8Array) => {
+				this.breaks?.hears(u);
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;
@@ -1333,8 +1336,11 @@ export class LiveController {
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
 		this.carry = new TextCarry(ytext.toString());
+		const breaks = new BreakKeeper(ytext, () => this.rt?.session.getState().me?.role !== 'view');
+		this.breaks = breaks;
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
+			breaks.changed(e, next);
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
@@ -1416,6 +1422,7 @@ export class LiveController {
 		this.rt = null;
 		this.systemLines = [];
 		this.carry = null;
+		this.breaks = null;
 		this.chat = [];
 		this.cmts.clear();
 		this.cmtQueue = [];
@@ -2275,17 +2282,12 @@ export class LiveController {
 		}
 	}
 
-	private push(r: Runtime, edits: readonly Span[], next: string): void {
+	private push(r: Runtime, edits: Parameters<typeof applyEdits>[1], next: string): void {
 		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
-		r.doc.transact(() => {
-			for (const { from, to, insert } of edits) {
-				if (to > from) r.ytext.delete(from, to - from);
-				if (insert) r.ytext.insert(from, insert);
-			}
-		});
+		r.doc.transact(() => applyEdits(r.ytext, edits));
 		if (isolate) r.um.stopCapturing();
 	}
 
@@ -3307,6 +3309,7 @@ export class LiveController {
 				// default for everyone, this browser included. Say so once, where the host can act on it.
 				if (this.rt) this.offerSiteTheme();
 				this.boundDeck = this.deps.deckId;
+				if (this.rt) endLastLine((this.rt as Runtime).ytext);
 				const keyKept = await putHostPrivateKey(parts.room, key.privateKey).then(
 					() => true,
 					() => false,

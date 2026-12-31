@@ -1,7 +1,6 @@
 import type { Extension, Transaction } from '@codemirror/state';
 import type { TermEntry } from '@/lib/front-matter';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import type { Known } from './text-carry';
 
 // The always-loaded part of the Studio's live session: the types the shell speaks, and the few
 // storage reads the shell needs before deciding whether to load the session code at all. Keep it
@@ -99,6 +98,10 @@ export type LiveHost = {
 
 /** What the shell hands the session each render: its state, and what the session may do to it. */
 export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction' | 'notifySticky'>;
+
+/** What a writer knows of its own change: `slide`, put in or taken out, or moved to there, and `moved`, the new number of each
+ *  slide it had (-1: gone), as a slide op gives it (deck-ops.ts `DeckOpResult`). */
+export type Known = { slide: number; moved?: readonly number[] };
 
 /** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are all on screen. */
 export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, exact?: 'exact') => T;

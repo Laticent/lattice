@@ -63,7 +63,7 @@ import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
-import type { Known } from './live/text-carry';
+import type { Known } from './live/live-store';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
 import type { BeginPanelSession, PanelEditSession } from './panel-session';
