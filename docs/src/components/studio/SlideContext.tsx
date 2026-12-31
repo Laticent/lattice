@@ -356,7 +356,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		setDescBusy(true); setDescMsg('');
 		try {
 			const r = await generateDescription(chunk, deckOutputLang(source));
-			if (shownUnit.current !== about) return;
+			if (shownUnit.current !== about) { setDescMsg('The description was for another slide, so it was not used. Generate it again there if you need it.'); return; }
 			if (r.status === 'ok') { alt.reset(r.text); setDescAiDraft(true); }
 			else if (r.status === 'offline') setDescMsg('Connect a cloud model in Mastro to generate — the on-device tier isn’t trusted for accessibility text.');
 			else if (r.status === 'blocked') setDescMsg(r.note);
