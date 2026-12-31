@@ -51,3 +51,19 @@ test('the chart card in Present closes on a press outside, and Escape closes the
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 });
+
+// The card passes the pointer through, so nobody can scroll it: a long note after a short one must move the card, not cut it.
+test('stepping from a short note to a long one shows the whole card', async ({ page }) => {
+	await gotoStudio(page);
+	const long = Array.from({ length: 6 }, (_, i) => `  - Note ${i} with a good deal of explanation about what moved the number this quarter and why it matters.`).join('\n');
+	await setEditorContent(page, DECK.replace('LATAM `$1.2M`\n  - Two new logos.', `LATAM \`$4.3M\`\n${long}`).replace('$6.8M', '$20M'));
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const frame = page.getByRole('dialog', { name: 'Present' }).frameLocator('[aria-label="Presented slide"] iframe.live');
+	await frame.locator('rect.bar-mark[data-mark="1"]').waitFor();
+	const card = page.locator('[data-slot="popover-content"][data-state="open"]');
+	await page.keyboard.press('1');
+	await expect(card).toContainText('North America');
+	await page.keyboard.press('2');
+	await expect(card).toContainText('Note 5');
+	await expect.poll(() => card.evaluate((e) => ({ cut: e.scrollHeight > e.clientHeight + 1, onScreen: e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().bottom <= window.innerHeight }))).toEqual({ cut: false, onScreen: true });
+});
