@@ -122,8 +122,9 @@ fewer requests are worth in seconds. A stuck start asks something else: each fil
 file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when the same scripts
 of the pages need them, so no page and no script loads more, and React stays where it was. The Studio page goes from 195 script
 files to 128 and is 14.1 KB lighter (gzipped); every other page keeps the files it had. With 1 request in 10 lost, 4 of 60
-first visits stayed stuck in WebKit instead of 14, and in those 4 the page itself arrived half. On HTTP/2 with nothing lost, no
-engine starts slower: a return visit is 25 ms faster in Chromium and 321 ms in Firefox.
+first visits stayed stuck in WebKit instead of 14: in 3 of them the page itself arrived half, and in 1 the start
+failed again after the page had reloaded itself. On HTTP/2 with nothing lost, no engine starts slower: a return visit is 25 ms
+faster in Chromium and 321 ms in Firefox.
 
 The price is paid by a returning visitor to the Studio, since one changed file takes its group along: after a bigger publish 25
 to 42 KB more at the start, and up to 58 KB with the panels it fetches ahead. A file over 20 KB stays on its own, so a small
