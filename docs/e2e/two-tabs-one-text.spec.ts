@@ -391,6 +391,20 @@ test(`a line begun in a new deck, the tab reloaded before it is saved, and typed
 	expect(await deckEditorText(a)).toBe('- begun and typed on');
 });
 
+test(`one tab types on in the last line while the other puts a line above it: two lines, in their order ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'Rows');
+	const b = await tab(profile);
+	for (const page of [a, b]) await hold(page);
+	await edit(a, { append: ' goes on' });
+	await handedOver(a, 'goes on');
+	await edit(b, { before: '- first line', insert: '- above\n' });
+	await handedOver(b, '- above');
+	for (const page of [b, a]) await letGo(page);
+	await ends(profile, [a, b], ['above', 'first line goes on'], ['first line']);
+	for (const page of [a, b]) expect(await deckEditorText(page)).toBe('# Rows\n\n- above\n- first line goes on');
+});
+
 test(`a deck deleted and brought back while a closed tab's line was still waiting ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
 	await newDeck(a, 'Stays');
