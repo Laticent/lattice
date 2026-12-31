@@ -25,6 +25,21 @@ export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewPro
 	}
 }
 
+/**
+ * The load `slot`'s frame is still waiting for, or null when it waits for none. The engine settles it when the document
+ * has loaded, when a newer write replaces it, when the frame leaves the page, and after about 30 s without a paint
+ * (single-slide-render.ts, `__feybonDocLoad`), so a waiter is always answered. It does not rest on the frame's own `load`
+ * event, which iOS drops. Exported for preview-pool.test.tsx.
+ */
+export function loadInFlight(slot: HTMLElement | undefined): Promise<void> | null {
+	const frame = slot?.querySelector('iframe');
+	for (let el: HTMLElement | null = frame?.parentElement ?? null; slot && el && el !== slot.parentElement; el = el.parentElement) {
+		const host = el as HTMLElement & { __feybonPendingLoad?: boolean; __feybonDocLoad?: Promise<void> };
+		if (host.__feybonPendingLoad === true) return host.__feybonDocLoad ?? null;
+	}
+	return null;
+}
+
 /** The faces a slide's text is drawn in (family lowercased and unquoted, weight, style), from every element's computed
  *  style. Exported for pool-capture.test.ts. */
 export function facesOf(section: HTMLElement): Array<{ family: string; weight: number; style: string }> {

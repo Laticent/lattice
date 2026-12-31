@@ -42,7 +42,7 @@ vi.mock('@/components/DeckPreview', async () => {
 	};
 });
 
-import { slotShows } from './pool-capture';
+import { loadInFlight, slotShows } from './pool-capture';
 import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
 
 // A controllable IntersectionObserver: jsdom has none, and the pool's no-IO fallback treats
@@ -1209,6 +1209,13 @@ describe('slotShows, the frame-side check before a poster capture', () => {
 	});
 	it('is false with no slide in the frame', () => {
 		expect(slotShows(slot({}, false), props)).toBe(false);
+	});
+	it('names the load to wait for only while one is in flight', () => {
+		const load = Promise.resolve();
+		expect(loadInFlight(slot({ __feybonPendingLoad: true, __feybonDocLoad: load }))).toBe(load);
+		expect(loadInFlight(slot({ __feybonPendingLoad: false, __feybonDocLoad: load }))).toBeNull();
+		expect(loadInFlight(slot({ __feybonPendingLoad: true }))).toBeNull();
+		expect(loadInFlight(undefined)).toBeNull();
 	});
 });
 

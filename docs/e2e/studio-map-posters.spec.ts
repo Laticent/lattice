@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { pastWindow } from './barriers';
 import { gotoStudio, LIVE_PREVIEW, setEditorContent } from './studio-fixture';
 
 /**
@@ -414,3 +415,56 @@ async function posterShowsWhatTheSlideShows(page: Page) {
 }
 test('a slide with a blocked web picture gets the poster of what it shows, and the web host is never asked', async ({ page }) => posterShowsWhatTheSlideShows(page));
 test('@webkit-phone on WebKit, a slide with a blocked web picture gets the poster of what it shows', async ({ page }) => posterShowsWhatTheSlideShows(page));
+
+// ── A SLOW LOAD STILL ENDS IN A POSTER ──────────────────────────────────────────────────────────────────────────────
+// A tile's poster is a capture of its live frame, so it has to wait for the frame's document. The pool used to ask 8 times,
+// 250 ms apart, and then never again: a tile whose document took over about 3 s showed its slide and never got a poster.
+// Here a script in each new tile's head is held by a real server (on `localhost`: the Studio's policy refuses
+// `127.0.0.1`), so the document is truly still loading, for longer than
+// those 8 asks lasted (HELD_MS on the page's clock). No poster can exist while it is held; every tile has one after.
+const HELD_MS = 5_000;
+async function slowLoadStillGetsAPoster(page: Page) {
+	test.setTimeout(120_000);
+	const http = await import('node:http');
+	const held: Array<() => void> = [];
+	const server = http.createServer((_req, res) => {
+		held.push(() => {
+			res.writeHead(200, { 'Content-Type': 'text/javascript', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+			res.end('');
+		});
+	});
+	await new Promise<void>((r) => server.listen(0, 'localhost', () => r()));
+	const { port } = server.address() as { port: number };
+	try {
+		await page.addInitScript((src) => {
+			window.localStorage.setItem('feybon-studio-map-slots', '3');
+			const w = window as unknown as { __holdTiles?: boolean };
+			// Its own address per tile: WebKit fetches one shared address once, for all of them.
+			let n = 0;
+			const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc') as PropertyDescriptor;
+			Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
+				...own,
+				set(this: HTMLIFrameElement, doc: string) {
+					own.set?.call(this, w.__holdTiles ? String(doc).replace('<head>', `<head><script src="${src}?${n++}"></script>`) : doc);
+				},
+			});
+		}, `http://localhost:${port}/held.js`);
+		await gotoStudio(page);
+		await setEditorContent(page, ['# One', '# Two', '# Three'].join('\n\n---\n\n'));
+		await page.evaluate(() => { (window as unknown as { __holdTiles: boolean }).__holdTiles = true; });
+		await page.getByRole('button', { name: 'Slide map' }).click();
+		await expect.poll(() => held.length, { message: 'the three tiles never asked for the held script', timeout: 40_000 }).toBeGreaterThanOrEqual(3);
+		await pastWindow(page, HELD_MS);
+		expect(await page.locator(`${RAIL} button[data-unit] img`).count(), 'a poster was taken of a tile that was still loading').toBe(0);
+		await page.evaluate(() => { (window as unknown as { __holdTiles: boolean }).__holdTiles = false; });
+		for (const release of held.splice(0)) release();
+		await expect
+			.poll(() => page.evaluate(() => [0, 1, 2].filter((u) => { const i = document.querySelector<HTMLImageElement>(`[data-map-rail] button[data-unit="${u}"] img`); return !(i?.complete && i.naturalWidth > 0); })), { message: 'tiles with no poster after their slow load ended', timeout: 20_000 })
+			.toEqual([]);
+	} finally {
+		for (const release of held) release();
+		server.close();
+	}
+}
+test('a tile whose load is slow still gets its poster', async ({ page }) => slowLoadStillGetsAPoster(page));
+test('@webkit-tablet on WebKit, a tile whose load is slow still gets its poster', async ({ page }) => slowLoadStillGetsAPoster(page));

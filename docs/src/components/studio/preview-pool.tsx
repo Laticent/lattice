@@ -867,23 +867,29 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 			handler(
 				() =>
 					new Promise<Blob | null>((resolve) => {
-						let tries = 0;
+						// The load this capture last waited for. The same one still pending after it settled never painted: give up.
+						let waited: Promise<void> | null = null;
 						const job = {
 							run: async () => {
 								// The capture code is its own chunk: every pool host loads this file, and only the slide map captures.
-								const { captureSlot, slotShows, SCROLLED } = await import('./pool-capture');
+								const { captureSlot, loadInFlight, slotShows, SCROLLED } = await import('./pool-capture');
 								// Still this tile with these props, and the frame itself shows them: true before the capture and after it.
 								const same = () => {
 									const now = slotsRef.current[index];
 									return !!now && now.tileId === tileId && now.props === props && tiles.current.get(tileId)?.props === props && slotShows(slotEls.current.get(index), props);
 								};
-								// A full write still loading is waited for (a few times), never captured.
-								if (!same() && tries++ < 8 && slotsRef.current[index]?.tileId === tileId && slotsRef.current[index]?.props === props) {
-									window.setTimeout(() => {
+								// A full write still loading is waited for, however long it takes, never captured. Counting tries lost the
+								// picture of every tile whose load outlasted them (about 3 s), and nothing asked again.
+								const mine = slotsRef.current[index]?.tileId === tileId && slotsRef.current[index]?.props === props;
+								const load = mine && !same() ? loadInFlight(slotEls.current.get(index)) : null;
+								if (load && load !== waited) {
+									waited = load;
+									// Not awaited here: the queue goes on to the other tiles meanwhile.
+									void load.then(() => {
 										if (!alive.current) return resolve(null);
 										captureQueue.current.push(job);
 										drainCaptures();
-									}, 250);
+									});
 									return;
 								}
 								const got = same() ? await captureSlot(slotEls.current.get(index), same, () => captureWait(Date.now() - lastScroll.current, readerQuietFor()) === 0) : null;
