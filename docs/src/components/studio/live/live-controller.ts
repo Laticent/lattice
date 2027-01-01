@@ -1,10 +1,10 @@
-import type { Extension } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
 import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, MAX_MESSAGE, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
@@ -220,8 +220,28 @@ type Post =
 /** How long a dropped member shows as reconnecting before the chat says they left. A phone that
  *  backgrounds a tab drops its connection within seconds and comes back when the tab returns. */
 const AWAY_GRACE_MS = 60_000;
-/** A change the session cannot carry (Tavola's `MAX_MESSAGE`). Undo does not help: what was put in stays part of the session's text. */
-const TOO_BIG = { message: 'Your last change is too big for a live session', description: "It's over 16 MB. The others don't get it, or anything you change after it. Your own deck has everything. To go on together, end the session and start a new one with a smaller deck." };
+/** The most text a session holds. A newcomer gets all of it in one message, with what Yjs keeps beside the text. */
+export const MAX_DECK_BYTES = MAX_MESSAGE - 1024 * 1024;
+const TOO_BIG = "That's too big for a live session (over 15 MB). It wasn't added.";
+const TOO_BIG_TO_START = 'This deck is too big for a live session (over 15 MB).';
+/** For what `MAX_DECK_BYTES` cannot see: text deleted earlier stays in the session's history, and counts. */
+const NOT_SENT = { message: "The others can't get your last change", description: "It's over 16 MB, too big for a live session. They won't see anything you change from now on either. Your own deck has everything. To go on together, end this session and start a new one with a smaller deck." };
+const bytes = (text: string) => enc.encode(text).length;
+/**
+ * Is there room in a session's text for one more change? Measuring megabytes takes too long to do at every key, so this keeps
+ * an upper bound (a letter is at most 3 bytes) and measures only when the bound is over the limit.
+ */
+export function roomIn(ytext: Y.Text): (put: string, gone: () => string) => boolean {
+	let most = ytext.length * 3;
+	ytext.observe((e) => {
+		for (const d of e.delta) if (typeof d.insert === 'string') most += d.insert.length * 3;
+	});
+	return (put, gone) => {
+		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
+		most = bytes(ytext.toString());
+		return most + put.length * 3 <= MAX_DECK_BYTES || most + bytes(put) - bytes(gone()) <= MAX_DECK_BYTES;
+	};
+}
 /** With the slide hidden, a "Bring everyone" stays in presence this long, then is withdrawn. */
 const SUMMON_SHOWN_MS = 6000;
 /** A "typing" post counts for this long; the typist re-sends at most every TYPING_POST_MS. */
@@ -479,6 +499,8 @@ type Runtime = {
 	link: string;
 	startedAt: number;
 	ext: Extension;
+	/** Is there room for `put` in place of `gone`? */
+	fits: ReturnType<typeof roomIn>;
 	/** This browser's undo in the session: the binding's, so the Studio root's ⌘Z can reach it too, and `stopCapturing`
 	 *  splits a strip action into a step of its own. */
 	um: Y.UndoManager;
@@ -1233,12 +1255,27 @@ export class LiveController {
 		// The binding brings its own undo manager, scoped to THIS browser's changes, in place of
 		// CodeMirror's history (which would put everyone's edits on your undo stack).
 		const um = new Y.UndoManager(ytext);
-		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
+		// Only what is added here is measured: a co-editor's text was, on their side, and taking text out always goes.
+		const fits = roomIn(ytext);
+		const refuseTooBig = EditorState.changeFilter.of((tr) => {
+			if (!tr.docChanged || tr.annotation(ySyncAnnotation) !== undefined || tr.changes.newLength <= tr.changes.length) return true;
+			let put = '';
+			let gone = '';
+			const was = tr.startState.doc;
+			tr.changes.iterChanges((from, to, _c, _d, text) => {
+				put += text.toString();
+				if (to > from) gone += was.sliceString(from, to);
+			});
+			if (fits(put, () => gone)) return true;
+			this.host.notify(TOO_BIG);
+			return false;
+		});
+		const ext = [refuseTooBig, yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
 		// The link is this page's address WITHOUT its query: a query can carry anything the host's
 		// address bar happened to hold (inversion round 2, item 6).
-		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, disposers: [], release: args.release ?? null };
+		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, fits, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, disposers: [], release: args.release ?? null };
 		rt.disposers.push(() => {
 			rt?.release?.();
 			if (rt) rt.release = null;
@@ -1359,7 +1396,7 @@ export class LiveController {
 					this.sys('You can now only view, so your unsent messages were not sent.');
 				}
 				// The host is back (its link returned): catch up, and send what waited.
-				if (s.tooBig && !prev.tooBig) this.host.notifySticky?.(TOO_BIG.message, { description: TOO_BIG.description, type: 'warning' });
+				if (s.tooBig && !prev.tooBig) this.host.notifySticky?.(NOT_SENT.message, { description: NOT_SENT.description, type: 'warning' });
 				if (!s.isHost && s.stage === 'live' && prev.hostAway && !s.hostAway) this.catchUp();
 				if (s.token && s.token !== prev.token) {
 					const tok = s.token;
@@ -2138,6 +2175,10 @@ export class LiveController {
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
+		if (next.length > on.length && !r.fits(next, () => on)) {
+			this.host.notify(TOO_BIG);
+			return false;
+		}
 		const view = this.carry.viewOf(on);
 		// From before the session, or older than anything on screen: the words around the change say where it goes.
 		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
@@ -3370,6 +3411,10 @@ export class LiveController {
 			saveName(n);
 			void (async () => {
 				if (this.rt) return;
+				if (this.deps.source.length * 3 > MAX_DECK_BYTES && bytes(this.deps.source) > MAX_DECK_BYTES) {
+					this.host.notify(TOO_BIG_TO_START);
+					return;
+				}
 				let parts: ReturnType<typeof mintLink>;
 				let key: HostKey;
 				try {

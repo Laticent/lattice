@@ -68,7 +68,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 	return { ...real, createSession: (o: Parameters<typeof real.createSession>[0]) => real.createSession({ handoffGraceMs: 300, hostPollMs: 100, ...o }) };
 });
 
-const { LiveController } = await import('./live-controller');
+const { LiveController, MAX_DECK_BYTES, roomIn } = await import('./live-controller');
 const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
@@ -1151,6 +1151,68 @@ describe('what you share (2026-10-12)', () => {
 		};
 		return { ...t, copies };
 	}
+
+	// #4874: a change over the limit went to nobody, nor did anything built on it. It is refused before it goes in.
+	describe('a change that is too big for the session', () => {
+		const NOTE = "That's too big for a live session (over 15 MB). It wasn't added.";
+		const huge = 'x'.repeat(MAX_DECK_BYTES);
+		it('pasted into the editor: not added, said so, and the session goes on', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const view = new EditorView({ state: EditorState.create({ doc: before, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			view.dispatch({ changes: { from: 0, insert: huge } });
+			expect(t.y.toString().length).toBe(before.length);
+			expect(view.state.doc.length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			view.dispatch({ changes: { from: 0, insert: 'A' } });
+			expect(t.y.toString()).toBe(`A${before}`);
+			view.destroy();
+		});
+		it('from any other writer of the Studio: the same', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			expect(t.h.collab()?.write(before, before + huge)).toBe(false);
+			expect(t.y.toString().length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			expect(t.h.collab()?.write(before, `${before}small\n`)).toBe(true);
+		});
+		it('a deck that is too big already does not start a session', async () => {
+			const sh = shell();
+			const h = new Made(sh.host, deps('host-deck', { source: huge + huge.slice(0, 1) }));
+			h.actions.start('Sam');
+			await until(() => sh.notes.length > 0, h);
+			expect(sh.notes).toEqual(['This deck is too big for a live session (over 15 MB).']);
+			expect(h.view().status).toBe('idle');
+		});
+		it('measures the whole text once, not at every key', () => {
+			const y = new Y.Doc().getText('source');
+			const fits = roomIn(y);
+			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2));
+			let measured = 0;
+			y.toString = () => {
+				measured++;
+				return Y.Text.prototype.toString.call(y);
+			};
+			for (let i = 0; i < 50; i++) {
+				expect(fits('A', () => '')).toBe(true);
+				y.insert(i, 'A');
+			}
+			expect(measured).toBe(1);
+			const most = 'y'.repeat(MAX_DECK_BYTES);
+			expect(fits(most, () => '')).toBe(false);
+			expect(fits(most, () => y.toString()), 'in place of all of it').toBe(true);
+		});
+		it('counts bytes, not letters, and always lets text out', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const wide = '\u4e00'.repeat(Math.floor(MAX_DECK_BYTES / 3));
+			expect(t.h.collab()?.write(before, before + wide)).toBe(false);
+			const most = wide.slice(before.length);
+			expect(t.h.collab()?.write(before, before + most)).toBe(true);
+			expect(t.h.collab()?.write(before + most, before)).toBe(true);
+			expect(t.y.toString()).toBe(before);
+		});
+	});
 
 	describe('a text no writer sent, from an editor that has lost its link', () => {
 		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {
