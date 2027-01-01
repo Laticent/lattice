@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2222,
-      "complexOver15": 375,
+      "complexOver15": 374,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45106,
+      "clones": 2547,
+      "duplicatedLines": 45068,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
