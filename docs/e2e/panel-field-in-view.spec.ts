@@ -341,6 +341,8 @@ test.describe('a tapped field in a phone panel @mobile @webkit-phone @gecko', ()
 	// On a tablet a photo's picture is pinned over its details. Where the keyboard leaves it no room, it covered the field.
 	for (const [name, width, height] of [['upright', 820, 1180], ['sideways', 1180, 820]] as const) {
 		test(`a tablet ${name}: a photo's details show the field over the keyboard, and the picture stays where there is room`, async ({ page }) => {
+			// Half of its time is the Studio starting in WebKit; four of these at once need 48 to 60 s, the whole of the plain limit.
+			test.slow();
 			await page.setViewportSize({ width, height });
 			await gotoStudio(page);
 			if (name === 'sideways') await page.getByRole('button', { name: 'Open Library' }).click();
