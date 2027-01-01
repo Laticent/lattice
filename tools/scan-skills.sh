@@ -178,7 +178,7 @@ scan_one() {
 export -f scan_one
 export BASELINE WORK SARIF_DIR
 # The scanner gives each group of rules 300 s per file. check.mjs comes near that on a busy machine, and one group that
-# ran out dropped 18 results on 2027-01-01. A file that still runs out makes the scan incomplete, below.
+# ran out almost certainly dropped 18 results on 2027-01-01. A file that still runs out makes the scan incomplete, below.
 export SKILLSPECTOR_MAX_STATIC_ANALYSIS_SECONDS_PER_ARTIFACT="${SKILLSPECTOR_MAX_STATIC_ANALYSIS_SECONDS_PER_ARTIFACT:-900}"
 JOBS="${SCAN_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
 printf '%s\0' "${JOBLIST[@]}" >"$WORK/jobs"
@@ -206,7 +206,7 @@ for (const line of read('names').trim().split('\n')) {
   const runs = wantSarif ? json(`${slug}.sarif`)?.runs : [];
   const noSarif = wantSarif && (failed(`${slug}.sarif-rc`) || !runs?.length);
   const cut = early([
-    ...(report?.skills ?? [report]).flatMap((r) => r?.analysis_completeness?.ledger_exceptions ?? []).map((e) => e.reason_code),
+    ...(report?.skills ?? [report]).map((r) => r?.analysis_completeness).flatMap((c) => [...(c?.ledger_exceptions ?? []), ...(c?.scope_exclusions ?? [])]).map((e) => e.reason_code),
     ...(runs ?? []).flatMap((r) => r.invocations ?? []).flatMap((i) => i.toolExecutionNotifications ?? []).map((n) => n.properties?.reasonCode),
   ]);
   if (cut.length) console.log(`${name} was scanned only in part (${cut.join(', ')})`);

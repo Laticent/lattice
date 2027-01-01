@@ -42,6 +42,7 @@ function fixture(t) {
 	// Called as: skillspector scan <dir> … -f json|sarif -o <file>. BREAK="<format> <how>" spoils the `review` target:
 	// `none` writes nothing, `exit1` and `exit2` write a whole file first (the real scanner does that), anything else is the file's text.
 	fs.writeFileSync(path.join(bin, 'skillspector'), `#!/usr/bin/env bash
+[ "$SKILLSPECTOR_MAX_STATIC_ANALYSIS_SECONDS_PER_ARTIFACT" = 900 ] || exit 3 # the scanner's own 300 s cut a file off
 target="$2"
 while [ $# -gt 0 ]; do case "$1" in -f) fmt="$2"; shift ;; -o) out="$2"; shift ;; esac; shift; done
 how=""; [ "$(basename "$target")" = review ] && [ "\${BREAK%% *}" = "$fmt" ] && how="\${BREAK#* }"
@@ -128,6 +129,12 @@ for (const kind of ['json', 'sarif']) {
 		assert.equal(fs.existsSync(f.sarif), false);
 	});
 }
+
+test('a file the scanner skipped on purpose makes the scan incomplete too', (t) => {
+	const f = fixture(t);
+	assert.equal(f.scan({ BREAK: 'json {"issues":[],"analysis_completeness":{"scope_exclusions":[{"reason_code":"binary_artifact"}]}}' }).status, 2);
+	assert.match(f.report(), /^- kit\/review was scanned only in part \(binary_artifact\)$/m);
+});
 
 // One target's bad result must not pass for a clean one: an upload without it closes its alerts.
 for (const [what, BREAK] of [

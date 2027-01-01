@@ -110,7 +110,7 @@ did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit wit
 - **"Files read only in part" is a column now.** The scanner cannot fully resolve some text with some of its rules
   (`math.md`, `check.mjs`) and says so itself. It is no finding, but it is not full cover either.
 - **A read the scanner gave up is a hole.** At 300 s per file and rule group it stops, drops what it had not reached and
-  exits 0; on a busy machine `check.mjs` lost 18 results that way. Every reason for an unfinished read except three that lie
+  exits 0; on a busy machine `check.mjs` almost certainly lost 18 results that way. Every reason for an unfinished read except three that lie
   in the text itself now makes the scan incomplete, and the limit is 900 s.
 - **Code scanning gets only a complete scan, and only open findings.** The scanner's SARIF also lists what the baseline
   excuses, marked `suppressions`; code scanning shows those as open alerts, 361 of 369 results on 2027-01-01. They are left out of
