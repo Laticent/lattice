@@ -113,13 +113,15 @@ function revealInBox(field: HTMLElement): void {
 		if (style.position === 'fixed' || box.matches(DIALOG)) return;
 	}
 	if (!box) return;
+	// Before any position is read: the copy it lays out makes Safari finish a scroll correction of its own, which moved the
+	// panel by 16px after the field had been measured.
+	const line = field instanceof HTMLTextAreaElement ? caretLine(field) : null;
 	const b = box.getBoundingClientRect();
 	// What is pinned at the box's top edge (a photo over its details) would cover the field, so the field stops below it.
 	const pinned = [...box.querySelectorAll<HTMLElement>('.sticky.top-0')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px');
 	const pad = Math.max(0, ...pinned.map((el) => el.offsetHeight));
 	// A long text first shows the line with the caret: it shrank to the box, and a tap low in it put the caret below its edge.
 	let f: { top: number; bottom: number; height: number } = field.getBoundingClientRect();
-	const line = field instanceof HTMLTextAreaElement ? caretLine(field) : null;
 	if (line) {
 		const low = line.top + line.height + 2 - field.clientHeight;
 		if (field.scrollTop < low) field.scrollTop = low;

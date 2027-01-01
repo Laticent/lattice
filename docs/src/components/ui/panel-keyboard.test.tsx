@@ -410,6 +410,16 @@ describe('useTouchHold: the tapped field stays in view when the keyboard shorten
 		Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'clientHeight');
 	});
 
+	it('measuring a text area comes before the positions: Safari moves the panel during it', async () => {
+		const append = vi.spyOn(document.body, 'append').mockImplementation((...nodes) => {
+			Element.prototype.append.apply(document.body, nodes);
+			const body = document.querySelector('[data-testid="body"]');
+			if (body?.scrollTop) body.scrollTop -= 16;
+		});
+		expect((await shorten({ room: 116, height: 80, at: 500, start: 300, tall: true })).top).toBe(116 - 80 - 12);
+		append.mockRestore();
+	});
+
 	it('a row pinned above the keyboard scrolls nothing', async () => {
 		expect((await shorten({ room: 116, height: 40, at: 500, pinned: true })).scrolled).toBe(0);
 	});
