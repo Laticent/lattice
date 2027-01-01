@@ -212,6 +212,12 @@ export class DeckVault {
 		return this.locks.request(`feybon-deck-doc:${id}`, 'exclusive', fn);
 	}
 
+	/** Held for the whole of a purge, from its claim to the files in the Trash (deck-shelf-io `endDeck`). Apart from the
+	 *  deck's own lock, which a purge takes only when the saves queued before it are done. */
+	withMoveLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+		return this.locks.request(`feybon-deck-move:${id}`, 'exclusive', fn);
+	}
+
 	/** Apply every doc file of `id` this tab has not seen yet (another tab's pending and update files). A deck with
 	 *  no base is fine: its first save's update is the whole text, and a later compaction (slice 6) makes the base. */
 	private async catchUp(id: string, open: Open, mine: string): Promise<void> {
@@ -476,15 +482,19 @@ export class DeckVault {
 	}
 
 	/** Remove a deck's files: deck.md and everything under its `.feybon/decks/<id>/`. They go to the vault's Trash for 7
-	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
-	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy).
+	 *  `unless` is asked once the deck's lock is held, when no other tab can be moving its files: true leaves them. `gone`
+	 *  runs once the files are gone, the lock still held, so no tab can restore them before it. */
+	remove(id: string, { unless, gone, ...options }: { trash?: boolean; unless?: () => boolean; gone?: () => void } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
+			if (unless?.()) return;
 			this.forget(id);
 			await this.vault.remove(deckPath(id), options).catch(notFound);
 			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
 			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
 			// it, and a restored deck asks its question afresh.
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+			gone?.();
 		});
 	}
 
