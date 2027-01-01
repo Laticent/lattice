@@ -7,7 +7,7 @@ import { getCollection } from 'astro:content';
 import CatalogLayout from '../../layouts/CatalogLayout.astro';
 import CatalogCard from '../../components/catalog/CatalogCard.astro';
 import { joinBase } from '../../lib/base-url.mjs';
-import { byOrder } from '../../lib/catalog.mjs';
+import { LIBRARY_STATUS, byOrder } from '../../lib/catalog.mjs';
 
 const url = (p) => joinBase(import.meta.env.BASE_URL, p);
 const libs = (await getCollection('catalog', (e) => e.data.kind === 'library')).sort(byOrder);
@@ -38,7 +38,7 @@ const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> At most one required dependency</li>
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> TypeScript types included</li>
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> Mostly Apache-2.0; four are AGPL</li>
-					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> Coming to npm with Feybon 1.0</li>
+					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> {LIBRARY_STATUS}</li>
 				</ul>
 			</div>
 		</div>

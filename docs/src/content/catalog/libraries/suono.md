@@ -10,7 +10,6 @@ useWhen: You play speech or sound one clip at a time, as in read-aloud, lessons 
 mark: /suono-mark.svg
 facts:
   - { k: Package, v: '@laticent/suono' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser (helpers run in Node) }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -58,8 +57,6 @@ Install the package:
 ```sh
 npm install @laticent/suono
 ```
-
-> Suono publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/suono`, and you can copy or link it from there.
 
 This example needs no network and no key. It synthesizes three tones to stand in for speech:
 

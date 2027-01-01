@@ -10,7 +10,6 @@ mark: /fuoco-mark.svg
 useWhen: Your app shows one document in more than one panel — source and preview, a page and its outline, a player and its transcript — and the panels keep drifting out of step.
 facts:
   - { k: Package, v: '@laticent/fuoco' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: "None (React optional, for the hook)" }
   - { k: License, v: Apache-2.0 }
@@ -55,8 +54,6 @@ Install it:
 ```sh
 npm install @laticent/fuoco
 ```
-
-> Fuoco publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/fuoco`.
 
 One hub, one document, an outline that follows the editor:
 

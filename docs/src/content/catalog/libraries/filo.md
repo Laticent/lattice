@@ -10,7 +10,6 @@ mark: /filo-mark.svg
 useWhen: More than one part of your app changes the same document, and ⌘Z only undoes what the focused part did.
 facts:
   - { k: Package, v: '@laticent/filo' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -57,8 +56,6 @@ Install it:
 ```sh
 npm install @laticent/filo
 ```
-
-> Filo publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/filo`.
 
 One history per document, every writer committing to it:
 

@@ -10,7 +10,6 @@ useWhen: Your app annotates screenshots, photos or product shots, and the annota
 mark: /cartiglio-mark.svg
 facts:
   - { k: Package, v: '@laticent/cartiglio' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -50,8 +49,6 @@ Pointing at something in a picture sounds simple. On a real slide it goes wrong 
 ```sh
 npm install @laticent/cartiglio
 ```
-
-> Cartiglio publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/cartiglio`.
 
 ```ts
 import { layout, overlaySvg, pickInk, place, readAddress, sampler, lumaOf, steer } from '@laticent/cartiglio';

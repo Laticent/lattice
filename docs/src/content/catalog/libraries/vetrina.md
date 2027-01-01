@@ -10,7 +10,6 @@ useWhen: You want to show people how your app works — onboarding, tutorials, a
 mark: /vetrina-mark.svg
 facts:
   - { k: Package, v: '@laticent/vetrina' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: "The browser, any framework" }
   - { k: Dependencies, v: One — '@laticent/battuta'. React optional }
   - { k: License, v: Apache-2.0 }
@@ -59,7 +58,7 @@ Install the package:
 npm install @laticent/vetrina
 ```
 
-> Vetrina publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/vetrina`. React is optional, needed only for `@laticent/vetrina/react`.
+React is optional, needed only for `@laticent/vetrina/react`.
 
 A complete tour over a title field and a Save button:
 

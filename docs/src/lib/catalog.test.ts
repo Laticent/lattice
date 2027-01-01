@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { REQUIRED_SECTIONS, wrapTables } from './catalog.mjs';
+import { factsOf, LIBRARY_STATUS, REQUIRED_SECTIONS, wrapTables } from './catalog.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../content/catalog');
 const files = ['libraries', 'plugins'].flatMap((kind) =>
@@ -24,6 +24,8 @@ function split(text: string) {
 	if (!m) throw new Error('no front matter');
 	return { data: parse(m[1]) as Record<string, unknown>, body: m[2] };
 }
+
+const pkgOf = (data: Record<string, unknown>) => (data.facts as { k: string; v: string }[]).find((x) => x.k === 'Package')?.v;
 
 describe('catalog content', () => {
 	it('has the nineteen libraries and eleven plugins', () => {
@@ -77,6 +79,13 @@ describe('catalog content', () => {
 					const demo = readFileSync(resolve(root, '../../pages/libraries', f.slug, 'index.astro'), 'utf8');
 					expect(demo).toContain(`<p class="promise">${data.promise}</p>`);
 					expect(demo).toContain(`<DemoBar slug="${f.slug}" />`);
+				});
+
+				it('says how to install it, and leaves its npm status to the shared line', () => {
+					expect(body).toMatch(new RegExp(`^npm install ${pkgOf(data)}( |$)`, 'm'));
+					expect((data.facts as { k: string }[]).some((x) => x.k === 'Status')).toBe(false);
+					expect(f.text).not.toMatch(/coming to npm|publishes to npm|until then it lives/i);
+					expect(factsOf(data as never)[1]).toEqual({ k: 'Status', v: LIBRARY_STATUS });
 				});
 
 				it('names its hub group and where Feybon uses it', () => {

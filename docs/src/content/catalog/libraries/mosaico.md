@@ -10,7 +10,6 @@ mark: /mosaico-mark.svg
 useWhen: You need to fit boxes of different shapes into one container, without cropping them, stretching them or letting the wide ones dominate.
 facts:
   - { k: Package, v: '@laticent/mosaico' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, Node and workers' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -56,6 +55,12 @@ Mosaico treats layout as a search over arrangements, and makes the arrangement e
 Both are pure functions: numbers in, rectangles out, no DOM, deterministic to the byte.
 
 ## How to use it
+
+Install the package:
+
+```sh
+npm install @laticent/mosaico
+```
 
 ```ts
 import { pack, toGrid } from '@laticent/mosaico';

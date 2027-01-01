@@ -10,7 +10,6 @@ useWhen: You build slides, reports or dashboards in HTML, and someone needs the 
 mark: /calco-mark.svg
 facts:
   - { k: Package, v: '@laticent/calco' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser to read; anywhere to write }
   - { k: Dependencies, v: None (you pass in JSZip) }
   - { k: License, v: AGPL-3.0 }
@@ -57,8 +56,6 @@ Install it beside JSZip, which it writes both formats with:
 ```sh
 npm install @laticent/calco jszip
 ```
-
-> Calco publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/calco`.
 
 In the browser, read a laid-out slide, capture its background, and write the file:
 

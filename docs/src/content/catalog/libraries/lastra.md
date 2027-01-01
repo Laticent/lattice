@@ -10,7 +10,6 @@ useWhen: Your app takes pictures from people and has to know their real size, dr
 mark: /lastra-mark.svg
 facts:
   - { k: Package, v: '@laticent/lastra' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -55,8 +54,6 @@ Feybon had grown a helper for each of these in each export path, about fifteen o
 ```sh
 npm install @laticent/lastra
 ```
-
-> Lastra publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/lastra`.
 
 Read a picture's header and strip its metadata, with no decode:
 

@@ -10,7 +10,6 @@ useWhen: Your app draws boxes joined by arrows — a flowchart, a workflow edito
 mark: /trama-mark.svg
 facts:
   - { k: Package, v: '@laticent/trama' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None (bring dagre for branching graphs) }
   - { k: License, v: AGPL-3.0 }
@@ -57,8 +56,6 @@ Install the package:
 ```sh
 npm install @laticent/trama
 ```
-
-> Trama publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/trama`.
 
 A three-box chain. It needs no dagre, because a chain lays out on a reading-order grid:
 

@@ -10,7 +10,6 @@ useWhen: Several parts of your app need to know where a Markdown document's slid
 mark: /segno-languages-mark.svg
 facts:
   - { k: Package, v: '@laticent/segno-languages' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -51,8 +50,6 @@ Install it:
 ```sh
 npm install @laticent/segno-languages
 ```
-
-> Segno Languages publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/segno-languages`, the folder's old name.
 
 Import the Markdown language from its subpath. Make one parser per configuration and reuse it; the defaults are CommonMark with HTML blocks and tables:
 
