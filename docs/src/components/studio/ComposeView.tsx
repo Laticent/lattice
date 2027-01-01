@@ -40,6 +40,7 @@ import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@
 import { slideChange } from '@/lib/compose/slide-change';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
+import { tapCaretPlugin } from '@/lib/compose/tap-caret';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
@@ -2865,6 +2866,7 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// A second click within 500 ms at the same screen spot is a double click to prosemirror-view, and where no word is
 		// it selected nothing, so the caret stayed in the slide the first click chose (lib/compose/double-click-caret.ts).
 		doubleClickCaretPlugin(),
+		tapCaretPlugin(),
 		...(notation ? [inlineObjectsPlugin(notation)] : []),
 		codeHighlightPlugin(),
 		formatSyncPlugin(),
