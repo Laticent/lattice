@@ -85,16 +85,16 @@ export function tapCaretPlugin(): Plugin {
 					return false;
 				},
 				mouseup(view, e) {
-					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
-					const tap = press && !press.event.defaultPrevented && fingers === 1 && Date.now() - touchedAt < TAP_MS && e.detail < 2 && e.button === 0 && !e.shiftKey;
 					const was = press;
+					const tapped = fingers === 1 && Date.now() - touchedAt < TAP_MS && isSingle(e);
 					press = null;
 					touchedAt = Number.NEGATIVE_INFINITY;
-					if (!was || !tap || composing || view.composing || !view.hasFocus()) return false;
+					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
+					if (!was || was.event.defaultPrevented || !tapped || composing || view.composing || !view.hasFocus()) return false;
 					const caret = caretIn(view);
-					const placed = !was.focused || was.caret?.node !== caret?.node || was.caret?.offset !== caret?.offset;
-					if (caret && placed) keepCaretInTappedLine(view, e, caret);
-					else if (caret) wait(view, e);
+					if (!caret) return false;
+					if (was.focused && same(was.caret, caret)) wait(view, e);
+					else keepCaretInTappedLine(view, e, caret);
 					return false;
 				},
 			},
@@ -109,6 +109,9 @@ const TAP_MS = 300;
 const LATE_MS = 200;
 
 type Caret = { node: Node; offset: number };
+
+const same = (a: Caret | null, b: Caret) => a?.node === b.node && a.offset === b.offset;
+const isSingle = (e: MouseEvent) => e.detail < 2 && e.button === 0 && !e.shiftKey;
 
 /** The page's caret, when it is in the editor and nothing is selected. */
 function caretIn(view: EditorView): Caret | null {
