@@ -21,7 +21,11 @@ export type Member = { id: PeerId; name: string; role: Role; color: Color; clien
  */
 export interface Transport {
 	readonly selfId: PeerId;
-	send(data: Uint8Array, to: PeerId): void;
+	/** Send `data` to one peer. A transport that knows returns whether it went out: false when it was given up, so the session
+	 *  can find out what is missing on the other side and send that. `moved` is called while a large one is getting through. */
+	send(data: Uint8Array, to: PeerId, moved?: () => void): void | Promise<boolean>;
+	/** Asked before a message takes memory: false refuses it. */
+	onOffer?(cb: (bytes: number, from: PeerId) => boolean): void;
 	onMessage(cb: (data: Uint8Array, from: PeerId) => void): void;
 	onPeerJoin(cb: (id: PeerId) => void): void;
 	onPeerLeave(cb: (id: PeerId) => void): void;
@@ -83,12 +87,18 @@ export function linkKind(p: LinkPath): LinkKind {
 export interface Stream {
 	/** Everything this side has, as one update a newcomer can apply. */
 	encodeAll(): Uint8Array;
-	/** Apply bytes that arrived from `from`. */
-	applyRemote(update: Uint8Array, from: PeerId): void;
+	/** Apply bytes that arrived from `from`. `part`: not one change, but whatever this side lacked (`since`). */
+	applyRemote(update: Uint8Array, from: PeerId, how?: { part: boolean }): void;
 	/** Subscribe to changes made HERE; Tavola forwards them. Returns an unsubscribe. */
 	onLocal(cb: (update: Uint8Array) => void): () => void;
 	/** A peer left or was removed — drop anything held for it (awareness uses this). */
 	forget?(peer: PeerId): void;
+	/** What this side has, in a few bytes (`yjsHave`). With `since`, members find out what never arrived and send it again. */
+	have?(): Uint8Array;
+	/** One update with what `have` says the other side lacks, or null when both sides are equal. */
+	since?(have: Uint8Array): Uint8Array | null;
+	/** Is a change held back here because one before it is missing? */
+	gap?(): boolean;
 }
 
 /** What the host shows a guest in the lobby before admission (§4.2). Nothing else leaks. */
@@ -130,6 +140,10 @@ export type SessionState = {
 	token: string | null;
 	/** Who becomes host if the host's link stays down (the host names it in the roster). */
 	heir: PeerId | null;
+	/** Members our changes do not reach just now: the line carries nothing, though it is not closed. It heals by itself. */
+	stuck: PeerId[];
+	/** A change made here is over `MAX_MESSAGE`: nobody else gets it, nor what builds on it. */
+	tooBig: boolean;
 	/** Guest: the lowest host term this browser follows. Persist it with the rejoin token and pass
 	 *  it back as `SessionOptions.minTerm` after a reload. */
 	minTerm: number;

@@ -2546,6 +2546,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// panels are sheets. (`compact` gates the in-panel scope segment; there is no
 	// desktop scope rail any more — the bar's Slide/Deck icons are the switch.)
 	const desktop = bp === 'desktop';
+	// The desktop layout itself: its panels dock, and its tours run.
+	const desktopDocks = desktop && !mobile;
 	// Docked panel sizes for the resizable workspace (react-resizable-panels).
 	// Settings + Assistant are Panels with px min/max/default — the library enforces
 	// the min constraints itself, so the old narrow-fold budget math (#721: the
@@ -4609,18 +4611,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const endCard = React.useMemo(() => {
-		const m = tourMeta(endTour);
-		const next = m.next ? tourMeta(m.next) : null;
-		return { title: m.endTitle ?? 'That’s the tour', next: next ? { label: next.label, description: next.description } : null };
-	}, [endTour]);
+	const nextId = tourMeta(endTour).next;
+	const tourAfter = nextId ? tourMeta(nextId) : null;
+	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	const startNextTour = React.useCallback(() => {
-		const next = tourMeta(endTour).next;
-		if (!next) return;
+		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
-		tourVoiceRef.current?.prepareTourVoice(tourMeta(next).dir);
-		startDemo(next);
-	}, [endTour, startDemo]);
+		tourVoiceRef.current?.prepareTourVoice(tourAfter.dir);
+		startDemo(tourAfter.id);
+	}, [tourAfter, startDemo]);
 	const openLessonsAfterTour = React.useCallback(() => {
 		const done = doneLessons();
 		const next = LESSONS.find((l) => !done.has(l.id)) ?? LESSONS[0];
@@ -4637,7 +4636,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const splitUsable = !mobile && view === 'compose';
 	// What docks beside the panes, each said once for the list of panel ids below and for the markup. On a phone they are all sheets, and
 	// one turned sideways is as wide as a small tablet, so the width alone can't say it.
-	const desktopDocks = desktop && !mobile;
 	const tabletDocks = bp === 'tablet' && !mobile;
 	const craftDocks = desktopDocks && effectiveStop === 'craft';
 	const settingsDocked = craftDocks && inspectorOpen;
@@ -7663,7 +7661,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [liveHeaderSlot, setLiveHeaderSlot] = React.useState<HTMLElement | null>(null);
 	const liveBodyWith = (headerSlot?: HTMLElement | null) => (
 		<PanelLoader panel={livePanel} shell={() => <div className="flex min-h-0 flex-1 flex-col" />}>
-			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
+			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} source={source} defaultName={storedLiveName()} headerSlot={headerSlot} />}
 		</PanelLoader>
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
