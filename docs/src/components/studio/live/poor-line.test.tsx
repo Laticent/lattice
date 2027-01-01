@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { LivePanel } from './LivePanel';
 import { LivePill } from './LivePill';
-import { IDLE_VIEW, type LiveActions, type LivePerson, type LiveView } from './live-model';
+import { BIG_IDLE_VIEW, DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LivePerson, type LiveView } from './live-model';
 
 afterEach(cleanup);
 
@@ -30,4 +30,13 @@ it('says nothing when every line carries, or when the person is away (the row sa
 	show(view(person({}), person({ id: 'b', name: 'Ben', stuck: true, away: true })));
 	expect(screen.queryByText(/poor/i)).toBeNull();
 	expect(screen.queryByRole('img', { name: 'Poor connection' })).toBeNull();
+});
+
+it('a deck over the limit says so on the screen that starts a session, above the button', () => {
+	show(BIG_IDLE_VIEW);
+	const note = screen.getByText(DECK_TOO_BIG.message);
+	expect(note.compareDocumentPosition(screen.getByRole('button', { name: 'Start live session' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	cleanup();
+	show(IDLE_VIEW);
+	expect(screen.queryByText(DECK_TOO_BIG.message)).toBeNull();
 });

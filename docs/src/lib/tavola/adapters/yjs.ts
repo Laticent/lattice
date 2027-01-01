@@ -367,10 +367,22 @@ export function yjsHave(doc: Y.Doc): Uint8Array {
 	out.set(vector, DIGEST);
 	return out;
 }
+/** Deleted text stays in `doc` for as long as its undo needs it, and nobody else does. Under this it is not worth taking out. */
+const TRIM_OVER = 1024 * 1024;
+/** For `Stream.encodeAll`: all of `doc`, or what `vector` lacks of it, without the text that was deleted. */
+export function yjsAll(doc: Y.Doc, vector?: Uint8Array): Uint8Array {
+	const all = Y.encodeStateAsUpdate(doc, vector);
+	if (all.length < TRIM_OVER) return all;
+	const trimmed = new Y.Doc();
+	Y.applyUpdate(trimmed, vector ? Y.encodeStateAsUpdate(doc) : all);
+	const out = Y.encodeStateAsUpdate(trimmed, vector);
+	trimmed.destroy();
+	return out;
+}
 /** For `Stream.since`: what `have` lacks of `doc`, or null when both are equal. Every deletion goes with it. */
 export function yjsSince(doc: Y.Doc, have: Uint8Array): Uint8Array | null {
 	const mine = yjsHave(doc);
-	return mine.length === have.length && mine.every((b, i) => b === have[i]) ? null : Y.encodeStateAsUpdate(doc, have.subarray(DIGEST));
+	return mine.length === have.length && mine.every((b, i) => b === have[i]) ? null : yjsAll(doc, have.subarray(DIGEST));
 }
 /** For `Stream.gap`: Yjs holds back a change until the ones before it are here. */
 export const yjsGap = (doc: Y.Doc): boolean => doc.store.pendingStructs !== null || doc.store.pendingDs !== null;

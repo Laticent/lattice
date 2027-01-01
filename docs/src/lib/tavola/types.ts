@@ -22,8 +22,10 @@ export type Member = { id: PeerId; name: string; role: Role; color: Color; clien
 export interface Transport {
 	readonly selfId: PeerId;
 	/** Send `data` to one peer. A transport that knows returns whether it went out: false when it was given up, so the session
-	 *  can find out what is missing on the other side and send that. */
-	send(data: Uint8Array, to: PeerId): void | Promise<boolean>;
+	 *  can find out what is missing on the other side and send that. `moved` is called while a large one is getting through. */
+	send(data: Uint8Array, to: PeerId, moved?: () => void): void | Promise<boolean>;
+	/** Asked before a message takes memory: false refuses it. */
+	onOffer?(cb: (bytes: number, from: PeerId) => boolean): void;
 	onMessage(cb: (data: Uint8Array, from: PeerId) => void): void;
 	onPeerJoin(cb: (id: PeerId) => void): void;
 	onPeerLeave(cb: (id: PeerId) => void): void;

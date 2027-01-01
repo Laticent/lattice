@@ -13,7 +13,7 @@ import { cleanName } from '@/lib/tavola';
 import { cn } from '@/lib/utils';
 import { CHAT_COMPOSER_FIELD, CHAT_COMPOSER_ROW, CHAT_COMPOSER_TOOLS } from '../panel-shells';
 import { LiveAvatar } from './LiveAvatar';
-import { elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, qualityLine, SLIDE_REF } from './live-model';
+import { DECK_TOO_BIG, elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, poorLines, qualityLine, SLIDE_REF } from './live-model';
 import { LIVE_PRIVACY_HREF } from './privacy-link';
 
 // The Live panel — the collaboration PORTAL, not the workspace (§5.2 of
@@ -295,11 +295,39 @@ function YourSettings({ view, actions }: { view: LiveView; actions: LiveActions 
 	);
 }
 
+/** How the line to a person is: poor just now, or the kind of connection it is. */
+function LinkMark({ p }: { p: LivePerson }) {
+	if (p.away) return null;
+	if (p.stuck) return <WifiOff className="size-3 shrink-0 text-foreground" role="img" aria-label="Poor connection" data-live-stuck />;
+	if (!p.link) return null;
+	const Glyph = LINK_ICON[p.link.kind];
+	return <Glyph className="size-3 shrink-0 text-muted-foreground/70" role="img" aria-label={`${LINK_LABEL[p.link.kind]} (${p.link.detail})`} data-live-link={p.link.kind} />;
+}
+
+/** The same in words, in the person's menu. */
+function LinkDetail({ p }: { p: LivePerson }) {
+	if (!p.link) return null;
+	return (
+		<DropdownMenuLabel className="flex flex-col gap-0.5 py-1 text-[11px] font-normal text-muted-foreground" data-live-link-detail>
+			<span>Connection: {p.stuck ? 'poor just now' : LINK_LABEL[p.link.kind].toLowerCase()}</span>
+			<span className="font-mono text-[10.5px]">{p.link.detail}</span>
+		</DropdownMenuLabel>
+	);
+}
+
+function PoorLineNote({ names }: { names: string[] }) {
+	if (names.length === 0) return null;
+	return (
+		<p role="status" className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-stuck-note>
+			The connection to {new Intl.ListFormat('en').format(names)} is poor. Your latest changes may not have arrived yet. They get there on their own once it's better.
+		</p>
+	);
+}
+
 function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; actions: LiveActions }) {
 	const MicGlyph = p.mic === 'muted' ? MicOff : Mic;
 	const canManage = view.isHost && !p.me && p.role !== 'host';
 	const following = view.following === p.id;
-	const LinkGlyph = p.link && !p.away && !p.stuck ? LINK_ICON[p.link.kind] : null;
 	return (
 		<li className={cn('group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-accent', p.away && 'opacity-55')} data-live-speaking={p.mic === 'speaking'}>
 			<LiveAvatar person={p} size={26} ring={p.mic === 'speaking'} />
@@ -313,8 +341,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 					{/* "You" sits here rather than beside the name: your row also carries the call buttons,
 					    and in the docked column a "(you)" beside the name squeezed the name itself out. */}
 					<span className="truncate">{p.me ? `You · ${whereLabel(p)}` : following ? `Following · ${whereLabel(p)}` : whereLabel(p)}</span>
-					{p.stuck && !p.away && <WifiOff className="size-3 shrink-0 text-foreground" role="img" aria-label="Poor connection" data-live-stuck />}
-					{LinkGlyph && p.link && <LinkGlyph className="size-3 shrink-0 text-muted-foreground/70" role="img" aria-label={`${LINK_LABEL[p.link.kind]} (${p.link.detail})`} data-live-link={p.link.kind} />}
+					<LinkMark p={p} />
 				</div>
 				{p.changed && <div className="truncate text-[11px] font-medium text-[var(--accent)]">{p.changed}</div>}
 			</div>
@@ -338,12 +365,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 								<ArrowUp className="size-4 rotate-45" /> Go to slide {p.slide + 1}
 							</DropdownMenuItem>
 						)}
-						{p.link && (
-							<DropdownMenuLabel className="flex flex-col gap-0.5 py-1 text-[11px] font-normal text-muted-foreground" data-live-link-detail>
-								<span>Connection: {p.stuck ? 'poor just now' : LINK_LABEL[p.link.kind].toLowerCase()}</span>
-								<span className="font-mono text-[10.5px]">{p.link.detail}</span>
-							</DropdownMenuLabel>
-						)}
+						<LinkDetail p={p} />
 						{canManage && (
 							<>
 								<DropdownMenuSeparator />
@@ -755,7 +777,7 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => void; onTypi
 }
 
 /** The panel body before a session: one card, your name, one action. */
-function StartCard({ actions, defaultName }: { actions: LiveActions; defaultName: string }) {
+function StartCard({ actions, defaultName, tooBig }: { actions: LiveActions; defaultName: string; tooBig?: boolean }) {
 	const [name, setName] = React.useState(defaultName);
 	// The button keeps the field's focus through the tap (`onMouseDown` preventDefault, the idiom
 	// table-controls uses). On a phone the sheet is 54px taller while a field has focus
@@ -793,6 +815,12 @@ function StartCard({ actions, defaultName }: { actions: LiveActions; defaultName
 				placeholder="How others will see you"
 				className="h-8 text-[12.5px]"
 			/>
+			{tooBig && (
+				<p role="status" className="rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] leading-relaxed text-muted-foreground" data-live-too-big>
+					<span className="block font-semibold text-foreground">{DECK_TOO_BIG.message}</span>
+					{DECK_TOO_BIG.description}
+				</p>
+			)}
 			<Button type="button" disabled={!name.trim()} onMouseDown={(e) => e.preventDefault()} onClick={start} className="w-full gap-1.5">
 				<Link2 className="size-4" /> Start live session
 			</Button>
@@ -878,14 +906,13 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 	}, [chatCount]);
 	const live = view.status === 'live';
 	const full = view.people.length >= view.cap;
-	const stuck = view.people.filter((p) => p.stuck && !p.away).map((p) => p.name);
 	const [root, setRoot] = React.useState<HTMLElement | null>(null);
 	return (
 		<LiveRoot.Provider value={root}>
 		<div ref={setRoot} className="group/live @container/live flex min-h-0 flex-1 flex-col" data-live-panel>
 			{live && headerSlot && createPortal(<SessionMenu view={view} actions={actions} now={now} />, headerSlot)}
 			{!live ? (
-				<StartCard actions={actions} defaultName={defaultName} />
+				<StartCard actions={actions} defaultName={defaultName} tooBig={view.deckTooBig} />
 			) : (
 				<>
 					{/* The session block scrolls rather than pushing the chat off the sheet, and on a phone it
@@ -906,11 +933,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 								)}
 							</div>
 						)}
-						{stuck.length > 0 && (
-							<p role="status" className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-stuck-note>
-								The connection to {new Intl.ListFormat('en').format(stuck)} is poor. Your latest changes may not have arrived yet. They get there on their own once it's better.
-							</p>
-						)}
+						<PoorLineNote names={poorLines(view.people)} />
 						{view.hostAway && (
 							<p className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-away-note>
 								{view.heir === 'you'

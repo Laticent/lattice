@@ -58,10 +58,10 @@
 // fresh signed hello on the new link; and a member whose link drops is dropped from every roster
 // at once, so a squatter under its id is a stranger until the host admits it again.
 
-import { createHeal } from './heal.js';
+import { createHeal, FILL } from './heal.js';
 import { type Cert, createHostKey, type HostKey, MAX_CHAIN, ROOT_MAX, signCert, signHello, tokenId, verifyChain, verifyHostHello } from './hostkey.js';
 import { randomBytes, toBase64Url } from './link.js';
-import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_HAVE, TAG_POST, type TokenEntry } from './protocol.js';
+import { type Control, cleanInvite, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_HAVE, TAG_POST, type TokenEntry } from './protocol.js';
 import type { AudioStats, Clock, Color, Invite, Knock, LinkPath, MediaOptions, Member, PeerId, Role, SessionState, Stream, Transport } from './types.js';
 
 export type { TokenEntry };
@@ -185,6 +185,9 @@ const DEFAULT_LOBBY_TIMEOUT = 12_000;
 export const CLOCK_RESYNC_MS = 30_000;
 /** Bytes. A deck plus its history is far below this; anything larger is dropped unread. */
 export const MAX_MESSAGE = 16 * 1024 * 1024;
+/** Bytes. What someone who is not in the session may send: a hello or a knock. It fits in one part of Trystero's, which sets
+ *  nothing aside for it, so a crowd of strangers takes no room from the members. */
+export const STRANGER_MAX = 15 * 1024;
 /** Knocks the host holds at once. Past this, a knock is ignored until one is answered. */
 export const MAX_WAITING = 8;
 /** How long the host's link stays down before the heir takes over. A reload is back in about 6 s. */
@@ -239,7 +242,7 @@ export function createSession(opts: SessionOptions): Session {
 		me: isHost ? self('host') : null,
 		members: isHost ? [self('host')] : [],
 		waiting: [],
-		invite: isHost ? (opts.host?.invite ?? null) : null,
+		invite: isHost && opts.host?.invite ? cleanInvite(opts.host.invite) : null,
 		hostAway: false,
 		autoAdmit: opts.host?.autoAdmit ?? false,
 		linkRole: opts.host?.linkRole ?? 'edit',
@@ -415,21 +418,45 @@ export function createSession(opts: SessionOptions): Session {
 
 	const memberOf = (id: PeerId) => state.members.find((m) => m.id === id);
 	const isLive = () => state.stage === 'live';
-	const send = (to: PeerId, data: Uint8Array) => {
+	/** The members the document is too big for. */
+	const tooBigFor = new Set<PeerId>();
+	const fitsNow = (to: PeerId) => {
+		if (tooBigFor.delete(to) && tooBigFor.size === 0) set({ tooBig: false });
+	};
+	/** `whole`: what `to` lacks of the document, so once it fits again the document is no longer too big. */
+	const send = (to: PeerId, data: Uint8Array, whole = false): void | Promise<boolean> => {
 		// Nothing goes to the host's id while it is unverified: whoever is on it may not be the host.
 		if (closed || !connected.has(to) || (!isHost && to === hostId && !hostTrusted)) return;
 		// The other side would throw it away without a word, so say it here, where someone can do something about it.
 		if (data.length > MAX_MESSAGE) {
+			tooBigFor.add(to);
 			if (!state.tooBig) set({ tooBig: true });
 			return;
 		}
-		const out = t.send(data, to);
+		if (whole) fitsNow(to);
+		const out = t.send(data, to, () => heal.moved(to));
 		if (out) heal.sent(to, out);
+		return out;
+	};
+	/** One at a time for each peer: until the last is out, `busy` has it, and `run` says no. */
+	const oneAtATime = () => {
+		const busy = new Set<PeerId>();
+		return (to: PeerId, run: () => void | Promise<boolean>, then?: () => void): boolean => {
+			if (busy.has(to)) return false;
+			const out = run();
+			if (!out) return true;
+			busy.add(to);
+			void out.then(() => {
+				busy.delete(to);
+				then?.();
+			});
+			return true;
+		};
 	};
 	const heal = createHeal({
 		clock,
 		doc: opts.doc,
-		send: (to, data) => send(to, data),
+		send: (to, data) => void send(to, data, data[1] === FILL),
 		peers: () => (isLive() ? others().filter((m) => connected.has(m.id)).map((m) => m.id) : []),
 		canWrite: () => state.me?.role !== 'view',
 		fill: (from, update) => {
@@ -452,12 +479,30 @@ export function createSession(opts: SessionOptions): Session {
 		answerSync(peer);
 		sendControl(peer, { t: 'sync' });
 	};
+	const copyTo = oneAtATime();
+	/** A copy still on its way will do: what changed since goes out behind it. So asking again and again costs nothing. */
 	const answerSync = (peer: PeerId) => {
-		if (state.me?.role !== 'view') send(peer, frame(TAG_DOC, opts.doc.encodeAll()));
-		if (opts.awareness) send(peer, frame(TAG_AWARENESS, opts.awareness.encodeAll()));
+		if (state.me?.role !== 'view') copyTo(peer, () => send(peer, frame(TAG_DOC, opts.doc.encodeAll()), true));
+		sendPresence(peer);
+	};
+	const presenceTo = oneAtATime();
+	const presenceDue = new Set<PeerId>();
+	/** Only the newest presence counts, so while one waits for a slow line the next ones become one. */
+	const sendPresence = (to: PeerId, update?: Uint8Array) => {
+		if (!opts.awareness) return;
+		const sent = presenceTo(
+			to,
+			() => send(to, frame(TAG_AWARENESS, update ?? (opts.awareness as Stream).encodeAll())),
+			() => {
+				if (presenceDue.delete(to) && isLive() && memberOf(to)) sendPresence(to);
+			},
+		);
+		if (!sent) presenceDue.add(to);
 	};
 	const forget = (peer: PeerId) => {
 		renamedAt.delete(peer);
+		fitsNow(peer);
+		presenceDue.delete(peer);
 		heal.forget(peer);
 		opts.doc.forget?.(peer);
 		opts.awareness?.forget?.(peer);
@@ -480,8 +525,7 @@ export function createSession(opts: SessionOptions): Session {
 	});
 	const unAw = opts.awareness?.onLocal((u) => {
 		if (!isLive()) return;
-		const f = frame(TAG_AWARENESS, u);
-		for (const m of others()) send(m.id, f);
+		for (const m of others()) sendPresence(m.id, u);
 	});
 
 	// ── host ────────────────────────────────────────────────────────────────
@@ -1088,6 +1132,9 @@ export function createSession(opts: SessionOptions): Session {
 		}
 	});
 
+	// Before a message takes memory: one that is too big, or a large one from somebody who is not in the session.
+	t.onOffer?.((bytes, from) => bytes <= (memberOf(from) || (from === hostId && hostTrusted) ? MAX_MESSAGE : STRANGER_MAX));
+
 	if (!isHost) armLobbyTimer();
 	// A host back from a save with a cert still out above its own term (it reloaded while it had an
 	// heir): withdraw it before the first hello, or that heir could out-rank it (red team, 2026-10-07).
@@ -1196,7 +1243,7 @@ export function createSession(opts: SessionOptions): Session {
 		},
 		setInvite(invite) {
 			hostOnly(() => {
-				set({ invite });
+				set({ invite: cleanInvite(invite) });
 				sendHeir();
 			})();
 		},

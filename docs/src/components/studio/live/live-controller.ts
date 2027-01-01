@@ -6,7 +6,7 @@ import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, MAX_MESSAGE, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
-import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
+import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
@@ -17,7 +17,7 @@ import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
-import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
+import { BIG_IDLE_VIEW, DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
@@ -220,18 +220,18 @@ type Post =
 /** How long a dropped member shows as reconnecting before the chat says they left. A phone that
  *  backgrounds a tab drops its connection within seconds and comes back when the tab returns. */
 const AWAY_GRACE_MS = 60_000;
-/** The most text a session holds. A newcomer gets all of it in one message, with what Yjs keeps beside the text. */
+/** How much text a live session holds: a change over it would reach nobody, so it is refused before it goes in (#4874). A newcomer gets all of the text in one message, with what Yjs keeps beside it. */
 export const MAX_DECK_BYTES = MAX_MESSAGE - 1024 * 1024;
 const TOO_BIG = "That's too big for a live session (over 15 MB). It wasn't added.";
-const TOO_BIG_TO_START = 'This deck is too big for a live session (over 15 MB).';
-/** For what `MAX_DECK_BYTES` cannot see: text deleted earlier stays in the session's history, and counts. */
-const NOT_SENT = { message: "The others can't get your last change", description: "It's over 16 MB, too big for a live session. They won't see anything you change from now on either. Your own deck has everything. To go on together, end this session and start a new one with a smaller deck." };
+
 const bytes = (text: string) => enc.encode(text).length;
-/**
- * Is there room in a session's text for one more change? Measuring megabytes takes too long to do at every key, so this keeps
- * an upper bound (a letter is at most 3 bytes) and measures only when the bound is over the limit.
- */
-export function roomIn(ytext: Y.Text): (put: string, gone: () => string) => boolean {
+/** A letter is at most 3 bytes, so a common deck is never measured. */
+const overLimit = (text: string) => text.length * 3 > MAX_DECK_BYTES && bytes(text) > MAX_DECK_BYTES;
+
+/** Is there room for `put` in place of `gone`? */
+type Fits = (put: string, gone: () => string) => boolean;
+/** Measuring megabytes takes too long to do at every key, so this keeps an upper bound and measures only when that is over the limit. */
+export function roomIn(ytext: Y.Text): Fits {
 	let most = ytext.length * 3;
 	ytext.observe((e) => {
 		for (const d of e.delta) if (typeof d.insert === 'string') most += d.insert.length * 3;
@@ -239,8 +239,34 @@ export function roomIn(ytext: Y.Text): (put: string, gone: () => string) => bool
 	return (put, gone) => {
 		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
 		most = bytes(ytext.toString());
-		return most + put.length * 3 <= MAX_DECK_BYTES || most + bytes(put) - bytes(gone()) <= MAX_DECK_BYTES;
+		// Over it already: the people in it have been told, and refusing every key would help nobody.
+		return most > MAX_DECK_BYTES || most + put.length * 3 <= MAX_DECK_BYTES || most + bytes(put) - bytes(gone()) <= MAX_DECK_BYTES;
 	};
+}
+
+type Step = Y.UndoManager['undoStack'][number];
+const textOf = (doc: Y.Doc, ds: Step['deletions'], deleted: boolean): string => {
+	let out = '';
+	doc.transact((tr) =>
+		Y.iterateDeletedStructs(tr, ds, (s) => {
+			if (s instanceof Y.Item && s.deleted === deleted && s.content instanceof Y.ContentString) out += s.content.str;
+		}),
+	);
+	return out;
+};
+/** Undo brings back text that others may have filled the room of meanwhile. */
+function guardUndo(um: Y.UndoManager, doc: Y.Doc, fits: Fits, refused: () => void): void {
+	for (const way of ['undo', 'redo'] as const) {
+		const run = um[way].bind(um);
+		um[way] = () => {
+			const step = um[`${way}Stack`].at(-1);
+			if (step && !fits(textOf(doc, step.deletions, true), () => textOf(doc, step.insertions, false))) {
+				refused();
+				return null;
+			}
+			return run();
+		};
+	}
 }
 /** With the slide hidden, a "Bring everyone" stays in presence this long, then is withdrawn. */
 const SUMMON_SHOWN_MS = 6000;
@@ -1200,7 +1226,7 @@ export class LiveController {
 			return rt?.session.getState().members.find((m) => m.client === client)?.id;
 		};
 		const docStream = {
-			encodeAll: () => Y.encodeStateAsUpdate(doc),
+			encodeAll: () => yjsAll(doc),
 			have: () => yjsHave(doc),
 			since: (have: Uint8Array) => yjsSince(doc, have),
 			gap: () => yjsGap(doc),
@@ -1270,6 +1296,7 @@ export class LiveController {
 			this.host.notify(TOO_BIG);
 			return false;
 		});
+		guardUndo(um, doc, fits, () => this.host.notify(TOO_BIG));
 		const ext = [refuseTooBig, yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
@@ -1396,7 +1423,7 @@ export class LiveController {
 					this.sys('You can now only view, so your unsent messages were not sent.');
 				}
 				// The host is back (its link returned): catch up, and send what waited.
-				if (s.tooBig && !prev.tooBig) this.host.notifySticky?.(NOT_SENT.message, { description: NOT_SENT.description, type: 'warning' });
+				if (s.tooBig && !prev.tooBig) this.sayTooBig();
 				if (!s.isHost && s.stage === 'live' && prev.hostAway && !s.hostAway) this.catchUp();
 				if (s.token && s.token !== prev.token) {
 					const tok = s.token;
@@ -2179,10 +2206,7 @@ export class LiveController {
 			this.host.notify(TOO_BIG);
 			return false;
 		}
-		const view = this.carry.viewOf(on);
-		// From before the session, or older than anything on screen: the words around the change say where it goes.
-		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
-		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
+		const placed = this.landing ? null : this.place(r, on, next, !who, known);
 		if (!placed) {
 			this.refused(who);
 			return false;
@@ -2190,6 +2214,25 @@ export class LiveController {
 		if (placed.edits.length) this.push(r, placed.edits, next);
 		if (placed.after) this.carry.wrote(who, placed.after);
 		return true;
+	}
+
+	private measured: { source: string; over: boolean } | null = null;
+	/** Says whether the deck that would be shared is over the limit. Measured once for each text, as this is asked at every render. */
+	private idleView(): LiveView {
+		const { source } = this.deps;
+		if (this.measured?.source !== source) this.measured = { source, over: overLimit(source) };
+		return this.measured.over ? BIG_IDLE_VIEW : IDLE_VIEW;
+	}
+	private sayTooBig() {
+		this.host.notifySticky?.(DECK_TOO_BIG.message, { description: DECK_TOO_BIG.description, type: 'warning' });
+	}
+
+	/** Where the change from `on` to `next` goes in the shared text, or null. `once`: no writer that shows `next` itself. */
+	private place(r: Runtime, on: string, next: string, once: boolean, known?: Known) {
+		const view = this.carry?.viewOf(on);
+		// From before the session, or older than anything on screen: the words around the change say where it goes.
+		const edit = view ? (once ? onMovedSlide(view, r.ytext.toString(), next) : null) : rebase(on, next, r.ytext.toString());
+		return view?.placeKnown(next, once, known) ?? (edit && { edits: [edit], after: null });
 	}
 
 	/** A click made on the text on screen, or on `on`, as the newest text with it in, or null when it is refused (session-click.ts). `make` runs
@@ -3208,7 +3251,7 @@ export class LiveController {
 	view(): LiveView {
 		const r = this.rt;
 		const s = r?.session.getState();
-		if (!r || !s || s.stage !== 'live') return IDLE_VIEW;
+		if (!r || !s || s.stage !== 'live') return this.idleView();
 		const byPeer = this.awByPeer();
 		const people: LivePerson[] = s.members.map((m) => {
 			const st = byPeer.get(m.id);
@@ -3411,10 +3454,6 @@ export class LiveController {
 			saveName(n);
 			void (async () => {
 				if (this.rt) return;
-				if (this.deps.source.length * 3 > MAX_DECK_BYTES && bytes(this.deps.source) > MAX_DECK_BYTES) {
-					this.host.notify(TOO_BIG_TO_START);
-					return;
-				}
 				let parts: ReturnType<typeof mintLink>;
 				let key: HostKey;
 				try {

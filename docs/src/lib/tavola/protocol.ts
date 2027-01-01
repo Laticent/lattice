@@ -164,7 +164,7 @@ export function cleanName(name: string): string {
 }
 
 /** The invite is shown in a stranger's lobby before anything is verified about them: keep it short. */
-function cleanInvite(i: Invite): Invite {
+export function cleanInvite(i: Invite): Invite {
 	return { title: i.title.slice(0, 120), hostName: cleanName(i.hostName), ...(typeof i.slides === 'number' && Number.isFinite(i.slides) ? { slides: Math.max(0, Math.floor(i.slides)) } : {}), ...(typeof i.theme === 'string' ? { theme: i.theme.slice(0, 40) } : {}) };
 }
 

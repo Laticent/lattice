@@ -1176,13 +1176,44 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.notes.at(-1)).toBe(NOTE);
 			expect(t.h.collab()?.write(before, `${before}small\n`)).toBe(true);
 		});
-		it('a deck that is too big already does not start a session', async () => {
-			const sh = shell();
-			const h = new Made(sh.host, deps('host-deck', { source: huge + huge.slice(0, 1) }));
+		it('a deck that is too big already says so before it is shared, and still starts', async () => {
+			const source = huge + huge.slice(0, 1);
+			const h = new Made(shell().host, deps('host-deck', { source }));
+			expect(h.view().deckTooBig).toBe(true);
+			h.update(deps('host-deck', { source: huge }));
+			expect(h.view().deckTooBig).toBeUndefined();
+			h.update(deps('host-deck', { source }));
 			h.actions.start('Sam');
-			await until(() => sh.notes.length > 0, h);
-			expect(sh.notes).toEqual(['This deck is too big for a live session (over 15 MB).']);
-			expect(h.view().status).toBe('idle');
+			await until(() => h.view().status === 'live', h);
+			expect(h.collab()?.write(source, `${source}y`)).toBe(true);
+		});
+		it('deleted text takes no room: a guest who joins after large edits gets the deck', async () => {
+			const t = await typingHost();
+			const told: string[] = [];
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).notifySticky = (m) => told.push(m);
+			const write = t.h.collab()?.write;
+			for (const c of 'abc') expect(write?.(t.y.toString(), c.repeat(6_000_000))).toBe(true);
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared text.
+			expect((g as any).rt.ytext.length).toBe(6_000_000);
+			expect(told).toEqual([]);
+		});
+		it('undo does not bring back more than there is room for by now', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const a = 'a'.repeat(9_000_000);
+			expect(write?.(t.y.toString(), a)).toBe(true);
+			// biome-ignore lint/suspicious/noExplicitAny: the session's undo.
+			(t.h as any).rt.um.stopCapturing();
+			expect(write?.(a, 'small')).toBe(true);
+			const theirs = t.peer((y) => y.insert(y.length, 'b'.repeat(9_000_000)));
+			expect(t.h.collab()?.undo()).toBe(false);
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			t.peer((y) => y.delete(5, y.length - 5));
+			expect(t.h.collab()?.undo()).toBe(true);
+			expect(t.y.length).toBe(9_000_000);
 		});
 		it('measures the whole text once, not at every key', () => {
 			const y = new Y.Doc().getText('source');

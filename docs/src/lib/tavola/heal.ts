@@ -17,6 +17,8 @@ export const BEAT = 2;
 export const SAME = 3;
 /** What the other side lacks. Not sent as a document change of its own kind: it can hold many changes in one. */
 export const FILL = 4;
+/** "I hear you, and something large is on its way to you": a slow line is not a dead one. With one more byte it asks the same back. */
+export const BUSY = 5;
 
 /** A question goes out this long after the last change made here, */
 export const QUIET_MS = 2000;
@@ -35,12 +37,16 @@ export const RETRY_MAX_MS = 30_000;
 const GAP_MS = 1000;
 /** One peer cannot make us work out what it lacks more often than this. */
 const FILL_MIN_MS = 500;
+const LOOKS_MS = 2000;
+const LOOKS_MAX = 4;
 /** A `have` is small: a vector entry is about 7 bytes, one for each page load that ever wrote in the document. */
 const MAX_HAVE = 64 * 1024;
 
 type Peer = {
 	/** Messages handed to the transport that are not out yet. */
 	waiting: number;
+	/** When the first of those was handed over. */
+	waitingAt: number;
 	/** The question that is owed once they are (`ASK` or `BEAT`). */
 	due: number | null;
 	/** It has sent a `have`: a Studio from before this file never does. */
@@ -50,6 +56,8 @@ type Peer = {
 	lost: boolean;
 	tries: number;
 	filledAt: number;
+	/** Its questions answered since `since`: working an answer out takes time on a large document. */
+	looks: { since: number; n: number };
 	stuck: { waiting: boolean; silent: boolean };
 	timers: Partial<Record<'stuck' | 'beat' | 'silent' | 'retry' | 'gap', unknown>>;
 };
@@ -83,7 +91,7 @@ export function createHeal(o: HealOptions) {
 
 	const at = (id: PeerId): Peer => {
 		let p = peers.get(id);
-		if (!p) peers.set(id, (p = { waiting: 0, due: null, known: false, misses: 0, lost: false, tries: 0, filledAt: Number.NEGATIVE_INFINITY, stuck: { waiting: false, silent: false }, timers: {} }));
+		if (!p) peers.set(id, (p = { waiting: 0, waitingAt: 0, due: null, known: false, misses: 0, lost: false, tries: 0, filledAt: Number.NEGATIVE_INFINITY, looks: { since: Number.NEGATIVE_INFINITY, n: 0 }, stuck: { waiting: false, silent: false }, timers: {} }));
 		return p;
 	};
 	const stop = (p: Peer, name: keyof Peer['timers']) => {
@@ -104,6 +112,8 @@ export function createHeal(o: HealOptions) {
 		o.onStuck();
 	};
 
+	/** Something has been on its way for longer than a small message takes. */
+	const slow = (p: Peer) => p.waiting > 0 && clock.now() - p.waitingAt >= GAP_MS;
 	const put = (id: PeerId, kind: number, rest: Uint8Array) => o.send(id, frame(TAG_HAVE, frame(kind, rest)));
 	const say = (id: PeerId, kind: number) => put(id, kind, kind === SAME ? new Uint8Array() : (o.doc.have as () => Uint8Array)());
 	const ask = (id: PeerId, kind = ASK) => {
@@ -112,6 +122,7 @@ export function createHeal(o: HealOptions) {
 		// What is on its way may be the very thing that is missing: compare once it is out.
 		if (p.waiting > 0) {
 			p.due = Math.max(p.due ?? ASK, kind);
+			if (kind === BEAT && p.known && slow(p)) put(id, BUSY, new Uint8Array(1));
 			return;
 		}
 		say(id, kind);
@@ -142,11 +153,44 @@ export function createHeal(o: HealOptions) {
 		});
 	};
 
+	/** `id` has `have`: send what it lacks, and ask for what is missing here. */
+	const compare = (id: PeerId, p: Peer, kind: number, have: Uint8Array) => {
+		if (slow(p)) {
+			p.due ??= ASK;
+			if (kind === BEAT) put(id, BUSY, new Uint8Array());
+			return;
+		}
+		const now = clock.now();
+		if (now - p.looks.since > LOOKS_MS) p.looks = { since: now, n: 0 };
+		if (++p.looks.n > LOOKS_MAX) return;
+		const lacks = (o.doc.since as (have: Uint8Array) => Uint8Array | null)(have);
+		if (lacks === null) {
+			p.tries = 0;
+			if (kind === BEAT) say(id, SAME);
+			return;
+		}
+		// What is on its way may be all it lacks.
+		if (p.waiting > 0) {
+			p.due ??= ASK;
+			return;
+		}
+		// Filled a moment ago: what it lacks may just have crossed this question. Still say what is missing here, or a question
+		// that always comes this soon would never get it.
+		if (o.canWrite() && now - p.filledAt >= FILL_MIN_MS) {
+			p.filledAt = now;
+			put(id, FILL, lacks);
+		}
+		if (kind !== ANSWER) say(id, ANSWER);
+	};
+
 	return {
 		/** Follow a message to `id` until it is out. `done` settles false when it was given up. */
 		sent(id: PeerId, done: Promise<boolean>) {
 			const p = at(id);
-			if (++p.waiting === 1) start(p, 'stuck', STUCK_MS, () => mark(p, 'waiting', true));
+			if (++p.waiting === 1) {
+				p.waitingAt = clock.now();
+				start(p, 'stuck', STUCK_MS, () => mark(p, 'waiting', true));
+			}
 			void done.then((ok) => {
 				if (peers.get(id) !== p) return;
 				if (--p.waiting === 0) {
@@ -160,6 +204,13 @@ export function createHeal(o: HealOptions) {
 					ask(id, kind);
 				}
 			});
+		},
+		/** A large message to `id` is getting through: slow is not stuck. */
+		moved(id: PeerId) {
+			const p = peers.get(id);
+			if (!p || p.waiting === 0) return;
+			mark(p, 'waiting', false);
+			start(p, 'stuck', STUCK_MS, () => mark(p, 'waiting', true));
 		},
 		/** The document changed here. */
 		changed() {
@@ -195,29 +246,14 @@ export function createHeal(o: HealOptions) {
 				o.fill(id, body.subarray(1));
 				return;
 			}
-			if (kind > SAME || body.length > MAX_HAVE) return;
+			if (kind > BUSY || kind === FILL || body.length > MAX_HAVE) return;
 			p.known = true;
 			start(p, 'silent', SILENT_MS, () => mark(p, 'silent', true));
-			if (kind === ANSWER || kind === SAME) answered(p);
+			if (kind === ANSWER || kind === SAME || kind === BUSY) answered(p);
 			else if (p.misses === 0) mark(p, 'silent', false);
-			if (kind === SAME) {
-				p.tries = 0;
-				return;
-			}
-			const lacks = (o.doc.since as (have: Uint8Array) => Uint8Array | null)(body.subarray(1));
-			if (lacks === null) {
-				p.tries = 0;
-				if (kind === BEAT) say(id, SAME);
-				return;
-			}
-			if (p.waiting > 0) {
-				p.due ??= ASK;
-				return;
-			}
-			if (clock.now() - p.filledAt < FILL_MIN_MS) return;
-			p.filledAt = clock.now();
-			if (o.canWrite()) put(id, FILL, lacks);
-			if (kind !== ANSWER) say(id, ANSWER);
+			if (kind === SAME) p.tries = 0;
+			else if (kind === BUSY) body.length > 1 && put(id, BUSY, new Uint8Array());
+			else compare(id, p, kind, body.subarray(1));
 		},
 		stuck: (): PeerId[] => [...peers].filter(([, p]) => p.stuck.waiting || p.stuck.silent).map(([id]) => id),
 		forget(id: PeerId) {

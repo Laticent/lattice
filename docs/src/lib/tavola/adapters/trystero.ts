@@ -9,9 +9,10 @@
 import { joinRoom, selfId } from 'trystero/nostr';
 import type { AudioStats, LinkEvent, LinkPath, Transport } from '../types.js';
 
-/** What Trystero may reassemble at once, from everybody together, before Tavola sees it: two of Tavola's 16 MB MAX_MESSAGE, which
- *  drops anything larger anyway. Trystero takes one message at a time from each peer. Its own default is 256 MiB. */
-const MAX_RECEIVE_BYTES = 32 * 1024 * 1024;
+/** What Trystero may reassemble at once, before Tavola sees it. It takes one message at a time from each peer, and Tavola refuses
+ *  one over its 16 MB MAX_MESSAGE, or anything large from a stranger (`onOffer`). So there is room for one from each of the
+ *  three others in a session, and nobody can take another's: what a stranger may send is too small to have room set aside. Trystero's own default is 256 MiB. */
+const MAX_RECEIVE_BYTES = (3 * 16 + 2) * 1024 * 1024;
 
 /** Namespaces every Tavola room on the relays, so it never meets another app's room. */
 export const TAVOLA_APP_ID = 'laticent-tavola-v1';
@@ -216,16 +217,19 @@ export function trysteroTransport(room: string, secret: string, opts: TrysteroOp
 	}
 	return {
 		selfId,
-		send(data, to) {
+		send(data, to, moved) {
 			// Trystero takes a message for a peer it has just dropped, and sends nothing.
 			if (!r.getPeers()[to]) return Promise.resolve(false);
-			return wire.send(data, { target: to }).then(
+			return wire.send(data, { target: to, ...(moved ? { onProgress: moved } : {}) }).then(
 				() => true,
 				() => false,
 			);
 		},
 		onMessage(cb) {
 			wire.onMessage = (data, ctx) => cb(data instanceof Uint8Array ? data : new Uint8Array(data as unknown as ArrayBuffer), ctx.peerId);
+		},
+		onOffer(cb) {
+			wire.onReceive = ({ byteLength, peerId }) => cb(byteLength, peerId);
 		},
 		onPeerJoin(cb) {
 			r.onPeerJoin = (id) => {

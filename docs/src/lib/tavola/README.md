@@ -64,7 +64,8 @@ vouch, not a proof: per-member signing keys would make it one, and are not built
   sends only what is missing (`heal.ts`). It needs `have`, `since` and `gap` on the document's `Stream`; the Yjs adapter has them
   (`yjsHave`, `yjsSince`, `yjsGap`). Without them a lost message stays lost until a link is replaced.
 - **a line that carries nothing is named** — `getState().stuck` lists the members our changes do not reach just now, and
-  `getState().tooBig` says that a change is over the 16 MB limit and went to nobody.
+  `getState().tooBig` says that the document does not fit in one message (16 MB), so someone lacks it. It goes away once the
+  document is small enough and has been sent. `yjsAll` leaves out deleted text that only an undo still needs.
 
 It does **not** own the document. The app passes its own replicated streams in (`Stream`), so Yjs
 stays the app's dependency, and the transport is passed in too (`Transport`) — the way Trama takes
