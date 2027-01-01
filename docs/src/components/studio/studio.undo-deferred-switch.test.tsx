@@ -15,7 +15,7 @@ beforeAll(loadStudioPanels);
 vi.mock('@/components/DeckPreview', () => import('@/test/deck-preview.stub'));
 
 // The shelf's read of the next deck, held by the test: `deckLoaded` says no for it, `sourceToOpen` leaves it waiting for its
-// text, and `decksReady` waits on `gate`. All of them, since the store's own functions do not see a mocked export.
+// text, and `decksReady` and `deckReadable` wait on `gate`. All of them, since the store's own functions do not see a mocked export.
 const held = new Set<string>();
 const waits = new Set<string>();
 let gate: Promise<void> | null = null;
@@ -35,6 +35,10 @@ vi.mock('./studio-store', async (importOriginal) => {
 			return m.deckSourceFor(d);
 		},
 		decksReady: () => gate ?? m.decksReady(),
+		deckReadable: async (id: string) => {
+			await gate;
+			await m.deckReadable(id);
+		},
 	};
 });
 

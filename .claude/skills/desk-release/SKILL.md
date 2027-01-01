@@ -30,7 +30,7 @@ and what would embarrass us?
 
 1. **Read your lane first.** `npm run followups`, the open issues labeled for the release or
    launch, `claim:` tags on live sessions, every pending `major` changeset in `.changeset/`
-   and every `**Breaking:**` fragment in `changelog.d/` (`npx changeset status --verbose`).
+   and every `**Breaking:**` fragment in `changelog.d/` (`npm run release:status`).
 2. **Readiness list.** One list, each line a blocker or a risk with its owner: open PRs the
    owner wants in, red nightly or platform suites, UNVERIFIED claims on a launch surface (ask
    the devices desk), open security alerts (ask the security desk), docs that name old keys

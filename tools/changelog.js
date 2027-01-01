@@ -22,7 +22,7 @@
  * CLI:
  *   node tools/changelog.js --fragments     # list the pending fragments, one per line
  *   (the old --bump / --notes / --check / --next read `## Unreleased`, which no longer exists;
- *    `npx changeset status --verbose` previews the next release)
+ *    `npm run release:status` previews the next release)
  *
  * Exports the pure functions for tools/release.js, tools/check-ownership.js and
  * the unit tests.
@@ -372,7 +372,7 @@ function main(argv) {
 
   console.error(
     'changelog.js no longer versions releases: Changesets does (decision 2026-10-07-first-npm-release §11).\n'
-    + 'Preview the next release with `npx changeset status --verbose`, or `npm run release:dry`.',
+    + 'Preview the next release with `npm run release:status`, or `npm run release:dry`.',
   );
   return 1;
 }

@@ -1914,7 +1914,7 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(loadCheckpoints('deck-a').map((c) => c.label)).toEqual(['Before the trip']);
 		expect(await deckUndoSettled('deck-a')).toBe('restored');
 	});
-	it('its save fails, another device deletes the deck and brings it back: this tab lists it again', async () => {
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again, and shows what changes there', async () => {
 		const [a, b] = await twoVaults('save-failed-back');
 		const ids = () => loadDeckList().map((d) => d.id);
 		try {
@@ -1934,6 +1934,8 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 			await expect.poll(ids).toContain('d');
 			await deckVaultSettled();
 			expect(await (await b.read(deckPath('d'))).text()).toBe(`${deckA}\nNot saved.\n`); // what the failed save left comes back too
+			await new DeckVault({ vault: b, slot: 1 }).save('d', `${deckA}\nNot saved.\n`, `${deckA}\nNot saved.\nFrom there.\n`);
+			await expect.poll(() => loadSource('d')).toContain('From there.');
 		} finally {
 			await a.close?.();
 			await b.close?.();
