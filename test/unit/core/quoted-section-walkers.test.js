@@ -23,13 +23,12 @@ const assert = require('node:assert/strict');
 const QUOTE_CLOSE = '<!-- a note quoting </section> here -->';
 const QUOTE_OPEN = '<!-- a note quoting <section class="title"> here -->';
 
-test('logo-marks: a </section> quoted before the marks still masks them', () => {
+test('logo-marks: a </section> quoted before the marks still gives them tiles', () => {
   const t = require('../../../lib/transformers/logo-marks');
   const html = `<section id="1" class="logo-wall">${QUOTE_CLOSE}`
     + '<ul><li><img src="acme.svg" alt="Acme"></li></ul></section>';
   const out = t.applyToHtml(html);
-  assert.match(out, /class="logo-mark"/);
-  assert.doesNotMatch(out, /<img/);
+  assert.match(out, /<span class="logo-tile"><img src="acme\.svg" alt="Acme"><\/span>/);
 });
 
 test('label-set-key: a </section> quoted before the grid still draws the key', () => {

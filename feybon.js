@@ -4156,16 +4156,22 @@ const CAPTURE_TYPES = {
  * capture page loads, because the export page carries no runtime: the photo is read through the deck's confiner and drawn as a
  * `data:` image in a scratch page, so its pixels are readable, and the winning ink's class is written into the document.
  */
-/** A photo the deck may read, through the deck's confiner, for a pass that samples its pixels; null for a web address or a refused path. */
-function readConfinedPhoto(url) {
+/** A picture file the deck may read, through the deck's confiner; null for a web address or a refused path. */
+function readConfinedPicture(url) {
   const local = imageDimensions.urlToLocalPath(String(url));
   if (!local) return null; // a web address: the export is offline
   let real;
   try { real = fs.realpathSync(path.resolve(local)); } catch { return null; }
   if (!DECK_CONFINE.allows(real)) return null;
   const mime = CAPTURE_TYPES[path.extname(real).toLowerCase()];
-  const dims = mime?.startsWith('image/') ? imageDimensions.readDimensions(real) : null;
-  return dims ? { bytes: fs.readFileSync(real), mime, width: dims.w, height: dims.h } : null;
+  return mime?.startsWith('image/') ? { bytes: fs.readFileSync(real), mime, path: real } : null;
+}
+
+/** The same with its size, for a pass that samples its pixels; null when the file states none. */
+function readConfinedPhoto(url) {
+  const file = readConfinedPicture(url);
+  const dims = file && imageDimensions.readDimensions(file.path);
+  return dims ? { bytes: file.bytes, mime: file.mime, width: dims.w, height: dims.h } : null;
 }
 
 /**
@@ -4175,10 +4181,22 @@ function readConfinedPhoto(url) {
 function scratchSampler(browser, g) {
   let scratch = null;
   return {
+    /** The picture's own width and height, or null when it does not load. */
+    sizeOf: async (src) => {
+      scratch ??= await g(() => browser.newPage(), 'pixel scratch page');
+      return g(() => scratch.evaluate(async (address) => {
+        const img = new Image();
+        if (/^https?:/i.test(address)) img.crossOrigin = 'anonymous';
+        img.src = address;
+        try { await img.decode(); } catch { return null; }
+        return { w: img.naturalWidth, h: img.naturalHeight };
+      }, src), 'size a picture');
+    },
     sample: async (dataUri, rect, w, h) => {
       scratch ??= await g(() => browser.newPage(), 'pixel scratch page');
       return g(() => scratch.evaluate(async (src, r, cw, ch) => {
         const img = new Image();
+        if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
         img.src = src;
         try { await img.decode(); } catch { return null; }
         const canvas = document.createElement('canvas');
@@ -4222,6 +4240,13 @@ async function stampPictureCalloutsForExport(sampler, html) {
   }
 }
 
+/** A logo's tile, from its pixels (lib/export/logo-tiles-stamp.js): the ground it needs and where it stands. */
+async function stampLogoTilesForExport(sampler, html) {
+  if (!html.includes('<span class="logo-tile">')) return html;
+  const { stampLogoTiles } = require('./lib/export/logo-tiles-stamp.js');
+  return stampLogoTiles(html, { readFile: readConfinedPicture, sizeOf: sampler.sizeOf, samplePixels: sampler.sample });
+}
+
 // A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it on a
 // pull or branch switch: the --player warning says how to get it back. Kept out of renderBody, whose complexity is gated.
 function unbuiltPlayerHint(err) {
@@ -4234,6 +4259,7 @@ async function renderBody(browser, g, closeBrowser) {
   try {
     cleanDocHtml = await stampBleedInkForExport(sampler, cleanDocHtml);
     cleanDocHtml = await stampPictureCalloutsForExport(sampler, cleanDocHtml);
+    cleanDocHtml = await stampLogoTilesForExport(sampler, cleanDocHtml);
   } finally {
     await sampler.close();
   }

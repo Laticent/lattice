@@ -390,6 +390,12 @@
    * fallback is baked in and the value still resolves against the ICB. Only the
    * `section` copy re-substitutes the stamp per slide. */
 
+  /* ── Logo tiles (base.modifiers.css `[data-tile]`) ── Brightness 0.21, where the rule turns, has 3 to 1 on both ends; the
+   * middle one has brightness 0.18, which gives black and white 3 to 1 each. */
+  --tile-pale:  oklch(0.96 0 0);
+  --tile-deep:  oklch(0.29 0 0);
+  --tile-mid:   oklch(0.5646 0 0);
+
   /* ── Marp chrome mappings ── */
   --marp-slide-pagination-color:     var(--text-muted);
   --marp-slide-pagination-font-size: var(--fs-meta);

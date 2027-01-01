@@ -9421,11 +9421,11 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
     file: 'lib/transformers/logo-marks.js',
     reads: ['html', 'regex'],
-    sinks: { 'css-url': 2 },
+    sinks: { 'attribute-template': 1, 'css-url': 2, 'property': 1 },
     guards: 1,
     guard: 'masks',
     why:
-      'A `logo-wall` mark re-emits an existing `<img src>` (an address the page already loads) as `--logo-mask:url(…)`. The DOM half skips an `<img>` inside `[data-feybon-plugin]`; the HTML half runs before the door draws (the door is the registry\'s last slot).',
+      'A `logo-wall` mark re-emits an existing `<img src>` (an address the page already loads) as `--logo-mask:url(…)`, or, on a tile, as the `src` of the same image (`tileSpan`). `dressTile` changes that `src` only to a `data:` copy of the very SVG it names, with its size written in and its dark mode switched off (`steadySvg`); an SVG in an `<img>` runs no script and loads nothing. The DOM half skips an `<img>` inside `[data-feybon-plugin]`; the HTML half runs before the door draws (the door is the registry\'s last slot).',
   },
   {
     file: 'lib/transformers/prose-projection.mjs',

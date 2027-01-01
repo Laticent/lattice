@@ -6,7 +6,7 @@
 
 **Tags** `visual` · `showcase` · `pitch`
 
-Use for the credibility slide — the 'trusted by' / 'our funders' / 'participating agencies' wall. Marks render as token-colored silhouettes (a CSS mask filled with `var(--logo-ink)`), so the wall is one cohesive texture that re-tones per theme and color-mode and stays AA on any ground; the `color` variant gives each mark its own categorical palette hue.
+Use for the credibility slide — the 'trusted by' / 'our funders' / 'participating agencies' wall. Each logo keeps its own colors and stands in the middle of a tile. Every tile on the wall has the same size. The tile's ground comes from the deck's card color, light or deep, whichever the logo stands out from. `bare` draws one-color silhouettes without tiles; `color` gives each silhouette its own palette hue.
 
 ## Agent contract
 
@@ -23,29 +23,30 @@ Use for the credibility slide — the 'trusted by' / 'our funders' / 'participat
 
 ### Variant decision rule
 
-- **default (no modifier).** The default token-recolored silhouette treatment — one cohesive texture, theme-safe.
-- **`color`.** The individual brand colors are themselves part of the credibility signal — a recognizable, colorful set of household names worth preserving.
+- **default (no modifier).** The logos should look like themselves: each in its own colors, on equal tiles that follow the deck's palette.
+- **`bare`.** The wall should be one quiet texture: every logo a silhouette in one palette color, with no tiles.
+- **`color`.** The wall should be silhouettes in the deck's own palette, a different hue for each.
 - **`dense`.** The roster is long (12-18+ marks) and captions aren't needed — packs more columns, captions off.
 
 ### Common mistakes
 
 - **Writing a caption's pill as plain nested text instead of `{…}` in backticks.** Under a mark's nested caption list, plain text becomes the NAME line; only a `{…}` token in backticks (e.g. `` `{Series B}` ``) becomes the pill — writing the round label without backticks renders it as a second name line instead of a pill.
 - **Placing the eyebrow paragraph after the headline instead of before it.** The eyebrow matches `p > code:only-child` as the section's kicker, positioned before the `## headline` — placed after, the masthead lift re-seats it as the italic, secondary-color subtitle instead of the intended eyebrow kicker.
-- **An SVG mark whose viewBox carries empty margin around the logo.** Equal weight is measured on the mark's box, not its ink, so the margin counts as mark and the logo draws smaller than its neighbors. Crop each SVG's `viewBox` to its ink.
-- **Packing more marks than the slide can hold at a readable size.** A wall that would fit only with marks too small to read keeps the equal-cell grid, and the export flags its overflow. Split the roster across two slides, or drop the captions.
+- **An SVG on a `bare` or `color` wall whose viewBox carries empty margin around the logo.** Those two size a logo by its box, so the margin counts and the logo draws smaller than its neighbors. Crop the `viewBox` to the logo. A tile measures what is drawn and needs no crop.
+- **Packing more marks than the slide can hold at a readable size.** A wall that would fit only with logos too small to read runs past the slide, and the export flags its overflow. Split the roster across two slides, or drop the captions.
 
 ## When to use
 
 - **The proof is the logos.** Customers, partners, funders, accreditations, participating agencies — anywhere a set of recognizable marks carries more weight than a sentence. The audience scans the wall and concludes 'serious company keeps this company.'
-- **Marks read as one texture.** Every mark is filled with the same palette token, so a loud red logo can't outshout a quiet one — the wall reads as a single credential, not a ransom note of competing brand colors. Because the fill is a token, it re-tones for theme + dark mode and stays AA on any ground.
+- **Real logos, one calm grid.** Equal tiles and equal visual weight keep a loud logo from outshouting a quiet one. The tiles follow the palette in light and dark mode, and the logos keep the colors people know them by. For one quiet texture, use `bare`.
 - **Eight to eighteen marks.** Enough to signal breadth, few enough that each is legible. Fewer than six looks thin; past eighteen the marks shrink below recognition — curate to the most recognizable names or split across two slides.
-- **Marks of mixed shapes.** Marks share one area, kept between the smallest and largest of their old areas, and no mark stands taller than the old row: beside a 1:2 crest, wordmarks come down to a square badge's area and the crest keeps its own, 2× apart (a 4:1 wordmark used to get 2.7× the crest's area, a 3:1 wordmark 3.6×). A wall that fit before still fits; rows are balanced and centered (ten marks break 4/3/3). A wall of one shape keeps its old size. The wall sizes from SVG marks (a local file, `sample:` or a `data:` SVG); a raster or remote mark keeps the equal-cell grid. Demo deck: `examples/logo-wall-equal-weight.md`.
+- **Marks of mixed shapes.** A wide name, a square badge and a tall crest get the same visual weight, measured on the part of the file that is drawn, so empty margins in a file do not shrink a logo or push it off center. Up to four tiles stand in one row, five or six in rows of three, more in rows of four (`dense`: six); a short last row is centered. SVG, PNG, WebP and JPEG all work. A file with its own background keeps it, and the tile takes that color.
 
 ## When NOT to use
 
 - **Names that need a sentence.** If each entity needs a role, a quote, or a metric beside it, this is the wrong layout. Use `actors` (who owns what), `cards-grid` (a short body per item), or `quote` (a single testimonial).
 - **Logos nobody recognizes.** A wall of unknown marks proves nothing and asks the audience to squint. If the names don't carry on sight, state the count as a `big-number` ('400+ teams') instead.
-- **Mismatched raster art.** The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo on a white fill, shows as a solid box. Use filled shapes in an SVG, or a PNG or WebP with a clear background; color is supplied by the palette token, not the file.
+- **A flat photo of a logo on `bare` or `color`.** Those two draw a silhouette from the file's clear background, so a JPEG, or a logo on a white fill, shows as a solid box. Leave the word off, or use an SVG, PNG or WebP with a clear background.
 
 ## Authoring
 
@@ -85,16 +86,37 @@ Use for the credibility slide — the 'trusted by' / 'our funders' / 'participat
 
 ## Variants (layout-specific)
 
+### `bare` — bare
+
+Silhouettes in one palette color, without tiles.
+
+```markdown
+<!-- @meta{logo-wall, class=bare} -->
+
+`logo-wall bare`
+
+## bare draws the wall in one quiet ink.
+
+- ![Acme](sample:logo-acme.svg)
+- ![Globex](sample:logo-globex.svg)
+- ![Initech](sample:logo-initech.svg)
+- ![Umbra](sample:logo-umbra.svg)
+- ![Vantage](sample:logo-vantage.svg)
+- ![Meridian](sample:logo-meridian.svg)
+- ![Helios](sample:logo-helios.svg)
+- ![Northwind](sample:logo-northwind.svg)
+```
+
 ### `color` — color
 
-Marks keep their brand hues.
+Silhouettes without tiles, each in a palette hue.
 
 ```markdown
 <!-- @meta{logo-wall, class=color} -->
 
 `logo-wall color`
 
-## color lets the marks keep their brands.
+## color gives each mark a palette hue.
 
 - ![Acme](sample:logo-acme.svg)
 - ![Globex](sample:logo-globex.svg)

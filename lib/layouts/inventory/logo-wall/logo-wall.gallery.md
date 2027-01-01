@@ -49,11 +49,29 @@ A grid of customer, partner, or funder logos as social proof.
 
 ---
 
-<!-- @meta{logo-wall, class=color, footer="color · logo-wall color — Marks keep their brand hues."} -->
+<!-- @meta{logo-wall, class=bare, footer="bare · logo-wall bare — Silhouettes in one palette color, without tiles."} -->
+
+`logo-wall bare`
+
+## bare draws the wall in one quiet ink.
+
+- ![Acme](sample:logo-acme.svg)
+- ![Globex](sample:logo-globex.svg)
+- ![Initech](sample:logo-initech.svg)
+- ![Umbra](sample:logo-umbra.svg)
+- ![Vantage](sample:logo-vantage.svg)
+- ![Meridian](sample:logo-meridian.svg)
+- ![Helios](sample:logo-helios.svg)
+- ![Northwind](sample:logo-northwind.svg)
+
+
+---
+
+<!-- @meta{logo-wall, class=color, footer="color · logo-wall color — Silhouettes without tiles, each in a palette hue."} -->
 
 `logo-wall color`
 
-## color lets the marks keep their brands.
+## color gives each mark a palette hue.
 
 - ![Acme](sample:logo-acme.svg)
 - ![Globex](sample:logo-globex.svg)
@@ -165,8 +183,8 @@ A grid of customer, partner, or funder logos as social proof.
   - If each entity needs a role, a quote, or a metric beside it, this is the wrong layout. Use `actors` (who owns what), `cards-grid` (a short body per item), or `quote` (a single testimonial).
 - Logos nobody recognizes
   - A wall of unknown marks proves nothing and asks the audience to squint. If the names don't carry on sight, state the count as a `big-number` ('400+ teams') instead.
-- Mismatched raster art
-  - The mark is rendered as a silhouette (a CSS mask / inline SVG), so it needs real transparency: a JPEG, or a logo on a white fill, shows as a solid box. Use filled shapes in an SVG, or a PNG or WebP with a clear background; color is supplied by the palette token, not the file.
+- A flat photo of a logo on bare or color
+  - Those two draw a silhouette from the file's clear background, so a JPEG, or a logo on a white fill, shows as a solid box. Leave the word off, or use an SVG, PNG or WebP with a clear background.
 
 ---
 

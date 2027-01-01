@@ -6,7 +6,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { TURN, factsFromPixels, groundOf, sizeFor, stampOf, steadySvg } = require('../../../lib/core/logo-tile.js');
+const { TILE_ASPECT, TURN, factsFromPixels, groundOf, placeOf, sizeFor, stampOf, steadySvg } = require('../../../lib/core/logo-tile.js');
 const { hexToOklab, oklabToLinearRgb, relativeLuminance } = require('../../../lib/core/color.js');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 const { themeEntries } = require('../../../lib/palette/files.js');
@@ -31,7 +31,7 @@ describe('the ground a logo gets', () => {
   });
   test('black and white side by side get the middle tile, which leans nowhere', () => {
     const f = picture((x, y) => inside(x, y) && (x < 30 ? [0, 0, 0, 255] : [255, 255, 255, 255]));
-    assert.deepEqual(f, { ground: 'mid', whole: true, a: 0, b: 0 });
+    assert.deepEqual([f.ground, f.whole, f.a, f.b], ['mid', true, 0, 0]);
   });
   test('white letters inside a dark badge do not touch the tile, so the badge alone decides', () => {
     const f = picture((x, y) => inside(x, y) && (inside(x, y, 15) ? [255, 255, 255, 255] : [20, 40, 90, 255]));
@@ -43,7 +43,7 @@ describe('the ground a logo gets', () => {
   });
   test('a file with a background of its own keeps it, also when its last row is partly clear', () => {
     const f = picture((_x, y) => [240, 236, 228, y === 39 ? 120 : 255]);
-    assert.deepEqual(f, { ground: 'own', own: '#f0ece4', a: 0, b: 0, whole: true });
+    assert.deepEqual([f.ground, f.own, f.a, f.b, f.whole], ['own', '#f0ece4', 0, 0, true]);
   });
   test('a see-through logo is judged by what shows over the tile', () => {
     assert.equal(picture((x, y) => inside(x, y) && [0, 0, 0, 200]).ground, 'light');
@@ -63,9 +63,14 @@ describe('the lean', () => {
     assert.ok(red.a > 0.015 && Math.abs(Math.hypot(red.a, red.b) - 0.022) < 1e-6, JSON.stringify(red));
   });
   test('the stamp holds no color, except a file’s own background', () => {
-    assert.deepEqual(stampOf({ ground: 'light', a: 0.02, b: -0.00001 }), { tile: 'light', style: '--tile-a:0.02;--tile-b:0' });
+    assert.deepEqual(stampOf({ ground: 'light', a: 0.02, b: -0.00001 }), { tile: 'light', style: '--tile-k:0.5;--tile-a:0.02;--tile-b:0' });
     assert.deepEqual(stampOf({ ground: 'own', own: '#f0ece4' }), { tile: 'own', style: '--tile-own:#f0ece4' });
     assert.equal(stampOf(null), null);
+  });
+  test('no lean, or a wall: the deck’s own card color, with nothing to add', () => {
+    assert.deepEqual(stampOf({ ground: 'deep', a: 0, b: 0 }), { tile: 'deep', style: '' });
+    assert.deepEqual(stampOf({ ground: 'light', a: 0.02, b: 0.01 }, { calm: true }), { tile: 'light', style: '' });
+    assert.deepEqual(stampOf({ ground: 'own', own: '#f0ece4' }, { calm: true }), { tile: 'own', style: '--tile-own:#f0ece4' });
   });
 });
 
@@ -84,7 +89,8 @@ describe('one brightness decides between light and deep, in every palette', () =
     return hexToOklab(resolveTokenExpr('var(--bg-alt)', vars, dark));
   };
   // The tile as §3 of the note makes it in CSS: the card's lightness inside two limits, half its tint, plus the lean.
-  const tile = (c, lo, hi, a, b) => relativeLuminance(oklabToLinearRgb({ L: Math.min(hi, Math.max(lo, c.L)), a: c.a / 2 + a, b: c.b / 2 + b }).map((v) => {
+  // Without a lean the tint is whole (`k` 1).
+  const tile = (c, lo, hi, a, b, k = 0.5) => relativeLuminance(oklabToLinearRgb({ L: Math.min(hi, Math.max(lo, c.L)), a: c.a * k + a, b: c.b * k + b }).map((v) => {
     const x = Math.min(1, Math.max(0, v));
     return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
   }));
@@ -95,6 +101,8 @@ describe('one brightness decides between light and deep, in every palette', () =
     for (const name of palettes) {
       const light = card(name, false);
       const deep = card(name, true);
+      assert.ok(ratio(tile(light, 0.91, 1, 0, 0, 1), TURN) >= 3, `${name}: light tile, no lean`);
+      assert.ok(ratio(tile(deep, 0.27, 0.32, 0, 0, 1), TURN) >= 3, `${name}: deep tile, no lean`);
       for (let h = 0; h < 360; h += 3) {
         for (const k of [0, 0.5, 1]) {
           const a = Math.cos((h * Math.PI) / 180) * k;
@@ -108,6 +116,44 @@ describe('one brightness decides between light and deep, in every palette', () =
   test('the middle tile serves the colors the rule sends to it', () => {
     assert.equal(groundOf({ light: [{ y: 0.025, edge: 0.5 }, { y: 0.66, edge: 0.5 }] }).ground, 'mid');
     assert.ok(ratio(0.18, 0.025) >= 3 && ratio(0.18, 0.66) >= 3);
+  });
+});
+
+describe('where the logo goes', () => {
+  /** The middle and the size of the drawn part, in the tile, for a file 60 × 40. */
+  const drawn = (f, aspect = 1.5) => {
+    const at = placeOf(f.box, aspect);
+    return { x: at.left + (f.box.x + f.box.w / 2) * at.width, y: at.top + (f.box.y + f.box.h / 2) * at.height, w: f.box.w * at.width, h: f.box.h * at.height };
+  };
+  const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+
+  test('the drawn part is in the middle, whatever empty margins the file has', () => {
+    const f = picture((x, y) => x >= 2 && x < 20 && y >= 22 && y < 38 && [20, 20, 20, 255]);
+    assert.deepEqual([f.box.x * 60, f.box.y * 40, f.box.w * 60, f.box.h * 40, f.box.fill].map((v) => Math.round(v * 100) / 100), [2, 22, 18, 16, 1]);
+    near(drawn(f).x, 0.5);
+    near(drawn(f).y, 0.5);
+  });
+  test('a file with its own background is centered by what stands on it', () => {
+    const f = picture((x, y) => (x >= 4 && x < 24 && y >= 4 && y < 14 ? [180, 20, 20, 255] : [250, 250, 250, 255]));
+    assert.equal(f.ground, 'own');
+    assert.deepEqual([f.box.x * 60, f.box.w * 60].map(Math.round), [4, 20]);
+    near(drawn(f).x, 0.5);
+  });
+  test('the file keeps its shape', () => {
+    for (const aspect of [0.4, 1, 3, 9]) {
+      const at = placeOf({ x: 0, y: 0, w: 1, h: 1, fill: 1 }, aspect);
+      near((at.width * TILE_ASPECT) / at.height, aspect, 1e-9);
+    }
+  });
+  test('logos of every shape weigh the same, until the margins stop one', () => {
+    const weight = (aspect, fill) => {
+      const at = placeOf({ x: 0, y: 0, w: 1, h: 1, fill }, aspect);
+      assert.ok(at.height <= 0.72 + 1e-9 && at.width * TILE_ASPECT <= TILE_ASPECT - 0.35 + 1e-9, `${aspect}: inside the margins`);
+      return at.width * TILE_ASPECT * at.height * Math.sqrt(fill);
+    };
+    for (const [aspect, fill] of [[1, 1], [1.5, 0.6], [2, 0.8], [3, 0.5]]) near(weight(aspect, fill), 0.31);
+    assert.ok(weight(12, 0.5) < 0.31, 'a very long name is held by the sides');
+    assert.ok(weight(0.3, 0.5) < 0.31, 'a tall crest is held by the height');
   });
 });
 

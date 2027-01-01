@@ -1,0 +1,45 @@
+/**
+ * The command line's half of logo tiles (lib/export/logo-tiles-stamp.js). The browser is a stub that answers with pixels.
+ */
+const { test, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { stampLogoTiles } = require('../../../lib/export/logo-tiles-stamp.js');
+
+const tile = (src) => `<li><span class="logo-tile"><img src="${src}" alt="A &amp; B"></span></li>`;
+/** Every picture is 60 × 40 with a dark middle and clear rims. */
+const host = (over = {}) => {
+  const asked = [];
+  return {
+    asked,
+    readFile: () => ({ bytes: Buffer.from('png'), mime: 'image/png' }),
+    sizeOf: async (address) => { asked.push(address); return { w: 60, h: 40 }; },
+    samplePixels: async (_a, _r, w, h) => Array.from({ length: w * h * 4 }, (_, i) => {
+      const x = (i >> 2) % w;
+      const y = Math.floor((i >> 2) / w);
+      const on = x > w / 4 && x < (3 * w) / 4 && y > h / 4 && y < (3 * h) / 4;
+      return i % 4 === 3 ? (on ? 255 : 0) : 20;
+    }),
+    ...over,
+  };
+};
+
+describe('logo tiles on the command line', () => {
+  test('a logo gets its ground and place, and is looked at once however often it stands in the deck', async () => {
+    const h = host();
+    const out = await stampLogoTiles(tile('file:///d/a.png') + tile('file:///d/a.png'), h);
+    assert.equal((out.match(/<span class="logo-tile" data-tile="light" style="--logo-left:[^"]+"><img src="file:\/\/\/d\/a\.png" alt="A &amp; B">/g) || []).length, 2, out);
+    assert.deepEqual(h.asked, [`data:image/png;base64,${Buffer.from('png').toString('base64')}`]);
+  });
+  test('an SVG is shown as it was looked at: sized, and with its dark mode off', async () => {
+    const svg = '<svg viewBox="0 0 60 40"><style>@media (prefers-color-scheme: dark){path{fill:#fff}}</style></svg>';
+    const out = await stampLogoTiles(tile('file:///d/a.svg'), host({ readFile: () => ({ bytes: Buffer.from(svg), mime: 'image/svg+xml' }) }));
+    const shown = decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(out)[1]);
+    assert.match(shown, /^<svg width="60" height="40" viewBox/);
+    assert.doesNotMatch(shown, /prefers-color-scheme/);
+  });
+  test('a logo that cannot be read has no ground: a mask, or the image when another site owns it', async () => {
+    const h = host({ readFile: () => null, sizeOf: async () => null });
+    assert.match(await stampLogoTiles(tile('file:///d/gone.svg'), h), /data-tile="none"><span class="logo-mark" role="img" aria-label="A &amp; B" style="--logo-mask:url\('file:\/\/\/d\/gone\.svg'\)"><\/span>/);
+    assert.match(await stampLogoTiles(tile('https://x.test/a.png'), h), /data-tile="none"><img src="https:\/\/x\.test\/a\.png"/);
+  });
+});

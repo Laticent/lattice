@@ -249,3 +249,53 @@ section.logo-wall > .cell-stage > ul[data-logo-wall="packed"] > li > .logo-mark 
   -webkit-mask-clip: content-box;
   mask-clip: content-box;
 }
+
+/* ── TILES, the default (engineering/decisions/2027-01-01-logo-tiles.md). Every logo in its own colors, in the middle of a
+   tile; every tile on the wall the same size. `planTiles` (lib/core/logo-wall-pack.js) stamps the list with the gaps, a
+   column's width, a tile's width and the side padding that makes the rows break where it planned them, all as shares of the
+   list's width. Each tile carries its ground (`data-tile`) and the picture's place in it, as shares of the tile, from
+   lib/core/logo-tile.js. The ground's color is made in base.modifiers.css, for the wall and the corner logo alike. */
+section.logo-wall > .cell-stage > ul[data-logo-wall="tiles"] {
+  box-sizing: border-box;
+  column-gap: calc(var(--logo-gx) * 100cqi);
+  row-gap: calc(var(--logo-gy) * 100cqi);
+  padding-inline: calc(var(--logo-side) * 100cqi);
+  align-items: flex-start;
+}
+section.logo-wall > .cell-stage > ul[data-logo-wall="tiles"] > li {
+  width: calc(var(--logo-col) * 100cqi);
+  min-height: 0;
+}
+section.logo-wall > .cell-stage > ul[data-logo-wall="tiles"] > li > .logo-tile { width: calc(var(--logo-tile) * 100cqi); }
+section.logo-wall > .cell-stage > ul > li > .logo-tile {
+  position: relative;
+  display: block;
+  direction: ltr; /* the place is measured from the file's left edge, in every writing direction */
+  flex: none;
+  width: 100%;
+  /* MUST equal TILE_ASPECT in lib/core/logo-tile.js. */
+  aspect-ratio: 5 / 2;
+  border-radius: calc(var(--logo-tile, 0.23) * 6.4cqi); /* 16% of the tile's height */
+  overflow: hidden;
+}
+/* Out-ranks the sheet's rule for pictures (base.modifiers.css `section img:not(.emoji):not(.deck-logo)`), which would crop
+   the logo and round its corners. */
+section.logo-wall > .cell-stage > ul > li > .logo-tile > img:not(.emoji):not(.deck-logo) {
+  position: absolute;
+  top: calc(var(--logo-top, 0.14) * 100%);
+  inset-inline-start: calc(var(--logo-left, 0.1) * 100%);
+  width: calc(var(--logo-width, 0.8) * 100%);
+  height: calc(var(--logo-height, 0.72) * 100%);
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  object-fit: contain;
+}
+/* A logo nobody could read: the mask, in the tile's place, with no ground. */
+section.logo-wall > .cell-stage > ul > li > .logo-tile > .logo-mark {
+  position: absolute;
+  inset: 14% 7%;
+  -webkit-mask: var(--logo-mask) center / contain no-repeat;
+  mask: var(--logo-mask) center / contain no-repeat;
+  background-color: var(--logo-ink, var(--text-secondary));
+}

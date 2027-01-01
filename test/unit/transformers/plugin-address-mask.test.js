@@ -83,8 +83,14 @@ describe('the passes that move an address skip plugin output', () => {
     assert.match(own.html, /BBBBBBBBBBB/);
   });
 
-  test('logo-marks: a plugin\'s <img> is not turned into a mask', () => {
+  test('logo-marks: a plugin\'s <img> gets no tile', () => {
     const doc = domOf('logo-wall', '<ul><li><img src="a.svg" alt="A"></li></ul><div data-feybon-plugin="gp"><img src="b.svg" alt="B"></div>');
+    require('../../../lib/transformers/logo-marks.js').applyToDom(doc.body);
+    assert.equal(doc.querySelectorAll('.logo-tile').length, 1);
+    assert.equal(doc.querySelectorAll('[data-feybon-plugin] .logo-tile').length, 0);
+  });
+  test('logo-marks: a plugin\'s <img> is not turned into a mask', () => {
+    const doc = domOf('logo-wall bare', '<ul><li><img src="a.svg" alt="A"></li></ul><div data-feybon-plugin="gp"><img src="b.svg" alt="B"></div>');
     require('../../../lib/transformers/logo-marks.js').applyToDom(doc.body);
     assert.equal(doc.querySelectorAll('.logo-mark').length, 1);
     assert.ok(doc.querySelector('[data-feybon-plugin] img'), 'the plugin\'s picture is as it drew it');

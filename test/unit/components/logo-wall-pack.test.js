@@ -1,6 +1,6 @@
 // logo-wall's equal-weight sizing (lib/core/logo-wall-pack.js): the plan,
 // the CLI's string stamp, and the constants it shares with logo-wall.styles.css.
-const { test } = require('node:test');
+const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -338,4 +338,38 @@ test('restampWall takes the whole old stamp off, captions included, and keeps th
   assert.match(inked, /--logo-ink:red/);
   assert.match(restampWall(inked, 1, { captionW: 0.25, captionH: 0.1, stage: 0.8 }), /--logo-ink:red/);
   assert.notEqual(again, once, 'the measured plan differs from the estimated one');
+});
+
+describe('logo wall — equal tiles', () => {
+  const { planTiles, stampWall: stamp } = require('../../../lib/core/logo-wall-pack.js');
+  const widthOf = (p) => Number(/--logo-col:([\d.]+)/.exec(p.listStyle)[1]);
+  const gapOf = (p) => Number(/--logo-gx:([\d.]+)/.exec(p.listStyle)[1]);
+  const sideOf = (p) => Number(/--logo-side:([\d.]+)/.exec(p.listStyle)[1]);
+
+  test('the rows: four across, five and six by three, more by four; dense by six', () => {
+    const rows = (n, o) => { const p = planTiles(n, o); return `${p.cols}x${p.rows}`; };
+    assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 12].map((n) => rows(n)), ['1x1', '2x1', '3x1', '4x1', '3x2', '3x2', '4x2', '4x2', '3x3', '4x3']);
+    assert.deepEqual([12, 18].map((n) => rows(n, { dense: true })), ['6x2', '6x3']);
+  });
+  test('one or two logos get the tile of three', () => {
+    assert.equal(planTiles(1).tile, planTiles(3).tile);
+    assert.equal(planTiles(2).tile, planTiles(3).tile);
+  });
+  test('the browser breaks the rows where the plan does: a planned row fits, one tile more does not', () => {
+    for (const slideAspect of [16 / 9, 4 / 3, 1, 9 / 16, 21 / 9]) for (let n = 1; n <= 24; n++) for (const captions of [false, true]) {
+      const p = planTiles(n, { slideAspect, captions });
+      const room = 1 - 2 * sideOf(p);
+      const row = (k) => k * widthOf(p) + (k - 1) * gapOf(p);
+      assert.ok(row(p.cols) <= room, `${n} at ${slideAspect}: the row fits`);
+      if (n > p.cols) assert.ok(row(p.cols + 1) > room, `${n} at ${slideAspect}: no further tile fits`);
+    }
+  });
+  test('the stamp: one size on the list, nothing on the items, and a second pass changes nothing', () => {
+    const li = '<li><span class="logo-tile"><img src="a.svg" alt="A"></span></li>';
+    const html = `<section class="logo-wall"><div class="cell-stage"><ul>${li.repeat(5)}</ul></div></section>`;
+    const out = stamp(html, 16 / 9);
+    assert.match(out, /<ul data-logo-wall="tiles" style="--logo-gx:[^"]+--logo-side:[^"]+">/);
+    assert.equal(out.split(li).length - 1, 5);
+    assert.equal(stamp(out, 16 / 9), out);
+  });
 });

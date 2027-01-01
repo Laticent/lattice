@@ -3152,6 +3152,31 @@ img.deck-logo {
   filter: var(--deck-logo-filter, grayscale(1) brightness(0.4) contrast(1.2));
 }
 
+/* ── THE LOGO'S TILE (engineering/decisions/2027-01-01-logo-tiles.md §3). `data-tile` says which ground the logo needs; the
+ * color is made here from the deck's card, so a theme switch re-colors every tile and no color is written into a deck. The
+ * tile sets its own `color-scheme`, so `--bg-alt` reads as the card of that side on a light and on a dark slide alike.
+ *   light, deep   the card at a lightness both sides of the rule can count on; with a lean, half its tint and `--tile-a/-b`
+ *   mid           a fixed gray: black and white both reach 3 to 1 on it
+ *   own           the file's own background
+ * A browser without relative colors shows the plain tokens, which pass on their own. */
+[data-tile] {
+  color-scheme: light;
+  background-color: var(--tile-pale);
+  outline: 1px solid color-mix(in srgb, var(--text-heading) 10%, transparent);
+  outline-offset: -1px;
+}
+[data-tile="deep"] { color-scheme: dark; background-color: var(--tile-deep); }
+[data-tile="mid"] { background-color: var(--tile-mid); }
+[data-tile="own"] { background-color: var(--tile-own); }
+[data-tile="none"] { background: none; outline: none; color-scheme: inherit; }
+/* Tested with a `light-dark()` origin: Safari 17.5 and 17.6 take the simple form and fail on this one. */
+@supports (color: oklab(from light-dark(red, red) max(l, 0.5) calc(a * 1) b)) {
+  [data-tile="light"] { background-color: oklab(from var(--bg-alt) max(l, 0.91) calc((a * var(--tile-k, 1) + var(--tile-a, 0)) * var(--tile-tint, 1)) calc((b * var(--tile-k, 1) + var(--tile-b, 0)) * var(--tile-tint, 1))); }
+  [data-tile="deep"] { background-color: oklab(from var(--bg-alt) clamp(0.27, l, 0.32) calc((a * var(--tile-k, 1) + var(--tile-a, 0)) * var(--tile-tint, 1)) calc((b * var(--tile-k, 1) + var(--tile-b, 0)) * var(--tile-tint, 1))); }
+}
+/* Black and white: no tint, no lean. */
+section.print { --tile-tint: 0; }
+
 /* ── THE `logo:` WORDS, as section classes (lib/core/resolve-logo.js) ──────
  * The deck's words and a slide's own land as classes on the section, so every rule below reads the
  * slide's FINAL word on each axis. `no-logo` removes the mark itself (the injectors skip the

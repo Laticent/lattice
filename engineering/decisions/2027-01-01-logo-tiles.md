@@ -12,16 +12,17 @@ Asked for in [#4871](https://github.com/Laticent/feybon/issues/4871). The owner'
 
 - "a rounded square background much like our feybon brand kit", "on by default", "smart about contrast required for the logo to stand out"
 - "the tiles need tk be on brand and if possible faithful to the logo. smart tiles means we know the color of the tile that complements the logo colors."
+- "4. looks good / 5. tiles look good equal sized": the answer to "Should we build the logo tiles: equal size, logo centered, calm colors on logo walls?"
 - "yes, build the first set of logo tiles", for [these pictures](https://claude.ai/artifact/A8a7fvxMzYbCVosWuNarJX)
 
 ## 1. What is settled
 
 | | |
 |---|---|
-| Color | the deck's own card color, leaning halfway to the logo's main color |
+| Color | the deck's own card color. In the corner it leans halfway to the logo's main color; on a wall it does not lean |
 | Logo | its own colors, always |
 | Contrast | 3 to 1 for every color that touches the tile; a logo no single ground can serve gets the best there is (§2) |
-| Shape | open: equal tiles with the logo in the middle (§5) |
+| Shape | every tile on a wall has one size, with the logo in the middle (§5) |
 | Default | on, for the corner logo and the logo wall; one word turns it off (§6) |
 
 ## 2. The rule
@@ -63,7 +64,7 @@ The stamp is an attribute and two numbers: `data-tile="light"` with `--tile-a` a
 
 `own` is the one exception: the file's background is the author's color, so it is stamped as a number, like a photo's.
 
-**A logo we cannot read keeps today's drawing**: one from another site, a file that does not load, or a browser that scrambles what a page reads back. The last is caught by reading one pixel of a known color first. A white logo from another site would otherwise vanish on a light tile.
+**A logo we cannot read gets no ground.** In the corner it keeps today's drawing. On a wall it keeps its place in the grid, as a mask; a logo from a site that does not share its files stays an image, because no browser draws a mask from such a file. That covers: one from another site, a file that does not load, or a browser that scrambles what a page reads back. The last is caught by reading one pixel of a known color first. A white logo from another site would otherwise vanish on a light tile.
 
 ## 4. One function, three callers
 
@@ -85,7 +86,9 @@ A file that says `currentColor` has no color of its own. In an `<img>` it is bla
 
 ## 5. Layout
 
-- **The shape is open again.** The owner, on 2027-01-01: "should the logo tiles be of equal size with the logo at the center and model of them? what we have is visually jarring". Every tile on a wall gets the same width and height, the logo sits in the middle of it, and no name gets a wider tile. Round three of the pictures settles the proportions, the balance between logos, long names, uneven rows and the corner. This section is written after that, and no code for the shape before it. [The pictures](https://claude.ai/artifact/A8a7fvxMzYbCVosWuNarJX) wait for the owner. My proposals in them: tiles of 5 to 2 that fill the width; one visual weight for every logo, the geometric middle of its drawn box and the ink in it; a last row that is short stands in the middle; a name under 11 points brings a hint to use the company's stacked logo; the corner tile fits its logo. They also ask whether walls should drop the lean of §2.
+- **Wall.** Every tile is 5 wide by 2 high, whatever its logo, with one gap both ways. Up to four stand in a row, five or six in rows of three, more in rows of four (`dense`: six; `LOGO_COLS` has the narrow canvases). The tiles fill the width, or shrink together until their rows fit the stage. A short last row stands in the middle. One or two logos get the size of three. Only the number of logos matters, so `planTiles` lays the wall out before any logo is read, and nothing moves when the answer comes.
+- **The logo in its tile.** The look also gives the box the logo draws inside its file and how much of that box is ink. `placeOf` puts the middle of that box in the middle of the tile, and scales it so every logo has the same weight: halfway between its box and its ink. A long name stops at the side margins, a tall crest at 72% of the height. An empty margin in the file changes nothing.
+- **Names under 11 points** get a hint to use the company's stacked logo. The owner has not seen this or the corner tile yet; the next pictures show both.
 - **Corner.** The tile is the image's own padding and background, as `plate` is today, so nothing else on the slide moves. The tile keeps the watermark's corner and height; only its width grows. `sm` and `lg` scale it, and the footer keeps clear of it through `--deck-logo-w`, as now.
 - The wall's `<img>` must undo the sheet's general picture rule (`object-fit: cover`, rounded corners), which would crop it.
 
@@ -124,7 +127,7 @@ First numbers, on Linux, for 15 test files: one look takes 1 to 4 ms in Chromium
 | 3 | Wall and corner look right in light and dark, in every format: PDF, PowerPoint, images, print, LibreOffice, web page, player, command line | browser | VERY HIGH |
 | 4 | On a phone, upright and sideways, the preview and an export show the tiles | iPhone Simulator; a real iPhone stays unverified | VERY HIGH |
 | 5 | Every tile on a wall has the same size with its logo in the middle, and none leaves its slide, on every deck size | browser | VERY HIGH |
-| 6 | `bare`, `color`, every color word and every logo that cannot be read draw what `main` draws, pixel for pixel | browser | VERY HIGH |
+| 6 | `bare`, `color`, every color word and a corner logo that cannot be read draw what `main` draws, pixel for pixel | browser | VERY HIGH |
 | 7 | No tile appears late or moves once a slide is shown, on a first visit and on a revisit | browser | VERY HIGH |
 | 8 | Measuring costs no export time beyond noise: per logo and whole exports, beside `main` | browser | VERY HIGH |
 | 9 | The stamp survives stripped notes, a split slide, panes and one page per step | unit, browser | VERY HIGH |
