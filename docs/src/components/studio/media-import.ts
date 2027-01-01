@@ -134,7 +134,8 @@ export function planImage(mime: string, width: number, height: number): ImagePla
 /** Thrown for a file the importer cannot use; the message is shown to the person as is. */
 export class MediaImportError extends Error {}
 
-async function decode(file: File): Promise<ImageBitmap> {
+/** The picture's pixels, upright. */
+export async function decode(file: File): Promise<ImageBitmap> {
 	try {
 		// 'from-image' applies the EXIF Orientation, so a portrait phone photo is upright.
 		return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -273,15 +274,15 @@ export async function fileMetaFields(file: File, mime: string): Promise<Pick<New
 
 type Encoded = { blob: Blob; mime: string; width: number; height: number; original: boolean };
 
-/** One photo, as one chosen format. Shared by the import and by the size measurement, so the sizes the
- *  dialog shows are the bytes the import writes. */
-async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: PhotoFormat): Promise<Encoded> {
+/** One photo, as one chosen format, no longer than `edge`. Shared by the import, by the size measurement (so the sizes the
+ *  dialog shows are the bytes the import writes) and by the copy a live session sends (live/photo-copy.ts). */
+export async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: PhotoFormat, edge = MAX_IMAGE_EDGE): Promise<Encoded> {
 	const keepable = mime === 'image/jpeg' || KEEP_AS_IS.has(mime);
 	if (mime === 'image/gif') throw new MediaImportError(gifRefusal(file.name));
 	const long = Math.max(bitmap.width, bitmap.height);
 	// A file is kept as it is (metadata cut) when the person asked for the original, or when it is already the
 	// lossless type they asked for and under the cap, since re-encoding it could only grow it.
-	const keep = (format === 'original' && keepable) || (long <= MAX_IMAGE_EDGE && ((format === 'png' && mime === 'image/png') || (format === 'webp' && mime === 'image/webp')));
+	const keep = (format === 'original' && keepable) || (long <= edge && ((format === 'png' && mime === 'image/png') || (format === 'webp' && mime === 'image/webp')));
 	if (keep) {
 		// Async: a 50 MB photo cleaned in one go holds the page for most of a second.
 		const cleaned = await cleanAsync(mime, new Uint8Array(await file.arrayBuffer()));
@@ -290,7 +291,7 @@ async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: P
 	// Re-encode. `original` that could not be kept (HEIC, AVIF, an unreadable file) keeps the closest type.
 	const target = format === 'webp' ? 'image/webp' : format === 'png' || (format === 'original' && mime === 'image/png') ? 'image/png' : 'image/jpeg';
 	if (target === 'image/webp' && !webpSupported()) throw new MediaImportError('This browser cannot save WebP. Choose JPEG or PNG.');
-	const scale = long > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / long : 1;
+	const scale = long > edge ? edge / long : 1;
 	const width = Math.max(1, Math.round(bitmap.width * scale));
 	const height = Math.max(1, Math.round(bitmap.height * scale));
 	const canvas = document.createElement('canvas');
