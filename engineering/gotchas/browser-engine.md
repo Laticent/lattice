@@ -409,7 +409,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   The browser then writes the text into the page, where CodeMirror reads it in a microtask. Firefox's driver sends all these
   events from one script, so no microtask runs between them, and React's, queued first, can go before CodeMirror's. React's effect
   dispatches to the editor (here the completion sources, `Editor.tsx`), and an update drops page changes CodeMirror has not read.
-- **A person does not meet it:** the browser sends their events one by one, and CodeMirror has read each before React can run.
+- **Real keys do not meet it:** they come one by one, and CodeMirror has read each before React can run. Tried in Firefox on Linux
+  with key presses from the system, accents composed with a dead key included, while editor updates came all the time: 0 of 144
+  lost. The same updates lost the text every time they came right after `beforeinput`, where the Studio sends none.
 - **Fix:** `setCodeEditorContent` (`docs/e2e/studio-fixture.ts`). It deletes, waits for an empty editor, then inserts: with no
   selection nothing is dispatched at `compositionstart`. It uses only the keyboard, so it also works offline.
 - **Still typing this way:** `filo-undo.spec.ts`, "Filo measures every kind of history step", which needs the replace to be one step.
