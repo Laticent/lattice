@@ -596,8 +596,9 @@ export async function hydrate(): Promise<void> {
 			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
 			if (!settleRead(id, n, true) || chains.has(id)) return;
 			// This page has something the vault lacks: a save the store refused, or a break it put in as it read this. It lands
-			// first, and shows what comes of it: nothing it hears would be shown before.
-			if (t !== null && dv.hasWaiting(id)) return landRecords(dv, id);
+			// first, and shows what comes of it: nothing it hears would be shown before. Not for a deck that was deleted elsewhere and
+			// is back: it is not in the list, and the read below lists it again, with what waits.
+			if (t !== null && dv.hasWaiting(id) && (listed || shelfOf().shelf.has(id))) return landRecords(dv, id);
 			if (shelfOf().shelf.get(id)?.text !== seen) return;
 			if (t === null) {
 				// Deleted on another device or in another tab, while this shelf listed it.

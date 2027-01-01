@@ -17,7 +17,7 @@ import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
 import { storagePin } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
-import { onVault, saved, savedText, storedDecks } from './vault-profile';
+import { onVault, saved, savedText, sha, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -1616,5 +1616,45 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		await host.evaluate(() => (window as unknown as { __dropNetwork: () => void }).__dropNetwork());
 		await openLivePanel(guest);
 		await expect(guest.locator('input[aria-label="Invite link"]'), 'the heir hosts after the grace period').toBeVisible({ timeout: 90_000 });
+	});
+});
+
+// What is typed in a cut-off editor goes into a copy, a deck nobody has opened. A page that reloads at once, or up to 2 s
+// later, cuts off that copy's saves: every letter must still be stored. Four moments, from "in the same task" on.
+for (const tag of ['@plain', '@webkit-tablet', '@gecko']) test.describe(`a copy across a reload ${tag}`, () => {
+	for (const wait of [null, 0, 150, 400]) test(`keeps every letter, reloaded ${wait === null ? 'in the same task' : `after ${wait} ms`}`, async ({ browser }, info) => {
+		const ctx = await (await sessionBrowser(browser)).newContext({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport, storageState: storagePin({ deck: false }) });
+		open.push(ctx);
+		await onVault(ctx);
+		await localRelay().attach(ctx);
+		const page = await ctx.newPage();
+		await gotoStudio(page);
+		await setEditorContent(page, DECK);
+		await expect.poll(() => sourceOf(page)).toBe(DECK);
+		await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+		await page.locator('#live-start-name').fill('Host');
+		await page.getByRole('button', { name: 'Start live session' }).click();
+		await expect(page.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+		await caretInSource(page, 'Body two.');
+		const letters = 'QRSUVWXYZ';
+		const loaded = page.waitForEvent('load', { timeout: 60_000 });
+		await page
+			.evaluate(async ([letters, wait]) => {
+				// Each fails once: the link to the session, then putting the typing into the deck. So it goes into a copy.
+				const faults = ['link', 'cut'];
+				Object.defineProperty(window, '__feybonFailDraw', { configurable: true, get: () => faults[0], set: () => void faults.shift() });
+				for (const c of letters) {
+					document.execCommand('insertText', false, c);
+					for (let i = 0; i < 5; i++) await Promise.resolve();
+				}
+				if (wait === null) location.reload();
+				else setTimeout(() => location.reload(), wait);
+			}, [letters, wait] as const)
+			.catch(() => {}); // the reload can end the page before it answers
+		await loaded;
+		// In the copy, or in the deck when the page put it there after all.
+		const typed = DECK.replace('Body two.', `Body two.${letters}`);
+		const want = [await sha(page, typed.replace('# Live deck', '# Live deck (my copy)')), await sha(page, typed)];
+		await expect.poll(async () => Object.values(await storedDecks(page)).some((h) => want.includes(h)), { message: 'typed letters were lost', timeout: 20_000 }).toBe(true);
 	});
 });

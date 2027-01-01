@@ -1914,6 +1914,34 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(loadCheckpoints('deck-a').map((c) => c.label)).toEqual(['Before the trip']);
 		expect(await deckUndoSettled('deck-a')).toBe('restored');
 	});
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const ids = () => loadDeckList().map((d) => d.id);
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			expect(ids()).toContain('d');
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSource('d', `${deckA}\nNot saved.\n`, { fromShell: true });
+			await deckVaultSettled();
+			a.write = real;
+			await new DeckVault({ vault: b, slot: 1 }).remove('d');
+			await expect.poll(ids).not.toContain('d');
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			await expect.poll(ids).toContain('d');
+			await deckVaultSettled();
+			expect(await (await b.read(deckPath('d'))).text()).toBe(`${deckA}\nNot saved.\n`); // what the failed save left comes back too
+		} finally {
+			await a.close?.();
+			await b.close?.();
+		}
+	});
 	it('a plain Undo, with no delete from elsewhere, changes nothing in the vault', async () => {
 		seedLegacy();
 		await moveDecksIntoVault({ pack: pack('x') });

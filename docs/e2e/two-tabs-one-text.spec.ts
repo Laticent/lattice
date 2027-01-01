@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { CHROME, deckSwitcher, expectNotice, openSection, openSlideSettings, setEditorContent, studioUndo } from './studio-fixture';
+import { CHROME, deckSwitcher, expectNotice, openSection, openSlideSettings, setEditorContent, studioUndo, waitForStudioPaint } from './studio-fixture';
 import { activeId, appendLine, deckEditorText, edit, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
 
 // TWO AND THREE TABS ON ONE DECK (#4617, #4660, #4661, #4728): every typed line ends up in the deck once, and a deleted
@@ -377,6 +377,7 @@ test(`words typed in a panel for a slide the other tab deletes wait, and go on o
 	await saved(a);
 	await a.reload();
 	await a.bringToFront();
+	await waitForStudioPaint(a);
 	await expect.poll(() => slidesWith(a, '# Three'), 'the page has the deck, and takes keys').toEqual(['# Three']);
 	await rail(a, 0).click();
 	await openSlideSettings(a);
@@ -532,6 +533,49 @@ test(`the browser's storage is full: a line typed, then a reload before the save
 	});
 	await ends(profile, [a], ['typed with no room', 'first line']);
 });
+
+for (const then of ['one more line is typed', 'the page is reloaded', 'the tab is closed'])
+	test(`a save refused for want of room, another tab saves the deck, and ${then} ${TAGS}`, async ({ profile }) => {
+		const a = await tab(profile);
+		await newDeck(a, 'No room');
+		const b = await tab(profile);
+		await a.evaluate(() => {
+			const w = window as unknown as { __full: boolean; __refused: number };
+			const put = IDBObjectStore.prototype.put;
+			w.__full = true;
+			w.__refused = 0;
+			IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+				if (w.__full && this.transaction.db.name === 'feybon-vault') {
+					w.__refused++;
+					throw new DOMException('injected full disk', 'QuotaExceededError');
+				}
+				return put.apply(this, args);
+			};
+		});
+		await typed(a, 'with no room');
+		await expect.poll(() => a.evaluate(() => (window as unknown as { __refused: number }).__refused)).toBeGreaterThan(0);
+		await typed(b, 'from the other tab');
+		await saved(b);
+		const lines = ['with no room', 'from the other tab', 'first line'];
+		// The line stays on the screen through the other tab's save, which this tab hears: each refused write since is it trying to land both.
+		const tries = await a.evaluate(() => (window as unknown as { __refused: number }).__refused);
+		await edit(b, { append: '\n- and one more\n' });
+		await saved(b);
+		await expect.poll(() => a.evaluate(() => (window as unknown as { __refused: number }).__refused)).toBeGreaterThan(tries);
+		expect(await deckEditorText(a)).toContain('- with no room');
+		if (then === 'the tab is closed') await a.close();
+		else {
+			await a.evaluate(() => {
+				(window as unknown as { __full: boolean }).__full = false;
+			});
+			if (then === 'the page is reloaded') await a.reload();
+			else {
+				await typed(a, 'typed next');
+				lines.push('typed next');
+			}
+		}
+		await ends(profile, then === 'the tab is closed' ? [b] : [a, b], [...lines, 'and one more']);
+	});
 
 test(`a deck with a 700 KB picture in its text, closed before the save lands ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
