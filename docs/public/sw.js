@@ -371,7 +371,7 @@ async function noteStarted(url, { engine, files }) {
 	const saved = await (await caches.open(PAGES)).match(url, { ignoreSearch: true });
 	const html = saved ? await saved.text() : '';
 	const own = pageFiles(html);
-	if (html.match(HASH_DIR)?.[1] !== engine || !own.every((file) => files.includes(file))) return;
+	if (serverMovedOn || html.match(HASH_DIR)?.[1] !== engine || !own.every((file) => files.includes(file))) return;
 	const assets = await caches.open(ASSETS);
 	for (const file of own) {
 		const at = new URL(file, url).href;
@@ -381,27 +381,34 @@ async function noteStarted(url, { engine, files }) {
 		await put(ASSETS, at, answer);
 	}
 	const note = startNote(url, engine);
-	const text = JSON.stringify(own);
+	const engineFiles = (await assets.keys()).map((key) => new URL(key.url).pathname).filter((path) => path.match(HASH_DIR)?.[1] === engine && !path.includes('/started/'));
+	const text = JSON.stringify({ own, engineFiles });
 	if ((await (await assets.match(note))?.text()) !== text) await put(ASSETS, note, new Response(text));
 }
 self.addEventListener('message', (event) => {
 	if (event.data?.type === 'studio-started') event.waitUntil(noteStarted(event.source.url, event.data).catch(() => {}));
 });
-/**
- * Whether a saved page can start from what is stored: it did so before, and nothing it used was evicted since. An engine file is
- * evicted only when another version's is stored, and the listing is oldest first, so nothing of another version may come after
- * this version's first file.
- */
+/** Whether a saved page can start from what is stored: it did so before, and every file it had then is still here. */
 async function canStart(url, html) {
 	const engine = html.match(HASH_DIR)?.[1];
-	const own = pageFiles(html);
 	const assets = await caches.open(ASSETS);
 	const note = engine && (await assets.match(startNote(url, engine)));
-	if (!note || (await note.text()) !== JSON.stringify(own)) return false;
-	const urls = (await assets.keys()).map((key) => key.url);
-	const paths = new Set(urls.map((stored) => new URL(stored).pathname));
-	const versions = urls.map((stored) => stored.match(HASH_DIR)?.[1]).filter(Boolean);
-	return own.every((file) => paths.has(file)) && versions.slice(versions.indexOf(engine)).every((version) => version === engine);
+	if (!note) return false;
+	const { own, engineFiles } = JSON.parse(await note.text());
+	if (`${own}` !== `${pageFiles(html)}`) return false;
+	const stored = new Set((await assets.keys()).map((key) => new URL(key.url).pathname));
+	return [...own, ...engineFiles].every((file) => stored.has(file));
+}
+/**
+ * The server answers, and a file of the page in use is gone from it: another version is out. A part that was never stored (Present on
+ * a phone that fetches nothing ahead) can't open in this page any more, so its Reload has to bring the new one: no saved page
+ * opens on silence until a page has started again.
+ */
+let serverMovedOn = false;
+async function fileGone() {
+	serverMovedOn = true;
+	const assets = await caches.open(ASSETS);
+	for (const key of await assets.keys()) if (key.url.includes('/started/')) await assets.delete(key);
 }
 
 /** Network-first: fresh page when online, cached copy (or offline page) when not, or when the server stays silent. */
@@ -417,6 +424,7 @@ async function networkFirst(event) {
 			ask.then((answer) => answer.body?.cancel()).catch(() => {});
 			return response;
 		}
+		serverMovedOn = false; // this page is the server's own
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
 		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
 		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
@@ -539,6 +547,7 @@ async function cacheFirst(event, cacheName) {
 		if (read) throw e;
 		return cachedOr(event.request, e);
 	}
+	if (response.status === 404 && cacheName === ASSETS) event.waitUntil(fileGone());
 	if (!read && !response.ok) return cachedOr(event.request, response);
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
@@ -565,6 +574,7 @@ async function secondTry(event, url) {
 	let answer;
 	try {
 		answer = await fetch(event.request);
+		if (answer.status === 404) event.waitUntil(fileGone());
 		if (answer.ok) {
 			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
 			return answer;

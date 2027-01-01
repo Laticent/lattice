@@ -32,6 +32,7 @@ function worker() {
 	const pages = new Store();
 	const assets = new Store();
 	const broken = { now: false };
+	const gone = new Set<string>();
 	const open = async (name: string) => (name.includes('pages') ? pages : assets);
 	const match = async (r: string | { url: string }, opts?: { ignoreSearch?: boolean }) => {
 		if (broken.now) throw new Error('the store cannot be read');
@@ -42,6 +43,7 @@ function worker() {
 	let fail = () => {};
 	const fetch = (r: string | { url: string }) => {
 		if (typeof r === 'string') return Promise.resolve(new Response('fetched'));
+		if (r.url.includes('/_astro/')) return Promise.resolve(new Response('', { status: gone.has(r.url) ? 404 : 200 }));
 		return new Promise<Response>((resolve, reject) => {
 			answer = (body = 'server') => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()), cancel: dropped })));
 			fail = () => reject(new TypeError('the line dropped'));
@@ -53,6 +55,15 @@ function worker() {
 		pages: pages.entries,
 		assets: assets.entries,
 		broken,
+		gone,
+		/** The page in use asks for one of its files. */
+		async file(url: string) {
+			const waits: Promise<unknown>[] = [];
+			const request = { url, method: 'GET', mode: 'cors', cache: 'default', headers: { has: () => false } };
+			handlers.fetch({ request, respondWith: (p: Promise<Response>) => void waits.push(p), waitUntil: (p: Promise<unknown>) => void waits.push(p) });
+			await waits[0];
+			await Promise.all(waits);
+		},
 		shown,
 		dropped,
 		answer: (body?: string) => answer(body),
@@ -127,7 +138,7 @@ describe('sw.js: a server that says nothing', () => {
 		['is not saved', (sw) => sw.pages.delete(PAGE)],
 		['never drew a slide, because the visit ended first', (sw) => sw.assets.delete(engineFile(A, 'started/studio/'))],
 		['was stored again as a newer page that has not started yet', (sw) => sw.pages.set(PAGE, html(A, '/_astro/app2.js'))],
-		['lost engine files to a newer version', (sw) => sw.assets.set(engineFile('bbbbbbbbbbbb', 'engine.js'), '')],
+		['lost an engine file', (sw) => sw.assets.delete(engineFile(A, 'engine.js'))],
 		['lost a script', (sw) => sw.assets.delete(APP)],
 		['cannot be read', (sw) => void (sw.broken.now = true)],
 	])('keeps waiting for a Studio that %s, and shows the answer', async (_, change) => {
@@ -169,6 +180,19 @@ describe('sw.js: a server that says nothing', () => {
 		sw.open();
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(sw.shown).toEqual([html(A)]);
+	});
+
+	it('keeps waiting once the server no longer has a file of the page in use, so that its Reload brings the new one', async () => {
+		const sw = await saved();
+		const present = `${SITE}/_astro/present.js`;
+		sw.gone.add(present);
+		await sw.file(present);
+		await sw.started(); // the page's own message can come after it
+		sw.open();
+		await vi.advanceTimersByTimeAsync(6500);
+		sw.answer();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(sw.shown).toEqual(['server']);
 	});
 
 	it.each<[string, string, string[] | undefined]>([

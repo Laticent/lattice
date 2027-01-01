@@ -13,20 +13,23 @@ test.use({ serviceWorkers: 'allow' });
 
 const ENGINE = /(\/playground\/v\/)[0-9a-f]{8,}/g;
 const NEW_ENGINE = 'ffffffffffff';
+const PRESENT = /\/_astro\/PresentOverlay\./;
 
 /** The built site on a server that stops answering while `mute` is set: it takes every request and says nothing,
  *  and `answerAll` answers them after all. Requests from before the cut can hang too and hold every connection the browser
  *  allows, so the page's own may never reach the server. `newer`: the page it has now is another version than before.
  *  `published`: the engine's directory has a new name too, and the old one is gone. `slow`: a page takes longer than the
- *  worker waits. */
+ *  worker waits. `noPresenter`: the presenter's file never arrives, and once `published` is set it is gone (the other scripts
+ *  keep their names, as the ones a release did not touch do). */
 async function site() {
-	const line = { mute: false, newer: false, published: false, slow: false };
+	const line = { mute: false, newer: false, published: false, slow: false, noPresenter: false };
 	const { server, origin } = await serveDist(undefined, undefined, { gone: () => false, page: (html) => (line.newer ? html.replace('<html', '<html data-newer').replace(ENGINE, line.published ? `$1${NEW_ENGINE}` : '$&') : html) });
 	const [answer] = server.listeners('request') as ((req: IncomingMessage, res: ServerResponse) => void)[];
 	const oldEngine = readdirSync(join(DIST, 'playground/v'))[0];
 	const waiting: (() => void)[] = [];
 	server.removeAllListeners('request');
 	server.on('request', (req: IncomingMessage, res: ServerResponse) => {
+		if (line.noPresenter && PRESENT.test(req.url ?? '')) return void res.writeHead(line.published ? 404 : 503, { 'cache-control': 'no-store' }).end();
 		if (line.published) {
 			if (/\/playground\/v\//.test(req.url ?? '') && !req.url?.includes(NEW_ENGINE)) return void res.writeHead(404, { 'cache-control': 'no-store' }).end();
 			req.url = req.url?.replace(NEW_ENGINE, oldEngine);
@@ -114,6 +117,28 @@ inEveryBrowser('on a slow line, a saved Studio whose engine files a newer versio
 			await expect(page.locator('html[data-newer]')).toHaveCount(1);
 			await waitForStudioPaint(page);
 		}
+	} finally {
+		stop(s.server);
+	}
+});
+
+inEveryBrowser('the saved Studio, opened on a slow line, lacks a part that was never stored: its Reload brings the new version', async ({ page }) => {
+	test.setTimeout(180_000);
+	const s = await site();
+	try {
+		// As on a phone that fetches nothing ahead: the presenter is not stored before the first press.
+		s.line.noPresenter = true;
+		await visit(page, s.url);
+		s.line.newer = true;
+		s.line.published = true;
+		s.line.slow = true;
+		await page.goto(s.url);
+		await waitForStudioPaint(page);
+		await expect(page.locator('html[data-newer]')).toHaveCount(0);
+		await page.getByRole('button', { name: /^present/i }).first().click();
+		await page.getByRole('button', { name: /^reload/i }).first().click();
+		await expect(page.locator('html[data-newer]')).toHaveCount(1, { timeout: 30_000 });
+		await waitForStudioPaint(page);
 	} finally {
 		stop(s.server);
 	}
