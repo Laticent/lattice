@@ -3,7 +3,7 @@
 // ride the stale-while-revalidate branch, so the first add-slide gallery open after a deploy searched the
 // previous deploy's catalog. Loaded the way sw-version-evict.test.ts loads the worker: its own source,
 // run against mock `self`, `caches` and `fetch`.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
 const ORIGIN = 'https://feybon.test';
@@ -27,18 +27,20 @@ function loadSw() {
 		},
 	};
 	// The "server": the deploy's current bytes, or offline.
-	const net = { deploy: 'v1', offline: false, status: 200 };
+	const net = { deploy: 'v1', offline: false, status: 200, silent: undefined as Promise<void> | undefined };
 	const res = (body: string, ok: boolean): Res => ({ ok, body, clone: () => res(body, ok) });
 	const fetch = async () => {
+		await net.silent;
 		if (net.offline) throw new TypeError('offline');
 		return res(net.deploy, net.status < 400);
 	};
 	const handlers = runSw(caches, fetch, { origin: ORIGIN, globals: { Response: { error: () => res('ERROR', false) } } });
-	const get = async (path: string, mode = 'cors'): Promise<Res> => {
+	const get = async (path: string, mode = 'cors', onAnswer?: (body: string) => void): Promise<Res> => {
 		let responded: Promise<Res> | undefined;
 		const waits: unknown[] = [];
 		handlers.fetch({ request: { url: ORIGIN + path, method: 'GET', mode, cache: 'default', headers: { has: () => false } }, respondWith: (p: Promise<Res>) => (responded = p), waitUntil: (p: unknown) => waits.push(p) });
 		const out = await responded!;
+		onAnswer?.(out.body);
 		await Promise.all(waits.map((p) => Promise.resolve(p).catch(() => {})));
 		return out;
 	};
@@ -78,6 +80,52 @@ describe('sw.js: the Studio catalog is network-first', () => {
 		sw.net.deploy = 'v2';
 		expect((await sw.get('/feybon/studio/component-catalog.json')).body).toBe('v2');
 		expect((await sw.get('/logo.svg')).body).toBe('v1'); // the cached copy now; the refreshed one next time
+	});
+});
+
+// A tour or a lesson finds its recordings through its list. A list kept from the last deploy names the last recordings.
+describe('sw.js: a list of recordings is network-first', () => {
+	const LIST = '/lesson-voice/tour/voice.json';
+	afterEach(() => void vi.useRealTimers());
+
+	it('the first tour after a deploy speaks with the NEW recordings', async () => {
+		const sw = loadSw();
+		await sw.get(LIST);
+		sw.net.deploy = 'v2';
+		expect((await sw.get(LIST)).body).toBe('v2');
+		sw.net.offline = true;
+		expect((await sw.get(LIST)).body, 'offline, the last good list').toBe('v2');
+	});
+
+	it('a server that stays silent for 8 s gives way to the saved list, and its late answer is kept for next time', async () => {
+		vi.useFakeTimers();
+		const sw = loadSw();
+		await sw.get(LIST);
+		let speak = () => {};
+		sw.net.silent = new Promise((r) => (speak = r));
+		sw.net.deploy = 'v2';
+		let got = '';
+		const asked = sw.get(LIST, 'cors', (body) => (got = body));
+		await vi.advanceTimersByTimeAsync(7_900);
+		expect(got).toBe('');
+		await vi.advanceTimersByTimeAsync(200);
+		expect(got).toBe('v1');
+		speak();
+		await asked;
+		sw.net.silent = undefined;
+		sw.net.offline = true;
+		expect((await sw.get(LIST)).body).toBe('v2');
+	});
+
+	it('with nothing saved, a slow server is waited for', async () => {
+		vi.useFakeTimers();
+		const sw = loadSw();
+		let speak = () => {};
+		sw.net.silent = new Promise((r) => (speak = r));
+		const asked = sw.get(LIST);
+		await vi.advanceTimersByTimeAsync(9_000);
+		speak();
+		expect((await asked).body).toBe('v1');
 	});
 });
 
