@@ -105,9 +105,10 @@ section.
 
 The fix (#4870) changes test code only, with the same limit:
 
-- Each test runs two neighboring steps of the old chain, from the `logo:` line the chain had at that point. A step that
-  forgets what the step before it wrote still fails. A fifth test picks a placement after a file edit, which the chain
-  never did.
+- Four tests each run two neighboring steps of the old chain, from a deck that holds at least the words the chain had at
+  that point. A step that forgets what the step before it wrote still fails. A fifth opens with no logo, writes the file
+  twice and picks a placement.
+- Every wait for the `logo:` line also checks that no old-style key was written.
 - The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first about 0.6 s on an
   idle machine.
 
@@ -117,9 +118,9 @@ Measured beside 16 CPU burners on 4 cores (load 11 to 20), the Logo tests alone,
 |---|---|---|---|
 | the old chain | 30 of 30 | past 20 s | past 20 s |
 | first split, Editor cold | 1 of 30 | 15.6 s | past 20 s |
-| as merged, Editor loaded first | 0 of 30 | 14.3 s | 15.9 s |
+| as merged, Editor loaded first | 0 of 30 | 14.3 s | 15.6 s |
 
-Two things cost time here. Loading the Editor first was not enough alone: the old chain then took 22 to 24 s under the
-same load. And the first three splits each lost something the chain checked, which a checker found by breaking the product
-and comparing old with new. When a chain must be split, cut it into overlapping pairs of steps from the chain's own states,
-then run the breaks against both versions.
+Two things cost time here. Loading the Editor first was not enough alone: the old chain then took 21 to 24 s under a
+similar load. And four earlier splits each lost something the chain checked, which a checker found by breaking the product
+and comparing old with new. Before splitting a chain, list every check it makes, the ones it makes only by its order
+included, and name the new test that makes each. Then run the breaks against both versions.
