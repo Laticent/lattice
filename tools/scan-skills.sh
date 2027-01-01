@@ -31,7 +31,8 @@
 # Findings that .github/skillspector-baseline.yaml matches are suppressed; every OTHER finding,
 # at any severity, counts (--fail-on-findings). Prints `targets=N`, `skills=N`, `findings=N`
 # on stdout for the nightly to read.
-# Exit: 0 clean · 1 at least one unexcused finding · 2 the scan could not run, or did not cover everything.
+# Exit: 0 clean · 1 at least one unexcused finding · 2 the scan could not run, or did not cover everything (a target gave
+# no readable report or SARIF, or the target list and the kit differ).
 # An incomplete scan still scans and reports what it can, but writes no SARIF: code scanning closes every alert an
 # upload leaves out, so a partial one would mark findings fixed that nobody fixed.
 #
@@ -100,6 +101,9 @@ GAPS=()
 for group in "$ROOT/.claude/skills" "$KIT/plugin/skills" "$KIT/repo/skills"; do
   compgen -G "$group/*/SKILL.md" >/dev/null || GAPS+=("no SKILL.md under ${group#"$ROOT"/}")
 done
+for d in "$ROOT"/.claude/skills/*/; do
+  [ -f "$d/SKILL.md" ] || GAPS+=(".claude/skills/$(basename "$d") has no SKILL.md, so no target covers it")
+done
 compgen -G "$KIT/skills/*.md" >/dev/null || GAPS+=("the kit's skills/ holds no .md")
 PRESENT=()
 for t in "${TARGETS[@]}"; do
@@ -110,14 +114,18 @@ TARGETS=("${PRESENT[@]}")
 while IFS= read -r gap; do
   [ -n "$gap" ] && GAPS+=("$gap")
 done < <(
-  cd "$KIT" && find . -type f | sed 's|^\./||' | sort | while IFS= read -r file; do
+  cd "$KIT" && find . ! -type d | sed 's|^\./||' | sort | while IFS= read -r file; do
     for skip in "${NOT_SCANNED[@]}"; do [ "$file" = "$skip" ] && continue 2; done
     for t in "${TARGETS[@]}"; do
       p="${t#*|}"
       case "$KIT/$file" in "$p" | "$p"/*) continue 2 ;; esac
     done
-    # One line per top-level entry: a new folder is one gap, not one per file in it.
-    echo "no target covers ${file%%/*} in the kit"
+    # One line per new folder, not one per file in it: the highest folder on the path that holds no target at all.
+    top="${file%%/*}"
+    while [ "$top" != "$file" ] && [[ "${TARGETS[*]}" == *"|$KIT/$top/"* ]]; do
+      rest="${file#"$top"/}"; top="$top/${rest%%/*}"
+    done
+    echo "no target covers $top in the kit"
   done | uniq
 )
 for gap in "${GAPS[@]+"${GAPS[@]}"}"; do echo "scan-skills: INCOMPLETE, $gap" >&2; done
@@ -162,7 +170,8 @@ scan_one() {
   echo "$rc" >"$WORK/$slug.rc"
   if [ -n "$SARIF_DIR" ]; then
     skillspector scan "$dir" --no-llm --baseline "$BASELINE" \
-      -f sarif -o "$WORK/$slug.sarif" >/dev/null 2>&1 || true
+      -f sarif -o "$WORK/$slug.sarif" >>"$WORK/$slug.log" 2>&1
+    echo "$?" >"$WORK/$slug.sarif-rc"
   fi
 }
 export -f scan_one
@@ -170,18 +179,32 @@ export BASELINE WORK SARIF_DIR
 JOBS="${SCAN_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
 xargs -0 -n 1 -P "$JOBS" bash -c 'scan_one "$1"' _ <"$WORK/jobs"
 
+# A HOLE is a target whose result cannot be trusted: the scanner failed (exit 2 or more, which still writes a file), or
+# its report or SARIF is missing, unreadable or empty. Exit 1 is a finding, or a high risk score, and is a full result.
+# A hole makes the scan incomplete, like a gap. Without the SARIF half, one failed upload file closed that target's alerts.
+node - "$WORK" "${SARIF_DIR:+sarif}" >>"$WORK/gaps" <<'EOF' || echo "the results could not be read" >>"$WORK/gaps"
+const fs = require('node:fs');
+const path = require('node:path');
+const [dir, wantSarif] = process.argv.slice(2);
+const read = (file) => { try { return fs.readFileSync(path.join(dir, file), 'utf8'); } catch { return ''; } };
+const json = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
+const failed = (file) => !/^[01]\n$/.test(read(file));
+for (const line of read('names').trim().split('\n')) {
+  const [name, slug] = line.split('|');
+  const report = json(`${slug}.json`);
+  const noReport = failed(`${slug}.rc`) || !(Array.isArray(report?.issues) || Array.isArray(report?.skills));
+  const noSarif = wantSarif && (failed(`${slug}.sarif-rc`) || !json(`${slug}.sarif`)?.runs?.length);
+  if (!noReport && !noSarif) continue;
+  console.log(`${name} could not be scanned${noReport ? '' : ' for code scanning (its SARIF)'}`);
+  console.error(`scan-skills: INCOMPLETE, ${name} could not be scanned. The end of its log:\n${read(`${slug}.log`).trim().split('\n').slice(-5).join('\n')}`);
+}
+EOF
+
 WORST=0
-[ "${#GAPS[@]}" -eq 0 ] || WORST=2
-while IFS='|' read -r name slug; do
-  rc="$(cat "$WORK/$slug.rc" 2>/dev/null || echo 2)"
-  if [ "$rc" -ge 2 ] || [ ! -s "$WORK/$slug.json" ]; then
-    echo "scan-skills: $name could not be scanned (exit $rc):" >&2
-    tail -n 5 "$WORK/$slug.log" >&2 2>/dev/null
-    WORST=2
-  elif [ "$rc" -eq 1 ] && [ "$WORST" -lt 1 ]; then
-    WORST=1
-  fi
+while IFS='|' read -r _ slug; do
+  [ "$(cat "$WORK/$slug.rc" 2>/dev/null)" = 1 ] && WORST=1
 done <"$WORK/names"
+grep -q . "$WORK/gaps" && WORST=2
 
 # ONE SARIF, ONE RUN. Code scanning rejects an upload holding several runs with the same tool
 # and category, so 22 per-skill files under one category would fail every night. Merge every
@@ -189,10 +212,9 @@ done <"$WORK/names"
 # Only for a COMPLETE scan, and only what is open: see the header, and the merge below.
 if [ -n "$SARIF_DIR" ] && [ "$WORST" -ge 2 ]; then
   echo "scan-skills: no SARIF written, the scan is incomplete" >&2
-  echo "the scan is incomplete" >"$WORK/no-sarif"
-elif [ -n "$SARIF_DIR" ] && [ -s "$WORK/sarif-targets" ]; then
+elif [ -n "$SARIF_DIR" ]; then
   mkdir -p "$SARIF_DIR"
-  node - "$WORK" "$SARIF_DIR/skillspector.sarif" <<'EOF' || { echo "scan-skills: SARIF merge failed (the verdict is unaffected)" >&2; echo "one target gave no readable SARIF" >"$WORK/no-sarif"; }
+  node - "$WORK" "$SARIF_DIR/skillspector.sarif" <<'EOF' || { echo "the SARIF files could not be merged" | tee -a "$WORK/gaps" >&2; WORST=2; }
 const fs = require('node:fs');
 const path = require('node:path');
 const [dir, out] = process.argv.slice(2);
@@ -200,10 +222,7 @@ let merged = null;
 const rules = new Map();
 for (const line of fs.readFileSync(path.join(dir, 'sarif-targets'), 'utf8').trim().split('\n')) {
   const [slug, where] = line.split('|');
-  let doc;
-  // A target with no readable SARIF is a hole in the upload, and a hole closes that target's alerts: write nothing.
-  try { doc = JSON.parse(fs.readFileSync(path.join(dir, `${slug}.sarif`), 'utf8')); } catch { console.error(`scan-skills: no SARIF for ${slug}`); process.exit(1); }
-  for (const run of doc.runs || []) {
+  for (const run of JSON.parse(fs.readFileSync(path.join(dir, `${slug}.sarif`), 'utf8')).runs) {
     if (!merged) merged = { ...run, results: [], invocations: [] };
     for (const r of run.tool?.driver?.rules || []) if (!rules.has(r.id)) rules.set(r.id, r);
     for (const res of run.results || []) {
@@ -219,7 +238,6 @@ for (const line of fs.readFileSync(path.join(dir, 'sarif-targets'), 'utf8').trim
     merged.invocations.push(...(run.invocations || []));
   }
 }
-if (!merged) process.exit(1);
 merged.tool = { ...merged.tool, driver: { ...merged.tool.driver, rules: [...rules.values()] } };
 fs.writeFileSync(out, JSON.stringify({ $schema: 'https://json.schemastore.org/sarif-2.1.0.json', version: '2.1.0', runs: [merged] }, null, 1));
 console.error(`scan-skills: wrote ${out} (${merged.results.length} results, one run)`);
@@ -233,8 +251,6 @@ const path = require('node:path');
 const [dir, mdOut] = process.argv.slice(2);
 const names = fs.readFileSync(path.join(dir, 'names'), 'utf8').trim().split('\n').map((l) => l.split('|'));
 const gaps = fs.readFileSync(path.join(dir, 'gaps'), 'utf8').trim().split('\n').filter(Boolean);
-let noSarif = '';
-try { noSarif = fs.readFileSync(path.join(dir, 'no-sarif'), 'utf8').trim(); } catch {}
 const rows = [];
 const found = [];
 let skills = 0;
@@ -244,7 +260,7 @@ for (const [name, slug] of names) {
   try { rc = Number(fs.readFileSync(path.join(dir, `${slug}.rc`), 'utf8')); } catch {}
   let d = null;
   try { d = JSON.parse(fs.readFileSync(path.join(dir, `${slug}.json`), 'utf8')); } catch {}
-  if (!d) { rows.push(`| ${name} | could not scan (exit ${rc}) | – | – | – | – |`); continue; }
+  if (!d) { rows.push(`| ${name} | could not scan (exit ${rc}) | – | – | – | – | – |`); continue; }
   targets++;
   // A recursive scan nests one report per skill; a single scan IS the report.
   const reports = d.skills ? d.skills : [d];
@@ -252,10 +268,13 @@ for (const [name, slug] of names) {
   let active = 0;
   let suppressed = 0;
   let max = 0;
+  // The scanner's own count: a file some of its rules could not fully read. It is no finding, and it is not full cover.
+  let partial = 0;
   for (const r of reports) {
     const issues = r.issues || [];
     active += issues.length;
     suppressed += r.suppressed_count || 0;
+    partial += (r.analysis_completeness?.partially_inspected_files || 0) + (r.analysis_completeness?.entirely_uninspected_files || 0);
     max = Math.max(max, r.risk_assessment?.score ?? 0);
     for (const i of issues) {
       const where = `${i.location?.file ?? '?'}:${i.location?.start_line ?? '?'}`;
@@ -264,17 +283,17 @@ for (const [name, slug] of names) {
   }
   // rc 2 still writes a JSON report, so the crash has to be named here or it reads as FINDINGS.
   const verdict = rc === 0 ? 'clean' : rc === 1 ? 'FINDINGS' : `could not scan (exit ${rc})`;
-  rows.push(`| ${name} | ${verdict} | ${reports.length} | ${active} | ${suppressed} | ${max} |`);
+  rows.push(`| ${name} | ${verdict} | ${reports.length} | ${active} | ${suppressed} | ${max} | ${partial} |`);
 }
 const md = [
   '## SkillSpector scan (static, `--no-llm`)',
   '',
   ...(gaps.length
-    ? ['**INCOMPLETE: the scan did not cover the whole kit.** Fix the target list in `tools/scan-skills.sh`:', '', ...gaps.map((g) => `- ${g}`), '']
+    ? ['**INCOMPLETE: the scan did not cover everything, and the code scanning page was not updated.** A missing or uncovered ' +
+         'target is fixed in the target list of `tools/scan-skills.sh`; for a target that could not be scanned, see the run log.', '', ...gaps.map((g) => `- ${g}`), '']
     : []),
-  ...(noSarif ? [`**The code scanning page was not updated:** ${noSarif}.`, ''] : []),
-  '| Target | Result | Skills | Unexcused findings | Baseline-suppressed | Max risk score |',
-  '|---|---|---|---|---|---|',
+  '| Target | Result | Skills | Unexcused findings | Baseline-suppressed | Max risk score | Files read only in part |',
+  '|---|---|---|---|---|---|---|',
   ...rows,
   '',
   found.length

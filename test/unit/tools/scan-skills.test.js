@@ -36,14 +36,20 @@ function fixture(t) {
 	}
 	const bin = path.join(dir, 'bin');
 	fs.mkdirSync(bin);
-	// Called as: skillspector scan <dir> … -f json|sarif -o <file>. FAIL_SARIF names a target it writes no SARIF for.
+	// Called as: skillspector scan <dir> … -f json|sarif -o <file>. BREAK="<format> <how>" spoils the `review` target:
+	// `none` writes nothing, `exit2` writes a whole file and fails (the real scanner does that), anything else is the file's text.
 	fs.writeFileSync(path.join(bin, 'skillspector'), `#!/usr/bin/env bash
 target="$2"
 while [ $# -gt 0 ]; do case "$1" in -f) fmt="$2"; shift ;; -o) out="$2"; shift ;; esac; shift; done
-if [ "$fmt" = json ]; then echo '{"issues":[],"suppressed_count":1}' >"$out"; exit 0; fi
-[ -n "\${FAIL_SARIF:-}" ] && [ "$(basename "$target")" = "$FAIL_SARIF" ] && exit 1
+how=""; [ "$(basename "$target")" = review ] && [ "\${BREAK%% *}" = "$fmt" ] && how="\${BREAK#* }"
+case "$how" in none) exit 0 ;; "" | exit2) ;; *) echo "$how" >"$out"; exit 0 ;; esac
+rc=0; [ "$how" = exit2 ] && rc=2
+if [ "$fmt" = json ]; then
+  echo '{"issues":[],"suppressed_count":1,"analysis_completeness":{"partially_inspected_files":4}}' >"$out"; exit $rc
+fi
 loc='"locations":[{"physicalLocation":{"artifactLocation":{"uri":"x.md"}}}]'
 echo '{"runs":[{"tool":{"driver":{"name":"s","rules":[]}},"results":[{"ruleId":"OPEN",'"$loc"'},{"ruleId":"EXCUSED","suppressions":[{"kind":"external"}],'"$loc"'}]}]}' >"$out"
+exit $rc
 `, { mode: 0o755 });
 	const md = path.join(dir, 'out.md');
 	const sarif = path.join(dir, 'sarif');
@@ -60,6 +66,7 @@ test('a complete scan uploads what is open and leaves out what the baseline excu
 	const r = f.scan();
 	assert.equal(r.status, 0, r.stderr);
 	assert.doesNotMatch(f.report(), /INCOMPLETE/);
+	assert.match(f.report(), /\| kit\/review \| clean \| 1 \| 0 \| 1 \| 0 \| 4 \|/, 'files the scanner read only in part are not shown');
 	const { results } = JSON.parse(fs.readFileSync(f.sarif, 'utf8')).runs[0];
 	const targets = Number(/targets=(\d+)/.exec(r.stdout)[1]);
 	assert.deepEqual([...new Set(results.map((x) => x.ruleId))], ['OPEN']);
@@ -76,11 +83,28 @@ test('a renamed kit folder: the rest is scanned, the report names both gaps, not
 	assert.equal(fs.existsSync(f.sarif), false, 'a partial upload closes the alerts of whatever it left out');
 });
 
-test('a target whose SARIF is missing stops the upload, not the verdict', (t) => {
+test('a new folder inside a covered one is named by its own path', (t) => {
 	const f = fixture(t);
-	const r = f.scan({ FAIL_SARIF: 'review' });
-	assert.equal(r.status, 0, r.stderr);
-	assert.equal(fs.existsSync(f.sarif), false);
-	assert.match(r.stderr, /no SARIF for kit__review/);
-	assert.match(f.report(), /code scanning page was not updated/);
+	fs.mkdirSync(path.join(f.kit, 'plugin/commands/deep'), { recursive: true });
+	fs.writeFileSync(path.join(f.kit, 'plugin/commands/deep/a.md'), 'x\n');
+	assert.equal(f.scan().status, 2);
+	assert.match(f.report(), /^- no target covers plugin\/commands in the kit$/m);
 });
+
+// One target's bad result must not pass for a clean one: an upload without it closes its alerts.
+for (const [what, BREAK] of [
+	['its report scan fails but writes a file', 'json exit2'],
+	['its report is missing', 'json none'],
+	['its report is not JSON', 'json oops'],
+	['its SARIF scan fails but writes a file', 'sarif exit2'],
+	['its SARIF is missing', 'sarif none'],
+	['its SARIF holds no run', 'sarif {"runs":[]}'],
+]) {
+	test(`a target could not be scanned, ${what}: incomplete, named, nothing uploaded`, (t) => {
+		const f = fixture(t);
+		const r = f.scan({ BREAK });
+		assert.equal(r.status, 2, r.stderr);
+		assert.match(f.report(), /INCOMPLETE[\s\S]*^- kit\/review could not be scanned/m);
+		assert.equal(fs.existsSync(f.sarif), false);
+	});
+}

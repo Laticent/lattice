@@ -105,12 +105,15 @@ did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit wit
 - **The list is checked both ways.** `tools/scan-skills.sh --list` compares it with the kit: a target that is gone and
   a kit file no target covers are both gaps. `test/unit/tools/agent-kit-structure.test.js` runs it on the built kit, so the PR that
   changes the kit's folders fails, not a night.
-- **A gap no longer stops the scan.** What exists is scanned, the report names every gap, and the exit is still 2.
+- **A gap no longer stops the scan.** What exists is scanned, the report names every gap, and the exit is still 2. A
+  target that gave no readable report or SARIF counts the same, also when only its SARIF failed: that night is not clean.
+- **"Files read only in part" is a column now.** The scanner cannot fully resolve some text with some of its rules
+  (`math.md`, `check.mjs`) and says so itself. It is no finding, but it is not full cover either.
 - **Code scanning gets only a complete scan, and only open findings.** The scanner's SARIF also lists what the baseline
   excuses, marked `suppressions`; code scanning shows those as open alerts, 361 of 369 results on 2027-01-01. They are left out of
   the upload, and the alerts close by themselves. An incomplete scan uploads nothing, because an upload closes the alerts of
   whatever it leaves out.
-- **Eight new findings, none hostile.** Seven were fixed at their source: an invisible U+200B in a
+- **Eight open findings, none hostile,** six of them reported since at least 2026-12-21. Seven were fixed at their source: an invisible U+200B in a
   regular expression in `lib/plugins/math/math.services.js` (now an escape), `npx changeset` in a skill (now an npm script:
   npm's `changeset` belongs to another publisher), and sentences in the docs that read like "no warning". One is excused: the
   skill is named `/merge`.
