@@ -12,7 +12,7 @@ footer: "Sample photographs from lib/samples"
 
 # Four to six photos, one frame.
 
-The packer reads each photo's shape and fits them edge to edge with no cropping.
+The packer reads each photo's shape and fits them edge to edge, each in its own shape.
 
 ---
 

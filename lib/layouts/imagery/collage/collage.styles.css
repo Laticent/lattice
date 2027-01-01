@@ -16,7 +16,7 @@
  *   collage bleed     the photos fill the slide; the text rides a solid card
  *   collage mirror    text on the other side
  * Fit (set by the packer, read here as --collage-snap):
- *   tight (default)   no crop; leftover space is matte
+ *   tight (default)   crops 1% at most; leftover space is matte
  *   fill              up to 8% crop closes the empty space
  */
 

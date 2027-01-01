@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { planStamp, optionsFromClass } = require('../../../lib/layouts/imagery/collage/collage.transform');
-const { steadyShapes, SAME_SHAPE } = require('../../../lib/layouts/imagery/collage/collage.pack');
+const { steadyShapes } = require('../../../lib/layouts/imagery/collage/collage.pack');
 
 const SETS = {
   'four alike': [[800, 500], [800, 500], [800, 500], [800, 500]],
@@ -11,6 +11,11 @@ const SETS = {
   'six from one phone': Array(6).fill([4032, 3024]),
   'two kinds': [[1200, 800], [1200, 800], [800, 1200], [800, 1200]],
   'three kinds': [[1600, 1200], [1920, 1080], [1920, 1080], [1000, 1000], [1600, 1200]],
+  // Shapes near the edge of a common one, where a rule that looks at each photo alone splits photos that are alike.
+  'four A4 pages': Array(4).fill([1754, 1240]),
+  'five upright A4 pages': Array(5).fill([1240, 1754]),
+  'A4 beside 7:5': [[1754, 1240], [1400, 1000], [1920, 1080], [1000, 1000]],
+  'four near 8:5': Array(4).fill([809, 500]),
   'squares and a wide one': [[1000, 1000], [1000, 1000], [1000, 1000], [1920, 1080]],
 };
 const SLIDES = [['', 'landscape', 1280, 720], ['ordered', 'landscape', 1280, 720], ['fill', 'landscape', 1280, 720], ['above', 'landscape', 1280, 720], ['bleed', 'landscape', 1280, 720], ['bleed', 'square', 1080, 1080], ['', 'portrait', 1080, 1920]];
@@ -51,9 +56,9 @@ test('a full-bleed slide measured a pixel off keeps its arrangement', () => {
 });
 
 test('a shape moves by 1% at most, photos that really differ stay apart, and the order written does not matter', () => {
-  const shapes = [1.6, 1.607, 1.43, 1.437, 1.444, 0.751, 2.9, 0.4, 7, 0.2];
+  const shapes = [1.6, 1.607, 1.43, 1.436, 1.444, 0.751, 2.9, 0.4, 7, 0.2, 1.492, 1.4985];
   const steady = steadyShapes(shapes);
-  steady.forEach((s, i) => { assert.ok(Math.max(s / shapes[i], shapes[i] / s) - 1 <= SAME_SHAPE + 1e-12, `${shapes[i]} became ${s}`); });
+  steady.forEach((s, i) => { assert.ok(Math.max(s / shapes[i], shapes[i] / s) - 1 <= 0.01 + 1e-12, `${shapes[i]} became ${s}`); });
   assert.equal(new Set(steadyShapes([1.6, 1.55, 1.7])).size, 3);
   assert.deepEqual(steadyShapes([...shapes].reverse()).reverse(), steady);
 });
