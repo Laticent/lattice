@@ -34,14 +34,19 @@ const lastChar = (page: Page, text: string, back = 1, into = 0.1, place: ScrollL
 		[EDITOR, text, back, into, place] as const,
 	);
 
-/** A tap leaves the caret at the end of `left`, with the editor focused (the keyboard up) or not. From then on a tap's caret goes where
- *  Safari sends it from a last word: to the end of the deck. */
-async function asSafari(page: Page, left: string, focused = false): Promise<void> {
+/** A tap leaves the caret at the end of `left`, with the editor focused. */
+async function caretAfter(page: Page, left: string): Promise<void> {
 	// Elsewhere on the screen than the next tap: two quick taps on one spot are a double tap.
 	const at = await lastChar(page, left, 1, 0.9, 'start');
 	await page.evaluate(() => window.addEventListener('mousedown', (e) => Object.assign(window, { __detail: e.detail }), true));
 	await page.touchscreen.tap(at.x, at.y);
 	await expect.poll(() => page.evaluate(() => [getSelection()?.anchorNode?.textContent, getSelection()?.anchorOffset])).toEqual([left, left.length]);
+}
+
+/** The same, with the editor focused (the keyboard up) or not. From then on a tap's caret goes where Safari sends it from a last word: to
+ *  the end of the deck. */
+async function asSafari(page: Page, left: string, focused = false): Promise<void> {
+	await caretAfter(page, left);
 	await page.evaluate(
 		([editor, focused]) => {
 			if (!focused) (document.activeElement as HTMLElement).blur();
@@ -87,6 +92,38 @@ for (const wait of [false, true])
 		const at = await lastChar(page, 'We ship it on Friday night.');
 		await page.touchscreen.tap(at.x, at.y);
 		if (wait) await expect.poll(() => page.evaluate(() => getSelection()?.anchorNode?.textContent)).toBe('We ship it on Friday night.');
+		await page.keyboard.type('!?');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('night.', 'night!?.'));
+	});
+
+// With the keyboard up, iOS can answer a tap with its text gesture alone: no mouse events and no click, and the caret moves a moment later.
+// The gesture also brings the caret's new place into view, so the tapped line is no longer under the tapped point.
+for (const stood of ['That was all.', 'The plan is done.'])
+	test(`@parity @webkit-phone a tap with no mouse events keeps its line, from a caret that stood in "${stood}"`, async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await caretAfter(page, stood);
+		const at = await lastChar(page, 'We ship it on Friday night.');
+		// At rest: a touch on a page that still scrolls is not a tap.
+		await page.evaluate(() => {
+			let at = performance.now();
+			document.addEventListener('scroll', () => { at = performance.now(); }, true);
+			return new Promise<void>((done) => { const t = setInterval(() => { if (performance.now() - at > 200) { clearInterval(t); done(); } }, 20); });
+		});
+		await page.evaluate((editor) => {
+			for (const type of ['mousedown', 'mouseup', 'click'])
+				window.addEventListener(type, (e) => {
+					e.preventDefault();
+					e.stopImmediatePropagation();
+				}, true);
+			window.addEventListener('touchend', () => setTimeout(() => {
+				const last = [...document.querySelectorAll(`${editor} p`)].at(-1)?.firstChild as Text;
+				last.parentElement?.scrollIntoView({ behavior: 'instant' });
+				getSelection()?.collapse(last, last.length);
+				Object.assign(window, { __moved: true });
+			}, 100), true);
+		}, EDITOR);
+		await page.touchscreen.tap(at.x, at.y);
+		await page.waitForFunction(() => '__moved' in window);
 		await page.keyboard.type('!?');
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('night.', 'night!?.'));
 	});

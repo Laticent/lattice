@@ -23,58 +23,97 @@ import { takePendingSelection } from './pending-selection';
  * the caret after `click`, with a text gesture of its own (code-edge.ts). Writing a caret before that gesture moves it twice, and can
  * open the Paste / Select menu. So the caret is looked at again when it moves, when a key is pressed, or after `LATE_MS`.
  *
+ * SOME TAPS HAVE NO MOUSE EVENTS. With the keyboard up, iOS can answer a finger's tap with its text gesture alone: the touch events
+ * come, then the caret moves, and there is no `mousedown` and no `click` (a real finger on both Simulators, 2027-01-01; one that
+ * WebDriver makes always has them). So a tap in a focused editor is followed from its `touchend` in the same way, for `GESTURE_MS`.
+ * A `mousedown` that does come takes over.
+ *
  * Everything else a finger does is left to the browser too: a caret it put in the tapped line, a tap outside every line, a double tap,
- * a selection, a press and hold (Safari sends no click for it), and a tap that ends an input method's composition.
+ * a selection, a press and hold, a drag, a tap that stops a scroll, and a tap that ends an input method's composition.
  */
 export function tapCaretPlugin(): Plugin {
 	let fingers = 0;
 	let composing = false;
 	let touchedAt = Number.NEGATIVE_INFINITY;
-	/** Looks at the last tap's caret, when `mouseup` could not. */
+	/** Where and when the last finger lifted. */
+	let up: Touched | null = null;
+	let scrolledAt = Number.NEGATIVE_INFINITY;
+	/** Where and when the finger landed, when it may be a tap in a focused editor. */
+	let down: Touched | null = null;
+	/** Looks at the last tap's caret, when the tap itself could not. */
 	let later: ((view: EditorView) => void) | null = null;
 	let drop = () => {};
 	let press: { event: MouseEvent; focused: boolean; caret: Caret | null } | null = null;
-	const count = (view: EditorView, e: TouchEvent) => {
-		if (e.type === 'touchstart' && e.touches.length === 1) {
-			fingers = 1;
-			// Read now: prosemirror-view ends the composition on this same touch, after this handler.
-			composing = view.composing;
-		}
-		// Two fingers are never a tap, and stay so until all have lifted.
-		else fingers = Math.max(fingers, e.touches.length);
-		touchedAt = e.type === 'touchend' ? Date.now() : Number.NEGATIVE_INFINITY;
-		return false;
-	};
-	const wait = (view: EditorView, e: MouseEvent) => {
+	const wait = (view: EditorView, e: Event, at: Tapped | null, ms: number) => {
+		if (!at) return;
 		const { doc } = view.state;
+		const stood = caretIn(view);
 		const look = () => later?.(view);
+		// The event can still be telling of a move before the tap.
+		const moved = () => {
+			const caret = caretIn(view);
+			if (!caret || !same(stood, caret)) look();
+		};
 		const page = view.dom.ownerDocument;
-		const timer = setTimeout(look, LATE_MS);
-		page.addEventListener('selectionchange', look);
+		const timer = setTimeout(look, ms);
+		// Ahead of ProseMirror's own reading, so the wrong slide never comes on show.
+		page.addEventListener('selectionchange', moved, true);
 		later = () => {
 			forget();
 			const caret = caretIn(view);
-			if (caret && view.hasFocus() && !view.composing && view.state.doc === doc) keepCaretInTappedLine(view, e, caret);
+			if (caret && view.hasFocus() && !view.composing && view.state.doc === doc && !e.defaultPrevented) keepCaretInTappedLine(view, at, caret);
 		};
 		drop = () => {
 			clearTimeout(timer);
-			page.removeEventListener('selectionchange', look);
+			page.removeEventListener('selectionchange', moved, true);
 		};
 	};
 	const forget = () => {
 		drop();
 		later = null;
 	};
+	const scrolled = () => {
+		scrolledAt = Date.now();
+	};
 	return new Plugin({
-		view: () => ({ destroy: forget }),
+		view: ({ dom }) => {
+			dom.ownerDocument.addEventListener('scroll', scrolled, { capture: true, passive: true });
+			return {
+				destroy() {
+					forget();
+					dom.ownerDocument.removeEventListener('scroll', scrolled, true);
+				},
+			};
+		},
 		props: {
 			handleDOMEvents: {
 				touchstart(view, e) {
 					forget();
-					return count(view, e);
+					const now = Date.now();
+					const first = e.touches.length === 1;
+					// Two fingers are never a tap, and stay so until all have lifted.
+					fingers = first ? 1 : Math.max(fingers, e.touches.length);
+					// Read now: prosemirror-view ends the composition on this same touch, after this handler.
+					if (first) composing = view.composing;
+					const here = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: now };
+					const tap = first && !composing && !isSecond(up, here) && now - scrolledAt > STOP_MS;
+					down = tap && view.hasFocus() && caretIn(view) ? here : null;
+					touchedAt = Number.NEGATIVE_INFINITY;
+					return false;
 				},
-				touchend: count,
-				touchcancel: count,
+				touchend(view, e) {
+					touchedAt = Date.now();
+					const { clientX: x, clientY: y } = e.changedTouches[0];
+					up = { x, y, at: touchedAt };
+					if (down && fingers === 1 && up.at - down.at < HOLD_MS && apart(up, down) < DRAG_PX) wait(view, e, tappedAt(view, e.target, x, y), GESTURE_MS);
+					down = null;
+					return false;
+				},
+				touchcancel() {
+					touchedAt = Number.NEGATIVE_INFINITY;
+					down = null;
+					return false;
+				},
 				keydown(view) {
 					later?.(view);
 					return false;
@@ -88,13 +127,13 @@ export function tapCaretPlugin(): Plugin {
 					const was = press;
 					const tapped = fingers === 1 && Date.now() - touchedAt < TAP_MS && isSingle(e);
 					press = null;
-					touchedAt = Number.NEGATIVE_INFINITY;
 					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
 					if (!was || was.event.defaultPrevented || !tapped || composing || view.composing || !view.hasFocus()) return false;
 					const caret = caretIn(view);
 					if (!caret) return false;
-					if (was.focused && same(was.caret, caret)) wait(view, e);
-					else keepCaretInTappedLine(view, e, caret);
+					const at = tappedAt(view, e.target, e.clientX, e.clientY);
+					if (was.focused && same(was.caret, caret)) wait(view, e, at, LATE_MS);
+					else if (at) keepCaretInTappedLine(view, at, caret);
 					return false;
 				},
 			},
@@ -105,12 +144,31 @@ export function tapCaretPlugin(): Plugin {
 /** The mouse events of a tap follow its `touchend` within this. prosemirror-view uses the same 300 ms. */
 const TAP_MS = 300;
 
-/** How long a tap waits for a caret that comes after it. A late one that comes later still is left as Safari put it. */
+/** A touch this soon and this near after another is a double tap's second. */
+const DOUBLE_MS = 350;
+const DOUBLE_PX = 45;
+
+/** A touch this soon after the page last moved only stops its scroll. */
+const STOP_MS = 100;
+
+/** How long a tap waits for a caret that comes after its mouse events. One that comes later still is left as Safari put it. */
 const LATE_MS = 200;
 
+/** The same for a tap without mouse events: the text gesture first waits for a second tap. */
+const GESTURE_MS = 600;
+
+/** A finger that stays this long, or moves this far, is no tap. */
+const HOLD_MS = 450;
+const DRAG_PX = 10;
+
 type Caret = { node: Node; offset: number };
+type Touched = { x: number; y: number; at: number };
+/** The position under the finger, the text block that holds it, and how far down that block the finger was. */
+type Tapped = { pos: number; block: number; down: number };
 
 const same = (a: Caret | null, b: Caret) => a?.node === b.node && a.offset === b.offset;
+const apart = (a: Touched, b: Touched) => Math.hypot(a.x - b.x, a.y - b.y);
+const isSecond = (last: Touched | null, now: Touched) => !!last && now.at - last.at < DOUBLE_MS && apart(last, now) < DOUBLE_PX;
 const isSingle = (e: MouseEvent) => e.detail < 2 && e.button === 0 && !e.shiftKey;
 
 /** The page's caret, when it is in the editor and nothing is selected. */
@@ -119,17 +177,22 @@ function caretIn(view: EditorView): Caret | null {
 	return page?.isCollapsed && page.anchorNode && view.dom.contains(page.anchorNode) ? { node: page.anchorNode, offset: page.anchorOffset } : null;
 }
 
-function keepCaretInTappedLine(view: EditorView, e: MouseEvent, caret: Caret): void {
-	const at = e.target instanceof Element ? e.target : null;
-	if (!at || !(at as HTMLElement).isContentEditable || !view.dom.contains(at)) return;
-	const tapped = view.posAtCoords({ left: e.clientX, top: e.clientY });
-	if (!tapped) return;
-	const block = textBlockAt(view.state.doc, tapped.pos);
+/** What a finger at this point of the screen is on, or null when that is no line of text. Read at the tap: the page can scroll after it. */
+function tappedAt(view: EditorView, target: EventTarget | null, x: number, y: number): Tapped | null {
+	if (!(target instanceof HTMLElement) || !target.isContentEditable || !view.dom.contains(target)) return null;
+	const pos = view.posAtCoords({ left: x, top: y })?.pos;
+	const block = pos == null ? null : textBlockAt(view.state.doc, pos);
 	// The finger was on the block itself, not in the space beside it, which posAtCoords also answers for.
-	if (block == null || !view.nodeDOM(block)?.contains(at)) return;
+	if (pos == null || block == null || !view.nodeDOM(block)?.contains(target)) return null;
+	return { pos, block, down: y - topOf(view, block) };
+}
+
+const topOf = (view: EditorView, block: number) => (view.nodeDOM(block) as Element).getBoundingClientRect().top;
+
+function keepCaretInTappedLine(view: EditorView, at: Tapped, caret: Caret): void {
 	const now = view.posAtDOM(caret.node, caret.offset);
-	if (textBlockAt(view.state.doc, now) === block && drawnAt(view, now, e.clientY)) return;
-	const { node, offset } = view.domAtPos(tapped.pos);
+	if (textBlockAt(view.state.doc, now) === at.block && drawnAt(view, now, topOf(view, at.block) + at.down)) return;
+	const { node, offset } = view.domAtPos(at.pos);
 	view.dom.ownerDocument.getSelection()?.collapse(node, offset);
 	takePendingSelection(view);
 }

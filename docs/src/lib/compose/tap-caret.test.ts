@@ -13,9 +13,8 @@ const END = 9; // "First one" ends at 10; 9 is before its last letter.
 let view: EditorView;
 let lines: HTMLElement[];
 
-const touch = (type: string, fingers: number) => {
-	const e = new Event(type, { bubbles: true }) as Event & { touches: unknown[] };
-	e.touches = Array.from({ length: fingers }, () => ({ clientX: 0, clientY: 0 }));
+const touch = (type: string, fingers: number, clientX = 0) => {
+	const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: Array.from({ length: fingers }, () => ({ clientX, clientY: 0 })), changedTouches: [{ clientX, clientY: 0 }] });
 	lines[0].dispatchEvent(e);
 };
 const mouse = (type: string, init: MouseEventInit = {}, on: Element = lines[0]) => on.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, ...init }));
@@ -134,6 +133,70 @@ describe('a tap with the editor focused, whose caret stands where it stood', () 
 		act();
 		vi.advanceTimersByTime(250);
 		expect(caret()[0]).toBe(1);
+	});
+});
+
+// With the keyboard up, iOS can answer a tap with its text gesture alone: no mouse events, no click.
+describe('a tap in the focused editor that sends no mouse events', () => {
+	const gesture = () => {
+		wrong();
+		document.dispatchEvent(new Event('selectionchange'));
+	};
+	const tap = () => {
+		touch('touchstart', 1);
+		touch('touchend', 0);
+	};
+	beforeEach(() => document.getSelection()?.collapse(lines[0].firstChild, 2));
+
+	it('goes back to the tapped letter when the gesture puts the caret in another line', () => {
+		tap();
+		vi.advanceTimersByTime(350);
+		gesture();
+		expect(caret()).toEqual([0, END - 1]);
+		expect(view.state.selection.head).toBe(END);
+	});
+
+	it.each<[string, () => void]>([
+		['in the end', () => vi.advanceTimersByTime(700)],
+		['before the next key types', () => lines[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }))],
+	])('goes there %s when the wrong place is where the caret stood', (_what, then) => {
+		wrong();
+		tap();
+		then();
+		expect(caret()).toEqual([0, END - 1]);
+	});
+
+	it('goes back also when it follows another tap at once, elsewhere on the page', () => {
+		touch('touchstart', 1, 200);
+		touch('touchend', 0, 200);
+		vi.advanceTimersByTime(100);
+		tap();
+		gesture();
+		expect(caret()).toEqual([0, END - 1]);
+	});
+
+	it('is left where the gesture put it inside the tapped line', () => {
+		tap();
+		document.getSelection()?.collapse(lines[0].firstChild, 5);
+		document.dispatchEvent(new Event('selectionchange'));
+		vi.advanceTimersByTime(700);
+		expect(caret()).toEqual([0, 5]);
+	});
+
+	it.each<[string, () => void]>([
+		['a press and hold', () => { touch('touchstart', 1); vi.advanceTimersByTime(600); touch('touchend', 0); }],
+		['a drag', () => { touch('touchstart', 1); touch('touchend', 0, 40); }],
+		['a double tap', () => { tap(); vi.advanceTimersByTime(100); tap(); }],
+		['a touch that stops a scroll', () => { view.dom.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50); tap(); }],
+		['two fingers', () => { touch('touchstart', 1); touch('touchstart', 2); touch('touchend', 1); touch('touchend', 0); }],
+		['a touch something else answered', () => { lines[0].addEventListener('touchend', (e) => e.preventDefault()); tap(); }],
+		['a tap while text is selected', () => { document.getSelection()?.setBaseAndExtent(lines[0].firstChild as Node, 0, lines[0].firstChild as Node, 5); tap(); }],
+		['a tap while the editor is not focused', () => { view.dom.blur(); tap(); }],
+	])('%s is left to the browser', (_what, act) => {
+		act();
+		gesture();
+		vi.advanceTimersByTime(700);
+		expect(caret()).toEqual([1, 6]);
 	});
 });
 
