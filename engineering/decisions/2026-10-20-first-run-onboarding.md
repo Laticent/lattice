@@ -152,9 +152,10 @@ how the name sounds by ear (#4905). What changed:
 - **A line has a spoken form** (`tools/lib/spoken-form.mjs`). The caption shows "Feybon"; the voice is given
   "Faybun", because the owner says FAY-b'n, with a short, weak ending. The clip key includes the spoken
   form, so a new spelling makes the old clip stale.
-- **Every word with two pronunciations has a rule** for how it must sound: present, live, read, use,
-  content. A line that uses one without a rule fails `test/unit/tools/spoken-form.test.js`.
+- **Every word with two pronunciations has a rule** for how it must sound: present, live, lives, read,
+  use, content. A line that uses one without a rule fails `test/unit/tools/spoken-form.test.js`.
 - **The recorder listens.** One spelling comes out differently from take to take: of 8 takes of the name,
-  2 kept a full "bon". So a second model confirms each such word, a miss is recorded again, and after 6
-  misses the run names the word. On real audio it rejected all 7 old clips of the name and 6 old clips
+  2 kept a full "bon". The voice also changes words: "couch" for "Coach", "edible" for "editable". So a
+  second model confirms each such word and the whole line, a miss is recorded again, and after 6 misses
+  the run names the line. The whole-line check rejected all 24 deliberately altered scripts. On real audio it rejected all 7 old clips of the name and 6 old clips
   of "Present", and accepted 6 good takes.

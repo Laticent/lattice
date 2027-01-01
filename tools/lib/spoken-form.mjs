@@ -23,18 +23,21 @@ export const SPOKEN_RULES = [
 	// owner picked this spelling by ear on 2027-01-01. About one take in four still misses.
 	{ word: /\bFeybon\b/g, sound: "FAY-b'n, the ending short and weak like the end of ribbon, not a full bon", say: 'Faybun' },
 	// On these surfaces "present" is always the verb, and the button named after it.
-	// After "That is" the voice says the noun every time (6 takes of 6), so that wording is respelled.
-	{ word: /(?<=\bThat is )Present\b/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift', say: 'Pre-zent' },
+	// In these wordings the voice says the noun every time (6 takes of 6), so they are respelled.
+	{ word: /(?<=\b(?:That is|straight into) )Present\b|\bPresent(?= link\b)/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift', say: 'Pre-zent' },
 	{ word: /\b[Pp]resents?\b/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift' },
 	{ word: /(?<=\b(?:decks|[Nn]otes|slides|clips|controls|panels|settings) )live\b/g, sound: 'LIV, rhymes with give' },
+	{ word: /\blives\b/g, sound: 'LIVZ, the verb, rhymes with gives' },
 	{ word: /\bLive\b|\blive(?= (?:link|editor|deck|preview))|\blive(?=, )|(?<=Collaborate )live\b/g, sound: 'LYVE, rhymes with five' },
 	{ word: /\b[Rr]ead\b/g, sound: 'REED, present tense' },
 	{ word: /\b[Uu]se\b/g, sound: 'YOOZ, the verb' },
+	// The voice runs this into "wanna" in most takes.
+	{ word: /(?<=\bWant )to\b/g, sound: 'a separate word after Want, not run together as "wanna"', say: 'too' },
 	{ word: /\bcontent\b/g, sound: 'CON-tent, the noun' },
 ];
 
 /** Words with two pronunciations that our lines use or are likely to. */
-const TWO_WAY = /\b(?:presents?|live|read|use|close|record|content|lead|wind|tear|minute|object|separate|console)\b/gi;
+const TWO_WAY = /\b(?:presents?|lives?|read|uses?|closes?|records?|contents?|leads?|winds?|tears?|minute|objects?|separates?|consoles?)\b/gi;
 
 /** Every rule's uses in `text`, left to right; the first rule to claim a use keeps it. */
 function uses(text, rules) {
@@ -81,6 +84,11 @@ export function readVerdicts(answer, count) {
 		// Not JSON: falls through to "not heard".
 	}
 	return Array(count).fill(false);
+}
+
+/** The listener's answer to "did the narrator say exactly these words?". Only a bare OK is a yes. */
+export function heardWhole(answer) {
+	return /^\s*OK\.?\s*$/.test(answer);
 }
 
 /**

@@ -49,7 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LESSON_VOICE_KBPS as KBPS, lineKey } from './lib/lesson-voice-key.mjs';
-import { readVerdicts, soundsToCheck, spokenForm, takeThatSoundsRight } from './lib/spoken-form.mjs';
+import { heardWhole, readVerdicts, soundsToCheck, spokenForm, takeThatSoundsRight } from './lib/spoken-form.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'docs/public/lesson-voice');
@@ -130,7 +130,7 @@ function requireSpendConsent(work) {
 	}
 	if (process.env.OPENROUTER_ALLOW_SPEND !== '1') {
 		console.error(
-			`This SPENDS real OpenRouter credits on OUR key.\n  plan: ${work.length} tour line(s), ${chars} characters, ${tourVoice.voice.model} / ${tourVoice.voice.voice}; up to ${TAKES} takes for a line with a word to check, each heard by ${LISTENER}.\n` +
+			`This SPENDS real OpenRouter credits on OUR key.\n  plan: ${work.length} tour line(s), ${chars} characters, ${tourVoice.voice.model} / ${tourVoice.voice.voice}; up to ${TAKES} takes a line, each heard by ${LISTENER}.\n` +
 				'  Validate first on one line: --limit 1. Then re-run with OPENROUTER_ALLOW_SPEND=1 to proceed.',
 		);
 		process.exit(2);
@@ -162,18 +162,39 @@ async function geminiSpeak(text, voice) {
 	return { audio: mono, sampling_rate: rate };
 }
 
-/** Ask the listening model whether each word of `checks` sounds as it must. */
-async function hear(pcm, checks, wavBlob) {
+/** What the listener is asked to confirm besides the two-way words: that the line was said as written. */
+const WHOLE_LINE = { word: 'the whole line', sound: 'every word as written, none added or dropped' };
+
+/** One question to the listening model about a take. It sometimes answers nothing, or is busy: ask again. */
+async function ask(text, wav) {
+	let why = '';
+	for (let n = 0; n < 4; n++) {
+		if (n) await new Promise((r) => setTimeout(r, 1500 * n));
+		const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+			method: 'POST',
+			signal: AbortSignal.timeout(30000),
+			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'HTTP-Referer': 'https://feybon.com', 'X-Title': 'Feybon tour voice recorder' },
+			body: JSON.stringify({ model: LISTENER, temperature: 0, messages: [{ role: 'user', content: [{ type: 'text', text }, { type: 'input_audio', input_audio: { data: wav, format: 'wav' } }] }] }),
+		}).catch((e) => ({ ok: false, status: e.name, text: async () => '' }));
+		const body = await res.text();
+		if (res.ok) {
+			const answer = JSON.parse(body).choices?.[0]?.message?.content?.trim();
+			if (answer) return answer;
+			why = 'an empty answer';
+		} else why = `HTTP ${res.status} ${body.slice(0, 200)}`;
+	}
+	throw new Error(`listener: ${why}`);
+}
+
+/** Whether each word of `checks` sounds as it must, and last, whether the line was said as written. */
+async function hear(pcm, line, checks, wavBlob) {
 	const wav = Buffer.from(await wavBlob(pcm.audio, pcm.sampling_rate).arrayBuffer()).toString('base64');
+	const script = `A narrator was given this script: "${line}"\n"Feybon" is a product name, said FAY-b'n, and "Esc" is read as "Escape". Listen word by word. Did the narrator say exactly these words? If any word is different, missing, added or unclear, name it. Otherwise answer OK. Answer in under 15 words.`;
+	const whole = heardWhole(await ask(script, wav));
+	if (!checks.length) return [whole];
 	const asked = checks.map((c, i) => `${i + 1}. "${c.word}" must sound like: ${c.sound}`).join('\n');
 	const text = `Listen to this recording. Judge only what you hear, not how a word is spelled. For each word below, in the order they are spoken, does it sound as described?\n${asked}\nAnswer with only a JSON array of ${checks.length} strings, each "yes" or "no".`;
-	const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'HTTP-Referer': 'https://feybon.com', 'X-Title': 'Feybon tour voice recorder' },
-		body: JSON.stringify({ model: LISTENER, temperature: 0, messages: [{ role: 'user', content: [{ type: 'text', text }, { type: 'input_audio', input_audio: { data: wav, format: 'wav' } }] }] }),
-	});
-	if (!res.ok) throw new Error(`listener: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-	return readVerdicts((await res.json()).choices?.[0]?.message?.content ?? '', checks.length);
+	return [...readVerdicts(await ask(text, wav), checks.length), whole];
 }
 
 async function main() {
@@ -226,7 +247,7 @@ async function main() {
 		try {
 			const voice = voiceOf(w.dir);
 			const checks = soundsToCheck(w.text);
-			const { audio: a, takes } = await takeThatSoundsRight({ checks, speak: () => geminiSpeak(spokenForm(w.text), voice), listen: (pcm) => hear(pcm, checks, wavBlob), takes: TAKES });
+			const { audio: a, takes } = await takeThatSoundsRight({ checks: [...checks, WHOLE_LINE], speak: () => geminiSpeak(spokenForm(w.text), voice), listen: (pcm) => hear(pcm, w.text, checks, wavBlob), takes: TAKES });
 			const pcm = trimSilence(a.audio, a.sampling_rate, speechOnsetMs);
 			const mp3 = await compressClip(wavBlob(pcm, a.sampling_rate), KBPS);
 			if (!mp3) throw new Error('the mp3 encoder did not load (npm i --no-save @breezystack/lamejs@1.2.7)');
@@ -235,7 +256,7 @@ async function main() {
 			fs.mkdirSync(path.join(OUT, w.dir), { recursive: true });
 			fs.writeFileSync(path.join(OUT, w.dir, `${w.key}.mp3`), bytes);
 			recorded.set(`${w.dir}/${w.key}`, { bytes: bytes.length, speechMs, leadMs: Math.round(mp3.leadMs ?? 0) });
-			console.log(`  ✓ [${i + 1}/${todo.length}] ${w.dir}/${w.key}.mp3  ${(bytes.length / 1024).toFixed(1)} KB  ${speechMs} ms  ${checks.length ? `heard right on take ${takes}` : 'nothing to check'}  "${w.text}"`);
+			console.log(`  ✓ [${i + 1}/${todo.length}] ${w.dir}/${w.key}.mp3  ${(bytes.length / 1024).toFixed(1)} KB  ${speechMs} ms  heard right on take ${takes}  "${w.text}"`);
 			inARow = 0;
 		} catch (e) {
 			failed.push(`${w.dir}: "${w.text}": ${e?.message ?? e}`);

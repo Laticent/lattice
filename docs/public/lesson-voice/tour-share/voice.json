@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 352656,
+	"bytes": 361152,
 	"lines": [
 		{
 			"key": "0ef0ffd63971",
@@ -291,11 +291,11 @@
 			}
 		},
 		{
-			"key": "d4687fc5ade4",
+			"key": "cc8346a4d5bb",
 			"text": "Present link is a live, themed link that opens straight into Present.",
-			"file": "d4687fc5ade4.mp3",
-			"bytes": 26784,
-			"speechMs": 4410,
+			"file": "cc8346a4d5bb.mp3",
+			"bytes": 27648,
+			"speechMs": 4551,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -306,93 +306,93 @@
 								"display": "Present",
 								"spoken": "Present",
 								"start": 0,
-								"end": 438,
+								"end": 452,
 								"charOffset": 0
 							},
 							{
 								"display": "link",
 								"spoken": "link",
-								"start": 438,
-								"end": 657,
+								"start": 452,
+								"end": 678,
 								"charOffset": 8
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 657,
-								"end": 876,
+								"start": 678,
+								"end": 904,
 								"charOffset": 13
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 876,
-								"end": 1094,
+								"start": 904,
+								"end": 1129,
 								"charOffset": 16
 							},
 							{
 								"display": "live,",
 								"spoken": "live,",
-								"start": 1094,
-								"end": 1345,
+								"start": 1129,
+								"end": 1388,
 								"charOffset": 18
 							},
 							{
 								"display": "themed",
 								"spoken": "themed",
-								"start": 1559,
-								"end": 1997,
+								"start": 1609,
+								"end": 2061,
 								"charOffset": 24
 							},
 							{
 								"display": "link",
 								"spoken": "link",
-								"start": 1997,
-								"end": 2216,
+								"start": 2061,
+								"end": 2287,
 								"charOffset": 31
 							},
 							{
 								"display": "that",
 								"spoken": "that",
-								"start": 2216,
-								"end": 2435,
+								"start": 2287,
+								"end": 2512,
 								"charOffset": 36
 							},
 							{
 								"display": "opens",
 								"spoken": "opens",
-								"start": 2435,
-								"end": 2872,
+								"start": 2512,
+								"end": 2964,
 								"charOffset": 41
 							},
 							{
 								"display": "straight",
 								"spoken": "straight",
-								"start": 2872,
-								"end": 3091,
+								"start": 2964,
+								"end": 3190,
 								"charOffset": 47
 							},
 							{
 								"display": "into",
 								"spoken": "into",
-								"start": 3091,
-								"end": 3529,
+								"start": 3190,
+								"end": 3642,
 								"charOffset": 56
 							},
 							{
 								"display": "Present.",
 								"spoken": "Present.",
-								"start": 3529,
-								"end": 3999,
+								"start": 3642,
+								"end": 4127,
 								"charOffset": 61
 							}
 						],
 						"start": 0,
-						"end": 4410,
+						"end": 4551,
 						"charOffset": 0
 					}
 				],
-				"duration": 4410
+				"duration": 4551
 			}
 		},
 		{
@@ -511,8 +511,8 @@
 			"key": "abacddd5167d",
 			"text": "PowerPoint and LibreOffice export either pictures or editable text.",
 			"file": "abacddd5167d.mp3",
-			"bytes": 28224,
-			"speechMs": 4647,
+			"bytes": 37728,
+			"speechMs": 6222,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -523,72 +523,72 @@
 								"display": "PowerPoint",
 								"spoken": "PowerPoint",
 								"start": 0,
-								"end": 633,
+								"end": 848,
 								"charOffset": 0
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 633,
-								"end": 844,
+								"start": 848,
+								"end": 1130,
 								"charOffset": 11
 							},
 							{
 								"display": "LibreOffice",
 								"spoken": "LibreOffice",
-								"start": 844,
-								"end": 1477,
+								"start": 1130,
+								"end": 1978,
 								"charOffset": 15
 							},
 							{
 								"display": "export",
 								"spoken": "export",
-								"start": 1477,
-								"end": 1899,
+								"start": 1978,
+								"end": 2543,
 								"charOffset": 27
 							},
 							{
 								"display": "either",
 								"spoken": "either",
-								"start": 1899,
-								"end": 2321,
+								"start": 2543,
+								"end": 3108,
 								"charOffset": 34
 							},
 							{
 								"display": "pictures",
 								"spoken": "pictures",
-								"start": 2321,
-								"end": 2954,
+								"start": 3108,
+								"end": 3955,
 								"charOffset": 41
 							},
 							{
 								"display": "or",
 								"spoken": "or",
-								"start": 2954,
-								"end": 3165,
+								"start": 3955,
+								"end": 4238,
 								"charOffset": 50
 							},
 							{
 								"display": "editable",
 								"spoken": "editable",
-								"start": 3165,
-								"end": 4009,
+								"start": 4238,
+								"end": 5368,
 								"charOffset": 53
 							},
 							{
 								"display": "text.",
 								"spoken": "text.",
-								"start": 4009,
-								"end": 4251,
+								"start": 5368,
+								"end": 5691,
 								"charOffset": 62
 							}
 						],
 						"start": 0,
-						"end": 4647,
+						"end": 6222,
 						"charOffset": 0
 					}
 				],
-				"duration": 4647
+				"duration": 6222
 			}
 		},
 		{
@@ -1044,8 +1044,8 @@
 			"key": "e62d3abe789b",
 			"text": "Below that is the source: the Markdown itself, a Feybon project file, and a Marp bundle.",
 			"file": "e62d3abe789b.mp3",
-			"bytes": 38304,
-			"speechMs": 6330,
+			"bytes": 36432,
+			"speechMs": 6020,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -1056,121 +1056,121 @@
 								"display": "Below",
 								"spoken": "Below",
 								"start": 0,
-								"end": 450,
+								"end": 428,
 								"charOffset": 0
 							},
 							{
 								"display": "that",
 								"spoken": "that",
-								"start": 450,
-								"end": 675,
+								"start": 428,
+								"end": 642,
 								"charOffset": 6
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 675,
-								"end": 900,
+								"start": 642,
+								"end": 856,
 								"charOffset": 11
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 900,
-								"end": 1125,
+								"start": 856,
+								"end": 1070,
 								"charOffset": 14
 							},
 							{
 								"display": "source:",
 								"spoken": "source,",
-								"start": 1125,
-								"end": 1383,
+								"start": 1070,
+								"end": 1316,
 								"charOffset": 18
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1768,
-								"end": 1993,
+								"start": 1681,
+								"end": 1895,
 								"charOffset": 26
 							},
 							{
 								"display": "Markdown",
 								"spoken": "Markdown",
-								"start": 1993,
-								"end": 2443,
+								"start": 1895,
+								"end": 2323,
 								"charOffset": 30
 							},
 							{
 								"display": "itself,",
 								"spoken": "itself,",
-								"start": 2443,
-								"end": 2926,
+								"start": 2323,
+								"end": 2783,
 								"charOffset": 39
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 3146,
-								"end": 3371,
+								"start": 2992,
+								"end": 3206,
 								"charOffset": 47
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 3371,
-								"end": 3821,
+								"start": 3206,
+								"end": 3634,
 								"charOffset": 49
 							},
 							{
 								"display": "project",
 								"spoken": "project",
-								"start": 3821,
-								"end": 4271,
+								"start": 3634,
+								"end": 4062,
 								"charOffset": 56
 							},
 							{
 								"display": "file,",
 								"spoken": "file,",
-								"start": 4271,
-								"end": 4529,
+								"start": 4062,
+								"end": 4307,
 								"charOffset": 64
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4749,
-								"end": 4974,
+								"start": 4516,
+								"end": 4730,
 								"charOffset": 70
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 4974,
-								"end": 5199,
+								"start": 4730,
+								"end": 4944,
 								"charOffset": 74
 							},
 							{
 								"display": "Marp",
 								"spoken": "Marp",
-								"start": 5199,
-								"end": 5424,
+								"start": 4944,
+								"end": 5159,
 								"charOffset": 76
 							},
 							{
 								"display": "bundle.",
 								"spoken": "bundle.",
-								"start": 5424,
-								"end": 5907,
+								"start": 5159,
+								"end": 5618,
 								"charOffset": 81
 							}
 						],
 						"start": 0,
-						"end": 6330,
+						"end": 6020,
 						"charOffset": 0
 					}
 				],
-				"duration": 6330
+				"duration": 6020
 			}
 		},
 		{

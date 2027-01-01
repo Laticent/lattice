@@ -6,14 +6,14 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 119808,
+	"bytes": 115056,
 	"lines": [
 		{
 			"key": "0d5b93cb3fab",
 			"text": "Speaker notes are for you. Present shows them to you, and the audience never sees them.",
 			"file": "0d5b93cb3fab.mp3",
-			"bytes": 36288,
-			"speechMs": 5983,
+			"bytes": 30960,
+			"speechMs": 5090,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,40 +24,40 @@
 								"display": "Speaker",
 								"spoken": "Speaker",
 								"start": 0,
-								"end": 444,
+								"end": 377,
 								"charOffset": 0
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 444,
-								"end": 887,
+								"start": 377,
+								"end": 755,
 								"charOffset": 8
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 887,
-								"end": 1109,
+								"start": 755,
+								"end": 943,
 								"charOffset": 14
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1109,
-								"end": 1331,
+								"start": 943,
+								"end": 1132,
 								"charOffset": 18
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1331,
-								"end": 1585,
+								"start": 1132,
+								"end": 1348,
 								"charOffset": 22
 							}
 						],
 						"start": 0,
-						"end": 2002,
+						"end": 1703,
 						"charOffset": 0
 					},
 					{
@@ -66,87 +66,87 @@
 							{
 								"display": "Present",
 								"spoken": "Present",
-								"start": 2180,
-								"end": 2624,
+								"start": 1855,
+								"end": 2232,
 								"charOffset": 27
 							},
 							{
 								"display": "shows",
 								"spoken": "shows",
-								"start": 2624,
-								"end": 2845,
+								"start": 2232,
+								"end": 2421,
 								"charOffset": 35
 							},
 							{
 								"display": "them",
 								"spoken": "them",
-								"start": 2845,
-								"end": 3067,
+								"start": 2421,
+								"end": 2609,
 								"charOffset": 41
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 3067,
-								"end": 3289,
+								"start": 2609,
+								"end": 2798,
 								"charOffset": 46
 							},
 							{
 								"display": "you,",
 								"spoken": "you,",
-								"start": 3289,
-								"end": 3543,
+								"start": 2798,
+								"end": 3014,
 								"charOffset": 49
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3760,
-								"end": 3981,
+								"start": 3199,
+								"end": 3387,
 								"charOffset": 54
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3981,
-								"end": 4203,
+								"start": 3387,
+								"end": 3576,
 								"charOffset": 58
 							},
 							{
 								"display": "audience",
 								"spoken": "audience",
-								"start": 4203,
-								"end": 4647,
+								"start": 3576,
+								"end": 3953,
 								"charOffset": 62
 							},
 							{
 								"display": "never",
 								"spoken": "never",
-								"start": 4647,
-								"end": 5090,
+								"start": 3953,
+								"end": 4331,
 								"charOffset": 71
 							},
 							{
 								"display": "sees",
 								"spoken": "sees",
-								"start": 5090,
-								"end": 5312,
+								"start": 4331,
+								"end": 4519,
 								"charOffset": 77
 							},
 							{
 								"display": "them.",
 								"spoken": "them.",
-								"start": 5312,
-								"end": 5566,
+								"start": 4519,
+								"end": 4736,
 								"charOffset": 82
 							}
 						],
-						"start": 2180,
-						"end": 5983,
+						"start": 1855,
+						"end": 5090,
 						"charOffset": 27
 					}
 				],
-				"duration": 5983
+				"duration": 5090
 			}
 		},
 		{
@@ -231,8 +231,8 @@
 			"key": "029283428209",
 			"text": "I’ll open this slide’s settings for you.",
 			"file": "029283428209.mp3",
-			"bytes": 12528,
-			"speechMs": 2037,
+			"bytes": 13104,
+			"speechMs": 2132,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -243,58 +243,58 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 169,
+								"end": 177,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 169,
-								"end": 508,
+								"start": 177,
+								"end": 532,
 								"charOffset": 5
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 508,
-								"end": 678,
+								"start": 532,
+								"end": 709,
 								"charOffset": 10
 							},
 							{
 								"display": "slide’s",
 								"spoken": "slide’s",
-								"start": 678,
-								"end": 1016,
+								"start": 709,
+								"end": 1064,
 								"charOffset": 15
 							},
 							{
 								"display": "settings",
 								"spoken": "settings",
-								"start": 1016,
-								"end": 1355,
+								"start": 1064,
+								"end": 1418,
 								"charOffset": 23
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1355,
-								"end": 1525,
+								"start": 1418,
+								"end": 1596,
 								"charOffset": 32
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1525,
-								"end": 1719,
+								"start": 1596,
+								"end": 1799,
 								"charOffset": 36
 							}
 						],
 						"start": 0,
-						"end": 2037,
+						"end": 2132,
 						"charOffset": 0
 					}
 				],
-				"duration": 2037
+				"duration": 2132
 			}
 		},
 		{

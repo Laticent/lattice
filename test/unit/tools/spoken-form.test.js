@@ -92,3 +92,16 @@ test('an answer the listener garbled counts as not heard, never as a pass', asyn
   assert.deepEqual(readVerdicts('["yes"]', 2), [false, false], 'an answer short of a word');
   assert.deepEqual(readVerdicts('I think so', 1), [false]);
 });
+
+test('"lives" has two pronunciations too, and every use of it here is the verb', async () => {
+  const { soundsToCheck, unclassified } = await load('tools/lib/spoken-form.mjs');
+  assert.deepEqual(unclassified('It saved nine lives.', []), ['lives'], 'the plural of a two-way word is on the list');
+  assert.deepEqual(soundsToCheck('It lives under Share.').map((c) => [c.word, c.sound.split(',')[0]]), [['lives', 'LIVZ']]);
+});
+
+test('the whole line must be heard as written; only a plain OK passes', async () => {
+  const { heardWhole } = await load('tools/lib/spoken-form.mjs');
+  assert.equal(heardWhole('OK'), true);
+  assert.equal(heardWhole(' OK. '), true);
+  for (const a of ['', 'The narrator said "couch" instead of "Coach".', 'OK, but "a" is missing.', 'Not OK']) assert.equal(heardWhole(a), false, a);
+});

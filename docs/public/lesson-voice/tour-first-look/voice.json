@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 124560,
+	"bytes": 127584,
 	"lines": [
 		{
 			"key": "0881344cb3c5",
@@ -546,8 +546,8 @@
 			"key": "a061f7ebba5d",
 			"text": "That fast. Now go build yours.",
 			"file": "a061f7ebba5d.mp3",
-			"bytes": 15840,
-			"speechMs": 2578,
+			"bytes": 18864,
+			"speechMs": 3077,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -558,19 +558,19 @@
 								"display": "That",
 								"spoken": "That",
 								"start": 0,
-								"end": 238,
+								"end": 283,
 								"charOffset": 0
 							},
 							{
 								"display": "fast.",
 								"spoken": "fast.",
-								"start": 238,
-								"end": 510,
+								"start": 283,
+								"end": 608,
 								"charOffset": 5
 							}
 						],
 						"start": 0,
-						"end": 956,
+						"end": 1141,
 						"charOffset": 0
 					},
 					{
@@ -579,38 +579,38 @@
 							{
 								"display": "Now",
 								"spoken": "Now",
-								"start": 1147,
-								"end": 1385,
+								"start": 1369,
+								"end": 1653,
 								"charOffset": 11
 							},
 							{
 								"display": "go",
 								"spoken": "go",
-								"start": 1385,
-								"end": 1622,
+								"start": 1653,
+								"end": 1936,
 								"charOffset": 15
 							},
 							{
 								"display": "build",
 								"spoken": "build",
-								"start": 1622,
-								"end": 1860,
+								"start": 1936,
+								"end": 2220,
 								"charOffset": 18
 							},
 							{
 								"display": "yours.",
 								"spoken": "yours.",
-								"start": 1860,
-								"end": 2132,
+								"start": 2220,
+								"end": 2545,
 								"charOffset": 24
 							}
 						],
-						"start": 1147,
-						"end": 2578,
+						"start": 1369,
+						"end": 3077,
 						"charOffset": 11
 					}
 				],
-				"duration": 2578
+				"duration": 3077
 			}
 		}
 	]

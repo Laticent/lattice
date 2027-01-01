@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 101376,
+	"bytes": 103104,
 	"lines": [
 		{
 			"key": "a0ceb7055fcc",
@@ -166,8 +166,8 @@
 			"key": "e16a0030aaed",
 			"text": "I’ll open Coach for you.",
 			"file": "e16a0030aaed.mp3",
-			"bytes": 7920,
-			"speechMs": 1260,
+			"bytes": 8496,
+			"speechMs": 1360,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -178,44 +178,44 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 157,
+								"end": 169,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 157,
-								"end": 471,
+								"start": 169,
+								"end": 508,
 								"charOffset": 5
 							},
 							{
 								"display": "Coach",
 								"spoken": "Coach",
-								"start": 471,
-								"end": 628,
+								"start": 508,
+								"end": 678,
 								"charOffset": 10
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 628,
-								"end": 785,
+								"start": 678,
+								"end": 847,
 								"charOffset": 16
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 785,
-								"end": 965,
+								"start": 847,
+								"end": 1042,
 								"charOffset": 20
 							}
 						],
 						"start": 0,
-						"end": 1260,
+						"end": 1360,
 						"charOffset": 0
 					}
 				],
-				"duration": 1260
+				"duration": 1360
 			}
 		},
 		{
@@ -370,8 +370,8 @@
 			"key": "0ba83ae79ce9",
 			"text": "Search “fix” to learn how Coach can fix some of these for you.",
 			"file": "0ba83ae79ce9.mp3",
-			"bytes": 19152,
-			"speechMs": 3134,
+			"bytes": 20304,
+			"speechMs": 3322,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -382,100 +382,100 @@
 								"display": "Search",
 								"spoken": "Search",
 								"start": 0,
-								"end": 209,
+								"end": 221,
 								"charOffset": 0
 							},
 							{
 								"display": "“fix”",
 								"spoken": "fix",
-								"start": 209,
-								"end": 417,
+								"start": 221,
+								"end": 442,
 								"charOffset": 7
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 417,
-								"end": 626,
+								"start": 442,
+								"end": 663,
 								"charOffset": 13
 							},
 							{
 								"display": "learn",
 								"spoken": "learn",
-								"start": 626,
-								"end": 834,
+								"start": 663,
+								"end": 884,
 								"charOffset": 16
 							},
 							{
 								"display": "how",
 								"spoken": "how",
-								"start": 834,
-								"end": 1043,
+								"start": 884,
+								"end": 1106,
 								"charOffset": 22
 							},
 							{
 								"display": "Coach",
 								"spoken": "Coach",
-								"start": 1043,
-								"end": 1252,
+								"start": 1106,
+								"end": 1327,
 								"charOffset": 26
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 1252,
-								"end": 1460,
+								"start": 1327,
+								"end": 1548,
 								"charOffset": 32
 							},
 							{
 								"display": "fix",
 								"spoken": "fix",
-								"start": 1460,
-								"end": 1669,
+								"start": 1548,
+								"end": 1769,
 								"charOffset": 36
 							},
 							{
 								"display": "some",
 								"spoken": "some",
-								"start": 1669,
-								"end": 1877,
+								"start": 1769,
+								"end": 1990,
 								"charOffset": 40
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 1877,
-								"end": 2086,
+								"start": 1990,
+								"end": 2211,
 								"charOffset": 45
 							},
 							{
 								"display": "these",
 								"spoken": "these",
-								"start": 2086,
-								"end": 2295,
+								"start": 2211,
+								"end": 2432,
 								"charOffset": 48
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 2295,
-								"end": 2503,
+								"start": 2432,
+								"end": 2653,
 								"charOffset": 54
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 2503,
-								"end": 2742,
+								"start": 2653,
+								"end": 2907,
 								"charOffset": 58
 							}
 						],
 						"start": 0,
-						"end": 3134,
+						"end": 3322,
 						"charOffset": 0
 					}
 				],
-				"duration": 3134
+				"duration": 3322
 			}
 		}
 	]
