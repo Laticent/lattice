@@ -4,7 +4,7 @@ import { createHostKey, type HostKey, signCert, signHello, tokenId, verifyChain 
 import { formatLink, mintLink, parseFragment, toBase64Url } from './link';
 import { createMemoryNetwork, type MemoryNetwork } from './memory';
 import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_DOC, TAG_POST } from './protocol';
-import { createSession, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, type Session, type SessionOptions, uniqueClients } from './session';
+import { createSession, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, OLD_LINK_MS, type Session, type SessionOptions, uniqueClients } from './session';
 import { type Clock, linkKind, type Stream, type Transport } from './types';
 
 // Every test runs whole sessions over the in-memory network, with a real Yjs document as the
@@ -613,11 +613,153 @@ describe('the host is whoever holds the key (red-team, 2026-10-06)', () => {
 		const a = await joined(net, h, 'Amina');
 		const thief = guest(net, { token: a.s.getState().token as string });
 		await settle(net);
-		expect(thief.s.getState().stage).toBe('denied');
+		expect(thief.s.getState().stage, 'at once: the member answered').toBe('denied');
 		expect(h.s.getState().members.map((m) => m.id)).toContain(a.t.selfId);
 		a.text.insert(0, 'still here ');
 		await settle(net);
 		expect(h.text.toString()).toContain('still here');
+	});
+
+	// A reload tells the host goodbye in one packet. Lost, the host goes on counting the old link for about ten seconds,
+	// and the reloaded page is back long before that: it was told "The host didn't let you in" (#4727's Simulator run).
+	describe('a guest back before the host knows its old link is gone', () => {
+		const ghosted = async (extra: Partial<SessionOptions> = {}) => {
+			const net = createMemoryNetwork();
+			const clock = fakeClock();
+			const h = host(net, { clock, ...extra });
+			const old = await joined(net, h, 'Amina');
+			old.t.onMessage(() => {}); // the page is gone: nothing answers, and no goodbye came
+			const back = guest(net, { token: old.s.getState().token as string });
+			await settle(net);
+			return { net, clock, h, old, back };
+		};
+		/** The link of `old` stalls: what the host sends waits, until the returned function delivers it. */
+		const stall = (p: Peer, receive: (d: Uint8Array, from: string) => void) => {
+			const late: Array<[Uint8Array, string]> = [];
+			p.t.onMessage((d, from) => late.push([d, from]));
+			return () => {
+				p.t.onMessage(receive);
+				for (const [d, from] of late) receive(d, from);
+			};
+		};
+		const names = (p: Peer) => p.s.getState().members.map((m) => m.name);
+
+		it('waits, and is let in without a question once the old link goes', async () => {
+			const { net, h, old, back } = await ghosted();
+			expect(back.s.getState()).toMatchObject({ stage: 'waiting', held: true });
+			expect(h.s.getState().waiting).toEqual([]);
+			net.drop(old.t.selfId);
+			await settle(net);
+			expect(back.s.getState().stage).toBe('live');
+			expect(names(h)).toEqual(['Sharmarke', 'Amina']);
+			back.text.insert(0, 'back again ');
+			await settle(net);
+			expect(h.text.toString()).toContain('back again');
+		});
+
+		it('two reloads in a row: the last page gets the seat, and the one before it is turned away', async () => {
+			const { net, clock, h, old, back } = await ghosted();
+			const token = old.s.getState().token as string;
+			const third = guest(net, { token });
+			await settle(net);
+			net.drop(old.t.selfId);
+			await settle(net);
+			expect(third.s.getState().stage).toBe('live');
+			expect(back.s.getState().stage).toBe('denied');
+			clock.advance(OLD_LINK_MS);
+			await settle(net);
+			expect(third.s.getState().stage).toBe('live');
+			expect(names(h)).toEqual(['Sharmarke', 'Amina']);
+		});
+
+		it('a copied token does not win by waiting: a member whose link stalls answers once it is back', async () => {
+			const net = createMemoryNetwork();
+			const h = host(net);
+			let receive: (d: Uint8Array, from: string) => void = () => {};
+			const t = net.join(LINK.room, LINK.secret);
+			const doc = new Y.Doc();
+			const real = track(createSession({ transport: { ...t, onMessage: (cb) => t.onMessage((receive = cb)) }, doc: yStream(doc), hostFingerprint: KEY.fingerprint, autoKnockName: 'Amina' }));
+			await settle(net);
+			h.s.admit(t.selfId);
+			await settle(net);
+			const resume = stall({ s: real, doc, text: doc.getText('source'), t }, receive);
+			const copy = guest(net, { token: real.getState().token as string, autoKnockName: 'Mallory' });
+			await settle(net);
+			expect(copy.s.getState().stage).toBe('waiting');
+			resume();
+			await settle(net);
+			expect(copy.s.getState().stage).toBe('denied');
+			expect(h.s.getState().members.map((m) => m.id)).toEqual([h.t.selfId, t.selfId]);
+			t.leave(); // it reloads, and its own new page is the one that gets in
+			const mine = guest(net, { token: real.getState().token as string, autoKnockName: 'Amina' });
+			await settle(net);
+			expect(mine.s.getState().stage).toBe('live');
+		});
+
+		it('is refused in the end when the old link neither answers nor goes', async () => {
+			const { net, clock, h, old, back } = await ghosted();
+			clock.advance(OLD_LINK_MS);
+			await settle(net);
+			expect(back.s.getState().stage).toBe('denied');
+			expect(h.s.getState().members.map((m) => m.id)).toContain(old.t.selfId);
+		});
+
+		it('is not refused by its own old wait once it is in another way', async () => {
+			const { net, clock, h, old, back } = await ghosted();
+			net.announce(h.t.selfId, old.t.selfId, 'join'); // both links replaced, and no leave was told
+			net.announce(h.t.selfId, back.t.selfId, 'join');
+			back.t.send(encodeControl({ t: 'knock', name: 'Amina', token: old.s.getState().token as string }), h.t.selfId);
+			await settle(net);
+			expect(back.s.getState().stage).toBe('live');
+			clock.advance(OLD_LINK_MS);
+			await settle(net);
+			expect(back.s.getState().stage).toBe('live');
+		});
+
+		it('leaves no trace when it goes before the old link does', async () => {
+			const { net, h, old, back } = await ghosted();
+			net.drop(back.t.selfId);
+			await settle(net);
+			net.drop(old.t.selfId);
+			await settle(net);
+			expect(names(h)).toEqual(['Sharmarke']);
+		});
+
+		it('no more than the waiting room holds wait at once', async () => {
+			const { net, old } = await ghosted();
+			const more = Array.from({ length: MAX_WAITING }, () => guest(net, { token: old.s.getState().token as string }));
+			await settle(net);
+			expect(more.map((g) => g.s.getState().stage).sort()).toEqual(['denied', ...Array(MAX_WAITING - 1).fill('waiting')]);
+		});
+
+		it('a page whose token the host no longer knows is asked about, and not told that it is held', async () => {
+			const net = createMemoryNetwork();
+			const h = host(net);
+			const g = await joined(net, h, 'Amina');
+			const token = g.s.getState().token as string;
+			h.s.remove(g.t.selfId);
+			await settle(net);
+			const again = guest(net, { token, autoKnockName: 'Amina' });
+			await settle(net);
+			expect(again.s.getState()).toMatchObject({ stage: 'waiting', held: false });
+			expect(h.s.getState().waiting.map((w) => w.name)).toEqual(['Amina']);
+		});
+
+		it('is not let in when the host removes that person meanwhile', async () => {
+			const { net, h, old, back } = await ghosted();
+			h.s.remove(old.t.selfId);
+			await settle(net);
+			expect(back.s.getState().stage).toBe('denied');
+			expect(h.s.getState().waiting).toEqual([]);
+			expect(names(h)).toEqual(['Sharmarke']);
+		});
+
+		it('is told the session ended when the host ends it meanwhile', async () => {
+			const { net, h, back } = await ghosted();
+			h.s.end();
+			await settle(net);
+			expect(back.s.getState().stage).toBe('ended');
+		});
 	});
 
 	it('a denied peer cannot knock its way back into the waiting room', async () => {

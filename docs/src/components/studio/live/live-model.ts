@@ -234,6 +234,9 @@ export type LobbyView = {
 	slides: number | null;
 	theme: string | null;
 	name: string;
+	/** The host's browser lets this one back in by itself, as soon as it sees that the old page is gone.
+	 *  With `denied`: it still saw that page, so nobody said no. */
+	returning?: boolean;
 };
 
 export type LobbyActions = {

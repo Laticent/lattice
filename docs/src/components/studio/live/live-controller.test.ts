@@ -26,12 +26,12 @@ import { editOf } from './text-carry';
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
 // controller rather than in Tavola (checker round 2, findings 2, 4 and 5; red-team round 2, 2).
 
-const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>() }));
+const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], deaf: new Set<string>(), held: new Set<unknown>() }));
 vi.mock('@/lib/tavola/adapters/trystero', () => ({
 	trysteroTransport: (room: string, secret: string): Transport => {
 		const t = (net.current as MemoryNetwork).join(room, secret);
 		net.joins++;
-		return { ...t, selfId: t.selfId, leave: () => {
+		return { ...t, selfId: t.selfId, onMessage: (cb) => t.onMessage((d, from) => !net.deaf.has(t.selfId) && cb(d, from)), leave: () => {
 			net.leaves.push(t.selfId);
 			return t.leave();
 		} };
@@ -295,6 +295,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: [...FAKED] });
 	net.current = createMemoryNetwork();
 	net.joins = 0;
+	net.deaf.clear();
 	net.leaves = [];
 	net.held.clear();
 	sessionStorage.clear();
@@ -1063,6 +1064,40 @@ describe('one guest window per browser (#4701)', () => {
 		c.actions.leave();
 		await until(() => seats() === 0, h, c);
 		expect(notes).not.toContain(OPEN);
+	});
+
+	it('a reloaded guest the host still sees on its old page is told it is getting back in, and is, once that page is gone', async () => {
+		const { h } = await hostSession();
+		const { g: ghost } = await guestOf(h, 'Amina');
+		await joinSaved();
+		held.clear(); // the old page is gone for this browser, and the host has not noticed
+		net.deaf.add(h.view().people.find((p) => p.name === 'Amina')?.id as string);
+		const { c, notes } = reload('reload');
+		await until(() => c.lobby()?.stage === 'waiting', h, c);
+		await settle(h, c);
+		expect(c.lobby()).toMatchObject({ stage: 'waiting', returning: true });
+		expect(h.view().waiting, 'the host is asked nothing').toEqual([]);
+		ghost.dispose();
+		await until(() => c.view().status === 'live', h, c);
+		expect(notes).not.toContain(OPEN);
+	});
+
+	it('a reloaded guest turned away because its old page still answers keeps its way back, and Try again gets it in', async () => {
+		const { h } = await hostSession();
+		const { g: old } = await guestOf(h, 'Amina');
+		await joinSaved();
+		held.clear(); // no lock told the old page to leave, and it is still there
+		const { c } = reload('reload');
+		await until(() => c.lobby()?.stage === 'denied', h, c, old);
+		expect(c.lobby()?.returning, 'nobody said no').toBe(true);
+		expect(sessionStorage.getItem('feybon-live-join')).toBeTruthy();
+		expect(seats(), 'and its seat').toBe(1);
+		old.dispose();
+		await settle(h, c);
+		c.lobbyActions.retry();
+		await until(() => c.view().status === 'live', h, c);
+		expect(h.view().waiting).toEqual([]);
+		expect(h.view().people).toHaveLength(2);
 	});
 
 	it('a reloaded guest takes its seat back from a window that got it meanwhile, and that one leaves', async () => {

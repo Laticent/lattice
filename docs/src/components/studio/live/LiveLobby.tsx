@@ -20,8 +20,26 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 	'bad-link': { title: "This link isn't complete", body: 'Part of the link is missing or changed, which often happens when an email or chat app breaks a long link across lines. Ask the host to send it again.' },
 };
 
+/** Back after a reload. The host is asked nothing, and its side can take seconds to see that the old page is gone. */
+const RETURNING = { title: 'Getting you back in…', body: 'This can take a few seconds.' };
+const STILL_RETURNING = { title: 'Still getting you back in…', body: "The host's browser hasn't noticed yet that your earlier page is gone. You can keep waiting, or cancel and open the link again." };
+const NOT_BACK = { title: "You're not back in yet", body: "The host's browser still sees you on another page. Close any other tab or window with this session, then try again." };
+/** When the wait is long enough to say that it goes on. Most are over after 10 to 12 s. */
+export const LONG_WAIT_MS = 15_000;
+
 export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyActions }) {
-	const copy = COPY[view.stage];
+	const returning = view.stage === 'waiting' && view.returning;
+	const notBack = view.stage === 'denied' && view.returning;
+	const [long, setLong] = React.useState(false);
+	React.useEffect(() => {
+		if (!returning) return;
+		const t = setTimeout(() => setLong(true), LONG_WAIT_MS);
+		return () => {
+			clearTimeout(t);
+			setLong(false);
+		};
+	}, [returning]);
+	const copy = returning ? (long ? STILL_RETURNING : RETURNING) : notBack ? NOT_BACK : COPY[view.stage];
 	const nameRef = React.useRef<HTMLInputElement>(null);
 	React.useEffect(() => {
 		if (view.stage === 'ready') nameRef.current?.focus();
@@ -50,7 +68,7 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 							{copy.title}
 						</p>
 						<p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-							{view.stage === 'waiting' ? `${view.hostName ?? 'The host'} has been asked to let you in.` : copy.body}
+							{view.stage === 'waiting' && !returning ? `${view.hostName ?? 'The host'} has been asked to let you in.` : copy.body}
 						</p>
 					</div>
 				) : (
@@ -72,13 +90,13 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 				<div className="flex justify-end gap-2">
 					{view.stage === 'ready' && <Button onClick={actions.knock} disabled={!canKnock}>Ask to join</Button>}
 					{(view.stage === 'connecting' || view.stage === 'waiting') && <Button variant="outline" onClick={actions.cancel}>Cancel</Button>}
-					{view.stage === 'host-absent' && (
+					{(view.stage === 'host-absent' || notBack) && (
 						<>
 							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>
 							<Button onClick={actions.retry}>Try again</Button>
 						</>
 					)}
-					{(view.stage === 'denied' || view.stage === 'full' || view.stage === 'bad-link') && <Button onClick={actions.cancel}>Open the Studio</Button>}
+					{((view.stage === 'denied' && !notBack) || view.stage === 'full' || view.stage === 'bad-link') && <Button onClick={actions.cancel}>Open the Studio</Button>}
 					{view.stage === 'outdated' && (
 						<>
 							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>

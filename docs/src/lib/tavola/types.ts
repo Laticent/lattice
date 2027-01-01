@@ -128,6 +128,8 @@ export type SessionState = {
 	cap: number;
 	/** Guest only: the token that lets this browser rejoin without knocking again. */
 	token: string | null;
+	/** Guest only, while `waiting`: the host's browser lets this one back in by itself once its old link is gone. */
+	held: boolean;
 	/** Who becomes host if the host's link stays down (the host names it in the roster). */
 	heir: PeerId | null;
 	/** Guest: the lowest host term this browser follows. Persist it with the rejoin token and pass

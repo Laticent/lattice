@@ -1995,6 +1995,7 @@ export class LiveController {
 			this.teardown('leave');
 			return;
 		}
+		if (s.stage === 'denied' && s.held) return; // nobody said no: this window keeps its way back in, for Try again or a reload
 		if (s.stage === 'denied' || s.stage === 'full') {
 			clearJoinIntent();
 			this.freeGuest?.();
@@ -3313,7 +3314,7 @@ export class LiveController {
 		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: 'connecting', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
 		const stage = this.badLink ? 'bad-link' : s ? (this.asking && s.stage === 'lobby' ? 'connecting' : map[s.stage]) : 'connecting';
 		if (!stage) return null;
-		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName };
+		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName, returning: !!s?.held };
 	}
 
 	/** The connection timeline as text, for a bug report: what this browser is, the wake lock, each event, the paths. */
@@ -3620,7 +3621,9 @@ export class LiveController {
 			this.host.rerender();
 		},
 		retry: () => {
-			this.rt?.session.retry();
+			const s = this.rt?.session;
+			if (s?.getState().stage === 'denied') s.knock(this.lobbyName);
+			else s?.retry();
 			this.host.rerender();
 		},
 	};
