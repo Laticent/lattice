@@ -2027,6 +2027,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — Radix arms the outside-tap listener synchronously at mount.
 - **Commits** — #3418 (branch `claude/sheet-scrim-first-frame`), ported from #3278's `39b54851d`.
 
+## A button in an open sheet, dialog or menu ignores a tap on an iPhone
+
+- **Symptom** — on the iOS Simulator, with the chat open and the phone sideways, the Library panel's tabs took 0 of 8 taps, on `main` too. `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
+- **Cause** — `react-remove-scroll`, which Radix puts under every modal sheet, dialog, menu and select, calls `preventDefault` on each `touchmove` that has nothing to scroll under it, inside the overlay as well as outside. Safari on iOS sends no click for such a touch. Rendering a panel inside the sheet does not help: the sheet's own buttons have their moves stopped too.
+- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock sees every move, so the page behind is held as before. `ui/tap-wobble.test.tsx` covers each kind of overlay; `e2e/tap-wobble.spec.ts` the chat sheet.
+- **Triggered by** — a new overlay built on Radix without `ui/sheet.tsx`, `ui/dialog.tsx` or `ui/tap-away.tsx`, which import the rule.
+- **Removable when** — `react-remove-scroll` leaves a move within a tap's reach alone.
+- **Commits** — branch `fix/taps-in-a-locked-sheet`.
+
 ## The Playground's Explore tab shows a layout gallery, or reloads the preview, instead of the deck being edited
 
 - **Symptom** — a phone reader edits, taps Explore, sees their slide, and a moment later the preview is rewritten: with the `actors` gallery, or with their own deck from the top after a blank. `e2e/playground-tab-switch.spec.ts` read a replaced document on WebKit (3 to 4 runs in 16).
