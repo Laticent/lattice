@@ -1020,8 +1020,11 @@
    INSIDE `@supports`, and that is load-bearing: bare, the minifier merged this selector into the
    focus-mode rule's list below (both are `display:none`), and a browser without `:has` drops a
    WHOLE list it cannot parse — so focus mode stopped hiding the toolbar there (the PR's checker).
-   Where `:has` is unsupported, this block is skipped and the bar behaves as before. */
+   Where `:has` is unsupported, this block is skipped and the bar behaves as before.
+   THE TOOLBAR, for the same reason: a chunk that ended inside its first cluster painted an empty
+   strip 19px tall, then the whole bar at 53. The walk bar follows it in every view. */
 @supports selector(:has(*)) {
+	.pg-bar:not(:has(~ .pg-walk)),
 	:is(:root[data-pg-view='read'], body[data-view='read']) .pg-walk:not(:has(~ .pg-split)) {
 		display: none;
 	}

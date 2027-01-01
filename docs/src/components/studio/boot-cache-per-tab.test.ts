@@ -166,13 +166,14 @@ describe("each tab's own boot text", () => {
 		expect(await text(deckPath('deck-a'))).toBe(edit);
 	});
 
-	it('goes with its deck: deleting this tab’s deck drops the slot (kept through the Undo window)', () => {
+	it('goes with its deck: deleting this tab’s deck drops the slot (kept through the Undo window)', async () => {
 		otherTabSwitchesToB();
 		saveSource('deck-a', `${deckA}- a\n`, { fromShell: true });
 		expect(slot()?.id).toBe('deck-a');
 		stageDeckDelete('deck-a');
 		expect(loadSource('deck-a'), 'a staged deck is out of the list, so a reload would not seed it').toBeNull();
 		purgeDeckDelete('deck-a');
+		await deckVaultSettled(); // the rest of the deck goes once its files are in the Trash
 		expect(slot()).toBeNull();
 	});
 
