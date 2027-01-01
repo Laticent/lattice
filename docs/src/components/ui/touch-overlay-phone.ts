@@ -136,10 +136,9 @@ function revealInBox(field: HTMLElement): void {
 	const pinned = [...box.querySelectorAll<HTMLElement>('.sticky.top-0')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px');
 	const pad = Math.max(0, ...pinned.map((el) => el.offsetHeight));
 	const f = (line && showLine(field, line, b.height - pad)) ?? field.getBoundingClientRect();
-	// Below 0 where even one line is taller than the box (a phone held sideways). A field is then centered, so its text shows; a
-	// line of a long text stands on the edge, because Safari moves it down by about 3px with the first letter.
+	// Below 0 where the field is taller than the box (a phone held sideways): then it is centered, so its text shows.
 	const room = b.height - pad - f.height;
-	const foot = f.height === line?.height && room < 0 ? 0 : Math.min(EDGE, room / 2);
+	const foot = Math.min(EDGE, room / 2);
 	const above = f.top - b.top - pad - Math.min(EDGE, room - foot);
 	const below = f.bottom - b.bottom + foot;
 	if (above < 0) box.scrollTop += above;

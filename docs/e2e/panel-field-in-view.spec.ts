@@ -293,13 +293,14 @@ test.describe('a tapped field in a phone panel @mobile @webkit-phone @gecko', ()
 								const text = Math.min(18, lineHeight);
 								const from = bottom - lineHeight + (lineHeight - text) / 2;
 								for (let y = Math.ceil(from) + 1; y < Math.floor(from + text) - 1; y++) if (y < 0 || y >= end || !area.contains(document.elementFromPoint(x, y))) rows++;
-								return { rows, after, short: after < 12, scroll: area.scrollTop, cut: Math.max(0, -from, from + text - end) };
+								return { rows, after, short: after < 12, scroll: area.scrollTop, cut: Math.max(0, lineHeight - bottom, bottom - end) };
 							}, ONE_LINE);
 							let r = await read();
 							if (r.short) await expect.poll(async () => (r = await read()).rows, { timeout: 2000, intervals: [30, 60, 120] }).toBe(0).catch(() => undefined);
 							if (r.short && r.rows) misses.push(`${visible} px visible, line ${12 - r.after}: ${r.rows} rows hidden`);
 							if (r.short) low++;
-							// Then a letter. Safari scrolls the text as it is typed, and in the one-line strip that cut the foot off the letters.
+							// Then a letter. Safari scrolls the text as it is typed, and by more on an iPhone than here, so the whole line has to fit,
+							// its room above and below the letters included.
 							await settled(page);
 							const before = (await read()).scroll;
 							await page.keyboard.type('c');
