@@ -125,6 +125,9 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 });
 
 // A FIRST VISIT has no copy of its own, so the shell paints the one the build made (scripts/bake-studio-first-slide.mjs).
+/** The app's own file, as Astro asks for it first and, a second after a failure, once more (`?astro-retry=<time>`). */
+const APP = /\/_astro\/StudioIsland\.[^/]*\.js(\?|$)/;
+
 // The app's code is held until the copy shows: the shell takes no copy once the app has mounted, and on a fast local link
 // the app can win. The engine and the newcomer bake (`<mode>.json`, which the app paints) stay out, so only the copy can show.
 async function holdLiveSlide(page: import('@playwright/test').Page) {
@@ -135,7 +138,7 @@ async function holdLiveSlide(page: import('@playwright/test').Page) {
 	const app = new Promise<void>((r) => {
 		mount = r;
 	});
-	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, async (route) => {
+	await page.route(APP, async (route) => {
 		await app;
 		await route.continue();
 	});
@@ -445,10 +448,10 @@ for (const [what, answer] of [
 }
 
 test('a first visit whose app never loads keeps the first slide on screen', async ({ page }) => {
-	const failed = page.waitForEvent('requestfailed', (r) => /\/StudioIsland\./.test(r.url()));
-	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, (route) => route.abort());
+	const gaveUp = page.waitForEvent('requestfailed', (r) => r.url().includes('?astro-retry='));
+	await page.route(APP, (route) => route.abort());
 	await page.goto('/studio/', { waitUntil: 'commit' });
-	await failed;
+	await gaveUp;
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
@@ -540,8 +543,8 @@ test('fonts that land late re-fade the live slide under the first one, never in 
 
 test('an app that never starts offers a reload after 20 s, and one that starts never shows it @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	const late = page.locator('.studio-late');
-	const app = /\/_astro\/StudioIsland\.[^/]*\.js$/;
-	await page.route(app, (route) => route.abort());
+	let reloading = false;
+	await page.route(APP, (route) => (reloading ? route.continue() : route.abort()));
 	await page.goto('/studio/', { waitUntil: 'commit' });
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await expect(late).toBeHidden();
@@ -550,8 +553,11 @@ test('an app that never starts offers a reload after 20 s, and one that starts n
 	await expect(late).toBeVisible();
 	const [bar, box] = await Promise.all([late.boundingBox(), page.locator('#ssr-slidebox').boundingBox()]);
 	expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))), 'the bar is not on the foot of the slide').toBeLessThanOrEqual(1);
-	await page.unroute(app);
 	await page.evaluate(() => history.replaceState(null, '', '#kept'));
+	// The app stays away until the press has asked for the page. Let in sooner, it starts by itself and takes the bar with it.
+	page.on('request', (r) => {
+		if (r.isNavigationRequest() && r.frame() === page.mainFrame()) reloading = true;
+	});
 	await late.getByRole('link', { name: 'Reload' }).click({ noWaitAfter: true });
 	// The new page's own live slide: a count of zero shells is also true of the page being replaced.
 	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
