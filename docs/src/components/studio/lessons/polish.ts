@@ -6,7 +6,7 @@
 // Steps and endings: ./steps.ts; every line lives in ./lines.ts.
 
 import { type LessonActions, type LessonBuild, SEL, settle, visible } from './lesson-kit';
-import { LESSON_LINES } from './lines';
+import { LESSON_LINES, SHARED_LINES as S } from './lines';
 import { AT, composing, element, find, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 const C = LESSON_LINES.coach;
@@ -33,11 +33,16 @@ const coach = lesson(async (ctx) => {
 
 const fixRow = named('[role="menuitem"], [role="dialog"] button', 'Fix all issues');
 
+/** The Studio's root, once it has checked the deck's text. */
+const CHECKED = '[data-assessed-chars]';
+
 const fixAll = lesson(async (ctx, env) => {
-	// The command is in the action list only while there is something to fix.
+	// The command is in the action list only while there is something to fix, which the Studio knows once it has checked the
+	// deck. On a slow phone that is after the lesson starts, and "nothing to fix" before then is false.
 	const fixed = () => !env.can('fix-all');
-	if (fixed()) await stopHere(ctx, { say: F.nothing, point: SEL.fixAll });
 	await tell(ctx, { say: F.what });
+	if (!(await settle(ctx, () => !fixed() || element(CHECKED) != null, 20_000))) await stopHere(ctx, { say: S.stuck });
+	if (fixed()) await stopHere(ctx, { say: F.nothing, point: SEL.fixAll });
 	await openEditor(ctx);
 	if (on(SEL.fixAll)) await step(ctx, { say: F.press, target: SEL.fixAll, perform: (a) => a.run('fix-all'), effect: fixed });
 	else {

@@ -46,7 +46,7 @@ const newDeck = lesson(async (ctx) => {
 
 /** What the import lesson brings in: nobody has a file at hand just to learn where Import is. */
 const SAMPLE_NAME = 'A sample from a file';
-const SAMPLE_DECK = `# ${SAMPLE_NAME}\n\nThis deck came in through Import.\n\n---\n\n## It is an ordinary deck now\n\n- Change any word.\n- Add a slide.\n- Delete it when you are done.\n`;
+const SAMPLE_DECK = `<!-- @meta{title} -->\n\n# ${SAMPLE_NAME}\n\n\`Imported\`\n\nThis deck came in through Import.\n\n---\n\n<!-- @meta{cards-grid, class=three} -->\n\n## It is an ordinary deck now.\n\n- Change it\n  - Press any word and type.\n- Add to it\n  - New slide puts one after this.\n- Delete it\n  - Use the bin beside its name.\n`;
 const importRow = named('[role="menu"] [role="menuitem"]', 'Import deck');
 const sampleRow = named('[role="menu"] [role="menuitem"]', SAMPLE_NAME);
 
@@ -62,8 +62,6 @@ function importSample(): void {
 
 const importDeck = lesson(async (ctx) => {
 	await tell(ctx, { say: I.what });
-	await tell(ctx, { say: I.kinds });
-	await tell(ctx, { say: I.exports });
 	const was = deckName();
 	const opened = () => deckName() !== was;
 	const who = await step(ctx, { say: I.press, target: SEL.deckSwitcher, perform: importSample, effect: () => importRow() != null || opened() });
@@ -74,6 +72,8 @@ const importDeck = lesson(async (ctx) => {
 		// The menu is still open, with the new deck in it: pressing its name closes the menu on it.
 		await step(ctx, { say: I.pick, target: sampleRow, perform: (a) => a.press(sampleRow), effect: () => importRow() == null });
 	}
+	await tell(ctx, { say: I.kinds });
+	await tell(ctx, { say: I.exports });
 	await tell(ctx, { say: I.done, point: SEL.deckSwitcher });
 });
 

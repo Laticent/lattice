@@ -141,10 +141,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const SIDEWAYS = { width: 844, height: 390 };
 /** Desktop runs in Firefox too (`gecko` has no `isMobile`, so it takes no phone). */
 const SCREENS = [
-	{ name: 'a phone', by: 'finger', watched: true, use: PHONE },
-	{ name: 'an upright tablet', by: 'finger', watched: false, use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
-	{ name: 'a sideways tablet', by: 'finger', watched: false, use: { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true } },
-	{ name: 'a desktop', by: 'mouse', watched: true, use: { viewport: { width: 1440, height: 900 } } },
+	{ name: 'a phone', by: 'finger', watched: () => true, use: PHONE },
+	{ name: 'an upright tablet', by: 'finger', watched: () => false, use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
+	{ name: 'a sideways tablet', by: 'finger', watched: () => false, use: { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true } },
+	{ name: 'a desktop', by: 'mouse', watched: (id: string) => /^(write-slide|change-theme|coach|fix-all|reshape|speaker-notes)$/.test(id), use: { viewport: { width: 1440, height: 900 } } },
 ] as const;
 
 for (const screen of SCREENS) {
@@ -156,9 +156,9 @@ for (const screen of SCREENS) {
 				await takeLesson(page, id, screen.by);
 			});
 		}
-		// Nobody presses anything: after each turn the lesson takes the step itself, and still does what it teaches. On the
-		// two screens whose routes differ most; the tablet takes one or the other.
-		for (const { id, question } of screen.watched ? LESSONS : []) {
+		// Nobody presses anything: after each turn the lesson takes the step itself, and still does what it teaches. All of them
+		// on a phone; on a desktop, those that take another route there.
+		for (const { id, question } of LESSONS.filter((l) => screen.watched(l.id))) {
 			test(`"${question}" finishes for someone who only watches`, async ({ page }) => {
 				await takeLesson(page, id, 'nobody');
 			});
@@ -245,7 +245,9 @@ test.describe('a lesson whose step fails is not done', () => {
 // pointed at nothing, and changed a deck nobody could see.
 test.describe('on a phone held sideways', () => {
 	test.use({ ...PHONE, viewport: SIDEWAYS });
-	for (const { id, question } of LESSONS) {
+	// The wait is one piece of code in front of every lesson (`lesson()` in steps.ts), so three stand for them all: one that
+	// leaves the deck alone, one the person types in, one that opens the gallery.
+	for (const { id, question } of LESSONS.filter((l) => ['present', 'write-slide', 'add-slide'].includes(l.id))) {
 		test(`"${question}" asks for the phone to be turned, then goes on to the end`, async ({ page }) => {
 			await takeLesson(page, id, 'finger', async () => {
 				await open(page, id);

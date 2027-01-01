@@ -240,9 +240,18 @@ describe('a lesson ends as done only when it was', () => {
 	it('"Fix all" with nothing to fix says so, changes nothing, and stays to be done', async () => {
 		const build = await loadLesson('fix-all');
 		const { log, ctx } = harness('waits');
+		onScreen({ 'data-assessed-chars': '120' });
 		expect(await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' }))(ctx))).toBe('stopped');
 		expect(log).toContain(`say:${LESSON_LINES['fix-all'].nothing}`);
 		expect(log.some((l) => l.startsWith('run:'))).toBe(false);
+	});
+
+	it('"Fix all" never says there is nothing to fix before the Studio has checked the deck', async () => {
+		const build = await loadLesson('fix-all');
+		const { log, ctx } = harness('waits');
+		expect(await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' }))(ctx))).toBe('stopped');
+		expect(log).not.toContain(`say:${LESSON_LINES['fix-all'].nothing}`);
+		expect(log).toContain(`say:${SHARED_LINES.stuck}`);
 	});
 });
 
