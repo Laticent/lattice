@@ -46,7 +46,7 @@ const newDeck = lesson(async (ctx) => {
 
 /** What the import lesson brings in: nobody has a file at hand just to learn where Import is. */
 const SAMPLE_NAME = 'A sample from a file';
-const SAMPLE_DECK = `<!-- @meta{title} -->\n\n# ${SAMPLE_NAME}\n\n\`Imported\`\n\nThis deck came in through Import.\n\n---\n\n<!-- @meta{cards-grid, class=three} -->\n\n## It is an ordinary deck now.\n\n- Change it\n  - Press any word and type.\n- Add to it\n  - New slide puts one after this.\n- Delete it\n  - Use the bin beside its name.\n`;
+const SAMPLE_DECK = `<!-- @meta{title} -->\n\n# ${SAMPLE_NAME}\n\n\`Imported\`\n\nThis deck came in through Import.\n\n---\n\n<!-- @meta{cards-grid, class=three} -->\n\n## It is an ordinary deck now.\n\n- Change it\n  - Press any word and type.\n- Add to it\n  - New slide puts one after this.\n- Delete it\n  - Use the trash beside its name.\n`;
 const importRow = named('[role="menu"] [role="menuitem"]', 'Import deck');
 const sampleRow = named('[role="menu"] [role="menuitem"]', SAMPLE_NAME);
 

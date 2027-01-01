@@ -37,7 +37,7 @@ export const LESSON_LINES = {
 	},
 	'import-deck': {
 		what: 'Import opens a deck from a file. It comes in as a new deck, and this one stays as it is.',
-		kinds: 'It opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.',
+		kinds: 'Import opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.',
 		/** The limit people meet first: an ordinary PowerPoint is refused (deck-import.ts NO_SOURCE_PPTX). */
 		exports: 'A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.',
 		press: 'Your decks live under the deck name at the top. Press it.',
