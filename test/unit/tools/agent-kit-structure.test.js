@@ -53,7 +53,7 @@ test('agent kit structure', { skip }, async (t) => {
 	});
 
 	await t.test('the nightly skill scan has a target for every kit file', () => {
-		// A renamed folder once stopped that scan for nine nights (tools/scan-skills.sh).
+		// A renamed folder once stopped that scan for ten nights (tools/scan-skills.sh).
 		const r = spawnSync('bash', [path.join(ROOT, 'tools', 'scan-skills.sh'), KIT, '--list'], { encoding: 'utf8' });
 		assert.equal(r.status, 0, `the target list in tools/scan-skills.sh no longer matches the kit:\n${r.stderr}`);
 	});

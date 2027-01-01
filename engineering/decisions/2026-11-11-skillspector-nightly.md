@@ -96,9 +96,9 @@ step surviving to record it, the SARIF upload "complete", and the job green.
   re-runs `npm run scan:skills` and reviews whatever is new.
 - A baseline rule is an exception a reviewer signs. Keep each one scoped to a file and a phrase.
 
-## 6. Nine nights without a scan (found 2027-01-01)
+## 6. Ten nights without a scan (found 2027-01-01)
 
-No night from 2026-12-23 to 31 completed a scan, and every run was green. The rename had turned the kit's `components/` into
+No night from 2026-12-23 to 2027-01-01 completed a scan, and every run was green. The rename had turned the kit's `components/` into
 `layouts/`; the script stopped at the first missing target, and the issue comment said only that the scan
 did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit without a target.
 
@@ -109,6 +109,9 @@ did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit wit
   target that gave no readable report or SARIF counts the same, also when only its SARIF failed: that night is not clean.
 - **"Files read only in part" is a column now.** The scanner cannot fully resolve some text with some of its rules
   (`math.md`, `check.mjs`) and says so itself. It is no finding, but it is not full cover either.
+- **A read the scanner gave up is a hole.** At 300 s per file and rule group it stops, drops what it had not reached and
+  exits 0; on a busy machine `check.mjs` lost 18 results that way. Every reason for an unfinished read except three that lie
+  in the text itself now makes the scan incomplete, and the limit is 900 s.
 - **Code scanning gets only a complete scan, and only open findings.** The scanner's SARIF also lists what the baseline
   excuses, marked `suppressions`; code scanning shows those as open alerts, 361 of 369 results on 2027-01-01. They are left out of
   the upload, and the alerts close by themselves. An incomplete scan uploads nothing, because an upload closes the alerts of

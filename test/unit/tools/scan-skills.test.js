@@ -1,7 +1,7 @@
 /**
  * tools/scan-skills.sh: the scan covers the whole kit, says so when it does not, and uploads only what is open.
  *
- * No night from 2026-12-23 to 31 completed a scan: `components/` in the kit had become `layouts/`, the script
+ * No night from 2026-12-23 to 2027-01-01 completed a scan: `components/` in the kit had become `layouts/`, the script
  * stopped at the first missing target, and the job stayed green. These run the script on a made-up kit with a stand-in
  * scanner. Its target list is checked against the BUILT kit in agent-kit-structure.test.js, so the PR that renames or
  * adds a kit folder fails there.
@@ -15,11 +15,8 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const SCRIPT = path.join(ROOT, 'tools', 'scan-skills.sh');
 
-const run = (args, env = {}) => spawnSync('bash', [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
-
-/** A kit with every target the script names, and a scanner that reports one open and one excused finding per target. */
+/** A repository with one skill of its own, a kit with every target the script names, and a scanner that reports one open and one excused finding per target. */
 function fixture(t) {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-skills-'));
 	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -34,16 +31,22 @@ function fixture(t) {
 		fs.mkdirSync(path.dirname(path.join(kit, f)), { recursive: true });
 		fs.writeFileSync(path.join(kit, f), 'x\n');
 	}
+	const repo = path.join(dir, 'repo');
+	fs.mkdirSync(path.join(repo, '.claude/skills/own'), { recursive: true });
+	fs.writeFileSync(path.join(repo, '.claude/skills/own/SKILL.md'), 'x\n');
+	fs.mkdirSync(path.join(repo, 'tools'));
+	const script = path.join(repo, 'tools/scan-skills.sh');
+	fs.copyFileSync(path.join(ROOT, 'tools/scan-skills.sh'), script);
 	const bin = path.join(dir, 'bin');
 	fs.mkdirSync(bin);
 	// Called as: skillspector scan <dir> … -f json|sarif -o <file>. BREAK="<format> <how>" spoils the `review` target:
-	// `none` writes nothing, `exit2` writes a whole file and fails (the real scanner does that), anything else is the file's text.
+	// `none` writes nothing, `exit1` and `exit2` write a whole file first (the real scanner does that), anything else is the file's text.
 	fs.writeFileSync(path.join(bin, 'skillspector'), `#!/usr/bin/env bash
 target="$2"
 while [ $# -gt 0 ]; do case "$1" in -f) fmt="$2"; shift ;; -o) out="$2"; shift ;; esac; shift; done
 how=""; [ "$(basename "$target")" = review ] && [ "\${BREAK%% *}" = "$fmt" ] && how="\${BREAK#* }"
-case "$how" in none) exit 0 ;; "" | exit2) ;; *) echo "$how" >"$out"; exit 0 ;; esac
-rc=0; [ "$how" = exit2 ] && rc=2
+case "$how" in none) exit 0 ;; "" | exit?) ;; *) echo "$how" >"$out"; exit 0 ;; esac
+rc=0; case "$how" in exit?) rc="\${how#exit}" ;; esac
 if [ "$fmt" = json ]; then
   echo '{"issues":[],"suppressed_count":1,"analysis_completeness":{"partially_inspected_files":4}}' >"$out"; exit $rc
 fi
@@ -55,8 +58,12 @@ exit $rc
 	const sarif = path.join(dir, 'sarif');
 	return {
 		kit,
+		repo,
 		sarif: path.join(sarif, 'skillspector.sarif'),
-		scan: (env) => run([kit, '--md', md, '--sarif-dir', sarif], { PATH: `${bin}${path.delimiter}${process.env.PATH}`, ...env }),
+		scan: (env) => spawnSync('bash', [script, kit, '--md', md, '--sarif-dir', sarif], {
+			encoding: 'utf8',
+			env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, ...env },
+		}),
 		report: () => fs.readFileSync(md, 'utf8'),
 	};
 }
@@ -90,6 +97,37 @@ test('a new folder inside a covered one is named by its own path', (t) => {
 	assert.equal(f.scan().status, 2);
 	assert.match(f.report(), /^- no target covers plugin\/commands in the kit$/m);
 });
+
+test('an open finding is exit 1, and a complete scan: it is uploaded', (t) => {
+	const f = fixture(t);
+	const r = f.scan({ BREAK: 'json exit1' });
+	assert.equal(r.status, 1, r.stderr);
+	assert.match(f.report(), /\| kit\/review \| FINDINGS \|/);
+	assert.equal(fs.existsSync(f.sarif), true);
+});
+
+test('a linked file and a skill folder without SKILL.md are gaps too', (t) => {
+	const f = fixture(t);
+	fs.symlinkSync('README.md', path.join(f.kit, 'linked.md'));
+	fs.mkdirSync(path.join(f.repo, '.claude/skills/empty'));
+	assert.equal(f.scan().status, 2);
+	assert.match(f.report(), /^- no target covers linked\.md in the kit$/m);
+	assert.match(f.report(), /^- \.claude\/skills\/empty has no SKILL\.md/m);
+});
+
+// The scanner exits 0 when a file reaches its time limit, and says so only here.
+const CUT = {
+	json: '{"issues":[],"analysis_completeness":{"ledger_exceptions":[{"reason_code":"static_parse_limit"},{"reason_code":"runtime_limit"}]}}',
+	sarif: '{"runs":[{"tool":{"driver":{}},"invocations":[{"toolExecutionNotifications":[{"properties":{"reasonCode":"runtime_limit"}}]}]}]}',
+};
+for (const kind of ['json', 'sarif']) {
+	test(`the ${kind} scan ran out of time on a file: incomplete, with the reason, nothing uploaded`, (t) => {
+		const f = fixture(t);
+		assert.equal(f.scan({ BREAK: `${kind} ${CUT[kind]}` }).status, 2);
+		assert.match(f.report(), /^- kit\/review was scanned only in part \(runtime_limit\)$/m);
+		assert.equal(fs.existsSync(f.sarif), false);
+	});
+}
 
 // One target's bad result must not pass for a clean one: an upload without it closes its alerts.
 for (const [what, BREAK] of [

@@ -96,7 +96,7 @@ NOT_SCANNED=(LICENSE LICENSE-EXCEPTIONS NOTICE.md THIRD-PARTY-LICENSES.txt)
 # COVERAGE, BOTH WAYS. A scan that covered less than the kit must not read as a clean night. Each skill group holds at
 # least one skill, every named target exists, and every kit file sits under a target or in NOT_SCANNED. A gap makes the
 # scan incomplete (exit 2) and is named in the report; the targets that do exist are still scanned. Before this, one
-# renamed folder (`components` became `layouts`) stopped the scan on nine nights, 2026-12-23 to 31, and the report did not say why.
+# renamed folder (`components` became `layouts`) stopped the scan on ten nights, 2026-12-23 to 2027-01-01, and the report did not say why.
 GAPS=()
 for group in "$ROOT/.claude/skills" "$KIT/plugin/skills" "$KIT/repo/skills"; do
   compgen -G "$group/*/SKILL.md" >/dev/null || GAPS+=("no SKILL.md under ${group#"$ROOT"/}")
@@ -139,12 +139,13 @@ printf '%s\n' "${GAPS[@]+"${GAPS[@]}"}" >"$WORK/gaps"
 # Record the targets in order first: the summary and the SARIF merge read these lists, so the
 # report's order does not depend on which scan finishes first.
 : >"$WORK/names"
-: >"$WORK/jobs"
+# The jobs run in reverse: the slowest target by far, review/, is near the end, and started last it runs on alone.
+JOBLIST=()
 for t in "${TARGETS[@]}"; do
   IFS='|' read -r name dir <<<"$t"
   slug="${name//\//__}"
   echo "$name|$slug" >>"$WORK/names"
-  printf '%s|%s\0' "$slug" "$dir" >>"$WORK/jobs"
+  JOBLIST=("$slug|$dir" "${JOBLIST[@]+"${JOBLIST[@]}"}")
   if [ -n "$SARIF_DIR" ]; then
     # Where a reader finds the scanned files: repo-relative for our own skills, and under a
     # `Laticent/kits/ai/` prefix for the kit, which lives in that repository and not in this tree.
@@ -176,11 +177,16 @@ scan_one() {
 }
 export -f scan_one
 export BASELINE WORK SARIF_DIR
+# The scanner gives each group of rules 300 s per file. check.mjs comes near that on a busy machine, and one group that
+# ran out dropped 18 results on 2027-01-01. A file that still runs out makes the scan incomplete, below.
+export SKILLSPECTOR_MAX_STATIC_ANALYSIS_SECONDS_PER_ARTIFACT="${SKILLSPECTOR_MAX_STATIC_ANALYSIS_SECONDS_PER_ARTIFACT:-900}"
 JOBS="${SCAN_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
+printf '%s\0' "${JOBLIST[@]}" >"$WORK/jobs"
 xargs -0 -n 1 -P "$JOBS" bash -c 'scan_one "$1"' _ <"$WORK/jobs"
 
 # A HOLE is a target whose result cannot be trusted: the scanner failed (exit 2 or more, which still writes a file), or
-# its report or SARIF is missing, unreadable or empty. Exit 1 is a finding, or a high risk score, and is a full result.
+# its report or SARIF is missing, unreadable or empty, or the scanner stopped early on a file and still exits 0, which is
+# what it does when a file reaches the time limit. Exit 1 is a finding, or a high risk score, and is a full result.
 # A hole makes the scan incomplete, like a gap. Without the SARIF half, one failed upload file closed that target's alerts.
 node - "$WORK" "${SARIF_DIR:+sarif}" >>"$WORK/gaps" <<'EOF' || echo "the results could not be read" >>"$WORK/gaps"
 const fs = require('node:fs');
@@ -188,12 +194,22 @@ const path = require('node:path');
 const [dir, wantSarif] = process.argv.slice(2);
 const read = (file) => { try { return fs.readFileSync(path.join(dir, file), 'utf8'); } catch { return ''; } };
 const json = (file) => { try { return JSON.parse(read(file)); } catch { return null; } };
+// The three reasons for an unfinished read that lie in the text itself and come back in every scan: the report counts
+// those files. Any OTHER reason (the time limit, a size limit, a crashed rule, one a later version adds) lost findings.
+const NORMAL = new Set(['static_parse_limit', 'obfuscated_instruction_text', 'reference_missing']);
+const early = (reasons) => [...new Set(reasons.filter((r) => r && !NORMAL.has(r)))];
 const failed = (file) => !/^[01]\n$/.test(read(file));
 for (const line of read('names').trim().split('\n')) {
   const [name, slug] = line.split('|');
   const report = json(`${slug}.json`);
   const noReport = failed(`${slug}.rc`) || !(Array.isArray(report?.issues) || Array.isArray(report?.skills));
-  const noSarif = wantSarif && (failed(`${slug}.sarif-rc`) || !json(`${slug}.sarif`)?.runs?.length);
+  const runs = wantSarif ? json(`${slug}.sarif`)?.runs : [];
+  const noSarif = wantSarif && (failed(`${slug}.sarif-rc`) || !runs?.length);
+  const cut = early([
+    ...(report?.skills ?? [report]).flatMap((r) => r?.analysis_completeness?.ledger_exceptions ?? []).map((e) => e.reason_code),
+    ...(runs ?? []).flatMap((r) => r.invocations ?? []).flatMap((i) => i.toolExecutionNotifications ?? []).map((n) => n.properties?.reasonCode),
+  ]);
+  if (cut.length) console.log(`${name} was scanned only in part (${cut.join(', ')})`);
   if (!noReport && !noSarif) continue;
   console.log(`${name} could not be scanned${noReport ? '' : ' for code scanning (its SARIF)'}`);
   console.error(`scan-skills: INCOMPLETE, ${name} could not be scanned. The end of its log:\n${read(`${slug}.log`).trim().split('\n').slice(-5).join('\n')}`);
