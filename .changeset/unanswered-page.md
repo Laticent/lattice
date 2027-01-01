@@ -1,4 +1,4 @@
 ---
 ---
 
-On a connection that is open but dead, a page you have opened before now appears after 5 seconds instead of staying blank.
+On a connection that is open but dead, a Studio you have used before now opens after 5 seconds instead of staying blank.

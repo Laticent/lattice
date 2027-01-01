@@ -9,7 +9,7 @@
  *
  * Strategies (GET only; anything else passes straight through):
  *   • Navigations (HTML)      network-first, cache fallback, then /offline/. A server
- *     that stays silent for PAGE_WAIT_MS counts as no network, if the page is saved.
+ *     that stays silent for PAGE_WAIT_MS counts as no network for the Studio, if it is saved whole.
  *     Fresh content always wins when online — a deploy needs no SW version bump.
  *     Query-stringed navigations are served but never cached: Cache Storage
  *     ignores Cache-Control, and the OpenRouter OAuth callback (?code=…) — or
@@ -339,10 +339,11 @@ async function holdPage(request) {
 // without a first word the saved copy opens. The late answer is thrown away: shown, it would replace a page in use; stored, it
 // would be the next offline start, whose own files were never fetched. The next open asks the server as always.
 //
-// THE SAVED COPY OPENS ONLY WITH ITS OWN FILES (`hasItsFiles`). A slow line can be alive, and a server that was published again no
-// longer has the old page's files: without them the page opened with no engine, where waiting showed the new one. So a page
-// that is not saved, or not whole, keeps waiting. So does one the recovery asks for (`__fresh`, src/lib/stale-deploy-recovery.js):
-// it is there to get away from the saved copy.
+// ONLY THE STUDIO, AND ONLY WITH ITS OWN FILES. A slow line can be alive, and a server that was published again no longer has the
+// old page's files: without them the page opened with no engine, where waiting showed the new one. What is stored does not say
+// by itself that a page can start (a visit can end before its engine arrives), so the Studio says it, once it has drawn a slide
+// (`noteStarted`). Every other page keeps waiting, as does one the recovery asks for (`__fresh`,
+// src/lib/stale-deploy-recovery.js): it is there to get away from the saved copy.
 const PAGE_WAIT_MS = 5000;
 /** The saved page once the server has been silent too long. Never settles when there is none to open. */
 async function savedWhenSilent(request, late) {
@@ -352,26 +353,55 @@ async function savedWhenSilent(request, late) {
 	late.opened = true;
 	return saved;
 }
-/** The saved copy of a page, if its own files are saved too. */
+/** The saved copy of a page, if it has started before and its own files are still saved. */
 async function savedWhole(request) {
 	if (new URL(request.url).searchParams.has('__fresh')) return null;
 	const saved = await caches.match(request, { ignoreSearch: true });
-	return saved && (await hasItsFiles(await saved.clone().text())) ? saved : null;
+	return saved && (await canStart(request.url, await saved.clone().text())) ? saved : null;
 }
+/** The scripts and styles a page names, by path. Their names change with what is in them, so the list also says which page it is. */
+const pageFiles = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]))];
+/** Where the note of a start is kept: in the engine's own directory, so a newer version's note replaces it (`sweepEntries`). */
+const startNote = (url, engine) => new URL(`/playground/v/${engine}/started${new URL(url).pathname}`, url).href;
 /**
- * Whether the scripts and styles a page loads at once are stored, and its engine's directory with them. A page names only the directory,
- * not each file it takes from it, so the order tells: a file is evicted only when another version of it is stored (`sweepEntries`),
- * and the listing is oldest first. So the directory is whole if nothing of another version was stored after its first file.
+ * The Studio drew a slide: note that this page starts, if the saved copy is this page. `files` is what the page has in it. A file the
+ * browser took from its own cache never came through this worker (Firefox, after a first visit), so it is stored now.
  */
-async function hasItsFiles(html) {
-	const urls = (await (await caches.open(ASSETS)).keys()).map((key) => key.url);
-	const paths = new Set(urls.map((url) => new URL(url).pathname));
-	for (const [, file] of html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)) if (!paths.has(file)) return false;
+async function noteStarted(url, { engine, files }) {
+	const saved = await (await caches.open(PAGES)).match(url, { ignoreSearch: true });
+	const html = saved ? await saved.text() : '';
+	const own = pageFiles(html);
+	if (html.match(HASH_DIR)?.[1] !== engine || !own.every((file) => files.includes(file))) return;
+	const assets = await caches.open(ASSETS);
+	for (const file of own) {
+		const at = new URL(file, url).href;
+		if (await assets.match(at)) continue;
+		const answer = await fetch(at);
+		if (!answer.ok) return;
+		await put(ASSETS, at, answer);
+	}
+	const note = startNote(url, engine);
+	const text = JSON.stringify(own);
+	if ((await (await assets.match(note))?.text()) !== text) await put(ASSETS, note, new Response(text));
+}
+self.addEventListener('message', (event) => {
+	if (event.data?.type === 'studio-started') event.waitUntil(noteStarted(event.source.url, event.data).catch(() => {}));
+});
+/**
+ * Whether a saved page can start from what is stored: it did so before, and nothing it used was evicted since. An engine file is
+ * evicted only when another version's is stored, and the listing is oldest first, so nothing of another version may come after
+ * this version's first file.
+ */
+async function canStart(url, html) {
 	const engine = html.match(HASH_DIR)?.[1];
-	if (!engine) return true;
-	const versions = urls.map((url) => url.match(HASH_DIR)?.[1]).filter(Boolean);
-	const first = versions.indexOf(engine);
-	return first >= 0 && versions.slice(first).every((version) => version === engine);
+	const own = pageFiles(html);
+	const assets = await caches.open(ASSETS);
+	const note = engine && (await assets.match(startNote(url, engine)));
+	if (!note || (await note.text()) !== JSON.stringify(own)) return false;
+	const urls = (await assets.keys()).map((key) => key.url);
+	const paths = new Set(urls.map((stored) => new URL(stored).pathname));
+	const versions = urls.map((stored) => stored.match(HASH_DIR)?.[1]).filter(Boolean);
+	return own.every((file) => paths.has(file)) && versions.slice(versions.indexOf(engine)).every((version) => version === engine);
 }
 
 /** Network-first: fresh page when online, cached copy (or offline page) when not, or when the server stays silent. */

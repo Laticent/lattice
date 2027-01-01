@@ -21,7 +21,7 @@ const NEW_ENGINE = 'ffffffffffff';
  *  worker waits. */
 async function site() {
 	const line = { mute: false, newer: false, published: false, slow: false };
-	const { server, origin } = await serveDist(undefined, undefined, { gone: () => false, keeps: false, page: (html) => (line.newer ? html.replace('<html', '<html data-newer').replace(ENGINE, line.published ? `$1${NEW_ENGINE}` : '$&') : html) });
+	const { server, origin } = await serveDist(undefined, undefined, { gone: () => false, page: (html) => (line.newer ? html.replace('<html', '<html data-newer').replace(ENGINE, line.published ? `$1${NEW_ENGINE}` : '$&') : html) });
 	const [answer] = server.listeners('request') as ((req: IncomingMessage, res: ServerResponse) => void)[];
 	const oldEngine = readdirSync(join(DIST, 'playground/v'))[0];
 	const waiting: (() => void)[] = [];
@@ -50,6 +50,8 @@ async function visit(page: Page, url: string) {
 	await workerInControl(page);
 	await page.reload();
 	await waitForStudioPaint(page);
+	// The page tells the worker that it started once it idles, seconds after its first slide.
+	await expect.poll(() => page.evaluate(async () => (await (await caches.open('feybon-v1-assets')).keys()).some((key) => key.url.includes('/started/'))), { timeout: 60_000 }).toBe(true);
 	await workerStoreSettled(page);
 }
 
