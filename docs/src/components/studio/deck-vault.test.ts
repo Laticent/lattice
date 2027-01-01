@@ -1923,7 +1923,7 @@ describe('saving', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(edited);
 	});
-	it('its save fails, another device deletes the deck and brings it back: this tab lists it again', async () => {
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again, and shows what changes there', async () => {
 		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
 		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
 		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
@@ -1942,8 +1942,12 @@ describe('saving', () => {
 			a.write = real;
 			await new DeckVault({ vault: b, slot: 1 }).remove('d');
 			await expect.poll(ids).not.toContain('d');
-			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			const back = new DeckVault({ vault: b, slot: 1 });
+			await back.save('d', '', deckA);
 			await expect.poll(ids).toContain('d');
+			// Nothing unsaved is on the screen now, so the next change from there shows at once.
+			await back.save('d', deckA, `${deckA}\nFrom there.\n`);
+			await expect.poll(() => loadSource('d')).toContain('From there.');
 		} finally {
 			await a.close?.();
 			await b.close?.();
