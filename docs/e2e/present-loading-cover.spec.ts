@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { pressAt } from './press-at';
 import { expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
 
 // THE LOADING COVER TAKES NO TAP AS A CANCEL. Present's first open loads its chunk, and a cover shows until it lands. On a
@@ -10,12 +11,6 @@ import { expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
 test.beforeEach(async ({ page }, info) => {
 	if (info.project.name === 'webkit-phone') await page.setViewportSize({ width: 402, height: 874 });
 });
-
-/** A finger where the project has touch, a mouse elsewhere: the second press must be on the same spot either way. */
-async function pressAt(page: Page, x: number, y: number) {
-	if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
-	else await page.mouse.click(x, y);
-}
 
 /** Hold every request for Present's chunk until `release()`; the idle warm-up and the click share it. */
 async function holdPresentChunk(page: Page) {

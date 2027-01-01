@@ -414,6 +414,38 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		expect(onZoom).toHaveBeenCalledWith(1);
 	});
 
+	it('a pinch held through a reset does not zoom again until every finger has lifted', () => {
+		// A phone turned while two fingers are down: the turn resets to fit, and the next move used to zoom once more.
+		const { surface, target, handle } = harness();
+		surface.dispatchEvent(touch('touchstart', [[400, 300], [600, 300]]));
+		surface.dispatchEvent(touch('touchmove', [[350, 300], [650, 300]]));
+		expect(target.style.transform).toContain('scale(');
+		handle.reset();
+		const move = touch('touchmove', [[300, 300], [700, 300]]);
+		surface.dispatchEvent(move);
+		expect(target.style.transform).toBe('');
+		expect(move.defaultPrevented).toBe(true);
+		// A third finger joins: the two from before are still down.
+		surface.dispatchEvent(raw('touchstart', { touches: [at(300, 300), at(700, 300), at(500, 500)], targetTouches: [at(300, 300), at(700, 300), at(500, 500)], changed: [at(500, 500)] }));
+		surface.dispatchEvent(touch('touchmove', [[200, 300], [800, 300], [500, 500]]));
+		expect(target.style.transform).toBe('');
+		surface.dispatchEvent(touch('touchend', [[200, 300], [800, 300], [500, 500]]));
+		// Two fresh fingers in one event zoom at once.
+		surface.dispatchEvent(touch('touchstart', [[400, 300], [600, 300]]));
+		surface.dispatchEvent(touch('touchmove', [[350, 300], [650, 300]]));
+		expect(target.style.transform).toContain('scale(1.5)');
+	});
+
+	it('after a reset with no finger down, two fingers that land in two events still pinch', () => {
+		// One on a chart and one beside it: each event names only its own finger as changed, and both are down already.
+		const { surface, target, handle } = harness();
+		cleanSwipe(surface);
+		handle.reset(); // the slide changed
+		for (const x of [400, 600]) surface.dispatchEvent(raw('touchstart', { touches: [at(400, 300), at(600, 300)], targetTouches: [at(x, 300)], changed: [at(x, 300)] }));
+		surface.dispatchEvent(touch('touchmove', [[350, 300], [650, 300]]));
+		expect(target.style.transform).toContain('scale(1.5)');
+	});
+
 	it('a PARTIAL touchcancel re-anchors instead of lurching by the midpoint', () => {
 		const { surface, target } = harness();
 		surface.dispatchEvent(touch('touchstart', [[300, 300], [700, 300]]));

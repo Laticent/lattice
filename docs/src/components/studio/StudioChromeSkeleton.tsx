@@ -1,6 +1,7 @@
 import {
 	ChevronDown, FileSliders, FileText, Gauge, History, ListChecks, Menu as MenuIcon, MoreHorizontal, PanelLeftClose, PanelRightClose, Play, Redo2, Search, Shapes, Share2, SlidersHorizontal, TextSearch, Undo2,
 } from 'lucide-react';
+import { BrandName } from '@/components/site/BrandLockup';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
@@ -192,13 +193,15 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 				    not one, because the app draws two and the parity matrix compares SETS. */}
 				<div className="flex shrink-0 items-center gap-0.5">
 					{/* The app's `BRAND_BOX` minus its hover/focus states, which a pre-paint shell can
-					    never be in — the BOX is what the parity matrix compares. */}
-					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:px-1.5">
-						<FeybonMark mode="light" className="size-7 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 ssr-mark-dark" />
+					    never be in — the BOX is what the parity matrix compares.
+					    `max-[1100px]` because Tailwind sorts `sm:` (rem) after `min-[1100px]:` (px), so
+					    a plain `sm:px-1.5` would win at desktop and set the name 7px too far right. */}
+					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:pl-1.5 sm:max-[1100px]:pr-1.5 min-[1100px]:pr-[2.5px]">
+						<FeybonMark mode="light" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-dark" />
 					</a>
-					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:px-1.5">
+					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:pr-1.5 sm:max-[1100px]:pl-1.5 min-[1100px]:pl-[2.5px]">
 						{/* The wordmark rides the launcher only at !compact. */}
-						<span className="hidden font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)] min-[1100px]:inline" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>
+						<BrandName cap={15.14} height={27} className="hidden text-[var(--text-heading)] min-[1100px]:block" />
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</div>

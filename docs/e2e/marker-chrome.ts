@@ -106,7 +106,10 @@ export async function paintedMarkers(node?: Element): Promise<PaintedMarkers> {
  *      same-origin, so it resolves in-frame);
  *   2. the watcher's re-measure: a trailing debounce, which is a page timer inside each frame. The CALLER installs
  *      Playwright's clock before the page loads (`page.clock.install()`), and this steps that clock well past every
- *      debounce the runtime arms, in every frame at once, so the re-measure has run;
+ *      debounce the runtime arms, in every frame at once, so the re-measure has run. Without that install the step cannot do
+ *      this: a debounce armed before the clock is a real timer, which it does not move, and Playwright's late install can miss
+ *      a frame and throw there (engineering/testing.md, "a first clock call after load"). So a caller that forgot it fails
+ *      here every time, not once in a hundred runs under load;
  *   3. two frames in each preview, so what it wrote has been laid out.
  *
  * `fonts.ready` ALONE would be the wrong condition: it resolves BEFORE the re-measure it is supposed to be waiting for.
@@ -114,6 +117,8 @@ export async function paintedMarkers(node?: Element): Promise<PaintedMarkers> {
  * re-measure itself.
  */
 export async function markersSettled(page: import('@playwright/test').Page, frameSelector = 'iframe.live'): Promise<void> {
+	// `__pwClock` is Playwright's own name for its clock in the page. If a new version renames it, every caller fails here at once.
+	if (!(await page.evaluate(() => '__pwClock' in globalThis))) throw new Error('markersSettled: call page.clock.install() before the page loads');
 	const n = await page.locator(frameSelector).count();
 	const frames = () => Array.from({ length: n }, (_, i) => page.frameLocator(`${frameSelector} >> nth=${i}`).locator('body'));
 	for (const body of frames()) {

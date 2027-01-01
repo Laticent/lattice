@@ -1,4 +1,3 @@
-import { pauseFrames } from './frame-clock';
 import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { enterPresent, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
@@ -54,7 +53,6 @@ test('Stage: every Guide mark keeps its gesture, place, stroke and hand at any S
 		// went to the Stage with the rail, so the console steps back.
 		await dialog.getByRole('button', { name: 'Previous slide' }).click();
 		await expect(dialog.getByText('1 / 2')).toBeVisible();
-		await pauseFrames(page);
 		await recordMarks(stage, 'stage');
 		// Both slides are read in about 22 s of virtual time; step until the reader is done (`readToEnd`).
 		await readToEnd(page, dialog);

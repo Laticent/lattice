@@ -147,38 +147,41 @@ export function checksGreen(runs) {
 }
 
 function gh(args) {
-  return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
 }
 
-function ghJson(endpoint) {
-  return JSON.parse(gh(['api', endpoint]));
+/** One `gh api` read, cut by `jq` to the fields used: the list of open PRs is past 1 MB with every field. */
+function ghJson(endpoint, jq) {
+  return JSON.parse(gh(['api', endpoint, '--jq', jq]));
 }
 
-function pages(endpoint, key) {
+/** Every page of a list; `jq` makes one array of a page and keeps each item, so a short page is the last. */
+function pages(endpoint, jq) {
   const out = [];
   for (let page = 1; page < 20; page++) {
-    const body = ghJson(`${endpoint}${endpoint.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-    const items = key ? body[key] : body;
+    const items = ghJson(`${endpoint}${endpoint.includes('?') ? '&' : '?'}per_page=100&page=${page}`, jq);
     out.push(...items);
     if (items.length < 100) break;
   }
   return out;
 }
 
+const OPEN_PRS = '[.[] | {number, title, html_url, draft, user: {login: .user.login}, labels: [.labels[] | {name}], head: {sha: .head.sha}, auto_merge: (.auto_merge != null)}]';
+
 function armOne(repo, pr, reviewed, dry) {
   const tag = `#${pr.number} ${pr.title}`;
   if (pr.auto_merge) return `armed already  ${tag}`;
   const sha = pr.head.sha;
-  const commit = ghJson(`repos/${repo}/commits/${sha}`);
-  const comments = pages(`repos/${repo}/issues/${pr.number}/comments`).map((c) => c.body);
+  const commit = ghJson(`repos/${repo}/commits/${sha}`, '{message: .commit.message, committedAt: .commit.committer.date}');
+  const comments = pages(`repos/${repo}/issues/${pr.number}/comments`, '[.[].body]');
   if (armedBefore(comments, sha)) return `held           ${tag}: armed on this head before and off now (a stop, or in the queue); a person decides`;
   let labels = pr.labels.map((l) => l.name);
-  if (labels.includes(REVIEWED_LABEL) && !reviewedForHead(pages(`repos/${repo}/issues/${pr.number}/events`), commit.commit.committer.date)) {
+  if (labels.includes(REVIEWED_LABEL) && !reviewedForHead(pages(`repos/${repo}/issues/${pr.number}/events`, '[.[] | {event, created_at, label}]'), commit.committedAt)) {
     labels = labels.filter((l) => l !== REVIEWED_LABEL);
   }
-  const verdict = classify({ message: commit.commit.message, title: pr.title, labels, reviewed });
+  const verdict = classify({ message: commit.message, title: pr.title, labels, reviewed });
   if (!verdict.arm) return `held           ${tag}: ${verdict.reason}`;
-  if (!checksGreen(pages(`repos/${repo}/commits/${sha}/check-runs`, 'check_runs'))) return `not green yet  ${tag}`;
+  if (!checksGreen(pages(`repos/${repo}/commits/${sha}/check-runs`, '[.check_runs[] | {status, conclusion}]'))) return `not green yet  ${tag}`;
   if (dry) return `would arm      ${tag}: ${verdict.reason}`;
   gh(['pr', 'merge', '--auto', '--squash', '--match-head-commit', sha, pr.html_url]);
   gh(['api', '-X', 'POST', `repos/${repo}/issues/${pr.number}/comments`, '-f', `body=Armed by dependabot-arm.yml under the dependency policy (engineering/workflow/automation.md § Dependency updates): ${verdict.reason}. A new head is judged afresh; this head is not armed again if auto-merge comes off.\n\n${MARKER(sha)}`]);
@@ -192,7 +195,7 @@ function main(argv) {
   if (!repo) throw new Error('dependabot-arm: no repository (set GITHUB_REPOSITORY or pass --repo o/r)');
   const reviewed = reviewedPatterns(fs.readFileSync(path.join(ROOT, '.github', 'dependabot.yml'), 'utf8'));
   const lines = [];
-  for (const pr of pages(`repos/${repo}/pulls?state=open`)) {
+  for (const pr of pages(`repos/${repo}/pulls?state=open`, OPEN_PRS)) {
     if (pr.user?.login !== 'dependabot[bot]' || pr.draft) continue;
     // One PR's failure (a gh error, a malformed commit block) is reported and the rest still run.
     try {

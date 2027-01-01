@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type PlaywrightWorkerArgs, type TestInfo, test } from '@playwright/test';
 
 /**
  * The Playground's slide map: a rail of the deck's slides beside the preview (PlaygroundMap.tsx,
@@ -23,6 +23,17 @@ async function openExplore(page: Page, query = '?c=kpi&view=read') {
 async function mapOn(page: Page) {
 	await page.getByRole('button', { name: 'Slide map' }).click();
 	await expect(page.locator(`${RAIL} button[data-unit]`).first()).toBeVisible({ timeout: 30_000 });
+}
+
+/** `pending` from the moment the pane changes size until the deck is placed on the walk's slide, `done` after (PlaygroundApp.tsx, `landWalk`). */
+const land = (page: Page) => page.evaluate(() => document.documentElement.dataset.pgLand);
+
+/** The map open, and the deck placed again in the narrower pane. A jump made before that is placed again too. */
+async function mapOnAndLanded(page: Page) {
+	await mapOn(page);
+	// The browser reports a new size to the page's older observer first, then to this one. Frames cannot say it: a test clock fakes them.
+	await page.evaluate(() => new Promise<void>((resolve) => new ResizeObserver(() => resolve()).observe(document.querySelector('.pg-preview-wrap') as Element)));
+	await expect.poll(() => land(page)).toBe('done');
 }
 
 const current = (page: Page) => page.locator(`${RAIL} button[aria-current="true"]`).getAttribute('data-unit');
@@ -367,36 +378,168 @@ async function jumpAndRest(page: Page): Promise<number> {
 	return total;
 }
 
+/** Every slide with some of itself in the preview. */
+const slidesOnScreen = (page: Page) =>
+	page.evaluate(() => {
+		const f = document.getElementById('preview') as HTMLIFrameElement;
+		const h = (f.contentWindow as Window).innerHeight;
+		return Array.from(f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [])
+			.filter((el) => {
+				const r = el.getBoundingClientRect();
+				return r.bottom > 0 && r.top < h;
+			})
+			.map((el) => el.getAttribute('data-feybon-slide') ?? '');
+	});
+
 /** The bar left the jump's slide for one the reader can see. ON screen, not the MOST on screen: the walk keeps its slide
  *  while any of it shows (the hysteresis in `readingSlideIndex`), which `slideInView` does not. */
 async function barFollowsReader(page: Page, total: number) {
 	await expect
 		.poll(async () => {
 			const at = (await walkPos(page)).split('/')[0].trim();
-			const shown = await page.evaluate(() => {
-				const f = document.getElementById('preview') as HTMLIFrameElement;
-				const h = (f.contentWindow as Window).innerHeight;
-				return Array.from(f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [])
-					.filter((el) => {
-						const r = el.getBoundingClientRect();
-						return r.bottom > 0 && r.top < h;
-					})
-					.map((el) => el.getAttribute('data-feybon-slide') ?? '');
-			});
+			const shown = await slidesOnScreen(page);
 			return at !== String(total) && shown.includes(at) ? 'follows' : `bar ${at}, on screen ${shown.join(',')}`;
 		})
 		.toBe('follows');
 }
 
+/** Keeps the deck in the preview hidden, over what the page sets itself, and gives back the way to show it. A land waits for a hidden deck. */
+async function hideDeck(page: Page) {
+	const rule = await page.locator('#preview').contentFrame().locator('head').evaluateHandle((head) => {
+		const style = document.createElement('style');
+		style.textContent = '.feybon { visibility: hidden !important; }';
+		head.append(style);
+		return style;
+	});
+	return () => rule.evaluate((style) => style.remove());
+}
+
+/** A land is placing the deck and stays at it until the deck is shown, with what this returns. The page's date stands still, so the land's own
+ *  time limit cannot pass; its timers and frames run on. The caller installs the clock before the page loads (`jumpAndRest`). */
+async function landHeld(page: Page) {
+	await expect.poll(() => land(page)).toBe('done');
+	const now = Date.now() + 1000;
+	await page.clock.setFixedTime(now);
+	const show = await hideDeck(page);
+	const size = page.viewportSize() as { width: number; height: number };
+	await page.setViewportSize({ width: size.width, height: size.height - 200 }); // the slides get smaller, so the old scroll no longer fits
+	await expect.poll(() => land(page), { message: 'the resize starts a land' }).toBe('pending');
+	// A deck that is still being scaled to the pane starts the land again, so wait until it keeps its size.
+	await page.evaluate(async () => {
+		const deck = () => (document.getElementById('preview') as HTMLIFrameElement).contentDocument?.querySelector('.feybon')?.scrollHeight;
+		for (let same = 0, last = deck(); same < 10; last = deck()) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			same = deck() === last ? same + 1 : 0;
+		}
+	});
+	await page.clock.setFixedTime(now + 50); // the reader acts after the land began, not in the same millisecond, and before it gives up
+	expect(await land(page), 'the land is still at it').toBe('pending');
+	return show;
+}
+
+const previewScroll = (page: Page) => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentWindow?.scrollY ?? 0);
+
+/** Playwright's Chromium hides scrollbars by default (`--hide-scrollbars`), and so do its Firefox and WebKit here, so this
+ *  one browser keeps them: the reader drags a real 15px scrollbar. */
+async function withScrollbars(playwright: PlaywrightWorkerArgs['playwright'], { project: { use } }: TestInfo, run: (page: Page) => Promise<void>) {
+	const browser = await playwright.chromium.launch({ ...use.launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+	try {
+		const context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport ?? null, storageState: use.storageState });
+		await run(await context.newPage());
+	} finally {
+		await browser.close();
+	}
+}
+
+async function dragScrollbarUp(page: Page) {
+	// The scrollbar's thumb, in page coordinates: right of the document's client width, at the frame's offset.
+	const thumb = await page.evaluate(() => {
+		const f = document.getElementById('preview') as HTMLIFrameElement;
+		const r = f.getBoundingClientRect();
+		const w = f.contentWindow as Window;
+		const root = (f.contentDocument as Document).documentElement;
+		const se = f.contentDocument?.scrollingElement as Element;
+		const track = f.clientHeight;
+		return {
+			x: r.left + root.clientWidth + (f.clientWidth - root.clientWidth) / 2,
+			y: r.top + ((w.scrollY + w.innerHeight / 2) / se.scrollHeight) * track,
+			width: f.clientWidth - root.clientWidth,
+		};
+	});
+	expect(thumb.width, 'this browser draws a classic scrollbar').toBeGreaterThan(0);
+	await page.mouse.move(thumb.x, thumb.y);
+	await page.mouse.down();
+	await page.mouse.move(thumb.x, thumb.y - 60, { steps: 4 });
+	await page.mouse.up();
+}
+
+/** The scroll is over: the browser says so itself, once it has stopped moving the frame. */
+async function scrollBy(page: Page, act: () => Promise<void>) {
+	const scrolled = await page.evaluateHandle(() => {
+		const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window;
+		w.focus();
+		return { over: new Promise((resolve) => w.document.addEventListener('scrollend', resolve, { once: true })) };
+	});
+	await act();
+	await scrolled.evaluate(async ({ over }) => void (await over));
+}
+
+/** The reader scrolls while a land is at it, and stays where they went. */
+async function readerOutranksTheLand(page: Page, act: () => Promise<void>) {
+	await page.clock.install();
+	await openExplore(page, '?c=kpi&view=read&s=variant%3Atrajectory'); // a slide with room above and below
+	const show = await landHeld(page);
+	const before = await previewScroll(page);
+	await scrollBy(page, act);
+	const chosen = await previewScroll(page);
+	expect(Math.abs(chosen - before), 'the preview scrolled').toBeGreaterThan(200);
+	await show();
+	await expect.poll(() => land(page)).toBe('done');
+	expect(await previewScroll(page), 'the land left the reader where they went').toBe(chosen);
+	// ON screen, for the reason `barFollowsReader` gives.
+	await expect.poll(async () => (await slidesOnScreen(page)).includes((await walkPos(page)).split('/')[0].trim()), { message: 'the bar names a slide they can see' }).toBe(true);
+}
+
+for (const [name, key] of [
+	['Space', ' '],
+	['Shift+Space', 'Shift+ '],
+]) {
+	test(`${name} in the preview while the deck is being placed is not undone`, async ({ page }) => {
+		await readerOutranksTheLand(page, () => page.keyboard.press(key));
+	});
+}
+
+test('a drag on the preview scrollbar while the deck is being placed is not undone', async ({ playwright }, testInfo) => {
+	await withScrollbars(playwright, testInfo, (page) => readerOutranksTheLand(page, () => dragScrollbarUp(page)));
+});
+
+test('Space on a button in the preview, which scrolls nothing, leaves the deck to be placed', async ({ page }) => {
+	await page.clock.install();
+	await openExplore(page, '?c=kpi&view=read&s=variant%3Atrajectory');
+	const at = (await walkPos(page)).split('/')[0].trim();
+	const show = await landHeld(page);
+	await page.locator('#preview').contentFrame().locator('body').evaluate((body) => {
+		const button = body.appendChild(body.ownerDocument.createElement('button'));
+		button.style.position = 'fixed';
+		button.focus({ preventScroll: true });
+	});
+	const stale = await previewScroll(page); // where the old size left the scroll
+	await page.keyboard.press(' ');
+	await show();
+	await expect.poll(() => land(page)).toBe('done');
+	expect(await previewScroll(page), 'the land placed the deck').not.toBe(stale);
+	expect(await slideInView(page)).toBe(at);
+});
+
 test('a key that scrolls the preview mid-jump hands the walk to the reader, not to the jump', async ({ page }) => {
 	// THE READER OUTRANKS A JUMP STILL ON ITS WAY. The walk's guard holds while its own smooth scroll is between where
 	// it started and where it is going (`walkEnRoute`, PlaygroundApp.tsx), so a loaded page cannot rename the walk from
 	// the slide the scroll is passing. Space is the one key the shell leaves to the browser: it scrolls the frame by
-	// itself. Only the input clock can tell the guard the reader took over (`NATIVE_SCROLL_KEYS` in `onDeckKey`), and
+	// itself. Only the input clock can tell the guard the reader took over (`isNativeScrollKey` in `onDeckKey`), and
 	// with the clock frozen (`jumpAndRest`), without that stamp the bar stays on the last slide for good.
 	await page.clock.install(); // before the page loads: see `jumpAndRest`
 	await openExplore(page);
-	await mapOn(page);
+	await mapOnAndLanded(page);
 	const total = await jumpAndRest(page);
 	await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentWindow?.focus());
 	// Shift+Space scrolls UP, away from the jump's target: a scroll that reached the target would release the guard by
@@ -407,40 +550,13 @@ test('a key that scrolls the preview mid-jump hands the walk to the reader, not 
 
 test('a drag on the preview scrollbar mid-jump hands the walk to the reader, not to the jump', async ({ playwright }, testInfo) => {
 	// The same rule as the key test above, for the other input that scrolls the frame by itself: the reader dragging its
-	// scrollbar (`onDeckPress`, PlaygroundApp.tsx). Playwright's Chromium hides scrollbars by default
-	// (`--hide-scrollbars`), and so do its Firefox and WebKit here, so this one browser keeps them: the reader drags a
-	// real 15px scrollbar, and its press is what stamps the input clock.
-	const use = testInfo.project.use;
-	const browser = await playwright.chromium.launch({ ...use.launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
-	try {
-		const context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport ?? null, storageState: use.storageState });
-		const page = await context.newPage();
+	// scrollbar (`onDeckPress`, PlaygroundApp.tsx), whose press is what stamps the input clock.
+	await withScrollbars(playwright, testInfo, async (page) => {
 		await page.clock.install(); // before the page loads: see `jumpAndRest`
 		await openExplore(page);
-		await mapOn(page);
+		await mapOnAndLanded(page);
 		const total = await jumpAndRest(page);
-		// The scrollbar's thumb, in page coordinates: right of the document's client width, at the frame's offset.
-		const thumb = await page.evaluate(() => {
-			const f = document.getElementById('preview') as HTMLIFrameElement;
-			const r = f.getBoundingClientRect();
-			const w = f.contentWindow as Window;
-			const root = (f.contentDocument as Document).documentElement;
-			const se = f.contentDocument?.scrollingElement as Element;
-			const track = f.clientHeight;
-			return {
-				x: r.left + root.clientWidth + (f.clientWidth - root.clientWidth) / 2,
-				y: r.top + ((w.scrollY + w.innerHeight / 2) / se.scrollHeight) * track,
-				width: f.clientWidth - root.clientWidth,
-			};
-		});
-		expect(thumb.width, 'this browser draws a classic scrollbar').toBeGreaterThan(0);
-		await page.mouse.move(thumb.x, thumb.y);
-		await page.mouse.down();
-		// Up, away from the jump's target, for the reason the key test gives.
-		await page.mouse.move(thumb.x, thumb.y - 60, { steps: 4 });
-		await page.mouse.up();
+		await dragScrollbarUp(page); // away from the jump's target, for the reason the key test gives
 		await barFollowsReader(page, total);
-	} finally {
-		await browser.close();
-	}
+	});
 });

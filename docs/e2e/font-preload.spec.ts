@@ -160,3 +160,57 @@ for (const route of [
 		).toEqual([]);
 	});
 }
+
+/**
+ * AND A PAGE PRELOADS ONLY THE FACES ITS VISIBLE TEXT USES, its own or that of a slide it shows.
+ *
+ * The other half of the rule. A file nothing shows is downloaded ahead of things the first screen does need, and Firefox
+ * says so in the console ("preloaded with link preload was not used within a few seconds"). /gift/ did, for the
+ * monospace face. Text only a screen reader gets does not count.
+ */
+for (const route of ['/studio/', '/playground/', '/gift/', '/overview/', '/layouts/comparison/verdict-grid/', '/libraries/', '/plugins/math/', '/features/', '/comparison/', '/']) {
+	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} preloads only faces its visible text uses`, async ({ page }) => {
+		await page.goto(route, { waitUntil: 'load' });
+		// The preloaded files nothing has shown yet. A file seen in use once stays seen: the playground's two views take turns.
+		const seen = new Set<string>();
+		const unused = async () => {
+			const { preloaded, used } = await page.evaluate(() => {
+				const name = (list: string) => list.split(',')[0].replace(/["']/g, '').trim();
+				const familyOf = new Map<string, string>();
+				for (const sheet of document.styleSheets) {
+					for (const rule of sheet.cssRules) {
+						if (!(rule instanceof CSSFontFaceRule)) continue;
+						const file = /([^/"')]+\.woff2)/.exec(rule.style.getPropertyValue('src'))?.[1];
+						if (file) familyOf.set(file, name(rule.style.getPropertyValue('font-family')));
+					}
+				}
+				const shown = new Set<string>();
+				const read = (doc: Document) => {
+					const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+					while (walk.nextNode()) {
+						const el = walk.currentNode.parentElement;
+						if (!el || !walk.currentNode.nodeValue?.trim() || !el.checkVisibility({ visibilityProperty: true })) continue;
+						const box = el.getBoundingClientRect();
+						if (box.width > 1 && box.height > 1) shown.add(name(getComputedStyle(el).fontFamily)); // `.sr-only` is a 1px box
+					}
+				};
+				read(document);
+				for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument?.body && frame.checkVisibility()) read(frame.contentDocument);
+				const preloaded = [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => l.getAttribute('href')?.split('/').pop() ?? '');
+				return { preloaded, used: preloaded.filter((file) => shown.has(familyOf.get(file) ?? '')) };
+			});
+			for (const file of used) seen.add(file);
+			return preloaded.filter((file) => !seen.has(file));
+		};
+		// The Studio and the playground draw their controls and their slide from script, so not all of it is there at `load`.
+		const why = `${route} preloads a face no visible text uses: leave it out where the page mounts site/FontPreloads.astro (mono={false})`;
+		if (route === '/playground/') {
+			// On a phone or a tablet it opens on the slides, with its Markdown editor one tap away. The editor's font is
+			// still preloaded there: `optional` gives a face about 100ms, so fetched on that tap it would not show.
+			await expect.poll(async () => (await unused()).filter((file) => !file.startsWith('jetbrains-mono')), why).toEqual([]);
+			await expect(page.locator('astro-island[ssr]').filter({ has: page.locator('[data-pg-mode="edit"]') }), 'the page answers a tap').toHaveCount(0);
+			await page.locator('[data-pg-mode="edit"]').click();
+		}
+		await expect.poll(unused, why).toEqual([]);
+	});
+}

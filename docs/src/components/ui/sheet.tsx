@@ -5,6 +5,7 @@ import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
+import "@/components/ui/tap-wobble"
 import { useTouchHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 

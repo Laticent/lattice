@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { EditorView } from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUCH_MS, tapKeepsCaret } from './editor-tap-caret';
 
@@ -64,5 +65,62 @@ describe('tapKeepsCaret', () => {
 		view.dispatch({ selection: { anchor: 3 } });
 		vi.advanceTimersByTime(50);
 		expect(caret()).toBe(3);
+	});
+});
+
+// #4812: what redraws a line while CodeMirror holds its caret back on Android. The pause is started by hand: CodeMirror starts it only on
+// Android, and heeds it everywhere. docs/e2e/tap-keeps-caret.spec.ts has the real touches.
+describe("Android's pause", () => {
+	const mark = StateEffect.define<{ from: number; to: number }>();
+	const marks = StateField.define<DecorationSet>({
+		create: () => Decoration.none,
+		update: (set, tr) => tr.effects.reduce((s, e) => (e.is(mark) ? Decoration.set(Decoration.mark({ class: 'm' }).range(e.value.from, e.value.to)) : s), set.map(tr.changes)),
+		provide: (f) => EditorView.decorations.from(f),
+	});
+	const input = () => (view as unknown as { inputState: { androidSelection: number; scheduleAndroidSelectionEnd(): void } }).inputState;
+	const line = DOC.indexOf('- one');
+	/** The page's own selection, as places in the document. */
+	const page = () => {
+		const s = document.getSelection() as Selection;
+		return [view.posAtDOM(s.anchorNode as Node, s.anchorOffset), view.posAtDOM(s.focusNode as Node, s.focusOffset)];
+	};
+	beforeEach(() => {
+		view.destroy();
+		view = new EditorView({ doc: DOC, extensions: [marks, tapKeepsCaret()], parent: document.body });
+		view.focus();
+		view.dispatch({ selection: { anchor: line + 2, head: line + 5 } });
+		vi.advanceTimersByTime(50);
+		input().scheduleAndroidSelectionEnd();
+		expect(page()).toEqual([line + 2, line + 5]);
+	});
+
+	it.each([
+		['a mark drawn on the line', () => view.dispatch({ effects: mark.of({ from: line + 1, to: line + 4 }) }), [line + 2, line + 5]],
+		["another person's edit earlier in the line", () => view.dispatch({ changes: { from: line + 1, insert: 'x' } }), [line + 3, line + 6]],
+		['text typed over the selection', () => view.dispatch({ changes: { from: line + 2, to: line + 5, insert: 'a' }, selection: { anchor: line + 3 }, userEvent: 'input.type' }), [line + 3, line + 3]],
+	])('%s leaves the page and the editor with the same selection', (_what, redraw, expected) => {
+		redraw();
+		expect(page()).toEqual(expected);
+		expect(input().androidSelection).toBe(-1);
+	});
+
+	it('is left alone while a move of a handle is still unread, so that the move is kept', () => {
+		const { node, offset } = view.domAtPos(line + 4);
+		const start = view.domAtPos(line + 2);
+		document.getSelection()?.setBaseAndExtent(start.node, start.offset, node, offset);
+		view.dispatch({ effects: mark.of({ from: DOC.length - 2, to: DOC.length }) });
+		expect(page()).toEqual([line + 2, line + 4]);
+		expect(input().androidSelection).not.toBe(-1);
+	});
+
+	it('is still kept where the extension looks for it', () => {
+		expect(input()).toMatchObject({ androidSelectionNeedsFlush: false });
+		expect((view as unknown as { observer: { selectionRange: object } }).observer.selectionRange).toMatchObject({ anchorOffset: expect.any(Number), focusOffset: expect.any(Number) });
+	});
+
+	it('is left alone by a selection that only moves', () => {
+		view.dispatch({ selection: { anchor: line + 2, head: line + 4 } });
+		expect(input().androidSelection).not.toBe(-1);
+		expect(page()).toEqual([line + 2, line + 5]);
 	});
 });
