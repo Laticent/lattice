@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const YAML = require('yaml');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -153,3 +154,28 @@ for (const [what, BREAK] of [
 		assert.equal(fs.existsSync(f.sarif), false);
 	});
 }
+
+// The night's own steps, run with a stand-in script that ends as told. Ten unfinished nights were green.
+test('the nightly files the issue for anything but a clean scan, and goes red only for an unfinished one', () => {
+	const wf = YAML.parse(fs.readFileSync(path.join(ROOT, '.github/workflows/skillspector-nightly.yml'), 'utf8'));
+	const { steps } = wf.jobs.scan;
+	const scan = steps.find((s) => s.id === 'scan');
+	const red = steps.at(-1);
+	assert.equal(red.if, "always() && steps.scan.outputs.complete != 'true'", 'the last step turns the night red');
+	assert.match(red.run, /^exit 1$/m);
+	assert.equal(red['continue-on-error'], undefined);
+	assert.ok(steps.findIndex((s) => /gh issue create/.test(s.run ?? '')) < steps.length - 1, 'the issue is filed first');
+	const night = (code) => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'night-'));
+		fs.mkdirSync(path.join(dir, 'tools'));
+		fs.writeFileSync(path.join(dir, 'tools/scan-skills.sh'), `#!/bin/bash\necho targets=3\nexit ${code}\n`, { mode: 0o755 });
+		const out = path.join(dir, 'outputs');
+		const ran = spawnSync('bash', ['-e', '-c', scan.run], { cwd: dir, env: { ...process.env, GITHUB_WORKSPACE: dir, GITHUB_OUTPUT: out }, encoding: 'utf8' });
+		const said = fs.readFileSync(out, 'utf8');
+		fs.rmSync(dir, { recursive: true });
+		return { step: ran.status, found: /^found=(.*)$/m.exec(said)?.[1], complete: /^complete=(.*)$/m.exec(said)?.[1] };
+	};
+	assert.deepEqual(night(0), { step: 0, found: 'false', complete: 'true' }, 'clean');
+	assert.deepEqual(night(1), { step: 0, found: 'true', complete: 'true' }, 'an ordinary finding stays green');
+	for (const code of [2, 127]) assert.deepEqual(night(code), { step: 0, found: 'true', complete: undefined }, `exit ${code}: unfinished`);
+});

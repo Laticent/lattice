@@ -20,7 +20,9 @@ name: SkillSpector nightly (agent skill security scan)
 # rules, and the baseline was reviewed against this one. Bump it in a PR that re-runs
 # `npm run scan:skills` and reviews whatever it newly finds. Dependabot cannot see this pin.
 #
-# Report-only: stays green and files ONE rolling issue, like the rest of the nightly family.
+# A FINDING is report-only: the night stays green and files ONE rolling issue, like the rest of the nightly family.
+# A SCAN THAT DID NOT COMPLETE files the same issue and then turns the night red: ten nights in a row (2026-12-23 to
+# 2027-01-01) proved nothing, and their green runs hid it.
 # It never CLOSES that issue: adding a baseline rule turns a night green without fixing
 # anything, so a green night is not proof (test/unit/tools/nightly-alarm-contract.test.js).
 
@@ -90,6 +92,8 @@ jobs:
           # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the
           # issue: a night that scanned nothing is not a clean night.
           if [ "$RC" -eq 0 ]; then echo "found=false" >> "$GITHUB_OUTPUT"; else echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          # Written only for a finished scan, so a step that dies before this line counts as unfinished.
+          if [ "$RC" -le 1 ]; then echo "complete=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$RC" -ge 2 ]; then
             echo "" >> "$GITHUB_WORKSPACE/skillspector.md"
             echo "**The scan did not complete (exit $RC)**, so tonight proves nothing either way. See the run log." >> "$GITHUB_WORKSPACE/skillspector.md"
@@ -160,3 +164,10 @@ jobs:
             echo "_Proved by run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
           } > "$GITHUB_WORKSPACE/stand-down.md"
           gh issue comment "$ISSUE" --body-file "$GITHUB_WORKSPACE/stand-down.md" || true
+
+      # LAST, so the issue is filed first.
+      - name: Fail the night when the scan did not complete
+        if: always() && steps.scan.outputs.complete != 'true'
+        run: |
+          echo "::error::The skill scan did not complete, so tonight proves nothing. The [skillspector] issue and the job summary say why."
+          exit 1
