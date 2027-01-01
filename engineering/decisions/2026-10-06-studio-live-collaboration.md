@@ -455,8 +455,15 @@ the others wrote on it. That is why this is noted in a map of its own (`kept`), 
 new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows
 yet cannot leave an editor showing other text than the deck.
 
+**Blank lines are put right after each step, not once at the end** (`even`, in `agree`). Whether a break needs a blank line
+depends on the words above it, and those change when the front matter ends elsewhere or a slide is cut in two. Words can stand
+with the front matter too: a line typed right under it, or what follows on its closing line. Leaving those out is what made
+`settle` act in about 1 of 500 edits on decks with broken front matter (the check of #4879).
+
 **What another browser sends is not trusted.** An oversized or malformed message is refused before it changes anything
-(`fitsSession`), and the limits hold for the whole deck, so a newcomer can always open what the others have.
+(`fitsSession`). The limits hold for the whole document, wherever in it something is put and also for messages that wait for an
+earlier one, and nobody can take a marker away. So a newcomer can open what the others have, as long as it fits in one message
+(`MAX_MESSAGE`); deleted slides are in it too.
 
 **Undo** tracks one person's own changes and keeps nobody else's letters from standing. Yjs itself now and then puts back
 other letters when the same words were taken out and brought back more than once; a plain `Y.Text` does the same.

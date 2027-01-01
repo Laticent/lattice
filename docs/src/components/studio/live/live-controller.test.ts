@@ -337,7 +337,9 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it('a deck never grows past what a newcomer can open, and what the others write goes on', async () => {
-		const { h, g } = await joined();
+		const { h, notes } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => !!g.collab(), h, g);
 		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
 		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
 		shared(g).slides.insert(0, 'x');
@@ -350,6 +352,7 @@ describe('LiveController (second-round trio)', () => {
 			});
 			await drain(h, g);
 		}
+		expect(notes.filter((n) => n.includes('too large'))).toEqual(["Someone's change was too large, so you don't have it."]);
 		const late = await guestOf(h, 'Ben');
 		await until(() => late.notes.some((n) => n.startsWith('You joined')), h, g, late.g);
 		expect(shared(late.g).slides.toString()).toBe(before);
@@ -358,6 +361,27 @@ describe('LiveController (second-round trio)', () => {
 		await drain(h, g);
 		expect(shared(h).slides.toString()).toBe(`y${before}`);
 		expect(shared(g).slides.toString()).toContain(`y${before.slice(0, 20)}`);
+	});
+
+	it('a newcomer whose deck did not arrive is told once, and somebody typing meanwhile never opens an empty one', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
+		// More slides than a newcomer takes, which only a changed browser can have.
+		shared(h).doc.transact(() => {
+			for (let k = 0; k < 20_001; k++) shared(h).doc.getText('letters').insertEmbed(0, { id: `a${k}`, key: 'm', fresh: true });
+		});
+		const { g, notes } = await guestOf(h, 'Amina');
+		const told = () => notes.filter((n) => n.includes('too large'));
+		await until(() => told().length > 0, h, g);
+		for (const word of ['one', 'two']) {
+			shared(h).slides.insert(0, word);
+			await drain(h, g);
+		}
+		// The words reached this browser and wait for the rest.
+		expect(shared(g).doc.store.pendingStructs).not.toBeNull();
+		expect(g.collab()).toBeNull();
+		expect(told()).toEqual(["This session's deck is too large to open here."]);
 	});
 
 	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {

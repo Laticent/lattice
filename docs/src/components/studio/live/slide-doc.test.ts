@@ -535,6 +535,24 @@ it('a message is looked at before it reaches the deck: one with more slides or l
 	expect(fitsSession(full, slides(8_000))).toBe(true);
 	expect(fitsSession(full, slides(8_001))).toBe(false);
 	expect(fitsSession(full, Y.encodeStateAsUpdate(full))).toBe(true);
+	// So it does where the markers stand in another text, and where the messages come the last one first.
+	const other = (n: number) => from((d) => { for (let k = 0; k < n; k++) d.getText('other').insertEmbed(0, { k }); });
+	const aside = new Y.Doc();
+	Y.applyUpdate(aside, other(12_000));
+	expect(fitsSession(aside, slides(8_001))).toBe(false);
+	const parts: Uint8Array[] = [];
+	const writer = new Y.Doc();
+	writer.on('update', (u: Uint8Array) => parts.push(u));
+	for (const n of [8_000, 8_000, 8_000]) writer.transact(() => { for (let k = 0; k < n; k++) writer.getText('letters').insertEmbed(0, { id: `p${k}`, key: 'm' }); });
+	const late = new Y.Doc();
+	let taken = 0;
+	for (const u of parts.toReversed()) {
+		if (!fitsSession(late, u)) continue;
+		Y.applyUpdate(late, u);
+		taken++;
+	}
+	expect(taken).toBe(2);
+	expect(fits(Y.encodeStateAsUpdate(late))).toBe(true);
 	// A note written a second time comes without its name.
 	const twice = new Y.Doc();
 	twice.getMap('slides').set('k/place', 'a');
@@ -560,6 +578,103 @@ it("a newcomer's deck has arrived only once the whole of it is there, not with s
 	Y.applyUpdate(ben.doc, all);
 	expect(ben.arrived).toBe(true);
 	expect(ben.toString()).toBe(ann.toString());
+});
+
+it('a message that takes away a marker is refused, so a newcomer never waits for a deck that has lost its first one', () => {
+	const { docs, decks: [ann, ben] } = people(DECK, 2);
+	const sent: Uint8Array[] = [];
+	docs[1].on('update', (u: Uint8Array) => sent.push(u));
+	ben.delete(3, 2);
+	expect(sent.every((u) => fitsSession(docs[0], u))).toBe(true);
+	sent.length = 0;
+	docs[1].getText('letters').delete(0, 1);
+	expect(ann.arrived).toBe(true);
+	expect(fitsSession(docs[0], sent[0])).toBe(false);
+});
+
+it('two people never make one key, whatever their numbers are', () => {
+	const keys = [5, 317, 62, 4_294_967_295].flatMap((clientID) => {
+		const d = new SlideDoc(Object.assign(new Y.Doc(), { clientID })) as unknown as { who: string };
+		return Array.from({ length: 4_000 }, () => d.who);
+	});
+	expect(new Set(keys).size).toBe(keys.length);
+});
+
+it('front matter that is broken apart or put together while someone types leaves exactly their text, in place', () => {
+	const cases: [text: string, from: number, to: number, insert: string][] = [
+		// A word on the empty line above the first break.
+		['---\na: 1\n---\n\n---\n', 13, 13, 'x'],
+		['---\na: 1\n---\n\n- x\n- y\n---\n\n\n---\n\n', 2, 21, ''],
+		// The closing line gets more letters, and they start a quote: no heading.
+		['---\na: 1\n---\nx  \n---\n\n', 10, 10, '-->'],
+		// It ends at a later line now, in several pieces.
+		['***\n---> q\n---\n', 0, 0, '---\n'],
+		['---\na: 1\n---\n\n----- \n---\n\nx', 11, 11, 'x'],
+	];
+	for (const [text, from, to, insert] of cases) {
+		const { decks: [d] } = people(text, 1);
+		expect(d.toString()).toBe(text);
+		d.type([{ from, to, insert }]);
+		expect(d.toString()).toBe(text.slice(0, from) + insert + text.slice(to));
+		expect(d.remade, JSON.stringify(text)).toBe(0);
+		d.history.undo();
+		expect(d.toString()).toBe(text);
+	}
+});
+
+/** Broken pieces of Markdown: front matter that opens late or never closes, comments and code over several slides, breaks of each kind. */
+const ODD = ['---\n', 'a: 1\n', '\n', '\n\n', '# T\n', 'word\n', '- x\n', '---\n\n', '\n---\n', '\n\n---\n\n', '\n\n---\n\n# A\n\nbody', ' ', '```\n', '--', '***\n', '> q\n', '<!-- c -->\n', '  \n', '| a |\n', '-', '---- \n', 'x', '🎉'];
+const ODD_TYPED = ['', '', '-', '--', '---', '\n', '-->', '```\n', 'x', '---\n', '\n---\n', ' ', '\n\n', ' word', '\n\n---\n\n# S\n\nnew'];
+
+it('a deck of broken Markdown, and edits that break it further: always exactly the text each writer meant', () => {
+	// Each of these once needed the whole deck put down anew.
+	const once: [seed: number, people: number][] = [[555, 3], [931, 3], [3596, 3], [6876, 3], [106146, 1], [111050, 3], [117510, 2], [122268, 1], [126032, 2], [128972, 2], [5_040_054, 3], [11_078_348, 3], [11_091_260, 3]];
+	const all = [...once, ...Array.from({ length: RUNS }, (_, k): [number, number] => [200_000 + k, 1 + (k % 3)])];
+	for (const [seed, n] of all) {
+		const r = seeded(seed * 104729 + 7);
+		const text = (r(4) ? `---\na: 1\n---\n${r(2) ? '\n' : ''}` : '') + Array.from({ length: 2 + r(9) }, () => ODD[r(ODD.length)]).join('');
+		const { decks, pass, sync } = people(text, n);
+		for (const d of decks) d.history.captureTimeout = 0;
+		for (let step = 0; step < 14; step++) {
+			const d = decks[r(n)];
+			const was = d.toString();
+			const kind = r(9);
+			let want: string | undefined;
+			if (kind < 5 || kind === 8) {
+				const half = (i: number) => (/[\udc00-\udfff]/.test(was[i] ?? '') ? i - 1 : i);
+				const from = half(r(was.length + 1));
+				const to = half(r(2) ? from : Math.min(was.length, from + r(25)));
+				const insert = ODD_TYPED[r(ODD_TYPED.length)];
+				if (to < from) continue;
+				want = was.slice(0, from) + insert + was.slice(to);
+				if (kind === 8) d.write(want);
+				else d.type([{ from, to, insert }]);
+			} else if (kind === 5) d.history.undo();
+			else if (kind === 6) {
+				const units = buildDeckIndex(was).units.length;
+				const [i, k] = [r(units), r(4)];
+				const x = k === 0 && units > 1 ? deleteSlide(was, i) : k === 1 && units > 1 ? moveSlide(was, i, (i + 1 + r(units - 1)) % units) : k === 2 ? duplicateSlide(was, i) : addSlideAfter(was, i, '# N\n\nnew');
+				want = x.source;
+				d.write(x.source, { slide: x.active, moved: x.moved });
+			} else if (r(2)) sync();
+			else {
+				const from = r(n);
+				if (from !== decks.indexOf(d)) pass(from, decks.indexOf(d));
+			}
+			if (want !== undefined) expect(d.toString(), `${seed}, step ${step}`).toBe(want);
+			expect(d.remade, `${seed}, step ${step}`).toBe(0);
+		}
+		sync();
+		expect(new Set(decks.map(String)).size, `${seed}`).toBe(1);
+	}
+});
+
+it('a deck starts as exactly its text, also where its front matter closes on a line with more on it', () => {
+	for (const text of ['---\n\n---- <!-- c -->\n---\n- x\n', '---\na: 1\n--->--\nx  \n---\n\n- y', '---\na: 1\n----- \n---\n\nx']) {
+		const { decks: [d] } = people(text, 1);
+		expect(d.toString()).toBe(text);
+		expect(d.remade).toBe(0);
+	}
 });
 
 it('as many slides as a session can hold, all joined to one, still read', () => {

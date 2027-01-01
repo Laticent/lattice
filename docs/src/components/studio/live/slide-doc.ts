@@ -85,25 +85,40 @@ const isGone = (x: unknown): x is Gone => {
 /** The most slides a session can hold, those deleted counted in, and the longest id, key, break or other note: far above what people make. */
 const [MAX_SLIDES, MAX_NAME] = [20_000, 10_000];
 const long = (x: unknown): boolean => (typeof x === 'string' ? x.length > MAX_NAME : !!x && typeof x === 'object' && Object.entries(x).some((e) => e.some(long)));
+type Message = ReturnType<typeof Y.decodeUpdate>;
+const isMarker = (s: unknown): s is Y.Item => s instanceof Y.Item && s.content instanceof Y.ContentEmbed;
+/** Whether it holds a name or a note longer than people make. */
+function isLong(s: Message['structs'][number]): boolean {
+	if (!(s instanceof Y.Item)) return false;
+	const { content, parentSub } = s;
+	return long(parentSub) || (content instanceof Y.ContentAny && content.arr.some(long)) || (content instanceof Y.ContentEmbed && long(content.embed));
+}
+/** Whether the message takes a marker out of the letters. No browser does: a newcomer waits for the first one. */
+function takesMarker(doc: Y.Doc, { ds }: Message): boolean {
+	if (!ds.clients.size) return false;
+	for (let i = doc.getText('letters')._start; i; i = i.right) if (isMarker(i) && !i.deleted && Y.isDeleted(ds, i.id)) return true;
+	return false;
+}
+/** The markers in `message` that `doc` does not have yet. */
+const newMarkers = (doc: Y.Doc, { structs }: Message): string[] => structs.filter((s) => isMarker(s) && s.id.clock >= Y.getState(doc.store, s.id.client)).map((s) => `${s.id.client}.${s.id.clock}`);
 /** Whether `doc` can take the message `update` of another browser. It is asked before the message changes anything. What one browser
- *  takes, a newcomer takes too, who gets the whole deck in one message: so it is the deck that has a limit, not the message. */
+ *  takes, a newcomer takes too, who gets all of `doc` in one message: so it is `doc` that has a limit, wherever in it the markers are,
+ *  and also those that wait for a message before them. */
 export function fitsSession(doc: Y.Doc, update: Uint8Array): boolean {
-	let slides = 0;
 	try {
-		for (const s of Y.decodeUpdate(update).structs) {
-			if (!(s instanceof Y.Item)) continue;
-			if (s.parentSub && s.parentSub.length > MAX_NAME) return false;
-			if (s.content instanceof Y.ContentAny && s.content.arr.some(long)) return false;
-			if (!(s.content instanceof Y.ContentEmbed)) continue;
-			if (long(s.content.embed)) return false;
-			if (s.id.clock >= Y.getState(doc.store, s.id.client)) slides++;
-		}
+		const message = Y.decodeUpdate(update);
+		if (message.structs.some(isLong) || takesMarker(doc, message)) return false;
+		const fresh = new Set(newMarkers(doc, message));
+		if (!fresh.size) return true;
+		// Yjs keeps those that wait in its second format.
+		const waiting = doc.store.pendingStructs;
+		if (waiting) for (const id of newMarkers(doc, Y.decodeUpdateV2(waiting.update))) fresh.add(id);
+		let slides = fresh.size;
+		for (const items of doc.store.clients.values()) slides += items.filter(isMarker).length;
+		return slides <= MAX_SLIDES;
 	} catch {
 		return false;
 	}
-	if (!slides) return true;
-	for (let i = doc.getText('letters')._start; i; i = i.right) if (i.content instanceof Y.ContentEmbed) slides++;
-	return slides <= MAX_SLIDES;
 }
 
 /** Two people can join two slides both ways round. The one with the smallest id then stands on its own: those are returned. */
@@ -147,10 +162,11 @@ export class SlideDoc {
 		doc.on('afterTransaction', (tr: Y.Transaction) => this.told(tr));
 	}
 
-	/** The end of the next key this browser makes. No other key ends so: between two equal ones there is no place for a slide.
+	/** The end of the next key this browser makes: its number, always six digits, and a count. No other key ends so: between two equal
+	 *  ones there is no place for a slide.
 	 *  Never 0 at the end: there is no room below `a0` for a key after `a`. */
 	private get who(): string {
-		return `${keyDigits(this.doc.clientID)}${keyDigits(this.made++)}1`;
+		return `${keyDigits(this.doc.clientID).padStart(6, '0')}${keyDigits(this.made++)}1`;
 	}
 
 	// ── reading ─────────────────────────────────────────────────────────────
@@ -341,18 +357,20 @@ export class SlideDoc {
 					const pad = this.padUnder(end, above, x);
 					above = '';
 					x.pad = pad.length;
-					// Words right behind a break make it none.
-					if (!NO_WORDS.test(group.find((s) => s.text)?.text ?? '')) x.lead = 2;
+					// Words right behind a break make it none. The line can go on in the next piece of the slide.
+					if (!NO_WORDS.test(group.length > 1 ? group.map((s) => s.text).join('') : slide.text)) x.lead = 2;
 					text += pad + x.brk + '\n\n'.slice(0, x.lead);
 					end = pad + x.brk + '\n\n'.slice(0, x.lead);
 				}
 				x.from = text.length;
 				text += slide.text;
 				end = (end + slide.text).slice(-200);
-				if (!slide.fm) above += slide.text;
+				above += slide.text;
 				x.to = text.length;
 				shown.push(x);
 			}
+			// Words can stand with the front matter: those make a heading too.
+			if (group[0].fm) above = stripFrontMatter(text);
 		}
 		this.shape = { text, shown };
 		return this.shape;
@@ -613,13 +631,16 @@ export class SlideDoc {
 	/** The line breaks beside a break that are only shown become letters once someone edits there. */
 	private solid({ from, to, insert }: Span): void {
 		const { shown, text: now } = this.read();
-		// The blank lines under a break show only above words: a new text that starts with its own would take them away.
-		const blank = NO_WORDS.test(insert + now.slice(to, to + 200));
+		// The blank lines under a break show only above words: where the slide is left without any on its first line, they would go too.
+		const below = shown.find((x) => x.brk && startOf(x) >= to);
+		const left = insert + now.slice(to, below ? startOf(below) : undefined);
+		const on = shown.findLast((x) => x.brk && x.from <= from);
+		const bare = (x: Shown) => x === on && NO_WORDS.test(now.slice(x.from, from) + left);
 		const all: [id: string, at: number, text: string][] = [];
 		for (const [i, x] of shown.entries()) {
 			const [brk, pad] = [startOf(x), startOf(x) - x.pad];
 			if (x.pad && to > pad && from < brk + x.brk.length) all.push([shown[i - 1].slide.id, shown[i - 1].slide.text.length, '\n\n'.slice(0, x.pad)]);
-			if (x.lead && to > brk && (from < x.from || (blank && from === x.from))) all.push([x.slide.id, 0, '\n\n']);
+			if (x.lead && to > brk && (from < x.from || bare(x))) all.push([x.slide.id, 0, '\n\n']);
 		}
 		for (const [id, at, text] of all.reverse()) this.edit(id, at, at, text);
 	}
@@ -630,11 +651,10 @@ export class SlideDoc {
 		const home = Math.max(0, from < shown[k].from ? k - 1 : k);
 		const { slide } = shown[home];
 		const at = Math.min(slide.text.length, Math.max(0, from - shown[home].from));
-		const { cuts, joins, gone, before, after } = this.broken(shown, home, from, to);
+		const { cuts, joins, gone, words } = this.broken(shown, home, { from, to, insert });
 		// Another slide pasted over all of this one: what someone types here meanwhile keeps a slide of its own.
 		const all = coversAll(shown[home], at, to);
 		const other = all && insert.trim().includes('\n') && !slide.fm && this.up(slide) === undefined && !rewritten(slide.text, insert);
-		const words = before + insert + after;
 		const end = Math.min(slide.text.length, Math.max(at, to - shown[home].from));
 		this.remove(gone);
 		if (other) this.instead(shown[home], at, end, words, joins);
@@ -645,22 +665,16 @@ export class SlideDoc {
 		if (words || end > at) this.edit(slide.id, at, end, words);
 	}
 	/** What taking out `from` to `to` does to the slides below `home`: `gone` are deleted, `joins` go on from the one above, and
-	 *  from `cuts` letters are taken. `before` and `after`: what stays of a break cut at its start or its end. */
-	private broken(shown: readonly Shown[], home: number, from: number, to: number) {
-		const [cuts, joins, gone]: [Shown[], Join[], Shown[]] = [[], [], []];
+	 *  from `cuts` letters are taken. `words`: what comes in, with what stays of a break cut at its start or its end. */
+	private broken(shown: readonly Shown[], home: number, { from, to, insert }: Span) {
+		const gone: Shown[] = [];
 		let [before, after] = ['', ''];
-		/** The one shown before, of those that stay. */
-		let above = '';
-		const stays = (x: Shown, join: boolean) => {
-			if (join) joins.push({ id: x.slide.id, up: above });
-			cuts.push(x);
-			above = x.slide.id;
-		};
+		const stay = new Map<Shown, boolean>();
 		for (const [i, x] of shown.entries()) {
 			const [a, b] = [startOf(x), startOf(x) + x.brk.length];
 			if (x.brk === '' || i <= home || from >= b || to <= a) {
 				// What went on from a deleted one goes on from the one above.
-				stays(x, gone.some((g) => g.slide.id === this.up(x.slide)));
+				stay.set(x, gone.some((g) => g.slide.id === this.up(x.slide)));
 				continue;
 			}
 			if (from > a) before = x.brk.slice(0, from - a);
@@ -668,12 +682,27 @@ export class SlideDoc {
 			if (coversAll(x, 0, to)) gone.push(x);
 			else {
 				after = x.brk.slice(to - a);
-				stays(x, true);
+				stay.set(x, true);
 			}
 		}
 		const rest = gone.at(-1);
 		if (rest && to < rest.to) after = rest.slide.text.slice(to - rest.from) + after;
-		return { cuts, joins, gone, before, after };
+		const words = before + insert + after;
+		return { cuts: [...stay.keys()], joins: this.joinsOf(stay, (x) => x.from >= from && x.to <= to && !(words && x === shown[home])), gone, words };
+	}
+	/** Which of those that `stay` go on from another one from now on: those that have to, and what stood in one slide below a piece
+	 *  that is `emptied`. Such a piece shows no more, and its order among the others goes with it. */
+	private joinsOf(stay: Map<Shown, boolean>, emptied: (x: Shown) => boolean): Join[] {
+		const joins: Join[] = [];
+		let [above, below] = ['', false];
+		for (const [x, join] of stay) {
+			const top = this.up(x.slide) === undefined;
+			below &&= join || !top;
+			if (join || below) joins.push({ id: x.slide.id, up: above });
+			if (!top && x.slide.text && emptied(x)) below = true;
+			else above = x.slide.id;
+		}
+		return joins;
 	}
 	private link(joins: readonly Join[]): void {
 		for (const { id, up } of joins) this.set({ id }, 'under', up);
@@ -726,9 +755,16 @@ export class SlideDoc {
 		const text = this.toString();
 		this.index = updateDeckIndex(this.index, text);
 		const { end, breaks } = breaksOf(this.index);
+		// After each step the next break can stand under other words, and then gets other blank lines. The places of `breaks` are those in `text`.
+		const even = () => this.doc.transact(() => this.even(text));
 		this.frontMatter(end);
+		even();
 		const known = new Set(this.read().shown.flatMap((x) => (x.brk ? [startOf(x)] : [])));
-		for (const { at, brk } of breaks) if (!known.has(at)) this.cut(at, brk);
+		for (const { at, brk } of breaks) {
+			if (known.has(at)) continue;
+			this.cut(at, brk);
+			even();
+		}
 	}
 	/** The front matter ends at `end`. */
 	private frontMatter(end: number): void {
