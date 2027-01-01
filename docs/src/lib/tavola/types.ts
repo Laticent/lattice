@@ -101,7 +101,8 @@ export type Invite = { title: string; hostName: string; slides?: number; theme?:
  *  - `waiting`     — knocked; the host has not answered.
  *  - `live`        — in the session (the host is always live).
  *  - `host-absent` — nobody answered within the lobby timeout.
- *  - `outdated`    — a host answered in another protocol version (a stale tab on one side).
+ *  - `outdated`    — a host answered in another protocol version (a stale tab on one side). Terminal for
+ *    a member that was live: its host came back in a newer one.
  *  - `denied` / `full` / `removed` / `ended` — terminal for this join. A member whose rejoin is
  *    refused (its seat was taken while its link was down) lands in `denied` / `full` too.
  */

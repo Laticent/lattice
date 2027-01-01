@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { createHostKey, type HostKey, signCert, signHello, tokenId, verifyChain } from './hostkey';
+import { createHostKey, type HostKey, signCert, signHello, tokenId, verifyChain, verifyHostHello } from './hostkey';
 import { formatLink, mintLink, parseFragment, toBase64Url } from './link';
 import { createMemoryNetwork, type MemoryNetwork } from './memory';
-import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_DOC, TAG_POST } from './protocol';
+import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_POST } from './protocol';
 import { createSession, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, type Session, type SessionOptions, uniqueClients } from './session';
 import { type Clock, linkKind, type Stream, type Transport } from './types';
 
@@ -629,7 +629,7 @@ describe('the host is whoever holds the key (red-team, 2026-10-06)', () => {
 		await settle(net);
 		h.s.deny(h.s.getState().waiting[0].id);
 		await settle(net);
-		for (let i = 0; i < 5; i++) g.t.send(encodeControl({ t: 'knock', name: 'Mallory' }), h.t.selfId);
+		for (let i = 0; i < 5; i++) g.t.send(encodeControl({ t: 'knock', v: PROTOCOL_VERSION, name: 'Mallory' }), h.t.selfId);
 		await settle(net);
 		expect(h.s.getState().waiting).toEqual([]);
 	});
@@ -746,6 +746,73 @@ describe('round 2 (red-team + checker, 2026-10-06)', () => {
 		host(net);
 		await settle(net);
 		expect(g.s.getState().stage).toBe('lobby');
+	});
+
+	describe('a host that comes back in a newer version', () => {
+		/** The hellos `t` sends to `to` from now on. */
+		const hellosTo = (t: Transport, to: string) => {
+			const sent: Extract<Control, { t: 'hello' }>[] = [];
+			const send = t.send.bind(t);
+			t.send = (data, peer) => {
+				const m = data[0] === TAG_CONTROL ? (JSON.parse(new TextDecoder().decode(data.subarray(1))) as Control) : null;
+				if (m?.t === 'hello' && peer === to) sent.push(m);
+				return send(data, peer);
+			};
+			return sent;
+		};
+
+		it('a member that is live is told, and keeps nobody for company: it neither goes on alone nor takes over', async () => {
+			const net = createMemoryNetwork();
+			const h = host(net);
+			const g = await joined(net, h, 'Amina');
+			h.s.leave();
+			await settle(net);
+			expect(g.s.getState()).toMatchObject({ stage: 'live', hostAway: true });
+			const newer = raw(net);
+			await settle(net);
+			const to = g.t.selfId;
+			const hello = async (key: HostKey) => newer.t.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION + 1, invite: { title: 'T', hostName: 'H' }, chain: [], key: toBase64Url(key.publicRaw), sig: await signHello(key, newer.t.selfId, to) }), to);
+			await hello(OTHER); // not this session's host
+			await settle(net);
+			expect(g.s.getState().stage).toBe('live');
+			await hello(KEY);
+			await settle(net);
+			expect(g.s.getState()).toMatchObject({ stage: 'outdated', members: [] });
+			expect(g.s.getState().token).not.toBeNull(); // the reload joins again without a knock
+		});
+
+		it('a version 2 tab, which takes no notice of a newer hello, hears one in its own version and is turned down', async () => {
+			const net = createMemoryNetwork();
+			const old = raw(net);
+			const heard: Control[] = [];
+			old.t.onMessage((d) => heard.push(JSON.parse(new TextDecoder().decode(d.subarray(1))) as Control));
+			const back = host(net, { host: { name: 'Sharmarke', key: KEY, invite: { title: 'T', hostName: 'Sharmarke' }, tokens: [['id', { name: 'Amina', role: 'edit', color: 2 }]] } });
+			await settle(net);
+			const two = heard.find((m) => m.t === 'hello' && m.v === 2) as Extract<Control, { t: 'hello' }>;
+			expect(await verifyHostHello(KEY.fingerprint, two.key, two.chain, two.sig, back.t.selfId, old.t.selfId)).not.toBeNull();
+			old.t.send(encodeControl({ t: 'knock', name: 'Amina', token: 'theirs' }), back.t.selfId);
+			await settle(net);
+			expect(heard.at(-1)).toEqual({ t: 'deny', reason: 'denied' });
+			expect(back.s.getState().members).toHaveLength(1);
+		});
+
+		it('a new session says hello in its own version only, and a tab of this one is never told to reload by the other', async () => {
+			const net = createMemoryNetwork();
+			const h = host(net);
+			const seen = new Set<string>();
+			const g = guest(net);
+			const sent = hellosTo(h.t, g.t.selfId);
+			g.s.subscribe(() => void seen.add(g.s.getState().stage));
+			await settle(net);
+			expect(new Set(sent.map((m) => m.v))).toEqual(new Set([PROTOCOL_VERSION]));
+			h.s.leave();
+			const back = host(net, { host: { name: 'Sharmarke', key: KEY, invite: { title: 'T', hostName: 'Sharmarke' }, tokens: [['id', { name: 'Amina', role: 'edit', color: 2 }]] } });
+			const again = hellosTo(back.t, g.t.selfId);
+			await settle(net);
+			expect(new Set(again.map((m) => m.v))).toEqual(new Set([PROTOCOL_VERSION, 2]));
+			expect(g.s.getState().stage).toBe('lobby');
+			expect(seen).not.toContain('outdated');
+		});
 	});
 
 	it(`the host holds at most ${MAX_WAITING} knocks at once`, async () => {
@@ -1157,7 +1224,7 @@ describe('succession: a regency while the host is away (2026-10-07)', () => {
 		raw.onPeerLeave(() => {});
 		await settle(net);
 		const mk = await createHostKey();
-		raw.send(encodeControl({ t: 'knock', name: 'Mallory' }), h.t.selfId);
+		raw.send(encodeControl({ t: 'knock', v: PROTOCOL_VERSION, name: 'Mallory' }), h.t.selfId);
 		await settle(net);
 		raw.send(encodeControl({ t: 'heir-key', pub: toBase64Url(mk.publicRaw) }), h.t.selfId);
 		await settle(net);

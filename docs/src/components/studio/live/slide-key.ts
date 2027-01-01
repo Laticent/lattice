@@ -1,0 +1,14 @@
+// A slide's place in a live deck: a key, and the slides stand in the order of their keys. There is always room for one more between two.
+
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/** A key after `a` and before `b` (none: the end). `who` is in it, so two people who put a slide in one place at once get two keys. */
+export function keyBetween(a: string, b: string | undefined, who: string): string {
+	let key = '';
+	for (let i = 0; ; i++) {
+		const low = i < a.length ? DIGITS.indexOf(a[i]) : -1;
+		const high = b?.startsWith(key) && i < b.length ? DIGITS.indexOf(b[i]) : DIGITS.length;
+		if (high - low > 1) return key + DIGITS[low + Math.ceil((high - low) / 2)] + who;
+		key += low >= 0 ? a[i] : DIGITS[0];
+	}
+}

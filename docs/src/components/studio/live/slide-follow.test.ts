@@ -6,6 +6,7 @@ import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import { createFocusHub } from '@/lib/fuoco';
 import { seeded } from '@/test/seeded';
+import { stepsOf } from '@/test/text-delta';
 import { onMovedSlide } from './session-click';
 import { type Known, type Span, TextCarry, View } from './text-carry';
 
@@ -30,7 +31,7 @@ function session(deck: string) {
 	const ytext = new Y.Doc().getText('t');
 	ytext.insert(0, deck);
 	const together = (texts: Shared[]) => ytext.doc?.transact(() => texts.forEach(put));
-	ytext.observe((e) => carry.changed(e.delta, ytext.toString()));
+	ytext.observe((e) => carry.changed(stepsOf(e.delta), ytext.toString()));
 	const put = (next: Shared) => {
 		const { text, known } = typeof next === 'string' ? { text: next } : next;
 		write(ytext, View.of(ytext.toString()).placeKnown(text, true, known)?.edits ?? []);
@@ -193,7 +194,7 @@ describe('the shared texts from one draw to the next', () => {
 		let text = 'ab';
 		const type = (at: number, insert: string) => {
 			text = text.slice(0, at) + insert + text.slice(at);
-			carry.changed([{ retain: at }, { insert }], text);
+			carry.changed([{ from: at, to: at, insert }], text);
 		};
 		for (const letter of 'cdefg') type(text.length, letter);
 		expect(carry.between('ab', text)).toEqual([{ text: 'abcdefg', at: 5 }]);

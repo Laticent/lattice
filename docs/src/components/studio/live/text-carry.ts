@@ -9,8 +9,6 @@ import type { Outline } from '@/lib/fuoco/outline';
 
 /** One replacement: `insert` in place of the characters from `from` to `to`. */
 export type Span = { from: number; to: number; insert: string };
-/** A Yjs text delta: the exact change from one shared text to the next. */
-export type Delta = readonly { retain?: number; insert?: unknown; delete?: number }[];
 
 /** What a writer knows of its own change: `slide`, put in or taken out, or moved to there, and `moved`, the new number of each
  *  slide it had (-1: gone), as a slide op gives it (deck-ops.ts `DeckOpResult`). */
@@ -101,20 +99,6 @@ function without(text: string, { units }: Outline, i: number): string | null {
 	if (i + 1 < units.length) return text.slice(0, start) + text.slice(units[i + 1].start);
 	// The last one goes with the separator above it.
 	return text.slice(0, from).replace(/\n*---\s*$/, '') + text.slice(start + text.slice(start, end).trimEnd().length);
-}
-
-/** A delta as single insertions and deletions, each placed in the text the ones before it left. */
-function stepsOf(delta: Delta): Span[] {
-	const steps: Span[] = [];
-	let at = 0;
-	for (const op of delta) {
-		if (op.retain) at += op.retain;
-		else if (typeof op.insert === 'string') {
-			steps.push({ from: at, to: at, insert: op.insert });
-			at += op.insert.length;
-		} else if (op.delete) steps.push({ from: at, to: at + op.delete, insert: '' });
-	}
-	return steps;
 }
 
 /**
@@ -232,7 +216,7 @@ export class View {
  * that keeps its own words (Compose, the Terms list) shows what it wrote until the Studio draws a text that holds it.
  */
 export class TextCarry {
-	private log: { text: string; steps: Span[] }[] = [];
+	private log: { text: string; steps: readonly Span[] }[] = [];
 	/** Changes so far. */
 	private count = 0;
 	/** By writer: what it shows, and the change that has to be drawn before it shows the Studio's text again. */
@@ -262,8 +246,7 @@ export class TextCarry {
 	}
 
 	/** The shared text changed to `text`. `by` the Source editor: it held the whole shared text as it wrote. */
-	changed(delta: Delta, text: string, by: 'editor' | 'studio' | 'theirs' = 'theirs'): void {
-		const steps = stepsOf(delta);
+	changed(steps: readonly Span[], text: string, by: 'editor' | 'studio' | 'theirs' = 'theirs'): void {
 		this.log.push({ text: this.newest, steps });
 		this.count++;
 		if (by === 'editor') this.theirs = 0;

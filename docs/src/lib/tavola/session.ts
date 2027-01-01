@@ -60,7 +60,7 @@
 
 import { type Cert, createHostKey, type HostKey, MAX_CHAIN, ROOT_MAX, signCert, signHello, tokenId, verifyChain, verifyHostHello } from './hostkey.js';
 import { randomBytes, toBase64Url } from './link.js';
-import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_POST, type TokenEntry } from './protocol.js';
+import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, SILENT_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_POST, type TokenEntry } from './protocol.js';
 import type { AudioStats, Clock, Color, Invite, Knock, LinkPath, MediaOptions, Member, PeerId, Role, SessionState, Stream, Transport } from './types.js';
 
 export type { TokenEntry };
@@ -293,6 +293,8 @@ export function createSession(opts: SessionOptions): Session {
 	/** Host: token id (`tokenId`) → the member it re-admits (name, role, color survive a reconnect). */
 	const tokens = new Map<string, { name: string; role: Exclude<Role, 'host'>; color: Color }>();
 	for (const [id, m] of opts.host?.tokens ?? []) tokens.set(id, m);
+	/** This host carries on a session that had members: one may still be open in an older tab (protocol.ts). */
+	const cameBack = tokens.size > 0;
 	/** Host: member id → its token. */
 	const tokenOf = new Map<PeerId, string>();
 	/** Host: peers denied or removed this session. Their knocks are ignored. */
@@ -458,7 +460,9 @@ export function createSession(opts: SessionOptions): Session {
 			.then(() => signHello(key, t.selfId, to))
 			.then((sig) => {
 				if (closed || ending || !isHost || signer !== key || (memberOf(to) && !force) || !connected.has(to)) return;
-				sendControl(to, { t: 'hello', v: PROTOCOL_VERSION, invite: state.invite as Invite, key: root as string, chain, sig });
+				const hello = { t: 'hello' as const, v: PROTOCOL_VERSION, invite: state.invite as Invite, key: root as string, chain, sig };
+				sendControl(to, hello);
+				if (cameBack) sendControl(to, { ...hello, v: SILENT_VERSION, now: PROTOCOL_VERSION });
 			});
 		track(p);
 	};
@@ -565,9 +569,10 @@ export function createSession(opts: SessionOptions): Session {
 		set({ isHost: false, stage: 'live', me: member, members: [member], waiting: [], hostAway: true, token: selfToken, heir: null, minTerm });
 	};
 	/** A first host outranks whoever took its session over, unless it came back only to end it. */
-	const takesBack = () => baseChain.length === 0 && !opts.host?.yields;
+	const takesBack = () => isHost && baseChain.length === 0 && !opts.host?.yields;
 	const startsAbove = () => top > myTerm && !opts.host?.yields;
 	const hostOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
+		if (msg.v > PROTOCOL_VERSION) await leaveOutdated(from, msg);
 		if (msg.v !== PROTOCOL_VERSION || msg.key !== root) return;
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
@@ -758,6 +763,12 @@ export function createSession(opts: SessionOptions): Session {
 		}
 	};
 
+	/** Another version's tab can't share this session's deck: it is told so, and its page keeps its copy. */
+	const knockedOn = (from: PeerId, { name, token, client: claimed, v = SILENT_VERSION }: Extract<Control, { t: 'knock' }>) => {
+		if (v === PROTOCOL_VERSION) hostOnKnock(from, name, token, claimed);
+		else sendControl(from, { t: 'deny', reason: v === SILENT_VERSION ? 'denied' : 'outdated' });
+	};
+
 	// ── guest ───────────────────────────────────────────────────────────────
 	const armLobbyTimer = () => {
 		if (lobbyTimer !== null) clock.clearTimeout(lobbyTimer);
@@ -769,8 +780,17 @@ export function createSession(opts: SessionOptions): Session {
 	/** Knock. `quietly` keeps a live member on screen while it re-knocks after the host came back. */
 	const sendKnock = (name: string, quietly = false) => {
 		if (!hostId) return;
-		sendControl(hostId, { t: 'knock', name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
+		sendControl(hostId, { t: 'knock', v: PROTOCOL_VERSION, name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
 		if (!quietly) set({ stage: 'waiting' });
+	};
+	/** The session's host came back in a newer version. Without it I would go on alone, or with whoever took over. */
+	const leaveOutdated = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
+		const link = epoch.get(from);
+		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
+		if (heard === null || heard.term < minTerm || closed || takesBack() || !isLive() || epoch.get(from) !== link) return;
+		for (const m of others()) forget(m.id);
+		set({ stage: 'outdated', members: [], me: null });
+		shutdown();
 	};
 	const guestOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
 		// Another version's hello cannot be checked, so it proves nothing; but staying on "Connecting…"
@@ -778,6 +798,7 @@ export function createSession(opts: SessionOptions): Session {
 		// a hello this version can verify still takes the guest on.
 		if (msg.v !== PROTOCOL_VERSION) {
 			if (state.stage === 'connecting' || state.stage === 'host-absent') set({ stage: 'outdated' });
+			else if (isLive() && msg.v > PROTOCOL_VERSION) await leaveOutdated(from, msg);
 			return;
 		}
 		const link = epoch.get(from);
@@ -863,11 +884,11 @@ export function createSession(opts: SessionOptions): Session {
 					// link was down, or our token was refused). Staying "live" would edit into a void —
 					// checker round 2, finding 3 — so say so and stop.
 					for (const m of others()) forget(m.id);
-					set({ stage: msg.reason === 'full' ? 'full' : 'denied', members: [], me: null, token: null });
+					set({ stage: msg.reason, members: [], me: null, ...(msg.reason === 'outdated' ? {} : { token: null }) });
 					shutdown();
 					return;
 				}
-				set({ stage: msg.reason === 'full' ? 'full' : 'denied' });
+				set({ stage: msg.reason });
 				return;
 			case 'roster': {
 				const before = new Map(state.members.map((m) => [m.id, m]));
@@ -994,7 +1015,7 @@ export function createSession(opts: SessionOptions): Session {
 			if (!msg) return;
 			if (isHost) {
 				if (ending) return;
-				if (msg.t === 'knock') hostOnKnock(from, msg.name, msg.token, msg.client);
+				if (msg.t === 'knock') knockedOn(from, msg);
 				else if (msg.t === 'sync' && memberOf(from)) answerSync(from);
 				else if (msg.t === 'rename') hostApplyRename(from, msg.name);
 				else if (msg.t === 'roster?' && memberOf(from)) sendControl(from, { t: 'roster', members: state.members, term: myTerm, ...(heirId ? { heir: heirId } : {}) });

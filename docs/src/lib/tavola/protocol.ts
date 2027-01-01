@@ -14,23 +14,30 @@ export const TAG_DOC = 1;
 export const TAG_AWARENESS = 2;
 export const TAG_POST = 3;
 
-/** Bumped on any incompatible change; a peer ignores a hello from another version.
- *  2 (2026-10-07): succession — hellos carry a cert chain, and the host role can move. */
-export const PROTOCOL_VERSION = 2;
+/** Bumped on any incompatible change, the app's document included: two versions never share one session.
+ *  The shape of a hello and what its signature covers stay as they are, so a member in an older tab can check
+ *  that a newer hello is its host's, and say that the page must be reloaded.
+ *  2 (2026-10-07): succession — hellos carry a cert chain, and the host role can move.
+ *  3 (2027-01-01): each slide of the shared deck has an id. A knock names its version, and a host can answer `outdated`. */
+export const PROTOCOL_VERSION = 3;
+/** Members of a version 2 session take no notice of a newer hello. A host that comes back to one says hello in theirs
+ *  too, and turns their knock down, so that they leave with their copy instead of carrying on without it. */
+export const SILENT_VERSION = 2;
 
 export type Control =
 	/** host → a peer that is not a member: who is hosting and what (§4.2), signed with the key the
-	 *  link names (`key` is the raw public key, `sig` signs host id → recipient id; hostkey.ts). */
-	| { t: 'hello'; v: number; invite: Invite; key: string; chain: Cert[]; sig: string }
+	 *  link names (`key` is the raw public key, `sig` signs host id → recipient id; hostkey.ts). `now`: the
+	 *  version this host really speaks, in a hello said in an older one. */
+	| { t: 'hello'; v: number; invite: Invite; key: string; chain: Cert[]; sig: string; now?: number }
 	/** guest → host: let me in. `token` re-admits a member who dropped; `client` is the awareness
-	 *  client id this browser will speak for (the host binds it in the roster). */
-	| { t: 'knock'; name: string; token?: string; client?: number }
+	 *  client id this browser will speak for (the host binds it in the roster). `v`: its version (none: 2). */
+	| { t: 'knock'; name: string; token?: string; client?: number; v?: number }
 	/** member → host: show me under this name from now on. The host cleans it and answers with a roster. */
 	| { t: 'rename'; name: string }
 	/** host → guest: you are in, and here is who else is. */
 	| { t: 'admit'; role: Exclude<Role, 'host'>; color: Color; token: string; members: Member[] }
 	/** host → guest: no. */
-	| { t: 'deny'; reason: 'denied' | 'full' }
+	| { t: 'deny'; reason: 'denied' | 'full' | 'outdated' }
 	/** host → every member, on any change: who is in, the host's term (a member refuses a hello
 	 *  below it), and who takes over if the host goes (`heir`). Accepted only from the host. */
 	| { t: 'roster'; members: Member[]; term: number; heir?: string }
@@ -92,17 +99,19 @@ export function decodeControl(payload: Uint8Array): Control | null {
 	const m = msg as Record<string, unknown>;
 	switch (m.t) {
 		case 'hello':
-			// Another version's hello keeps only its version: its shape is not ours to trust.
-			if (typeof m.v === 'number' && m.v !== PROTOCOL_VERSION) return { t: 'hello', v: m.v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' };
-			return typeof m.v === 'number' && isInvite(m.invite) && typeof m.key === 'string' && typeof m.sig === 'string' && isChain(m.chain) ? { t: 'hello', v: m.v, invite: cleanInvite(m.invite), key: m.key, chain: m.chain, sig: m.sig } : null;
+			// Said for older tabs: this one hears the real one too.
+			if (m.now === PROTOCOL_VERSION || typeof m.v !== 'number') return null;
+			if (isInvite(m.invite) && typeof m.key === 'string' && typeof m.sig === 'string' && isChain(m.chain)) return { t: 'hello', v: m.v, invite: cleanInvite(m.invite), key: m.key, chain: m.chain, sig: m.sig };
+			// Another version's, in a shape unknown here: only its version says anything.
+			return m.v === PROTOCOL_VERSION ? null : { t: 'hello', v: m.v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' };
 		case 'knock':
-			return typeof m.name === 'string' && (m.token === undefined || typeof m.token === 'string') ? { t: 'knock', name: cleanName(m.name), token: m.token as string | undefined, ...(isClient(m.client) ? { client: m.client } : {}) } : null;
+			return typeof m.name === 'string' && (m.token === undefined || typeof m.token === 'string') ? { t: 'knock', name: cleanName(m.name), token: m.token as string | undefined, ...(isClient(m.client) ? { client: m.client } : {}), ...(Number.isSafeInteger(m.v) ? { v: m.v as number } : {}) } : null;
 		case 'rename':
 			return typeof m.name === 'string' ? { t: 'rename', name: cleanName(m.name) } : null;
 		case 'admit':
 			return (m.role === 'edit' || m.role === 'view') && isColor(m.color) && typeof m.token === 'string' && Array.isArray(m.members) && m.members.every(isMember) ? { t: 'admit', role: m.role, color: m.color, token: m.token, members: m.members as Member[] } : null;
 		case 'deny':
-			return m.reason === 'denied' || m.reason === 'full' ? { t: 'deny', reason: m.reason } : null;
+			return m.reason === 'denied' || m.reason === 'full' || m.reason === 'outdated' ? { t: 'deny', reason: m.reason } : null;
 		case 'roster':
 			return Array.isArray(m.members) && m.members.every(isMember) && Number.isSafeInteger(m.term) && (m.heir === undefined || typeof m.heir === 'string') ? { t: 'roster', members: m.members as Member[], term: m.term as number, ...(typeof m.heir === 'string' ? { heir: m.heir } : {}) } : null;
 		case 'removed':
