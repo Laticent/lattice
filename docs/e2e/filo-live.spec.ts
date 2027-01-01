@@ -817,6 +817,10 @@ test.describe('Present in a live session', () => {
 				},
 				[OR_KEY, OR_VOICE] as const,
 			);
+			// The guest's page clock is ours, installed before its page loads (engineering/testing.md, "a first clock call after
+			// load"). It runs until it is paused before Play below: a read waits at most PREPARE_WAIT_MS (2.5 s, read-aloud.ts)
+			// for its voice, and that give-up must not end the held window early.
+			if (role === 'guest') await ctx.clock.install();
 			await ctx.route('https://openrouter.ai/**', async (route) => {
 				const url = route.request().url();
 				if (role === 'guest' && /output_modalities=speech/.test(url)) await held;
@@ -826,9 +830,6 @@ test.describe('Present in a live session', () => {
 			});
 		});
 		const { host, guest } = pair;
-		// The guest's page clock is ours (installed running), and it is paused before Play below: a read waits at most
-		// PREPARE_WAIT_MS (2.5 s, read-aloud.ts) for its voice, and that give-up must not end the held window early.
-		await guest.clock.install();
 
 		// The host presents to everyone (from the Live panel; that opens the host's Present) and turns its voice on: the
 		// guest's Present opens on the room.

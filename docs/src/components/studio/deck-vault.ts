@@ -331,6 +331,11 @@ export class DeckVault {
 	private nothing(): Open {
 		return { doc: loadDoc(pageClient(), null, []).doc, seen: new Map(), own: [], kept: 0, level: 0, behind: false, base: '', sent: { from: '', sum: '' }, ready: false, promotedAt: 0, since: null, timer: null };
 	}
+	/** Held for the whole of a purge, from its claim to the files in the Trash (deck-shelf-io `endDeck`). Apart from the
+	 *  deck's own lock, which a purge takes only when the saves queued before it are done. */
+	withMoveLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+		return this.locks.request(`feybon-deck-move:${id}`, 'exclusive', fn);
+	}
 
 	/** Apply every doc file of `id` this tab has not seen yet (another tab's pending and update files). A deck with
 	 *  no base is fine: its first save's update is the whole text, and a later compaction (slice 6) makes the base. */
@@ -1066,26 +1071,32 @@ export class DeckVault {
 	}
 
 	/** Remove a deck's files: deck.md and everything under its `.feybon/decks/<id>/`. They go to the vault's Trash for 7
-	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
-	async remove(id: string, options: { trash?: boolean; elsewhere?: boolean } = {}): Promise<void> {
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy).
+	 *  `unless` is asked once the deck's lock is held, when no other tab can be moving its files: true leaves them. `gone`
+	 *  runs once the files are gone, the lock still held, so no tab can restore them before it. */
+	async remove(id: string, { unless, gone, ...options }: { trash?: boolean; elsewhere?: boolean; unless?: () => boolean; gone?: () => void } = {}): Promise<void> {
 		const mine = this.pendingPath(id, await this.me());
 		return this.withDeckLock(id, async () => {
+			if (unless?.()) return;
 			const open = this.opened.get(id);
-			const typed = options.elsewhere && open?.ready && open.behind ? docText(open.doc) : null;
+			const waits = options.elsewhere && open?.ready && open.behind;
 			// What pages typed and could not save goes to the Trash with the deck. A disk that is full must not keep the deck.
 			const theirs = this.records?.others(id) ?? [];
 			if (options.trash !== false && theirs.length) await this.landAll(id, mine).catch(() => {});
-			const early = this.early.get(id) ?? [];
-			this.forget(id, true);
-			this.records?.clear(id, theirs);
-			// Deleted on another device while text typed here waits: the whole text starts the deck again with the next landing.
-			const again = [...(typed === null ? [] : [{ base: typed, next: typed }]), ...early.map(({ base, next }) => ({ base, next }))];
-			if (options.elsewhere && again.length) this.wait(id, again);
 			await this.vault.remove(deckPath(id), options).catch(notFound);
 			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
 			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
 			// it, and a restored deck asks its question afresh.
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+			// Only now: a remove the vault refuses leaves the deck whole in Deleted, with what was typed in it and not saved.
+			const early = this.early.get(id) ?? [];
+			const typed = waits ? docText(open.doc) : null;
+			this.forget(id, true);
+			this.records?.clear(id, theirs);
+			// Deleted on another device while text typed here waits: the whole text starts the deck again with the next landing.
+			const again = [...(typed === null ? [] : [{ base: typed, next: typed }]), ...early.map(({ base, next }) => ({ base, next }))];
+			if (options.elsewhere && again.length) this.wait(id, again);
+			gone?.();
 		});
 	}
 

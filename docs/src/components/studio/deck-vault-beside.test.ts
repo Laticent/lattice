@@ -28,6 +28,7 @@ const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 // Web Locks shared by "tabs"; a closed tab's locks go.
 type W = { tab: object; go: () => void };
 type Hold = (lock: object | null) => unknown;
+type Tab = Awaited<ReturnType<typeof other>>;
 let held: Map<string, W[]>;
 /** A tab keeps the locks and the vault it opened with: its timers can outlast its test, and must not reach the next one's. */
 const forTab = (tab: object, table = held) => ({
@@ -411,6 +412,24 @@ it('a save that failed, the deck deleted, made again and restored, then sync (ma
 	c.close();
 	const e = await other('eee', 14, () => false);
 	expect((await e.dv.land('deck-a')) ?? (await text())).toContain('- c2');
+});
+
+it.each<[string, (x: Tab, y: Tab) => Tab]>([['this page', (x) => x], ['a page that closed', (_, y) => y]])('the vault refuses a delete, and %s has a line it could not save: the line is there when the deck is restored from Deleted', async (_, who) => {
+	const [x, y] = [await other('xxx', 12, () => false), await other('yyy', 13, () => false)];
+	await x.dv.save('deck-a', T, `${T}- a1\n`);
+	await y.dv.land('deck-a');
+	const works = failing((p) => p.includes('/.feybon/') || p.startsWith('.feybon/') || p.endsWith('.md'));
+	who(x, y).dv.edit('deck-a', { base: `${T}- a1\n`, next: `${T}- a1\n- not saved\n` });
+	y.close();
+	const remove = vault.remove.bind(vault);
+	vault.remove = (() => Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' }))) as never;
+	await expect(x.dv.remove('deck-a')).rejects.toThrow('full');
+	vault.remove = remove;
+	works();
+	x.close();
+	const later = await other('zzz', 14, () => false);
+	await later.dv.land('deck-a');
+	expect(await text()).toBe(`${T}- a1\n- not saved\n`);
 });
 
 it('another program changes deck.md while the deck is open, then a save (main overwrites it too): the change is kept', async () => {
