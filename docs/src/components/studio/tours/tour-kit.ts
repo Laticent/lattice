@@ -102,7 +102,8 @@ const menuRoot = (): HTMLElement | null => visible('[role="menu"]')() ?? [...doc
 export const menuRow = (label: string) => (): HTMLElement | null =>
 	[...(menuRoot()?.querySelectorAll<HTMLElement>('button, [role="menuitem"], [role="menuitemradio"]') ?? [])].find((b) => shown(b) && (b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '').startsWith(label)) ?? null;
 /** The heading of an open panel, docked or in a sheet. */
-export const panelTitle = (title: string) => (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('h2')].find((h) => shown(h) && h.textContent?.trim() === title) ?? null;
+export const panelTitle = (title: string | RegExp) => (): HTMLElement | null =>
+	[...document.querySelectorAll<HTMLElement>('h2')].find((h) => shown(h) && (typeof title === 'string' ? h.textContent?.trim() === title : title.test(h.textContent ?? ''))) ?? null;
 const sheetOpen = (): boolean => !!visible('[role="dialog"], [role="menu"]')();
 
 /** Open the ☰ menu, as a press on it does. Silent: the line belongs to the row pressed next. */
@@ -110,12 +111,12 @@ export const openMenu: TourStep = { point: visible(MENU), click: true, act: (a) 
 /** Close whatever a tour opened, and wait until it has left the screen. */
 export const close: TourStep = { instant: true, act: (a) => a.closeAll(), until: () => !sheetOpen(), settle: 300 };
 /** The panel is open and has stopped sliding in: a stroke drawn sooner ends where its title was, off the screen. */
-const arrived = (title: string) => (): boolean => {
+export const arrived = (title: string | RegExp) => (): boolean => {
 	const el = panelTitle(title)();
 	return !!el && !(el.closest('[role="dialog"]')?.getAnimations() ?? []).some((a) => a.playState === 'running');
 };
 /** The words of a panel's title. Its box can run the width of the header, and a stroke under that would leave the cursor far from them. */
-const titleWords = (title: string) => () => {
+export const titleWords = (title: string | RegExp) => () => {
 	const el = panelTitle(title)();
 	if (!el) return null;
 	const words = document.createRange();

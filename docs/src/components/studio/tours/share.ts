@@ -6,9 +6,10 @@
 // row's own title. Every line is a member of SHARE_LINES.
 
 import { SHARE_LINES as L } from './lines';
-import { buttonStarting, close, reach, type TourBuild, type TourStep, toWalkthrough, visible } from './tour-kit';
+import { arrived, buttonStarting, close, reach, type TourBuild, type TourStep, titleWords, toWalkthrough, visible } from './tour-kit';
 
-const sheetOpen = (): boolean => !!document.querySelector('[role="dialog"] [data-slot="dialog-close"], [role="dialog"] button[aria-label="Close"]') || [...document.querySelectorAll('[role="dialog"]')].some((d) => /Share “/.test(d.textContent ?? ''));
+/** The sheet names the deck: Share “You tell the story”. */
+const TITLE = /^Share “/;
 
 export function shareSteps(): TourStep[] {
 	const row = (say: string, title: string, settle = 600): TourStep => ({ say, point: buttonStarting(title), settle });
@@ -21,7 +22,8 @@ export function shareSteps(): TourStep[] {
 				a.setMenu(false);
 				a.setShare(true);
 			},
-			until: sheetOpen,
+			until: arrived(TITLE),
+			gesture: { kind: 'underline', target: titleWords(TITLE) },
 			settle: 900,
 		}),
 		row(L.live, 'Collaborate live'),
