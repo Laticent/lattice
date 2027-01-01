@@ -85,6 +85,16 @@ export function stepsBetween(was: Deck, now: Deck, edits?: Map<string, Span[]>):
 	return { steps, moved };
 }
 
+/** For each pair of lines, the most that `a` from the one and `b` from the other have in common. */
+function keptLines(a: string[], b: string[], same: (i: number, j: number) => boolean): Uint32Array {
+	const w = b.length + 1;
+	const most = new Uint32Array((a.length + 1) * w);
+	for (let i = a.length - 1; i >= 0; i--) {
+		for (let j = b.length - 1; j >= 0; j--) most[i * w + j] = same(i, j) ? most[(i + 1) * w + j + 1] + (a[i].trim() ? 4 : 1) : Math.max(most[(i + 1) * w + j], most[i * w + j + 1]);
+	}
+	return most;
+}
+
 /** From `was` to `now`, line by line: what someone else types in another line of the slide stays beside it.
  *  `breaks`: a `---` is the same one in both. Inside one slide it says nothing about which line it was. */
 export function lineEdits(was: string, now: string, breaks = false): Span[] {
@@ -94,10 +104,7 @@ export function lineEdits(was: string, now: string, breaks = false): Span[] {
 	if (a.length * b.length > 250_000) return [one];
 	const same = (i: number, j: number) => a[i] === b[j] && (breaks || !/^---\s*$/.test(a[i]));
 	const w = b.length + 1;
-	const most = new Uint32Array((a.length + 1) * w);
-	for (let i = a.length - 1; i >= 0; i--) {
-		for (let j = b.length - 1; j >= 0; j--) most[i * w + j] = same(i, j) ? most[(i + 1) * w + j + 1] + (a[i].trim() ? 4 : 1) : Math.max(most[(i + 1) * w + j], most[i * w + j + 1]);
-	}
+	const most = keptLines(a, b, same);
 	const out: Span[] = [];
 	let [i, j, from, x, y] = [0, 0, 0, '', ''];
 	const flush = () => {

@@ -572,8 +572,7 @@ export function createSession(opts: SessionOptions): Session {
 	const takesBack = () => isHost && baseChain.length === 0 && !opts.host?.yields;
 	const startsAbove = () => top > myTerm && !opts.host?.yields;
 	const hostOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
-		if (msg.v > PROTOCOL_VERSION) await leaveOutdated(from, msg);
-		if (msg.v !== PROTOCOL_VERSION || msg.key !== root) return;
+		if (msg.v !== PROTOCOL_VERSION || msg.key !== root) return leaveOutdated(from, msg);
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
 		if (heard === null || closed || ending || !isHost || epoch.get(from) !== link || !connected.has(from) || heard.term <= myTerm) return;
@@ -783,8 +782,9 @@ export function createSession(opts: SessionOptions): Session {
 		sendControl(hostId, { t: 'knock', v: PROTOCOL_VERSION, name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
 		if (!quietly) set({ stage: 'waiting' });
 	};
-	/** The session's host came back in a newer version. Without it I would go on alone, or with whoever took over. */
+	/** The session's host came back in a newer version: leave. Without it I would go on alone, or with whoever took over. */
 	const leaveOutdated = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
+		if (msg.v <= PROTOCOL_VERSION || !isLive()) return;
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
 		if (heard === null || heard.term < minTerm || closed || takesBack() || !isLive() || epoch.get(from) !== link) return;
@@ -798,8 +798,7 @@ export function createSession(opts: SessionOptions): Session {
 		// a hello this version can verify still takes the guest on.
 		if (msg.v !== PROTOCOL_VERSION) {
 			if (state.stage === 'connecting' || state.stage === 'host-absent') set({ stage: 'outdated' });
-			else if (isLive() && msg.v > PROTOCOL_VERSION) await leaveOutdated(from, msg);
-			return;
+			return leaveOutdated(from, msg);
 		}
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);

@@ -12,8 +12,9 @@ import { sessionEditor } from './slide-editor';
 const DECK = '# One\n\nfirst\n\n---\n\n# Two\n\nsecond\n\n---\n\n# Three\n\nthird\n';
 const MOVED = '# One\n\nfirst\n\n---\n\n# Three\n\nthird\n\n---\n\n# Two\n\nsecond\n';
 
-function person(name: string) {
-	const doc = new Y.Doc();
+/** `n` decides who comes first where both write at one place. */
+function person(name: string, n: number) {
+	const doc = Object.assign(new Y.Doc(), { clientID: n });
 	const slides = new SlideDoc(doc);
 	const presence = new Awareness(doc);
 	presence.setLocalStateField('user', { name, color: '#123456' });
@@ -26,7 +27,7 @@ function open({ slides, presence }: ReturnType<typeof person>): EditorView {
 	return view;
 }
 
-let [ann, ben] = [person('Ann'), person('Ben')];
+let [ann, ben] = [person('Ann', 1), person('Ben', 2)];
 let [a, b] = [null, null] as unknown as [EditorView, EditorView];
 /** While it is a list, what one person does waits here for the other. */
 let held: (() => void)[] | null = null;
@@ -35,9 +36,9 @@ const arrive = () => {
 	held = null;
 	for (const one of all) one();
 };
-beforeEach(() => {
+const meet = (first: number, second: number) => {
 	held = null;
-	[ann, ben] = [person('Ann'), person('Ben')];
+	[ann, ben] = [person('Ann', first), person('Ben', second)];
 	for (const [x, y] of [[ann, ben], [ben, ann]] as const) {
 		x.doc.on('update', (u: Uint8Array, from: unknown) => {
 			const reach = () => Y.applyUpdate(y.doc, u, 'wire');
@@ -49,7 +50,7 @@ beforeEach(() => {
 	}
 	ann.slides.seed(DECK);
 	[a, b] = [open(ann), open(ben)];
-});
+};
 afterEach(() => {
 	for (const v of opened.splice(0)) v.destroy();
 	for (const p of [ann, ben]) {
@@ -68,7 +69,9 @@ const beforeCaretOf = (v: EditorView, name: string) => {
 	return info ? v.state.sliceDoc(0, v.posAtDOM(info.parentElement as HTMLElement)).split('\n').at(-1) : null;
 };
 
-describe('the session in a Source editor', () => {
+describe.each([[1, 2], [2, 1]])('the session in a Source editor, with the ids %i and %i', (first, second) => {
+	beforeEach(() => meet(first, second));
+
 	it('shows what the other types, and several edits made at once', () => {
 		caret(a, at(a, 'second') + 6);
 		type(a, '!');
@@ -168,7 +171,7 @@ describe('the session in a Source editor', () => {
 	});
 
 	it('a caret in letters that are gone, or from a document this one has not heard of, breaks nothing', () => {
-		const far = person('Far');
+		const far = person('Far', 9);
 		far.slides.seed('# Far away');
 		for (const cursor of [{ anchor: far.slides.toShared(3), head: far.slides.toShared(5) }, { anchor: ann.slides.toShared(DECK.length), head: ann.slides.toShared(0) }]) {
 			ann.presence.setLocalStateField('cursor', cursor);

@@ -7,24 +7,20 @@ import { type AudioStats, cleanName, createHostKey, createSession, formatFragmen
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
-import { coerceRecipe } from '../finish-generate';
-import { RESERVED_FINISH_NAMES } from '../finish-library';
-import { refuseImportedTheme } from '../import-gate';
-import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
+import { finishesIn, layoutsIn, MAX_FINISHES, MAX_LAYOUTS, MAX_THEME_CSS, MAX_THEMES, THEME_NAME, themesIn, whyRefused } from './live-records';
 import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
-import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
+import { deleteHostPrivateKey, unb64 as fromB64, getHostPrivateKey, putHostPrivateKey, seal, b64 as toB64, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
 import { SlideDoc, type SlideEvent } from './slide-doc';
 import { fromSession, sessionEditor, sessionLink } from './slide-editor';
-import { applied } from './slide-steps';
 import { type Known, TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
@@ -121,17 +117,9 @@ const finishKey = (name: string) => `f:${name}`;
 const layoutKey = (name: string) => `c:${name}`;
 const LOOK_KEY = 'look';
 const keysOf = (r: LiveRecords) => [...r.themes.map((t) => themeKey(t.name)), ...r.finishes.map((f) => finishKey(f.name)), ...r.components.map(layoutKey)];
-/** Bounds on what a member takes, so one message stays far under Tavola's 4 MB and nothing grows unbounded. */
-const MAX_THEMES = 8;
-const MAX_THEME_CSS = 128 * 1024;
 /** All themes in one message, in characters. UTF-8 takes at most 3 bytes a character, so this keeps a
  *  records message near 2.3 MB at worst, under Tavola's 4 MB MAX_MESSAGE, which would drop it whole. */
 const MAX_THEMES_CSS = 768 * 1024;
-const MAX_FINISHES = 16;
-const MAX_LAYOUTS = 50;
-const THEME_NAME = /^[a-z][a-z0-9-]{0,63}$/;
-const FINISH_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const LAYOUT_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 /** A member remembers this many gate verdicts, so a theme sent again is not checked again. */
 const VERDICTS_KEPT = 64;
 /** A member says at most this many things about records, and about components at most this often. */
@@ -141,19 +129,6 @@ const LAYOUT_NOTE_EVERY_MS = 30_000;
 const deckNamesTheme = (source: string): boolean => /^palette:[ \t]*\S/m.test(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '');
 /** What `HostSave.sealed` opens to. Chat is in here because people paste things into chat. */
 type HostSealed = { secret: string; tokens: TokenEntry[]; chat?: ChatLine[]; cmts?: SessionComment[]; sids?: Array<[sid: string, owner: string]>; succession?: Succession; selfToken?: string; shared?: string[]; lookTheme?: LiveTheme };
-const toB64 = (u: Uint8Array) => {
-	let s = '';
-	for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
-	return btoa(s);
-};
-/** The text of a host's save from before slides had ids. It goes out of the document: the slides hold it from now on. */
-function takeOldText(doc: Y.Doc): string | undefined {
-	const old = doc.getText('source');
-	const text = old.toString();
-	old.delete(0, old.length);
-	return text || undefined;
-}
-const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const readHostSave = (): HostSave | null => {
 	try {
 		return JSON.parse(sessionStorage.getItem(HOST_KEY) || 'null');
@@ -1161,8 +1136,7 @@ export class LiveController {
 		this.asked = new Set(this.shared);
 		const doc = new Y.Doc();
 		const slides = new SlideDoc(doc);
-		if (args.host?.doc) Y.applyUpdate(doc, fromB64(args.host.doc));
-		if (args.host && slides.empty) slides.seed(takeOldText(doc) ?? d.source);
+		if (args.host) slides.open(d.source, args.host.doc && fromB64(args.host.doc));
 		const aw = new Awareness(doc);
 		// What this person shares is theirs to withhold, and presence leaves this browser at exactly one place:
 		// `setLocalStateField`. A field they have turned off never reaches the awareness state, so it never
@@ -1883,25 +1857,28 @@ export class LiveController {
 			this.maybeOpenShared();
 			return;
 		}
-		if (from === 'live' && (s.stage === 'denied' || s.stage === 'full')) {
-			// Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2).
-			this.host.notify(s.stage === 'full' ? 'The session filled up while you were out; your copy stays.' : "The host didn't let you back in, but your copy stays.");
-			this.teardown('leave');
-			return;
-		}
-		if (from === 'live' && s.stage === 'outdated') {
-			const r = this.rt;
-			this.teardown('leave');
-			if (r) this.keepJoin(r);
-			this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
-			return;
-		}
+		if (from === 'live' && this.seatGone(s.stage)) return;
 		if (s.stage === 'removed' || s.stage === 'ended') {
 			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'denied' || s.stage === 'full') clearJoinIntent();
+	}
+
+	/** Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2), or the host runs a newer version. */
+	private seatGone(stage: SessionState['stage']): boolean {
+		const r = this.rt;
+		if (stage === 'outdated') {
+			this.teardown('leave');
+			if (r) this.keepJoin(r);
+			this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
+			return true;
+		}
+		if (stage !== 'denied' && stage !== 'full') return false;
+		this.host.notify(stage === 'full' ? 'The session filled up while you were out; your copy stays.' : "The host didn't let you back in, but your copy stays.");
+		this.teardown('leave');
+		return true;
 	}
 
 	/** A guest opens the linked copy once it is admitted AND the host's document has arrived. */
@@ -2161,9 +2138,8 @@ export class LiveController {
 			return false;
 		}
 		// Made on the newest text, its slides are the deck's own, and `known` counts them.
-		const newest = r.slides.toString();
-		if (on === newest) this.push(r, next, next, known);
-		else if (placed.edits.length) this.push(r, applied(newest, placed.edits) ?? newest, next);
+		if (on === r.slides.toString()) this.push(r, next, next, known);
+		else this.push(r, r.slides.with(placed.edits), next);
 		if (placed.after) this.carry.wrote(who, placed.after);
 		return true;
 	}
@@ -2636,28 +2612,20 @@ export class LiveController {
 		const n = ++this.recordsSeq;
 		const p = v as Partial<LiveRecords>;
 		const themes: LiveTheme[] = [];
-		for (const t of (Array.isArray(p.themes) ? p.themes : []).slice(0, MAX_THEMES)) {
+		for (const t of themesIn(p.themes)) {
 			if (this.rt !== r || n !== this.recordsSeq) return;
-			if (!t || typeof t.name !== 'string' || !THEME_NAME.test(t.name) || RESERVED_PALETTE_NAMES.has(t.name) || typeof t.css !== 'string' || t.css.length > MAX_THEME_CSS) continue;
 			const vkey = `${t.name}\u0000${t.css}`;
 			let ok = this.verdicts.get(vkey);
 			if (ok === undefined) {
-				// The same gate as a theme in a file from someone else: an off-device fetch is refused.
-				const refused = await refuseImportedTheme(t.css, t.name).catch(() => ({ name: t.name, why: 'it could not be checked' }));
-				ok = !refused;
+				const why = await whyRefused(t);
+				ok = why === undefined;
 				if (this.verdicts.size >= VERDICTS_KEPT) this.verdicts.delete(this.verdicts.keys().next().value as string);
 				this.verdicts.set(vkey, ok);
-				if (refused) this.noteRecord(`theme:${t.name}`, `${hostName}'s palette "${t.name}" isn't shown here: ${refused.why}`);
+				if (!ok) this.noteRecord(`theme:${t.name}`, `${hostName}'s palette "${t.name}" isn't shown here: ${why}`);
 			}
 			if (ok) themes.push({ name: t.name, css: t.css });
 		}
-		// A finish travels as its recipe; coercing it keeps every value in the generator's vocabulary. A
-		// shipped finish's name is refused, as a saved one could never take it.
-		const finishes: LiveFinish[] = (Array.isArray(p.finishes) ? p.finishes : [])
-			.slice(0, MAX_FINISHES)
-			.filter((f) => f && typeof f.name === 'string' && FINISH_NAME.test(f.name) && !RESERVED_FINISH_NAMES.has(f.name))
-			.map((f) => ({ name: f.name, label: typeof f.label === 'string' ? cleanName(f.label).slice(0, 60) || f.name : f.name, recipe: coerceRecipe(f.recipe) }));
-		const components = (Array.isArray(p.components) ? p.components : []).filter((c): c is string => typeof c === 'string' && LAYOUT_NAME.test(c)).slice(0, MAX_LAYOUTS);
+		const [finishes, components] = [finishesIn(p.finishes), layoutsIn(p.components)];
 		if (this.rt !== r || n !== this.recordsSeq) return;
 		this.received = { themes, finishes, components };
 		if (this.pendingLook) this.takeLook(this.pendingLook);

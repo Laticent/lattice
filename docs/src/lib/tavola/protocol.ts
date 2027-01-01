@@ -87,6 +87,14 @@ export function encodeControl(msg: Control): Uint8Array {
 	return frame(TAG_CONTROL, enc.encode(JSON.stringify(msg)));
 }
 
+function helloIn(m: Record<string, unknown>): Control | null {
+	// Said for older tabs: this one hears the real one too.
+	if (m.now === PROTOCOL_VERSION || typeof m.v !== 'number') return null;
+	if (isInvite(m.invite) && typeof m.key === 'string' && typeof m.sig === 'string' && isChain(m.chain)) return { t: 'hello', v: m.v, invite: cleanInvite(m.invite), key: m.key, chain: m.chain, sig: m.sig };
+	// Another version's, in a shape unknown here: only its version says anything.
+	return m.v === PROTOCOL_VERSION ? null : { t: 'hello', v: m.v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' };
+}
+
 /** The control message in `payload`, or null when it is not one Tavola knows. */
 export function decodeControl(payload: Uint8Array): Control | null {
 	let msg: unknown;
@@ -99,11 +107,7 @@ export function decodeControl(payload: Uint8Array): Control | null {
 	const m = msg as Record<string, unknown>;
 	switch (m.t) {
 		case 'hello':
-			// Said for older tabs: this one hears the real one too.
-			if (m.now === PROTOCOL_VERSION || typeof m.v !== 'number') return null;
-			if (isInvite(m.invite) && typeof m.key === 'string' && typeof m.sig === 'string' && isChain(m.chain)) return { t: 'hello', v: m.v, invite: cleanInvite(m.invite), key: m.key, chain: m.chain, sig: m.sig };
-			// Another version's, in a shape unknown here: only its version says anything.
-			return m.v === PROTOCOL_VERSION ? null : { t: 'hello', v: m.v, invite: { title: '', hostName: '' }, key: '', chain: [], sig: '' };
+			return helloIn(m);
 		case 'knock':
 			return typeof m.name === 'string' && (m.token === undefined || typeof m.token === 'string') ? { t: 'knock', name: cleanName(m.name), token: m.token as string | undefined, ...(isClient(m.client) ? { client: m.client } : {}), ...(Number.isSafeInteger(m.v) ? { v: m.v as number } : {}) } : null;
 		case 'rename':

@@ -1,9 +1,10 @@
 // Which slide is which, from a deck's text to the next one: a slide moved, put in, taken out, or with other words in it.
 
+import { comments } from '@/lib/slide-directives';
 import { type Known, sharedEnd, sharedStart } from './text-carry';
 
 const HEADING = /^#{1,6}\s+(.*)$/m;
-const wordsOf = (slide: string) => slide.replace(/<!--[\s\S]*?-->/g, '').trim();
+const wordsOf = (slide: string) => comments(slide).reduceRight((s, c) => s.slice(0, c.start) + s.slice(c.end), slide).trim();
 /** A slide's title: its heading, or its first line that is no comment. */
 const titleOf = (words: string) => (HEADING.exec(words)?.[1] ?? words.split('\n', 1)[0]).trim();
 

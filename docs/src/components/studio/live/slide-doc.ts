@@ -38,6 +38,8 @@ export type SlideEvent = Change & { by: By };
 const MARKS = 'marks';
 const BREAK = '---';
 const startOf = (x: Shown) => x.from - x.lead - x.brk.length;
+/** Whether the text from letter `at` of a slide to `to` in the Markdown holds all its words. */
+const coversAll = ({ slide, from }: Shown, at: number, to: number) => !!slide.text.trim() && !slide.text.slice(0, at).trim() && to >= from + slide.text.trimEnd().length;
 
 /** Where the front matter of a deck ends, and its breaks below that: their place, and their text. */
 function breaksOf({ source, seps }: DeckIndex): { end: number; breaks: { at: number; brk: string }[] } {
@@ -101,9 +103,6 @@ export class SlideDoc {
 	}
 
 	/** Whether the session's deck has arrived. */
-	get empty(): boolean {
-		return this.letters.length === 0;
-	}
 	toString(): string {
 		return this.read().text;
 	}
@@ -367,8 +366,9 @@ export class SlideDoc {
 		const at = this.stored()[k].at + from;
 		this.doc.transact((tr) => {
 			this.own.add(tr);
-			if (to > from) this.letters.delete(at, to - from);
+			// The new words first: put in after the old ones are gone, they tie with what someone typed right behind those.
 			if (insert) this.letters.insert(at, insert);
+			if (to > from) this.letters.delete(at + insert.length, to - from);
 			this.changed(k, { from, to, insert });
 		});
 	}
@@ -385,7 +385,22 @@ export class SlideDoc {
 	private remove(slides: readonly Shown[]): void {
 		const gone: Gone = { by: this.doc.clientID, heard: Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(this.doc))) };
 		for (const x of slides) this.set(x.slide, 'gone', gone);
+	}	/** The deck of a host: from its save, or `text` when it starts one. */
+	open(text: string, save?: Uint8Array | ''): void {
+		if (save) Y.applyUpdate(this.doc, save);
+		if (this.letters.length) return;
+		// A save from before slides had ids. Its text goes out of the document: the slides hold it from now on.
+		const old = this.doc.getText('source');
+		const saved = old.toString();
+		old.delete(0, old.length);
+		this.seed(saved || text);
 	}
+	/** The deck's text with `edits` in it. */
+	with(edits: readonly Span[]): string {
+		const text = this.toString();
+		return applied(text, edits) ?? text;
+	}
+
 
 	/** Fills an empty deck. No Undo takes it back. */
 	seed(text: string): void {
@@ -428,7 +443,7 @@ export class SlideDoc {
 		if (e.from === e.to && !e.insert) return;
 		const was = this.toString();
 		const lines = this.sameSlide(e) ? lineEdits(was.slice(e.from, e.to), e.insert) : [];
-		if (lines.length > 1) {
+		if (lines.length > 1 || (lines.length && lines[0].to - lines[0].from < e.to - e.from)) {
 			for (const x of lines.reverse()) this.splice({ from: e.from + x.from, to: e.from + x.to, insert: x.insert });
 			return;
 		}
@@ -466,45 +481,58 @@ export class SlideDoc {
 		const { shown } = this.read();
 		// The slide the new words go in: the one that ends here, before the one that starts here.
 		const k = Math.max(0, shown.findIndex((x) => from <= x.to && !(x.slide.fm && from === x.to)));
-		const home = from < shown[k].from ? k - 1 : k;
-		const { slide } = shown[Math.max(0, home)];
-		const at = Math.min(slide.text.length, Math.max(0, from - shown[Math.max(0, home)].from));
+		const home = Math.max(0, from < shown[k].from ? k - 1 : k);
+		const { slide } = shown[home];
+		const at = Math.min(slide.text.length, Math.max(0, from - shown[home].from));
+		const { cuts, joins, gone, before, after } = this.broken(shown, home, from, to);
+		// Another slide pasted over all of this one: what someone types here meanwhile keeps a slide of its own.
+		const all = coversAll(shown[home], at, to);
+		const other = all && insert.trim().includes('\n') && !slide.fm && !this.under(slide) && !rewritten(slide.text, insert);
+		const words = before + insert + after;
+		if (other) {
+			this.takeOut(cuts, from, to);
+			this.remove(gone);
+			this.instead(shown[home], at, words, joins);
+			return;
+		}
+		this.takeOut(cuts.filter((x) => x.slide !== slide), from, to);
+		this.remove(gone);
+		this.chain(slide.id, joins);
+		const end = Math.min(slide.text.length, Math.max(at, to - shown[home].from));
+		if (words || end > at) this.edit(slide.id, at, end, words);
+	}
+	/** What taking out `from` to `to` does to the slides below `home`: `gone` are deleted, `joins` go on from the one above, and
+	 *  from `cuts` letters are taken. `before` and `after`: what stays of a break cut at its start or its end. */
+	private broken(shown: readonly Shown[], home: number, from: number, to: number) {
 		const [cuts, joins, gone]: [Shown[], Shown[], Shown[]] = [[], [], []];
 		let [before, after] = ['', ''];
 		for (const [i, x] of shown.entries()) {
 			const [a, b] = [startOf(x), startOf(x) + x.brk.length];
-			const broken = x.brk !== '' && i > home && from < b && to > a;
-			// What went on from a deleted one goes on from the one above.
-			if (!broken && gone.some((g) => g.slide.id === this.under(x.slide))) joins.push(x);
-			if (broken && from > a) before = x.brk.slice(0, from - a);
-			// Its break and all its words are taken out: it is deleted, with the letters it had.
-			if (broken && x.slide.text.trim() && to >= x.from + x.slide.text.trimEnd().length) {
-				gone.push(x);
+			if (x.brk === '' || i <= home || from >= b || to <= a) {
+				// What went on from a deleted one goes on from the one above.
+				if (gone.some((g) => g.slide.id === this.under(x.slide))) joins.push(x);
+				cuts.push(x);
 				continue;
 			}
-			if (broken) {
+			if (from > a) before = x.brk.slice(0, from - a);
+			// Its break and all its words are taken out: it is deleted, with the letters it had.
+			if (coversAll(x, 0, to)) gone.push(x);
+			else {
 				after = x.brk.slice(to - a);
 				joins.push(x);
+				cuts.push(x);
 			}
-			cuts.push(x);
 		}
 		const rest = gone.at(-1);
 		if (rest && to < rest.to) after = rest.slide.text.slice(to - rest.from) + after;
-		// Another slide pasted over all of this one: what someone types here meanwhile keeps a slide of its own.
-		const all = slide.text.trim() !== '' && !slide.text.slice(0, at).trim() && to >= shown[home].from + slide.text.trimEnd().length;
-		const other = all && insert.trim().includes('\n') && !slide.fm && !this.under(slide) && !rewritten(slide.text, insert);
-		this.takeOut(cuts, from, to);
-		this.remove(gone);
-		if (other) {
-			this.instead(shown[home], at, before + insert + after, joins);
-			return;
+		return { cuts, joins, gone, before, after };
+	}
+	/** Each of `slides` goes on from the one before it, the first from `up`. */
+	private chain(up: string, slides: readonly Shown[]): void {
+		for (const { slide } of slides) {
+			this.set(slide, 'under', up);
+			up = slide.id;
 		}
-		let up = slide.id;
-		for (const x of joins) {
-			this.set(x.slide, 'under', up);
-			up = x.slide.id;
-		}
-		if (before + insert + after) this.edit(slide.id, at, at, before + insert + after);
 	}
 	/** A new slide with `words` stands where `x` stood, in its break and after its blank lines. What goes on from `x`, and `joins`, goes on from it. */
 	private instead(x: Shown, at: number, words: string, joins: readonly Shown[]): void {
@@ -520,11 +548,7 @@ export class SlideDoc {
 		this.set({ id }, 'live', true);
 		this.edit(id, 0, 0, left.slice(0, at) + words + left.slice(at));
 		for (const s of on) this.set(s, 'under', id);
-		let up = id;
-		for (const { slide: s } of joins) {
-			this.set(s, 'under', up);
-			up = s.id;
-		}
+		this.chain(id, joins);
 	}
 	/** Where the text the writer meant has no room for a break, there is none: its letters are plain ones from now on. */
 	private bare(text: string): void {
