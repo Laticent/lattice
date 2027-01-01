@@ -12,7 +12,7 @@ import * as Y from 'yjs';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { stripFrontMatter } from '@/lib/front-matter';
 import { keyBetween } from './slide-key';
-import { matched, staying } from './slide-match';
+import { matched, rewritten, staying } from './slide-match';
 import { applied, type Change, lineEdits, type Place, stepsBetween } from './slide-steps';
 import { editOf, type Known, type Span } from './text-carry';
 
@@ -71,14 +71,14 @@ const isGone = (x: unknown): x is Gone => {
 export class SlideDoc {
 	private readonly letters: Y.Text;
 	private readonly notes: Y.Map<unknown>;
-	/** Undo of this browser's own changes. */
+	/** Undo of this browser's own changes. A marker stays: someone else's letters can follow it by now. */
 	readonly history: Y.UndoManager;
 	private made = 0;
 
 	constructor(readonly doc: Y.Doc) {
 		this.letters = doc.getText('letters');
 		this.notes = doc.getMap('slides');
-		this.history = new Y.UndoManager([this.letters, this.notes]);
+		this.history = new Y.UndoManager([this.letters, this.notes], { deleteFilter: (item) => !(item.content instanceof Y.ContentEmbed) });
 		this.notes.observe(() => this.forget('order'));
 		this.letters.observe((e) => !this.own.has(e.transaction) && this.follow(e.delta));
 		doc.on('afterTransaction', (tr: Y.Transaction) => this.told(tr));
@@ -316,22 +316,13 @@ export class SlideDoc {
 		for (const fn of [...this.watchers]) fn({ ...change, by });
 	}
 
-	/** One change of this browser: one step of Undo, told once. */
+	/** One change of this browser: the others get all of it or nothing, one Undo takes it back, and it is told once. */
 	private step<T>(by: By, fn: () => T, typed?: readonly Span[]): T {
 		if (this.deep) return fn();
-		const { captureTimeout } = this.history;
-		const joined = () => {
-			this.history.captureTimeout = Number.POSITIVE_INFINITY;
-		};
 		this.deep++;
-		this.history.on('stack-item-added', joined);
-		this.history.on('stack-item-updated', joined);
 		try {
-			return fn();
+			return this.doc.transact(fn);
 		} finally {
-			this.history.off('stack-item-added', joined);
-			this.history.off('stack-item-updated', joined);
-			this.history.captureTimeout = captureTimeout;
 			this.deep--;
 			this.tell(by, typed);
 		}
@@ -387,7 +378,7 @@ export class SlideDoc {
 	}
 	private mark(at: number, m: Omit<Mark, 'id'>): string {
 		const id = `${this.doc.clientID}.${Y.getState(this.doc.store, this.doc.clientID)}.${this.made++}`;
-		this.doc.transact(() => this.letters.insertEmbed(at, { id, ...m }), MARKS);
+		this.letters.insertEmbed(at, { id, ...m });
 		this.forget('slides');
 		return id;
 	}
@@ -436,6 +427,11 @@ export class SlideDoc {
 	private splice(e: Span): void {
 		if (e.from === e.to && !e.insert) return;
 		const was = this.toString();
+		const lines = this.sameSlide(e) ? lineEdits(was.slice(e.from, e.to), e.insert) : [];
+		if (lines.length > 1) {
+			for (const x of lines.reverse()) this.splice({ from: e.from + x.from, to: e.from + x.to, insert: x.insert });
+			return;
+		}
 		const text = was.slice(0, e.from) + e.insert + was.slice(e.to);
 		this.doc.transact(() => {
 			this.solid(e);
@@ -449,6 +445,11 @@ export class SlideDoc {
 		});
 		this.agree();
 		if (this.toString() !== text) this.doc.transact(() => this.bare(text));
+	}
+	/** Whether all words of one slide are replaced by other words for the same slide: then only the lines that differ change. */
+	private sameSlide({ from, to, insert }: Span): boolean {
+		const x = insert.includes('\n') && this.read().shown.find((s) => from >= s.from && to <= s.to && from < to);
+		return !!x && !x.slide.text.slice(0, from - x.from).trim() && !x.slide.text.slice(to - x.from).trim() && rewritten(x.slide.text, insert);
 	}
 	/** The line breaks beside a break that are only shown become letters once someone edits there. */
 	private solid({ from, to }: Span): void {
@@ -489,14 +490,41 @@ export class SlideDoc {
 		}
 		const rest = gone.at(-1);
 		if (rest && to < rest.to) after = rest.slide.text.slice(to - rest.from) + after;
+		// Another slide pasted over all of this one: what someone types here meanwhile keeps a slide of its own.
+		const all = slide.text.trim() !== '' && !slide.text.slice(0, at).trim() && to >= shown[home].from + slide.text.trimEnd().length;
+		const other = all && insert.trim().includes('\n') && !slide.fm && !this.under(slide) && !rewritten(slide.text, insert);
 		this.takeOut(cuts, from, to);
 		this.remove(gone);
+		if (other) {
+			this.instead(shown[home], at, before + insert + after, joins);
+			return;
+		}
 		let up = slide.id;
 		for (const x of joins) {
 			this.set(x.slide, 'under', up);
 			up = x.slide.id;
 		}
 		if (before + insert + after) this.edit(slide.id, at, at, before + insert + after);
+	}
+	/** A new slide with `words` stands where `x` stood, in its break and after its blank lines. What goes on from `x`, and `joins`, goes on from it. */
+	private instead(x: Shown, at: number, words: string, joins: readonly Shown[]): void {
+		const { slide } = x;
+		const groups = this.groups();
+		const g = groups.findIndex((group) => group[0] === slide);
+		const next = groups[g + 1]?.[0];
+		const [brk, tight] = [this.breakOf(slide), this.tight(slide)];
+		const on = groups[g].filter((s) => this.under(s) === slide.id && !joins.some((j) => j.slide === s));
+		const left = slide.text;
+		this.remove([x]);
+		const id = this.mark(0, { key: keyBetween(this.place(slide), next && this.place(next), this.who), brk, ...(tight ? { tight } : {}), fresh: true });
+		this.set({ id }, 'live', true);
+		this.edit(id, 0, 0, left.slice(0, at) + words + left.slice(at));
+		for (const s of on) this.set(s, 'under', id);
+		let up = id;
+		for (const { slide: s } of joins) {
+			this.set(s, 'under', up);
+			up = s.id;
+		}
 	}
 	/** Where the text the writer meant has no room for a break, there is none: its letters are plain ones from now on. */
 	private bare(text: string): void {

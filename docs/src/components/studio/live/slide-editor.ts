@@ -198,9 +198,9 @@ const redo = ({ state }: EditorView): true => {
 export function sessionEditor(slides: SlideDoc, presence: Awareness): Extension {
 	return [
 		shared.of({ slides, presence }),
-		// Before the link: it notes the caret as it was before the change.
-		ViewPlugin.fromClass(UndoCaret),
 		sessionLink,
+		// After the link: while that writes a change, this still has the caret from before it.
+		ViewPlugin.fromClass(UndoCaret),
 		caretTheme,
 		ViewPlugin.fromClass(Carets, { decorations: (c) => c.decorations }),
 		keymap.of([

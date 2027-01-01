@@ -1275,7 +1275,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a slide keeps its
 		await bothHold(pair, (s) => s === DECK, "the guest's Undo did not bring the deck back as it was");
 	});
 
-	test('two people who move the same slide at once leave one of it, and a pasted slide and typing beside them stay whole', async ({ browser }, info) => {
+	test('two people who move the same slide at once leave one of it, and a copy made next is whole', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		for (const page of [host, guest]) await rail(page, 1).click({ button: 'right' });
@@ -1284,7 +1284,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a slide keeps its
 		await expect.poll(async () => JSON.stringify(await headings(host)) === JSON.stringify(await headings(guest))).toBe(true);
 		await bothHold(pair, (s) => ['# Live deck', '# Two', '# Three'].every((h) => s.split(h).length === 2) && s.split('\n---\n').length === 3, 'a slide is there twice, or gone');
 		await menu(host, 0, /^Duplicate/);
-		await bothHold(pair, (s) => s.split('\n---\n').length === 4 && s.split('# Live deck\n\nBody one.').length === 3, 'the copy is not whole');
+		// Either move can come last, so either slide can be the first.
+		await bothHold(pair, (s) => {
+			const all = s.split('\n---\n').map((x) => x.trim());
+			return all.length === 4 && all[0] === all[1];
+		}, 'the copy is not whole');
 	});
 
 	test('the deck leaves the session byte for byte as it is written', async ({ browser }, info) => {

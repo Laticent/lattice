@@ -8,7 +8,7 @@ const wordsOf = (slide: string) => slide.replace(/<!--[\s\S]*?-->/g, '').trim();
 const titleOf = (words: string) => (HEADING.exec(words)?.[1] ?? words.split('\n', 1)[0]).trim();
 
 /** Whether `now` is `was` with other words in it, and not another slide in its place. */
-function rewritten(was: string, now: string): boolean {
+export function rewritten(was: string, now: string): boolean {
 	const [a, b] = [wordsOf(was), wordsOf(now)];
 	if (titleOf(a) === titleOf(b)) return true;
 	const [short, long] = [Math.min(a.length, b.length), Math.max(a.length, b.length)];
@@ -60,18 +60,33 @@ export function matched(a: string[], b: string[], known?: Known): number[] | nul
 	const [start, end] = sameEnds(a, b, known?.slide ?? -1);
 	const [p, q] = [a.length - end, b.length - end];
 	if ((p - start) * (q - start) > 250_000) return null;
-	const from = b.map((_, j) => (j < start ? j : j - q + p));
 	const stayed = sameSlides(a.slice(start, p), b.slice(start, q)).map(([i, j]) => [i + start, j + start]);
+	const from = b.map((_, j) => (j < start ? j : j >= q ? j - q + p : -1));
+	for (const [i, j] of stayed) from[j] = i;
+	moves(a, b, from);
+	const taken = new Set(from);
 	let [i0, j0] = [start, start];
 	for (const [i, j] of [...stayed, [p, q]]) {
 		// The slides between two that stayed.
-		const [old, fresh] = [a.slice(i0, i), b.slice(j0, j)];
-		if (old.length && letters(old) === letters(fresh)) return null;
-		for (const [k, was] of reworded(old, fresh).entries()) from[j0 + k] = was < 0 ? -1 : i0 + was;
-		if (j < q) from[j] = i;
+		if (i > i0 && letters(a.slice(i0, i)) === letters(b.slice(j0, j))) return null;
+		const old = a.map((_, k) => k).slice(i0, i).filter((k) => !taken.has(k));
+		const fresh = b.map((_, k) => k).slice(j0, j).filter((k) => from[k] < 0);
+		for (const [k, was] of reworded(old.map((n) => a[n]), fresh.map((n) => b[n])).entries()) from[fresh[k]] = was < 0 ? -1 : old[was];
 		[i0, j0] = [i + 1, j + 1];
 	}
 	return from;
+}
+
+/** A slide gone from its place that reads the same in another one was moved there. */
+function moves(a: string[], b: string[], from: number[]): void {
+	const left = new Set(a.keys());
+	for (const i of from) left.delete(i);
+	for (const [j, was] of from.entries()) {
+		const i = was < 0 && b[j] ? [...left].find((n) => a[n] === b[j]) : undefined;
+		if (i === undefined) continue;
+		left.delete(i);
+		from[j] = i;
+	}
 }
 
 /** Which slides of `from` stay in place while the others move: the one `mover` names moves when that is enough. */
