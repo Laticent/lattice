@@ -76,7 +76,7 @@ const look = (page: Page) =>
 		const read = () => {
 			const stage = document.querySelector(sel);
 			const r = stage?.querySelector('.vetrina-cursor')?.getBoundingClientRect();
-			return stage ? { line: stage.querySelector('.vetrina-narration')?.textContent ?? '', x: r ? r.left + r.width / 2 : -1, y: r ? r.top + r.height / 2 : -1 } : null;
+			return stage ? { line: stage.querySelector('.vetrina-narration')?.textContent ?? '', x: r ? Math.round(r.left + r.width / 2) : -1, y: r ? Math.round(r.top + r.height / 2) : -1 } : null;
 		};
 		// At rest: the cursor moved after the line went up, and has stopped. The line goes up first (Vetrina waits for the eye,
 		// `registerMs`), so a cursor that is merely still may not have set off yet; on a loaded machine that wait stretches past

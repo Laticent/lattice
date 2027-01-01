@@ -18,4 +18,4 @@ const NOT_A_TURN = new Set<string>([
 	LESSON_LINES['share-pptx'].download,
 	LESSON_LINES['write-slide'].idle,
 ]);
-export const isTurn = (line: string): boolean => /\b(press|choose|pick|click)\b/i.test(line) && !NOT_A_TURN.has(line);
+export const isTurn = (line: string): boolean => /\b(press|choose|pick)\b/i.test(line) && !NOT_A_TURN.has(line);
