@@ -200,7 +200,7 @@ Written after the first build. Where this section and an earlier one disagree, t
 - The preview's policy lets it read what it already shows of its own: the site, by name, and `blob:`. Firefox does not count a `srcdoc` frame's `'self'` as the site. No other site is opened; another site's SVG keeps the browser's number. So does an SVG whose text has not come after 4 seconds, until it does.
 - A list packed at the 4-second cap is packed once more when its last photo is in. A Studio export waits up to 8 seconds for that.
 - A hidden slide gives its shape by its size, not by its 0 × 0 layout.
-- A photo from the web under `--allow-remote` is still not measured by the command line. Its `3:2` hint is the way to give it a shape.
+- A photo from the web gets its shape on the command line too, once `--allow-remote` lets it load: a child process reads the start of each one before the slides are laid out (`lib/export/web-photo-sizes.js`), about 0.3 s for four photos on a near server. One whose size cannot be read is named in a warning. Without the flag nothing is fetched.
 
 **Cause 2: one pixel could change the whole slide.** Two rows of two photos share one cut down the middle. When one photo is a pixel wider, the rows cut at two places closer together than a gutter. The packer has to refuse that layout (section 11, *Negative tracks*) and takes the next best, which looks nothing like it. A margin on the score cannot help: the good layout was never scored.
 
