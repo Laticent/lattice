@@ -107,6 +107,8 @@ export type SessionOptions = {
 	/** Media from admitted members only (a call's audio): `add` when a member's stream arrives or
 	 *  when a peer whose stream arrived first is admitted; `drop` when it leaves or is removed. */
 	media?: { add(stream: MediaStream, from: PeerId): void; drop(from: PeerId): void };
+	/** Guest: knock only once this has settled. Connecting goes on meanwhile. */
+	ready?: Promise<unknown>;
 	/** Guest: knock automatically under this name as soon as the host says hello. */
 	autoKnockName?: string;
 	/** Most people in a session, host included. The owner's number: 4 (and never more than 4). */
@@ -183,6 +185,9 @@ export const CLOCK_RESYNC_MS = 30_000;
 export const MAX_MESSAGE = 4 * 1024 * 1024;
 /** Knocks the host holds at once. Past this, a knock is ignored until one is answered. */
 export const MAX_WAITING = 8;
+/** How long a returning member waits for its old link to go. A dead link is noticed in about 10 s; this leaves room for a busy
+ *  browser, and only a page whose member neither answers nor goes waits it out. */
+export const OLD_LINK_MS = 45_000;
 /** How long the host's link stays down before the heir takes over. A reload is back in about 6 s. */
 export const HANDOFF_GRACE_MS = 20_000;
 /** How long the heir waits for the other members to say whether their link to the host is up. */
@@ -241,6 +246,7 @@ export function createSession(opts: SessionOptions): Session {
 		linkRole: opts.host?.linkRole ?? 'edit',
 		cap,
 		token: opts.token ?? null,
+		held: false,
 		heir: null,
 		minTerm: opts.minTerm ?? 0,
 	};
@@ -559,6 +565,7 @@ export function createSession(opts: SessionOptions): Session {
 		tokenOf.clear();
 		clientToken.clear();
 		claims.clear();
+		for (const id of [...returning.keys()]) stopReturning(id);
 		knockIds.clear();
 		pendingName = me.name;
 		const member: Member = { ...me, role: 'edit' };
@@ -594,6 +601,7 @@ export function createSession(opts: SessionOptions): Session {
 		tokens.set(tid, { name, role, color });
 		tokenOf.set(id, tid);
 		knockIds.delete(id);
+		stopReturning(id);
 		// A client id another member already speaks for is not bound: the newcomer's presence is
 		// then dropped everywhere, which is safer than letting it speak as someone else.
 		const owned = claimed !== undefined ? clientToken.get(claimed) : undefined;
@@ -628,6 +636,31 @@ export function createSession(opts: SessionOptions): Session {
 		set({ members: state.members.map((x) => (x.id === id ? { ...x, name } : x)), ...(id === t.selfId && state.me ? { me: { ...state.me, name } } : {}) });
 		broadcastRoster();
 	};
+	/** Host: people back with their token while their old link still looks connected, by their new peer id. */
+	const returning = new Map<PeerId, { tid: string; n: number; retry: () => void; timer: unknown }>();
+	let asked = 0;
+	const stopReturning = (id: PeerId) => {
+		const w = returning.get(id);
+		if (w) clock.clearTimeout(w.timer);
+		returning.delete(id);
+		return w;
+	};
+	const turnAway = (id: PeerId) => {
+		if (stopReturning(id)) sendControl(id, { t: 'deny', reason: 'denied' });
+	};
+	/** `from` waits for `member`'s link to go, and `member` is asked whether it is still there. */
+	const holdFor = (member: PeerId, from: PeerId, tid: string, retry: () => void) => {
+		if (returning.has(from)) return;
+		if (returning.size >= MAX_WAITING) return sendControl(from, { t: 'deny', reason: 'denied' });
+		const n = ++asked;
+		returning.set(from, { tid, n, retry, timer: clock.setTimeout(() => turnAway(from), OLD_LINK_MS) });
+		sendControl(from, { t: 'hold' });
+		sendControl(member, { t: 'there?', n });
+	};
+	/** The link of the member with this token is gone: its newest page takes the seat, and that page is asked about any other. */
+	const letBack = (tid: string | undefined) => {
+		for (const [id, w] of [...returning].reverse()) if (w.tid === tid) stopReturning(id)?.retry();
+	};
 	const hostOnKnock = (from: PeerId, name: string, token?: string, claimed?: number) => {
 		if (blocked.has(from)) return;
 		const tid = token ? tokenId(token) : undefined;
@@ -644,12 +677,14 @@ export function createSession(opts: SessionOptions): Session {
 		const known = tid ? tokens.get(tid) : undefined;
 		if (known && token) {
 			// A member reconnecting (under a new peer id, or the same one after a blip): same name and
-			// role. A token whose member is STILL connected is a replay, not a reconnect — refused, so
-			// a copied token cannot evict the real member. It counts against the cap, and its old color
-			// is reused only if still free.
+			// role. While the token's member still looks connected, ask that member. An answer means a real
+			// member, and this page holds a copy of its token: refused, so a copy cannot evict it, now or by
+			// waiting. No answer is most often the same person's old page, reloaded before this browser
+			// noticed (the goodbye is one packet, and can be lost): the page waits for that link to go. It
+			// counts against the cap, and its old color is reused only if still free.
 			const stale = state.members.find((m) => tokenOf.get(m.id) === tid);
 			if (stale && connected.has(stale.id)) {
-				sendControl(from, { t: 'deny', reason: 'denied' });
+				holdFor(stale.id, from, tid as string, () => hostOnKnock(from, name, token, claimed));
 				return;
 			}
 			const rest = state.members.filter((m) => m.id !== stale?.id);
@@ -767,10 +802,19 @@ export function createSession(opts: SessionOptions): Session {
 		}, opts.lobbyTimeoutMs ?? DEFAULT_LOBBY_TIMEOUT);
 	};
 	/** Knock. `quietly` keeps a live member on screen while it re-knocks after the host came back. */
+	let ready = !opts.ready;
 	const sendKnock = (name: string, quietly = false) => {
-		if (!hostId) return;
+		if (!hostId || closed) return;
+		if (!ready) {
+			const go = () => {
+				ready = true;
+				sendKnock(name, quietly);
+			};
+			void opts.ready?.then(go, go);
+			return;
+		}
 		sendControl(hostId, { t: 'knock', name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
-		if (!quietly) set({ stage: 'waiting' });
+		if (!quietly) set({ stage: 'waiting', held: false });
 	};
 	const guestOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
 		// Another version's hello cannot be checked, so it proves nothing; but staying on "Connecting…"
@@ -825,6 +869,13 @@ export function createSession(opts: SessionOptions): Session {
 			if (pendingName || state.token) sendKnock(pendingName ?? 'Guest');
 			else set({ stage: 'lobby' });
 		} else if (state.stage === 'waiting') sendKnock(pendingName ?? 'Guest');
+	};
+	/** The host chose this browser as its heir, and asks for a key to certify. */
+	const offerHeirKey = async (from: PeerId) => {
+		if (!isLive() || state.me?.role !== 'edit') return;
+		heirKey ??= createHostKey({ extractable: false });
+		const k = await heirKey;
+		if (from === hostId && hostTrusted) sendControl(from, { t: 'heir-key', pub: toBase64Url(k.publicRaw) });
 	};
 	const guestOnControl = async (from: PeerId, msg: Control) => {
 		if (msg.t === 'hello') return guestOnHello(from, msg);
@@ -887,6 +938,12 @@ export function createSession(opts: SessionOptions): Session {
 				for (const id of before.keys()) if (!msg.members.some((m) => m.id === id)) forget(id);
 				return;
 			}
+			case 'hold':
+				if (state.stage === 'waiting') set({ held: true });
+				return;
+			case 'there?':
+				if (isLive()) sendControl(from, { t: 'there!', n: msg.n });
+				return;
 			case 'removed':
 				set({ stage: 'removed', members: [], me: null, token: null });
 				shutdown();
@@ -898,13 +955,8 @@ export function createSession(opts: SessionOptions): Session {
 			case 'sync':
 				if (isLive()) answerSync(from);
 				return;
-			case 'heir?': {
-				if (!isLive() || state.me?.role !== 'edit') return;
-				heirKey ??= createHostKey({ extractable: false });
-				const k = await heirKey;
-				if (from === hostId && hostTrusted) sendControl(from, { t: 'heir-key', pub: toBase64Url(k.publicRaw) });
-				return;
-			}
+			case 'heir?':
+				return offerHeirKey(from);
 			case 'heir': {
 				if (!heirKey || !root || !isLive()) return;
 				const k = await heirKey;
@@ -957,6 +1009,7 @@ export function createSession(opts: SessionOptions): Session {
 		if (isHost) {
 			claims.delete(id);
 			knockIds.delete(id);
+			stopReturning(id);
 			if (state.waiting.some((w) => w.id === id)) set({ waiting: state.waiting.filter((w) => w.id !== id) });
 			if (memberOf(id)) {
 				set({ members: state.members.filter((m) => m.id !== id) });
@@ -976,6 +1029,7 @@ export function createSession(opts: SessionOptions): Session {
 			set({ members: state.members.filter((m) => m.id !== id) });
 		}
 		forget(id);
+		if (isHost) letBack(tokenOf.get(id));
 	});
 	t.onTrack?.((_track, stream, from) => {
 		if (closed) return;
@@ -996,7 +1050,9 @@ export function createSession(opts: SessionOptions): Session {
 				if (ending) return;
 				if (msg.t === 'knock') hostOnKnock(from, msg.name, msg.token, msg.client);
 				else if (msg.t === 'sync' && memberOf(from)) answerSync(from);
-				else if (msg.t === 'rename') hostApplyRename(from, msg.name);
+				else if (msg.t === 'there!') {
+					for (const [id, w] of [...returning]) if (w.n === msg.n && w.tid === tokenOf.get(from)) turnAway(id);
+				} else if (msg.t === 'rename') hostApplyRename(from, msg.name);
 				else if (msg.t === 'roster?' && memberOf(from)) sendControl(from, { t: 'roster', members: state.members, term: myTerm, ...(heirId ? { heir: heirId } : {}) });
 				// Session time, not this device's: a host that took over keeps the clock everyone had.
 				else if (msg.t === 'ping' && memberOf(from)) sendControl(from, { t: 'pong', n: msg.n, at: clock.now() + clockOffset });
@@ -1061,6 +1117,7 @@ export function createSession(opts: SessionOptions): Session {
 		if (lobbyTimer !== null) clock.clearTimeout(lobbyTimer);
 		if (pingTimer !== null) clock.clearTimeout(pingTimer);
 		clearGrace();
+		for (const id of [...returning.keys()]) stopReturning(id);
 		for (const [peer, h] of heard) if (h.given) opts.media?.drop(peer);
 		heard.clear();
 		sentTo.clear();
@@ -1119,6 +1176,7 @@ export function createSession(opts: SessionOptions): Session {
 				if (!m || m.role === 'host') return;
 				const tok = tokenOf.get(id);
 				if (tok) tokens.delete(tok);
+				for (const [back, w] of [...returning]) if (w.tid === tok) turnAway(back);
 				tokenOf.delete(id);
 				blocked.add(id);
 				sendControl(id, { t: 'removed' });
@@ -1175,7 +1233,8 @@ export function createSession(opts: SessionOptions): Session {
 			hostOnly(() => {
 				ending = true;
 				for (const w of state.waiting) sendControl(w.id, { t: 'deny', reason: 'denied' });
-				for (const m of others()) sendControl(m.id, { t: 'end' });
+				for (const id of [...others().map((m) => m.id), ...returning.keys()]) sendControl(id, { t: 'end' });
+				for (const id of [...returning.keys()]) stopReturning(id);
 				set({ stage: 'ended', waiting: [] });
 				// Leave a beat later: closing the connections at once can drop the `end` messages
 				// still in flight, and then guests never learn the session is over.

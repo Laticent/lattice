@@ -198,11 +198,11 @@ const openNotesOfTwo = async (page: Page) => {
 
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
- *  peers' random ids, so both sides carry it. */
+ *  peers' random ids, so both sides carry it. `inLobby` runs while the guest waits in the lobby. */
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean; inLobby?: (guest: Page, link: string) => Promise<void> } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -216,8 +216,10 @@ async function liveSession(
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
-	const hctx = await browser.newContext(opts);
-	const gctx = await browser.newContext(opts);
+	const phone = opts.viewport.width <= 430;
+	// On a phone project only the guest is on the phone: the host shares from a desktop.
+	const hctx = await browser.newContext(phone ? { ...opts, viewport: { width: 1440, height: 900 } } : opts);
+	const gctx = await browser.newContext(phone ? { ...opts, hasTouch: true } : opts);
 	open.push(hctx, gctx);
 	await relay.attach(hctx);
 	await relay.attach(gctx);
@@ -259,6 +261,7 @@ async function liveSession(
 			// runner explains itself instead of needing another round to find out.
 			throw new Error(`${(e as Error).message}\n  host ICE: ${await iceReport(host)}\n  guest ICE: ${await iceReport(guest)}${launched.length ? `\n  Firefox log:\n    ${mozLogTail()}` : ''}`);
 		});
+	await fault.inLobby?.(guest, link);
 	await guest.getByRole('button', { name: 'Ask to join' }).click();
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
@@ -766,6 +769,53 @@ test.describe('Present in a live session', () => {
 		releaseCatalog();
 		await expect.poll(labels, { timeout: 30_000 }).toMatch(/Presenter$/);
 		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
+	});
+});
+
+// Two windows of one browser save a session into the same deck, and each saved the host's typing as its own edit: every
+// line came back twice, for everyone (#4701). The second window is refused before it asks to be let in.
+for (const tag of ['@gecko', '@webkit-tablet', '@webkit-phone', '@mobile']) test.describe(`one guest window per browser ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test("a second window of the guest's browser is refused while the first waits in the lobby, and no line comes twice", async ({ browser }, info) => {
+		const inLobby = async (guest: Page, link: string) => {
+			const second = await guest.context().newPage();
+			await second.goto(link);
+			await expectNotice(second, 'This live session is already open in another tab.', { timeout: 60_000 });
+			await expect(second.locator('[data-live-lobby]')).toHaveCount(0);
+		};
+		const pair = await liveSession(await sessionBrowser(browser), info, { inLobby });
+		const { host, guest } = pair;
+		await guest.reload();
+		await expect(guest.locator('[data-live-pill]'), "the guest's own reload is let back in").toBeVisible({ timeout: 60_000 });
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' FIRST');
+		await bothHold(pair, (s) => s.split('FIRST').length === 2, "the host's edit crossed, once");
+		await host.keyboard.insertText(' NEXT');
+		await bothHold(pair, (s) => s.split('FIRST').length === 2 && s.split('NEXT').length === 2, 'both edits are there once');
+	});
+	test('a guest who reloads takes its seat back from a window that was waiting for it', async ({ browser }, info) => {
+		const { guest } = await liveSession(await sessionBrowser(browser), info);
+		const other = await guest.context().newPage();
+		await other.goto('/404.html');
+		// This page stands in line for the seat, so it has it the moment the reloading page lets go.
+		await other.evaluate(async () => {
+			const w = window as unknown as { __seat: string };
+			w.__seat = 'waiting';
+			const name = (await navigator.locks.query()).held?.map((l) => l.name ?? '').find((n) => n.startsWith('feybon-live-guest:')) ?? '';
+			void navigator.locks
+				.request(name, () => {
+					w.__seat = 'had it';
+					return new Promise(() => {});
+				})
+				.catch(() => {
+					w.__seat = 'taken back';
+				});
+		});
+		await guest.reload();
+		await expect.poll(() => other.evaluate(() => (window as unknown as { __seat: string }).__seat), { timeout: 60_000 }).toBe('taken back');
+		await expect(guest.locator('[data-live-pill]')).toBeVisible({ timeout: 60_000 });
 	});
 });
 

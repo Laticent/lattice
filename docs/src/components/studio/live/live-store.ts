@@ -69,7 +69,8 @@ export type LiveHost = {
 	/** Keep `source` as a deck of its own in the list, without opening it: this person's text, when it can't go into the session.
 	 *  `deckId`: into this copy, made a moment ago. Returns the copy's deck id, or undefined when it could not be saved. */
 	keepCopy?: (source: string, deckId?: string) => string | undefined;
-	notify: (message: string) => void;
+	/** `duration` in ms, for a message that is the only word a person gets. */
+	notify: (message: string, duration?: number) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
 	/** Stays until the person closes it or presses its button. */
 	notifySticky?: (message: string, opts: { label: string; onClick: () => void }) => void;

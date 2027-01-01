@@ -20,8 +20,56 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 	'bad-link': { title: "This link isn't complete", body: 'Part of the link is missing or changed, which often happens when an email or chat app breaks a long link across lines. Ask the host to send it again.' },
 };
 
+/** Back after a reload. The host is asked nothing, and its side can take seconds to see that the old page is gone. */
+const RETURNING = { title: 'Getting you back in…', body: 'This can take a few seconds.' };
+const STILL_RETURNING = { title: 'Still getting you back in…', body: "The host's browser hasn't noticed yet that your earlier page is gone. You can keep waiting, or cancel and open the link again." };
+const NOT_BACK = { title: "You're not back in yet", body: "The host's browser still sees you on another page. Close any other tab or window with this session, then try again." };
+/** When the wait is long enough to say that it goes on. Most are over after 10 to 12 s. */
+export const LONG_WAIT_MS = 15_000;
+
+/** What the card says: null while it asks for a name instead. */
+function textOf(view: LobbyView, long: boolean): { title: string; body: string } | null {
+	const plain = COPY[view.stage];
+	if (view.returning && view.stage === 'denied') return NOT_BACK;
+	if (view.stage !== 'waiting') return plain;
+	if (view.returning) return long ? STILL_RETURNING : RETURNING;
+	return plain && { ...plain, body: `${view.hostName ?? 'The host'} has been asked to let you in.` };
+}
+
+/** True once `on` has lasted `LONG_WAIT_MS`. */
+function useLongWait(on: boolean): boolean {
+	const [long, setLong] = React.useState(false);
+	React.useEffect(() => {
+		if (!on) return;
+		const t = setTimeout(() => setLong(true), LONG_WAIT_MS);
+		return () => {
+			clearTimeout(t);
+			setLong(false);
+		};
+	}, [on]);
+	return long;
+}
+
+/** The ways on from each stage. */
+function LobbyButtons({ view, actions, canKnock }: { view: LobbyView; actions: LobbyActions; canKnock: boolean }) {
+	const instead = <Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>;
+	switch (view.returning && view.stage === 'denied' ? 'host-absent' : view.stage) {
+		case 'ready':
+			return <Button onClick={actions.knock} disabled={!canKnock}>Ask to join</Button>;
+		case 'connecting':
+		case 'waiting':
+			return <Button variant="outline" onClick={actions.cancel}>Cancel</Button>;
+		case 'host-absent':
+			return <>{instead}<Button onClick={actions.retry}>Try again</Button></>;
+		case 'outdated':
+			return <>{instead}<Button onClick={() => location.reload()}>Reload</Button></>;
+		default:
+			return <Button onClick={actions.cancel}>Open the Studio</Button>;
+	}
+}
+
 export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyActions }) {
-	const copy = COPY[view.stage];
+	const copy = textOf(view, useLongWait(view.stage === 'waiting' && !!view.returning));
 	const nameRef = React.useRef<HTMLInputElement>(null);
 	React.useEffect(() => {
 		if (view.stage === 'ready') nameRef.current?.focus();
@@ -50,7 +98,7 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 							{copy.title}
 						</p>
 						<p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-							{view.stage === 'waiting' ? `${view.hostName ?? 'The host'} has been asked to let you in.` : copy.body}
+							{copy.body}
 						</p>
 					</div>
 				) : (
@@ -70,21 +118,7 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 				)}
 
 				<div className="flex justify-end gap-2">
-					{view.stage === 'ready' && <Button onClick={actions.knock} disabled={!canKnock}>Ask to join</Button>}
-					{(view.stage === 'connecting' || view.stage === 'waiting') && <Button variant="outline" onClick={actions.cancel}>Cancel</Button>}
-					{view.stage === 'host-absent' && (
-						<>
-							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>
-							<Button onClick={actions.retry}>Try again</Button>
-						</>
-					)}
-					{(view.stage === 'denied' || view.stage === 'full' || view.stage === 'bad-link') && <Button onClick={actions.cancel}>Open the Studio</Button>}
-					{view.stage === 'outdated' && (
-						<>
-							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>
-							<Button onClick={() => location.reload()}>Reload</Button>
-						</>
-					)}
+					<LobbyButtons view={view} actions={actions} canKnock={canKnock} />
 				</div>
 				<p className="mt-4 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
 					Your edits and calls go directly between browsers. Feybon has no server that sees them.

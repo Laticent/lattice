@@ -227,6 +227,10 @@ const TYPING_SHOW_MS = 4000;
 const TYPING_POST_MS = 2000;
 /** sessionStorage: a member's lines still waiting for the host, sealed, so a reload keeps them. */
 const PENDING_KEY = 'feybon-live-pending';
+/** How long "already open in another tab" stays: `DEGRADED_TOAST_MS`, which the tests hold it to. */
+const OPEN_ELSEWHERE_MS = 15_000;
+/** The room this window is a guest of, for `reloadedFrom`. */
+const SEAT_KEY = 'feybon-live-seat';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
  *  keeps both (checker round 3, finding 4). */
 const awayKey = (m: { name: string; color: LiveColor }) => `${m.color}|${m.name}`;
@@ -342,22 +346,59 @@ const cleanLine = (x: unknown): ChatLine | null => {
 const GOODBYE_MS = 15_000;
 const SWITCHED = 'You switched decks, so the live session ended.';
 
+/** Lines this tab had not sent when it reloaded, for `room`. */
+async function readWaiting(room: string): Promise<Pending[]> {
+	try {
+		const saved = JSON.parse((await unseal(sessionStorage.getItem(PENDING_KEY)).catch(() => null)) ?? 'null') as { room?: string; pending?: Pending[] } | null;
+		if (saved?.room === room && Array.isArray(saved.pending)) return saved.pending.filter((p) => typeof p?.id === 'string' && typeof p.text === 'string' && typeof p.at === 'number').slice(0, 50);
+	} catch {}
+	return [];
+}
+
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
  *  would otherwise resume as a second host of the same room (inversion round 2, item 4). Resolves
  *  to a release function, or null when another tab already hosts it. */
-function holdHostLock(room: string): Promise<(() => void) | null> {
+const holdHostLock = (room: string) => holdLock(`feybon-live-host:${room}`);
+/** This window's hold on being a guest of `room`. Two windows of one browser save the session into the same deck, each
+ *  as an edit of its own, so every line came back twice for everyone (#4701). Its name is not the host's: a guest who
+ *  takes over holds both, and a host may open their own link.
+ *  `steal`: a window that reloaded takes its own seat back, whoever has it by now; `onLost` tells that one.
+ *  `waitMs`: a tab that had the seat, and came back without a reload, may ask before its old page has let go. */
+const holdGuestLock = (room: string, how: Hold) => holdLock(`feybon-live-guest:${room}`, how);
+type Hold = { waitMs?: number; steal?: boolean; onLost?: () => void };
+/** Whether this tab, or the one it was duplicated from, was a guest of `room`. */
+const satIn = (room: string) => {
+	try {
+		return sessionStorage.getItem(SEAT_KEY) === room;
+	} catch {
+		return false;
+	}
+};
+/** Whether this page is a reload of a window that was a guest of `room`. A duplicated tab copies the note, but is no reload. */
+function reloadedFrom(room: string): boolean {
+	const [nav] = performance.getEntriesByType?.('navigation') ?? [];
+	return (nav as PerformanceNavigationTiming | undefined)?.type === 'reload' && satIn(room);
+}
+function holdLock(name: string, { waitMs = 0, steal = false, onLost }: Hold = {}): Promise<(() => void) | null> {
 	const locks = (typeof navigator !== 'undefined' ? navigator.locks : undefined) as LockManager | undefined;
 	if (!locks) return Promise.resolve(() => {});
+	const wait = waitMs ? new AbortController() : undefined;
+	// A slow browser can answer after the wait is over, and a guest who reloads must get back in. It answers in order, so
+	// ask it one more thing first: once that comes back, a lock we were not given really is taken.
+	const giveUp = () => wait?.abort();
+	if (wait) setTimeout(() => void locks.query().then(giveUp, giveUp), waitMs);
+	let held = false;
 	return new Promise((resolve) => {
 		void locks
-			.request(`feybon-live-host:${room}`, { ifAvailable: true }, (lock) => {
+			.request(name, steal ? { steal } : wait ? { signal: wait.signal } : { ifAvailable: true }, (lock) => {
 				if (!lock) {
 					resolve(null);
 					return;
 				}
+				held = true;
 				return new Promise<void>((release) => resolve(() => release()));
 			})
-			.catch(() => resolve(() => {}));
+			.catch(() => (held ? onLost?.() : resolve(wait?.signal.aborted ? null : () => {})));
 	});
 }
 type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
@@ -564,7 +605,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		applyComments: (deck, set, del, me) => shell.current.applyComments?.(deck, set, del, me),
 		structural: (s) => shell.current.structural?.(s) ?? false,
 		keys: (s) => shell.current.keys(s),
-		notify: (m) => notify(m),
+		notify: (m, duration) => notify(m, { duration }),
 		notifyAction: (m, o) => notifyAction(m, o),
 		notifySticky: (m, o) => notifySticky(m, o),
 		rerender,
@@ -609,6 +650,8 @@ export class LiveController {
 	}
 	private lobbyName = storedLiveName();
 	private lobbyOpen = false;
+	/** The browser is being asked for the guest seat: the lobby shows as connecting, and Cancel ends it. */
+	private asking = false;
 	private bound = false;
 	private systemLines: LiveChatLine[] = [];
 	/** The shared text's latest changes, for a write made on a text that trails it (text-carry.ts). */
@@ -918,6 +961,8 @@ export class LiveController {
 	/** A teardown is running: stage changes it causes are not news (checker round 2, finding 2). */
 	private tearing = false;
 	private resuming: Promise<void> | null = null;
+	/** Lets go of this window's guest lock (`holdGuestLock`); kept across a host handover, both ways. */
+	private freeGuest: (() => void) | null = null;
 	/** Seals finish out of order; only the newest one becomes the save. */
 	private sealSeq = 0;
 	/** The network path to each member, re-read every few seconds (the two-network check reads it). */
@@ -1064,7 +1109,7 @@ export class LiveController {
 		const release = await holdHostLock(hosting.room);
 		if (!release) {
 			clearHostSave();
-			this.host.notify('This live session is already open in another tab.');
+			this.sayOpenElsewhere();
 			return;
 		}
 		try {
@@ -1080,6 +1125,9 @@ export class LiveController {
 			this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
 			this.bound = true;
 			this.boundDeck = hosting.deckId;
+			// It took over as host from a guest seat, in the deck a second guest window would share: hold that seat still.
+			const r = this.rt;
+			if (readLinks()[hosting.room]?.deckId === hosting.deckId) void holdGuestLock(hosting.room, { waitMs: 2000 }).then((free) => this.holdSeat(free, r));
 			this.host.notify('Your live session is back.');
 		} catch {
 			release();
@@ -1122,28 +1170,89 @@ export class LiveController {
 			return;
 		}
 		const parts = parseFragment(`live=${raw}`);
-		this.lobbyOpen = true;
 		if (!parts) {
+			this.lobbyOpen = true;
 			this.badLink = true;
 			clearJoinIntent();
 			this.host.rerender();
 			return;
 		}
+		await this.joinRoom(parts, !fresh && reloadedFrom(parts.room));
+	}
+
+	/** Join as a guest, from this browser's one seat. Connecting does not wait for the seat, as a busy browser can take seconds
+	 *  to answer; asking to be let in does. `back`: this window reloaded out of that seat, which is its own, so nothing waits. */
+	private async joinRoom(parts: NonNullable<ReturnType<typeof parseFragment>>, back: boolean): Promise<void> {
+		let r: Runtime | null = null;
+		let lost = false; // the seat can go before this window has a session to leave
+		const onLost = () => {
+			lost = true;
+			this.seatLost(r);
+		};
+		const seat = holdGuestLock(parts.room, { steal: back, waitMs: satIn(parts.room) ? 2000 : 0, onLost });
+		this.asking = true;
+		this.lobbyOpen = true;
+		this.host.rerender();
 		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
-		let waiting: Pending[] = [];
-		try {
-			const saved = JSON.parse((await unseal(sessionStorage.getItem(PENDING_KEY)).catch(() => null)) ?? 'null') as { room?: string; pending?: Pending[] } | null;
-			if (saved?.room === parts.room && Array.isArray(saved.pending)) waiting = saved.pending.filter((p) => typeof p?.id === 'string' && typeof p.text === 'string' && typeof p.at === 'number').slice(0, 50);
-		} catch {}
-		if (this.rt) return;
+		const waiting = await readWaiting(parts.room);
+		if (!this.asking || this.rt) {
+			this.asking = false;
+			return void seat.then((free) => free?.());
+		}
 		const minTerm = readLinks()[parts.room]?.minTerm;
-		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
+		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(back ? {} : { ready: seat }), ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
+		r = this.rt as Runtime | null;
 		// Lines that were waiting when this tab reloaded go out on admission (catchUp).
 		this.pending = waiting;
+		if (back) this.asking = false;
+		this.host.rerender();
+		let over = false;
+		r?.disposers.push(() => {
+			over = true;
+		});
+		const free = await seat;
+		if (over || this.rt !== r) return free?.();
+		this.asking = false;
+		if (!free || lost) return this.seatLost(r);
+		this.holdSeat(free);
+		try {
+			sessionStorage.setItem(SEAT_KEY, parts.room);
+		} catch {}
 		this.host.rerender();
 	}
 
-	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null }; token?: string; minTerm?: number; startedAt?: number; release?: () => void }) {
+	/** Another window of this browser has the guest seat `r` needs. Whoever hosts by now stays: everyone else is in that session. */
+	private seatLost(r: Runtime | null) {
+		if (!r || this.rt !== r || r.session.getState().isHost) return;
+		this.teardown('leave');
+		this.openElsewhere();
+	}
+
+	/** The page is still loading and the session never opens here, so the message stays long enough to be read. */
+	private sayOpenElsewhere() {
+		this.host.notify('This live session is already open in another tab.', OPEN_ELSEWHERE_MS);
+	}
+
+	/** Another window of this browser has the guest seat. */
+	private openElsewhere() {
+		this.asking = false;
+		this.lobbyOpen = false;
+		clearJoinIntent();
+		try {
+			sessionStorage.removeItem(SEAT_KEY); // a reload of this window takes no seat back
+		} catch {}
+		this.sayOpenElsewhere();
+		this.host.rerender();
+	}
+
+	/** Keep the guest lock until session `r` is torn down here, whoever hosts it by then. */
+	private holdSeat(free: (() => void) | null, r = this.rt) {
+		if (!r || this.rt !== r) return free?.();
+		this.freeGuest = free;
+		r.disposers.push(() => free?.());
+	}
+
+	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null }; token?: string; minTerm?: number; ready?: Promise<unknown>; startedAt?: number; release?: () => void }) {
 		const d = this.deps;
 		// A host freezes the look now, or keeps the one its save carried. A member waits for the host's.
 		this.look = args.host ? (args.host.look === undefined ? freezeLook(d) : args.host.look) : null;
@@ -1217,6 +1326,7 @@ export class LiveController {
 			...(args.host && key ? { host: { name: args.host.name, key, tokens: args.host.tokens, ...(args.host.succession ? { succession: args.host.succession } : {}), ...(args.host.selfToken ? { selfToken: args.host.selfToken } : {}), invite: { title: d.deckTitle, hostName: args.host.name, slides: d.slideCount, theme: this.inviteTheme() } } } : { hostFingerprint: args.hostFingerprint }),
 			...(args.token ? { token: args.token } : {}),
 			...(args.minTerm !== undefined ? { minTerm: args.minTerm } : {}),
+			ready: args.ready,
 			client: aw.clientID,
 			onPost: (data, from) => this.onPost(data, from),
 		});
@@ -1556,7 +1666,8 @@ export class LiveController {
 		if (this.saveTimer) clearTimeout(this.saveTimer);
 		this.saveTimer = null;
 		clearHostSave();
-		void deleteHostPrivateKey(r.room).catch(() => {});
+		// The whole browser shares the key, so a guest window leaves it: another window here may be hosting with it.
+		if (r.key) void deleteHostPrivateKey(r.room).catch(() => {});
 		clearJoinIntent();
 		this.host.rerender();
 	}
@@ -1569,6 +1680,7 @@ export class LiveController {
 
 	dispose(): void {
 		this.wake.keep(false);
+		this.asking = false;
 		const r = this.rt;
 		if (!r) return;
 		// An unload does not wait for WebCrypto, so write the save NOW from the last sealed blob (the
@@ -1883,7 +1995,14 @@ export class LiveController {
 			this.teardown('leave');
 			return;
 		}
-		if (s.stage === 'denied' || s.stage === 'full') clearJoinIntent();
+		if (s.stage === 'denied' || s.stage === 'full') this.notLetIn(s);
+	}
+
+	/** The lobby ends here, and the seat is free, unless nobody said no: then this window keeps both, for Try again or a reload. */
+	private notLetIn(s: SessionState) {
+		if (s.stage === 'denied' && s.held) return;
+		clearJoinIntent();
+		this.freeGuest?.();
 	}
 
 	/** A guest opens the linked copy once it is admitted AND the host's document has arrived. */
@@ -3196,9 +3315,9 @@ export class LiveController {
 		if (!this.lobbyOpen && !this.badLink) return null;
 		const s = this.rt?.session.getState();
 		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: 'connecting', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
-		const stage = this.badLink ? 'bad-link' : s ? map[s.stage] : 'connecting';
+		const stage = this.badLink ? 'bad-link' : s ? (this.asking && s.stage === 'lobby' ? 'connecting' : map[s.stage]) : 'connecting';
 		if (!stage) return null;
-		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName };
+		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName, returning: !!s?.held };
 	}
 
 	/** The connection timeline as text, for a bug report: what this browser is, the wake lock, each event, the paths. */
@@ -3501,10 +3620,13 @@ export class LiveController {
 			clearJoinIntent();
 			this.badLink = false;
 			this.lobbyOpen = false;
+			this.asking = false;
 			this.host.rerender();
 		},
 		retry: () => {
-			this.rt?.session.retry();
+			const s = this.rt?.session;
+			if (s?.getState().stage === 'denied') s.knock(this.lobbyName);
+			else s?.retry();
 			this.host.rerender();
 		},
 	};

@@ -650,7 +650,7 @@ real-browser check.
 | A promoted viewer's later edits were stranded (Yjs pending forever) | high | fixed: role changes resync; viewers cannot post chat |
 | Presence was keyed by a self-claimed field: fake summons, spoofed names, CSS injection into caret styles | high | fixed: awareness rebuilt from the roster (`sanitizeAwareness`); ownership moved from first arrival to a roster binding in round 2 |
 | Late-forming or blipping member links left guests out of sync for good | high | fixed: resync on peer join; re-admit by token on a hello while live |
-| A token replay evicted the real member and bypassed the cap | medium | fixed: refused while the member is connected; cap and color checked |
+| A token replay evicted the real member and bypassed the cap | medium | fixed: refused while the member is connected; cap and color checked. Since #4727 the host first asks the member on the old link (`there?`): an answer refuses the copy, as before. No answer means the page is most likely that person's own reload whose goodbye was lost, so it waits for the old link to go, about 10 s, and is then let in (at most 45 s, `OLD_LINK_MS`) |
 | A deck switch while live pushed the other deck into the shared text | medium | fixed: the switch is handled before any push, and asks first |
 | A guest's first sync could rebase its previous deck into everyone's text | medium | fixed: the rebase base is seeded with the shared text |
 | An overlapping outside rewrite doubled the text | medium | fixed: refused with a notice instead |
