@@ -392,7 +392,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** `page.goto: Timeout 40000ms exceeded`, log line `navigating to "about:blank", waiting until "load"`, on the `gecko`
   project, when the page being left is still loading. The failure picture and the trace show that the blank page is there. Seen
-  once, in `studio-saved-slide.spec.ts` (ten rounds of #4897, 2027-01-01); 0 of 1,000 such navigations here, under load.
+  once, in `studio-saved-slide.spec.ts` (ten rounds of #4897, 2027-01-01); 0 of 800 such navigations here, under load.
 - **Cause:** the driver passes on the page's own `load` event and nothing else. When that one message is lost, nothing asks again.
   Why it was lost is not known. A Firefox whose driver never sends it for a blank page fails the same test 3 of 3, with the
   same error at the same line.
