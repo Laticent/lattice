@@ -1026,9 +1026,10 @@ export function LivePanel({ view, actions, now, source = '', defaultName = '', h
 							<li ref={chatEnd} aria-hidden />
 						</ul>
 						<TypingNote names={view.typing} />
-						<div className="shrink-0 border-t border-border p-2.5">
-							{view.canChat ? <Composer onSend={actions.sendChat} onTyping={actions.chatTyping} /> : <p className="px-1 text-[11.5px] text-muted-foreground">You can view this session, so you can read the chat but not post.</p>}
-						</div>
+					</div>
+					{/* Beside the chat, not in it: on a phone held sideways it sticks to the screen's bottom edge from the first row on. */}
+					<div className="panel-dock shrink-0 border-t border-border bg-[var(--bg)] p-2.5">
+						{view.canChat ? <Composer onSend={actions.sendChat} onTyping={actions.chatTyping} /> : <p className="px-1 text-[11.5px] text-muted-foreground">You can view this session, so you can read the chat but not post.</p>}
 					</div>
 				</>
 			)}

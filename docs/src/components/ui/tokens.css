@@ -271,7 +271,8 @@
 	}
 	.lx-sheet-bottom .panel-dock {
 		position: sticky;
-		bottom: 0;
+		bottom: env(safe-area-inset-bottom); /* above the iPhone's home bar; the shadow is the strip behind it */
+		box-shadow: 0 env(safe-area-inset-bottom) var(--bg);
 	}
 	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) {
 		bottom: calc(var(--kb) - max(0px, 1.5rem - var(--vvh)));
@@ -289,6 +290,7 @@
 	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) :is(.sticky, .panel-dock) {
 		position: relative;
 		inset: auto;
+		box-shadow: none;
 	}
 	/* A CENTERED DIALOG (search, New slide, a photo's details): while you type it takes the whole strip, and it scrolls as one
 	 * too, so the field is not left in a box 32px shorter than the strip. Its list of results keeps its own scrolling. */
