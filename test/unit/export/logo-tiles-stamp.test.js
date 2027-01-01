@@ -43,6 +43,13 @@ describe('logo tiles on the command line', () => {
     assert.match(await stampLogoTiles(tile('https://x.test/a.png'), h), /data-tile="none"><img src="https:\/\/x\.test\/a\.png"/);
   });
 
+  test('on a `bare` wall a file with no clear part keeps its colors, and a clear one stays a mask', async () => {
+    const mark = '<span class="logo-mark" role="img" aria-label="A" style="--logo-mask:url(\'data:image/jpeg;base64,AA==\')"></span>';
+    const filled = host({ samplePixels: async (_a, _r, w, h) => Array.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 || i < w * 4 * 9 || i > w * 4 * (h - 9) ? 255 : 20)) });
+    assert.equal(await stampLogoTiles(mark, filled), mark.replace('></span>', ' data-own-colors=""></span>'));
+    assert.equal(await stampLogoTiles(mark, host()), mark);
+  });
+
   const slide = (cls, src = 'file:///d/a.png') => `<section id="1" class="${cls}" style="--theme:&quot;indaco&quot;"><img class="deck-logo" src="${src}" alt="" aria-hidden="true"><h2>A</h2></section>`;
   test('the deck logo gets its tile, and its slide learns how wide it is', async () => {
     const h = host();

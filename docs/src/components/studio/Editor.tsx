@@ -19,7 +19,7 @@ import { type Outline, partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
 import { followReader, type ReadingLayout } from '@/lib/reading-follow';
-import type { SparkFitReport } from '@/lib/spark-fit';
+import type { SmallLogo, SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
 import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
@@ -578,7 +578,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	/** Sparks the preview MEASURED too big for their space (docs/src/lib/spark-fit.ts), on the
 	 *  slide at `slideIndex`. Lint cannot see a layout, so these arrive from the preview and
 	 *  join the lint pass as `spark-too-big` warnings with a one-click resize. */
-	measuredSparks?: { slideIndex: number; reports: SparkFitReport[] } | null;
+	measuredSparks?: { slideIndex: number; reports: SparkFitReport[]; logos: SmallLogo[] } | null;
 	/** The PHOTO VERDICT for the slide on screen (photo-verdict.ts), the one the Coach shows too. It becomes the measured
 	 *  `photo-contrast` underline where lint flags nothing, and the fix in the `thin-card-no-ink` tooltip where it does. */
 	measuredPhoto?: MeasuredPhoto;
@@ -890,13 +890,14 @@ export const Editor = React.forwardRef<EditorHandle, {
 					const m = measuredRef.current;
 					const measured: Diagnostic[] = [];
 					const measuredFindings: Array<{ autofixable?: boolean }> = [];
-					if (m?.reports.length && core.sparkFitFindings) {
+					if (m && core.sparkFitFindings) {
 						const text = docString(view.state.doc);
 						const live = hubRef.current?.outline();
 						const ix = live && live.source === text ? live : buildDeckIndex(text);
-						for (const f of core.sparkFitFindings(text, m.reports)) {
+						for (const f of [...core.sparkFitFindings(text, m.reports), ...core.smallLogoFindings(text, m.logos)]) {
 							const [d] = findingsToDiagnostics(view.state.doc, [f], fixOpts) as Diagnostic[];
-							if (!d || Math.max(0, unitAt(ix, d.from)) !== m.slideIndex) continue;
+							// The deck's `logo:` line stands for the corner logo of whichever slide was measured.
+							if (!d || (f.slide && Math.max(0, unitAt(ix, d.from)) !== m.slideIndex)) continue;
 							measured.push(d);
 							// Counted, but NOT as bulk-fixable: "Fix all" runs applyAllFixes over the
 							// linted findings only and cannot see a measurement, so counting these as

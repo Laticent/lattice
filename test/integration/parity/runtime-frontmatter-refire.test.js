@@ -96,6 +96,10 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
 
     let fetchCalls = 0;
     window.fetch = (url) => {
+      // The logo's own file is read too, for the color of its tile.
+      if (String(url).endsWith('acme-logo.svg')) {
+        return Promise.resolve({ ok: true, text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 1"/>') });
+      }
       fetchCalls++;
       assert.match(String(url), /deck\.md$/, 'derives the source .md from the .html URL');
       return Promise.resolve({ ok: true, text: () => Promise.resolve(FRONT_MATTER) });
@@ -141,9 +145,9 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
   // double-clicking the exported HTML, and marp-cli's own PDF conversion) is a
   // `null` origin, so `fetch` is a CORS error and every register was lost. The
   // export bakes the front matter into the document instead. Here `fetch` is a
-  // hard failure, as it is there — nothing may call it, and all three registers
+  // hard failure, as it is there — nothing may ask for the deck, and all three registers
   // must still land.
-  test('a BAKED front-matter block needs no fetch at all, and is removed before layout', async () => {
+  test('a BAKED front-matter block needs no fetch of the deck, and is removed before layout', async () => {
     const baked = frontMatterBlock(FRONT_MATTER);
     assert.ok(baked, 'sanity: the fixture deck has front matter to bake');
     const dom = new JSDOM(
@@ -154,8 +158,9 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     const { document } = window;
 
     let fetchCalls = 0;
-    window.fetch = () => {
-      fetchCalls++;
+    window.fetch = (url) => {
+      // The logo's own file is asked for, to color its tile; refused here, it draws without one.
+      if (!String(url).endsWith('acme-logo.svg')) fetchCalls++;
       return Promise.reject(new TypeError('Failed to fetch')); // what file:// really does
     };
 
@@ -165,7 +170,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     document.body.appendChild(scriptEl);
     await settle();
 
-    assert.equal(fetchCalls, 0, 'the baked block is read from the DOM — no network at all');
+    assert.equal(fetchCalls, 0, 'the baked block is read from the DOM — no fetch of the deck');
     assert.ok(document.querySelector('img.deck-logo'), 'logo injected from the baked front matter');
     assert.ok(document.querySelector('.tile-meta'), 'meta Tile filled from the baked front matter');
     assert.ok(document.querySelector('section').classList.contains('dark'), 'dark class applied');

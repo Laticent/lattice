@@ -106,7 +106,7 @@ The `plate` / `no-plate` pair becomes `tile` / `bare`, on the same axis of the `
 - On one slide: `logo-bare`, `logo-tile`. On a wall: `logo-wall bare`.
 - **Old words.** `plate` becomes `tile` and `no-plate` becomes `bare`, on the deck line and as slide classes, by lint's one-click fix. `plate` beats a color word today and so does `tile`, so `brand plate` keeps its ground. The fix for the older `logo-style: brand` writes `tile`.
 - **`color` on a wall** keeps painting the logos in the palette's hues, with no tile: a tile in real colors would make the word mean nothing.
-- On a `bare` wall, a file with no clear part (a JPEG) keeps its colors. It was a solid box (#4849).
+- On a `bare` wall, a file with no clear part (a JPEG, a logo on a white fill) keeps its colors, drawn by `data-own-colors` in the mark's place. In a live page this covers every file but an SVG shown by an `.svg` address, which is not looked at: a wall seen before has to appear at once. It was a solid box (#4849).
 
 Places that know these words: `resolve-logo.js`, `logo-words.ts`, `prose-projection.mjs`, `deck-settings.prose.js`, the wall's manifest and docs, `logo.docs.md`, `design/skill.md`, reserved classes, lint, and the plate and footer-band tests.
 

@@ -34,6 +34,7 @@ import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
 import { withoutAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
 import { readRecord } from '../../../lib/core/meta-door.mjs';
+import resolveLogoLib from '../../../lib/core/resolve-logo.js';
 import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { deckSizeOf, screenCanvas } from '../../../lib/core/screen-canvas.mjs';
 import { slideEdgeK } from '../../../lib/core/slide-frame.mjs';
@@ -53,7 +54,6 @@ import {
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
-import { untiledLogoClasses } from '../components/studio/logo-words';
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
 import { ensureEngine } from '../lib/load-engine';
@@ -1625,7 +1625,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			'@keyframes fey-logo-unhold{to{visibility:visible}}' +
 			'html[data-feybon-live-layout] section.logo-wall>.cell-stage>ul:first-child:not([data-logo-wall]):has(>li>:is(.logo-mark,.logo-tile)){visibility:hidden;animation:fey-logo-unhold 0s 4.5s forwards}' +
 			// The deck logo the same way: without this the gray watermark shows for a frame before its tile.
-			`html[data-feybon-live-layout] section:is(.logo-tile,:not(${untiledLogoClasses().map((c) => `.${c}`).join()}))>img.deck-logo:not([data-tile]){visibility:hidden;animation:fey-logo-unhold 0s 4.5s forwards}`
+			`html[data-feybon-live-layout] section:is(.logo-tile,:not(${resolveLogoLib.UNTILED_LOGO_CLASSES.map((c) => `.${c}`).join()}))>img.deck-logo:not([data-tile]){visibility:hidden;animation:fey-logo-unhold 0s 4.5s forwards}`
 		);
 	}
 

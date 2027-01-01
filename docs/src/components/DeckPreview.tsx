@@ -19,7 +19,8 @@ import {
 // scoped to `.nacre-loader*` (no global leak); detaching it from the shared chunk is a separate
 // bundling task (tracked in 2026-07-21-studio-preview-reframe-in-place.md), not an import-site move.
 import '@/styles/nacre-loader.css';
-import type { SparkFitReport } from '@/lib/spark-fit';
+import type { SmallLogo, SparkFitReport } from '@/lib/spark-fit';
+import { SMALL_LOGO_PT, smallLogosIn } from '../../../lib/core/logo-small.js';
 import { applyStepAt, stepEnter, stepsOfSection } from '../../../lib/core/step-state.mjs';
 
 /** The tab's mark that the preview's Reload button reloaded it (DeckPreview `reloaded`). Per tab, so sessionStorage. */
@@ -231,6 +232,8 @@ export type DeckPreviewProps = {
 	/** Sparks measured too big for their space (docs/src/lib/spark-fit.ts), re-read on the same
 	 *  mutations as the clip report and fired only when the verdict changes. */
 	onSparkFit?: (reports: SparkFitReport[]) => void;
+	/** Logos drawn too small to read (lib/core/logo-small.js), on the same mutations. */
+	onSmallLogos?: (reports: SmallLogo[]) => void;
 	/**
 	 * Show the Nacre "no slide yet" loader behind the live iframe until the first slide
 	 * paints (then it fades + freezes). Opt-in — only the Studio's live preview wants it;
@@ -338,6 +341,7 @@ export function DeckPreview({
 	onSteps,
 	onOverflow,
 	onSparkFit,
+	onSmallLogos,
 	loader = false,
 	reloadSafe = false,
 	beforeReload,
@@ -499,6 +503,9 @@ export function DeckPreview({
 	const onSparkFitRef = React.useRef(onSparkFit);
 	onSparkFitRef.current = onSparkFit;
 	const sparkFitLast = React.useRef('');
+	const onSmallLogosRef = React.useRef(onSmallLogos);
+	onSmallLogosRef.current = onSmallLogos;
+	const smallLogosLast = React.useRef('[]');
 	const overflowWatch = React.useRef<{ doc: Document | null; mo: MutationObserver | null; last: boolean | null; frame: HTMLIFrameElement | null }>({ doc: null, mo: null, last: null, frame: null });
 	const watchOverflow = React.useCallback(() => {
 		const w = overflowWatch.current;
@@ -531,6 +538,11 @@ export function DeckPreview({
 						.then((m) => emit(m.measureSparkFit(doc)))
 						.catch(() => emit([]));
 			}
+			const logos = w.doc ? smallLogosIn([...w.doc.querySelectorAll('section[data-feybon-slide]')], SMALL_LOGO_PT) : [];
+			if (JSON.stringify(logos) !== smallLogosLast.current) {
+				smallLogosLast.current = JSON.stringify(logos);
+				onSmallLogosRef.current?.(logos);
+			}
 		};
 		const fr = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live') ?? null;
 		if (fr !== w.frame) {
@@ -550,7 +562,7 @@ export function DeckPreview({
 			w.mo = null;
 			if (doc?.documentElement && typeof MutationObserver !== 'undefined') {
 				w.mo = new MutationObserver(report);
-				w.mo.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+				w.mo.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['class', 'data-tile', 'data-logo-wall'], childList: true });
 			}
 		}
 		report();
@@ -565,6 +577,8 @@ export function DeckPreview({
 			// A spark verdict belongs to the frame that measured it: clear it with the frame.
 			if (sparkFitLast.current) onSparkFitRef.current?.([]);
 			sparkFitLast.current = '';
+			if (smallLogosLast.current !== '[]') onSmallLogosRef.current?.([]);
+			smallLogosLast.current = '[]';
 			overflowWatch.current = { doc: null, mo: null, last: null, frame: null };
 		},
 		[],

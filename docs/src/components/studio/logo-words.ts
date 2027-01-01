@@ -72,6 +72,3 @@ export const logoWordLabel = (word: string): string => LABELS[word] ?? word;
 
 /** Two axes offer their default word as a real choice: naming `top-right` clears the header, and `tile` keeps the tile under a color word. */
 export const logoWordOptions = (axis: LogoAxis): string[] => (axis === 'placement' || axis === 'tile' ? logoWordsOf(axis) : logoWordsOf(axis).slice(1));
-
-/** The slide classes that leave a logo without its tile, unless `logo-tile` is there too (`logoOnTile` in the kernel). */
-export const untiledLogoClasses = (): string[] => ['bare', ...(AXES.find((a) => a.axis === 'color')?.names.slice(1) ?? [])].map((w) => `logo-${w}`);

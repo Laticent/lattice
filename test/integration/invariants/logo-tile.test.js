@@ -5,7 +5,7 @@
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
+const { launchOrExplain, resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 const puppeteer = require('puppeteer');
 const { renderHtml } = require('../../helpers/semantic-render');
 const deck = (words) => `---
@@ -35,19 +35,11 @@ Body.
 Body.
 `;
 
-describe('the deck logo stands on its tile unless the words say otherwise (real render)', () => {
-  const chrome = resolveChrome();
-  if (!chrome) {
-    test('needs Chromium', { skip: skipWithoutChrome(chrome) }, () => assert.fail('no Chromium on this runner: install it (test/helpers/chrome.js)'));
-    return;
-  }
+const chrome = resolveChrome();
+describe('the deck logo stands on its tile unless the words say otherwise (real render)', { skip: skipWithoutChrome(chrome) }, () => {
   let browser;
-  before(async () => {
-    browser = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox'] });
-  });
-  after(async () => {
-    await browser?.close();
-  });
+  before(async () => (browser = await launchOrExplain(puppeteer, { executablePath: chrome, args: ['--no-sandbox'] })));
+  after(() => browser?.close());
 
   /** Per slide: whether the logo has a ground, whether it is drawn at full strength (the img's own `opacity` and `filter`
    *  act on its ground too). */

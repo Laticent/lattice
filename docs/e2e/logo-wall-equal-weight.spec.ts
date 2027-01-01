@@ -123,3 +123,39 @@ test('the default wall draws equal tiles with every logo in the middle @crosswid
 		expect(tiles[0].w / tiles[0].h).toBeLessThan(2.6);
 	}).toPass({ timeout: 20_000 });
 });
+
+/** A PNG logo drawn in the page: a dark bar, on white when `fill` is set. */
+const logoPng = (page: Page, w: number, h: number, fill = false) =>
+	page.evaluate(
+		([width, height, white]) => {
+			const c = Object.assign(document.createElement('canvas'), { width, height });
+			const g = c.getContext('2d') as CanvasRenderingContext2D;
+			g.fillStyle = '#fff';
+			if (white) g.fillRect(0, 0, width as number, height as number);
+			g.fillStyle = '#124';
+			if (white) g.fillRect(20, 10, 60, 10);
+			else g.fillRect(0, 0, width as number, height as number);
+			return c.toDataURL('image/png');
+		},
+		[w, h, fill] as const,
+	);
+
+test('on a `bare` wall a logo on a white fill keeps its colors instead of becoming a solid box', async ({ page }) => {
+	await gotoStudio(page);
+	await setEditorContent(page, `<!-- @meta{class="logo-wall bare"} -->\n\n## Two\n\n- ![Acme](sample:logo-acme.svg)\n- ![Boxed](${await logoPng(page, 120, 40, true)})\n`);
+	const marks = livePreview(page).locator('section.logo-wall .logo-mark');
+	await expect(marks.nth(1)).toHaveCSS('mask-image', 'none');
+	await expect(marks.nth(1)).toHaveCSS('background-image', /^url\("(?:data:image\/png|blob:)/);
+	await expect(marks.nth(0)).toHaveCSS('mask-image', /^url\(/);
+});
+
+test('a name drawn too small is underlined on its own line, and a shorter one clears it', async ({ page }) => {
+	await gotoStudio(page);
+	const wall = (name: string, file: string) => `<!-- @meta{class="logo-wall dense"} -->\n\n## Ten\n\n${'- ![Acme](sample:logo-acme.svg)\n'.repeat(9)}- ![${name}](${file})\n`;
+	await setEditorContent(page, wall('Long name', await logoPng(page, 200, 10)));
+	const hint = page.locator('.cm-line:has-text(" name]") .cm-lintRange');
+	await expect(hint.first()).toBeVisible();
+	await setEditorContent(page, wall('Short name', await logoPng(page, 30, 10)));
+	await expect(livePreview(page).locator('.logo-tile[data-tile="own"] > img[alt="Short name"]')).toBeVisible();
+	await expect(hint).toHaveCount(0);
+});

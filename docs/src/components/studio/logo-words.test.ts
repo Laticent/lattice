@@ -1,13 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { LOGO_AXES, logoLineValue, logoWordOptions, logoWordsValue, parseLogoWords, splitLogoLine, untiledLogoClasses } from './logo-words';
+import { LOGO_AXES, logoLineValue, logoWordOptions, logoWordsValue, parseLogoWords, splitLogoLine } from './logo-words';
 
 describe('logo words (the `logo:` line)', () => {
-	it('names the classes the kernel gives no tile', async () => {
-		const { logoOnTile, LOGO_REGISTER } = await import('../../../../lib/core/resolve-logo.js');
-		expect(untiledLogoClasses().sort()).toEqual(LOGO_REGISTER.TOKENS.filter((c: string) => !logoOnTile([c])).sort());
-	});
-
 	it('mirrors the engine register: every axis, word and order', async () => {
 		const kernel = await import('../../../../lib/core/resolve-logo.js');
 		const axes: readonly { axis: string; names: readonly string[] }[] = kernel.LOGO_REGISTER.AXES;

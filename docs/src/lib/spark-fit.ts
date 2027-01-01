@@ -9,6 +9,8 @@
  * one-click resize. Spec: engineering/decisions/2026-09-28-inline-sparks.md.
  */
 
+/** A logo drawn too small to read, as `smallLogosIn` (lib/core/logo-small.js) answers; the Studio carries it beside the sparks. */
+export type SmallLogo = { slide: number; alt: string; pt: number; item: number };
 export type SparkSize = 'sm' | 'md' | 'lg';
 export type SparkFitReport = {
 	/** The span text, as the author wrote it (the host's `data-src`). */

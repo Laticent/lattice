@@ -4242,9 +4242,21 @@ async function stampPictureCalloutsForExport(sampler, html) {
 
 /** A logo's tile, from its pixels (lib/export/logo-tiles-stamp.js): the ground it needs and where it stands. */
 async function stampLogoTilesForExport(sampler, html) {
-  if (!html.includes('<span class="logo-tile">') && !html.includes('<img class="deck-logo"')) return html;
+  if (!/<span class="logo-(?:tile|mark)"/.test(html) && !html.includes('<img class="deck-logo"')) return html;
   const { stampLogoTiles } = require('./lib/export/logo-tiles-stamp.js');
   return stampLogoTiles(html, { readFile: readConfinedPicture, sizeOf: sampler.sizeOf, samplePixels: sampler.sample });
+}
+
+/** Logos drawn too small to read, with the way out. Stderr only. */
+async function warnSmallLogos(g, page) {
+  const { SMALL_LOGO_PT, smallLogosIn } = require('./lib/core/logo-small');
+  const small = await g(() => page.evaluate(({ slidesSrc, src, least }) => new Function(`return (${src})`)()(new Function(`return (${slidesSrc})`)()(document), least),
+    { slidesSrc: DECK_SLIDES_SRC, src: smallLogosIn.toString(), least: SMALL_LOGO_PT }), 'measure small logos');
+  const deckLogo = small.find((l) => !l.item);
+  const rows = [...small.filter((l) => l.item), ...(deckLogo ? [{ ...deckLogo, alt: 'the deck logo' }] : [])];
+  if (!rows.length) return;
+  console.warn(`  ⚠ SMALL LOGOS: ${rows.map((l) => `page ${l.slide}, ${l.alt || `logo ${l.item}`} (${l.pt} points high)`).join('; ')}.`);
+  console.warn("    A long name has to shrink to fit its tile. Use the company's stacked logo, or fewer logos on the slide.");
 }
 
 // A build-made bundle (lib/export/*.generated.mjs) is missing on a checkout that skipped `npm install` or lost it on a
@@ -5301,6 +5313,7 @@ async function renderBody(browser, g, closeBrowser) {
     console.warn('    label — usually rows squeezed until names print over their neighbors. Fewer items, a larger box,');
     console.warn('    or split the chart.');
   }
+  await warnSmallLogos(g, page);
   // Strip the authoring-only overflow signal before exporting. The injected
   // watcher (and base.modifiers.css) draw a loud red ring + "OVERFLOWS" tab on
   // any `.overflow` section — invaluable while authoring in the live preview,

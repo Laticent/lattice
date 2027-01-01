@@ -203,6 +203,6 @@ describe('the corner tile (`cornerBox`)', () => {
     }
   });
   test('the style is four paddings, and the width follows the size word', () => {
-    assert.deepEqual(cornerStyle({ box: whole }, 1), { style: '--logo-pt:0.2216;--logo-pr:0.2216;--logo-pb:0.2216;--logo-pl:0.2216', width: 'calc(4cqi * var(--logo-scale, 1) * 1)' });
+    assert.deepEqual(cornerStyle({ box: whole }, 1), { style: '--logo-pt:0.2216;--logo-pr:0.2216;--logo-pb:0.2216;--logo-pl:0.2216;--logo-ink:0.5568', width: 'calc(4cqi * var(--logo-scale, 1) * 1)' });
   });
 });

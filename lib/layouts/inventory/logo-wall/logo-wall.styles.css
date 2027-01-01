@@ -89,6 +89,13 @@ section.logo-wall > .cell-stage > ul > li > .logo-mark {
   background-color: var(--logo-ink, var(--text-secondary));
 }
 
+/* A file with a background of its own would be a solid box as a mask, so it is drawn as it is. */
+section.logo-wall > .cell-stage > ul > li > .logo-mark[data-own-colors] {
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: var(--logo-mask) center / contain no-repeat content-box;
+}
+
 /* Export path: the emulator swaps the mask span for the mark's real `<svg>`
  * (CSS mask doesn't survive print-to-PDF). The SVG is authored `fill:
  * currentColor`, so it takes the SAME `--logo-ink` token via `color` — identical

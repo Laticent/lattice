@@ -65,7 +65,7 @@ import { termEntries } from '@/lib/resolve-narration';
 import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
-import type { SparkFitReport } from '@/lib/spark-fit';
+import type { SmallLogo, SparkFitReport } from '@/lib/spark-fit';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
@@ -2744,9 +2744,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// shows `viewIndex`, which is a SOURCE slide index only in the full view; under a reader lens it
 	// indexes the reshaped set, so the measurement is not mapped back to the editor there.
 	const [sparkFit, setSparkFit] = React.useState<SparkFitReport[]>([]);
+	const [smallLogos, setSmallLogos] = React.useState<SmallLogo[]>([]);
 	const measuredSparks = React.useMemo(
-		() => (composeLens === 'full' && sparkFit.length ? { slideIndex: viewIndex, reports: sparkFit } : null),
-		[composeLens, sparkFit, viewIndex],
+		() => (composeLens === 'full' && (sparkFit.length || smallLogos.length) ? { slideIndex: viewIndex, reports: sparkFit, logos: smallLogos } : null),
+		[composeLens, smallLogos, sparkFit, viewIndex],
 	);
 	const slide = viewSlides[viewIndex] ?? '';
 	// When inline validation is off, nothing is "unknown" — the editor, the issue
@@ -8982,7 +8983,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => { tellShell('crashed'); noteCrashError(err, 'preview boundary'); }}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onFailed={onPreviewFailed} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onFailed={onPreviewFailed} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} onSmallLogos={setSmallLogos} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}

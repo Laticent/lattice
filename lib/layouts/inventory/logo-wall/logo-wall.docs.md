@@ -46,7 +46,7 @@ Use for the credibility slide — the 'trusted by' / 'our funders' / 'participat
 
 - **Names that need a sentence.** If each entity needs a role, a quote, or a metric beside it, this is the wrong layout. Use `actors` (who owns what), `cards-grid` (a short body per item), or `quote` (a single testimonial).
 - **Logos nobody recognizes.** A wall of unknown marks proves nothing and asks the audience to squint. If the names don't carry on sight, state the count as a `big-number` ('400+ teams') instead.
-- **A flat photo of a logo on `bare` or `color`.** Those two draw a silhouette from the file's clear background, so a JPEG, or a logo on a white fill, shows as a solid box. Leave the word off, or use an SVG, PNG or WebP with a clear background.
+- **A flat photo of a logo on `bare` or `color`.** Those two draw a silhouette from the file's clear background. A JPEG, or a logo on a white fill, has none, so it keeps its own colors and stands out from the silhouettes. Use an SVG, PNG or WebP with a clear background.
 
 ## Authoring
 
