@@ -15,9 +15,12 @@ import { takePendingSelection } from './pending-selection';
  * So on the tap's `mouseup`, a caret Safari has put in another line goes to the tapped point. iOS sends the mouse events of a
  * tap in one task: nothing has been drawn, scrolled or read by ProseMirror yet.
  *
- * ONLY WHERE THE TAP BRINGS THE FOCUS. With the editor focused already, an iPhone sets the caret after `click`, with a text gesture of
- * its own (WebKit, `handleMouseReleaseEvent`), so at `mouseup` the caret still stands where it was. Writing one then would move it
- * twice, and can open the Paste / Select menu (code-edge.ts). A caret that has not moved is therefore left alone.
+ * It is Safari's fault, not our markup's: on a bare page with two lines and no script, 24 of 78 taps left the line, on an iPad and on an
+ * iPhone Simulator (2027-01-01). Buttons between the lines, a section around each or a <br> at the end changed nothing.
+ *
+ * A PRESS THAT MOVED NO CARET IS LEFT ALONE when the editor was focused before it. A real iPhone can set the caret after `click`, with a
+ * text gesture of its own (code-edge.ts), so at `mouseup` the old caret may still stand. Writing one then would move it twice, and can
+ * open the Paste / Select menu. The price: a tap whose wrong place is exactly where the caret already was stays there.
  *
  * Everything else a finger does is left to the browser too: a caret it put in the tapped line, a tap outside every line, a double tap,
  * a selection, a press and hold (Safari sends no click for it), and a tap that ends an input method's composition.
@@ -26,7 +29,7 @@ export function tapCaretPlugin(): Plugin {
 	let fingers = 0;
 	let composing = false;
 	let touchedAt = Number.NEGATIVE_INFINITY;
-	let press: { event: MouseEvent; caret: Caret | null } | null = null;
+	let press: { event: MouseEvent; focused: boolean; caret: Caret | null } | null = null;
 	const count = (view: EditorView, e: TouchEvent) => {
 		if (e.type === 'touchstart' && e.touches.length === 1) {
 			fingers = 1;
@@ -45,18 +48,19 @@ export function tapCaretPlugin(): Plugin {
 				touchend: count,
 				touchcancel: count,
 				mousedown(view, event) {
-					press = { event, caret: caretIn(view) };
+					press = { event, focused: view.hasFocus(), caret: caretIn(view) };
 					return false;
 				},
 				mouseup(view, e) {
 					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
 					const tap = press && !press.event.defaultPrevented && fingers === 1 && Date.now() - touchedAt < TAP_MS && e.detail < 2 && e.button === 0 && !e.shiftKey;
-					const before = press?.caret;
+					const was = press;
 					press = null;
 					touchedAt = Number.NEGATIVE_INFINITY;
-					if (!tap || composing || view.composing || !view.hasFocus()) return false;
+					if (!was || !tap || composing || view.composing || !view.hasFocus()) return false;
 					const caret = caretIn(view);
-					if (caret && !(before && before.node === caret.node && before.offset === caret.offset)) keepCaretInTappedLine(view, e, caret);
+					const placed = !was.focused || was.caret?.node !== caret?.node || was.caret?.offset !== caret?.offset;
+					if (caret && placed) keepCaretInTappedLine(view, e, caret);
 					return false;
 				},
 			},

@@ -34,18 +34,17 @@ const lastChar = (page: Page, text: string, back = 1, into = 0.1): Promise<Spot>
 		[EDITOR, text, back, into] as const,
 	);
 
-/** From now on a tap's caret goes where Safari sends it from a last word: to the end of the deck. */
-const asSafari = (page: Page) =>
-	page.evaluate((editor) => {
-		window.addEventListener(
-			'mouseup',
-			() => {
-				const last = [...document.querySelectorAll(`${editor} p`)].at(-1)?.firstChild as Text;
-				getSelection()?.collapse(last, last.length);
-			},
-			true,
-		);
-	}, EDITOR);
+/** From now on a tap's caret goes where Safari sends it from a last word: to the end of the deck. The editor has no focus, as when the
+ *  tap is the one that brings up the keyboard; its caret was `left` at the end of the deck, where a phone opens it, or at the start. */
+const asSafari = (page: Page, left: 'end' | 'start' = 'end') =>
+	page.evaluate(([editor, left]) => {
+		const last = [...document.querySelectorAll(`${editor} p`)].at(-1)?.firstChild as Text;
+		const toEnd = () => getSelection()?.collapse(last, last.length);
+		if (left === 'end') toEnd();
+		else getSelection()?.collapse(document.querySelector(`${editor} h1`)?.firstChild as Text, 0);
+		(document.activeElement as HTMLElement).blur();
+		window.addEventListener('mouseup', toEnd, true);
+	}, [EDITOR, left] as const);
 
 for (const [what, text] of [
 	['a title', 'The plan is done.'],
@@ -78,7 +77,7 @@ test('@parity @webkit-phone the slide on show stays the tapped one', async ({ pa
 			seen.push(slides.findIndex((s) => s.contains(getSelection()?.anchorNode ?? null)));
 		});
 	}, EDITOR);
-	await asSafari(page);
+	await asSafari(page, 'start');
 	await page.touchscreen.tap(at.x, at.y);
 	await page.keyboard.type('!');
 	await expect.poll(() => savedDeck(page)).toContain('night!.');

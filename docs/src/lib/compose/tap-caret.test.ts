@@ -56,6 +56,19 @@ describe('a tap whose caret Safari put in another line', () => {
 		expect(view.state.selection.head).toBe(END);
 	});
 
+	it('goes back when the tap gave the focus and Safari put the caret where it had been left', () => {
+		wrong();
+		view.dom.blur();
+		wrong();
+		touch('touchstart', 1);
+		touch('touchend', 0);
+		mouse('mousedown');
+		view.dom.focus();
+		wrong();
+		mouse('mouseup');
+		expect(caret()).toEqual([0, END - 1]);
+	});
+
 	it('is left where Safari put it inside the tapped line', () => {
 		touch('touchstart', 1);
 		touch('touchend', 0);
