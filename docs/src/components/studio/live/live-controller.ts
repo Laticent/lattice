@@ -1590,17 +1590,19 @@ export class LiveController {
 
 	/** This tab reloaded out of the session. Opening the session's text takes out of the deck what the session does not have:
 	 *  this person's last letters, if the page went before they were sent, and what another tab typed into the deck. So both go
-	 *  into the session first (#4710). Not what the deck lacks: it can be older than what the session had here. Someone who only
-	 *  views puts nothing in: then this gives the text the page left with, for the deck's save to stand on. */
+	 *  into the session first (#4710); nothing of someone who only views does. Gives the text the deck's save stands on. */
 	private bringBack(r: Runtime, deckId?: string): string | undefined {
 		const left = takeLeft(r.room);
 		if (!left) return;
-		const text = left.getText('source');
-		if (r.session.getState().me?.role === 'view') return text.toString();
-		const deck = deckId && this.host.deckText?.(deckId);
-		if (deck) typeIn(text, deck);
-		Y.applyUpdate(r.doc, Y.encodeStateAsUpdate(left, Y.encodeStateVector(r.doc)));
+		const was = left.getText('source').toString();
+		const mine = Y.encodeStateAsUpdate(left, Y.encodeStateVector(r.doc));
 		left.destroy();
+		if (r.session.getState().me?.role === 'view') return was;
+		Y.applyUpdate(r.doc, mine);
+		const deck = deckId && this.host.deckText?.(deckId);
+		if (!deck) return was;
+		r.doc.transact(() => typeIn(r.ytext, was, deck));
+		return deck;
 	}
 
 	dispose(): void {

@@ -426,6 +426,34 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect.poll(() => inSource(later), { message: 'the saved deck, opened again', timeout: 20_000 }).toBe(want);
 	});
 
+	test('a guest reloads, and meanwhile the host types and a second tab does too: both are there once, for everyone', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info);
+		const second = await guest.context().newPage();
+		await gotoStudio(second);
+		const at = guest.url();
+		await guest.goto('about:blank'); // the reload, held open for as long as the host types
+		await host.bringToFront();
+		await caretInSource(host, 'Body two.');
+		await host.keyboard.press('Enter');
+		await host.keyboard.type('From the host.', { delay: 30 });
+		await caretInSource(host, 'Body one.');
+		for (let i = 0; i < 'one.'.length; i++) await host.keyboard.press('Backspace');
+		await host.keyboard.type('1, changed.', { delay: 30 });
+		const want = DECK.replace('Body two.', 'Body two.\nFrom the host.').replace('Body one.', 'Body 1, changed.').replace('Body three.', 'Body three. Back.\nFrom the second tab.');
+		await second.bringToFront();
+		await caretInSource(second, 'Body three.');
+		await second.keyboard.press('Enter');
+		await second.keyboard.type('From the second tab.', { delay: 30 });
+		await expect.poll(() => savedText(second), { timeout: 20_000 }).toContain('From the second tab.');
+		await guest.bringToFront();
+		await guest.goto(at);
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		// Typed after the return, so that everything the reload brought is there by the time this is.
+		await caretInSource(guest, 'Body three.');
+		await guest.keyboard.type(' Back.', { delay: 30 });
+		for (const [name, page] of Object.entries({ guest, second, host })) await expect.poll(() => inSource(page), { message: name, timeout: 30_000 }).toBe(want);
+	});
+
 	test('a guest who only views, with the deck open in a second tab: what they type there stays in the deck', async ({ browser }, info) => {
 		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
 		const b = await guest.context().newPage();

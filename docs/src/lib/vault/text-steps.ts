@@ -24,14 +24,23 @@ type Op = ['=' | '-' | '+', string];
 /** Above this many cells the LCS table costs more memory than the history it saves; the middle is replaced whole. */
 const LCS_CELLS_MAX = 4_000_000;
 
+/** What one `stepsOf` may compare, in pairs of words, and what it has compared. Past it a changed stretch is put in again whole:
+ *  a paste never holds the page up. Counted, not timed, so every page makes the same letters. A step found counts too: it is
+ *  put into the deck's history one by one. */
+const WORK_MAX = 1_000_000;
+const STEP_WORK = 2_000;
+const newWork = () => ({ left: WORK_MAX, done: new Map<string, Map<string, Step[]>>() });
+type Work = ReturnType<typeof newWork>;
+
 /** Letters stay before breaks and spaces do: a break that moves past a letter is the break put in again, not the letter. */
 const letters = (x: string): number => 2 * x.trim().length || 1;
 /** `diffOf` where the two begin and end differently. */
-function middleOf(a: readonly string[], b: readonly string[], worth: (x: string) => number): Op[] {
+function middleOf(a: readonly string[], b: readonly string[], worth: (x: string) => number, work?: Work): Op[] {
 	const [n, m] = [a.length, b.length];
 	const ops: Op[] = [];
 	let [i, j] = [0, 0];
-	if (n * m && n * m <= LCS_CELLS_MAX) {
+	if (n * m && n * m <= (work?.left ?? LCS_CELLS_MAX)) {
+		if (work) work.left -= n * m;
 		const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
 		for (let y = n - 1; y >= 0; y--) for (let x = m - 1; x >= 0; x--) L[y][x] = a[y] === b[x] ? L[y + 1][x + 1] + worth(a[y]) : Math.max(L[y + 1][x], L[y][x + 1]);
 		while (i < n && j < m) {
@@ -47,14 +56,14 @@ function middleOf(a: readonly string[], b: readonly string[], worth: (x: string)
 	return ops;
 }
 /** The fewest pieces to take out of `a` and put in to make `b`; `worth`: which of them had better stay. */
-export function diffOf(a: readonly string[], b: readonly string[], worth: (x: string) => number = () => 1): Op[] {
+export function diffOf(a: readonly string[], b: readonly string[], worth: (x: string) => number = () => 1, work?: Work): Op[] {
 	const [n, m] = [a.length, b.length];
 	let s = 0;
 	while (s < n && s < m && a[s] === b[s]) s++;
 	let e = 0;
 	while (e < n - s && e < m - s && a[n - 1 - e] === b[m - 1 - e]) e++;
 	const same = (part: readonly string[]) => part.map((x): Op => ['=', x]);
-	return [...same(a.slice(0, s)), ...middleOf(a.slice(s, n - e), b.slice(s, m - e), worth), ...same(a.slice(n - e))];
+	return [...same(a.slice(0, s)), ...middleOf(a.slice(s, n - e), b.slice(s, m - e), worth, work), ...same(a.slice(n - e))];
 }
 
 /** Each with the break at its end. */
@@ -70,10 +79,14 @@ function span(from: string, to: string): Step {
 	const less = isLowHalf(from, from.length - e) || isLowHalf(to, to.length - e) ? e - 1 : e;
 	return [s, from.length - less - s, to.slice(s, to.length - less)];
 }
-/** The steps from `a` to `b`, at `at`, word by word. A word typed in or cut short keeps its other letters; one written again goes
- *  whole. */
-function wordSteps(at: number, a: string, b: string): Step[] {
+/** The steps from `a` to `b`, word by word. A word typed in or cut short keeps its other letters; one written again goes whole. */
+function wordSteps(a: string, b: string, work: Work): Step[] {
+	const done = work.done.get(a) ?? new Map<string, Step[]>();
+	const had = done.get(b);
+	if (had) return had;
 	const steps: Step[] = [];
+	work.done.set(a, done.set(b, steps));
+	let at = 0;
 	let was = '';
 	let add = '';
 	const change = () => {
@@ -84,7 +97,7 @@ function wordSteps(at: number, a: string, b: string): Step[] {
 		at += add.length;
 		was = add = '';
 	};
-	for (const [op, x] of diffOf(wordsOf(a), wordsOf(b), letters)) {
+	for (const [op, x] of diffOf(wordsOf(a), wordsOf(b), letters, work)) {
 		if (op === '-') was += x;
 		else if (op === '+') add += x;
 		else {
@@ -93,13 +106,15 @@ function wordSteps(at: number, a: string, b: string): Step[] {
 		}
 	}
 	change();
+	work.left -= steps.length * STEP_WORK;
 	return steps;
 }
 const size = (text: string): number => text.replace(/\s/g, '').length;
 /** How many letters of `a` are still in `b`. */
-const staying = (a: string, b: string): number => size(b) + wordSteps(0, a, b).reduce((n, [, , x]) => n - size(x), 0);
-/** Above this many pairs of lines, only the same lines are paired. */
+const staying = (a: string, b: string, work: Work): number => size(b) + wordSteps(a, b, work).reduce((n, [, , x]) => n - size(x), 0);
+/** Above this many pairs of lines, or of letters in them (50 KB over 50 KB), only the same lines are paired. */
 const PAIRS_MAX = 2_500;
+const ALIKE_MAX = 2_500_000_000;
 /** Up to this many pairs of words, any two lines are compared word by word. Above it only two that share enough words are, and only
  *  this many more: a paste over long lines compared each with each, for seconds. */
 const WORDS_MAX = 100_000;
@@ -110,32 +125,36 @@ function lineOf(text: string): Line {
 	for (const w of words) if (w.trim()) count.set(w, (count.get(w) ?? 0) + 1);
 	return { text, size: size(text), words: words.length, count };
 }
-/** The letters of the words that are in both. */
-function shared(a: Line, b: Line): number {
-	const [few, many] = a.count.size < b.count.size ? [a, b] : [b, a];
-	let n = 0;
-	for (const [w, k] of few.count) n += w.length * Math.min(k, many.count.get(w) ?? 0);
-	return n;
+/** For each of `a` beside each of `b`: the letters of the words that are in both. */
+function sharedOf(a: readonly Line[], b: readonly Line[]): number[][] {
+	const where = new Map<string, [line: number, times: number][]>();
+	for (const [j, { count }] of b.entries()) for (const [w, n] of count) where.set(w, [...(where.get(w) ?? []), [j, n]]);
+	return a.map(({ count }) => {
+		const row = b.map(() => 0);
+		for (const [w, n] of count) for (const [j, k] of where.get(w) ?? []) row[j] += w.length * Math.min(n, k);
+		return row;
+	});
 }
 type Pair = [was: string, now: string];
 /** Lines `a` beside lines `b`: the same line, or one that changed, side by side; one that went or came beside nothing. */
-function pairsOf(a: readonly string[], b: readonly string[]): Pair[] {
+function pairsOf(a: readonly string[], b: readonly string[], work: Work): Pair[] {
 	const [was, now] = [a.map(lineOf), b.map(lineOf)];
 	const words = (x: readonly Line[]) => x.reduce((n, l) => n + l.words, 0);
 	const few = words(was) * words(now) <= WORDS_MAX;
+	const shared = few ? [] : sharedOf(was, now);
 	let left = WORDS_MAX;
 	/** How much of line `x` is left in line `y`: 0 when they are two lines, not one that changed. */
-	const likeness = (x: Line, y: Line): number => {
+	const likeness = (x: Line, y: Line, both: number): number => {
 		if (x.text === y.text) return 2 * x.size + 1;
 		const least = Math.min(x.size, y.size);
 		if (!least) return 0;
 		const [, out, add] = span(x.text, y.text);
 		if (!out || !add) return 2 * least;
-		let stay = few ? 0 : shared(x, y);
-		if (few || (stay * 2 >= least && (left -= x.words * y.words) >= 0)) stay = staying(x.text, y.text);
+		let stay = both;
+		if (few || (stay * 2 >= least && (left -= x.words * y.words) >= 0)) stay = staying(x.text, y.text, work);
 		return stay * 2 >= least ? 2 * stay : 0;
 	};
-	const like = was.map((x) => now.map((y) => likeness(x, y)));
+	const like = was.map((x, i) => now.map((y, j) => likeness(x, y, shared[i]?.[j] ?? 0)));
 	const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
 	for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], like[i][j] && like[i][j] + best[i + 1][j + 1]);
 	const pairs: Pair[] = [];
@@ -148,17 +167,17 @@ function pairsOf(a: readonly string[], b: readonly string[]): Pair[] {
 	return pairs;
 }
 /** The same for a long text: lines with something in them that are in both part it first. */
-function linePairs(a: readonly string[], b: readonly string[]): Pair[] {
+function linePairs(a: readonly string[], b: readonly string[], work: Work): Pair[] {
 	const pairs: Pair[] = [];
 	let was: string[] = [];
 	let now: string[] = [];
 	const part = () => {
 		const [x, y] = [was.join(''), now.join('')];
-		const lines = was.length * now.length <= PAIRS_MAX ? pairsOf(was, now) : ([[x, ''], ['', y]] as Pair[]);
+		const lines = was.length * now.length <= PAIRS_MAX && x.length * y.length <= ALIKE_MAX ? pairsOf(was, now, work) : ([[x, ''], ['', y]] as Pair[]);
 		// A line parted, or two joined, is no line of the other text: then the words of all of them say more.
 		const [, out, add] = x === y ? [0, 0, ''] : span(x, y);
-		const stay = out && add && wordsOf(x).length * wordsOf(y).length <= 10 * WORDS_MAX ? staying(x, y) : 0;
-		const more = stay && stay * 2 >= Math.min(size(x), size(y)) && stay > lines.reduce((n, [a, b]) => n + (a && b ? staying(a, b) : 0), 0);
+		const stay = out && add && wordsOf(x).length * wordsOf(y).length <= 10 * WORDS_MAX ? staying(x, y, work) : 0;
+		const more = stay && stay * 2 >= Math.min(size(x), size(y)) && stay > lines.reduce((n, [a, b]) => n + (a && b ? staying(a, b, work) : 0), 0);
 		pairs.push(...(!out || !add || more ? [[x, y] as Pair] : lines));
 		was = [];
 		now = [];
@@ -190,6 +209,7 @@ export function stepsOf(from: string, to: string): Step[] {
 	const line = whole ? first + cut - 1 : from.indexOf('\n', first + cut);
 	const rest = line < 0 && !whole ? 0 : from.length - line - 1;
 	const [a, b] = [from, to].map((x) => linesOf(x.slice(start, x.length - rest)));
+	const work = newWork();
 	const steps: Step[] = [];
 	let [at, was, add] = [start, '', ''];
 	const lines = () => {
@@ -197,14 +217,14 @@ export function stepsOf(from: string, to: string): Step[] {
 		at += add.length;
 		was = add = '';
 	};
-	for (const [x, y] of linePairs(a, b)) {
+	for (const [x, y] of linePairs(a, b, work)) {
 		if (!x || !y) {
 			was += x;
 			add += y;
 			continue;
 		}
 		lines();
-		if (x !== y) steps.push(...wordSteps(at, x, y));
+		if (x !== y) for (const [p, out, put] of wordSteps(x, y, work)) steps.push([at + p, out, put]);
 		at += y.length;
 	}
 	lines();
@@ -262,15 +282,15 @@ function oneIsMore(a: string, b: string): number {
 	return more.startsWith(less) && hasWord(less) && (less.length > 7 || !hasWord(less.slice(-1)) || !hasWord(more[less.length])) ? less.length : 0;
 }
 /** What `mine` has besides `theirs`, both typed at one place, and whether it goes before `theirs`. */
-function besides(mine: string, theirs: string): { add: string; first: boolean } {
-	const more = oneIsMore(mine, theirs);
+function besides(mine: string, theirs: string, behind: boolean): { add: string; first: boolean } {
+	const more = behind && theirs.startsWith(mine.replace(/\n$/, '')) ? mine.length : oneIsMore(mine, theirs);
 	const twice = more ? { length: more, from: 'start' } : sameStretch(mine, theirs);
 	if (!twice.length) return { add: mine, first: rank(mine) < rank(theirs) };
 	return twice.from === 'start' ? { add: mine.slice(twice.length), first: false } : { add: mine.slice(0, -twice.length), first: true };
 }
 /** `theirs` and `mine` were both typed on `base`: `theirs` with the steps of `mine`. No letter goes in twice, a line both put in at one
- *  place neither, and what either took out is out. */
-export function bothTyped(base: string, theirs: string, mine: string): string {
+ *  place neither, and what either took out is out. `behind`: `mine` can have the start of a word `theirs` has whole. */
+export function bothTyped(base: string, theirs: string, mine: string, behind = false): string {
 	if (theirs === mine) return mine;
 	const there = changesOf(stepsOf(base, theirs));
 	const place = (p: number, first: boolean) =>
@@ -286,7 +306,7 @@ export function bothTyped(base: string, theirs: string, mine: string): string {
 	};
 	const type = (from: number, typed: string) => {
 		const same = there.find((c) => c.from === from && c.add);
-		const { add, first } = same ? besides(typed, same.add) : { add: typed, first: false };
+		const { add, first } = same ? besides(typed, same.add, behind) : { add: typed, first: false };
 		if (!add) return;
 		const at = place(from, first);
 		const line = add.endsWith('\n') ? null : wentAt(base, there, from);

@@ -63,8 +63,14 @@ test.beforeEach(async ({ profile }, info) => {
 });
 
 const hold = (page: Page) => page.evaluate(() => (window as unknown as { __hold: () => void }).__hold());
+/** A tab files each edit as one of its own 4 s after its save, under the deck's lock too, and a hidden tab does not. So that
+ *  `stopMidSave` stops a save and never that, the tab reads as hidden, and is not told so. */
+const filesNothing = (page: Page) => page.evaluate(() => void Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }));
 /** The tab stops for good, or until `letGo`, at its next save, with the deck's lock in its hands. */
-const stopMidSave = (page: Page) => page.evaluate(() => (window as unknown as { __pause: () => void }).__pause());
+const stopMidSave = async (page: Page) => {
+	await filesNothing(page);
+	await page.evaluate(() => (window as unknown as { __pause: () => void }).__pause());
+};
 const stopped = (page: Page) => expect.poll(() => page.evaluate(() => (window as unknown as { __stopped?: boolean }).__stopped === true), { timeout: 60_000 }).toBe(true);
 const letGo = (page: Page) => page.evaluate(() => (window as unknown as { __letGo?: () => void }).__letGo?.());
 /** The tab has given the text with `line` to its save: `saveSource` records the text's length in the same call. */
@@ -245,6 +251,7 @@ test(`a tab stopped in its save each time it hides still shows what the others t
 test(`a line another tab saved shows while this tab still has a save to make ${TAGS}`, async ({ profile }) => {
 	const a = await tab(profile);
 	await newDeck(a, 'Two');
+	await filesNothing(a); // or it can wait for the lock `b` stops with, ahead of the save this test stops
 	const b = await tab(profile);
 	await stopMidSave(b);
 	await typed(b, 'from tab two');

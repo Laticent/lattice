@@ -623,6 +623,18 @@ it('a live session puts a slide back in this browser’s copy, and it is edited 
 	await type(back.replace('# Two\n', '# Two\n\nA word more.\n'));
 	expect(await text()).toBe(back.replace('# Two\n', '# Two\n\nA word more.\n'));
 });
+// Someone who only views reloads, and the session went on meanwhile (#4710): what the deck was given since the page left stays in it, once.
+it.each([
+	['another tab typed a line', T, T.replace('- two', '- mine\n- two'), T.replace('- one', '- one, from the host'), '# Alpha\n\n- one, from the host\n- mine\n- two\n'],
+	['another tab has the session too, and saved what the host typed', T, T.replace('- two', '- from the host\n- two'), T.replace('- two', '- from the host\n- two'), T.replace('- two', '- from the host\n- two')],
+	['the host changed a word, and the deck has the old one', T, T, T.replace('two', 'seven'), T.replace('two', 'seven')],
+])('back in a live session after a reload, %s', async (_, left, deck, session, both) => {
+	await start();
+	await type(deck);
+	saveSharedCopy('deck-a', session, () => {}, left);
+	await deckVaultSettled();
+	expect(await text()).toBe(both);
+});
 for (const [left, leave] of Object.entries(LEFT)) {
 	it.each([0, 1, 2])(`an older version’s ${left}, its save stopped after %i files: the line is there once`, async (files) => {
 		await stoppedAfter(files);

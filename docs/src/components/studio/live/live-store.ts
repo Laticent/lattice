@@ -64,8 +64,8 @@ export type LiveHost = {
 	 *  without it the controller compares against its last feed, which lags a render. */
 	currentSource?: () => string;
 	goToSlide: (fullIndex: number) => void;
-	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. `on`: the session's text it had last,
-	 *  when what the deck has beyond that can't go into the session. */
+	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. `on`: the text its save
+	 *  stands on, after a reload. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string; on?: string }) => string;
 	/** The text deck `id` has in this browser now, with what was typed here last. */
 	deckText?: (id: string) => string | null;

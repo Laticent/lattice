@@ -46,19 +46,33 @@ describe('stepsOf', () => {
 	])('%s: no more than that', (_, a, b, steps) => expect(stepsOf(a, b)).toEqual(steps));
 });
 
-it('a paste of 50 lines of 100 words over 50 others: the page does not stand still', () => {
-	const r = random(5);
-	const word = () => `w${Math.floor(r() * 2000)}`;
-	const was = Array.from({ length: 50 }, () => Array.from({ length: 100 }, word));
-	const now = was.map((line) => line.map((w, i) => (i % 3 ? w : word())));
-	const [a, b] = [was, now].map((t) => t.map((l) => l.join(' ')).join('\n'));
-	// The quickest of five, so a busy machine does not count: 65 ms, and 2,000 when every line was matched with every other word by word.
-	const took = Array.from({ length: 5 }, () => {
-		const t = performance.now();
-		expect(stepsOf(a, b).reduce(stepped, a) === b).toBe(true);
-		return performance.now() - t;
+describe('a big paste over lines like the new ones', () => {
+	const pasted = (lines: number, words: number) => {
+		const r = random(5);
+		const word = () => `w${Math.floor(r() * 2000)}`;
+		const was = Array.from({ length: lines }, () => Array.from({ length: words }, word));
+		const now = was.map((line) => line.map((w, i) => (i % 3 ? w : word())));
+		return [was, now].map((t) => t.map((l) => l.join(' ')).join('\n'));
+	};
+	// The quickest of five, so a busy machine does not count: about 30, 20 and 50 ms. Without the limits 2,000, 6,000 and more.
+	it.each([[50, 100], [40, 1000], [200, 1000]])('%i lines of %i words: the page does not stand still', (lines, words) => {
+		const [a, b] = pasted(lines, words);
+		const took = Array.from({ length: 5 }, () => {
+			const t = performance.now();
+			expect(stepsOf(a, b).reduce(stepped, a) === b).toBe(true);
+			return performance.now() - t;
+		});
+		expect(Math.min(...took)).toBeLessThan(500);
 	});
-	expect(Math.min(...took)).toBeLessThan(500);
+	it('what another tab typed in one of the lines meanwhile is still there, once', () => {
+		const [a, b] = pasted(40, 1000);
+		for (const line of [0, 20, 39]) {
+			const theirs = a.split('\n').map((l, i) => (i === line ? l.replace(' ', ' theirs ') : l)).join('\n');
+			const both = bothTyped(a, theirs, b);
+			expect(both.split('theirs')).toHaveLength(2);
+			expect(both.split('\n').filter((l) => b.split('\n').includes(l)).length, 'every other pasted line is whole').toBeGreaterThan(38);
+		}
+	});
 });
 
 describe('bothTyped: one text of two typed on the same one', () => {

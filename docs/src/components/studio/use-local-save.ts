@@ -35,7 +35,7 @@ export interface LocalSaveInputs {
 
 export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, awaitingText }: LocalSaveInputs) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the refs and `liveShared` are the shell's, stable, and read at call time.
-	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
+	const saveSourceGuarded = React.useCallback((id: string, src: string, on?: string) => {
 		if (writesStopped()) return;
 		// A practice deck is never saved: the deck keeps the shared text.
 		if (practiceRef.current) src = practiceRef.current.real;
@@ -47,7 +47,7 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// stores none, and the switcher counts that deck once when it opens (studio-store `deckMetaFor`).
 		const ix = open ? (hub.outline() as DeckIndex | null) : null;
 		const exact = ix?.source === src ? ix : null;
-		if (!saveSource(id, src, { fromShell: open, pages: exact ? deckPages(exact, frontMatterBlock(src)) : undefined })) return;
+		if (!saveSource(id, src, { fromShell: open, on, pages: exact ? deckPages(exact, frontMatterBlock(src)) : undefined })) return;
 		// The deck's layouts, classes and panes, beside its count and on the same terms: noted here, written once per burst
 		// by the lazy store (deck-facts-store.ts), never on first paint.
 		if (exact) import('./deck-facts-store').then((m) => m.factsSaved(id, exact)).catch(() => {});

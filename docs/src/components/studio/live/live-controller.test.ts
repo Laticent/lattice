@@ -703,44 +703,41 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 
-	// The page goes (pagehide), its deck gets `typed` from another tab, and the page is back in the session with a new controller.
-	async function reloaded(typed: (deck: string) => string, before: (h: Ctl, g: Ctl) => void = () => {}) {
+	// The page goes (pagehide), the session and the deck go on (`meanwhile`, `typed`), and the page is back with a new controller.
+	async function reloaded(typed: (deck: string) => string, meanwhile: (h: Ctl) => void = () => {}, last: (g: Ctl) => void = () => {}) {
 		const { h } = await hostSession({ source: '# Deck\n\none\ntwo\n' });
 		const { g } = await guestOf(h, 'Amina');
 		await until(() => ytext(g).toString().includes('two'), h, g);
 		const link = (h.view().link ?? '').split('#live=')[1];
-		g.flushSave();
+		last(g);
 		const deck = typed(ytext(g).toString());
-		before(h, g);
+		g.flushSave();
 		g.dispose();
+		meanwhile(h);
 		await until(() => !h.view().people.some((p) => p.name === 'Amina' && !p.away), h);
 		location.hash = `#live=${link}`;
 		takeLiveIntent();
-		let opened = '';
-		const again = new Made({ ...shell().host, deckText: () => deck, openSharedDeck: (o) => ((opened = o.source), 'shared-deck') }, deps('shared-deck', { source: deck }));
+		let opened = { source: '', on: '' as string | undefined };
+		const again = new Made({ ...shell().host, deckText: () => deck, openSharedDeck: ({ source, on }) => { opened = { source, on }; return 'shared-deck'; } }, deps('shared-deck', { source: deck }));
 		await again.resume();
-		await until(() => again.view().status === 'live' && !!opened, h, again);
+		await until(() => again.view().status === 'live' && !!opened.source, h, again);
 		await settle(h, again);
-		return { shared: ytext(h).toString(), opened };
+		expect(opened, 'the deck is saved as the session has it, on the text it had').toEqual({ source: ytext(h).toString(), on: deck });
+		return ytext(h).toString();
 	}
 	// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-	const ytext = (c: Ctl) => (c as any).rt.ytext as { toString(): string; insert(at: number, text: string): void };
-
-	it('a guest reloads, and another tab typed in the deck meanwhile: it goes into the session, and stays in the deck', async () => {
-		const { shared, opened } = await reloaded((d) => d.replace('one\n', 'one\nfrom the other tab\n').replace('two\n', 'two, more\n'));
-		expect(shared).toBe('# Deck\n\none\nfrom the other tab\ntwo, more\n');
-		expect(opened).toBe(shared);
-	});
-	it('a guest reloads, and the host typed meanwhile too: both are there', async () => {
-		const { shared, opened } = await reloaded((d) => `${d}from the other tab\n`, (h) => ytext(h).insert(8, 'from the host\n'));
-		expect(shared).toBe('# Deck\n\nfrom the host\none\ntwo\nfrom the other tab\n');
-		expect(opened).toBe(shared);
-	});
-	it('a guest reloads on a copy of the deck older than the session had: nothing goes out of the session', async () => {
-		const { shared, opened } = await reloaded((d) => d.replace('one\n', '').replace('two\n', 'two\nnew\n'));
-		expect(shared).toBe('# Deck\n\none\ntwo\nnew\n');
-		expect(opened).toBe(shared);
-	});
+	const ytext = (c: Ctl) => (c as any).rt.ytext as { toString(): string; insert(at: number, text: string): void; delete(at: number, n: number): void };
+	const puts = (text: string, before: string) => (c: Ctl) => ytext(c).insert(ytext(c).toString().indexOf(before), text);
+	const same = (deck: string) => deck;
+	it.each<[what: string, typed: (deck: string) => string, meanwhile: undefined | ((h: Ctl) => void), shared: string]>([
+		['another tab typed in the deck', (d) => d.replace('one\n', 'one\nfrom the other tab\n').replace('two\n', 'two, more\n'), undefined, '# Deck\n\none\nfrom the other tab\ntwo, more\n'],
+		['another tab and the host typed', (d) => `${d}from the other tab\n`, puts('from the host\n', 'one'), '# Deck\n\nfrom the host\none\ntwo\nfrom the other tab\n'],
+		['another tab is in the session too, and saved what the host typed', (d) => d.replace('two', 'from the host\ntwo'), puts('from the host\n', 'two'), '# Deck\n\none\nfrom the host\ntwo\n'],
+		['another tab is in the session too, and saved the start of what the host typed', (d) => d.replace('two', 'fr\ntwo'), puts('from the host\n', 'two'), '# Deck\n\none\nfrom the host\ntwo\n'],
+		['the host changed a word, and the deck has the old one', same, (h) => { const at = ytext(h).toString().indexOf('two'); ytext(h).delete(at, 3); ytext(h).insert(at, 'seven'); }, '# Deck\n\none\nseven\n'],
+		['the deck is older than the session was', (d) => d.replace('one\n', '').replace('two\n', 'two\nnew\n'), undefined, '# Deck\n\none\ntwo\nnew\n'],
+	])('a guest reloads, and %s: each is there once, for everyone', async (_, typed, meanwhile, shared) => expect(await reloaded(typed, meanwhile)).toBe(shared));
+	it('a guest reloads with a word typed that the session has not heard of: it is there', async () => expect(await reloaded(same, undefined, puts('new ', 'two'))).toBe('# Deck\n\none\nnew two\n'));
 
 	it('a line resent after a reload (new connection, same line id) is not posted twice, and its "Sending…" clears', async () => {
 		const { h } = await hostSession();

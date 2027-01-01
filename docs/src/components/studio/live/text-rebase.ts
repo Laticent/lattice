@@ -3,7 +3,7 @@
 
 import type * as Y from 'yjs';
 import { unsliced } from '@/lib/filo/patch';
-import { stepsOf } from '@/lib/vault/text-steps';
+import { bothTyped, stepped, stepsOf } from '@/lib/vault/text-steps';
 
 /**
  * The edit that turns `base` into `next`, located in `cur` (which may have moved on since `base`).
@@ -71,15 +71,18 @@ export function applyOnto(base: string, next: string, cur: string): string | nul
 	return edit ? cur.slice(0, edit.from) + edit.insert + cur.slice(edit.to) : null;
 }
 
-/** Type into `text` what `next` has more, and leave what `next` lacks. */
-export function typeIn(text: Y.Text, next: string): void {
-	let kept = 0; // letters `next` lacks and `text` keeps
-	for (const [at, out, add] of stepsOf(text.toString(), next)) {
-		if (!add) {
-			kept += out;
-			continue;
-		}
-		if (out) text.delete(at + kept, out);
-		text.insert(at + kept, add);
+/** Type into the session's `text` what its `deck` got since both were `left`. Another tab can have saved there what the session has
+ *  by now, or the start of it. What the deck lacks stays: it can be older than the session was. */
+export function typeIn(text: Y.Text, left: string, deck: string): void {
+	let mine = left;
+	let kept = 0;
+	for (const [at, out, add] of stepsOf(left, deck)) {
+		if (add) mine = stepped(mine, [at + kept, out, add]);
+		else kept += out;
+	}
+	const now = text.toString();
+	for (const [at, out, add] of stepsOf(now, bothTyped(left, now, mine, true))) {
+		text.delete(at, out);
+		text.insert(at, add);
 	}
 }

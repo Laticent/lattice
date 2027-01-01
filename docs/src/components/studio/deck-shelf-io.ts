@@ -166,6 +166,18 @@ export async function learnState(id: string): Promise<void> {
 const cache = (id: string): void => {
 	if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 };
+/** A save with no edit while a landing is out needs none of its own: the text is this tab's last save, or the vault's own. The
+ *  Studio saves so each time the page hides, and the editor after each text it hears. Counted as something newer, it kept
+ *  another tab's lines off the screen (`coming`), for good where the system stops the page every time it hides (iOS; #4693). */
+function ridesWithOut(id: string, base: string, source: string): Promise<boolean> | undefined {
+	if (base !== source || others.get(id) || unsent.has(id)) return;
+	if (lastSaved.get(id) !== source && shelfOf().vaultText.get(id) !== source) return;
+	return chains.get(id)?.then(() => {
+		if (!engine?.hasWaiting(id)) return !!engine;
+		// The vault refused it (a full disk, perhaps for a moment): this save tries again. Once: nothing is out by then.
+		return lastSaved.get(id) === source ? queueSave(id, source, source) : false;
+	});
+}
 /** Show what a save's landing gave, `merged`, unless it lacks something typed here since. */
 function showLanded(dv: DeckVault, id: string, merged: string): void {
 	const shown = shelfOf().shelf.get(id)?.text;
@@ -186,7 +198,9 @@ function showLanded(dv: DeckVault, id: string, merged: string): void {
  */
 export function queueSave(id: string, base: string, source: string, early?: Edit['early']): Promise<boolean> {
 	const e: Edit = { base, next: source, early };
+	const rides = ridesWithOut(id, base, source);
 	lastSaved.set(id, source);
+	if (rides) return rides;
 	const now = engine && !others.get(id) ? engine : null;
 	const w = waiting.get(id);
 	if (!chains.has(id) && !now?.hasWaiting(id) && shelfOf().vaultText.get(id) === source && base === source) {

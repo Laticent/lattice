@@ -235,8 +235,16 @@ once. So does a text that one tab has up to a later letter than the other, when 
 and whole in the other. `main` does worse in both.
 
 **A guest's last words outlive a reload** (`takeLeft`, `bringBack` in `live-controller.ts`, #4710). The page leaves its copy
-of the session's doc behind when it goes. The next page puts in what the session lacks. A guest who may only view keeps it
-in their own deck.
+of the session's doc behind when it goes. Three texts meet when it comes back: the one the page left with, the session's, and
+the deck's. What the page had typed goes into the session, then what the deck got since (`typeIn`). Another tab can have saved
+in the deck what the session has too: that goes in once. What the deck lacks stays in the session, for the deck can be the older
+one. A guest who may only view keeps it in their own deck. A deck that is older and has another word in one place puts that
+word back. It takes a browser so full that the page could write neither the deck nor its record before it went.
+
+**A big paste is compared for a fixed amount of work** (`WORK_MAX` and `ALIKE_MAX` in `text-steps.ts`). The limits count words
+and letters, not time, so every page makes the same letters. Past them, as with 50 KB pasted over 50 KB, a line that changed
+goes out and comes in whole. Words another tab types in
+such a line at that moment stay, as a line of their own.
 
 **What a joined session puts in the editor is noted as shown** (`saveSharedCopy`, #4884). Otherwise the next save is merged
 from the text before it, and puts the same slide in again.

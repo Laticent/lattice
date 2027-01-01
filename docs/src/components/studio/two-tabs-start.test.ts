@@ -25,6 +25,8 @@ const START = '# Alpha\n\n## S1\n\nx\n\n## S2\n\ny\n';
 
 /** Web Locks shared by every tab: exclusive, in order, freed when the work ends or the tab that asked closes. */
 function webLocks() {
+	/** What a tab waits for once it has a lock: the system stopped it there. */
+	let gate: ((tab: object, name: string) => Promise<void> | undefined) | null = null;
 	type Ask = { name: string; tab: object; run: () => void };
 	const held = new Map<string, Ask>();
 	let line: Ask[] = [];
@@ -50,7 +52,7 @@ function webLocks() {
 					tab,
 					run() {
 						held.set(name, ask);
-						Promise.resolve()
+						Promise.resolve(gate?.(tab, name))
 							.then(() => fn({ name }))
 							.then(resolve, reject)
 							.finally(() => held.get(name) === ask && next(name));
@@ -72,7 +74,7 @@ function webLocks() {
 		line = line.filter((a) => a.tab !== tab);
 		for (const [name, a] of [...held]) if (a.tab === tab) next(name);
 	};
-	return { forTab, close };
+	return { forTab, close, stopAt: (g: typeof gate) => { gate = g; } };
 }
 
 const HERE = import.meta.dirname;
@@ -153,7 +155,7 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 
 
 type Stall = 'wait' | 'fail' | RegExp;
-type Ed = Page & { n: string; /** Opens another deck here. */ go: (id: string) => string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void; /** Hidden, it hears nothing from other tabs, as on iOS, until the returned call shows it again. */ hide: () => () => void };
+type Ed = Page & { n: string; tab: object; /** Opens another deck here. */ go: (id: string) => string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void; /** Hidden, it hears nothing from other tabs, as on iOS, until the returned call shows it again. */ hide: () => () => void };
 let locks: ReturnType<typeof webLocks>;
 let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
 let eds: Ed[]; let run = 0;
@@ -206,7 +208,7 @@ async function openEd(n: string, deck = ID, edits = ID): Promise<Ed> {
 	store.saveActiveDeck(deck, 0);
 	let dirty = false, on = false;
 	const save = () => { if (dirty) { dirty = false; store.saveSource(edits, source, { fromShell: true }); } };
-	const ed: Ed = { ...own, n, handle, go(id) { edits = id; store.saveActiveDeck(id, 0); source = (store.sourceToOpen ?? store.deckSourceFor)({ id, slides: [] } as never); return id; }, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
+	const ed: Ed = { ...own, n, tab: page, handle, go(id) { edits = id; store.saveActiveDeck(id, 0); source = (store.sourceToOpen ?? store.deckSourceFor)({ id, slides: [] } as never); return id; }, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
 		stall(how) {
 			stalled = how;
 			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
@@ -1122,6 +1124,29 @@ it('one live session in two tabs, each saving every line that comes in: each lin
 		expect(await reopened(), `seed ${seed}`).toBe(text);
 	}
 }, 60_000);
+
+it('a tab that saves again with nothing new, and is stopped in each save, still shows what the other tab typed', async () => {
+	await freshDeck();
+	const [a, b] = await twoOn(START);
+	let stops = 0;
+	let go = () => {};
+	locks.stopAt((tab, name) => {
+		if (tab !== a.tab || !name.startsWith('feybon-deck-doc:')) return;
+		stops++;
+		return new Promise<void>((r) => { go = r; });
+	});
+	a.type('from one');
+	a.save();
+	await expect.poll(() => stops, WAIT).toBe(1);
+	a.store.saveSource(ID, a.src(), { fromShell: true }); // as the page does when it hides
+	b.type('from two');
+	b.save();
+	go(); // the first save ends; the tab is stopped in the next one, should it start one
+	await expect.poll(() => a.src(), WAIT).toContain('from two');
+	locks.stopAt(null);
+	go();
+	expect(await reopened()).toBe(a.src());
+});
 
 it('one text comes to both tabs, and one types a letter in it before the other has saved: both are there once', async () => {
 	for (const gap of [0, 5, 20, 80]) {

@@ -5436,7 +5436,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
 			const d = existing ?? createDeck(title, shared);
-			if (existing) saveSharedCopy(d.id, shared, () => saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared), on);
+			if (existing) saveSharedCopy(d.id, shared, () => saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared, on), on);
 			endWait(d.id); // the editor shows the session's text from here on, never the older one the vault still holds
 			setDecks(loadDeckList());
 			sourceOwnerRef.current = d.id;
