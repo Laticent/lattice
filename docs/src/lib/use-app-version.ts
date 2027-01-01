@@ -12,3 +12,12 @@ export function useAppVersion(): string | undefined {
 	}, []);
 	return version;
 }
+
+/** Which copy this page is, as its own tag says it (running-build.mjs), for the crash record and the feedback report. */
+export const BUILD_TAG = typeof document === 'undefined' ? '' : (document.querySelector<HTMLMetaElement>('meta[name="feybon-build"]')?.content ?? '');
+
+/** The same with the desktop app's own version behind it, once the app has answered. */
+export function useVersionLine(): string {
+	const app = useAppVersion();
+	return app ? `${BUILD_TAG}, desktop app ${app}` : BUILD_TAG;
+}
