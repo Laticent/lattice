@@ -1,7 +1,7 @@
 // The Compose place probe (#4683), in real Mobile Safari: PROBE=compose-place, the iPhone, by hand through the warm harness.
-// A phone held sideways shows the slide alone, so turning it back builds Compose anew behind the Preview. It was framed
-// before the room under the last slide was measured, and opened 70 px short of that slide. Here the last slide is picked in
-// the Preview, the phone is turned and turned back, and Compose is opened. docs/e2e/compose-width-anchor.spec.ts proves the
+// A phone held sideways shows the slide alone; Compose stays behind it, laid out at the sideways size (#4792). When a turn
+// built it anew, it opened 70 px short of the last slide. Here the last slide is picked in the Preview, the phone is turned
+// and turned back, and Compose is opened. docs/e2e/compose-width-anchor.spec.ts proves the
 // same in three browsers; this says a phone does it too.
 
 const SLIDES = 12;
@@ -14,7 +14,7 @@ const host = document.querySelector('#studio-pane-editor .cs-host');
 const slides = host ? [...host.querySelectorAll(':scope > .ProseMirror > .cs-slide')] : [];
 const button = (label) => [...document.querySelectorAll('button')].find((b) => shown(b) && b.getAttribute('aria-label') === label);
 const last = slides.at(-1);
-return { w: innerWidth, h: innerHeight, ua: navigator.userAgent, compose: !!button('Compose — rich editor'), slides: slides.length, open: shown(host), top: last && host ? Math.round((last.getBoundingClientRect().top - host.getBoundingClientRect().top) * 10) / 10 : null, picks: [...document.querySelectorAll('button')].filter((b) => shown(b) && /^(Go to )?slide ${SLIDES}\\b/i.test(b.getAttribute('aria-label') ?? '')).length };`;
+return { w: innerWidth, h: innerHeight, ua: navigator.userAgent, compose: !!button('Compose — rich editor'), slides: slides.length, open: shown(host), alone: !!document.querySelector('[data-cinema-stage]') && !shown(host), top: last && host ? Math.round((last.getBoundingClientRect().top - host.getBoundingClientRect().top) * 10) / 10 : null, picks: [...document.querySelectorAll('button')].filter((b) => shown(b) && /^(Go to )?slide ${SLIDES}\\b/i.test(b.getAttribute('aria-label') ?? '')).length };`;
 
 /** In-page: press the first shown button whose label matches. */
 const PRESS = `const re = new RegExp(arguments[0], 'i'); const b = [...document.querySelectorAll('button')].find((e) => e.getClientRects().length && !e.closest('[inert]') && re.test(e.getAttribute('aria-label') ?? '')); if (b) b.click(); return !!b;`;
@@ -68,7 +68,7 @@ export async function runComposePlaceProbe(wd, id, { base, turn, shot }) {
 	await press(`^(Go to )?slide ${SLIDES}\\b`);
 	step('the hidden Compose goes to the slide picked', await until((s) => s.top !== null && Math.abs(s.top - 8) <= 3));
 	if (!(await turned('sideways'))) return done('the Simulator did not turn sideways');
-	step('sideways, the slide is alone', await until((s) => s.slides === 0));
+	step('sideways, the slide is alone', await until((s) => s.alone));
 	if (!(await turned('upright'))) return done('the Simulator did not turn back');
 	await until((s) => s.compose);
 	await press('^Compose — rich editor$');

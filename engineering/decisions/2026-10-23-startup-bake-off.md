@@ -117,6 +117,24 @@ corrects the regression framing: on HTTP/2 the PR base was 0.1 s slower than 09-
 faster than 09-22. **Lesson, kept in the harness:** decide request-count trades on HTTP/2 (`npm run preview:h2`, then
 `URL=https://localhost:<port>/studio/ npm run perf:startup`).
 
+**2026-12-31: a different version was built, for another reason** (`docs/scripts/merge-start-files.mjs`). This table asked what
+fewer requests are worth in seconds. A stuck start asks something else: each file is a request that can get lost, and one lost
+file stops the start. What sank the icon chunk does not apply: files are joined after the build, and only when the same scripts
+of the pages need them, so no page and no script loads more, and React stays where it was. The Studio page goes from 195 script
+files to 128 and is 14.1 KB lighter (gzipped); every other page keeps the files it had. With 1 request in 10 lost, 4 of 60
+first visits stayed stuck in WebKit instead of 14: in 3 of them the page itself arrived half, and in 1 the start
+failed again after the page had reloaded itself. On HTTP/2 with nothing lost, no engine starts slower: a return visit is 25 ms
+faster in Chromium and 321 ms in Firefox.
+
+The price is paid by a returning visitor to the Studio, since one changed file takes its group along: after a bigger publish 25
+to 42 KB more at the start, and up to 58 KB with the panels it fetches ahead. A file over 20 KB stays on its own, so a small
+publish costs the same as before.
+
+**Per script, not per page.** The first build joined what every *page* needs together and reached 109 files. Review found that the
+crash recorder, a script of its own with 2 files, then waited for 83 of the Studio's: its first record came 2 s later on a slow
+line, and never when one of those got lost. A file that one script starts with and another loads
+later stays on its own for the same reason. Do not widen the rule back.
+
 ## E5. Chart builders out of the preview runtime
 
 Not rebuilt here. The stub experiment's ceiling stands at 0.2 s and 580 KB (`2026-10-23-studio-boot-order.md` §3), and

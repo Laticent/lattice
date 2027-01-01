@@ -179,7 +179,7 @@ test('@crosswidth @gecko @webkit-tablet @webkit-phone a reload comes back on the
 		// 2026-12-07-studio-first-pane.md). Then the same rule as the wide branch below: a pointer that hovers is a
 		// keyboard to hand, so Compose takes focus with the live caret on the line (the `mobile` project, Chromium at
 		// phone width with a mouse); a touch phone cannot raise the keyboard without a tap, so Compose draws the caret.
-		await expect(page.locator('[inert] > #studio-pane-preview')).toBeAttached();
+		await expect(page.locator('[inert] #studio-pane-preview')).toBeAttached();
 		await expect(page.locator('#studio-pane-editor .cs-host[data-compose-kernels]')).toBeAttached();
 		await expect.poll(() => composeSlide(page)).toBe(3);
 		if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {

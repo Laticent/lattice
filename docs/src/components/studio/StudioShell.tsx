@@ -228,6 +228,8 @@ import { useRowFit } from './use-row-fit';
 import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
 import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
+import { useTurnHold } from './use-turn-hold';
+import { useWaitingWordsNotice } from './use-waiting-words-notice';
 import { defaultVenue, familyForAspect, deckVenue as readDeckVenue, smallerVenue, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
 import { WebImagesNotice } from './WebImagesNotice';
 import { mayReferenceWebImage } from './web-image-hint';
@@ -654,6 +656,10 @@ function resolvePreview(source: string, site: SiteLook, look: LiveLook | null, t
 function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'deleted'; deleted: React.ReactNode; children: React.ReactNode }) {
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
+
+/** A phone shows one of its two panes (the CSS is in studio.astro). The other can't be reached, except the editor while it is held. Held, it is
+ *  a named group: WebKit moves only an element with a role to its `aria-owns` place, and lists the text of one without a role twice. */
+const paneOff = (off: boolean, held = false) => (!off ? {} : held ? { 'data-pane-off': 'held', role: 'group', 'aria-label': 'Editor, behind the slide' } : { 'data-pane-off': '', inert: true });
 
 /** The logo in the bar: beside the name on desktop, the symbol alone below 1100 px. */
 const brandClasses = (compact: boolean) => (compact ? { home: '', symbol: 'size-7', menu: '' } : { home: 'sm:pr-[2.5px]', symbol: 'h-[25px] w-6', menu: 'sm:pl-[2.5px]' });
@@ -2458,10 +2464,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
 	// `loose`: see `click`.
 	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string }) => {
-		if (stillOpening()) return;
+		if (stillOpening()) return false;
 		const prev = sourceRef.current;
 		const next = click(updater, opts?.loose, opts?.on); // updaters are pure string→string
-		if (next === null || next === prev) return; // refused, or a no-op (e.g. re-picking the current value) → no toast
+		if (next === null || next === prev) return next !== null; // refused, or a no-op (e.g. re-picking the current value) → no toast
 		if (!opts?.outside && deckPaneLiveRef.current && deckVisitRef.current) for (const k of touchedKeys(prev, next)) deckVisitRef.current.touched.add(k);
 		// Live: say which row changed (its name only, never the value) so people following us can see it.
 		// A Slide-panel edit is labelled "This slide", not by row: the row in focus is the one being edited.
@@ -2469,6 +2475,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (changedRow) followBus.setLocal('changed', { what: changedRow, n: ++changedCountRef.current });
 		const now = setSource(next, { label, origin: 'settings', on: prev });
 		if (now !== prev) showUndo(opts?.toast ?? label);
+		return now !== prev; // false: the write was refused
 	}, [showUndo, setSource, click, stillOpening]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
 	// Auto-dismiss the Undo toast the instant the source moves on its own — the user
@@ -2513,6 +2520,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The mobile pane the shell actually shows. Normally the user's Edit/Preview choice;
 	// on a landscape phone it is FORCED to preview (no editing surface → no keyboard).
 	const effPane: 'edit' | 'preview' = landscapePhone ? 'preview' : mobilePane;
+	const editPaneRef = React.useRef<HTMLElement>(null);
+	/** Turned sideways while someone types: the editor keeps the focus behind the slide (use-turn-hold.ts). */
+	const editorHeld = useTurnHold(landscapePhone, editPaneRef);
 	const holdEditor = wait.waiting || (!editorWanted && !slideShown && mobile && effPane !== 'edit');
 	// New deck is offered while a deck waits, or cannot be read, and on a phone its tap raises the keyboard only if Compose is
 	// ready. The usual warm-up waits for a first slide, which such a deck does not have.
@@ -4032,7 +4042,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Trash after the Undo window, then hold the deck as it was, not as it was a moment ago. The shelf queues each deck's
 		// work in order, so this save lands before the delete's own.
 		if (id === deck.id) flushActiveDeck();
-		if (!stageDeckDelete(id)) return;
+		if (!stageDeckDelete(id)) {
+			// Still listed: the browser had no room to remember the delete, and one it cannot remember would come back.
+			if (stagedAt(id) === undefined && loadDeckList().some((d) => d.id === id)) notify(`Couldn't delete ${goneName ? `“${goneName}”` : 'the deck'}: this browser's storage is full.`, { tone: 'error' });
+			return;
+		}
 		const at = stagedAt(id);
 		afterDeckGone(id);
 		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as it leaves still finds the deck. It ends only
@@ -4050,7 +4064,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			onClick: () => {
 				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
 				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
-					notify('That deck was already deleted.', { tone: 'error' });
+					// Still staged: the browser had no room to put it back on the list, or its files are leaving this moment.
+					notify(stagedAt(id) === undefined ? 'That deck was already deleted.' : "Couldn't undo the delete. The deck is in Deleted.", { tone: 'error' });
 					return;
 				}
 				const back = loadDeckList();
@@ -4101,20 +4116,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
 	 *  when it is no longer staged (its Undo, or the Deleted tab, brought it back; or it was purged already). */
 	function purgeStagedDeck(id: string, at?: number): boolean {
-		if (!purgeDeckDelete(id, at)) return false;
-		filoDropRef.current(id);
-		import('./media-store')
-			.then((m) => m.deleteDeckMedia(id))
-			.then((n) => {
-				if (n > 0) {
-					notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
-					refreshAssets();
-					// Its photos are in the Trash now: an open Deleted list reads again and shows them.
-					window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
-				}
-			})
-			.catch(() => {});
-		return true;
+		// Its undo history and photos go once its files are in the Trash: a deck the vault would not take is still whole.
+		return purgeDeckDelete(id, at, () => {
+			filoDropRef.current(id);
+			import('./media-store')
+				.then((m) => m.deleteDeckMedia(id))
+				.then((n) => {
+					if (n > 0) {
+						notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
+						refreshAssets();
+						// Its photos are in the Trash now: an open Deleted list reads again and shows them.
+						window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
+					}
+				})
+				.catch(() => {});
+		});
 	}
 	// The Library's Apply for a theme. The palette is the Studio's own setting, not the deck's text, so Filo cannot take it
 	// back: its Undo puts the previous palette back, while the palette is still the one this Apply chose.
@@ -4603,6 +4619,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// mobile the Edit/Preview pane swap owns visibility, and in Foundry the
 	// Compose grid isn't rendered; state is retained across both.
 	const splitUsable = !mobile && view === 'compose';
+	// What docks beside the panes, each said once for the list of panel ids below and for the markup. On a phone they are all sheets, and
+	// one turned sideways is as wide as a small tablet, so the width alone can't say it.
+	const desktopDocks = desktop && !mobile;
+	const tabletDocks = bp === 'tablet' && !mobile;
+	const craftDocks = desktopDocks && effectiveStop === 'craft';
+	const settingsDocked = craftDocks && inspectorOpen;
+	const assistantDocked = craftDocks && assistantOpen;
+	const tabletInspectorDocked = tabletDocks && effectiveStop === 'craft' && inspectorOpen;
 	// What lies BEHIND every phone panel, named for its back chevron. Two answers, because
 	// the header and the ⋯ menu render in BOTH views — a flat "Deck" would be a lie inside
 	// Foundry, which is the same class of mistake as the "‹ Studio" this replaces.
@@ -4629,19 +4653,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	//     `clientOnlyPanelIds` because that seed is only safe on an island that never
 	//     server-renders — this one is `client:only` (studio.astro). The Playground, which
 	//     hydrates, deliberately does not pass it (#1553).
-	// `splitConfigKey` is DERIVED from this list, so those two cannot drift. Be precise about
-	// what that does and does not buy: it does NOT tie the list to the JSX below, which stays a
-	// second hand-maintained copy of the same four conditions ~2,200 lines away. A panel added
-	// to the render and not to this list is worse than a missed restore — `configKey` would not
-	// change either, so the restore effect never re-runs on that toggle, and the seed can render
-	// another config's saved share (the library rejects an incomplete `defaultLayout` in its init
-	// path but not in `getPanelStyles`). Every reachable combination was enumerated and agrees
-	// today; keep them in step by hand, and treat this note as the reason to.
+	// `splitConfigKey` is DERIVED from this list, and the list and the markup read the same names, so they cannot drift. A panel added to
+	// the render and not to this list is worse than a missed restore: `configKey` would not change either, so the restore effect never
+	// re-runs on that toggle, and the seed can render another config's saved share (the library rejects an incomplete `defaultLayout`
+	// in its init path but not in `getPanelStyles`).
 	const splitPanelIds = [
-		...(desktop && effectiveStop === 'craft' && inspectorOpen ? ['studio-settings'] : []),
-		...(desktop && effectiveStop === 'craft' && assistantOpen ? [libraryOpen ? 'studio-library' : 'studio-assistant'] : []),
+		...(settingsDocked ? ['studio-settings'] : []),
+		...(assistantDocked ? [libraryOpen ? 'studio-library' : 'studio-assistant'] : []),
 		...STUDIO_SPLIT_PANEL_IDS,
-		...(bp === 'tablet' && effectiveStop === 'craft' && inspectorOpen ? ['studio-tablet-inspector'] : []),
+		...(tabletInspectorDocked ? ['studio-tablet-inspector'] : []),
 	];
 	const splitConfigKey = splitPanelIds.join(',');
 	const split = useResizableSplit({
@@ -6732,7 +6752,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [startGridShown, composeReportsBlank]);
 	// Where the grid starts: under Compose's empty line, as Compose reports its bottom edge (client pixels), relative to the
 	// editor pane that hosts the grid.
-	const editPaneRef = React.useRef<HTMLElement>(null);
 	const [startGridTop, setStartGridTop] = React.useState<number | null>(null);
 	React.useLayoutEffect(() => {
 		const pane = editPaneRef.current;
@@ -6978,13 +6997,20 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the wrong slide. The Inspector's slide scope owns the note + class controls (SlideContextBody),
 	// and its writes route through the Undo funnel (a user tuning a slide). The demo's plain,
 	// toast-free twin of this left with the tours that used it (2026-10-05-studio-lessons.md).
-	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) => {
+	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) =>
 		settingsWrite('This slide', (s, now) => {
 			const at = now(from?.at ?? activeFullIndex);
 			const chunk = splitSlides(stripFrontMatter(s))[at];
 			return chunk == null ? s : replaceSlide(s, at, fn(chunk)).source;
-		}, from);
-	}, [settingsWrite, activeFullIndex]);
+		}, from),
+	[settingsWrite, activeFullIndex]);
+
+	/** Where a slide the panel's words were typed for is now, or -1 when it was deleted. A slide a co-editor moved can come back
+	 *  under a new id: the session still finds it. */
+	const placeOfSlide = (unit: UnitId | undefined, start?: { on: string; at: number }) => {
+		const at = deckIndex.units.findIndex((u) => u.id === unit);
+		return at < 0 && start ? (live.collab?.slideNow(start.at, start.on, true) ?? -1) : at;
+	};
 
 	// Reshape — the current slide's component + the variant LOOKS it offers, for the
 	// edit-mode Reshape control (a variant is a class token; recast = swap the token).
@@ -8305,13 +8331,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [deckVisit, setDeckVisit] = React.useState<{ key: string; base: string; touched: Set<string> } | null>(null);
 	const settingsShows = useShowCount(settingsShown);
 	const deckShows = useShowCount(settingsShown && inspectorScope === 'deck');
-	const slideShows = useShowCount(settingsShown && inspectorScope === 'slide');
+	const slidePaneShown = settingsShown && inspectorScope === 'slide';
+	const slideShows = useShowCount(slidePaneShown);
 	// One VISIT per show of Deck settings on one deck: keyed by the show count AND the deck's id, so a
 	// deck switch with the pane open starts a fresh visit instead of comparing deck B with deck A's
 	// front matter (found by the checker on #3222: the reset then wrote A's settings into B). Moved during
 	// render, so no frame ever reads the old visit.
 	const deckVisitKey = `${deckShows}|${deck.id}`;
 	const deckPaneLive = settingsShown && inspectorScope === 'deck';
+	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); });
 	if (deckPaneLive && deckVisit?.key !== deckVisitKey) setDeckVisit({ key: deckVisitKey, base: source, touched: new Set() });
 	const liveVisit = deckVisit?.key === deckVisitKey ? deckVisit : null;
 	deckVisitRef.current = liveVisit;
@@ -8410,9 +8438,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 
 	const inspectorScopeContent = (
 		<>
-			{/* Keyed per show, like the deck body below: the chrome above the body starts fresh on
-			    every open, as it did when closing unmounted it. */}
-			<React.Fragment key={settingsShows}>
+			{/* Keyed per show, like the deck body below: the chrome above the body starts fresh on every open, as it did when
+			    closing unmounted it. The `~` makes the count negative (-1, -2, …), because the slide's body next to it is keyed by a
+			    count of its own: with equal keys, React leaves the old header standing at every reopening. */}
+			<React.Fragment key={~settingsShows}>
 			{/* The docked header (desktop, and the tablet's right-hand dock): the shared PanelHeader every
 			    docked pane wears (§3d of 2026-11-15-one-side-pane.md), named for the scope, with the search
 			    button and the collapse. It used to be the tinted scope band below, carrying an icon, the scope
@@ -8534,7 +8563,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
@@ -9960,110 +9989,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedLayouts={localLayouts} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
 				</main>
-			) : landscapePhone ? (
-				/* iPhone LANDSCAPE — the "cinema" morph. The editor's in-flow preview fills the
-				   frame full-bleed here: the slide is the whole surface, swipe
-				   moves between slides, and every other scrap of chrome is gone (no header, no
-				   toolbar, no navigator — all suppressed above / in previewPane via
-				   previewChromeless). The only visible overlay is the whisper: a slide-progress
-				   counter that fades after ~2s and reappears on a slide change or a tap. Only
-				   previewPane mounts here, so the editor UNMOUNTS on entering landscape (text is
-				   safe — it lives in `source`; undo/caret/scroll reset) and remounts on rotate
-				   back; no editor is mounted, so no software keyboard can appear. Tap (touch-only)
-				   re-reveals the whisper; swipe is the real nav — onTouchEnd, not onClick. AT users
-				   get the sr-only prev/next + aria-live position inside (VoiceOver eats swipes). */
-				/* Fill the `100dvh` root (= the current/visible viewport height on this app's
-				   surfaces) — the real bug was never the container height (`dvh` already tracks the
-				   visible area); it was the slide fitting by WIDTH. The fix is forcing fit-by-height
-				   for the landscape phone (see the previewBox className above). Note: `svh` is NOT a
-				   reliable "always-visible" height here — some mobile browsers report `svh > dvh`. */
-				<main id="main-content" tabIndex={-1} data-cinema-stage onTouchEnd={() => setWhisperReveal((n) => n + 1)} className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted">
-					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
-					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
-					    screen-reader user landing here got a heading outline that started at the deck's own
-					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
-					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
-					    the heading would be page content sitting in no landmark. */}
-					<h1 className="sr-only">Feybon Studio</h1>
-					{previewPane}
-					<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
-						{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
-						<p className="sr-only">Slide deck. Swipe, or use the previous and next buttons below, to move through slides. Rotate the phone upright to edit.</p>
-						<button type="button" className="sr-only" onClick={() => stepDeck('prev')} disabled={viewFlat <= 0 && !(editorSlotVisible && runShown > 0)}>Previous slide</button>
-						<button type="button" className="sr-only" onClick={() => stepDeck('next')} disabled={viewFlat >= viewFlatTotal - 1 && !(editorSlotVisible && runShown < runCount - 1)}>Next slide</button>
-						<div className="sr-only" aria-live="polite">Slide {viewFlat + 1} of {viewFlatTotal}</div>
-				</main>
-			) : mobile ? (
-				/* Mobile: one swappable Edit/Preview pane; panels live in sheets. THE EIGHT-CELL
-				   BAR (2026-07-26-studio-mobile-eight-cell-bar.md, round 2 of the mobile-toolbar
-				   design competition): eight edge-to-edge captioned cells, identical on both
-				   panes — nothing appears, disappears, or reflows when you switch panes. Zero
-				   gaps + zero container padding is the width reclaim (today's bar computes to
-				   392px of gap-1/p-1.5 chrome for 9 uncaptioned controls, 2px over budget at
-				   390px); merging Markdown/Compose/Preview into one 3-way segment is what makes
-				   eight cells fit instead of nine. History, Slide settings and the "···" menu's
-				   old contents move into the StudioDrawer (below the header's Menu
-				   trigger, unchanged in position) — ten compliant 44px cells would compute to
-				   38.8px each, under the touch floor, so eight is the largest bar this width
-				   can hold. Present/Share/Coach/Chat/Settings/the pane toggle are never in the
-				   drawer — HARD RULE per the round-1 postmortem: those six stay one tap, inline,
-				   always, full stop. */
-				<main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
-					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
-					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
-					    screen-reader user landing here got a heading outline that started at the deck's own
-					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
-					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
-					    the heading would be page content sitting in no landmark. */}
-					<h1 className="sr-only">Feybon Studio</h1>
-					{/* `role="group"`, NOT `role="toolbar"` (2026-08-16). This shipped as a
-					    toolbar, and a toolbar is a PROMISE OF BEHAVIOR, not a label: the ARIA
-					    pattern obliges one tab stop into the widget plus arrow-key roving focus.
-					    This bar implemented none of it — measured at 390px, eight buttons, zero
-					    `tabindex` management, no `onKeyDown` — so AT announced "Deck actions,
-					    toolbar" and the user's learned model was then wrong in both directions:
-					    arrows did nothing, and the widget ate eight tab stops. That is the
-					    textbook 4.1.2 role-misuse failure.
-					    `group` keeps the accessible name (the reason the attribute was added)
-					    and promises nothing that isn't implemented. Implementing the real
-					    pattern is the better end state and is worth doing — it would take these
-					    eight stops to one — but it is a keyboard-behavior change that has to
-					    land with its own spec updates, not ride along in a placement pass. It is
-					    filed rather than half-built here; a half-built toolbar is what we just
-					    removed. */}
-					{/* A real `<fieldset>`, so the group role is the ELEMENT's, not an attribute
-					    bolted onto a div — the same idiom PostureDial already uses, and what
-					    `lint/a11y/useSemanticElements` asks for. The resets matter: a fieldset
-					    ships a groove border, padding, and an intrinsic `min-width` that would
-					    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
-					    them off and leave only the `border-b` this bar actually wants. (`m-0` is
-					    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
-					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
-						{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
-						    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
-						{EDIT_MODES.map((m) => (
-							<BarIcon key={m.mode} variant="bar" brand={m.brand} label={m.name} hint={m.hint} caption={m.label} active={effPane === 'edit' && editMode === m.mode} demo={editMode === m.mode ? 'pane-edit' : undefined} badge={editMode === m.mode ? issues : undefined} describedBy={editMode === m.mode && issues > 0 ? 'mobile-issue-count' : undefined} onClick={() => { const fromEditor = effPane === 'edit'; setMobilePane('edit'); setEditMode(m.mode, { focus: fromEditor }); if (postureRef.current === 'read') { dismissReadHint(); changePosture('write'); } }}><m.Icon className="size-[17px]" /></BarIcon>
-						))}
-						{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
-						<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
-						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-						<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
-						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
-						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
-						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-						<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
-						<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={openShare}><Share2 className="size-[17px]" /></BarIcon>
-					</fieldset>
-					{/* Both panes stay MOUNTED — the inactive one is hidden (opacity + inert) but keeps
-					    its full size, so the preview keeps rendering the live deck and a swap to it is
-					    INSTANT: no iframe remount, no reload, no blank flash (the pane jank that made
-					    the demo — and normal editing — feel laborious on a phone). Editor state + the
-					    preview frame both persist across swaps. */}
-					<div className="relative min-h-0 flex-1">
-						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'edit' ? true : undefined}>{editorPane}</div>
-						<div className={cn('absolute inset-0 flex', effPane === 'preview' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'preview' ? true : undefined}>{previewPane}</div>
-					</div>
-				</main>
 			) : (
 				/* Unified compose spine (M2 spine hoist + M3 Read, 2026-07-17-studio-persona-dial.md).
 				   Read, Write and Craft share ONE structure so editor + preview mount ONCE and
@@ -10076,8 +10001,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				   slide" overlay, so the newcomer's first edit (Read→Write) is a track re-weight,
 				   never a remount. The split always contributes FIVE children so track lists can't
 				   drift (#721 zero-void invariant). */
-				<div className={cn('relative flex min-h-0 flex-1', desktop && 'flex-row')}>
-					{desktop && effectiveStop === 'craft' && activityBar}
+				<div className="relative flex min-h-0 flex-1">
+					{craftDocks && activityBar}
 					{/* The skip-link target and the ONE `main` landmark of this document (ADR
 					    §5). It wraps the split rather than retagging it — `ResizablePanelGroup`
 					    renders react-resizable-panels' own `div` and exposes no tag prop, so a
@@ -10090,7 +10015,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    beside the work region, not within it. Same reasoning would apply to any
 					    future `aside` (§10-R3): there are none today, so nothing here nests a
 					    landmark inside `main`. */}
-					<main ref={setMainEl} id="main-content" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1">
+					<main
+						ref={setMainEl}
+						id="main-content"
+						tabIndex={-1}
+						data-cinema-stage={landscapePhone ? '' : undefined}
+						// A tap on the slide would take the focus from the held editor, and with it the keyboard's way back.
+						onMouseDown={editorHeld ? (e) => e.preventDefault() : undefined}
+						onTouchEnd={landscapePhone ? () => setWhisperReveal((n) => n + 1) : undefined}
+						className={cn('relative flex min-h-0 min-w-0 flex-1', mobile && 'flex-col', landscapePhone && 'overflow-hidden bg-muted')}
+					>
 						{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
 						    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
 						    screen-reader user landing here got a heading outline that started at the deck's own
@@ -10098,23 +10032,66 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 						    the heading would be page content sitting in no landmark. */}
 						<h1 className="sr-only">Feybon Studio</h1>
+						{/* `role="group"`, NOT `role="toolbar"` (2026-08-16). This shipped as a
+						    toolbar, and a toolbar is a PROMISE OF BEHAVIOR, not a label: the ARIA
+						    pattern obliges one tab stop into the widget plus arrow-key roving focus.
+						    This bar implemented none of it — measured at 390px, eight buttons, zero
+						    `tabindex` management, no `onKeyDown` — so AT announced "Deck actions,
+						    toolbar" and the user's learned model was then wrong in both directions:
+						    arrows did nothing, and the widget ate eight tab stops. That is the
+						    textbook 4.1.2 role-misuse failure.
+						    `group` keeps the accessible name (the reason the attribute was added)
+						    and promises nothing that isn't implemented. Implementing the real
+						    pattern is the better end state and is worth doing — it would take these
+						    eight stops to one — but it is a keyboard-behavior change that has to
+						    land with its own spec updates, not ride along in a placement pass. It is
+						    filed rather than half-built here; a half-built toolbar is what we just
+						    removed. */}
+						{/* A real `<fieldset>`, so the group role is the ELEMENT's, not an attribute
+						    bolted onto a div — the same idiom PostureDial already uses, and what
+						    `lint/a11y/useSemanticElements` asks for. The resets matter: a fieldset
+						    ships a groove border, padding, and an intrinsic `min-width` that would
+						    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
+						    them off and leave only the `border-b` this bar actually wants. (`m-0` is
+						    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
+						{mobile && !landscapePhone && (
+						<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+							{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
+							    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
+							{EDIT_MODES.map((m) => (
+								<BarIcon key={m.mode} variant="bar" brand={m.brand} label={m.name} hint={m.hint} caption={m.label} active={effPane === 'edit' && editMode === m.mode} demo={editMode === m.mode ? 'pane-edit' : undefined} badge={editMode === m.mode ? issues : undefined} describedBy={editMode === m.mode && issues > 0 ? 'mobile-issue-count' : undefined} onClick={() => { const fromEditor = effPane === 'edit'; setMobilePane('edit'); setEditMode(m.mode, { focus: fromEditor }); if (postureRef.current === 'read') { dismissReadHint(); changePosture('write'); } }}><m.Icon className="size-[17px]" /></BarIcon>
+							))}
+							{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
+							<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
+							<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
+							<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
+							<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
+							<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+							<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
+							<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
+							<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={openShare}><Share2 className="size-[17px]" /></BarIcon>
+						</fieldset>
+						)}
 						{/* Before the group on desktop, where the column is the first one; after it on
 						    tablet, where it is the last — so the tab order still follows the screen. */}
-						{desktop && settingsDock}
+						{desktopDocks && settingsDock}
 					<ResizablePanelGroup
 						className="group/split min-h-0 flex-1"
 						data-studio-split=""
 						orientation="horizontal"
 						disabled={!splitUsable}
 						{...split.groupProps}
-						data-studio-stop={effectiveStop}
+						data-studio-stop={mobile ? undefined : effectiveStop}
+						data-studio-phone={mobile ? '' : undefined}
+						// The held editor is read after the slide: a screen reader comes to an owned element last.
+						aria-owns={editorHeld ? STUDIO_SPLIT_PANEL_IDS[0] : undefined}
 						data-split-collapsed={splitUsable && split.collapsed ? split.collapsed : undefined}
 						data-split-dragging={split.dragging ? '' : undefined}
 					>
 						{/* Settings — docks next to the bar (desktop-Craft) as a resizable Panel.
 						    react-resizable-panels enforces the px min itself; close = the Panel is
 						    simply not rendered (the activity-bar icon reopens it). */}
-						{desktop && effectiveStop === 'craft' && inspectorOpen && (
+						{settingsDocked && (
 							<>
 								<ResizablePanel id="studio-settings" data-studio-pane="" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-r border-border bg-background">
 									{/* Empty: the settings are drawn over this box by `settingsDock`, which outlives it. */}
@@ -10127,7 +10104,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    to the editor (desktop-Craft) as a resizable Panel. Mutually exclusive;
 						    close = the launcher toggle. This is the Coach/Library/Chat resize the
 						    2026-07-19 migration adds. */}
-						{desktop && effectiveStop === 'craft' && assistantOpen && (
+						{assistantDocked && (
 							<>
 								{/* Library keeps its own panel id so switching the assistant slot
 								    Coach→Library is a fresh panel identity, and each keeps its own
@@ -10180,7 +10157,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{/* Editor pane — collapsible to its rail (46px). Hidden at the Read stop so
 						    the preview fills the surface (the pane stays MOUNTED → no remount on the
 						    Read→Write step). */}
-						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="a" id={STUDIO_SPLIT_PANEL_IDS[0]} data-pane-role="editor" {...paneOff(mobile && effPane !== 'edit', editorHeld)} minSize={EDITOR_MIN} defaultSize="46" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{editorPane}
 							{splitRailA}
 						</ResizableSplitPanel>
@@ -10188,14 +10165,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{/* Preview pane — collapsible to its rail (46px); fills the surface at Read
 						    (the editor Panel's OUTER div is hidden by id in studio.astro's is:global
 						    block; a Tailwind class lands on the inner div and can't shrink the outer). */}
-						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
+						<ResizableSplitPanel split={split} side="b" id={STUDIO_SPLIT_PANEL_IDS[1]} data-pane-role="preview" {...paneOff(mobile && effPane !== 'preview')} minSize={PREVIEW_MIN} defaultSize="54" collapsedSize={PREVIEW_CHROME.splitRailW} className="overflow-hidden">
 							{previewPane}
 							{splitRailB}
 						</ResizableSplitPanel>
 
 						{/* Tablet-Craft: the Inspector docks on the RIGHT as a resizable Panel (no
 						    activity bar below desktop; the in-panel Slide/Deck segment is its scope). */}
-						{bp === 'tablet' && effectiveStop === 'craft' && inspectorOpen && (
+						{tabletInspectorDocked && (
 							<>
 								<ResizableHandle aria-label="Resize inspector panel" />
 								<ResizablePanel id="studio-tablet-inspector" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-l border-border bg-background">
@@ -10204,7 +10181,17 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							</>
 						)}
 					</ResizablePanelGroup>
-					{bp === 'tablet' && settingsDock}
+					{tabletDocks && settingsDock}
+					{landscapePhone && (
+						<>
+							<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
+								{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
+								<p className="sr-only">Slide deck. Swipe, or use the previous and next buttons below, to move through slides. Rotate the phone upright to edit.</p>
+								<button type="button" className="sr-only" onClick={() => stepDeck('prev')} disabled={viewFlat <= 0 && !(editorSlotVisible && runShown > 0)}>Previous slide</button>
+								<button type="button" className="sr-only" onClick={() => stepDeck('next')} disabled={viewFlat >= viewFlatTotal - 1 && !(editorSlotVisible && runShown < runCount - 1)}>Next slide</button>
+								<div className="sr-only" aria-live="polite">Slide {viewFlat + 1} of {viewFlatTotal}</div>
+						</>
+					)}
 					</main>
 
 				</div>

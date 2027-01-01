@@ -388,6 +388,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   reporter, and absent from 10 nightly runs.
 - **Removable when:** Playwright includes the exit code and signal in a disconnect error's browser logs.
 
+## On Playwright's Firefox under load, `page.goto('about:blank')` can wait for a `load` that never comes
+
+- **Symptom:** `page.goto: Timeout 40000ms exceeded`, log line `navigating to "about:blank", waiting until "load"`, on the `gecko`
+  project, when the page being left is still loading. The failure picture and the trace show that the blank page is there. Seen
+  once, in `studio-saved-slide.spec.ts` (ten rounds of #4897, 2027-01-01); 0 of 800 such navigations here, under load.
+- **Cause:** the driver passes on the page's own `load` event and nothing else. When that one message is lost, nothing asks again.
+  Why it was lost is not known. A Firefox whose driver never sends it for a blank page fails the same test 3 of 3, with the
+  same error at the same line.
+- **Fix:** ask only for what the test needs, that the old page is gone: `page.goto('about:blank', { waitUntil: 'commit' })`. It
+  passes 3 of 3 in that same Firefox.
+- **Removable when:** the driver checks `readyState` after a navigation, as it does for a tab's first blank page.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its

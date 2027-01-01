@@ -261,6 +261,14 @@ h3 {
 	line-height: 1.08;
 	margin: 0;
 }
+/* A title that ends in "…" hides what its box does not hold, and the line above is lower than the font: the tails of g, p
+   and y were cut by up to 0.11em. The box grows over them, and the equal negative margin leaves the layout as it was. */
+h1.truncate,
+h2.truncate,
+h3.truncate {
+	padding-block: 0.15em;
+	margin-block: -0.15em;
+}
 /* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
    narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this
    unlayered h2 rule beats any Tailwind class on the element. */

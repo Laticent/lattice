@@ -95,3 +95,32 @@ on a Studio unit test. The flake desk watches it on #2035. If the rate holds, th
 (G1), which needs the owner: a worker or pool change for the docs suite, or a change to what the tests render. That is
 the followup's original done-when ("the owner has picked a config"); it was never answered, and it stays open here as
 the next ❓ if the rate holds.
+
+## 5. One test, one job: the Logo rows (2026-12-31)
+
+`studio.controls` "the Logo field writes `logo:`" timed out at its 20 s limit in 12 of 20 runs on `main` beside a full
+Studio suite, counted by the session that reported it. Nothing it waits for was late. It was G1 in its plainest form:
+one chain of three menus and two edits, about 3 s on an idle machine, over half of it spent getting to the settings
+section.
+
+The fix (#4870) changes test code only, with the same limit:
+
+- Four tests each run two neighboring steps of the old chain, from a deck that holds at least the words the chain had at
+  that point. A step that forgets what the step before it wrote still fails. A fifth opens with no logo, writes the file
+  twice and picks a placement.
+- Every wait for the `logo:` line also checks that no old-style key was written.
+- The file's `beforeAll` loads the Editor with the other chunks. Cold, it cost whichever test ran first about 0.6 s on an
+  idle machine.
+
+Measured beside 16 CPU burners on 4 cores (load 11 to 20), the Logo tests alone, 30 runs each:
+
+| | failed | slowest test, median | slowest test, max |
+|---|---|---|---|
+| the old chain | 30 of 30 | past 20 s | past 20 s |
+| first split, Editor cold | 1 of 30 | 15.6 s | past 20 s |
+| as merged, Editor loaded first | 0 of 30 | 14.3 s | 15.6 s |
+
+Two things cost time here. Loading the Editor first was not enough alone: the old chain then took 21 to 24 s under a
+similar load. And four earlier splits each lost something the chain checked, which a checker found by breaking the product
+and comparing old with new. Before splitting a chain, list every check it makes, the ones it makes only by its order
+included, and name the new test that makes each. Then run the breaks against both versions.
