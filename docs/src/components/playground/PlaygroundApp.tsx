@@ -147,14 +147,14 @@ function useOneSlideStage(explore: boolean): boolean {
 /** A PHONE TURNED SIDEWAYS IN EDIT SHOWS EXPLORE. There is no room for an editor, and Explore already does what is wanted
  *  then: the editor's deck, opened on the slide the caret is in, with Prev and Next. Upright again, Edit is back. It is
  *  the same switch the toggle makes, so the words, the caret and the undo history are kept the same way. What is stored
- *  stays Edit: the person never chose Explore. */
-function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit') => void): void {
+ *  stays Edit: the person never chose Explore. Returns the function that makes Explore the person's choice after all. */
+function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit', turned?: boolean) => void): () => void {
 	const sideways = usePlaygroundSideways();
 	const fromEdit = React.useRef(false);
 	React.useEffect(() => {
 		if (sideways && view === 'edit') {
 			fromEdit.current = true;
-			setViewMode('read');
+			setViewMode('read', true);
 			try {
 				localStorage.setItem(VIEW_KEY, 'edit');
 			} catch {
@@ -165,6 +165,15 @@ function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'ed
 			setViewMode('edit');
 		}
 	}, [sideways, view, setViewMode]);
+	return React.useCallback(() => {
+		if (!fromEdit.current) return;
+		fromEdit.current = false;
+		try {
+			localStorage.setItem(VIEW_KEY, 'read');
+		} catch {
+			/* private mode */
+		}
+	}, []);
 }
 
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
@@ -453,6 +462,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const walkRef = React.useRef<Walk | null>(null);
 	walkRef.current = walk;
 	const exploreSourceRef = React.useRef<string | null>(null);
+	const planBeforeTurnRef = React.useRef<Walk | null>(null);
 	const planCacheRef = React.useRef(new Map<string, Plan>());
 	// Components whose plan the server ANSWERED for and that answer was not a plan (a 404 after a deploy, a malformed
 	// file). A thrown fetch never lands here: a reload aborts the fetch in flight, and treating that as "missing" would
@@ -1102,7 +1112,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// (no plan exists for authored gallery decks — slide-index positions).
 				const w = walkRef.current;
 				if (viewRef.current === 'read' && w?.kind === 'deck' && w.count !== r.count) {
-					setWalk({ ...w, index: Math.min(w.index, Math.max(0, r.count - 1)), count: r.count });
+					// The ref too, now: opening on the caret's slide (below) can come before React commits, and wrote the old
+					// count of 0 back. The bar then stayed without a position.
+					const counted: Walk = { ...w, index: Math.min(w.index, Math.max(0, r.count - 1)), count: r.count };
+					walkRef.current = counted;
+					setWalk(counted);
 				}
 				// Land the walk position ONCE THE FRAME'S GEOMETRY HAS SETTLED, not here: at
 				// this point the in-iframe FIT agent has not rescaled the deck, and a scroll
@@ -2310,7 +2324,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	/** Flip the surface. Entering Explore walks the remembered component; leaving
 	 * re-renders the untouched draft. Read mode never wrote it (invariant). */
 	const setViewMode = React.useCallback(
-		(v: 'read' | 'edit') => {
+		(v: 'read' | 'edit', turned = false) => {
 			// RE-ENTERING THE MODE YOU ARE ALREADY IN IS A NO-OP, and it has to be said here
 			// rather than at each call site: both branches below COPY ONE SOURCE OVER THE
 			// OTHER, so re-entering destroys work. Clicking the already-active Explore tab
@@ -2367,7 +2381,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// Step list correctly has nothing to offer, and the URL sync drops params that
 				// no longer describe the screen.
 				const land = (repoint: boolean) => {
-					if (repoint && exploreSourceRef.current != null) {
+					if (repoint && (turned || exploreSourceRef.current != null)) {
 						// COMPARED AFTER NORMALIZING LINE ENDINGS. CodeMirror stores a document
 						// with its own line separator, so a source that arrived with CRLF comes
 						// back as LF and raw equality reports an edit nobody made — silently
@@ -2377,7 +2391,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 						// fetched deck) would open it with no message and nothing to grep for.
 						// Found by an independent checker.
 						const edited = getSource();
-						if (lf(edited) !== lf(exploreSourceRef.current)) {
+						const same = exploreSourceRef.current != null && lf(edited) === lf(exploreSourceRef.current);
+						// A TURNED PHONE WALKS THE EDITOR'S DECK, a layout's own deck too. As a plan walk, Next went on into the
+						// next layout, and turning back put that layout in the editor; and the address named the layout in
+						// Explore, so a reload forgot Edit. The plan is kept for when the phone is upright again.
+						if (!same || (turned && edited.trim())) {
+							planBeforeTurnRef.current = same ? walkRef.current : null;
 							exploreSourceRef.current = edited;
 							const w: Walk = { kind: 'deck', label: 'draft', index: 0, count: 0 };
 							setWalk(w);
@@ -2417,6 +2436,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// ONLY WHEN THE TEXT IS DIFFERENT. Explore normally shows what the editor holds, and copying it back
 				// replaced the whole document: the caret and the scroll went to the top and a backup of an
 				// unchanged deck was pushed. A gallery or a plan step is different text, and that still lands here.
+				const before = planBeforeTurnRef.current;
+				planBeforeTurnRef.current = null;
+				if (before && walkRef.current?.kind === 'deck' && walkRef.current.label === 'draft') {
+					walkRef.current = before;
+					setWalk(before);
+				}
 				if (changing && exploreSourceRef.current != null && lf(exploreSourceRef.current) !== lf(getSource())) {
 					backupDraft('Opened the deck in the editor');
 					setSource(exploreSourceRef.current);
@@ -2461,7 +2486,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
-	useExploreSideways(view, setViewMode);
+	const chooseExplore = useExploreSideways(view, setViewMode);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
 	// Applied automatically when the draft is pristine (identical UX on the
@@ -2696,10 +2721,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const onSetView = (e: Event) => {
 			const v = (e as CustomEvent).detail;
 			if ((v === 'read' || v === 'edit') && v !== viewRef.current) setViewMode(v);
+			else if (v === 'read') chooseExplore();
 		};
 		document.addEventListener('pg-set-view', onSetView);
 		return () => document.removeEventListener('pg-set-view', onSetView);
-	}, [setViewMode]);
+	}, [setViewMode, chooseExplore]);
 
 	// ── The deck's three input verbs, and the scroll that reads them back ───────
 	//

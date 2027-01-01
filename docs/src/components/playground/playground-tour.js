@@ -80,7 +80,8 @@ export async function startPlaygroundTour({ sound = true } = {}) {
 			// stopped it in the middle should not be left in the other view.
 			onStop: () => {
 				turned?.removeEventListener('change', end);
-				if (currentView() !== startView) setView(startView);
+				// Sent even when the view is right already: a turned phone may show Explore only until it is upright again.
+				setView(startView);
 			},
 		});
 		turned?.addEventListener('change', end);

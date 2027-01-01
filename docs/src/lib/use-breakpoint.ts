@@ -87,7 +87,8 @@ export function useLandscapePhone(): boolean {
 
 /** The same state for the Playground, which then hides its toolbar and editor (playground.css has this query, word for
  *  word). An upright phone must not match, or there is no way to get them back: one whose window is cut short by a split
- *  screen or a keyboard is wider than tall too, but never this wide. The smallest phone held sideways is 568px. */
+ *  screen or a keyboard is wider than tall too, but not this wide. The smallest phone held sideways is 568px. An unfolded
+ *  phone in split screen (673x420) does match: it gets the whole slide, and its tools when it has the full screen. */
 export const PLAYGROUND_SIDEWAYS_QUERY = `(min-width: 560px) and ${LANDSCAPE_PHONE_QUERY}`;
 const onPlaygroundTurn = (tell: () => void) => onMedia([PLAYGROUND_SIDEWAYS_QUERY], tell);
 const readPlaygroundSideways = () => window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY).matches ?? false;

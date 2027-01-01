@@ -121,6 +121,54 @@ test('turned sideways in Edit, the slide being edited fills the screen with Prev
 	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
 });
 
+test('turned sideways in Edit on a busy phone, where React draws late, the position still shows @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	// React draws at once only inside some events. Hide them and hold its own message back: each draw then comes 150 ms late,
+	// after the step that opens Explore on the caret's slide. That step once wrote the old slide count, 0, back for good.
+	await page.addInitScript(() => {
+		Object.defineProperty(window, 'event', { get: () => undefined, set: () => {}, configurable: true });
+		const post = MessagePort.prototype.postMessage;
+		MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+			setTimeout(() => Reflect.apply(post, this, args), (window as { drawsLate?: boolean }).drawsLate ? 150 : 0);
+		};
+	});
+	await editSlideFive(page);
+	// Turn once the typing is in the preview: a render still owed would count the slides a second time and hide the fault.
+	await expect(page.frameLocator('#preview').getByText('Body 5 EDITED')).toBeAttached();
+	await page.evaluate(() => Object.assign(window, { drawsLate: true }));
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect.poll(() => wholeSlide(page), { timeout: 15_000 }).toBe('Slide number 5');
+	await expect(page.locator('.pg-walk-pos')).toHaveText('5 / 8');
+});
+
+test("turned sideways in Edit with a layout's own deck, Next stops at its last slide, and upright the editor still holds it @webkit-phone @crosswidth", async ({ page }) => {
+	test.setTimeout(90_000);
+	const text = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
+	await page.setViewportSize({ width: 402, height: 714 });
+	await page.goto('/playground/?c=kpi&view=read', { waitUntil: 'domcontentloaded' });
+	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	await page.locator('[data-pg-mode=edit]').click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await expect.poll(text).toContain('kpi');
+	const before = await text();
+	await page.setViewportSize({ width: 874, height: 338 });
+	const at = page.locator('.pg-walk-pos');
+	await expect(at).toHaveText(/^\d+ \/ \d+$/);
+	const [first, last] = ((await at.textContent()) ?? '').split(' / ').map(Number);
+	const next = page.locator('.pg-walk-step.next');
+	for (let n = first + 1; n <= last; n++) {
+		await next.tap();
+		await expect(at).toHaveText(`${n} / ${last}`);
+	}
+	await expect(next).toBeDisabled();
+	// A reload while sideways forgets neither the deck nor Edit.
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.cm-content')).toBeVisible();
+	expect(await text()).toBe(before);
+});
+
 for (const [width, height] of [[744, 1060], [810, 1007]] as const) {
 	test(`an iPad (${width}x${height}) turned to landscape in Edit shows the editor and the slide side by side @webkit-phone @crosswidth`, async ({ page }) => {
 		await open(page, 'edit', [width, height]);
@@ -169,6 +217,22 @@ test('sideways, the tour waits until the phone is upright, and a turn ends it @w
 	await expect(stage).toBeAttached();
 	await page.setViewportSize({ width: 874, height: 338 });
 	await expect(stage).toHaveCount(0);
+});
+
+test('a tour that began in Explore and ends by a turn in its Edit step leaves Explore @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await page.goto('/playground/?tour=1&c=kpi&view=read', { waitUntil: 'domcontentloaded' });
+	await page.getByRole('button', { name: 'Start without sound' }).click({ timeout: 30_000 });
+	const body = page.locator('body');
+	await expect(body).toHaveAttribute('data-view', 'edit', { timeout: 60_000 });
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect(page.locator('.vetrina-stage')).toHaveCount(0);
+	await expect(body).toHaveAttribute('data-view', 'read');
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.pg-bar')).toBeVisible();
+	await expect(body).toHaveAttribute('data-view', 'read');
+	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
 });
 
 test('sideways, Prev and Next stand beside the slide, a tap steps one slide, and a long label moves no button @webkit-phone @crosswidth', async ({ page }) => {
