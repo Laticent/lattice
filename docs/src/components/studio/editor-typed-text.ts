@@ -1,5 +1,4 @@
-import type { Extension } from '@codemirror/state';
-import { type EditorView, ViewPlugin } from '@codemirror/view';
+import type { EditorView } from '@codemirror/view';
 
 // TYPED TEXT BEFORE ANY OTHER. CodeMirror does not always read what a person typed at once. On iOS it leaves a step that makes
 // a composed word shorter (にほん to 日本), and a new paragraph, for the next frame; on Android it holds Enter and Backspace for a
@@ -9,8 +8,10 @@ import { type EditorView, ViewPlugin } from '@codemirror/view';
 // So whoever brings in text from outside calls `readTypedText` first, and the waiting text goes in as the person's own
 // change, with its own caret and undo step. It must come BEFORE the outside text is taken in, never from inside the
 // change: a live session's shared text and its editor have to agree on positions when the typing goes in. The callers are
-// the live session (a co-editor's change, a write of the Studio's own, Undo and Redo), the editors' `value` syncs (the
+// the live session (a co-editor's change, a write of the Studio's own, Undo and Redo), the deck editor's `value` sync (the
 // assistant, another tab, a settings row) and every press outside the typing (StudioShell.tsx `catchUpEditor`).
+//
+// TYPES ONLY FROM CODEMIRROR HERE: the shell imports this file at start-up, and CodeMirror is 76 KB that loads with the editor.
 
 /** The parts of CodeMirror (6.44) that hold typed text back. Not in its types. */
 type Inside = {
@@ -27,11 +28,11 @@ type Inside = {
 
 const editors = new Set<EditorView>();
 
-/** Every CodeMirror editor that a person types in and that text can also reach from outside takes this. */
-export const typedTextFirst: Extension = ViewPlugin.define((view) => {
+/** An editor to read from, until the returned function is called. Editors come in through `typedTextFirst`. */
+export function readFrom(view: EditorView): () => void {
 	editors.add(view);
-	return { destroy: () => editors.delete(view) };
-});
+	return () => void editors.delete(view);
+}
 
 /** A key as CodeMirror sends it to its own handlers once it stops waiting for the browser (its `dispatchKey`). */
 function press(view: EditorView, key: string, keyCode: number) {

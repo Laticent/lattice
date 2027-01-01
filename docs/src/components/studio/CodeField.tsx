@@ -12,7 +12,7 @@ import { completionKeys } from '@/playground/completion-keys.js';
 import { cssTokenCompletion } from './css-token-complete';
 import { tapKeepsCaret } from './editor-tap-caret';
 import { codeFieldTheme, studioHighlight } from './editor-theme';
-import { readTypedText, typedTextFirst } from './editor-typed-text';
+import { typedTextFirst } from './editor-typed-text-first';
 
 // A small, single-purpose CodeMirror 6 field — syntax highlighting + line numbers
 // for the Component studio's CSS and skeleton inputs. WRAP, DON'T REINVENT: it
@@ -156,7 +156,6 @@ export function CodeField({
 	React.useEffect(() => {
 		const v = viewRef.current;
 		if (!v) return;
-		readTypedText();
 		const { apply, pending } = reconcileValue(emittedRef.current, value, v.state.doc.toString(), Date.now());
 		emittedRef.current = pending;
 		if (apply) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { history, undo } from '@codemirror/commands';
 import { EditorView, keymap } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readTypedText, typedTextFirst } from './editor-typed-text';
+import { readTypedText } from './editor-typed-text';
+import { typedTextFirst } from './editor-typed-text-first';
 
 // What docs/e2e/typed-text-arriving.spec.ts and filo-live.spec.ts do in real browsers, one part at a time. jsdom is neither iOS
 // nor Android, so each test puts the read off the way CodeMirror does there.

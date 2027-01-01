@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { deckEditorText } from './studio-fixture';
-import { appendLine, edit, openVaultStudio, test } from './vault-profile';
+import { activeId, appendLine, edit, newDeck, openVaultStudio, storedDecks, switchDeck, test } from './vault-profile';
 
 // TYPED TEXT STAYS WHEN OTHER TEXT ARRIVES, in Source (editor-typed-text.ts). Two tabs on one deck: what the second saves
 // reaches the first while its author is in the middle of a word. Two moments could cost them that word, and each test makes
@@ -72,4 +73,40 @@ test('a composed word keeps the step the editor had not read yet @webkit-phone @
 	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('Mine: にほん');
 	await whenItArrives(a, `(${COMPOSE})('日本', 'にほん')`);
 	await bothHold(a, b, '日本');
+});
+
+// Where both changed the same words, the typing stays and Undo brings the other tab's text back. Without the fix no Undo reached it.
+test("typed inside the words the other tab just replaced, the typing stays and Undo brings theirs back @webkit-phone @gecko", async ({ profile }) => {
+	const [a, b] = await twoTabs(() => profile.newPage());
+	const last = async () => ((await deckEditorText(a)) ?? '').split('\n').at(-1);
+	await a.evaluate(`(() => { const v = ${VIEW}; v.dispatch({ selection: { anchor: v.state.doc.length - 4 } }); })()`);
+	await whenItArrives(a, `const v = ${VIEW}; v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' })`);
+	await edit(b, { replace: 'Mine: ', with: 'Theirs, whole.' });
+	await expect.poll(() => a.evaluate('window.__typed'), { timeout: 30_000 }).toBe(true);
+	await expect.poll(last).toBe('Mixne: ');
+	await a.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).first().click();
+	await expect.poll(last).toBe('Theirs, whole.');
+});
+
+// The letter was typed on the deck that was open before. Taken, it put that whole deck's text in the one just opened.
+test('a letter typed as another deck opens leaves that deck as it was @webkit-phone @gecko', async ({ profile }) => {
+	const a = await profile.newPage();
+	await openVaultStudio(a);
+	const text = '# Harvest\n\n- its own line';
+	const first = await newDeck(a, 'Harvest', '- its own line');
+	await newDeck(a, 'Orchard', '- another line');
+	await a.evaluate(`window.__feybonLanded = () => {
+		window.__feybonLanded = undefined;
+		window.__typed = true;
+		const v = ${VIEW};
+		v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' });
+	}`);
+	await switchDeck(a, 'Harvest');
+	await expect.poll(() => a.evaluate('window.__typed')).toBe(true);
+	await expect.poll(() => activeId(a)).toBe(first);
+	await expect.poll(() => deckEditorText(a)).toBe(text);
+	// What is stored under it, after one more line, is that deck and no other.
+	await appendLine(a, '\nafter');
+	const whole = createHash('sha256').update(`${text}\nafter`).digest('hex');
+	await expect.poll(async () => Object.values(await storedDecks(a))).toContain(whole);
 });

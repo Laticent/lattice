@@ -2254,13 +2254,17 @@ never turn "passed in headless" into "works on iOS."
 - **Symptom** — two tabs hold one deck. One saves a line while the other is being typed in, and now and then the line is
   gone from both for good: 5 of 160 on Chromium and Firefox, typing at 90 to 230 ms a key. Or: in a live session a word
   composed on iOS (にほん to 日本) keeps its step before last when a co-editor types: 27 of 40.
+  Or: a deck just opened holds the whole text of the deck before it.
 - **Cause** — two, one for each. React draws the editor 20 to 50 ms after the Studio took the new text in, and a letter
   typed in between is made on the old text; the editor's whole text then replaced the new one. And CodeMirror reads some
   steps one frame late (on iOS a step that makes a composed word shorter, and a new paragraph; on Android a held Enter or
   Backspace), and drops what waits when a change from outside reaches it first.
 - **Fix** — `StudioShell.tsx` remembers a text the editor does not show yet (`unshownRef`) and puts the typing into it.
+  Where both changed the same words the typing stays and one Undo brings the other text back. A letter typed on the deck
+  that was open before is dropped.
   `editor-typed-text.ts` `readTypedText()` reads what waits before any outside text is taken in. Every editor takes the
-  `typedTextFirst` extension. `editor-typed-text.test.ts` lists every way in, and a new one fails there until it does the
+  `typedTextFirst` extension (`editor-typed-text-first.ts`; the other file is loaded at start-up, so it imports only types
+  from CodeMirror). `editor-typed-text.test.ts` lists every way in, and a new one fails there until it does the
   same. Browser tests: `typed-text-arriving.spec.ts`, and "keeps the step that waits" in `filo-live.spec.ts`.
 - **Not in Compose** — ProseMirror reads each step at once, and `ComposeView.tsx` holds outside text back until a
   composition has ended.

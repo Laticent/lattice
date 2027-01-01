@@ -27,11 +27,13 @@ import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
 import { tapKeepsCaret } from './editor-tap-caret';
 import { editorTheme, studioHighlight } from './editor-theme';
-import { readTypedText, typedTextFirst } from './editor-typed-text';
+import { readTypedText } from './editor-typed-text';
+import { typedTextFirst } from './editor-typed-text-first';
 import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
 import { rewriteLines } from './live/rewrite-lines';
+import { applyOnto } from './live/text-rebase';
 import { sameCaret } from './same-caret';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
@@ -253,8 +255,8 @@ const editAs = Annotation.define<{ label: string; origin?: string }>();
 
 /** What one editor change was, for the Studio's history (Filo): the edits against the text before
  *  it, the caret around it, and the command's label when a command made it. */
-/** `was`: the editor's text before the change. */
-export type EditorChange = { edits: { from: number; to: number; insert: string }[]; before: number; after: number; label?: string; origin?: string; was: () => string };
+/** `was`: the editor's text before the change. `onto`: another text made from that one, with this change in it, or null when it can't be placed. */
+export type EditorChange = { edits: { from: number; to: number; insert: string }[]; before: number; after: number; label?: string; origin?: string; was: () => string; onto: (text: string) => string | null };
 
 /** One span covering every change in `changes`, in the shape the slide index takes. */
 function changedSpan(changes: ChangeSet): { from: number; toA: number; toB: number } | undefined {
@@ -278,7 +280,7 @@ function editorChange(u: { startState: EditorState; state: EditorState; changes:
 	});
 	let as: { label: string; origin?: string } | undefined;
 	for (const tr of u.transactions) as = tr.annotation(editAs) ?? as;
-	return { edits, before: u.startState.selection.main.head, after: u.state.selection.main.head, was: () => docString(u.startState.doc), ...as };
+	return { edits, before: u.startState.selection.main.head, after: u.state.selection.main.head, was: () => docString(u.startState.doc), onto: (text) => applyOnto(docString(u.startState.doc), docString(u.state.doc), text), ...as };
 }
 
 /** A genuine authoring edit carries a user-event annotation; the value-sync, a collaborator's
@@ -1508,15 +1510,20 @@ export const Editor = React.forwardRef<EditorHandle, {
 		const v = viewRef.current;
 		// Bound to a live session: the binding carries every change (see `collab`).
 		if (collabRef.current) return;
-		// Letters the editor has not read yet reach the shell first, which puts them into its newest text (`setSourceFromEditor`).
-		readTypedText();
 		if (!v || value === docString(v.state.doc)) return;
 		// A trailing echo of the author's own typing, not a write (see `isStaleEcho`).
 		if (isStaleEchoRef.current?.(value)) return;
 		// A trailing render of any older text: the shell already holds a newer one, and the render that carries it
 		// follows. A view built in between starts from that newer text, so syncing this one back would undo it.
-		const latest = latestValueRef.current?.();
-		if (latest !== undefined && latest !== value) return;
+		const behind = () => {
+			const latest = latestValueRef.current?.();
+			return latest !== undefined && latest !== value;
+		};
+		if (behind()) return;
+		// Letters the editor has not read yet reach the shell first, which puts them into its newest text (`setSourceFromEditor`).
+		// That text comes with a render of its own.
+		readTypedText();
+		if (behind() || value === docString(v.state.doc)) return;
 		const old = docString(v.state.doc);
 		// Minimal diff — the common prefix/suffix the two docs share.
 		const minLen = Math.min(old.length, value.length);
