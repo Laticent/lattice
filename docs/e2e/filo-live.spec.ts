@@ -302,6 +302,11 @@ const shown = (page: Page) =>
 		for (const w of copy.querySelectorAll('[contenteditable="false"], .cm-ySelectionCaret')) w.remove();
 		return [...copy.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n');
 	});
+/** The same, in a page that may have opened in Compose. */
+const inSource = async (page: Page) => {
+	await toSourceIfCompose(page);
+	return shown(page);
+};
 async function bothShow({ host, guest }: Pair, want: (s: string) => boolean, message: string): Promise<void> {
 	for (const [who, page] of [['host', host], ['guest', guest]] as const) await expect.poll(async () => want(await shown(page)), { message: `${who}: ${message}`, timeout: 20_000 }).toBe(true);
 }
@@ -404,21 +409,21 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await typeAfter(b, 'Body two.', 'From the second tab.');
 		await typeAfter(a, 'Body one.', 'From the session.');
 		let want = DECK.replace('Body two.', 'Body two.\nFrom the second tab.').replace('Body one.', 'Body one.\nFrom the session.');
-		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => shown(page), { message: name, timeout: 20_000 }).toBe(want);
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => inSource(page), { message: name, timeout: 20_000 }).toBe(want);
 
 		await typeAfter(b, 'Body three.', 'Just before the reload.');
 		await typeAfter(a, 'From the session.', 'And here.');
 		await a.reload();
 		await a.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		want = want.replace('From the session.', 'From the session.\nAnd here.').replace('Body three.', 'Body three.\nJust before the reload.');
-		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => shown(page), { message: `${name}, after the reload`, timeout: 30_000 }).toBe(want);
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => inSource(page), { message: `${name}, after the reload`, timeout: 30_000 }).toBe(want);
 		// Both close: the deck is what the vault has of it.
 		const own = a.context();
 		await a.close();
 		await b.close();
 		const later = await own.newPage();
 		await gotoStudio(later);
-		await expect.poll(() => shown(later), { message: 'the saved deck, opened again', timeout: 20_000 }).toBe(want);
+		await expect.poll(() => inSource(later), { message: 'the saved deck, opened again', timeout: 20_000 }).toBe(want);
 	});
 
 	test('a guest who only views, with the deck open in a second tab: what they type there stays in the deck', async ({ browser }, info) => {
@@ -436,13 +441,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await host.keyboard.press('Enter');
 		await host.keyboard.type('From the host.', { delay: 30 });
 		const both = mine.replace('Body one.', 'Body one.\nFrom the host.');
-		await expect.poll(() => shown(b), { timeout: 30_000 }).toBe(both);
+		await expect.poll(() => inSource(b), { timeout: 30_000 }).toBe(both);
 		await guest.reload();
 		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
-		await expect.poll(() => shown(guest), { message: 'the session stays as it is', timeout: 20_000 }).toBe(DECK.replace('Body one.', 'Body one.\nFrom the host.'));
+		await expect.poll(() => inSource(guest), { message: 'the session stays as it is', timeout: 20_000 }).toBe(DECK.replace('Body one.', 'Body one.\nFrom the host.'));
 		// Something saved after the rejoin: by then the deck has taken that in too.
 		await host.keyboard.type(' More.', { delay: 30 });
-		await expect.poll(() => shown(b), { timeout: 30_000 }).toBe(both.replace('From the host.', 'From the host. More.'));
+		await expect.poll(() => inSource(b), { timeout: 30_000 }).toBe(both.replace('From the host.', 'From the host. More.'));
 	});
 
 	test('a settings write is undone by the person who made it, past a newer edit of the other person', async ({ browser }, info) => {
