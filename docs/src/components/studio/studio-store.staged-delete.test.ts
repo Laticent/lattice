@@ -7,6 +7,7 @@ import { clearAllDecks, createDeck, loadDeckList, loadSource, purgeDeckDelete, r
 afterEach(() => {
 	localStorage.clear();
 	vi.useRealTimers();
+	vi.restoreAllMocks();
 });
 
 const ids = () => loadDeckList().map((d) => d.id);
@@ -75,6 +76,41 @@ describe('a staged deck delete', () => {
 		expect(localStorage.getItem('feybon-studio-staged-deletes')).toBeNull();
 		expect(restoreDeckDelete(d.id)).toBe(false);
 		expect(ids()).not.toContain(d.id);
+	});
+
+	it('the welcome deck deleted on a first visit leaves the list at once and for good', () => {
+		expect(ids(), 'the built-ins, never saved yet').toContain('welcome');
+		stageDeckDelete('welcome');
+		expect(ids()).not.toContain('welcome');
+		purgeDeckDelete('welcome');
+		expect(ids()).not.toContain('welcome');
+	});
+
+	it('a browser with no room for the list keeps the deck in Deleted: never on neither', () => {
+		const d = createDeck('Stuck');
+		stageDeckDelete(d.id);
+		const real = Storage.prototype.setItem;
+		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+			if (k === 'feybon-studio-deck-index') throw new DOMException('full', 'QuotaExceededError');
+			real.call(this, k, v);
+		});
+		expect(restoreDeckDelete(d.id)).toBe(false);
+		expect(stagedDeckDeletes()).toEqual([d.id]);
+		set.mockRestore();
+		expect(restoreDeckDelete(d.id)).toBe(true);
+		expect(ids()).toContain(d.id);
+	});
+
+	it('a browser with no room for the stage refuses the delete: the deck stays on the list', () => {
+		const d = createDeck('No room');
+		const before = ids();
+		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError');
+		});
+		expect(stageDeckDelete(d.id)).toBe(false);
+		set.mockRestore();
+		expect(ids()).toEqual(before);
+		expect(stagedDeckDeletes()).toEqual([]);
 	});
 
 	it('refuses a deck that is not on the list', () => {
