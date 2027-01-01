@@ -122,6 +122,7 @@ import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
+import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
@@ -3045,14 +3046,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
 	});
 
-	// THE EARLY PRESS (early-press.ts) — Present pressed on the loading screen opens now. After the effect above, so it opens on the
-	// slide you left on, and not before the text shown is the deck's own, or it would show the placeholder. The text can be
-	// in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
+	// THE EARLY PRESS (early-press.ts) — a button pressed on the loading screen is pressed now, and Present opens. After the
+	// effects that close panels on the first render, or they would close what it opened, and after the effect above, so it
+	// opens on the slide you left on. Not before the text shown is the deck's own, or it would show the placeholder. The text
+	// can be in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
 	// loading screen's cover stays up until this one has replaced it, so nothing shows in between.
 	const [vaultRead, setVaultRead] = React.useState(false);
 	React.useEffect(() => {
 		const early = window.__studioEarly;
 		if (early?.name) {
+			lightEarly(early.name);
 			const kept = loadSource(deck.id);
 			if (!vaultRead && !deckLoaded(deck.id)) {
 				let gone = false;
@@ -3067,7 +3070,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			openPresent();
 			if (!isBlankDeck(source)) return;
 		}
-		early?.end();
+		if (!early?.name) return early?.end();
+		// The frame after: the edit bar has then measured which of its buttons it has room for. Until then it can still be forgotten.
+		requestAnimationFrame(() => {
+			const { name } = early;
+			early.end();
+			if (name) pressEarly(name);
+		});
 	}, [deck.id, source, openPresent, vaultRead]);
 	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
 	React.useEffect(() => {
@@ -4569,8 +4578,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let t = 0;
 		const show = () => {
 			if (demoActiveRef.current || lessonActiveRef.current) return;
-			// Not over Present, or over a press on it that is still waiting: the card comes when that is over.
-			if (presentOpenRef.current || window.__studioEarly?.name) { t = window.setTimeout(show, 500); return; }
+			// Not over Present, a menu or a sheet, or over an early press that is still waiting: the card comes when that is over.
+			if (presentOpenRef.current || window.__studioEarly?.name || document.querySelector('[data-state="open"]:is([role="dialog"],[role="menu"])')) { t = window.setTimeout(show, 500); return; }
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
 		};
 		t = window.setTimeout(show, 2500);
