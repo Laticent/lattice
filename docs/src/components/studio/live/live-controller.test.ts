@@ -896,16 +896,34 @@ describe('succession in the Studio (2026-10-07)', () => {
 describe('one guest window per browser (#4701)', () => {
 	const OPEN = 'This live session is already open in another tab.';
 	// The browser's lock manager, as far as the controller uses it: one holder per name; the rest are told at once
-	// (`ifAvailable`) or wait in line until the holder lets go or their own signal gives up.
-	const held = new Set<string>();
+	// (`ifAvailable`), wait in line until the holder lets go or their own signal gives up, or take it (`steal`), which
+	// ends the holder's request with an error. `slow`: the browser does not answer until `answer()`.
+	const held = new Map<string, (e: unknown) => void>();
+	let slow = false;
+	let asked: Array<() => void> = [];
+	const answer = () => {
+		slow = false;
+		for (const go of asked.splice(0)) go();
+	};
 	let line: Array<() => void> = [];
 	let answered: Promise<unknown>;
-	const request = (name: string, o: { ifAvailable?: boolean; signal?: AbortSignal }, cb: (l: unknown) => unknown): Promise<unknown> => {
+	type Asked = { ifAvailable?: boolean; steal?: boolean; signal?: AbortSignal };
+	const request = (name: string, o: Asked, cb: (l: unknown) => unknown): Promise<unknown> => {
+		if (slow) return new Promise<void>((go) => asked.push(go)).then(() => request(name, o, cb));
+		if (o.steal) {
+			held.get(name)?.(new DOMException('stolen', 'AbortError'));
+			held.delete(name);
+		}
 		if (!held.has(name)) {
-			held.add(name);
-			return Promise.resolve(cb({ name })).finally(() => {
-				held.delete(name);
-				for (const next of line.splice(0)) next();
+			return new Promise((resolve, reject) => {
+				held.set(name, reject);
+				void Promise.resolve(cb({ name })).then((v) => {
+					if (held.get(name) === reject) {
+						held.delete(name);
+						for (const next of line.splice(0)) next();
+					}
+					resolve(v);
+				});
 			});
 		}
 		if (o.ifAvailable) return Promise.resolve(cb(null));
@@ -919,6 +937,8 @@ describe('one guest window per browser (#4701)', () => {
 	beforeEach(() => {
 		held.clear();
 		line = [];
+		slow = false;
+		asked = [];
 		answered = Promise.resolve();
 		Object.defineProperty(navigator, 'locks', { value: { request, query: () => answered }, configurable: true });
 	});
@@ -928,8 +948,8 @@ describe('one guest window per browser (#4701)', () => {
 		delete navigator.locks;
 	});
 	const waitOver = () => vi.advanceTimersByTimeAsync(2000);
-	const seats = () => [...held].filter((n) => n.startsWith('feybon-live-guest:')).length;
-	const hosting = () => [...held].filter((n) => n.startsWith('feybon-live-host:')).length;
+	const seats = () => [...held.keys()].filter((n) => n.startsWith('feybon-live-guest:')).length;
+	const hosting = () => [...held.keys()].filter((n) => n.startsWith('feybon-live-host:')).length;
 	/** Open the host's link in one more window of the same browser: same storage, same locks. */
 	function openLink(h: Ctl) {
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
@@ -944,12 +964,14 @@ describe('one guest window per browser (#4701)', () => {
 		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
 		return w;
 	};
-	/** The first window waits in the lobby, and the browser is asked for a second one. */
+	/** The first window waits in the lobby, and the browser has not answered a second one yet. */
 	const twoWindows = async () => {
 		const { h } = await hostSession();
 		const first = await inLobby(h);
+		sessionStorage.removeItem('feybon-live-seat'); // a window of its own, not a copy of the first
+		slow = true;
 		const second = openLink(h);
-		await until(() => line.length === 1, h);
+		await until(() => asked.length === 1 && !!second.c.lobby(), h, second.c);
 		return { h, first, second };
 	};
 	const backIn = async (h: Ctl, w: ReturnType<typeof openLink>) => {
@@ -963,38 +985,59 @@ describe('one guest window per browser (#4701)', () => {
 		await until(() => h.view().waiting.length > 0, h, g);
 	};
 
-	it('refuses a second window while the first waits in the lobby: no lobby, no connection, a plain message', async () => {
+	it('refuses a second window while the first waits in the lobby: at once, with a plain message', async () => {
 		const { h } = await hostSession();
 		await inLobby(h);
-		const joins = net.joins;
+		sessionStorage.removeItem('feybon-live-seat'); // a window of its own, not a copy of the first
 		const second = openLink(h);
-		await until(() => line.length === 1, h);
-		await waitOver();
 		await second.opened;
+		expect(line, 'it does not wait for the first').toEqual([]);
 		expect(second.notes).toEqual([OPEN]);
 		expect(second.said, 'it stays long enough to read on a page still loading').toHaveBeenCalledWith(OPEN, DEGRADED_TOAST_MS);
 		expect(second.c.lobby()).toBeNull();
-		expect(net.joins).toBe(joins);
+		expect(seats()).toBe(1);
 	});
 
-	it('refuses a second window once the first is in the session', async () => {
+	it('refuses a second window once the first is in the session, and the host never sees it', async () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');
+		await joinSaved();
+		sessionStorage.removeItem('feybon-live-seat');
+		slow = true;
 		const second = openLink(h);
-		await until(() => line.length === 1, h, g);
-		await waitOver();
+		await until(() => asked.length === 1, h, g);
+		await vi.advanceTimersByTimeAsync(3000); // it has the token that lets a guest back in, and holds it until the browser answers
+		await settle(h, g, second.c);
+		expect(second.c.lobby()?.stage).toBe('connecting');
+		expect(h.view().people).toHaveLength(2);
+		expect(h.view().waiting).toEqual([]);
+		answer();
 		await second.opened;
 		expect(second.notes).toEqual([OPEN]);
+		expect(h.view().people).toHaveLength(2);
 		expect(g.view().status).toBe('live');
 	});
 
-	it('a reloaded window waits for its own old page to let go, then joins', async () => {
+	it('connects while the browser is asked, so the guest waits for the slower of the two, not for both', async () => {
+		const { h } = await hostSession();
+		const joins = net.joins;
+		slow = true;
+		const w = openLink(h);
+		await until(() => net.joins === joins + 1, h, w.c);
+		await settle(h, w.c);
+		expect(w.c.lobby()?.stage).toBe('connecting');
+		answer();
+		await w.opened;
+		expect(w.c.lobby()?.stage).toBe('ready');
+	});
+
+	it('a tab that comes back to the link without a reload waits for its own old page to let go, then joins', async () => {
 		const { h } = await hostSession();
 		const old = await inLobby(h);
-		const reloaded = openLink(h);
+		const again = openLink(h);
 		await until(() => line.length === 1, h);
 		old.c.dispose();
-		await backIn(h, reloaded);
+		await backIn(h, again);
 	});
 
 	/** Reload `g`'s window: the page starts again with this tab's own saved join, and `type` is what the browser calls it. */
@@ -1005,139 +1048,87 @@ describe('one guest window per browser (#4701)', () => {
 		void c.resume();
 		return { c, notes: sh.notes };
 	};
-	/** `g`'s page is gone, and the browser has not freed its lock yet. Returns the freeing. */
-	const pageGone = async (h: Ctl, g: Ctl) => {
-		const [name] = [...held].filter((n) => n.startsWith('feybon-live-guest:'));
-		g.dispose();
-		await until(() => seats() === 0, h);
-		held.add(name);
-		return () => {
-			held.delete(name);
-			for (const next of line.splice(0)) next();
-		};
-	};
 	const joinSaved = () => until(() => !!sessionStorage.getItem('feybon-live-join') && !!localStorage.getItem('feybon-live-links'));
 
-	it('a reloaded guest is back in before the browser answers for the lock, and then holds it', async () => {
+	it('a reloaded guest is back in before the browser answers, and then has its seat', async () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');
 		await joinSaved();
-		const free = await pageGone(h, g);
+		g.dispose();
+		slow = true;
 		const { c, notes } = reload('reload');
-		await until(() => c.view().status === 'live' && line.length === 1, h, c);
-		free();
-		await until(() => line.length === 0 && seats() === 1, h, c);
+		await until(() => c.view().status === 'live' && asked.length === 1, h, c);
+		answer();
+		await until(() => seats() === 1, h, c);
 		c.actions.leave();
 		await until(() => seats() === 0, h, c);
 		expect(notes).not.toContain(OPEN);
 	});
 
-	it('a reloaded guest leaves when another window has the seat', async () => {
+	it('a reloaded guest takes its seat back from a window that got it meanwhile, and that one leaves', async () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');
 		await joinSaved();
-		await pageGone(h, g);
+		g.dispose();
+		await until(() => seats() === 0, h);
+		const other = openLink(h);
+		await until(() => seats() === 1 && other.c.view().status === 'live', h, other.c);
 		const { c, notes } = reload('reload');
-		await until(() => c.view().status === 'live' && line.length === 1, h, c);
-		await waitOver();
-		await until(() => c.view().status !== 'live', h, c);
-		expect(notes).toContain(OPEN);
+		await until(() => c.view().status === 'live' && other.c.view().status === 'idle', h, c, other.c);
+		expect(other.notes).toContain(OPEN);
+		expect(notes).not.toContain(OPEN);
+		expect(seats()).toBe(1);
 	});
 
 	it('a duplicated tab, which copies the saved join, waits for the lock and is refused', async () => {
 		const { h } = await hostSession();
 		await guestOf(h, 'Amina');
 		await joinSaved();
-		const joins = net.joins;
 		const { c, notes } = reload('navigate');
 		await until(() => line.length === 1, h);
 		await waitOver();
 		await until(() => notes.length > 0, h);
 		expect(notes).toEqual([OPEN]);
 		expect(c.lobby()).toBeNull();
-		expect(net.joins).toBe(joins);
+		expect(h.view().people).toHaveLength(2);
+		expect(sessionStorage.getItem('feybon-live-seat'), 'a reload of the copy takes no seat from the first').toBeNull();
 	});
 
-	it('says it is connecting while the browser is asked for the seat, and a taken seat takes that down', async () => {
-		const { second } = await twoWindows();
-		expect(second.c.lobby()?.stage).toBe('connecting');
-		await waitOver();
-		await second.opened;
-		expect(second.c.lobby()).toBeNull();
-	});
-
-	it('Cancel while the browser is asked ends it: no message, no connection, and no seat kept', async () => {
+	it('Cancel while the browser is asked ends it: no message, and no seat kept', async () => {
 		const { h, first, second } = await twoWindows();
-		const joins = net.joins;
 		second.c.lobbyActions.cancel();
 		expect(second.c.lobby()).toBeNull();
-		first.c.lobbyActions.cancel();
+		answer();
 		await second.opened;
+		first.c.lobbyActions.cancel();
 		await until(() => seats() === 0, h);
 		expect(second.c.lobby()).toBeNull();
 		expect(second.notes).toEqual([]);
-		expect(net.joins).toBe(joins);
 	});
 
-	it('a Studio that closes while the browser is asked does not join afterwards, and keeps no seat', async () => {
+	it('a Studio that closes while the browser is asked keeps no seat', async () => {
 		const { h, first, second } = await twoWindows();
-		const joins = net.joins;
 		second.c.dispose();
 		first.c.lobbyActions.cancel();
+		answer();
 		await second.opened;
 		await until(() => seats() === 0, h);
-		expect(net.joins).toBe(joins);
 	});
 
-	it('Cancel while the browser is asked says nothing when the seat turns out to be taken', async () => {
-		const { second } = await twoWindows();
-		second.c.lobbyActions.cancel();
-		await waitOver();
-		await second.opened;
-		expect(second.notes).toEqual([]);
-	});
-
-	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
+	it('a tab that comes back gets in when a slow browser answers only after the wait is over', async () => {
 		const { h } = await hostSession();
 		const old = await inLobby(h);
-		const reloaded = openLink(h);
+		const again = openLink(h);
 		await until(() => line.length === 1, h);
-		let answer = () => {};
+		let late = () => {};
 		answered = new Promise<void>((done) => {
-			answer = done;
+			late = done;
 		});
 		await waitOver();
 		old.c.dispose();
 		await until(() => line.length === 0, h);
-		answer();
-		await backIn(h, reloaded);
-	});
-
-	/** The link waits for the first window here, and meanwhile this one starts a session of its own. */
-	const startsWhileWaiting = async (h: Ctl) => {
-		const first = await inLobby(h);
-		const second = openLink(h);
-		await until(() => line.length === 1, h);
-		second.c.actions.start('Ben');
-		await until(() => second.c.view().status === 'live', second.c);
-		return { first, second };
-	};
-
-	it('a session started here while the link still waits for the other window wins: no lobby over it, and no seat kept', async () => {
-		const { h } = await hostSession();
-		const { first, second } = await startsWhileWaiting(h);
-		first.c.lobbyActions.cancel();
-		await second.opened;
-		expect(second.c.lobby()).toBeNull();
-		await until(() => seats() === 0, second.c);
-	});
-
-	it('a session started here while the link still waits stays up when the link is then refused', async () => {
-		const { h } = await hostSession();
-		const { second } = await startsWhileWaiting(h);
-		await waitOver();
-		await second.opened;
-		expect(second.c.view().status).toBe('live');
+		late();
+		await backIn(h, again);
 	});
 
 	it.each([
@@ -1166,7 +1157,7 @@ describe('one guest window per browser (#4701)', () => {
 		// biome-ignore lint/suspicious/noExplicitAny: the test cuts the link like a frozen tab.
 		const id = (x: Ctl) => (x as any).rt.session.getState().selfId as string;
 		// The first host is another computer, so its lock is not among this browser's.
-		for (const n of held) if (n.startsWith('feybon-live-host:')) held.delete(n);
+		for (const n of held.keys()) if (n.startsWith('feybon-live-host:')) held.delete(n);
 		net.current?.cut(id(h), id(a));
 		await until(() => a.view().isHost && hosting() === 1, a);
 		expect(seats()).toBe(1);

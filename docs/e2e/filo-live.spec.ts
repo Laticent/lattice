@@ -758,7 +758,7 @@ test.describe('Present in a live session', () => {
 });
 
 // Two windows of one browser save a session into the same deck, and each saved the host's typing as its own edit: every
-// line came back twice, for everyone (#4701). The second window is refused before it connects.
+// line came back twice, for everyone (#4701). The second window is refused before it asks to be let in.
 for (const tag of ['@gecko', '@webkit-tablet', '@webkit-phone', '@mobile']) test.describe(`one guest window per browser ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
@@ -779,6 +779,28 @@ for (const tag of ['@gecko', '@webkit-tablet', '@webkit-phone', '@mobile']) test
 		await bothHold(pair, (s) => s.split('FIRST').length === 2, "the host's edit crossed, once");
 		await host.keyboard.insertText(' NEXT');
 		await bothHold(pair, (s) => s.split('FIRST').length === 2 && s.split('NEXT').length === 2, 'both edits are there once');
+	});
+	test('a guest who reloads takes its seat back from a window that was waiting for it', async ({ browser }, info) => {
+		const { guest } = await liveSession(await sessionBrowser(browser), info);
+		const other = await guest.context().newPage();
+		await other.goto('/404.html');
+		// This page stands in line for the seat, so it has it the moment the reloading page lets go.
+		await other.evaluate(async () => {
+			const w = window as unknown as { __seat: string };
+			w.__seat = 'waiting';
+			const name = (await navigator.locks.query()).held?.map((l) => l.name ?? '').find((n) => n.startsWith('feybon-live-guest:')) ?? '';
+			void navigator.locks
+				.request(name, () => {
+					w.__seat = 'had it';
+					return new Promise(() => {});
+				})
+				.catch(() => {
+					w.__seat = 'taken back';
+				});
+		});
+		await guest.reload();
+		await expect.poll(() => other.evaluate(() => (window as unknown as { __seat: string }).__seat), { timeout: 60_000 }).toBe('taken back');
+		await expect(guest.locator('[data-live-pill]')).toBeVisible({ timeout: 60_000 });
 	});
 });
 

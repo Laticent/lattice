@@ -107,6 +107,8 @@ export type SessionOptions = {
 	/** Media from admitted members only (a call's audio): `add` when a member's stream arrives or
 	 *  when a peer whose stream arrived first is admitted; `drop` when it leaves or is removed. */
 	media?: { add(stream: MediaStream, from: PeerId): void; drop(from: PeerId): void };
+	/** Guest: knock only once this has settled. Connecting goes on meanwhile. */
+	ready?: Promise<unknown>;
 	/** Guest: knock automatically under this name as soon as the host says hello. */
 	autoKnockName?: string;
 	/** Most people in a session, host included. The owner's number: 4 (and never more than 4). */
@@ -767,8 +769,17 @@ export function createSession(opts: SessionOptions): Session {
 		}, opts.lobbyTimeoutMs ?? DEFAULT_LOBBY_TIMEOUT);
 	};
 	/** Knock. `quietly` keeps a live member on screen while it re-knocks after the host came back. */
+	let ready = !opts.ready;
 	const sendKnock = (name: string, quietly = false) => {
-		if (!hostId) return;
+		if (!hostId || closed) return;
+		if (!ready) {
+			const go = () => {
+				ready = true;
+				sendKnock(name, quietly);
+			};
+			void opts.ready?.then(go, go);
+			return;
+		}
 		sendControl(hostId, { t: 'knock', name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
 		if (!quietly) set({ stage: 'waiting' });
 	};

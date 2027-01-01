@@ -361,18 +361,25 @@ async function readWaiting(room: string): Promise<Pending[]> {
 const holdHostLock = (room: string) => holdLock(`feybon-live-host:${room}`);
 /** This window's hold on being a guest of `room`. Two windows of one browser save the session into the same deck, each
  *  as an edit of its own, so every line came back twice for everyone (#4701). Its name is not the host's: a guest who
- *  takes over holds both, and a host may open their own link. A reload may ask before the old page has let go, so wait. */
-const holdGuestLock = (room: string) => holdLock(`feybon-live-guest:${room}`, 2000);
-/** Whether this page is a reload of a window that was a guest of `room`. A duplicated tab copies the note, but is no reload. */
-function reloadedFrom(room: string): boolean {
-	const [nav] = performance.getEntriesByType?.('navigation') ?? [];
+ *  takes over holds both, and a host may open their own link.
+ *  `steal`: a window that reloaded takes its own seat back, whoever has it by now; `onLost` tells that one.
+ *  `waitMs`: a tab that had the seat, and came back without a reload, may ask before its old page has let go. */
+const holdGuestLock = (room: string, how: Hold) => holdLock(`feybon-live-guest:${room}`, how);
+type Hold = { waitMs?: number; steal?: boolean; onLost?: () => void };
+/** Whether this tab, or the one it was duplicated from, was a guest of `room`. */
+const satIn = (room: string) => {
 	try {
-		return (nav as PerformanceNavigationTiming | undefined)?.type === 'reload' && sessionStorage.getItem(SEAT_KEY) === room;
+		return sessionStorage.getItem(SEAT_KEY) === room;
 	} catch {
 		return false;
 	}
+};
+/** Whether this page is a reload of a window that was a guest of `room`. A duplicated tab copies the note, but is no reload. */
+function reloadedFrom(room: string): boolean {
+	const [nav] = performance.getEntriesByType?.('navigation') ?? [];
+	return (nav as PerformanceNavigationTiming | undefined)?.type === 'reload' && satIn(room);
 }
-function holdLock(name: string, waitMs = 0): Promise<(() => void) | null> {
+function holdLock(name: string, { waitMs = 0, steal = false, onLost }: Hold = {}): Promise<(() => void) | null> {
 	const locks = (typeof navigator !== 'undefined' ? navigator.locks : undefined) as LockManager | undefined;
 	if (!locks) return Promise.resolve(() => {});
 	const wait = waitMs ? new AbortController() : undefined;
@@ -380,16 +387,18 @@ function holdLock(name: string, waitMs = 0): Promise<(() => void) | null> {
 	// ask it one more thing first: once that comes back, a lock we were not given really is taken.
 	const giveUp = () => wait?.abort();
 	if (wait) setTimeout(() => void locks.query().then(giveUp, giveUp), waitMs);
+	let held = false;
 	return new Promise((resolve) => {
 		void locks
-			.request(name, wait ? { signal: wait.signal } : { ifAvailable: true }, (lock) => {
+			.request(name, steal ? { steal } : wait ? { signal: wait.signal } : { ifAvailable: true }, (lock) => {
 				if (!lock) {
 					resolve(null);
 					return;
 				}
+				held = true;
 				return new Promise<void>((release) => resolve(() => release()));
 			})
-			.catch(() => resolve(wait?.signal.aborted ? null : () => {}));
+			.catch(() => (held ? onLost?.() : resolve(wait?.signal.aborted ? null : () => {})));
 	});
 }
 type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
@@ -1118,7 +1127,7 @@ export class LiveController {
 			this.boundDeck = hosting.deckId;
 			// It took over as host from a guest seat, in the deck a second guest window would share: hold that seat still.
 			const r = this.rt;
-			if (readLinks()[hosting.room]?.deckId === hosting.deckId) void holdGuestLock(hosting.room).then((free) => this.holdSeat(free, r));
+			if (readLinks()[hosting.room]?.deckId === hosting.deckId) void holdGuestLock(hosting.room, { waitMs: 2000 }).then((free) => this.holdSeat(free, r));
 			this.host.notify('Your live session is back.');
 		} catch {
 			release();
@@ -1171,37 +1180,47 @@ export class LiveController {
 		await this.joinRoom(parts, !fresh && reloadedFrom(parts.room));
 	}
 
-	/** Join as a guest, from this browser's one seat. `back`: this window reloaded out of that seat, so it goes back in at once,
-	 *  as WebKit can take seconds to answer while a page starts, and it leaves if another window got the seat meanwhile. */
+	/** Join as a guest, from this browser's one seat. Connecting does not wait for the seat, as a busy browser can take seconds
+	 *  to answer; asking to be let in does. `back`: this window reloaded out of that seat, which is its own, so nothing waits. */
 	private async joinRoom(parts: NonNullable<ReturnType<typeof parseFragment>>, back: boolean): Promise<void> {
-		const seat = holdGuestLock(parts.room);
+		let r: Runtime | null = null;
+		const seat = holdGuestLock(parts.room, { steal: back, waitMs: satIn(parts.room) ? 2000 : 0, onLost: () => this.seatLost(r) });
 		this.asking = true;
+		this.lobbyOpen = true;
 		this.host.rerender();
-		const freeGuest = back ? () => void seat.then((free) => free?.()) : await seat;
-		if (!this.asking) return freeGuest?.();
-		if (!freeGuest) return this.openElsewhere();
 		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
 		const waiting = await readWaiting(parts.room);
-		const canceled = !this.asking;
-		this.asking = false;
-		if (canceled || this.rt) return freeGuest();
-		this.lobbyOpen = true;
+		if (!this.asking || this.rt) {
+			this.asking = false;
+			return void seat.then((free) => free?.());
+		}
 		const minTerm = readLinks()[parts.room]?.minTerm;
-		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
-		this.holdSeat(freeGuest);
+		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(back ? {} : { ready: seat }), ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
+		r = this.rt as Runtime | null;
+		// Lines that were waiting when this tab reloaded go out on admission (catchUp).
+		this.pending = waiting;
+		if (back) this.asking = false;
+		this.host.rerender();
+		let over = false;
+		r?.disposers.push(() => {
+			over = true;
+		});
+		const free = await seat;
+		if (over || this.rt !== r) return free?.();
+		this.asking = false;
+		if (!free) return this.seatLost(r);
+		this.holdSeat(free);
 		try {
 			sessionStorage.setItem(SEAT_KEY, parts.room);
 		} catch {}
-		const r = this.rt;
-		if (back)
-			void seat.then((free) => {
-				if (free || this.rt !== r) return;
-				this.teardown('leave');
-				this.openElsewhere();
-			});
-		// Lines that were waiting when this tab reloaded go out on admission (catchUp).
-		this.pending = waiting;
 		this.host.rerender();
+	}
+
+	/** Another window of this browser has the guest seat `r` needs. Whoever hosts by now stays: everyone else is in that session. */
+	private seatLost(r: Runtime | null) {
+		if (!r || this.rt !== r || r.session.getState().isHost) return;
+		this.teardown('leave');
+		this.openElsewhere();
 	}
 
 	/** The page is still loading and the session never opens here, so the message stays long enough to be read. */
@@ -1212,7 +1231,11 @@ export class LiveController {
 	/** Another window of this browser has the guest seat. */
 	private openElsewhere() {
 		this.asking = false;
+		this.lobbyOpen = false;
 		clearJoinIntent();
+		try {
+			sessionStorage.removeItem(SEAT_KEY); // a reload of this window takes no seat back
+		} catch {}
 		this.sayOpenElsewhere();
 		this.host.rerender();
 	}
@@ -1224,7 +1247,7 @@ export class LiveController {
 		r.disposers.push(() => free?.());
 	}
 
-	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null }; token?: string; minTerm?: number; startedAt?: number; release?: () => void }) {
+	private wire(args: { room: string; secret: string; key?: HostKey; hostFingerprint?: string; host?: { name: string; tokens?: TokenEntry[]; doc?: string; succession?: Succession; selfToken?: string; look?: LiveLook | null; shared?: string[]; lookTheme?: LiveTheme | null }; token?: string; minTerm?: number; ready?: Promise<unknown>; startedAt?: number; release?: () => void }) {
 		const d = this.deps;
 		// A host freezes the look now, or keeps the one its save carried. A member waits for the host's.
 		this.look = args.host ? (args.host.look === undefined ? freezeLook(d) : args.host.look) : null;
@@ -1298,6 +1321,7 @@ export class LiveController {
 			...(args.host && key ? { host: { name: args.host.name, key, tokens: args.host.tokens, ...(args.host.succession ? { succession: args.host.succession } : {}), ...(args.host.selfToken ? { selfToken: args.host.selfToken } : {}), invite: { title: d.deckTitle, hostName: args.host.name, slides: d.slideCount, theme: this.inviteTheme() } } } : { hostFingerprint: args.hostFingerprint }),
 			...(args.token ? { token: args.token } : {}),
 			...(args.minTerm !== undefined ? { minTerm: args.minTerm } : {}),
+			ready: args.ready,
 			client: aw.clientID,
 			onPost: (data, from) => this.onPost(data, from),
 		});
@@ -3278,10 +3302,10 @@ export class LiveController {
 	}
 
 	lobby(): LobbyView | null {
-		if (!this.lobbyOpen && !this.badLink && !(this.asking && !this.rt)) return null;
+		if (!this.lobbyOpen && !this.badLink) return null;
 		const s = this.rt?.session.getState();
 		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: 'connecting', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
-		const stage = this.badLink ? 'bad-link' : s ? map[s.stage] : 'connecting';
+		const stage = this.badLink ? 'bad-link' : s ? (this.asking && s.stage === 'lobby' ? 'connecting' : map[s.stage]) : 'connecting';
 		if (!stage) return null;
 		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName };
 	}
