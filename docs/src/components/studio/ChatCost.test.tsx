@@ -69,8 +69,9 @@ describe('ChatCost — before the model module has loaded', () => {
 		['a cloud model without a key', 'cloud', 'needs-key', false],
 		['no model chosen', 'cloud', 'unset', false],
 		['a model on this device', 'device', 'warming', false],
-	])('%s (%s, %s): the session figure stands at once: %s', (_name, source, state, shown) => {
-		over.status = { ready: false, generation: 'floor', price: null, readiness: { source, state, provider: source === 'cloud' ? 'openrouter' : 'prompt-api', model: 'a/b' } };
+		['a model that has been retired', 'cloud', 'ready', false, 'qwen/qwq-32b'],
+	])('%s (%s, %s): the session figure stands at once: %s', (_name, source, state, shown, model = 'a/b') => {
+		over.status = { ready: false, generation: 'floor', price: null, readiness: { source, state, provider: source === 'cloud' ? 'openrouter' : 'prompt-api', model } };
 		render(<ChatCost source="# One" />);
 		expect(!!figure()).toBe(shown);
 	});

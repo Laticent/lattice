@@ -281,7 +281,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the model chip holds still
 		w.__chip = [];
 		const look = () => {
 			const chip = document.querySelector('[data-testid="chat-model-chip-name"]')?.closest('button');
-			// A docked panel stands at once; a sheet slides in, and the chip moves with it: measured from the panel's own edge.
+			// A sheet slides in and the chip moves with it: measured from the sheet's own edge. A docked panel stands at once.
 			const edge = chip?.closest('[role="dialog"], aside, section')?.getBoundingClientRect().right ?? 0;
 			const seen = chip ? `${Math.round(edge - chip.getBoundingClientRect().right)} px from the edge, figure ${!!chip.parentElement?.querySelector('[aria-label^="Chat metrics:"]')}` : '';
 			if (seen && w.__chip.at(-1) !== seen) w.__chip.push(seen);
