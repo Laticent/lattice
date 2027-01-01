@@ -1292,11 +1292,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a slide keeps its
 	});
 
 	test('the deck leaves the session byte for byte as it is written', async ({ browser }, info) => {
-		const deck = `---\ntheme: indaco\n---\n\n${DECK.replace('\n\n---\n\n', '\n\n---\n')}\n\n\n---\n\n# Four\n\n\n`;
+		const deck = `---\npalette: indaco\n---\n\n${DECK.replace('\n\n---\n\n', '\n\n---\n')}\n\n\n---\n\n# Four\n\n\n`;
 		const pair = await liveSession(await sessionBrowser(browser), info, { deck });
 		await menu(pair.guest, 1, /^Move After/);
 		await expect.poll(() => headings(pair.host)).toEqual(['# Live deck', '# Three', '# Two', '# Four']);
-		await bothHold(pair, (s) => s.startsWith('---\ntheme: indaco\n---\n\n<!--') && !s.includes('\u2060') && !s.includes('\ufffc'), 'the front matter moved, or a mark of the session is in the text');
+		await bothHold(pair, (s) => s.startsWith('---\npalette: indaco\n---\n\n<!--') && !s.includes('\u2060') && !s.includes('\ufffc'), 'the front matter moved, or a mark of the session is in the text');
 		await pair.host.locator('nav[aria-label="Slide navigator"]').focus();
 		await studioUndo(pair.guest).click();
 		await bothHold(pair, (s) => s === deck, 'the move and its Undo changed the text');
