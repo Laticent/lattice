@@ -775,7 +775,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// A collage or logo wall measures its pictures before it packs, and is hidden meanwhile. Hold
 		// the capture for that (capped), then pack what is left with what is known, so no export bakes
 		// a list that is still hidden.
-		await waitForMeasuring(doc, 4000);
+		await waitForMeasuring(doc);
 		// A graph chart waits for its fonts before its first draw (Trama's pipeline). A face
 		// requested after `fonts.ready` settled can hold that wait past this point, so draw
 		// every chart now, as the CLI export does, rather than capture its measuring tiles.
@@ -1067,14 +1067,14 @@ const FIT_INLINE_PROPS = ['transform', 'transform-origin', 'margin-bottom', 'vis
 
 /**
  * Wait for the frame's measuring lists (`collage`, `logo-wall`: lib/core/measure-kit.js) to pack, for at
- * most `ms`, then finish any still measuring with the shapes known so far. A list the runtime left
+ * most `ms` (as long as an export waits for a late picture), then finish any still open with the shapes known so far. A list the runtime left
  * `measuring` is hidden by the layout's CSS and, in the webpage export (which strips the runtime),
  * would stay hidden for good. Returns whether it all packed before the cap.
  * @param {Document} doc the capture frame's document
  * @param {number} [ms]
  * @returns {Promise<boolean>}
  */
-export async function waitForMeasuring(doc, ms = 4000) {
+export async function waitForMeasuring(doc, ms = 8000) {
 	const reg = doc?.__feybonMeasure;
 	if (!reg) return true;
 	const packed = await reg.idle(ms);

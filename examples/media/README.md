@@ -24,4 +24,4 @@ docs site (`astro dev`) on a fresh browser profile at 1440 × 900, three pixels 
 slide is about.
 
 `steady-photos/` holds the same two at 800 × 500, and each once more a pixel off (801 × 500 and 800 × 499), for
-`examples/steady-photo-arrangement.md`: the sizes are the point, so don't tidy them.
+`examples/steady-photo-arrangement.md`: the sizes are the point, so don't tidy them. `hills.svg` states no size on purpose.

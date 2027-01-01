@@ -77,7 +77,7 @@ A hero keeps the largest tile while the packer closes the slide.
 
 `Beside a 4:3 slide`
 
-The photos pack beside the text, each in its own shape. Only a bleed collage fills the slide.
+The photos pack beside the text with no cropping. Only a bleed collage fills the slide.
 
 - ![Tall portrait](sample:photo-tall.jpg)
 - ![Wide landscape](sample:photo-wide.jpg)

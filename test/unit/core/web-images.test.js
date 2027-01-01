@@ -242,3 +242,11 @@ test('the policy and the markup pass agree on the site\'s own pictures: allowed 
   assert.deepEqual(sources.filter((src) => src === own), [own], 'the policy loads what the markup pass kept');
   assert.deepEqual(sources.filter((src) => /^https?:/.test(src) && new URL(src).hostname === 'tracker.test'), [], 'and refuses what it refused');
 });
+
+test('a live page may read its own site and its own blobs, and an exported file no more than before', async () => {
+  const { subresourceCspPolicy } = await import('../../../lib/core/subresource-csp.mjs');
+  const connect = (opts) => subresourceCspPolicy(opts).split('; ').find((d) => d.startsWith('connect-src'));
+  assert.equal(connect({}), "connect-src 'self'");
+  assert.equal(connect({ webOrigins: ['https://cdn.example'] }), "connect-src 'self'", 'the choice to load pictures opens no connection');
+  assert.equal(connect({ fontOrigins: ['https://feybon.com'], webOrigins: ['https://cdn.example'] }), "connect-src 'self' https://feybon.com blob:");
+});

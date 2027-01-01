@@ -11,7 +11,7 @@ header: "Feybon · Steady photo arrangement"
 
 `Fix · Collage`
 
-A photo that reads a pixel wider no longer moves the others
+On every machine, in every browser and from the command line
 
 ---
 
@@ -32,7 +32,7 @@ Every photo here is 800 by 500 pixels.
 
 <!-- @meta{layout=collage} -->
 
-`The last is a pixel wider`
+`One pixel wider`
 
 ## Still two rows of two.
 
@@ -45,9 +45,24 @@ Before this fix, one photo grew to fill the top and the other three shrank to fi
 
 ---
 
+<!-- @meta{layout=collage} -->
+
+`A drawing without a size`
+
+## Firefox keeps the rows too.
+
+Each browser used to work out this drawing's size in its own way.
+
+- ![A canoe on a lake](media/steady-photos/canoe.jpg)
+- ![A drawing of hills at dusk](media/steady-photos/hills.svg)
+- ![A red mug](media/steady-photos/mug.jpg)
+- ![A red mug again](media/steady-photos/mug.jpg)
+
+---
+
 <!-- @meta{layout=collage, class=bleed} -->
 
-`The last is a pixel shorter`
+`One pixel shorter`
 
 ## Nothing moves here either.
 

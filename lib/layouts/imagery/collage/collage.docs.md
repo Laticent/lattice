@@ -6,7 +6,7 @@
 
 **Tags** `visual` · `showcase` · `pitch` · `masonry` · `mood-board`
 
-Use when several photographs make the argument together: a product line, a site, a collection. You list the photos; the layout reads each photo's shape and packs each in its own shape, so a tall portrait, a square and a panorama share one frame. Every photo is a rectangle of its own shape with flush edges. The packer picks the order that fits best; add `ordered` to keep the order you wrote. Live surfaces add hover focus, and a click or tap (Enter or Space on a focused photo) enlarges a photo with its alt text as the caption; Arrow keys, Home, End, a swipe or the two arrow buttons step to the other photos, and a pinch, ctrl and wheel, or the plus and minus keys zoom the open photo; Escape, a click away or the close button puts it back. The exported HTML player enlarges photos too; a PDF is a clean static collage. Narration reads the description and then names each photo by its alt text, one sentence apiece, and the Present Guide's pointer lands on the photo as it is named. The article view lists every photo in written order.
+Use when several photographs make the argument together: a product line, a site, a collection. You list the photos; the layout reads each photo's shape and packs them with no cropping, so a tall portrait, a square and a panorama share one frame. Every photo is a rectangle of its own shape with flush edges. The packer picks the order that fits best; add `ordered` to keep the order you wrote. Live surfaces add hover focus, and a click or tap (Enter or Space on a focused photo) enlarges a photo with its alt text as the caption; Arrow keys, Home, End, a swipe or the two arrow buttons step to the other photos, and a pinch, ctrl and wheel, or the plus and minus keys zoom the open photo; Escape, a click away or the close button puts it back. The exported HTML player enlarges photos too; a PDF is a clean static collage. Narration reads the description and then names each photo by its alt text, one sentence apiece, and the Present Guide's pointer lands on the photo as it is named. The article view lists every photo in written order.
 
 ## Agent contract
 
@@ -31,7 +31,7 @@ Use when several photographs make the argument together: a product line, a site,
 ## When to use
 
 - **Several photos argue together.** A product line, a site walk, a collection, a before-and-after set. If one photo carries the slide, use `image`.
-- **Your photos come in mixed shapes.** Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so almost nothing is cropped by default. Photos of nearly the same shape share one tile shape, which can cost 1% of a photo at its edge.
+- **Your photos come in mixed shapes.** Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so nothing is cropped by default. The one exception is half a percent of a photo's side, to line up two photos of nearly the same shape.
 - **You want the order to be the packer's call, or yours.** The default lets the packer reorder photos for the tightest fit. Add `ordered` when the sequence matters, such as a process shot left to right.
 
 ## When NOT to use

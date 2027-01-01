@@ -178,3 +178,88 @@ test('aspectOfImage forgets a URL whose image is broken now', () => {
   const p = kit.aspectOfImage(mk(false, 0, 0));
   assert.equal(typeof p.then, 'function', 'an old shape does not answer for a broken image');
 });
+
+test('a late item: a list packed at the cap without it is packed once more when it arrives, and never again', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const list = d.getElementById('l');
+  const calls = [];
+  const arrive = [];
+  const late = () => new Promise((r) => { arrive.push(r); });
+  kit.run({ list, attr: 'data-x', sources: [() => 1, late, late], finish: (v) => calls.push(v), cap: 20 });
+  const reg = kit.registryOf(d);
+  mock.timers.tick(20);
+  assert.deepEqual(calls, [[1, null, null]]);
+  arrive[0](2);
+  await tick();
+  assert.equal(calls.length, 1, 'not packed for each arrival');
+  assert.equal(reg.runs.size, 1, 'an export still waits for the last one');
+  arrive[1](3);
+  await tick();
+  assert.deepEqual(calls[1], [1, 2, 3]);
+  assert.equal(calls.length, 2);
+  assert.equal(reg.runs.size, 0);
+});
+
+test('a late item that never loads changes nothing, and settle() ends the wait for one', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const calls = [];
+  const arrive = [];
+  const late = () => new Promise((r) => { arrive.push(r); });
+  for (const id of ['l', 'm']) kit.run({ list: d.getElementById(id), attr: 'data-x', sources: [late], finish: (v) => calls.push(v), cap: 20 });
+  mock.timers.tick(20);
+  assert.deepEqual(calls, [[null], [null]]);
+  arrive[0](null);
+  await tick();
+  assert.equal(calls.length, 2, 'a broken picture: the slide stays');
+  assert.equal(kit.registryOf(d).settle(), 1);
+  assert.equal(calls.length, 2, 'already packed with what is known');
+  arrive[1](4);
+  await tick();
+  assert.equal(calls.length, 2, 'an export has read the slide: it may not move after');
+});
+
+// An SVG with no size of its own: the browser rounds it (300 x 188 in Firefox), the file says 800 x 500.
+const svgPage = (answer) => {
+  const d = new JSDOM('<!doctype html><body><img id="i"></body>', { url: 'https://deck.test/' }).window.document;
+  const asked = [];
+  d.defaultView.fetch = (url) => { asked.push(url); return answer(url); };
+  const img = (src, w, h) => {
+    const el = d.createElement('img');
+    Object.defineProperties(el, { complete: { value: true }, naturalWidth: { value: w }, naturalHeight: { value: h } });
+    el.setAttribute('src', src);
+    return el;
+  };
+  return { asked, img };
+};
+const reply = (type, body) => Promise.resolve({ ok: true, status: 200, headers: { get: () => type }, text: () => Promise.resolve(body) });
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"/>';
+
+test('an SVG answers with the shape its file states, not the one the browser rounded, and at once when seen before', async () => {
+  const { asked, img } = svgPage(() => reply('image/svg+xml', SVG));
+  for (const src of ['/a.svg', 'blob:https://deck.test/1']) {
+    assert.equal(await kit.aspectOfImage(img(src, 300, 188)), 1.6);
+    assert.equal(kit.aspectOfImage(img(src, 300, 188)), 1.6, 'known, in the same task');
+  }
+  assert.equal(asked.length, 2);
+  assert.equal(kit.aspectOfImage(img(`data:image/svg+xml,${encodeURIComponent(SVG)}`, 300, 188)), 1.6, 'its own address holds the text');
+});
+
+test('the browser\'s own number stands for a photo, for another site\'s SVG, and for a file the page may not read', async () => {
+  const { asked, img } = svgPage((url) => (/refused/.test(url) ? Promise.reject(new Error('refused')) : reply('image/png', '')));
+  assert.equal(kit.aspectOfImage(img('/photo.jpg', 801, 533)), 801 / 533);
+  assert.equal(kit.aspectOfImage(img('https://other.test/a.svg', 300, 188)), 300 / 188);
+  assert.deepEqual(asked, []);
+  assert.equal(await kit.aspectOfImage(img('blob:https://deck.test/photo', 801, 533)), 801 / 533);
+  assert.equal(kit.aspectOfImage(img('blob:https://deck.test/photo', 801, 533)), 801 / 533, 'asked once');
+  assert.equal(await kit.aspectOfImage(img('/refused.svg', 300, 188)), 300 / 188);
+  assert.equal(kit.aspectOfImage(img('/gone.svg', 0, 0)), null, 'a broken picture has no shape');
+});
+
+test('a slide\'s shape comes from its size, so a hidden slide has one', () => {
+  const d = new JSDOM('<!doctype html><body><section style="display:none;width:960px;height:720px"></section></body>').window.document;
+  assert.equal(kit.slideAspectOf(d.querySelector('section')), 4 / 3);
+});

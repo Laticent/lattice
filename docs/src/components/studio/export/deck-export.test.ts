@@ -567,7 +567,7 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 		(inner as unknown as { __feybonMeasure: unknown }).__feybonMeasure = registry;
 		try {
 			const out = await bakeDeckSections(render());
-			expect(registry.idle).toHaveBeenCalledWith(4000);
+			expect(registry.idle).toHaveBeenCalledWith(8000);
 			expect(registry.settle).toHaveBeenCalledTimes(1);
 			expect(out?.sections.join('')).not.toContain('data-logo-wall="measuring"');
 		} finally {

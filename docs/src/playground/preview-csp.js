@@ -39,7 +39,9 @@
 //   · font-src   — a deck's front-matter `style:` can carry `@font-face { src: url(…) }`.
 //                  The KaTeX CSS pulls its own faces from the SAME origin it was served
 //                  from, so that origin is allowed back in rather than hard-coded.
-//   · connect-src, object-src, base-uri, form-action — closed; nothing in a preview needs
+//   · connect-src — the site itself and `blob:`, which a preview already shows pictures from: an SVG's exact shape is read
+//     out of its text (lib/core/measure-kit.js). No other site.
+//   · object-src, base-uri, form-action — closed; nothing in a preview needs
 //     them, and each is an exfiltration route on its own.
 // `blob:` and `data:` stay open throughout: both are same-document payloads that reach no
 // network, and the Studio's own image handling depends on them.
