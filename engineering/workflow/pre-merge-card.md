@@ -288,7 +288,7 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    stands): the Simulator lifts the grade, not the claim.
    **Never dispatch a harness run yourself: ask the command center for it.** The harness job
    runs up to three macOS harnesses, one per lane, and one Windows harness (owner, 2027-01-01).
-   Each lane keeps one running and one waiting job (`concurrency: group: platform-harness-<os>`,
+   Each lane keeps one running and one waiting job (`concurrency: group: platform-harness-<os>`, plus `-lane-2` or `-lane-3`,
    `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
    replaces the waiting one, so two sessions that dispatch on their own cancel each other.
    Send the command center one line naming the PR, the branch and the `harness` input (and

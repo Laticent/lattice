@@ -119,7 +119,8 @@ do:
       Keep one queue per OS and dispatch each run yourself. Up to three macOS runs go at once, one per
       lane (1, 2, 3), and one Windows run (owner, 2027-01-01, event b85f89e6). Send the next macOS run to a
       free lane, and to a busy lane only once its previous run is in progress: each lane keeps one running
-      and one waiting job, and a new dispatch replaces the waiting one. The ask names the PR, the branch and
+      and one waiting job, and a new dispatch replaces the waiting one. Never
+      dispatch a PR's second run for an OS until its first has ended. The ask names the PR, the branch and
       the `harness` input (and `harness_os` for Windows): `gh workflow run platform-suites.yml --ref <branch>
       -f harness=<PR> -f harness_lane=<lane>`. Leave `harness_lane` out for Windows, and for a branch without
       that input, which runs in lane 1.

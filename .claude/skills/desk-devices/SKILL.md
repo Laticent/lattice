@@ -55,7 +55,7 @@ whose surface was never reached.
    center. Up to three macOS harnesses run at once, one per lane, and one Windows harness
    (owner, 2027-01-01). The command center keeps one queue per OS, picks the macOS lane, and dispatches to a busy lane only once
    its previous run has left the waiting slot (it is in progress): each lane keeps one running and one waiting job
-   (`concurrency: group: platform-harness-<os>` in `.github/workflows/platform-suites.yml`),
+   (`concurrency: group: platform-harness-<os>`, plus `-lane-2` or `-lane-3`, in `.github/workflows/platform-suites.yml`),
    and a new dispatch replaces the waiting one. A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
    the owner as a board action with its expected minutes.
 4. **Bring the owner one short real-device list** when only the owner can check: each item

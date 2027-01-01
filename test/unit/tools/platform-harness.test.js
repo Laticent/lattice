@@ -164,7 +164,8 @@ test('--on=<os> names the one harness a command is for, wherever it sits on the 
 function evaluate(template, github) {
   const startsWith = (s, prefix) => String(s ?? '').toLowerCase().startsWith(prefix.toLowerCase());
   const format = (s, ...args) => s.replace(/\{(\d)\}/g, (_, i) => args[i]);
-  const value = (expr) => new Function('github', 'startsWith', 'format', `return ${expr}`)(github, startsWith, format);
+  const contains = (list, s) => list.includes(s);
+  const value = (expr) => new Function('github', 'startsWith', 'format', 'contains', 'fromJSON', `return ${expr}`)(github, startsWith, format, contains, JSON.parse);
   const whole = template.match(/^\$\{\{((?:(?!\}\}).)*)\}\}$/);
   return whole ? value(whole[1]) : template.replace(/\$\{\{(.*?)\}\}/g, (_, expr) => value(expr) ?? '');
 }
@@ -172,8 +173,8 @@ function evaluate(template, github) {
 const workflow = yaml.load(fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'platform-suites.yml'), 'utf8'));
 const LANES = workflow.on.workflow_dispatch.inputs.harness_lane;
 /** The run's own group and the harness job's group for one dispatch; an input left out takes its default, as on GitHub. */
-function groups({ harness = '', harness_os = 'macos-26', harness_lane = LANES.default } = {}, runId = 1) {
-  const github = { run_id: runId, event: { pull_request: {}, inputs: { harness, harness_os, harness_lane } } };
+function groups({ harness = '', harness_os = 'macos-26', harness_lane = LANES.default, pr = null } = {}, runId = 1) {
+  const github = { run_id: runId, event: { pull_request: { number: pr }, inputs: { harness, harness_os, harness_lane } } };
   return {
     run: evaluate(workflow.concurrency.group, github),
     cancels: evaluate(workflow.concurrency['cancel-in-progress'], github),
@@ -187,6 +188,7 @@ test('three macOS harnesses run at once, one per lane, and Windows stays at one'
   assert.equal(new Set(macs).size, 3, 'each lane has its own group');
   assert.equal(macs[0], 'platform-harness-macos-26', 'lane 1 keeps the name a branch without lanes uses, so the two take turns');
   assert.equal(groups({ harness: '9' }).lane, macs[0], 'no lane named: lane 1');
+  assert.equal(groups({ harness: '9', harness_lane: '' }).lane, macs[0], 'an empty lane is lane 1, never a fourth');
   const windows = LANES.options.map((harness_lane) => groups({ harness: '9', harness_os: 'windows-2025', harness_lane }).lane);
   assert.deepEqual([...new Set(windows)], ['platform-harness-windows-2025'], 'a lane does nothing on Windows');
   assert.equal(workflow.jobs.harness.concurrency['cancel-in-progress'], false);
@@ -202,9 +204,11 @@ test('two harnesses never serve one pull request on one OS, whatever their lanes
   assert.notEqual(groups({ harness: '9', harness_os: 'windows-2025' }).run, first.run, 'the other OS does not wait');
 });
 
-test('a suite dispatch still gets a group of its own', () => {
+test('a suite dispatch gets a group of its own, and a push to a pull request replaces its older run', () => {
   assert.equal(groups({}, 71).run, 'platform-suites-71');
   assert.equal(groups({}, 71).cancels, true);
+  assert.equal(groups({ pr: 12 }, 71).run, 'platform-suites-12');
+  assert.equal(groups({ pr: 12 }, 71).cancels, true);
 });
 
 test('every harness polling at once stays within half of GITHUB_TOKEN\'s 1,000 requests an hour', () => {

@@ -89,7 +89,9 @@ permissions:
 concurrency:
   # Per pull request, so a new push replaces the old run; every other trigger gets its own group, so a manual dispatch
   # never cancels the nightly. A harness dispatch is grouped by its pull request and OS, and never cancels: two harnesses on
-  # the same PR and OS would both run every `/harness` comment, so the second waits for the first, whatever its lane.
+  # the same PR and OS would both run every `/harness` comment, so the second waits for the first, whatever its lane. Don't
+  # dispatch that second run until the first has ended: when it is let go it joins its lane's queue, where it would replace
+  # another PR's waiting run.
   group: platform-suites-${{ github.event.inputs.harness && format('harness-{0}-{1}', github.event.inputs.harness, github.event.inputs.harness_os) || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ !github.event.inputs.harness }}
 
@@ -263,7 +265,7 @@ jobs:
     runs-on: ${{ github.event.inputs.harness_os }}
     timeout-minutes: 105
     concurrency:
-      group: platform-harness-${{ github.event.inputs.harness_os }}${{ startsWith(github.event.inputs.harness_os, 'macos') && github.event.inputs.harness_lane != '1' && format('-lane-{0}', github.event.inputs.harness_lane) || '' }}
+      group: platform-harness-${{ github.event.inputs.harness_os }}${{ startsWith(github.event.inputs.harness_os, 'macos') && contains(fromJSON('["2","3"]'), github.event.inputs.harness_lane) && format('-lane-{0}', github.event.inputs.harness_lane) || '' }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -321,7 +323,7 @@ jobs:
           IDLE_MINUTES: '15'
           DEADLINE_MINUTES: '90'
           # GitHub allows GITHUB_TOKEN 1,000 API requests an hour for the whole repository. Four harnesses (three macOS, one
-          # Windows) polling every 15 s would use 960 of them; at 30 s they use at most 480.
+          # Windows) polling every 15 s would use about 960 of them; at 30 s about 480. A branch from before this line polls at 15 s.
           POLL_SECONDS: '30'
         run: node tools/platform-harness.js
       - name: Upload every job's log and artifacts
