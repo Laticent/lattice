@@ -167,29 +167,56 @@ test('a Reload press that did not reload says whether the run could judge it: a 
 	assert.equal(reloadTapReading({ events: [] }), 'no touch reached the page, so this run cannot judge Reload');
 });
 
-test('a card from a slow page, before any sub-file was asked for, is not taken for the fault: the probe waits for the first cut', async () => {
+test('the card of a slow page is not taken for the fault: the probe waits for the card that says the engine did not load', async () => {
 	const { runEngineRetryProbe } = await load();
 	const upstream = http.createServer((_req, res) => res.end('ok'));
 	await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
-	// A page whose slow-slide card is up at once. It asks for its first sub-file only after the probe has read that card, and
-	// its engine loads once Retry is pressed.
+	// A page that runs the probe's own scripts. Its slow-slide card is up from the start and still up after the first cut; the
+	// engine's card comes a few reads later, and the engine loads once Retry is pressed on it.
+	const SLOW = 'This preview couldn’t render — the slide did not finish loading; check the connection, then Retry.';
+	const ENGINE = 'This preview couldn’t render — the slide engine did not load; check the connection, then Retry.';
 	let origin = '';
-	let asked = false;
-	let retried = false;
+	let text = SLOW;
+	let reads = 0;
+	const pressedOn = [];
+	const window = {};
+	const button = {
+		textContent: 'Retry',
+		click() {
+			pressedOn.push(text);
+			window.FeybonPlayground = {};
+		},
+	};
+	const card = {
+		get textContent() {
+			return text;
+		},
+		querySelector: () => button,
+	};
+	const document = { querySelector: (s) => (s.endsWith('__retry') ? button : card), querySelectorAll: () => [] };
+	let ask;
+	const asked = new Promise((done) => {
+		ask = () => http.get(`${origin}/playground/v/x/esm/chunk-A.js`, { agent: false }).on('error', done);
+	});
+	const readAgain = (tick) => {
+		if (++reads === 4) text = ENGINE;
+		// Not before the cut: the engine cannot have failed without it.
+		asked.then(() => setImmediate(tick));
+	};
 	const wd = async (_method, url, body) => {
 		if (url.endsWith('/url')) origin = new URL(body.url).origin;
-		if (url.endsWith('/execute/sync') && body.script.includes('.click()')) retried = true;
+		const run = (...args) => new Function('document', 'window', 'setTimeout', body.script)(document, window, readAgain, ...args);
+		if (url.endsWith('/execute/sync')) return run();
+		// The script reads its callback as the last of `arguments`.
 		if (!url.endsWith('/execute/async')) return '';
-		if (!asked) {
-			asked = true;
-			setImmediate(() => http.get(`${origin}/playground/v/x/esm/chunk-A.js`, { agent: false }).on('error', () => {}));
-		}
-		return { hit: true, last: retried ? 'loaded' : 'card' };
+		setImmediate(ask);
+		return new Promise((done) => run(done));
 	};
 	try {
 		const r = await runEngineRetryProbe(wd, 1, `http://127.0.0.1:${upstream.address().port}`);
 		assert.equal(r.ok, true, r.error);
-		assert.match(r.steps[0].detail, /1 sub-file requests cut/);
+		assert.deepEqual(pressedOn, [ENGINE], 'Retry is pressed once, on the card of the fault');
+		assert.match(r.steps[0].detail, /1 sub-file requests cut; the card: "This preview couldn’t render — the slide engine did not load/);
 	} finally {
 		upstream.close();
 	}

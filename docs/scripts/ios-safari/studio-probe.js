@@ -61,7 +61,7 @@ async function feybonStudioProbe() {
 	};
 	const narrow = innerWidth <= 699;
 
-	/** Replace the deck source the way a person pasting does: one insertText into the focused editor. */
+	/** Replace the deck source the way a person pasting does: one edit in the focused editor (show-editor.js `feybonReplaceDeck`). */
 	const setDeck = async (text) => {
 		// Re-taps the Markdown source pane until the editor shows, and never taps the inert skeleton (show-editor.js, #2911).
 		const el = await feybonShowDeckEditor();

@@ -179,7 +179,13 @@ export async function startFaultProxy(target, mode = 'drop') {
 }
 
 const PREVIEW = '[aria-label="Live deck preview"]';
-/** In-page: the engine global, else the card's button word, else nothing. Shows the preview pane on a phone. */
+/**
+ * In-page: the engine global, else the card's button word, else nothing. Shows the preview pane on a phone.
+ *
+ * A SLOW PAGE PUTS UP THE SAME CARD, with other words: a slide that has not finished in 30 s "did not finish loading". On a
+ * starved Mac `engine.js` alone took 22 s, and that card came before Safari had asked for one sub-file (iPad, run
+ * 52406841391). It is `slow` here, which no wait takes for an answer: the engine's own card replaces its words.
+ */
 const STATE_EXPR = `(() => {
 	if (window.FeybonPlayground) return 'loaded';
 	const card = document.querySelector('${PREVIEW} .nacre-failed');
@@ -188,24 +194,11 @@ const STATE_EXPR = `(() => {
 		if (tab && !window.__engineRetryTab) { window.__engineRetryTab = true; tab.click(); }
 		return '';
 	}
+	if (/did not finish loading|preview stopped loading/.test(card.textContent)) return 'slow';
 	const word = card.querySelector('.nacre-failed__retry')?.textContent.trim();
 	if (!word && /close this tab and open the page again/i.test(card.textContent)) return 'closetab';
 	return word === 'Reload' ? 'reload' : 'card';
 })()`;
-
-/**
- * The page's first answer once the fault is on, from `look(ms)`. A SLOW PAGE SHOWS THE SAME CARD: the Studio puts it up when a
- * slide has not finished in 30 s, and on a starved Mac `engine.js` alone took 22 s, so the card came before Safari had asked
- * for one sub-file (iPad, run 52406841391). That card is not this fault's: wait for the first cut, which is, and look again.
- */
-async function cardFromTheFault(state, look, mode) {
-	const end = Date.now() + 150000;
-	const first = await look(150000);
-	if (first !== 'card' || state.cut) return first;
-	console.log(`engine retry ${mode}: a card came before any sub-file was asked for (a slow page); waiting for the first cut`);
-	while (!state.cut && Date.now() < end) await new Promise((done) => setTimeout(done, 100));
-	return state.cut ? look(Math.max(1000, end - Date.now())) : first;
-}
 
 /**
  * Run the probe in session `id` through `wd` (run.mjs's WebDriver call). `base` is the served docs site.
@@ -280,7 +273,7 @@ export async function runEngineRetryProbe(wd, id, base, mode = 'drop') {
 	try {
 		proxy.state.fail = true;
 		await wd('POST', `/session/${id}/url`, { url: `${proxy.origin}/studio/` });
-		const first = await cardFromTheFault(proxy.state, (ms) => waitFor(`last === 'card' || last === 'reload' || last === 'loaded'`, ms), mode);
+		const first = await waitFor(`last === 'card' || last === 'reload' || last === 'loaded'`, 150000);
 		r.card = first === 'card' || first === 'reload';
 		r.cut = proxy.state.cut;
 		// What the card said, so a card that did not come from the fault names its own cause.
