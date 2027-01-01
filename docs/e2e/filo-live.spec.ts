@@ -21,8 +21,13 @@ import { onVault, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
-/** The deck source this page holds: what the Studio last saved. */
-const sourceOf = (page: Page) => savedText(page);
+/** The deck source this page holds: what the Studio last saved. It waits for a save that is on its way, so a check that words
+ *  are NOT there never passes on a deck it could not read. */
+async function sourceOf(page: Page): Promise<string> {
+	let text: string | null = null;
+	await expect.poll(async () => (text = await savedText(page)) !== null, { message: 'the deck is saved', timeout: 20_000 }).toBe(true);
+	return text ?? '';
+}
 
 /** The undo chord as the page's platform binds it (studio-filo.ts `undoChord`). */
 async function undoChord(page: Page): Promise<void> {

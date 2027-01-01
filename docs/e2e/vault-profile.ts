@@ -138,15 +138,15 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 /** The open deck's id, from the Studio's own record of it. */
 export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId as string | undefined);
 
-/** The open deck's text once the vault holds it, and '' while it does not: this tab's startup copy, when its hash is the
- *  stored file's. */
-export async function savedText(page: Page): Promise<string> {
+/** The open deck's text once the vault holds it, and null while it does not (an empty deck is ''): this tab's startup copy,
+ *  when its hash is the stored file's. */
+export async function savedText(page: Page): Promise<string | null> {
 	const copy = await page.evaluate(() => {
 		const own = JSON.parse(sessionStorage.getItem('feybon-studio-tab-boot-src') ?? 'null');
 		return (own ?? JSON.parse(localStorage.getItem('feybon-studio-boot-src') ?? 'null')) as { id?: string; text?: string } | null;
 	});
-	if (!copy?.id || copy.text === undefined) return '';
-	return (await storedDecks(page))[`Decks/${copy.id}.md`] === (await sha(page, copy.text)) ? copy.text : '';
+	if (!copy?.id || copy.text === undefined) return null;
+	return (await storedDecks(page))[`Decks/${copy.id}.md`] === (await sha(page, copy.text)) ? copy.text : null;
 }
 
 /** This tab has the built-in deck `id` open, its vault is ready, and nothing ever saved the deck: no mark in the index, no
