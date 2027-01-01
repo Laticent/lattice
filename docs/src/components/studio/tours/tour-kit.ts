@@ -109,9 +109,30 @@ const sheetOpen = (): boolean => !!visible('[role="dialog"], [role="menu"]')();
 export const openMenu: TourStep = { point: visible(MENU), click: true, act: (a) => a.setMenu(true), until: () => menuRow('Settings')() !== null, settle: 300 };
 /** Close whatever a tour opened, and wait until it has left the screen. */
 export const close: TourStep = { instant: true, act: (a) => a.closeAll(), until: () => !sheetOpen(), settle: 300 };
-/** Press a panel's own button on the word that names it, then ring the panel's title while the line explains it. Left
+/** The panel is open and has stopped sliding in: a stroke drawn sooner ends where its title was, off the screen. */
+const arrived = (title: string) => (): boolean => {
+	const el = panelTitle(title)();
+	return !!el && !(el.closest('[role="dialog"]')?.getAnimations() ?? []).some((a) => a.playState === 'running');
+};
+/** The words of a panel's title. Its box can run the width of the header, and a stroke under that would leave the cursor far from them. */
+const titleWords = (title: string) => () => {
+	const el = panelTitle(title)();
+	if (!el) return null;
+	const words = document.createRange();
+	words.selectNodeContents(el);
+	return {
+		getBoundingClientRect: () => {
+			const box = el.getBoundingClientRect();
+			const r = words.getBoundingClientRect();
+			// A title cut short with an ellipsis still measures its full length.
+			return new DOMRect(r.left, r.top, Math.min(r.right, box.right) - r.left, r.height);
+		},
+	};
+};
+/** Press a panel's own button on the word that names it, then underline the panel's title, and rest
+ *  beside it, while the line explains it. Left
  *  out when its button is not there: a tablet turned on its side mid-tour has other rows in its menu. */
-export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: () => panelTitle(title)() !== null, circle: panelTitle(title), settle: 700 });
+export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: arrived(title), gesture: { kind: 'underline', target: titleWords(title) }, settle: 700 });
 /** A beat about a control the header drops on the narrowest tablets (under 768 px), where its row in the ☰ stands in for it. */
 export const reach = (find: () => HTMLElement | null, row: string, step: TourStep): TourStep[] => [
 	{ ...openMenu, when: () => find() === null },

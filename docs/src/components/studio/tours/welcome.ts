@@ -36,7 +36,7 @@ const layoutName = visible('[aria-label^="Layout: "]');
 /** The deck's palette; its panel when the visitor left another of its tabs open. */
 const palette = (title: string) => (): HTMLElement | null => visible('[aria-label="Choose deck palette"]')() ?? panelTitle(title)();
 /** The line about the deck's look: press the door to its settings, then ring the palette in them. */
-const look = (door: () => HTMLElement | null, title: string): TourStep[] => [{ ...panel(L.theme, door, 'Deck', title), circle: palette(title) }, close];
+const look = (door: () => HTMLElement | null, title: string): TourStep[] => [{ ...panel(L.theme, door, 'Deck', title), gesture: undefined, circle: palette(title) }, close];
 const jump: TourStep[] = [
 	// Show the jump the line promised, then put the deck back on the slide the visitor had.
 	{ point: railSlide(3), click: true, act: (a) => a.gotoSlide(2), settle: 1400 },

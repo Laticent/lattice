@@ -41,6 +41,8 @@ type Row = {
 	part?: boolean;
 	/** The ☰ menu is the way to it. */
 	menu?: boolean;
+	/** The deck shows as an article. */
+	article?: boolean;
 	/** Slides the line shows, by number: each must be the current one at some moment of it. */
 	slides?: number[];
 	/** Words the live slide must show during it. */
@@ -86,7 +88,7 @@ function script(tour: Tour, device: Device): Row[] {
 				{ says: 'This is Read' },
 				{ says: 'The strip along the bottom', at: /Slide navigator/, slides: [1, 3] },
 				{ says: 'Light and dark are in the menu', at: /^Dark/, open: 'Menu', menu: true },
-				{ says: 'Read as an article turns', at: /^Read as an article/ },
+				{ says: 'Read as an article turns', at: /^Read as an article/, article: true },
 				{ says: 'Back to the deck', at: /^Back to the deck/ },
 				{ says: 'And Edit this slide', at: /^Edit this slide/ },
 				{ says: 'Present and Share are', at: /^Present/, menu: narrow },
@@ -164,8 +166,13 @@ type Seen = {
 	say: string;
 	/** Every place the cursor came to rest: the names around it from the inside out, whether the caption or Exit lay over it, and how long (ms). */
 	rests: { at: string; covered: boolean; ms: number }[];
-	/** How long the caption or Exit lay over the title of an open panel (ms). */
+	/** How long the caption or Exit lay over the title of an open panel (ms), and how long the resting cursor lay over its words. */
 	titleCovered: number;
+	titleUnderCursor: number;
+	/** How long the cursor rested off the edge of the screen (ms). */
+	away: number;
+	/** How long the deck was there to read as an article (ms). */
+	article: number;
 	/** What was open, as titles, and for how long (ms). */
 	open: Record<string, number>;
 	slides: number[];
@@ -220,7 +227,7 @@ function watch(): void {
 		if (!stage || !say || /^(click|press) anywhere/.test(say)) return;
 		let line = log.at(-1);
 		if (line?.say !== say) {
-			line = { say, rests: [], titleCovered: 0, open: {}, slides: [], drawn: '', lost: 0 };
+			line = { say, rests: [], titleCovered: 0, titleUnderCursor: 0, article: 0, away: 0, open: {}, slides: [], drawn: '', lost: 0 };
 			log.push(line);
 		}
 		const words = stage.querySelector('.vetrina-narration')?.getBoundingClientRect();
@@ -237,11 +244,21 @@ function watch(): void {
 			if (rest?.at === at && rest.covered === covered) rest.ms += since;
 			else line.rests.push({ at, covered, ms: since });
 		}
+		const resting = x === last.x && y === last.y;
 		last = { x, y };
 		const panels = [...document.querySelectorAll('[role="dialog"], [role="menu"], [data-studio-pane], [data-settings-dock]')].filter((e) => shown(e));
 		const open = panels.map(title).filter(Boolean);
 		const titles = panels.flatMap((e) => [...e.querySelectorAll('h2')].slice(0, 1)).map((e) => e.getBoundingClientRect());
 		if (titles.some((t) => t.width && over.some((r) => t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top))) line.titleCovered += since;
+		// The arrow's own size, from its tip. A phone's title runs the width of the sheet, so it is the words that count.
+		const titleWords = panels.flatMap((e) => [...e.querySelectorAll('h2')].slice(0, 1)).map((e) => {
+			const range = document.createRange();
+			range.selectNodeContents(e);
+			return range.getBoundingClientRect();
+		});
+		if (resting && titleWords.some((t) => t.width && x < t.right && x + 14 > t.left && y < t.bottom && y + 18 > t.top)) line.titleUnderCursor += since;
+		if (resting && (x < 0 || y < 0 || x > innerWidth || y > innerHeight)) line.away += since;
+		if (document.querySelector('.st-read-article')) line.article += since;
 		const key = [...new Set(open)].sort().join(' + ');
 		line.open[key] = (line.open[key] ?? 0) + since;
 		const inPresent = [...document.querySelectorAll('[role="dialog"]')].find((e) => e.querySelector('[aria-label="Exit present"]'));
@@ -270,6 +287,9 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 		if (row.at) for (const r of line.rests) if (r.covered && r.ms > 1000) out.push(`${where}: the caption lay over the cursor on "${r.at}" for ${Math.round(r.ms)} ms`);
 		// Only where the line opens the panel: a line about a row low in it may put the caption over the title.
 		if (row.open !== rows[i - 1]?.open && line.titleCovered > 1000) out.push(`${where}: the caption lay over the panel's title for ${Math.round(line.titleCovered)} ms`);
+		if (line.titleUnderCursor > 1000) out.push(`${where}: the cursor rested on the words of the panel's title for ${Math.round(line.titleUnderCursor)} ms`);
+		if (line.away > 1000) out.push(`${where}: the cursor was off the screen for ${Math.round(line.away)} ms`);
+		if (row.article && line.article < 1000) out.push(`${where}: the article was there for ${Math.round(line.article)} ms`);
 		if (row.open && (line.open[row.open] ?? 0) < (row.part ? 500 : EXPLAINED_MS)) out.push(`${where}: "${row.open}" should be open alone, and what was open is ${JSON.stringify(line.open)}`);
 		// Anything else that was open. The menu may show on a line that goes through it and at the end of the line before; where every pane shares
 		// one slot, the last one stays until this one takes its place, and so does the other tab of the settings panel.
