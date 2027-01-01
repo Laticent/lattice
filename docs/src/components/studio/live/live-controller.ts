@@ -5,7 +5,6 @@ import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
-import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { coerceRecipe } from '../finish-generate';
@@ -17,10 +16,9 @@ import { DECK_TOO_BIG, MAX_DECK_BYTES } from './deck-size';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
-import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
-import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { liveTransport } from './live-transport';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
@@ -1070,7 +1068,7 @@ export class LiveController {
 			const { opened, key } = await this.openSave(save);
 			if (!opened.tokens.length) return done();
 			const session = createSession({
-				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
+				transport: liveTransport(save.room, opened.secret),
 				// Nothing of the deck goes either way: everyone keeps the text they have.
 				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
 				host: { yields: true, name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
@@ -1255,7 +1253,7 @@ export class LiveController {
 		const key = args.key ?? null;
 		const audio = new LiveAudio(() => this.host.rerender());
 		this.audio = audio;
-		const transport = trysteroTransport(args.room, args.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN });
+		const transport = liveTransport(args.room, args.secret);
 		this.timeline = () => transport.timeline?.() ?? [];
 		this.pairs = () => transport.pairs?.().catch(() => []) ?? Promise.resolve([]);
 		const session = createSession({
