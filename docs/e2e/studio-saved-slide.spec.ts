@@ -116,7 +116,9 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 		// The seed runs while the page is parsed, so once the document is in, a copy is either there or never comes. A `deck=`
 		// that names this same deck keeps it (saved-slide.ts `addressOpens`), which also shows the check can see one.
 		for (const [link, copies] of [['?deck=another-deck', 0], ['#/3', 0], ['?deck=welcome', 1]] as const) {
-			await page.goto('about:blank');
+			// Only gone from the Studio, not loaded: under load Playwright's Firefox can lose the blank page's `load`
+			// (engineering/gotchas/browser-engine.md).
+			await page.goto('about:blank', { waitUntil: 'commit' });
 			await page.goto(`/studio/${link}`, { waitUntil: 'domcontentloaded' });
 			expect(await page.locator(COPY).count(), link).toBe(copies);
 		}
@@ -124,10 +126,10 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 	});
 });
 
-// A FIRST VISIT has no copy of its own, so the shell paints the one the build made (scripts/bake-studio-first-slide.mjs).
 /** The app's own file, as Astro asks for it first and, a second after a failure, once more (`?astro-retry=<time>`). */
 const APP = /\/_astro\/StudioIsland\.[^/]*\.js(\?|$)/;
 
+// A FIRST VISIT has no copy of its own, so the shell paints the one the build made (scripts/bake-studio-first-slide.mjs).
 // The app's code is held until the copy shows: the shell takes no copy once the app has mounted, and on a fast local link
 // the app can win. The engine and the newcomer bake (`<mode>.json`, which the app paints) stay out, so only the copy can show.
 async function holdLiveSlide(page: import('@playwright/test').Page) {
