@@ -1,10 +1,15 @@
 /**
  * Unit: tools/platform-harness.js — the warm harness's pure parts: which comments are commands, which authors may drive
- * the runner, which rebuilds a change needs, and that no token reaches a job's environment.
+ * the runner, which rebuilds a change needs, and that no token reaches a job's environment. And the workflow's lanes:
+ * which dispatches run together and which wait.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const yaml = require('js-yaml');
 const { parseCommand, authorized, refusalNotice, checkoutDrift, commitLabel, reservedEnv, canWrite, rebuildFor, inlineAssignments, redact, tail, jobEnv, MARK } = require(path.join(__dirname, '..', '..', '..', 'tools', 'platform-harness.js'));
 
 test('a comment that does not start with /harness is not a command', () => {
@@ -155,4 +160,95 @@ test('--on=<os> names the one harness a command is for, wherever it sits on the 
   assert.deepEqual(parseCommand('/harness suite x --on=macos-26 DEBUG=1'), { verb: 'suite', noBuild: false, suite: 'x', env: { DEBUG: '1' }, on: 'macos-26' });
   assert.equal(parseCommand('/harness sh --on=macos-26\n```bash\necho --on=x\n```').script, 'echo --on=x\n', 'only the first line is read');
   assert.equal(parseCommand('/harness status').on, undefined, 'no target: every harness');
+});
+
+/** Evaluate a workflow string as GitHub does for a dispatch: `&&`, `||`, `!`, `==` and `!=` on strings read the same in JavaScript. */
+function evaluate(template, github) {
+  const startsWith = (s, prefix) => String(s ?? '').toLowerCase().startsWith(prefix.toLowerCase());
+  const format = (s, ...args) => s.replace(/\{(\d)\}/g, (_, i) => args[i]);
+  const contains = (list, s) => list.includes(s);
+  const value = (expr) => new Function('github', 'startsWith', 'format', 'contains', 'fromJSON', `return ${expr}`)(github, startsWith, format, contains, JSON.parse);
+  const whole = template.match(/^\$\{\{((?:(?!\}\}).)*)\}\}$/);
+  return whole ? value(whole[1]) : template.replace(/\$\{\{(.*?)\}\}/g, (_, expr) => value(expr) ?? '');
+}
+
+const workflow = yaml.load(fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'platform-suites.yml'), 'utf8'));
+const LANES = workflow.on.workflow_dispatch.inputs.harness_lane;
+/** The run's own group and the harness job's group for one dispatch; an input left out takes its default, as on GitHub. */
+function groups({ harness = '', harness_os = 'macos-26', harness_lane = LANES.default, pr = null } = {}, runId = 1) {
+  const github = { run_id: runId, event: { pull_request: { number: pr }, inputs: { harness, harness_os, harness_lane } } };
+  return {
+    run: evaluate(workflow.concurrency.group, github),
+    cancels: evaluate(workflow.concurrency['cancel-in-progress'], github),
+    lane: evaluate(workflow.jobs.harness.concurrency.group, github),
+  };
+}
+
+test('three macOS harnesses run at once, one per lane, and Windows stays at one', () => {
+  assert.deepEqual(LANES.options, ['1', '2', '3']);
+  const macs = LANES.options.map((harness_lane, i) => groups({ harness: String(10 + i), harness_lane }).lane);
+  assert.equal(new Set(macs).size, 3, 'each lane has its own group');
+  assert.equal(macs[0], 'platform-harness-macos-26', 'lane 1 keeps the name a branch without lanes uses, so the two take turns');
+  assert.equal(groups({ harness: '9' }).lane, macs[0], 'no lane named: lane 1');
+  assert.equal(groups({ harness: '9', harness_lane: '' }).lane, macs[0], 'an empty lane is lane 1, never a fourth');
+  const windows = LANES.options.map((harness_lane) => groups({ harness: '9', harness_os: 'windows-2025', harness_lane }).lane);
+  assert.deepEqual([...new Set(windows)], ['platform-harness-windows-2025'], 'a lane does nothing on Windows');
+  assert.equal(workflow.jobs.harness.concurrency['cancel-in-progress'], false);
+});
+
+test('two harnesses never serve one pull request on one OS, whatever their lanes', () => {
+  // Both would run every `/harness` comment. The second dispatch waits; it never cancels the first.
+  const first = groups({ harness: '9', harness_lane: '1' }, 1);
+  const second = groups({ harness: '9', harness_lane: '2' }, 2);
+  assert.equal(first.run, second.run);
+  assert.equal(second.cancels, false);
+  assert.notEqual(groups({ harness: '10', harness_lane: '2' }).run, first.run, 'another PR does not wait');
+  assert.notEqual(groups({ harness: '9', harness_os: 'windows-2025' }).run, first.run, 'the other OS does not wait');
+});
+
+test('a suite dispatch gets a group of its own, and a push to a pull request replaces its older run', () => {
+  assert.equal(groups({}, 71).run, 'platform-suites-71');
+  assert.equal(groups({}, 71).cancels, true);
+  assert.equal(groups({ pr: 12 }, 71).run, 'platform-suites-12');
+  assert.equal(groups({ pr: 12 }, 71).cancels, true);
+});
+
+test('every harness polling at once stays within half of GITHUB_TOKEN\'s 1,000 requests an hour', () => {
+  const step = workflow.jobs.harness.steps.find((s) => s.run === 'node tools/platform-harness.js');
+  const harnesses = LANES.options.length + 1; // and the Windows one
+  assert.ok(harnesses * (3600 / Number(step.env.POLL_SECONDS)) <= 500);
+});
+
+test('the run checks out the PR\'s own branch, from `main` or from that branch, and never a fork\'s', (t) => {
+  const steps = workflow.jobs.harness.steps;
+  const find = steps.find((s) => s.id === 'pr');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-pr-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // A stand-in `gh` that answers with the head the test names.
+  fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\n[ -n "$HEAD_ANSWER" ] || exit 1\necho "$HEAD_ANSWER"\n', { mode: 0o755 });
+  const resolve = (env) => {
+    const out = path.join(dir, 'out');
+    fs.writeFileSync(out, '');
+    const r = spawnSync('bash', ['-eo', 'pipefail', '-c', find.run], {
+      encoding: 'utf8',
+      env: { PATH: `${dir}${path.delimiter}${process.env.PATH}`, GITHUB_OUTPUT: out, REPO: 'o/r', PR: '9', RUN_REF: 'main', MAIN: 'main', HEAD_ANSWER: 'o/r fix/a', ...env },
+    });
+    return r.status === 0 ? fs.readFileSync(out, 'utf8').trim() : 'refused';
+  };
+  assert.equal(resolve({}), 'branch=fix/a');
+  assert.equal(resolve({ RUN_REF: 'fix/a' }), 'branch=fix/a');
+  assert.equal(resolve({ RUN_REF: 'fix/b' }), 'refused', 'another branch');
+  assert.equal(resolve({ HEAD_ANSWER: 'fork/r fix/a' }), 'refused', 'a fork');
+  assert.equal(resolve({ HEAD_ANSWER: 'null fix/a' }), 'refused', 'a deleted fork');
+  assert.equal(resolve({ HEAD_ANSWER: '' }), 'refused', 'no such PR');
+  assert.equal(resolve({ PR: '9/../8' }), 'refused', 'not a number');
+
+  const checkout = steps.findIndex((s) => String(s.uses).startsWith('actions/checkout@'));
+  assert.ok(steps.indexOf(find) < checkout, 'refused before the code is on the machine');
+  assert.match(steps[checkout].with.ref, /^refs\/heads\/\$\{\{ steps\.pr\.outputs\.branch \}\}$/);
+  assert.match(steps.find((s) => s.run === 'node tools/platform-harness.js').env.BRANCH, /^\$\{\{ steps\.pr\.outputs\.branch \}\}$/);
+});
+
+test('the harness never saves a cache: from `main` it would reach every branch and the release workflows', () => {
+  assert.equal(workflow.jobs.harness['cache-mode'], 'read');
 });

@@ -38,6 +38,7 @@ describe('photos in the Trash', () => {
 		libraryScope: LIBRARY_SCOPE,
 		staged: () => [],
 		restoreStaged: () => false,
+		freeStaged: async () => {},
 		purgeStaged: () => false,
 		settled: async () => {},
 	};
@@ -65,6 +66,19 @@ describe('photos in the Trash', () => {
 		const file = await (await vault()).read(saved.vault as string);
 		expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes(256, 1));
 		expect(await listDeleted(deps)).toEqual([]);
+	});
+
+	it('Restore on a deck whose move to the Trash was refused brings it back from its stage', async () => {
+		const item: DeletedItem = { key: 'deck:d1', kind: 'deck', id: 'd1', name: 'Stuck', deletedAt: 1, purgeAt: 2, staged: true };
+		let moving = true;
+		const stuck = { ...deps, freeStaged: async () => void (moving = false), restoreStaged: () => !moving, restoreDeck: async () => Promise.reject(new Error('not in the Trash')) };
+		expect(await restoreDeleted(item, stuck)).toEqual({ message: 'Restored “Stuck”' });
+	});
+
+	it('Delete now on a deck the vault would not take says so, and nothing is purged', async () => {
+		const item: DeletedItem = { key: 'deck:d1', kind: 'deck', id: 'd1', name: 'Stuck', deletedAt: 1, purgeAt: 2, staged: true };
+		const still = { ...deps, staged: () => [{ id: 'd1', name: 'Stuck', at: 1 }], purgeStaged: () => true };
+		await expect(deleteNow(item, still)).rejects.toThrow(/would not take the change/);
 	});
 
 	it('a deleted photo with no thumbnail in its record shows its own picture, read from the Trash', async () => {
@@ -164,6 +178,7 @@ function deckDeps(v: VaultHandle, dv: DeckVault) {
 		deckOnShelf: () => true,
 		nameTaken: async () => false,
 		libraryScope: 'library',
+		freeStaged: async () => {},
 		staged: () => [...stage].map(([id, s]) => ({ id, ...s })),
 		restoreStaged: (id) => stage.delete(id),
 		purgeStaged: (id) => {

@@ -88,17 +88,7 @@ async function feybonLogoWallProbe() {
 	/** Replace the deck source the way a person pasting does (panes-probe.js `setDeck`). */
 	const setDeck = async (text) => {
 		const el = await feybonShowDeckEditor(Math.max(1000, Math.min(150000, left())));
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) {
-			el.select();
-			if (!document.execCommand('insertText', false, text)) {
-				el.value = text;
-				el.dispatchEvent(new Event('input', { bubbles: true }));
-			}
-		} else {
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, text);
-		}
+		feybonReplaceDeck(el, text);
 		if (narrow) {
 			const prev = await until(() => button('Preview'), 15000, 'the Preview button');
 			prev.click();

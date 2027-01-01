@@ -1,0 +1,59 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "tap-wobble",
+  "kind": "helper",
+  "purpose": "Keeps a tap working while an overlay locks the page's scroll: a move of up to 8 px never reaches the lock, because Safari on iOS sends no click after a stopped touchmove.",
+  "whenToUse": [
+    {
+      "title": "In a primitive that locks the scroll",
+      "body": "Sheet and Dialog import it for its effect, and TapAway brings it to Select and DropdownMenu. A new overlay that locks the page should too."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Imported late",
+      "body": "Its listener must be on the document before the lock's own, so never load it when the overlay opens."
+    }
+  ],
+  "related": [
+    {
+      "name": "sheet",
+      "when": "uses it"
+    },
+    {
+      "name": "dialog",
+      "when": "uses it"
+    },
+    {
+      "name": "tap-away",
+      "when": "uses it"
+    }
+  ],
+  "exports": [
+    "TAP_WOBBLE",
+    "letTapsWobble"
+  ],
+  "dependencies": {
+    "npm": [],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "letTapsWobble(doc)",
+      "type": "(doc: Document) => () => void",
+      "description": "Wires the rule on a document and returns the function that unwires it. Importing the file wires the page's own document."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "A tap by an unsteady finger still presses the button."
+    ]
+  },
+  "states": [
+    "on while body has data-scroll-locked"
+  ]
+}

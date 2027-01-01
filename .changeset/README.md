@@ -7,7 +7,7 @@ the native form and the only one that can name a library.
 ## Add one
 
 ```sh
-npx changeset
+npm run changeset
 ```
 
 It asks which packages changed and how much, then writes a file like this. You
@@ -41,7 +41,7 @@ every series rendered in its light color. It now reads the palette after.
 
 A change nobody using the packages can see (tests, CI, docs tooling) needs no
 changeset, and neither does a change to the docs site, the Studio or the
-Playground alone, since none of them ships in a package. `npx changeset --empty` records that on purpose, if you want a record.
+Playground alone, since none of them ships in a package. `npm run changeset -- --empty` records that on purpose, if you want a record.
 
 ## What happens to it
 

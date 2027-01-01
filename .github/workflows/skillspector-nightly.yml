@@ -20,7 +20,9 @@ name: SkillSpector nightly (agent skill security scan)
 # rules, and the baseline was reviewed against this one. Bump it in a PR that re-runs
 # `npm run scan:skills` and reviews whatever it newly finds. Dependabot cannot see this pin.
 #
-# Report-only: stays green and files ONE rolling issue, like the rest of the nightly family.
+# A FINDING is report-only: the night stays green and files ONE rolling issue, like the rest of the nightly family.
+# A SCAN THAT DID NOT COMPLETE files the same issue and then turns the night red: ten nights in a row (2026-12-23 to
+# 2027-01-01) proved nothing, and their green runs hid it.
 # It never CLOSES that issue: adding a baseline rule turns a night green without fixing
 # anything, so a green night is not proof (test/unit/tools/nightly-alarm-contract.test.js).
 
@@ -48,10 +50,10 @@ env:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    # A timeout kills the scan step before `found` is written, and the night would pass in
-    # silence. Measured on a ubuntu-24.04 runner: the 38 targets one after another took 29.4 min
-    # (each scans twice: verdict, then SARIF), so scan-skills.sh runs one scan per core. 45 is
-    # the ceiling, not the budget.
+    # The scan step stops first, at 35: a stopped STEP leaves the later ones to file the issue and
+    # turn the night red; a job that hits its own limit ends as cancelled. Measured on a
+    # ubuntu-24.04 runner: the 38 targets one after another took 29.4 min (each scans twice:
+    # verdict, then SARIF), so scan-skills.sh runs one scan per core. Both are ceilings, not budgets.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +79,7 @@ jobs:
       - name: Scan every skill
         id: scan
         if: ${{ !cancelled() }}
+        timeout-minutes: 35
         run: |
           set -uo pipefail
           OUT="$GITHUB_WORKSPACE/skillspector.out"
@@ -87,19 +90,26 @@ jobs:
           tools/scan-skills.sh "$GITHUB_WORKSPACE/kits/ai" \
             --md "$GITHUB_WORKSPACE/skillspector.md" \
             --sarif-dir "$GITHUB_WORKSPACE/sarif" | tee "$OUT" || RC=${PIPESTATUS[0]}
-          # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the
-          # issue: a night that scanned nothing is not a clean night.
-          if [ "$RC" -eq 0 ]; then echo "found=false" >> "$GITHUB_OUTPUT"; else echo "found=true" >> "$GITHUB_OUTPUT"; fi
-          if [ "$RC" -ge 2 ]; then
-            echo "" >> "$GITHUB_WORKSPACE/skillspector.md"
-            echo "**The scan did not complete (exit $RC)**, so tonight proves nothing either way. See the run log." >> "$GITHUB_WORKSPACE/skillspector.md"
-          fi
           TARGETS=$(grep -oE '^targets=[0-9]+' "$OUT" | tail -n 1 | cut -d= -f2 || true)
           echo "targets=${TARGETS:-0}" >> "$GITHUB_OUTPUT"
+          # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the
+          # issue: a night that scanned nothing is not a clean night.
+          if [ "$RC" -eq 0 ] && [ "${TARGETS:-0}" -gt 0 ]; then echo "found=false" >> "$GITHUB_OUTPUT"; else echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          echo "rc=$RC" >> "$GITHUB_OUTPUT"
+          # Written only for a scan that ended and counted its targets, so a step stopped half-way is unfinished too.
+          if [ "$RC" -le 1 ] && [ "${TARGETS:-0}" -gt 0 ]; then echo "complete=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Job summary
         if: always()
-        run: cat "$GITHUB_WORKSPACE/skillspector.md" >> "$GITHUB_STEP_SUMMARY" || true
+        env:
+          COMPLETE: ${{ steps.scan.outputs.complete }}
+          RC: ${{ steps.scan.outputs.rc }}
+        run: |
+          if [ "$COMPLETE" != true ]; then
+            echo "" >> "$GITHUB_WORKSPACE/skillspector.md"
+            echo "**The scan did not complete ($([ -n "$RC" ] && echo "exit $RC" || echo "stopped before its end"))**, so tonight proves nothing either way. See the run log." >> "$GITHUB_WORKSPACE/skillspector.md"
+          fi
+          cat "$GITHUB_WORKSPACE/skillspector.md" >> "$GITHUB_STEP_SUMMARY" || true
 
       # After the verdict, so a failed upload (code scanning off for the repo) changes nothing.
       - name: Upload SARIF to code scanning
@@ -111,9 +121,10 @@ jobs:
           category: skillspector
 
       # `always() &&`: an `if:` with no status function is skipped when an earlier step failed,
-      # after `scan` has already recorded `found` (nightly-alarm-contract.test.js).
+      # after `scan` has already recorded `found` (nightly-alarm-contract.test.js). `!= 'false'`: a
+      # scan stopped half-way records nothing, and that files the issue too.
       - name: Open / append skillspector issue
-        if: always() && steps.scan.outputs.found == 'true' && github.ref == 'refs/heads/main'
+        if: always() && steps.scan.outputs.found != 'false' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -160,3 +171,10 @@ jobs:
             echo "_Proved by run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
           } > "$GITHUB_WORKSPACE/stand-down.md"
           gh issue comment "$ISSUE" --body-file "$GITHUB_WORKSPACE/stand-down.md" || true
+
+      # LAST, so the issue is filed first.
+      - name: Fail the night when the scan did not complete
+        if: always() && steps.scan.outputs.complete != 'true'
+        run: |
+          echo "::error::The skill scan did not complete, so tonight proves nothing. The job summary says why, and on main the [skillspector] issue too."
+          exit 1

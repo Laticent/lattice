@@ -162,7 +162,7 @@ The backslash is only an escape when what follows would have become a pill or a 
 is a broken pill attempt, so a regex is safe: `` `\[a-z]` `` and `` `\d+` `` are untouched
 and keep their backslash. Braces that belong to another language are never a pill attempt —
 a span holding a backslash (LaTeX `` `\{a,b\}` ``, a regex `` `\{2,3\}` ``), a regex interval
-(`` `{2,5}` ``) or a template tag (`` `{{name}}` ``) — so they get no warning and keep every
+(`` `{2,5}` ``) or a template tag (`` `{{name}}` ``) — so lint leaves them alone and they keep every
 backslash.
 
 **Fenced and indented code blocks are never touched at all** — they are not inline code,

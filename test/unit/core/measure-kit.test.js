@@ -15,6 +15,16 @@ const never = () => new Promise(() => {});
 
 test.beforeEach(() => kit.forget());
 
+// A list on a mocked clock, with every pack it gets, for the cases past the cap.
+function lateList(t) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const list = d.getElementById('l');
+  const calls = [];
+  return { d, list, calls };
+}
+
 test('run: every shape known now finishes in the same task, with no frame between', () => {
   const d = doc();
   const list = d.getElementById('l');
@@ -54,11 +64,7 @@ test('stability rule: a second run on a list being measured is refused, and a la
 
 test('cap: finishes with what is known when a shape never arrives', async (t) => {
   // The cap is a timer, so the test moves a mocked clock past it rather than sleeping three caps' worth.
-  mock.timers.enable({ apis: ['setTimeout'] });
-  t.after(() => mock.timers.reset());
-  const d = doc();
-  const list = d.getElementById('l');
-  const calls = [];
+  const { list, calls } = lateList(t);
   kit.run({ list, attr: 'data-x', sources: [() => 1, never], finish: (v) => calls.push(v), cap: 20 });
   await tick();
   mock.timers.tick(19);
@@ -180,11 +186,7 @@ test('aspectOfImage forgets a URL whose image is broken now', () => {
 });
 
 test('a late item: a list packed at the cap without it is packed once more when it arrives, and never again', async (t) => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  t.after(() => mock.timers.reset());
-  const d = doc();
-  const list = d.getElementById('l');
-  const calls = [];
+  const { d, list, calls } = lateList(t);
   const arrive = [];
   const late = () => new Promise((r) => { arrive.push(r); });
   kit.run({ list, attr: 'data-x', sources: [() => 1, late, late], finish: (v) => calls.push(v), cap: 20 });
@@ -265,16 +267,6 @@ test('a slide\'s shape comes from its size, so a hidden slide has one', () => {
   d.querySelector('section').style.cssText = 'display:none;width:100%;height:100%';
   assert.equal(kit.slideAspectOf(d.querySelector('section')), undefined, 'a percentage is not a size');
 });
-
-// A list on a mocked clock, with every pack it gets, for the cases past the cap.
-function lateList(t) {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  t.after(() => mock.timers.reset());
-  const d = doc();
-  const list = d.getElementById('l');
-  const calls = [];
-  return { d, list, calls };
-}
 
 test('an SVG whose text never comes: the browser\'s number stands in at the cap, and the exact shape still wins later', async (t) => {
   const { d, list, calls } = lateList(t);

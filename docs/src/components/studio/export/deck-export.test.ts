@@ -669,6 +669,15 @@ describe('missingImageReason', () => {
 		);
 	});
 
+	it('says to export again when a picture was only slow', () => {
+		const log = createImageFailureLog();
+		log.count = 1;
+		log.undrawn.add('/logos/acme.svg');
+		expect(missingImageReason(log)).toBe('the export could not load every image, so the file ships without: /logos/acme.svg');
+		log.late = true;
+		expect(missingImageReason(log)).toMatch(/acme\.svg\. The browser was slow to draw it: export again$/);
+	});
+
 	it('asserts no total, because `paths` can be a subset of what failed', () => {
 		// A CORS-blocked <img> fires the hook and can never be named, so "one image" beside
 		// a list of one would tell an author to stop looking while a second is still missing.
