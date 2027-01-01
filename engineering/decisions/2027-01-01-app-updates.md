@@ -20,7 +20,7 @@ It tells you one opening ahead. If the moment is wrong, it waits and asks the sa
 | A new version has been fetched | In a quiet moment, one small line: "Feybon 1.0.1 opens after your next long break. What's new / Hold" |
 | The next opening, after a night's rest | The new version, and one line: "Updated to 1.0.1. What's new / Go back". "Go back" is missing in the rare case that the older version could no longer read your decks |
 | You open it again after lunch | The version you had this morning |
-| You type, chat, export, record or read a deck | Nothing |
+| You type, chat, export, record or read a deck | No change. At most one small line, after five quiet minutes |
 | You present, rehearse, or are in a live session | Nothing, and no change for 48 hours after |
 | A conference | No change from your first talk until 48 hours after the last. For the first talk, press "Hold" |
 | You want peace for a while | Settings, "Hold updates": a day, a week, or until a date, 30 days at most |
@@ -35,7 +35,7 @@ It tells you one opening ahead. If the moment is wrong, it waits and asks the sa
 | An urgent security fix | It comes at the next opening, without the 8 hours and without the line ahead. Never within 48 hours after a talk, never during a hold, and with automatic updates off it asks |
 | A guest joins with a different version | They join. If the two versions cannot talk, Feybon says who must update, with one button |
 | The desktop app | The same settings in the same place. No "Go back": you would install the older version by hand |
-| A first visit, a private window, or a browser that cleared its storage | The newest version that has been out for a day |
+| A first visit, a private window, or a browser that cleared its storage | The newest version that has been out for a day, or an urgent fix at once |
 
 **What we cannot promise.** No clock can see a talk that is still to come. A person who stops at 10 pm and presents at
 9 am has rested for 11 hours, and so has a person who opens Feybon only to present. That is why it tells you ahead,
@@ -53,8 +53,8 @@ with "Hold" beside it.
 
 1. **The Studio gets releases.** Today every change we merge goes to feybon.studio at once, about 16 a day. *Only a
    release, with a number and notes, goes to feybon.studio, about once a week; everything else goes to a test address
-   that we use.* This alone ends most of the churn, and everything below rests on it. Or keep publishing every
-   change; then there is no "version" to choose. The price: a fix reaches people in days, not minutes.
+   that we use.* This alone ends most of the churn, and everything below rests on it. Or keep publishing every change;
+   then there is no "version" to choose. The price: a fix reaches people in days, not minutes.
 2. **After presenting.** *48 hours,* or your 24. The price of 48: after a talk, a new version comes a day later.
 3. **One opening ahead.** *Show "opens after your next long break / Hold" first*, or change over without a word. The
    price: a person who opens Feybon once a month updates a month later.
@@ -74,8 +74,8 @@ with "Hold" beside it.
   files of the one before, so a tab left open can ask for a file that is gone. `stale-deploy-recovery.js` then swaps
   the page for the newest build.
 - Files under `/_astro/` and `/playground/v/<hash>/` are named by their content, so two versions can sit side by side.
-  A few files the Studio reads keep one name for ever: `/studio/component-catalog.json`,
-  `/studio/modifier-vocab.json`, the voice lessons.
+  A few files the Studio reads keep one name forever: `/studio/component-catalog.json`, `/studio/modifier-vocab.json`,
+  the voice lessons.
 - #4672: on a small device the store goes from 6.7 MiB at the first launch to 17.6 after repeats and 30.5 after an
   update; on a strong one, 12.5, 25 and 39. Under pressure a browser clears everything for the site at once, decks
   included.
@@ -135,8 +135,8 @@ runs. We need four things:
    automatic, pace, holdUntil, usedAt, stagedAt }`. It changes only inside one read-and-write transaction. **The
    switch is one such write**: a crash leaves the old value or the new one.
 3. **The worker answers an opening with `current`'s page.** On the first visit there is no worker yet, so the server
-   decides: its `/` is the newest release that has been out for a day, and `current` takes that page's number. So the
-   rule holds from the first visit, on every device, without a full copy.
+   decides: its `/` is the newest release that has been out for a day (an urgent one at once), and `current` takes
+   that page's number. So the rule holds from the first visit, on every device, without a full copy.
 4. **Clean-up keeps every file of `current`, `ready` and `previous`.** It replaces both of today's rules, and is the
    rule #4672 asks for. A file is deleted only when no kept release names it and every open page has said which
    version it is.
@@ -150,9 +150,9 @@ diagram, which needs the line unless the browser still has its files (§10). The
 page downloads while idle, a few files at a time, not on a data saver, and not while presenting or live. The worker
 checks that the files are there again at the switch.
 
-**No room:** the partial version is removed, `current` stays, Settings says so. **No record:** the newest release that
-is a day old. **The record cannot be read within a second:** the page of the kept release, never the network's newest;
-a copy of the record sits beside the stored pages for this.
+**No room:** the partial version is removed, `current` stays, Settings says so. **No record:** the release the
+server's `/` gives. **The record cannot be read within a second:** the page of the kept release, never the network's
+newest; a copy of the record sits beside the stored pages for this.
 
 **Why not the browser's own waiting worker?** The browser starts it as soon as the last tab closes, and nothing can
 say no. So it cannot wait 8 hours, hold, or go back. Here the version is data, and the worker reads it.
@@ -170,7 +170,8 @@ have must be checked. This replaces the options in `2026-09-15-playground-asset-
 
 1. Is any other Studio page open, a reloading one included? Serve `current`.
 2. Is `ready` set and not `skip`, was it `announced` at an earlier opening, and does the test in §7 pass? If not,
-   serve `current`. With `automatic` off, `askedFor` must name it too. An urgent release needs no announcement.
+   serve `current`. With `automatic` off, `askedFor` must name it too. A yes counts as announced. An urgent release
+   needs no announcement.
 3. Ask `versions.json` whether `ready` is still good, for at most one second. No answer, or withdrawn: serve
    `current`.
 4. Write the record, and serve the new page.
@@ -247,9 +248,13 @@ that long, 48 hours have passed since `stagedAt`, there is no hold, and nobody h
 - **Withdrawing** is one line in `versions.json`, and the server's `/` moves back to the release before. The repair is
   always a new, higher number.
 - **`reset`** is the last way out: the worker, not the page, reads `versions.json` in the background at every opening,
-  so a broken release cannot stop it. `reset` empties the record, and the next opening takes what the server gives.
+  so a broken release cannot stop it. `reset` carries a number, and a device obeys each number once. It clears the
+  version fields and keeps the person's choices and times (automatic, pace, hold, `usedAt`, `stagedAt`). The next
+  opening then takes what the server gives. It is the one case that ignores a hold and the 48 hours, so it is only for
+  a release that cannot be escaped any other way.
 - **Urgent** is one word in that file. It skips the 8 hours, the day of waiting and the line ahead. With automatic
-  updates off it asks.
+  updates off it asks at the first quiet moment, whatever the pace, but not within 48 hours after a talk or during a
+  hold.
 
 **The way out is tested at every release**, from the real previous one: update, open a deck, edit, go back, reset. A
 release that fails this does not go out.
