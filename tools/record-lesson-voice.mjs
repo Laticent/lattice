@@ -198,6 +198,16 @@ async function hear(pcm, line, checks, wavBlob) {
 	return [...readVerdicts(await ask(text, wav), checks.length), whole];
 }
 
+/** One line as an mp3: takes until one is heard right, trimmed and encoded. Throws when none is. */
+async function recordLine(line, voice, { wavBlob, speechOnsetMs, compressClip }) {
+	const checks = soundsToCheck(line);
+	const { audio: a, takes } = await takeThatSoundsRight({ checks: [...checks, WHOLE_LINE], speak: () => geminiSpeak(spokenForm(line), voice), listen: (pcm) => hear(pcm, line, checks, wavBlob), takes: TAKES });
+	const pcm = trimSilence(a.audio, a.sampling_rate, speechOnsetMs);
+	const mp3 = await compressClip(wavBlob(pcm, a.sampling_rate), KBPS);
+	if (!mp3) throw new Error('the mp3 encoder did not load (npm i --no-save @breezystack/lamejs@1.2.7)');
+	return { bytes: Buffer.from(await mp3.arrayBuffer()), speechMs: Math.round((pcm.length / a.sampling_rate) * 1000), leadMs: Math.round(mp3.leadMs ?? 0), takes };
+}
+
 async function main() {
 	const dirs = await plan();
 	const voiceOf = () => tourVoice.voice;
@@ -246,17 +256,10 @@ async function main() {
 	let inARow = 0;
 	for (const [i, w] of todo.entries()) {
 		try {
-			const voice = voiceOf(w.dir);
-			const checks = soundsToCheck(w.text);
-			const { audio: a, takes } = await takeThatSoundsRight({ checks: [...checks, WHOLE_LINE], speak: () => geminiSpeak(spokenForm(w.text), voice), listen: (pcm) => hear(pcm, w.text, checks, wavBlob), takes: TAKES });
-			const pcm = trimSilence(a.audio, a.sampling_rate, speechOnsetMs);
-			const mp3 = await compressClip(wavBlob(pcm, a.sampling_rate), KBPS);
-			if (!mp3) throw new Error('the mp3 encoder did not load (npm i --no-save @breezystack/lamejs@1.2.7)');
-			const bytes = Buffer.from(await mp3.arrayBuffer());
-			const speechMs = Math.round((pcm.length / a.sampling_rate) * 1000);
+			const { bytes, speechMs, leadMs, takes } = await recordLine(w.text, voiceOf(w.dir), { wavBlob, speechOnsetMs, compressClip });
 			fs.mkdirSync(path.join(OUT, w.dir), { recursive: true });
 			fs.writeFileSync(path.join(OUT, w.dir, `${w.key}.mp3`), bytes);
-			recorded.set(`${w.dir}/${w.key}`, { bytes: bytes.length, speechMs, leadMs: Math.round(mp3.leadMs ?? 0) });
+			recorded.set(`${w.dir}/${w.key}`, { bytes: bytes.length, speechMs, leadMs });
 			console.log(`  ✓ [${i + 1}/${todo.length}] ${w.dir}/${w.key}.mp3  ${(bytes.length / 1024).toFixed(1)} KB  ${speechMs} ms  heard right on take ${takes}  "${w.text}"`);
 			inARow = 0;
 		} catch (e) {
