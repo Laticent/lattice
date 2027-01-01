@@ -12,8 +12,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { cleanName } from '@/lib/tavola';
 import { cn } from '@/lib/utils';
 import { CHAT_COMPOSER_FIELD, CHAT_COMPOSER_ROW, CHAT_COMPOSER_TOOLS } from '../panel-shells';
+import { DECK_TOO_BIG, overLimit } from './deck-size';
 import { LiveAvatar } from './LiveAvatar';
-import { DECK_TOO_BIG, elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, MAX_DECK_BYTES, poorLines, qualityLine, SLIDE_REF } from './live-model';
+import { elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, poorLines, qualityLine, SLIDE_REF } from './live-model';
 import { LIVE_PRIVACY_HREF } from './privacy-link';
 
 // The Live panel — the collaboration PORTAL, not the workspace (§5.2 of
@@ -775,9 +776,6 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => void; onTypi
 		</div>
 	);
 }
-
-/** A letter is at most 3 bytes, so a common deck is never measured. */
-const overLimit = (text: string) => text.length * 3 > MAX_DECK_BYTES && new TextEncoder().encode(text).length > MAX_DECK_BYTES;
 
 /** The panel body before a session: one card, your name, one action. */
 function StartCard({ actions, defaultName, source }: { actions: LiveActions; defaultName: string; source: string }) {

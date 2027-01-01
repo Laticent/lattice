@@ -270,12 +270,6 @@ export const IDLE_VIEW: LiveView = {
 	present: null,
 };
 
-/** How much text a live session holds (#4874). A newcomer gets all of it in one message (Tavola's MAX_MESSAGE, 16 MB), with what
- *  Yjs keeps beside it. */
-export const MAX_DECK_BYTES = 15 * 1024 * 1024;
-/** The deck that is shared, or would be, is over what one message can carry. Making it smaller mends it: the members compare. */
-export const DECK_TOO_BIG = { message: 'This deck is too big for a live session', description: "It's over 15 MB. New people may not be able to open it, and the others may not get your changes. Make the deck smaller and everyone gets everything." };
-
 /** The CSS color for a session color. The chart categorical hues are the palette's own, so a
  *  person's color re-themes with the deck's palette and mode (HARD RULE #3). */
 const LIVE_COLOR_VAR: Record<LiveColor, string> = { 1: 'var(--cat-1)', 2: 'var(--cat-2)', 3: 'var(--cat-3)', 4: 'var(--cat-4)' };

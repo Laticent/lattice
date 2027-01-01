@@ -1,2 +1,2 @@
-studio: +5
-A live session now names a poor connection and sends again what never arrived (#4874). All of that code loads with the session itself. The 5 bytes are in the Studio's first-paint island, which names the live chunks it can load.
+studio: +58
+A live session now names a poor connection, and the Live panel says when a deck is too big to share (#4874). That code and its texts load with the panel or the session. The 58 bytes are in the files everyone loads: the helper that lists poor connections, the names of the live files the Studio can load, and the deck's text handed to the panel.

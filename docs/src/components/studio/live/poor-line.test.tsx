@@ -2,9 +2,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { MAX_MESSAGE } from '@/lib/tavola';
+import { DECK_TOO_BIG, MAX_DECK_BYTES } from './deck-size';
 import { LivePanel } from './LivePanel';
 import { LivePill } from './LivePill';
-import { DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LivePerson, type LiveView, MAX_DECK_BYTES } from './live-model';
+import { IDLE_VIEW, type LiveActions, type LivePerson, type LiveView } from './live-model';
 
 afterEach(cleanup);
 
