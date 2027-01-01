@@ -14,7 +14,7 @@ export const SHARED_LINES = {
 	/** Said when the user waited out a turn and the lesson does the step itself. */
 	takeover: 'No rush — I’ll do this one for you.',
 	/** Said once New slide has split into Before | After (2026-10-27-slide-structure-strip.md §5). */
-	after: 'Press After this slide, so the new one comes next.',
+	after: 'To put the new slide next, press the button that says After this slide.',
 	/** A phone on its side shows the slide alone, with no controls. */
 	upright: 'Turn your phone upright, and we’ll go on from here.',
 	/** The step's control is missing, or pressing it did nothing. The lesson ends here and is not marked done. */
@@ -35,15 +35,25 @@ export const LESSON_LINES = {
 		choose: 'Choose New deck.',
 		done: 'A blank deck, saved as you type. Your other decks are in that same menu.',
 	},
+	'import-deck': {
+		what: 'Import opens a deck from a file. It comes in as a new deck, and this one stays as it is.',
+		kinds: 'It opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.',
+		/** The limit people meet first: an ordinary PowerPoint is refused (deck-import.ts NO_SOURCE_PPTX). */
+		exports: 'A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.',
+		press: 'Your decks live under the deck name at the top. Press it.',
+		row: 'Import deck is here. It asks for a file, so this time I’ll bring in a small sample.',
+		pick: 'The sample is in the list with your own decks. Press it.',
+		done: 'The sample is a deck of its own now. For your file, choose Import deck under the deck name.',
+	},
 	'write-slide': {
 		/** Source: the Markdown is the lesson. */
 		plain: 'A deck is plain text. Each slide you write here appears in the preview.',
-		dashes: 'A line of three dashes starts a new slide. A line that starts with # is the slide’s heading.',
+		dashes: 'Three dashes on their own line start a new slide. A hash sign and a space start its heading.',
 		/** Compose, the default since 2026-11-10: no markup to learn. */
 		plainCompose: 'You write here the way you would in any document, and each slide appears in the preview.',
-		headingCompose: 'Each slide sits between two lines across the page. Type a hash and a space at the start of a line to make it the slide’s heading.',
+		headingCompose: 'To make a line the slide’s heading, start it with a hash sign and a space.',
 		turn: 'Your turn: press these words and change one.',
-		idle: 'Nothing has changed yet. Press the words whenever you like, and the slide will follow.',
+		idle: 'Nothing has changed yet. Type over any word when you’re ready, and the slide will follow.',
 		live: 'The slide follows every change you make.',
 		made: 'I added a slide for you to try. Change any word and it follows. Undo takes it back.',
 	},
@@ -63,17 +73,17 @@ export const LESSON_LINES = {
 		/** A phone steps back through Settings and the menu too. */
 		again: 'Press it once more.',
 		last: 'Press it one last time.',
-		done: 'Same slides, new colors. A deck that sets its own palette keeps it; change that in Slide & deck.',
+		done: 'Same slides, new colors. If nothing changed, this deck sets its own palette.',
 	},
 	present: {
 		press: 'Present plays your deck full screen. Press Present.',
 		keys: 'Use the arrow keys, or click, to move through the slides. Press Esc to stop.',
-		swipe: 'Swipe to move through the slides. Tap once for the controls, and press the X to stop.',
+		swipe: 'Swipe to move through the slides. Press the slide once for the controls, then press the X to stop.',
 	},
 	'export-pdf': {
 		share: 'Everything you can send someone is under Share. Press Share.',
 		pdf: 'Press PDF.',
-		download: 'Choose whether comments come along as sticky notes, then press Download PDF.',
+		download: 'When you’re ready, press Download PDF.',
 		next: 'Next time, search “pdf” and pick Export as PDF to come straight here.',
 	},
 	// BUILDING — the slides people reach for after the first one.
@@ -85,13 +95,13 @@ export const LESSON_LINES = {
 		edit: 'The numbers sit in the slide’s rows. Change one and the bars follow.',
 	},
 	'add-table': {
-		what: 'A table slide lays out rows and columns for you, with the house style already applied.',
+		what: 'A table slide lays out rows and columns for you, styled to match your deck.',
 		press: 'Press New slide.',
 		search: 'I’ll type table in the search box.',
 		pick: 'Pick the table.',
-		edit: 'Each row is a line of text, with a bar between the cells. Add a line to add a row.',
+		edit: 'Each line of text is a row, with an upright line between cells. To add a row, add a line of text.',
 		/** Compose, the default (2026-11-10-compose-first.md): it shows the table as a table, with its own row buttons. */
-		editCompose: 'Press a cell and type to change it. Insert row below adds a row.',
+		editCompose: 'Press a cell and type to change it. To add a row, press Insert row below.',
 	},
 	'add-comparison': {
 		what: 'A comparison puts two options side by side and marks the one you recommend.',
@@ -111,7 +121,7 @@ export const LESSON_LINES = {
 	},
 	'speaker-notes': {
 		what: 'Speaker notes are for you. Present shows them to you, and the audience never sees them.',
-		press: 'Notes live in Slide settings. Press it.',
+		press: 'Notes live in Slide settings. Press here to open it.',
 		/** A phone reaches them through the Deck button in its bar. */
 		deck: 'Notes live with the slide’s settings. Press Deck.',
 		slide: 'Choose Slide.',
@@ -131,22 +141,22 @@ export const LESSON_LINES = {
 		choose: 'Choose Coach.',
 		craft: 'Coach sits with the other panels. Press Craft to show them.',
 		list: 'These scores sum up the deck. Each finding below names its slide; press one to jump there.',
-		next: 'Search “fix” to learn how Coach can fix some of these for you.',
+		next: 'Coach can fix some of these for you. To see how, search this app for “fix”.',
 	},
 	'fix-all': {
 		what: 'Some problems have one sure fix, like a slide with no heading. Fix all applies every one of them.',
-		nothing: 'Your deck has nothing to fix this way right now, which is a good sign. Fix all is there when Coach finds something.',
+		nothing: 'Fix all has nothing to fix in this deck right now, so this lesson stops here.',
 		press: 'Press Fix all.',
 		/** A narrow editor folds it away. */
-		more: 'It is under the three dots above your text. Press them.',
+		more: 'Fix all is under the three dots above your text. Press them.',
 		/** A phone has no bar above the text: Fix all is in its menu. */
-		menu: 'It’s in the menu, the three lines at the top right. Press it.',
+		menu: 'Fix all is in the menu, the three lines at the top right. Press the menu.',
 		choose: 'Choose Fix all issues.',
 		undo: 'Each fix is in your text, and Undo takes it back.',
 	},
 	reshape: {
 		what: 'Every slide has a layout. You can change how it looks and keep every word.',
-		unavailable: 'This slide has no other looks. Go to a slide from the gallery, like a chart, and ask again.',
+		unavailable: 'This slide has only one look. Go to another slide, like a chart, and start this lesson again.',
 		press: 'This button names the slide’s layout. Press it.',
 		pick: 'Each of these is the same words with another look. Pick this one.',
 		close: 'Press Done.',
@@ -156,7 +166,7 @@ export const LESSON_LINES = {
 		done: 'Same words, new look. Do the same again to change it back.',
 	},
 	'light-dark': {
-		what: 'Light or dark changes the Studio and your slides with it, unless a deck sets its own.',
+		what: 'Light or dark changes the app and your slides. A deck that sets its own keeps it.',
 		menu: 'Press the menu, the three lines at the top right.',
 		dark: 'Press the moon for dark.',
 		light: 'Press the sun for light.',
@@ -171,7 +181,7 @@ export const LESSON_LINES = {
 		next: 'Send that file like any other. Whoever opens it can page through the slides or press Present.',
 	},
 	'share-pptx': {
-		what: 'Feybon can save your deck as a PowerPoint file, one slide per page.',
+		what: 'Feybon can save your deck as a PowerPoint file, with every slide in order.',
 		share: 'It lives under Share. Press Share.',
 		pptx: 'Press PowerPoint.',
 		editable: 'Turn on Editable text if someone will change the words in PowerPoint.',

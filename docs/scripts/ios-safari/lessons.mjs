@@ -1,5 +1,5 @@
 // The lessons probe, in real Mobile Safari: PROBE=lessons, the iPad and the iPhone, by hand through the warm harness.
-// It takes each of the Studio's 17 lessons as a person does: it reads the caption, waits for the lesson's cursor to rest and
+// It takes each of the Studio's lessons as a person does: it reads the caption, waits for the lesson's cursor to rest and
 // taps the screen where it points. A lesson passes when it marks itself done and never had to take a step by itself.
 // docs/e2e/lessons-every-device.spec.ts also checks what each lesson taught, in three browsers; this says a real iOS screen
 // gets to the end too. The iPhone then starts three lessons sideways, where the Studio shows the slide alone, and turns back.
@@ -43,18 +43,19 @@ export async function runLessonsProbe(wd, id, { base, only, turn, tap, type, sho
 		} while (Date.now() < deadline);
 		return false;
 	};
-	/** The cursor at rest: the same place, under the same line, in five reads in a row. Null when the line moved on first. */
+	/** The cursor at rest: it moved after the line went up, and has stopped; or 3 s passed without a move. Null when the line moved on first. */
 	const rest = async (line) => {
-		let still = 0;
+		const first = last;
 		let was = last;
-		while (still < 5) {
-			await pause(150);
+		for (let since = Date.now(); ; ) {
+			const moved = was.x !== first.x || was.y !== first.y;
+			if (Date.now() - since > (moved ? 400 : 3000)) return was;
+			await pause(100);
 			const s = await state();
 			if (!s.on || s.line !== line) return null;
-			still = s.x === was.x && s.y === was.y ? still + 1 : 0;
+			if (s.x !== was.x || s.y !== was.y) since = Date.now();
 			was = s;
 		}
-		return was;
 	};
 	const open = async (lesson) => {
 		await wd('POST', `/session/${id}/url`, { url: `${base}/` });

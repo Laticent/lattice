@@ -305,7 +305,20 @@ two lines: arrow keys and Esc, or swipe and the X.
 **The test.** `docs/e2e/lessons-every-device.spec.ts` runs all 17 on a phone, both tablet ways and a
 desktop, as a new visitor (Compose, the Write stop). It presses where the cursor points and nowhere
 else, so a control that is covered, off screen or missing fails it. Each lesson must reach "Lesson
-done", must never have to take a step for the user, and must have had its effect on the Studio.
+done", must never have to take a step for the user, and must have had its effect on the Studio. It also
+runs on WebKit at phone and tablet size and on Firefox, from other starting points (Source, the Read
+and Craft stops, the text folded away), and with a control removed or dead. `PROBE=lessons`
+(`docs/scripts/ios-safari/lessons.mjs`) takes every lesson on the iOS Simulator the same way.
+
+**A control looked up by a loose fallback is the wrong control.** Reshape fell back from the active
+slide's layout button to any layout button. Compose hides the active one while the page moves, so the
+lesson sometimes changed the next slide. A step names the one control it means and waits for it.
+
+**The 18th lesson: "How do I bring in a deck I already have?"** The owner asked for it before 1.0.0
+(2027-01-01). It points at Import deck and does not press it, because a press opens the device's file
+chooser and a newcomer has no file ready. It hands a small sample to the Studio's own file input, so
+the real importer runs and the sample opens as a new deck. It says what opens: Markdown, a `.feybon`
+file, a webpage saved from Feybon, and a PDF or PowerPoint only when Feybon exported it re-openable.
 
 ## Slices
 

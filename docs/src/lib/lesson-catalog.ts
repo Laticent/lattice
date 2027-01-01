@@ -17,6 +17,7 @@ export type LessonMeta = {
 
 export const LESSONS: readonly LessonMeta[] = [
 	{ id: 'new-deck', question: 'How do I start a new deck?', keywords: ['new', 'create', 'blank', 'start', 'deck'], track: 'basics' },
+	{ id: 'import-deck', question: 'How do I bring in a deck I already have?', keywords: ['import', 'open', 'upload', 'file', 'existing', 'markdown', 'powerpoint', 'pptx', 'pdf'], track: 'basics' },
 	{ id: 'write-slide', question: 'How do I write a slide?', keywords: ['markdown', 'heading', 'text', 'type', 'edit', 'write'], track: 'basics' },
 	{ id: 'add-slide', question: 'How do I add a slide?', keywords: ['insert', 'new slide', 'layout', 'component', 'chart', 'gallery'], track: 'basics' },
 	{ id: 'change-theme', question: 'How do I change the palette?', keywords: ['theme', 'colors', 'palette', 'look', 'style'], track: 'basics' },

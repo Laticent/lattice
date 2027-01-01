@@ -5,9 +5,9 @@
 // with nothing to work on (no fixable issue, a slide with one look) says so and ends unfinished.
 // Steps and endings: ./steps.ts; every line lives in ./lines.ts.
 
-import { type LessonActions, type LessonBuild, SEL, visible } from './lesson-kit';
+import { type LessonActions, type LessonBuild, SEL, settle, visible } from './lesson-kit';
 import { LESSON_LINES } from './lines';
-import { AT, composing, element, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
+import { AT, composing, element, find, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 const C = LESSON_LINES.coach;
 const F = LESSON_LINES['fix-all'];
@@ -48,8 +48,9 @@ const fixAll = lesson(async (ctx, env) => {
 	await tell(ctx, { say: F.undo, point: SEL.editor });
 });
 
-/** Compose's own layout button, on the slide the author is on. */
-const LAYOUT = [`${SEL.editor} .cs-slide-active .cs-sb-layout:not(:disabled)`, `${SEL.editor} .cs-sb-layout:not(:disabled)`] as const;
+// Compose's own layout button, on the slide the author is on, and that one alone. Compose hides that button while the page moves, and a fallback to any layout button then found
+// the next slide's: the lesson changed a slide nobody was looking at.
+const LAYOUT = `${SEL.editor} .cs-slide-active .cs-sb-layout`;
 const LOOK = '[role="dialog"] [data-look][aria-pressed="false"]';
 const DONE = named('[role="dialog"] button', 'Done');
 const lookNow = (): string => document.querySelector('[role="dialog"] [data-look][aria-pressed="true"]')?.textContent ?? '';
@@ -65,8 +66,11 @@ const reshape = lesson(async (ctx) => {
 		await step(ctx, { say: R.pick, target: SEL.reshapeTile, perform: (a) => a.press(SEL.reshapeTile), effect: () => tile?.getAttribute('aria-pressed') !== 'false' || !tile.isConnected });
 	} else {
 		if (!composing()) await step(ctx, { say: R.compose, target: AT.composeMode, perform: (a) => a.press(AT.composeMode), effect: () => composing() && on(LAYOUT) });
+		await find(ctx, LAYOUT);
+		if (element(LAYOUT)?.matches(':disabled')) await stopHere(ctx, { say: R.unavailable });
 		await step(ctx, { say: R.press, target: LAYOUT, perform: (a) => a.press(LAYOUT), effect: () => DONE() != null });
-		if (!on(LOOK)) await stopHere(ctx, { say: R.unavailable });
+		// The looks are drawn after the box opens: wait for them before saying there are none.
+		if (!(await settle(ctx, () => on(LOOK), 4000))) await stopHere(ctx, { say: R.unavailable });
 		const was = lookNow();
 		await step(ctx, { say: R.pick, target: LOOK, perform: (a) => a.press(LOOK), effect: () => lookNow() !== was });
 		await step(ctx, { say: R.close, target: DONE, perform: (a) => a.press(DONE), effect: () => DONE() == null });

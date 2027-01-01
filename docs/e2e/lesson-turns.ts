@@ -5,6 +5,7 @@ import { LESSON_LINES } from '../src/components/studio/lessons/lines.ts';
 /** Lines that say "press" or "choose" about something the person may do later: nothing to press yet, or a download. */
 const NOT_A_TURN = new Set<string>([
 	LESSON_LINES['change-theme'].done,
+	LESSON_LINES['import-deck'].done,
 	LESSON_LINES.present.keys,
 	LESSON_LINES.present.swipe,
 	LESSON_LINES['export-pdf'].download,

@@ -29,6 +29,15 @@ const shown = (page: Page, selector: string) => page.locator(selector).filter({ 
 /** What each lesson promises, checked on the Studio itself. `before` is read once the lesson has started. */
 const PROMISE: Record<LessonId, { before?: (p: Page) => Promise<unknown>; after: (p: Page, before: unknown) => Promise<void> }> = {
 	'new-deck': { before: deckName, after: async (p, was) => expect(await deckName(p)).not.toBe(was) },
+	// The sample is open under its own name, with its own words, and the deck that was open still holds what it held.
+	'import-deck': {
+		before: (p) => p.evaluate(() => localStorage.getItem('feybon-studio-src-welcome')),
+		after: async (p, was) => {
+			await expect(p.locator('[data-demo="deck-switcher"]').filter({ visible: true }).first()).toContainText('A sample');
+			await expect(p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').filter({ hasText: 'came in through Import' }).first()).toBeAttached();
+			expect(await p.evaluate(() => localStorage.getItem('feybon-studio-src-welcome'))).toBe(was);
+		},
+	},
 	'write-slide': { after: async (p) => void (await expect(p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').filter({ hasText: 'Zebra' }).first()).toBeVisible()) },
 	'add-slide': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
 	'change-theme': { before: (p) => html(p, 'palette'), after: async (p, was) => expect(await html(p, 'palette')).not.toBe(was) },
@@ -69,14 +78,22 @@ const look = (page: Page) =>
 			const r = stage?.querySelector('.vetrina-cursor')?.getBoundingClientRect();
 			return stage ? { line: stage.querySelector('.vetrina-narration')?.textContent ?? '', x: r ? r.left + r.width / 2 : -1, y: r ? r.top + r.height / 2 : -1 } : null;
 		};
-		// At rest: nothing moved for 45 frames. A line goes up before its cursor sets off (Vetrina waits up to half a second for
-		// the eye, `registerMs`), so a shorter stillness is the cursor still standing at the step before. Frames, not
-		// milliseconds: on a slow machine they stretch, and the count still outlasts the pause.
+		// At rest: the cursor moved after the line went up, and has stopped. The line goes up first (Vetrina waits for the eye,
+		// `registerMs`), so a cursor that is merely still may not have set off yet; on a loaded machine that wait stretches past
+		// any short pause. One that never moves is already there, or belongs to a line that points at nothing: 3 s settles it.
 		let last = read();
-		for (let same = 0; last && same < 45; ) {
+		let first = last;
+		let since = performance.now();
+		for (let frames = 0; last; frames++) {
+			const moved = last.x !== first?.x || last.y !== first?.y;
+			if (frames >= 4 && performance.now() - since > (moved ? 300 : 3000)) break;
 			await new Promise((r) => requestAnimationFrame(r));
 			const now = read();
-			same = JSON.stringify(now) === JSON.stringify(last) ? same + 1 : 0;
+			if (now?.line !== last.line) first = now;
+			if (now?.line !== last.line || now.x !== last.x || now.y !== last.y) {
+				frames = 0;
+				since = performance.now();
+			}
 			last = now;
 		}
 		return last;

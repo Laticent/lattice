@@ -26,6 +26,7 @@ function contrastPalette(current: string, palettes: readonly string[]): string {
 
 const S = SHARED_LINES;
 const N = LESSON_LINES['new-deck'];
+const I = LESSON_LINES['import-deck'];
 const W = LESSON_LINES['write-slide'];
 const A = LESSON_LINES['add-slide'];
 const T = LESSON_LINES['change-theme'];
@@ -43,8 +44,41 @@ const newDeck = lesson(async (ctx) => {
 	await tell(ctx, { say: N.done, point: SEL.deckSwitcher });
 });
 
+/** What the import lesson brings in: nobody has a file at hand just to learn where Import is. */
+const SAMPLE_NAME = 'A sample from a file';
+const SAMPLE_DECK = `# ${SAMPLE_NAME}\n\nThis deck came in through Import.\n\n---\n\n## It is an ordinary deck now\n\n- Change any word.\n- Add a slide.\n- Delete it when you are done.\n`;
+const importRow = named('[role="menu"] [role="menuitem"]', 'Import deck');
+const sampleRow = named('[role="menu"] [role="menuitem"]', SAMPLE_NAME);
+
+/** Hand the sample to the Studio's own file input, so it goes through the real Import: same reader, same new deck. */
+function importSample(): void {
+	const input = document.querySelector<HTMLInputElement>('input[type="file"][data-testid="deck-import-input"]');
+	if (!input) return;
+	const files = new DataTransfer();
+	files.items.add(new File([SAMPLE_DECK], 'sample.md', { type: 'text/markdown' }));
+	input.files = files.files;
+	input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const importDeck = lesson(async (ctx) => {
+	await tell(ctx, { say: I.what });
+	await tell(ctx, { say: I.kinds });
+	await tell(ctx, { say: I.exports });
+	const was = deckName();
+	const opened = () => deckName() !== was;
+	const who = await step(ctx, { say: I.press, target: SEL.deckSwitcher, perform: importSample, effect: () => importRow() != null || opened() });
+	if (who === 'user') {
+		// Pointed at, never pressed: pressing it opens the device's file chooser, with nothing in it to choose.
+		await tell(ctx, { say: I.row, point: importRow, act: importSample });
+		if (!(await settle(ctx, () => opened() && sampleRow() != null, 8000))) await stopHere(ctx, { say: S.stuck });
+		// The menu is still open, with the new deck in it: pressing its name closes the menu on it.
+		await step(ctx, { say: I.pick, target: sampleRow, perform: (a) => a.press(sampleRow), effect: () => importRow() == null });
+	}
+	await tell(ctx, { say: I.done, point: SEL.deckSwitcher });
+});
+
 /** Words to press in the editor: the current slide's first line in Compose, its heading in Source. */
-const WORDS = [`${SEL.editor} .cs-slide-active :is(h1, h2, h3, p, li)`, `${SEL.editor} .cs-slide :is(h1, h2, h3, p, li)`] as const;
+const WORDS = `${SEL.editor} .cs-slide-active :is(h1, h2, h3, p, li)`;
 const sourceHeading = (): HTMLElement | null => named(`${SEL.editor} .cm-line`, '#')() ?? document.querySelector<HTMLElement>(`${SEL.editor} .cm-content`);
 
 const writeSlide = lesson(async (ctx) => {
@@ -150,6 +184,7 @@ const exportPdf = lesson(async (ctx) => {
 
 export const BASICS = {
 	'new-deck': newDeck,
+	'import-deck': importDeck,
 	'write-slide': writeSlide,
 	'add-slide': addSlide,
 	'change-theme': changeTheme,
