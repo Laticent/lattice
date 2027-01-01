@@ -1663,8 +1663,8 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 
 	it.each([
 		['desktop', TOURS],
-		['tablet', TOURS.filter((t) => !t.desktopOnly)],
-	] as const)('%s: Show me opens every tour the width can run', async (bp, want) => {
+		['tablet', TOURS],
+	] as const)('%s: Show me opens every tour', async (bp, want) => {
 		setViewport(bp);
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));

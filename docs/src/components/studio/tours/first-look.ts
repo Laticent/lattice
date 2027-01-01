@@ -7,8 +7,9 @@ import { landing, newDeck, revealSlide, SLIDE, type TourBuild, teachBeat, toWalk
 
 const S = [SLIDE.title, SLIDE.bigNumber, SLIDE.radar];
 
-export const firstLook: TourBuild = ({ mobile }) =>
-	toWalkthrough([
+export const firstLook: TourBuild = ({ screen }) => {
+	const mobile = screen === 'phone';
+	return toWalkthrough([
 		teachBeat(L.open, 500),
 		...newDeck(mobile, L.deck, L.named),
 		...revealSlide(mobile, S, 1, { teach: L.title, reveal: L.titled, cadence: mobile ? 20 : 18, wow: true }),
@@ -16,3 +17,4 @@ export const firstLook: TourBuild = ({ mobile }) =>
 		...revealSlide(mobile, S, 3, { teach: L.values, reveal: L.chart, cadence: 8, wow: true }),
 		...landing(mobile, L.close),
 	]);
+};

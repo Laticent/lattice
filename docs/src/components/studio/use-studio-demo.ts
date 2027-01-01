@@ -50,6 +50,10 @@ export type StudioDemoBindings = {
 	/** True on a phone (≤699px). Selects the phone-native single-pane storyboard, and starts
 	 *  the run on the Preview pane so the fresh deck's editor is minted blank on first swap. */
 	mobile: boolean;
+	/** True between a phone and a desktop: two panes, and the panels in the ☰ menu. */
+	tablet: boolean;
+	/** Open or close the ☰ menu, whichever this width has. */
+	setMenu: (open: boolean) => void;
 	setActiveSlide: (index: number) => void;
 	setFocus: (on: boolean) => void;
 	/** Set the persisted posture. The tour runs on the full surface (Craft), where the
@@ -149,19 +153,17 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			setPresent: (o) => bindRef.current.setPresentOpen(o),
 			setShare: (o) => bindRef.current.setShareOpen(o),
 			setPosture: (p) => bindRef.current.setPosture(p),
-			captionEdge: (edge) => {
-				// The caption bar sits at the bottom by default. Flip it for the beats that point at a control it
-				// would cover. Inline styles, because the bar is built with them; the original offset is kept to put back.
+			setMenu: (o) => bindRef.current.setMenu(o),
+			clearCaption: (target) => {
+				// The caption bar sits at the bottom by default. Inline styles, because the bar is built with them; the
+				// original offset is kept to put back.
 				const bar = document.querySelector<HTMLElement>('.vetrina-caption');
 				if (!bar) return;
 				bar.dataset.edgeBottom ??= bar.style.bottom;
-				if (edge === 'top') {
-					bar.style.bottom = '';
-					bar.style.top = '14px';
-				} else {
-					bar.style.top = '';
-					bar.style.bottom = bar.dataset.edgeBottom;
-				}
+				const r = target?.getBoundingClientRect();
+				const low = !!r && r.top + r.height / 2 > window.innerHeight * 0.6;
+				bar.style.top = low ? '14px' : '';
+				bar.style.bottom = low ? '' : bar.dataset.edgeBottom;
 			},
 		};
 
@@ -203,7 +205,7 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			// The selected tour, built responsively — one script adapts to the phone's single pane
 			// (per-slide alternation) vs. the desktop/tablet side-by-side. tourIdRef was set by
 			// startDemo(id) just before this closure ran.
-			play: buildTour(tourIdRef.current, { mobile: b.mobile }),
+			play: buildTour(tourIdRef.current, { screen: b.mobile ? 'phone' : b.tablet ? 'tablet' : 'desktop', touch: window.matchMedia('(pointer: coarse)').matches }),
 			// A spoken tour plays the recorded voice, which leans toward the cursor's target; the others stay silent.
 			narrate: SPOKEN_TOURS.includes(tourIdRef.current) ? voiceRef.current?.tourNarrator(soundRef.current, meta.dir) : undefined,
 			type,

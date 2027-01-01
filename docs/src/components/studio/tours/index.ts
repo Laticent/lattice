@@ -32,14 +32,12 @@ export type TourMeta = {
 	endTitle?: string;
 	/** The tour makes a deck the visitor keeps, so the slide they were on is not restored. */
 	buildsDeck?: boolean;
-	/** Needs the desktop chrome (the activity bar, the posture control); hidden on a phone or tablet. */
-	desktopOnly?: boolean;
 };
 
 export const TOURS: TourMeta[] = [
 	{ id: 'welcome', label: 'Welcome tour', description: 'A narrated walk through the Studio. About two minutes.', dir: 'tour', posture: 'write', next: 'read', endCard: true, endTitle: 'That’s the shape of it' },
-	{ id: 'read', label: 'Read tour', description: 'The quiet view: just the slides, or the deck as an article.', dir: 'tour-read', posture: 'read', next: 'craft', endCard: true, endTitle: 'That’s Read', desktopOnly: true },
-	{ id: 'craft', label: 'Craft tour', description: 'The full workshop: every panel, one by one.', dir: 'tour-craft', posture: 'craft', next: 'present', endCard: true, endTitle: 'That’s every panel', desktopOnly: true },
+	{ id: 'read', label: 'Read tour', description: 'The quiet view: just the slides, or the deck as an article.', dir: 'tour-read', posture: 'read', next: 'craft', endCard: true, endTitle: 'That’s Read' },
+	{ id: 'craft', label: 'Craft tour', description: 'The full workshop: every panel, one by one.', dir: 'tour-craft', posture: 'craft', next: 'present', endCard: true, endTitle: 'That’s every panel' },
 	{ id: 'present', label: 'Present tour', description: 'Play the deck full screen, and every control in the room.', dir: 'tour-present', posture: 'write', next: 'share', endCard: true, endTitle: 'That’s Present' },
 	{ id: 'share', label: 'Share tour', description: 'Every way a deck can leave the Studio.', dir: 'tour-share', posture: 'write', endCard: true, endTitle: 'That’s Share' },
 	{ id: 'first-look', label: 'First look', description: 'The sixty-second version: watch a deck build itself.', dir: 'tour-first-look', posture: 'craft', buildsDeck: true },

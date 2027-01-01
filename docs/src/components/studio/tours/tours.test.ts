@@ -5,15 +5,18 @@ import { describe, expect, it } from 'vitest';
 import { buildTour, TOUR_IDS } from './build';
 import { craftSteps } from './craft';
 import { DEFAULT_TOUR, SPOKEN_TOURS, TOURS } from './index';
-import { TOUR_FOLDERS } from './lines';
+import { CRAFT_LINES, TOUR_FOLDERS, TOUR_LINES } from './lines';
 import { presentSteps } from './present';
 import { readSteps } from './read';
 import { shareSteps } from './share';
+import type { TourScreen, TourStep } from './tour-kit';
 import { welcomeSteps } from './welcome';
 
 // The tour registry powers the "Show Me" menu. Every entry must build a real, responsive
 // Walkthrough for both surfaces, ids must be unique + stable (they're the startDemo/e2e anchors),
 // and an unknown id must fall back to the default rather than crash the launcher.
+
+const SCREENS: TourScreen[] = (['phone', 'tablet', 'desktop'] as const).flatMap((screen) => [true, false].map((touch) => ({ screen, touch })));
 
 describe('tour registry', () => {
 	it('lists the course in order and first-look, each with a unique kebab id', () => {
@@ -31,26 +34,40 @@ describe('tour registry', () => {
 		expect([...TOUR_IDS].sort()).toEqual(TOURS.map((t) => t.id).sort());
 	});
 
-	it('every line any tour says is in its own recorded folder, on both surfaces', () => {
+	it('every line any tour says is in its own recorded folder, on every screen', () => {
 		// The tours speak from clips recorded ahead of time, found by exact text. A line a script says that is
 		// not in its folder's table is a line with no clip.
-		const scripts: Record<string, (mobile: boolean) => { say?: string }[]> = {
+		const scripts: Record<string, (on: TourScreen) => TourStep[]> = {
 			// Both scripts: Compose (the default) and Source (a visitor who chose it) say different lines.
-			welcome: (mobile) => [...welcomeSteps(mobile, true), ...welcomeSteps(mobile, false)],
-			read: () => readSteps(),
-			craft: () => craftSteps(),
+			welcome: (on) => [...welcomeSteps(on, true), ...welcomeSteps(on, false)],
+			read: readSteps,
+			craft: craftSteps,
 			present: presentSteps,
 			share: shareSteps,
 		};
 		for (const t of TOURS) {
 			const steps = scripts[t.id];
 			if (!steps) continue; // first-look builds its beats from the kit; its lines are pinned below
-			for (const mobile of [true, false]) {
-				const said = steps(mobile).flatMap((s) => (s.say ? [s.say] : []));
+			const everywhere = new Set<string>();
+			for (const on of SCREENS) {
+				const beats = steps(on);
+				const said = beats.flatMap((s) => (s.say ? [s.say] : []));
 				expect(said.length, `${t.id} says nothing`).toBeGreaterThan(2);
-				for (const text of said) expect(TOUR_FOLDERS[t.dir], `${t.id}: "${text}" has no clip`).toContain(text);
+				for (const text of said) {
+					expect(TOUR_FOLDERS[t.dir], `${t.id}: "${text}" has no clip`).toContain(text);
+					everywhere.add(text);
+				}
+				// A cue word the line does not hold is ignored in silence, and the press then comes at the wrong moment.
+				for (const s of beats) if (s.at) expect(s.say, `${t.id}: the cue "${s.at}"`).toContain(s.at);
 			}
+			// A line no screen says is a clip recorded for nothing (`test` is the start card's own).
+			expect(TOUR_FOLDERS[t.dir].filter((l) => !everywhere.has(l) && l !== TOUR_LINES.test), `${t.id}: lines no screen says`).toEqual([]);
 		}
+	});
+
+	it('a phone and a tablet are shown every panel a desktop is, each closed before the next', () => {
+		const shared = [CRAFT_LINES.coach, CRAFT_LINES.chat, CRAFT_LINES.live, CRAFT_LINES.library, CRAFT_LINES.views, CRAFT_LINES.slide, CRAFT_LINES.deck, CRAFT_LINES.history, CRAFT_LINES.setup];
+		for (const on of SCREENS) expect(craftSteps(on).map((s) => s.say)).toEqual(expect.arrayContaining([...shared]));
 	});
 
 	it('every tour has a folder of lines, and the course chains to a real tour', () => {
@@ -72,15 +89,13 @@ describe('tour registry', () => {
 		expect(TOURS.some((t) => t.id === DEFAULT_TOUR)).toBe(true);
 	});
 
-	it('builds a Walkthrough (function) for every tour, on both surfaces', () => {
+	it('builds a Walkthrough (function) for every tour, on every screen', () => {
 		for (const t of TOURS) {
-			for (const mobile of [true, false]) {
-				expect(typeof buildTour(t.id, { mobile })).toBe('function');
-			}
+			for (const on of SCREENS) expect(typeof buildTour(t.id, on)).toBe('function');
 		}
 	});
 
 	it('an unknown id falls back to the default tour, never throws', () => {
-		expect(typeof buildTour('does-not-exist', { mobile: false })).toBe('function');
+		expect(typeof buildTour('does-not-exist', SCREENS[0])).toBe('function');
 	});
 });
