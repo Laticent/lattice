@@ -120,3 +120,6 @@ did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit wit
   regular expression in `lib/plugins/math/math.services.js` (now an escape), `npx changeset` in a skill (now an npm script:
   npm's `changeset` belongs to another publisher), and sentences in the docs that read like "no warning". One is excused: the
   skill is named `/merge`.
+- **An unfinished scan turns the night red** (the owner's choice, 2027-01-01). The issue is filed first, then the last step
+  fails. That holds for a scan stopped half-way too: the scan step has its own limit, 35 minutes, below the job's 45. An
+  ordinary finding still leaves the night green. The price: a broken scanner download is a red night too, as it already was.
