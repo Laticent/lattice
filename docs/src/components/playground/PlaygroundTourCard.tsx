@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { usePlaygroundSideways } from '@/lib/use-breakpoint';
 import { PLAYGROUND_VOICE_DIR } from '../studio/tours/lines';
 
 // The Playground's tour offer. guided-tour.js (the Tour button and the first-visit timer) dispatches
@@ -12,6 +13,8 @@ type Voice = typeof import('../studio/tours/tour-voice');
 
 export function PlaygroundTourCard() {
 	const [open, setOpen] = React.useState(false);
+	// Sideways on a phone the controls the tour points at are hidden: the offer waits until the phone is upright.
+	const sideways = usePlaygroundSideways();
 	const voice = React.useRef<Voice | null>(null);
 	const loadVoice = React.useCallback(() => import('../studio/tours/tour-voice').then((m) => (voice.current = m)), []);
 
@@ -34,7 +37,7 @@ export function PlaygroundTourCard() {
 		import('@/components/playground/playground-tour.js').then((m) => m.startPlaygroundTour({ sound }));
 	};
 
-	if (!open) return null;
+	if (!open || sideways) return null;
 	return (
 		<React.Suspense fallback={null}>
 		<WelcomeCard

@@ -69,21 +69,109 @@ for (const size of UPRIGHT) {
 	});
 }
 
-test('turning the phone sideways and back keeps the view, the slide and the words in the editor @webkit-phone @crosswidth', async ({ page }) => {
-	await open(page, 'edit', [402, 714]);
+/** The author's own deck of 8 slides, in Edit, with the caret put on slide 5 by typing there. */
+async function editSlideFive(page: Page) {
+	const deck = Array.from({ length: 8 }, (_, i) => `<!-- @meta{content} -->\n\n## Slide number ${i + 1}\n\nBody ${i + 1}\n`).join('\n---\n\n');
+	await page.addInitScript((md) => {
+		if (!localStorage.getItem('feybon-docs-pg-source')) localStorage.setItem('feybon-docs-pg-source', md);
+		localStorage.setItem('feybon-docs-pg-inserted-hash', 'zz');
+	}, deck);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
+	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	const line = page.locator('.cm-line', { hasText: 'Body 5' });
+	await expect(async () => {
+		await page.locator('.cm-scroller').evaluate((el) => el.scrollTo(0, 400));
+		await line.click({ timeout: 1000 });
+	}).toPass();
+	await page.keyboard.press('End');
+	await page.keyboard.type(' EDITED');
+	await expect(page.locator('.cm-line', { hasText: 'Body 5 EDITED' })).toBeVisible();
+}
+/** The title of the slide that is whole on the screen. */
+const wholeSlide = (page: Page) =>
+	page.evaluate(() => {
+		const frame = document.getElementById('preview') as HTMLIFrameElement;
+		const height = frame.getBoundingClientRect().height;
+		const whole = [...(frame.contentDocument?.querySelectorAll('.feybon > section') ?? [])].filter((s) => {
+			const r = s.getBoundingClientRect();
+			return r.height > height * 0.8 && r.top >= -2 && r.bottom <= height + 2;
+		});
+		return whole.map((s) => s.querySelector('h2')?.textContent).join(' and ');
+	});
+
+test('turned sideways in Edit, the slide being edited fills the screen with Prev and Next; upright, the editor is back @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	await editSlideFive(page);
 	const editor = page.locator('.cm-content');
-	await expect(editor).toContainText('meta');
-	const words = await editor.textContent();
 	await page.setViewportSize({ width: 874, height: 338 });
 	await expect(page.locator('#pg-pane-editor')).toBeHidden();
-	await expect.poll(async () => (await slideSeen(page)).height).toBeGreaterThan(270);
+	await expect.poll(() => wholeSlide(page), { timeout: 15_000 }).toBe('Slide number 5');
+	await expect(page.locator('.pg-walk-pos')).toHaveText('5 / 8');
+	await page.locator('.pg-walk-step.next').tap();
+	await expect.poll(() => wholeSlide(page)).toBe('Slide number 6');
 	await page.setViewportSize({ width: 402, height: 714 });
 	await expect(editor).toBeVisible();
-	expect(await editor.textContent()).toBe(words);
+	await expect(page.locator('.cm-line', { hasText: 'Body 5 EDITED' })).toBeVisible();
 	await expect(page.locator('.pg-bar')).toBeVisible();
+	// The undo history came along, and a reload opens Edit, for nobody chose Explore.
+	await page.locator('.cm-line', { hasText: 'Body 5' }).click();
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect(page.locator('.cm-line', { hasText: 'EDITED' })).toHaveCount(0);
+	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
 });
 
-test('sideways, a tap on Next and on Prev steps one slide, and a long label moves no button @webkit-phone @crosswidth', async ({ page }) => {
+for (const [width, height] of [[744, 1060], [810, 1007]] as const) {
+	test(`an iPad (${width}x${height}) turned to landscape in Edit shows the editor and the slide side by side @webkit-phone @crosswidth`, async ({ page }) => {
+		await open(page, 'edit', [width, height]);
+		await page.locator('.cm-content').click();
+		await page.setViewportSize({ width: height, height: width - 74 });
+		await expect.poll(async () => (await page.locator('#pg-pane-editor').boundingBox())?.width ?? 0).toBeGreaterThan(290);
+		await expect.poll(async () => (await slideSeen(page)).width).toBeGreaterThan(290);
+		const [editor, preview] = [await page.locator('#pg-pane-editor').boundingBox(), await page.locator('#pg-pane-preview').boundingBox()];
+		expect(preview?.x).toBeGreaterThan(editor?.x ?? Number.POSITIVE_INFINITY);
+		await page.setViewportSize({ width, height });
+		await expect(page.locator('#pg-pane-preview')).toBeHidden();
+		await expect.poll(async () => (await page.locator('#pg-pane-editor').boundingBox())?.width).toBe(width);
+	});
+}
+
+test('an upright phone in split screen keeps its toolbar, and the editor keeps the focus when the window gets short @webkit-phone @crosswidth', async ({ page }) => {
+	await open(page, 'edit', [412, 700]);
+	await page.locator('.cm-content').click();
+	await page.setViewportSize({ width: 412, height: 300 });
+	await expect(page.locator('.pg-bar')).toBeVisible();
+	await expect(page.locator('.cm-content')).toBeFocused();
+});
+
+test('sideways, a deck that waits can be put off as well as taken @webkit-phone @crosswidth', async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('feybon-docs-pg-source', '# my own draft\n');
+		localStorage.setItem('feybon-docs-pg-inserted-hash', 'zz');
+		localStorage.setItem('feybon-docs-pg-handoff', JSON.stringify({ md: '# incoming\n', from: 'a shared link', ts: Date.now() }));
+	});
+	await page.setViewportSize({ width: 874, height: 338 });
+	await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
+	await page.locator('.pg-handoff-later').tap({ timeout: 15_000 });
+	await expect(page.locator('.pg-handoff-bar')).toHaveCount(0);
+});
+
+test('sideways, the tour waits until the phone is upright, and a turn ends it @webkit-phone @crosswidth', async ({ page }) => {
+	await page.setViewportSize({ width: 874, height: 338 });
+	await page.goto('/playground/?tour=1&c=kpi&view=read', { waitUntil: 'domcontentloaded' });
+	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	const start = page.getByRole('button', { name: 'Start without sound' });
+	await page.waitForFunction(() => '__pgTourOffer' in window);
+	await expect(start).toHaveCount(0);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await start.click();
+	const stage = page.locator('.vetrina-stage');
+	await expect(stage).toBeAttached();
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect(stage).toHaveCount(0);
+});
+
+test('sideways, Prev and Next stand beside the slide, a tap steps one slide, and a long label moves no button @webkit-phone @crosswidth', async ({ page }) => {
 	await open(page, 'read', [874, 338]);
 	const pos = page.locator('.pg-walk-pos');
 	const [prev, next] = [page.locator('.pg-walk-step').first(), page.locator('.pg-walk-step.next')];
@@ -94,6 +182,7 @@ test('sideways, a tap on Next and on Prev steps one slide, and a long label move
 	await prev.tap();
 	await expect(pos).toHaveText(`1 / ${count}`);
 	const before = [await prev.boundingBox(), (await next.boundingBox())?.y];
+	expect((await prev.boundingBox())?.x, 'the buttons stand beside the slide, not under it').toBeGreaterThan(874 - 92);
 	// The last slide's Next names the next layout: the longest label this column holds.
 	await page.goto('/playground/?c=matrix-grid&view=read');
 	await expect(pos).toHaveText(/^1 \/ \d+$/);
@@ -115,7 +204,23 @@ for (const view of ['read', 'edit']) {
 		await openWithCutout(page, `/playground/?c=kpi&view=${view}`);
 		await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
 		const { read, covered } = await underCutout(page, 'body');
-		expect(read, 'there was something to check').toBeGreaterThanOrEqual(view === 'read' ? 6 : 1);
+		expect(read, 'there was something to check').toBeGreaterThanOrEqual(6);
+		expect(covered).toEqual([]);
+	});
+}
+
+for (const name of ['Galleries', 'Deck settings']) {
+	test(`${name}, open while the phone turns, keeps its text and buttons clear of the camera cutout`, async ({ page }) => {
+		await page.setViewportSize({ width: 402, height: 714 });
+		await openWithCutout(page, '/playground/?c=kpi&view=read');
+		await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+		await page.locator(name === 'Galleries' ? '#pg-galleries-trigger' : '#pg-setup-trigger').click();
+		const sheet = page.locator('[data-slot="sheet-content"]');
+		await expect(sheet).toBeVisible();
+		await page.setViewportSize({ width: 874, height: 338 });
+		await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+		const { read, covered } = await underCutout(page, '[data-slot="sheet-content"]');
+		expect(read, 'there was something to check').toBeGreaterThan(3);
 		expect(covered).toEqual([]);
 	});
 }

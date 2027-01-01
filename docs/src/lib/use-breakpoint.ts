@@ -85,6 +85,16 @@ export function useLandscapePhone(): boolean {
 	return React.useSyncExternalStore(onTurn, readLandscapePhone, () => false);
 }
 
+/** The same state for the Playground, which then hides its toolbar and editor (playground.css has this query, word for
+ *  word). An upright phone must not match, or there is no way to get them back: one whose window is cut short by a split
+ *  screen or a keyboard is wider than tall too, but never this wide. The smallest phone held sideways is 568px. */
+export const PLAYGROUND_SIDEWAYS_QUERY = `(min-width: 560px) and ${LANDSCAPE_PHONE_QUERY}`;
+const onPlaygroundTurn = (tell: () => void) => onMedia([PLAYGROUND_SIDEWAYS_QUERY], tell);
+const readPlaygroundSideways = () => window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY).matches ?? false;
+export function usePlaygroundSideways(): boolean {
+	return React.useSyncExternalStore(onPlaygroundTurn, readPlaygroundSideways, () => false);
+}
+
 // The scope rail shows icon + caption at 72px, but at the NARROW end of desktop
 // (1100–1160px) that column can't share the row with an open Mastro + Inspector
 // without breaking the split's zero-void invariant (#721: pair-space ≥ 2×minB =

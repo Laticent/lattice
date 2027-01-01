@@ -57,7 +57,7 @@ import {
 import { createEngineBridge, type EngineBridge, type PreviewState } from '@/lib/playground-engine';
 import type { PlaygroundSync, SyncPorts } from '@/lib/playground-sync';
 import type { RenderedIndex } from '@/lib/rendered-index';
-import { LANDSCAPE_PHONE_QUERY, useLandscapePhone } from '@/lib/use-breakpoint';
+import { PLAYGROUND_SIDEWAYS_QUERY, usePlaygroundSideways } from '@/lib/use-breakpoint';
 import { createCollageOverlay } from '@/playground/collage-host.js';
 import { applyDebug } from '@/playground/debug-overlay.js';
 import { getDebugOverride, onDebugOverrideChange } from '@/playground/debug-prefs.js';
@@ -137,11 +137,34 @@ type Walk =
 
 /** One pane at a time: under the tab breakpoint, and on a phone held sideways, whatever its width. playground.css draws
  *  both with the same two queries, so CSS and JS cannot disagree about who owns the layout. */
-const ONE_PANE_QUERY = `(max-width: 820px), ${LANDSCAPE_PHONE_QUERY}`;
+const ONE_PANE_QUERY = `(max-width: 820px), ${PLAYGROUND_SIDEWAYS_QUERY}`;
 
-/** Whether the frame shows one slide at a time: Explore above the tab breakpoint, and a phone held sideways in both views. */
+/** Whether the frame shows one slide at a time: Explore above the tab breakpoint, and a phone held sideways. */
 function useOneSlideStage(explore: boolean): boolean {
-	return useLandscapePhone() || explore;
+	return usePlaygroundSideways() || explore;
+}
+
+/** A PHONE TURNED SIDEWAYS IN EDIT SHOWS EXPLORE. There is no room for an editor, and Explore already does what is wanted
+ *  then: the editor's deck, opened on the slide the caret is in, with Prev and Next. Upright again, Edit is back. It is
+ *  the same switch the toggle makes, so the words, the caret and the undo history are kept the same way. What is stored
+ *  stays Edit: the person never chose Explore. */
+function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit') => void): void {
+	const sideways = usePlaygroundSideways();
+	const fromEdit = React.useRef(false);
+	React.useEffect(() => {
+		if (sideways && view === 'edit') {
+			fromEdit.current = true;
+			setViewMode('read');
+			try {
+				localStorage.setItem(VIEW_KEY, 'edit');
+			} catch {
+				/* private mode */
+			}
+		} else if (!sideways && fromEdit.current) {
+			fromEdit.current = false;
+			setViewMode('edit');
+		}
+	}, [sideways, view, setViewMode]);
 }
 
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
@@ -2438,6 +2461,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
+	useExploreSideways(view, setViewMode);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
 	// Applied automatically when the draft is pristine (identical UX on the

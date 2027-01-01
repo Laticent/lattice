@@ -4,6 +4,8 @@ import { DIALOG_BOX } from '@/components/ui/dialog';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
+	CUTOUT_LEFT,
+	CUTOUT_RIGHT,
 	PHONE_DRAWER,
 	Sheet,
 	SheetClose,
@@ -383,18 +385,12 @@ type PanelWidth = 'sm' | 'md' | 'lg';
 
 // The width scale — six ad-hoc widths collapse to three. px, not var() tokens:
 // HARD RULE #3 governs COLOR in layout CSS, and usePanelWidth already persists
-// docked widths as bare px, so px is the established sizing unit here. The phone's side inset comes on top (CUTOUT_ROOM).
+// docked widths as bare px, so px is the established sizing unit here. The phone's side inset comes on top (CUTOUT_RIGHT).
 const PANEL_WIDTH: Record<PanelWidth, string> = {
 	sm: 'sm:max-w-[calc(340px+env(safe-area-inset-right,0px))]',
 	md: 'sm:max-w-[calc(440px+env(safe-area-inset-right,0px))]',
 	lg: 'sm:max-w-[calc(720px+env(safe-area-inset-right,0px))]',
 };
-
-/** CUTOUT ROOM: a sheet that touches the screen's side edge keeps the strip a phone held sideways reserves there (62 px on
- *  an iPhone, for the camera cutout) clear of text and buttons. The strip is a border, not padding: every panel passes its
- *  own `p-0`, and tailwind-merge would drop the padding. Transparent, so the panel's ground shows through; 0 elsewhere. */
-const CUTOUT_RIGHT = 'border-r-[length:env(safe-area-inset-right,0px)] border-r-transparent';
-const CUTOUT_LEFT = 'border-l-[length:env(safe-area-inset-left,0px)] border-l-transparent';
 
 /** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */

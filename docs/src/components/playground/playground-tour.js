@@ -15,6 +15,7 @@
 // on/off. The offer is a card in PlaygroundApp (the shared WelcomeCard): audio only plays after a
 // click, so the card is also where the visitor tests their sound before anything speaks.
 
+import { PLAYGROUND_SIDEWAYS_QUERY } from '../../lib/use-breakpoint';
 import { initGuidedTour } from '../../playground/guided-tour.js';
 import { PLAYGROUND_LINES as L, PLAYGROUND_VOICE_DIR } from '../studio/tours/lines';
 
@@ -63,8 +64,12 @@ export async function startPlaygroundTour({ sound = true } = {}) {
 	const [{ run, storyboard }, voice] = await Promise.all([import('../../lib/vetrina/index.js'), import('../studio/tours/tour-voice')]);
 	const startView = currentView();
 	const play = storyboard('', beats(startView));
+	// A phone turned sideways hides the controls the tour points at, so the tour ends there.
+	const turned = window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY);
+	let tour;
+	const end = () => tour?.stop();
 	try {
-		run({
+		tour = run({
 			root: document.body,
 			actions: {},
 			play,
@@ -74,9 +79,11 @@ export async function startPlaygroundTour({ sound = true } = {}) {
 			// Put the visitor back where they were: the tour flips Explore/Edit, and a visitor who
 			// stopped it in the middle should not be left in the other view.
 			onStop: () => {
+				turned?.removeEventListener('change', end);
 				if (currentView() !== startView) setView(startView);
 			},
 		});
+		turned?.addEventListener('change', end);
 	} catch {
 		// A run is already in flight (single-flight): leave it be.
 	}
