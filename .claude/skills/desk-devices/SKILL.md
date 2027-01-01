@@ -52,8 +52,9 @@ whose surface was never reached.
    dispatches the harness. The session asks this desk or the command center for a run,
    naming the PR, the branch and the `harness` input, once it can post `/harness` commands at
    once (the harness stops after 15 idle minutes); this desk passes the ask on to the command
-   center. The command center keeps one queue per OS and dispatches each run only once the
-   previous run for that OS has left the waiting slot (it is in progress): the job keeps one running and one waiting job per OS
+   center. Up to three macOS harnesses run at once, one per lane, and one Windows harness
+   (owner, 2027-01-01). The command center keeps one queue per OS, picks the macOS lane, and dispatches to a busy lane only once
+   its previous run has left the waiting slot (it is in progress): each lane keeps one running and one waiting job
    (`concurrency: group: platform-harness-<os>` in `.github/workflows/platform-suites.yml`),
    and a new dispatch replaces the waiting one. A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
    the owner as a board action with its expected minutes.

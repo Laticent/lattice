@@ -45,7 +45,21 @@ build once and submit jobs to" (2026-11-17), and chose this design and the PR th
   and the layout docs, `docs/scripts/*.mjs` run inside `build:e2e`, the baseline decks feed the portal. A lockfile
   reinstalls (the docs lockfile reinstalls the docs only). With `watch` on (the default), a new commit re-runs the last job
   without a comment, once per commit. The registry is re-read after each sync, so a suite a push adds can run.
-- **One at a time per OS, bounded.** Job-level `concurrency: platform-harness-<os>` without cancel: a second dispatch for
+- **Up to three on macOS, one on Windows (owner, 2027-01-01: "we should make 3 the norm", command center event `b85f89e6-7d70-808e-aec1-6d7dd7cb9c01`).** This replaces the one-at-a-time rule below for macOS.
+  A `harness_lane` input (1, 2 or 3; 1 when left out) is added to the group name on macOS. Each harness has its own Mac
+  (3 cores, 7 GB) and still runs one job at a time on it. The Team plan allows 5 macOS jobs at once
+  ([GitHub's limits](https://docs.github.com/en/actions/reference/limits)), so three leaves two for the desktop build and the
+  platform suites. Three things follow:
+  - *One harness per pull request and OS.* Two would both run every `/harness` comment, so the workflow's own
+    `concurrency` group holds a second dispatch for the same PR and OS until the first ends, on any lane.
+  - *Lane 1 keeps the old group name.* GitHub runs the dispatched branch's copy of the workflow, so a branch cut before
+    lanes still uses `platform-harness-macos-26` and takes turns with lane 1. It cannot use lanes 2 and 3 until it
+    has this change.
+  - *The comment poll went from 15 to 30 seconds.* `GITHUB_TOKEN` gets
+    [1,000 requests an hour per repository](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+    on a Team plan. Four harnesses polling every 15 s could use 960 and starve the other workflows, and a harness ends after five
+    failed polls in a row. At 30 s they use at most 480, and a command waits up to 15 s longer to start.
+- **One at a time per OS, bounded (2026-11-21; on macOS, now per lane).** Job-level `concurrency: platform-harness-<os>` without cancel: a second dispatch for
   the same OS waits, so a harness never takes a second macOS slot from the nightly (GitHub keeps one waiting job per
   group, so a third dispatch replaces the second). Per OS since 2026-11-21 (owner): one group for both let a Windows
   harness block a macOS one, and Windows never competed for the nightly's macOS slots. Two harnesses can then serve one

@@ -116,10 +116,13 @@ do:
     after: route
     when: a session or desk asks for a warm-harness run
     do: >-
-      Keep one queue per OS and dispatch each run yourself, the next only once the previous run for that OS
-      is in progress: the harness job keeps one running and one waiting job per OS, and a new dispatch
-      replaces the waiting one. The ask names the PR, the branch and the `harness` input (and `harness_os`
-      for Windows): `gh workflow run platform-suites.yml --ref <branch> -f harness=<PR>`.
+      Keep one queue per OS and dispatch each run yourself. Up to three macOS runs go at once, one per
+      lane (1, 2, 3), and one Windows run (owner, 2027-01-01, event b85f89e6). Send the next macOS run to a
+      free lane, and to a busy lane only once its previous run is in progress: each lane keeps one running
+      and one waiting job, and a new dispatch replaces the waiting one. The ask names the PR, the branch and
+      the `harness` input (and `harness_os` for Windows): `gh workflow run platform-suites.yml --ref <branch>
+      -f harness=<PR> -f harness_lane=<lane>`. Leave `harness_lane` out for Windows, and for a branch without
+      that input, which runs in lane 1.
     rule: engineering/development/platform-suites.md §Platform suites
   - id: needs-a-look
     do: The list of asks that need a look is §Merges, rule 2; the renders page is linked from a PR comment.

@@ -75,6 +75,12 @@ on:
         default: 'macos-26'
         type: choice
         options: ['macos-26', 'windows-2025']
+      harness_lane:
+        description: 'macOS harness only: which of the three places to run in. One harness runs per lane; a dispatch to a busy lane waits for it. Windows ignores it'
+        required: false
+        default: '1'
+        type: choice
+        options: ['1', '2', '3']
 
 permissions:
   contents: read
@@ -82,9 +88,10 @@ permissions:
 
 concurrency:
   # Per pull request, so a new push replaces the old run; every other trigger gets its own group, so a manual dispatch
-  # never cancels the nightly.
-  group: platform-suites-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  # never cancels the nightly. A harness dispatch is grouped by its pull request and OS, and never cancels: two harnesses on
+  # the same PR and OS would both run every `/harness` comment, so the second waits for the first, whatever its lane.
+  group: platform-suites-${{ github.event.inputs.harness && format('harness-{0}-{1}', github.event.inputs.harness, github.event.inputs.harness_os) || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ !github.event.inputs.harness }}
 
 env:
   # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
@@ -246,14 +253,17 @@ jobs:
     # installs and builds once, then tools/platform-harness.js takes `/harness` commands from the pull request named in the
     # `harness` input: only the dispatching login's comments run, a new commit is synced and rebuilt incrementally, and each
     # result is replied on the PR. It stops after 15 idle minutes, 90 minutes after the job started, or on `/harness stop`.
-    # One at a time per OS (owner, 2026-11-21): a second macOS dispatch waits for the first rather than taking another
-    # macOS slot from the nightly, and a Windows harness never blocks a macOS one. GitHub keeps one pending job per group,
-    # so a third dispatch for the same OS replaces the waiting second.
+    # Up to THREE macOS harnesses at once, one per `harness_lane` (owner, 2027-01-01: "we should make 3 the norm", command
+    # center event b85f89e6-7d70-808e-aec1-6d7dd7cb9c01; it replaces the one-at-a-time rule of 2026-11-21 for macOS). Each
+    # gets its own Mac (3 cores, 7 GB) and runs one job at a time on it. The plan allows 5 macOS jobs at once, so three
+    # leaves two for the desktop build and the platform suites. Windows stays at one and never blocks a macOS one.
+    # Lane 1 keeps the group name from before lanes, so it also takes turns with a run from a branch whose copy of this
+    # file has no lanes. GitHub keeps one pending job per group, so a third dispatch to one lane replaces the waiting second.
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.harness != '' }}
     runs-on: ${{ github.event.inputs.harness_os }}
     timeout-minutes: 105
     concurrency:
-      group: platform-harness-${{ github.event.inputs.harness_os }}
+      group: platform-harness-${{ github.event.inputs.harness_os }}${{ startsWith(github.event.inputs.harness_os, 'macos') && github.event.inputs.harness_lane != '1' && format('-lane-{0}', github.event.inputs.harness_lane) || '' }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -261,7 +271,7 @@ jobs:
       # write, not read: a comment on a pull request goes through the issues API, and GITHUB_TOKEN needs pull-requests
       # write for it there (the first real run, 44154479520, posted nothing with read).
       pull-requests: write
-    name: harness (${{ github.event.inputs.harness_os }}, PR ${{ github.event.inputs.harness }})
+    name: harness (${{ github.event.inputs.harness_os }}, PR ${{ github.event.inputs.harness }}${{ startsWith(github.event.inputs.harness_os, 'macos') && format(', lane {0}', github.event.inputs.harness_lane) || '' }})
     steps:
       - name: Start the clock
         # The 90-minute deadline counts from here, not from the end of setup, so a job is killed before the 105-minute
@@ -310,6 +320,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           IDLE_MINUTES: '15'
           DEADLINE_MINUTES: '90'
+          # GitHub allows GITHUB_TOKEN 1,000 API requests an hour for the whole repository. Four harnesses (three macOS, one
+          # Windows) polling every 15 s would use 960 of them; at 30 s they use at most 480.
+          POLL_SECONDS: '30'
         run: node tools/platform-harness.js
       - name: Upload every job's log and artifacts
         if: always()
