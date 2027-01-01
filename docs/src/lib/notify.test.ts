@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(typed('toast'), { info: typed('i
 // This file tests what the kernel hands Sonner, so its toasts are not recorded (src/test/notices.ts).
 const { renderNotices } = await import('@/test/notices');
 renderNotices();
-const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } = await import('./notify');
+const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky, stickyCloser, stickyLive } = await import('./notify');
 
 /** The options object from the nth call (0-based). */
 function opts(n: number): Record<string, unknown> {
@@ -222,6 +222,37 @@ describe('dismissActionNotice — withdraw only your own action pill', () => {
 		const raise = actionRaise();
 		(opts(0).onAutoClose as () => void)();
 		dismissActionNotice(id, raise);
+		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+});
+
+describe('stickyCloser — close your own sticky, never the one that took its place', () => {
+	beforeEach(() => {
+		toast.mockClear();
+		toast.dismiss.mockClear();
+		__resetNotify();
+	});
+
+	it('closes the sticky it was made for', () => {
+		const id = notifySticky('The host ended the session.', {});
+		stickyCloser()();
+		expect(toast.dismiss).toHaveBeenCalledWith(id);
+	});
+
+	it('stickyLive says whether one is up, until it is closed', () => {
+		expect(stickyLive()).toBe(false);
+		notifySticky("Couldn't save a deck to this browser.", {});
+		notify('Saved.');
+		expect(stickyLive()).toBe(true);
+		(opts(0).onDismiss as () => void)();
+		expect(stickyLive()).toBe(false);
+	});
+
+	it('leaves a later sticky alone, though it stands on the same id', () => {
+		const first = notifySticky('The host ended the session.', {});
+		const close = stickyCloser();
+		expect(notifySticky('Copy your text now.', { label: 'Copy', onClick: () => {} }), 'witness: one slot, one id').toBe(first);
+		close();
 		expect(toast.dismiss).not.toHaveBeenCalled();
 	});
 });

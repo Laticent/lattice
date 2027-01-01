@@ -543,6 +543,22 @@ export function dismissActionNotice(handle: NoticeHandle, raise: number): void {
 	if (actionLive(raise)) retire(slots.action.id || current(handle));
 }
 
+/** True while a sticky notice is on screen: the next one would take its place, and its button with it. */
+export function stickyLive(): boolean {
+	return slots.sticky.live;
+}
+
+/**
+ * A function that closes the STICKY notice on screen now, and nothing raised after it: the kind has one slot and a
+ * rewrite reuses the live id, so a bare `dismissNotice` would close the newer message. Call it right after `notifySticky`.
+ */
+export function stickyCloser(): () => void {
+	const { raise } = slots.sticky;
+	return () => {
+		if (slots.sticky.live && slots.sticky.raise === raise) retire(slots.sticky.id);
+	};
+}
+
 /** Retire a notice early. Safe to call on one already gone. */
 export function dismissNotice(handle: NoticeHandle): void {
 	retire(current(handle));

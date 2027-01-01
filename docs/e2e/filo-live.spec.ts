@@ -1551,7 +1551,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		await expect(host.locator('[data-live-pill]')).toHaveCount(0);
 		await expect(guest.locator('[data-live-pill]'), 'witness: nobody has told the guest yet').toBeVisible();
 		release();
-		await expectNotice(guest, /The host ended the session/);
+		expect((await expectNotice(guest, /The host ended the session/)).actions, 'it stays until the guest closes it').toContain('Close');
 		await expect(guest.locator('[data-live-pill]')).toHaveCount(0);
 		await expect(guest.locator('.cm-content, .cs-host').first(), 'the guest keeps the deck').toContainText('Body two.');
 		await toSourceIfCompose(host);

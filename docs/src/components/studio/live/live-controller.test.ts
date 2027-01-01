@@ -1190,7 +1190,10 @@ describe('what you share (2026-10-12)', () => {
 			const t = await typingHost();
 			const told: string[] = [];
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
-			((t.h as any).host as LiveHost).notifySticky = (m) => told.push(m);
+			((t.h as any).host as LiveHost).notifySticky = (m) => {
+				told.push(m);
+				return () => {};
+			};
 			const write = t.h.collab()?.write;
 			for (const c of 'abc') expect(write?.(t.y.toString(), c.repeat(6_000_000))).toBe(true);
 			const { g } = await guestOf(t.h, 'Amina');
@@ -1290,7 +1293,10 @@ describe('what you share (2026-10-12)', () => {
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			const shell = (t.h as any).host as LiveHost;
 			shell.keepCopy = () => undefined;
-			shell.notifySticky = (_m, o) => offers.push(o as (typeof offers)[number]);
+			shell.notifySticky = (_m, o) => {
+				offers.push(o as (typeof offers)[number]);
+				return () => {};
+			};
 			const copied: string[] = [];
 			let refuse = true;
 			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });
@@ -1484,7 +1490,10 @@ describe('what you share (2026-10-12)', () => {
 				if (how === 'throws') throw new Error('Maximum update depth exceeded');
 				return undefined;
 			};
-			shell.notifySticky = (m) => offers.push(m);
+			shell.notifySticky = (m) => {
+				offers.push(m);
+				return () => {};
+			};
 			const was = t.key();
 			t.cut();
 			t.clash('c');
@@ -2033,6 +2042,49 @@ describe('LiveController: the session look', () => {
 		await until(() => told.length > 0 && g.view().status !== 'live', reloaded, g);
 		expect(told, 'the guest was not told').toContain('The host ended the session, but your copy of the deck stays.');
 		reloaded.dispose();
+	});
+
+	// They may be looking at the speaker, and nothing else on the screen says why the session is gone.
+	it.each(['another session starts', 'another deck opens'])('the notice that the session is over stays until it is closed, and is gone once %s', async (what) => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const up = new Set<string>();
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		((g as any).host as LiveHost).notifySticky = (m) => {
+			up.add(m);
+			return () => void up.delete(m);
+		};
+		h.leaveNow();
+		await until(() => g.view().status !== 'live', h, g);
+		expect([...up]).toEqual(['The host ended the session, but your copy of the deck stays.']);
+		expect(notes, 'not as a passing notice too').not.toContain('The host ended the session, but your copy of the deck stays.');
+		if (what === 'another deck opens') g.update(deps('other-deck', { source: '# Another deck\n' }));
+		else {
+			g.actions.start('Amina');
+			await until(() => g.view().status === 'live', g);
+		}
+		expect([...up], 'it would read as news about this one').toEqual([]);
+	});
+
+	it.each(['text that reached nobody', 'a notice from the rest of the Studio'])('the notice that the session is over does not take the place of %s', async (what) => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const waits: string[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		((g as any).host as LiveHost).notifySticky = (m) => {
+			waits.push(m);
+			return () => {};
+		};
+		// biome-ignore lint/suspicious/noExplicitAny: text that could go neither into the session nor into a copy.
+		if (what === 'text that reached nobody') (g as any).unsaved.push({ text: 'mine' });
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		else ((g as any).host as LiveHost).stickyLive = () => true;
+		h.leaveNow();
+		await until(() => g.view().status !== 'live', h, g);
+		expect(notes).toContain('The host ended the session, but your copy of the deck stays.');
+		expect(waits).toEqual([]);
 	});
 
 	// The guest's own reload, this time: there is nothing live on their screen yet, and the join window only closed.
