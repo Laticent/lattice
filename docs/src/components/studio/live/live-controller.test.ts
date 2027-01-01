@@ -17,7 +17,7 @@ import { keyEntries } from '../deck-reset';
 import { MAX_DECK_BYTES } from './deck-size';
 import { followBus } from './follow-bus';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
-import { endSaved, NO_RECORDS, takeLiveIntent } from './live-store';
+import { endSaved, NO_RECORDS, readSealedJoin, storeSealedJoin, takeLiveIntent } from './live-store';
 import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
 import { editOf } from './text-carry';
 
@@ -2033,6 +2033,26 @@ describe('LiveController: the session look', () => {
 		await until(() => told.length > 0 && g.view().status !== 'live', reloaded, g);
 		expect(told, 'the guest was not told').toContain('The host ended the session, but your copy of the deck stays.');
 		reloaded.dispose();
+	});
+
+	// The guest's own reload, this time: there is nothing live on their screen yet, and the join window only closed.
+	it('a guest whose reload is not back when the host ends it is told once it is', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const join = readSealedJoin() as string;
+		g.dispose();
+		await settle(h);
+		h.leaveNow();
+		storeSealedJoin(join); // the guest's own tab still has it: everyone here shares one browser's storage
+		const sh = shell();
+		const back = new Made(sh.host, deps('guest-deck'));
+		await back.resume();
+		expect(back.lobby(), 'witness: the reload brings them back to the join window').toBeTruthy();
+		await until(() => sh.notes.length > 0, back);
+		expect(sh.notes).toEqual(['The host has ended this session.']);
+		expect(back.lobby()).toBeNull();
+		back.dispose();
 	});
 
 	/** A hosted session with guests in it, whose host reloaded and ended it before it was back. */

@@ -4,7 +4,7 @@ import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { type AudioStats, cleanName, createHostKey, createSession, END_WAIT_MS, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { coerceRecipe } from '../finish-generate';
@@ -387,7 +387,9 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
 /** How long a host that ended its session right after a reload waits for the others, to tell them. */
-const GOODBYE_MS = 15_000;
+const GOODBYE_MS = END_WAIT_MS;
+/** What someone in a session reads when the host takes them out of it. */
+const PUT_OUT = { removed: 'The host removed you, but your copy of the deck stays.', ended: 'The host ended the session, but your copy of the deck stays.' };
 const SWITCHED = 'You switched decks, so the live session ended.';
 
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
@@ -1076,7 +1078,7 @@ export class LiveController {
 			const end = () => {
 				clearTimeout(timer);
 				unsub();
-				if (session.getState().isHost) session.end();
+				if (session.getState().isHost) session.end({ wait: 0 }); // it has waited already
 				else {
 					session.leave();
 					this.host.notify('Someone else hosts the live session now, and it goes on.');
@@ -1947,7 +1949,8 @@ export class LiveController {
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.host.notify(PUT_OUT[s.stage]);
+			else if (s.stage === 'ended') this.host.notify('The host has ended this session.'); // back from a reload of their own
 			this.teardown('leave');
 			return;
 		}
