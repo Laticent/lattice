@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 color-mode: system
-logo: ./acme-logo.svg
+logo: ./acme-logo.svg bare
 ---
 
 # The receiver decides

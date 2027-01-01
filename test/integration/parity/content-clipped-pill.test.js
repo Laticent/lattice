@@ -352,7 +352,7 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
   const deckWithLogo = (body) =>
     `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC}\n---\n\n${body.trim()}\n`;
   const deckWithBrandLogo = (body) =>
-    `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC} brand plate\n---\n\n${body.trim()}\n`;
+    `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC} tile\n---\n\n${body.trim()}\n`;
 
   async function corners(cls, key, build = deck) {
     const html = renderAt(build(CORNER(cls)), key, 'author');

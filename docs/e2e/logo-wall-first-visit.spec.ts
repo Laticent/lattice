@@ -14,15 +14,15 @@ import type { Page } from '@playwright/test';
 import { routeHolds } from './route-hold';
 import { expect, gotoStudio, LIVE_PREVIEW, livePreview, test } from './studio-fixture';
 
-const deck = `---
+const deckOf = (cls: string, front = '') => `---
 marp: true
----
+${front}---
 
 ## Before the wall.
 
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="${cls}"} -->
 
 ## Four shapes, one weight.
 
@@ -65,36 +65,37 @@ const painted = (page: Page) => page.evaluate(() => (window as unknown as { __wa
  * landing between the select-all and the delete collapsed the selection, so the deck went in at the caret inside the
  * welcome deck (1 run in 10). This spec is about the wall's first paint, not about typing, so it skips that path.
  */
-async function openDeck(page: Page) {
+async function openDeck(page: Page, cls = 'logo-wall', front = '') {
 	await page.addInitScript(RECORDER, LIVE_PREVIEW);
 	await page.addInitScript((src) => {
 		if (!sessionStorage.getItem('logo-wall-seeded')) {
 			localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src));
 			sessionStorage.setItem('logo-wall-seeded', '1');
 		}
-	}, deck);
+	}, deckOf(cls, front));
 	await gotoStudio(page);
 	const heading = livePreview(page).locator('section h2').first();
 	await expect(heading).toHaveText('Before the wall.', { timeout: 20_000 });
 	return page.getByRole('button', { name: 'Next slide' }).first();
 }
 
-test('a first visit holds the wall hidden while it measures, then paints it once, packed @crosswidth @webkit-phone', async ({ page }) => {
+for (const [cls, done] of [['logo-wall', 'tiles'], ['logo-wall bare', 'packed']] as const) {
+test(`a first visit holds a ${cls} hidden while it measures, then paints it once, ${done} @crosswidth @webkit-phone`, async ({ page }) => {
 	const marks = routeHolds();
 	await page.route('**/samples/logo-*.svg', async (route) => {
 		await marks.hold();
 		await route.continue();
 	});
-	const next = await openDeck(page);
+	const next = await openDeck(page, cls);
 	await next.click();
 	// The marks are held, so the wall must be measuring, and hidden while it does. Only then let them in.
 	await expect.poll(async () => painted(page), { timeout: 20_000 }).toContain('measuring/hidden');
 	marks.releaseAll();
-	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="packed"]').first();
+	const wall = livePreview(page).locator(`section.logo-wall .cell-stage > ul[data-logo-wall="${done}"]`).first();
 	await expect(wall).toBeVisible({ timeout: 20_000 });
 	// The recorder samples once per frame inside the preview, so the packed wall can be visible before the frame that
 	// logs it has run (1 run in 10 on webkit-phone). Wait for the recorder to have logged it, then read its history.
-	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none').at(-1), { message: 'the recorder never logged the packed wall' }).toBe('packed/visible');
+	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none').at(-1), { message: 'the recorder never logged the finished wall' }).toBe(`${done}/visible`);
 	const log = (await painted(page)).filter((s) => s !== 'none');
 	// Never the unpacked grid on screen: every state before `packed` is hidden. Before the runtime stamps the list it is
 	// `unstamped`, and the editing preview holds that back too (single-slide-render.ts `frameStyleContent`), so it may
@@ -103,8 +104,9 @@ test('a first visit holds the wall hidden while it measures, then paints it once
 	expect(log).not.toContain('unstamped/visible');
 	expect(log).not.toContain('fallback/visible');
 });
+}
 
-test('a mark that never arrives does not leave the wall hidden: the cap shows the unpacked grid', async ({ page }) => {
+test('a mark that never arrives does not leave the wall hidden: the cap shows it, and only that logo has no ground', async ({ page }) => {
 	test.setTimeout(60_000);
 	// One mark's shape read is held for the whole test: a mark that never arrives, which is what the cap is for.
 	const acme = routeHolds();
@@ -114,12 +116,13 @@ test('a mark that never arrives does not leave the wall hidden: the cap shows th
 	});
 	const next = await openDeck(page);
 	await next.click();
-	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="fallback"]').first();
+	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="tiles"]').first();
 	await expect(wall).toBeVisible({ timeout: 15_000 });
-	// The recorder samples once per frame from the top page, so the fallback wall can be visible before the frame that
+	// The recorder samples once per frame from the top page, so the wall can be visible before the frame that
 	// logs it has run: read once, the log still ended in `measuring/hidden` (a run at load average ~14, 2026-12-06; held
 	// for good when the top page's frames run late). Wait for the recorder to have logged it, as the first case does.
-	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none').at(-1), { message: 'the recorder never logged the fallback wall', timeout: 15_000 }).toBe('fallback/visible');
+	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none').at(-1), { message: 'the recorder never logged the wall', timeout: 15_000 }).toBe('tiles/visible');
+	expect(await wall.locator('.logo-tile').evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).dataset.tile))).toEqual(['light', 'light', 'light', 'none']);
 	// The cap fired while the read was still in flight, not because it had failed or come back.
 	await acme.held();
 	acme.releaseAll();
@@ -138,4 +141,32 @@ test('a wall the runtime never reaches is not stranded hidden: past the cap the 
 	// Hidden first, then shown: never a list the runtime stamped.
 	expect(log[0]).toBe('unstamped/hidden');
 	expect(log.every((s) => s.startsWith('unstamped/'))).toBe(true);
+});
+
+test('the deck logo is never shown as the gray watermark before its tile', async ({ page }) => {
+	const marks = routeHolds();
+	await page.route('**/samples/logo-acme.svg', async (route) => {
+		await marks.hold();
+		await route.continue();
+	});
+	// One entry per change of (tile, visibility) the preview painted, as RECORDER does for the wall.
+	await page.addInitScript((sel) => {
+		if (window.top !== window) return;
+		const w = window as unknown as { __cornerLog: string[] };
+		w.__cornerLog = [];
+		const tick = () => {
+			const doc = document.querySelector<HTMLIFrameElement>(sel)?.contentDocument;
+			const img = doc?.querySelector<HTMLElement>('section > img.deck-logo');
+			const state = img && doc?.defaultView ? `${img.dataset.tile ?? 'unstamped'}/${doc.defaultView.getComputedStyle(img).visibility}` : 'none';
+			if (w.__cornerLog.at(-1) !== state) w.__cornerLog.push(state);
+			requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+	}, LIVE_PREVIEW);
+	const log = () => page.evaluate(() => (window as unknown as { __cornerLog: string[] }).__cornerLog.filter((s) => s !== 'none'));
+	await openDeck(page, 'logo-wall', 'logo: sample:logo-acme.svg\n');
+	await expect.poll(log, { timeout: 20_000 }).toContain('measuring/hidden');
+	marks.releaseAll();
+	await expect.poll(async () => (await log()).at(-1), { timeout: 20_000 }).toBe('light/visible');
+	for (const s of (await log()).slice(0, -1)) expect(s).toMatch(/^(unstamped|measuring)\/hidden$/);
 });

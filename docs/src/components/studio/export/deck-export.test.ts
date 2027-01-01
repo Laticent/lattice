@@ -421,10 +421,11 @@ describe('waitForMeasuring — the capture holds for a measuring collage or logo
 
 	it('the backstop turns a list still measuring into the unpacked grid, never a hidden one', () => {
 		const d = document.implementation.createHTMLDocument('x');
-		d.body.innerHTML = '<ul data-collage="measuring"></ul><ul data-logo-wall="measuring"></ul><ul data-logo-wall="packed"></ul>';
-		expect(unhideMeasuringLists(d)).toBe(2);
+		d.body.innerHTML = '<ul data-collage="measuring"></ul><ul data-logo-wall="measuring"></ul><ul data-logo-wall="packed"></ul><img data-tile="measuring">';
+		expect(unhideMeasuringLists(d)).toBe(3);
 		expect(d.querySelectorAll('[data-collage="fallback"], [data-logo-wall="fallback"]').length).toBe(2);
 		expect(d.querySelector('[data-logo-wall="packed"]')).not.toBeNull();
+		expect(d.querySelector('img')?.getAttribute('data-tile')).toBe('none');
 		expect(d.querySelector('[data-collage="measuring"], [data-logo-wall="measuring"]')).toBeNull();
 	});
 });

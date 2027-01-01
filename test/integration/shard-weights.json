@@ -142,7 +142,7 @@
   "test/integration/invariants/lente-agreement.test.js": 18.1,
   "test/integration/invariants/lente-part-texts.test.js": 7.5,
   "test/integration/invariants/logo-chrome.test.js": 16.4,
-  "test/integration/invariants/logo-plate.test.js": 29.8,
+  "test/integration/invariants/logo-tile.test.js": 29.8,
   "test/integration/invariants/mark-agreement.test.js": 25.1,
   "test/integration/invariants/media-record-sweep.test.js": 5.3,
   "test/integration/invariants/meta-record-identity.test.js": 12.3,

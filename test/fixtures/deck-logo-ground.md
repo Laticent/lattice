@@ -1,7 +1,7 @@
 ---
 marp: true
 palette: indaco-dark
-logo: ./acme-logo.svg
+logo: ./acme-logo.svg bare
 ---
 
 # Dark theme, unpinned

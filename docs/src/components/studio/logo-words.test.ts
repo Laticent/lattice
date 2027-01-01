@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { LOGO_AXES, logoLineValue, logoWordOptions, logoWordsValue, parseLogoWords, splitLogoLine } from './logo-words';
+import { LOGO_AXES, logoLineValue, logoWordOptions, logoWordsValue, parseLogoWords, splitLogoLine, untiledLogoClasses } from './logo-words';
 
 describe('logo words (the `logo:` line)', () => {
+	it('names the classes the kernel gives no tile', async () => {
+		const { logoOnTile, LOGO_REGISTER } = await import('../../../../lib/core/resolve-logo.js');
+		expect(untiledLogoClasses().sort()).toEqual(LOGO_REGISTER.TOKENS.filter((c: string) => !logoOnTile([c])).sort());
+	});
+
 	it('mirrors the engine register: every axis, word and order', async () => {
 		const kernel = await import('../../../../lib/core/resolve-logo.js');
 		const axes: readonly { axis: string; names: readonly string[] }[] = kernel.LOGO_REGISTER.AXES;
@@ -35,5 +40,6 @@ describe('logo words (the `logo:` line)', () => {
 	it('placement offers its default word as a real choice; the other axes do not', () => {
 		expect(logoWordOptions('placement')).toContain('top-right');
 		expect(logoWordOptions('size')).toEqual(['sm', 'lg']);
+		expect(logoWordOptions('tile'), '`tile` is a real choice beside a color word').toEqual(['tile', 'bare']);
 	});
 });

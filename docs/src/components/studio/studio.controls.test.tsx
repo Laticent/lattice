@@ -1325,6 +1325,9 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await pick(user, 'Choose logo show on', 'Title slide only');
 		await waitFor(() => expect(source()).toMatch(/logo: "?\.\/brand\/mark\.svg title"?(?![A-Za-z])/));
 		await pick(user, 'Choose logo placement', 'Bottom center');
+		await pick(user, 'Choose logo tile', 'No tile');
+		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/mark\.svg bottom-center bare title"/));
+		await pick(user, 'Choose logo tile', /^Auto/);
 		await pick(user, 'Choose logo color', 'Accent + ink');
 		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/mark\.svg bottom-center accent-ink title"/));
 		// The file row shows the file alone, and editing it keeps the words.

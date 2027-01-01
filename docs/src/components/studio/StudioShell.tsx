@@ -3325,7 +3325,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The deck LOGO and its four placement modifiers. Read by plugins.js + lib/runtime,
 	// rendered by the masthead logo tile. `logo:` is a path or URL; the modifiers only
 	// mean anything once it is set, so the Inspector hides them until then.
-	// ONE `logo:` line carries the file AND its words (lib/core/resolve-logo.js): placement, color, plate,
+	// ONE `logo:` line carries the file AND its words (lib/core/resolve-logo.js): placement, color, tile,
 	// size, scope. The Logo row edits the file and keeps the words; a word pick keeps the file. A default
 	// word is left out and the key goes once there is neither a file nor a word, like `image-card:`.
 	const logoLine = splitLogoLine(getFrontMatter(source, 'logo') || '');
@@ -7968,10 +7968,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					// `Show on`, and not one of them says "logo" — so searching the word that is the
 					// entire reason they exist must keep all four.
 					<SettingsScope label={settingLabel('logo')} keywords="brand mark image" className={KEY_AXES}>
-						{(['placement', 'color', 'size', 'scope'] as const).map((axis) => {
+						{(['placement', 'tile', 'color', 'size', 'scope'] as const).map((axis) => {
 							const meta = {
 								placement: { label: 'Position', desc: logoWords.placement ? (LOGO_PLACEMENT_HIDES[logoWords.placement] ?? '') : 'Top right, beside the header.', help: <>Which of the six berths the logo sits in: a corner, or the top or bottom center. Whatever chrome lives in that band stands down so the mark never overlaps it — the brand wins. Written as one word on the <code>logo:</code> line.</> },
-								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <><strong>Auto</strong> keeps the faint watermark that flips on dark slides. A palette color recolors the mark from the palette and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them; the plate is a separate word on the <code>logo:</code> line.</> },
+								tile: { label: 'Tile', desc: 'A ground the logo stands out from.', help: <>The logo keeps its own colors, in the middle of a small tile. The tile comes from the palette, light or deep, whichever the logo stands out from. <strong>Automatic</strong> shows it unless you choose a color. <strong>No tile</strong> shows the faint watermark. One slide can drop it with <code>_class: logo-bare</code>.</> },
+								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <>A palette color recolors the logo, without a tile, and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them. <strong>Auto</strong> leaves it to the tile; without one, it is the faint watermark that flips on dark slides.</> },
 								size: { label: 'Size', desc: 'Small, medium or large.', help: <>Scales the mark — medium is the default size.</> },
 								scope: { label: 'Show on', desc: 'Every slide, or just the cover.', help: <>The title slide only means the deck's first slide and any slide using the <code>title</code> layout. One slide can hide the logo with <code>_class: no-logo</code>.</> },
 							}[axis];
@@ -7979,14 +7980,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 								<Field key={axis} setting="logo" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
 									<CatalogSelect
 										ariaLabel={`Choose ${settingLabel('logo').toLowerCase()} ${settingLabel('logo', axis).toLowerCase()}`}
-										value={logoWords[axis] && (axis === 'placement' || logoWords[axis] !== logoWordsOf(axis)[0]) ? (logoWords[axis] as string) : AUTO_VALUE}
+										value={logoWords[axis] && (axis === 'placement' || axis === 'tile' || logoWords[axis] !== logoWordsOf(axis)[0]) ? (logoWords[axis] as string) : AUTO_VALUE}
 										onValueChange={(v) => setLogoWord(axis, v)}
 										className="w-full"
 										// Placement's Auto is the ABSENCE of a word (top right, beside the header),
 										// which no listed word gives: naming `top-right` also clears the header.
 										groups={withAutoHead(
 											[{ options: logoWordOptions(axis).map((w) => ({ value: w, label: axis === 'placement' && w === 'top-right' ? 'Top right, header clear' : logoWordLabel(w), icon: logoGlyph(axis, w) })) }],
-											{ label: axis === 'placement' ? 'Top right' : axis === 'color' ? 'Watermark' : logoWordLabel(logoWordsOf(axis)[0]) },
+											{ label: axis === 'placement' ? 'Top right' : axis === 'color' || axis === 'tile' ? 'Automatic' : logoWordLabel(logoWordsOf(axis)[0]) },
 										)}
 									/>
 								</Field>

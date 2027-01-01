@@ -42,4 +42,22 @@ describe('logo tiles on the command line', () => {
     assert.match(await stampLogoTiles(tile('file:///d/gone.svg'), h), /data-tile="none"><span class="logo-mark" role="img" aria-label="A &amp; B" style="--logo-mask:url\('file:\/\/\/d\/gone\.svg'\)"><\/span>/);
     assert.match(await stampLogoTiles(tile('https://x.test/a.png'), h), /data-tile="none"><img src="https:\/\/x\.test\/a\.png"/);
   });
+
+  const slide = (cls, src = 'file:///d/a.png') => `<section id="1" class="${cls}" style="--theme:&quot;indaco&quot;"><img class="deck-logo" src="${src}" alt="" aria-hidden="true"><h2>A</h2></section>`;
+  test('the deck logo gets its tile, and its slide learns how wide it is', async () => {
+    const h = host();
+    const out = await stampLogoTiles(slide('logo-lg') + slide('logo-accent logo-tile'), h);
+    assert.equal((out.match(/<section id="1" class="[^"]+" style="--deck-logo-w:calc\(4cqi \* var\(--logo-scale, 1\) \* [\d.]+\);--theme:&quot;indaco&quot;"><img class="deck-logo" src="file:\/\/\/d\/a\.png" alt="" aria-hidden="true" data-tile="light" style="--logo-pt:[^"]+"><h2>/g) || []).length, 2, out);
+    assert.equal(h.asked.length, 1);
+  });
+  test('no tile for `bare`, for a color word, or for a logo that is not the slide’s own', async () => {
+    const h = host();
+    const html = slide('logo-bare') + slide('logo-accent') + slide('logo-brand') + '<section class="x"><p>x</p><img class="deck-logo" src="file:///d/a.png"></section>';
+    assert.equal(await stampLogoTiles(html, h), html);
+    assert.deepEqual(h.asked, []);
+  });
+  test('a deck logo that cannot be read keeps the plain drawing', async () => {
+    const out = await stampLogoTiles(slide(''), host({ readFile: () => null, sizeOf: async () => null }));
+    assert.match(out, /^<section id="1" class="" style="--theme:&quot;indaco&quot;"><img class="deck-logo" [^>]*data-tile="none"><h2>/);
+  });
 });

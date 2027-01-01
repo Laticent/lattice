@@ -293,8 +293,10 @@ Works on SVG, PNG, and JPEG. Composes with every treatment
 |---|---|
 | Logo on every slide | `logo: ./logo.svg` |
 | Title slide only | `logo: ./logo.svg title` |
-| Keep the file's own colors | `logo: ./logo.svg brand` |
-| Put a soft plate behind the logo | `logo: ./logo.svg plate`, or `<!-- @meta{class=logo-plate} -->` on one slide |
+| Logo in its own colors on a small tile | nothing to add: it is the default |
+| No tile, a faint gray watermark | `logo: ./logo.svg bare`, or `<!-- @meta{class=logo-bare} -->` on one slide |
+| The file's own colors with nothing behind them | `logo: ./logo.svg brand` |
+| Keep the tile on one slide of a recolored deck | `<!-- @meta{class=logo-tile} -->` |
 | Recolor from the palette (follows light and dark) | `logo: ./logo.svg accent` or a blend, `accent-ink` |
 | Another berth (hides the header, footer or page number there) | `logo: ./logo.svg bottom-center` |
 | Several at once, one line | `logo: ./logo.svg bottom-center accent-ink lg title` |

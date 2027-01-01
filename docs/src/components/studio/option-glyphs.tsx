@@ -364,7 +364,7 @@ export function SizeChip({ size }: { size: string }) {
 	return <SwatchChip background={`${fill('var(--bg)', 'center', inner)}, ${fill(AC, 'center', box)}, var(--bg)`} />;
 }
 
-/** The logo's four Inspector axes (the `logo:` words). The plate has no picker of its own. */
+/** The logo's Inspector axes (the `logo:` words) that have pictures. The tile's two words read better than two small squares. */
 const LOGO_AXIS: Record<string, GlyphAxis> = { placement: 'logoPlacement', color: 'logoColor', size: 'logoSize', scope: 'logoScope' };
 export function logoGlyph(axis: string, value: string): React.ReactNode {
 	return LOGO_AXIS[axis] ? optionGlyph(LOGO_AXIS[axis], value) : undefined;

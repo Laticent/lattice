@@ -6,7 +6,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { TILE_ASPECT, TURN, factsFromPixels, groundOf, placeOf, sizeFor, stampOf, steadySvg } = require('../../../lib/core/logo-tile.js');
+const { cornerBox, cornerStyle, TILE_ASPECT, TURN, factsFromPixels, groundOf, placeOf, sizeFor, stampOf, steadySvg } = require('../../../lib/core/logo-tile.js');
 const { hexToOklab, oklabToLinearRgb, relativeLuminance } = require('../../../lib/core/color.js');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 const { themeEntries } = require('../../../lib/palette/files.js');
@@ -22,6 +22,8 @@ function picture(paint, w = 60, h = 40) {
 }
 const inside = (x, y, m = 8) => x >= m && x < 60 - m && y >= m && y < 40 - m;
 const mark = (...rgb) => picture((x, y) => inside(x, y) && [...rgb, 255]);
+
+const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 describe('the ground a logo gets', () => {
   test('a dark logo gets a light tile, a light one a deep tile', () => {
@@ -49,9 +51,12 @@ describe('the ground a logo gets', () => {
     assert.equal(picture((x, y) => inside(x, y) && [0, 0, 0, 200]).ground, 'light');
     assert.equal(picture((x, y) => inside(x, y) && [255, 255, 255, 200]).ground, 'deep');
   });
-  test('two middle tones no ground can serve get the ground most of the edge stands out from, and say so', () => {
+  test('two middle tones no ground can serve get the ground most of the logo stands out from, and say so', () => {
     const f = picture((x, y) => inside(x, y) && (x < 24 ? [150, 150, 150, 255] : [70, 70, 70, 255]));
     assert.deepEqual([f.ground, f.whole], ['light', false]);
+  });
+  test('a thin light ring with the longer edge does not outvote the mark it belongs to: Feybon’s own logo', () => {
+    assert.deepEqual(groundOf({ light: [{ y: 0.043, area: 0.26, edge: 0.39 }, { y: 0.93, area: 0.16, edge: 0.61 }] }), { ground: 'light', whole: false });
   });
   test('a picture with nothing in it has no answer', () => assert.equal(picture(() => null), null));
 });
@@ -61,6 +66,17 @@ describe('the lean', () => {
     assert.deepEqual([mark(90, 90, 90).a, mark(90, 90, 90).b], [0, 0]);
     const red = mark(150, 10, 20);
     assert.ok(red.a > 0.015 && Math.abs(Math.hypot(red.a, red.b) - 0.022) < 1e-6, JSON.stringify(red));
+  });
+  test('two colors of nearly the same weight cancel, and a few pixels cannot flip the lean', () => {
+    const two = (at) => factsFromPixels(Uint8ClampedArray.from({ length: 60 * 40 * 4 }, (_, i) => {
+      const x = (i >> 2) % 60;
+      const y = Math.floor((i >> 2) / 60);
+      if (x < 6 || x >= 54 || y < 8 || y >= 32) return 0;
+      return (x < at ? [30, 60, 160, 255] : [120, 84, 0, 255])[i % 4];
+    }), 60, 40);
+    const [p, q] = [two(26), two(27)];
+    assert.ok(Math.hypot(p.a - q.a, p.b - q.b) < 0.008, JSON.stringify([p, q]));
+    assert.ok(two(46).b < -0.015 && two(12).b > 0.008, 'a clear main color still leads');
   });
   test('the stamp holds no color, except a file’s own background', () => {
     assert.deepEqual(stampOf({ ground: 'light', a: 0.02, b: -0.00001 }), { tile: 'light', style: '--tile-k:0.5;--tile-a:0.02;--tile-b:0' });
@@ -114,7 +130,7 @@ describe('one brightness decides between light and deep, in every palette', () =
     }
   });
   test('the middle tile serves the colors the rule sends to it', () => {
-    assert.equal(groundOf({ light: [{ y: 0.025, edge: 0.5 }, { y: 0.66, edge: 0.5 }] }).ground, 'mid');
+    assert.equal(groundOf({ light: [{ y: 0.025, area: 0.5 }, { y: 0.66, area: 0.5 }] }).ground, 'mid');
     assert.ok(ratio(0.18, 0.025) >= 3 && ratio(0.18, 0.66) >= 3);
   });
 });
@@ -125,7 +141,6 @@ describe('where the logo goes', () => {
     const at = placeOf(f.box, aspect);
     return { x: at.left + (f.box.x + f.box.w / 2) * at.width, y: at.top + (f.box.y + f.box.h / 2) * at.height, w: f.box.w * at.width, h: f.box.h * at.height };
   };
-  const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
   test('the drawn part is in the middle, whatever empty margins the file has', () => {
     const f = picture((x, y) => x >= 2 && x < 20 && y >= 22 && y < 38 && [20, 20, 20, 255]);
@@ -166,4 +181,28 @@ test('a logo is looked at with the same number of pixels whatever its shape', ()
 test('an SVG’s own dark mode is switched off, and its light rule kept on', () => {
   assert.equal(steadySvg('@media (prefers-color-scheme: dark){a{}} @media screen and ( prefers-color-scheme:LIGHT ){b{}}'), '@media (max-width: 0px){a{}} @media screen and ( min-width: 0px ){b{}}');
   assert.equal(steadySvg('<svg><text>dark</text></svg>'), '<svg><text>dark</text></svg>');
+});
+
+describe('the corner tile (`cornerBox`)', () => {
+  const whole = { x: 0, y: 0, w: 1, h: 1, fill: 1 };
+  /** Where the drawn part's middle falls in the tile, in tile heights, and its size. */
+  const drawnIn = (box, aspect) => {
+    const at = cornerBox(box, aspect);
+    return { ...at, cx: at.left + (box.x + box.w / 2) * aspect * at.scale, cy: at.top + (box.y + box.h / 2) * at.scale, w: box.w * aspect * at.scale, h: box.h * at.scale };
+  };
+  test('the drawn part is in the middle and the file never leaves the tile', () => {
+    for (const aspect of [0.3, 1, 2.5, 6, 14]) {
+      for (const box of [whole, { x: 0, y: 0, w: 0.3, h: 0.9, fill: 0.5 }, { x: 0.5, y: 0.6, w: 0.5, h: 0.3, fill: 0.4 }]) {
+        const d = drawnIn(box, aspect);
+        near(d.cx, d.tile / 2);
+        near(d.cy, 0.5);
+        for (const side of ['top', 'right', 'bottom', 'left']) assert.ok(d[side] > -1e-9, `${aspect}: ${side} ${d[side]}`);
+        assert.ok(d.tile >= 1 - 1e-9 && d.tile <= 3.75 + 1e-9, `${aspect}: ${d.tile} wide`);
+        assert.ok(d.w <= d.tile - 0.4 + 1e-9 && d.h <= 0.72 + 1e-9, `${aspect}: inside the margins`);
+      }
+    }
+  });
+  test('the style is four paddings, and the width follows the size word', () => {
+    assert.deepEqual(cornerStyle({ box: whole }, 1), { style: '--logo-pt:0.2216;--logo-pr:0.2216;--logo-pb:0.2216;--logo-pl:0.2216', width: 'calc(4cqi * var(--logo-scale, 1) * 1)' });
+  });
 });

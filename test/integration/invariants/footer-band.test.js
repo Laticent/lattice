@@ -485,7 +485,7 @@ describe('footer band — each mark pays for itself, and the band clears a botto
     // Every size word, a plate (its padding widens the mark), and a center rail (which stands down under this
     // logo). "Not overlapping" is too weak: a reserve that dropped the gap, or read the wrong scale, would pass it.
     const logoSlides = slides.filter((x) => /\blogo-bottom-right\b/.test(x.cls));
-    for (const re of [/\blogo-lg\b/, /\blogo-plate\b/, /\bprogress-track-center\b/]) {
+    for (const re of [/\blogo-lg\b/, /\blogo-bare\b/, /\bprogress-track-center\b/]) {
       assert.ok(logoSlides.some((x) => re.test(x.cls)), `the fixture lost its bottom-right logo slide with ${re}`);
     }
     for (const s of logoSlides) {

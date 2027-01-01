@@ -49,11 +49,11 @@ progress-track: dots on
 
 ---
 
-<!-- @meta{class=logo-bottom-right logo-plate} -->
+<!-- @meta{class=logo-bottom-right logo-bare} -->
 
-## A bottom-right logo on a plate
+## A bottom-right logo with no tile
 
-- The plate's padding widens the mark, and the reserve with it
+- The logo takes its box without a tile, and the reserve with it
 
 ---
 

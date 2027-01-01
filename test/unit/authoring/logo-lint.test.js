@@ -114,14 +114,14 @@ describe('the retired keys warn and fix', () => {
   test('with no `logo:` line, the `logo-finish:` line carries the merge: one `logo:` line, every word kept', () => {
     const out = fixed(deck('logo-finish: top-left\nlogo-style: brand\nlogo-scale: 2'));
     assert.equal((out.match(/^logo/gm) || []).length, 1, 'one line, not two');
-    assert.equal(out, deck('logo: top-left brand plate lg'));
+    assert.equal(out, deck('logo: top-left tile lg'));
   });
   test('the old `logo-style:` key is renamed, its value carried over', () => {
-    assert.match(fixed(deck('logo: feybon\nlogo-style: brand')), /^logo: feybon brand plate\n---/m);
+    assert.match(fixed(deck('logo: feybon\nlogo-style: brand')), /^logo: feybon tile\n---/m);
     assert.doesNotMatch(fixed(deck('logo: feybon\nlogo-style: brand')), /logo-style/);
     assert.doesNotMatch(fixed(deck('logo: feybon\nlogo-style: auto')), /logo-style|logo: feybon ./, '`auto` is the default word');
     const both = fixed(deck('logo: feybon\nlogo-style: brand\nlogo-on: title\nlogo-x: 50\nlogo-y: 82'));
-    assert.match(both, /^logo: feybon bottom-center brand plate title\n---/m);
+    assert.match(both, /^logo: feybon bottom-center tile title\n---/m);
     assert.equal(found(both, 'retired-logo-key').length, 0);
   });
   test('`logo-on: all` is just deleted', () => {
@@ -173,5 +173,14 @@ describe('the retired keys warn and fix', () => {
   test('the fix says a named berth now hides chrome the old keys left showing', () => {
     const f = found(deck('logo: feybon\nlogo-x: 50\nlogo-y: 82'), 'retired-logo-key').find((x) => x.replaceLine);
     assert.match(f.fix, /hides the header, footer or page number/);
+  });
+
+  test('the old tile words are renamed on the line, the file beside them stays whole, and the comment survives', () => {
+    assert.match(fixed(deck('logo: my brand.svg plate lg # mine')), /^logo: my brand\.svg tile lg # mine\n---/m);
+    assert.match(fixed(deck('logo: no-plate feybon accent')), /^logo: feybon bare accent\n---/m);
+  });
+  test('the old tile words are renamed on a slide', () => {
+    assert.match(fixed('---\nlogo: feybon\n---\n\n<!-- @meta{class=logo-plate} -->\n\n## A\n'), /class=logo-tile\b/);
+    assert.match(fixed('---\nlogo: feybon\n---\n\n<!-- @meta{class=logo-no-plate} -->\n\n## A\n'), /class=logo-bare\b/);
   });
 });

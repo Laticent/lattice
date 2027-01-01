@@ -39,7 +39,7 @@ export const SETTING_LABELS: Readonly<Record<string, { label: string; axes?: Rea
 	"footer": {"label":"Footer"},
 	"pagination": {"label":"Pagination"},
 	"meta": {"label":"Meta"},
-	"logo": {"label":"Logo","axes":{"placement":"Placement","color":"Color","size":"Size","scope":"Show On"}},
+	"logo": {"label":"Logo","axes":{"placement":"Placement","tile":"Tile","color":"Color","size":"Size","scope":"Show On"}},
 	"progress-track": {"label":"Progress Track","axes":{"placement":"Placement","style":"Style"}},
 	"spectrum": {"label":"Spectrum","axes":{"edge":"Edge","weight":"Weight"}},
 	"card-spectrum": {"label":"Card Spectrum","axes":{"edge":"Edge","weight":"Weight"}},

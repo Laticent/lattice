@@ -4242,7 +4242,7 @@ async function stampPictureCalloutsForExport(sampler, html) {
 
 /** A logo's tile, from its pixels (lib/export/logo-tiles-stamp.js): the ground it needs and where it stands. */
 async function stampLogoTilesForExport(sampler, html) {
-  if (!html.includes('<span class="logo-tile">')) return html;
+  if (!html.includes('<span class="logo-tile">') && !html.includes('<img class="deck-logo"')) return html;
   const { stampLogoTiles } = require('./lib/export/logo-tiles-stamp.js');
   return stampLogoTiles(html, { readFile: readConfinedPicture, sizeOf: sampler.sizeOf, samplePixels: sampler.sample });
 }

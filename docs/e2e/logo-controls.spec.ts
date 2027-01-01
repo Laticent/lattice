@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { motionSettled } from './barriers';
 import { CHROME, gotoStudio, openDeckSettingsAt, openSection, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
-// Studio → Chrome → Logo: Position, Color, Size and Show on all write their words on the ONE `logo:` line, after the file, and the
+// Studio → Chrome → Logo: Position, Tile, Color, Size and Show on all write their words on the ONE `logo:` line, after the file, and the
 // Position row says which chrome the berth hides. The engine side is covered in
 // test/unit/parsing/markdown-it-plugins.test.js; this pins the Inspector's writes.
 
@@ -54,9 +54,13 @@ test(`@crosswidth Logo controls write their words on the logo line at ${label} (
 	await choose(page, 'Choose logo size', 'Large');
 	await expect.poll(() => source()).toContain('logo: "feybon bottom-center accent-ink lg"');
 
+	await choose(page, 'Choose logo tile', 'No tile');
+	await expect.poll(() => source()).toContain('logo: "feybon bottom-center accent-ink bare lg"');
+
 	// Back to defaults: the words go and the file stays.
 	await choose(page, 'Choose logo placement', 'Auto — Top right', true);
-	await choose(page, 'Choose logo color', 'Auto — Watermark');
+	await choose(page, 'Choose logo color', 'Auto — Automatic');
+	await choose(page, 'Choose logo tile', 'Auto — Automatic');
 	await choose(page, 'Choose logo size', 'Auto — Medium');
 	await expect.poll(() => source()).toMatch(/^logo: feybon$/m);
 

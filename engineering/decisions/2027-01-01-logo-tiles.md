@@ -39,7 +39,7 @@ One look at the logo gives its **facts**. They do not depend on the palette or o
 | `light` | no touching color is brighter than 0.21 | the card's, 0.91 or more |
 | `deep` | no touching color is darker than 0.21 | the dark card's, 0.27 to 0.32 |
 | `mid` | some are 0.025 or darker, the others 0.66 or brighter (black and white) | fixed, for a brightness of 0.18; no lean, so it cannot drift |
-| best of the three | anything else | the ground the largest share of the edge reaches 3 to 1 on |
+| best of the three | anything else | the ground that keeps the largest part of the logo in sight, by the area of the colors that touch it. By the length of the edge, Feybon's own logo got a deep tile for the thin cream rings around its dots, and its navy lines vanished |
 
 4. The **lean**: the logo's main color, the one with the most (area × colorfulness), as two numbers in oklab. A gray logo has none.
 
@@ -89,7 +89,7 @@ A file that says `currentColor` has no color of its own. In an `<img>` it is bla
 - **Wall.** Every tile is 5 wide by 2 high, whatever its logo, with one gap both ways. Up to four stand in a row, five or six in rows of three, more in rows of four (`dense`: six; `LOGO_COLS` has the narrow canvases). The tiles fill the width, or shrink together until their rows fit the stage. A short last row stands in the middle. One or two logos get the size of three. Only the number of logos matters, so `planTiles` lays the wall out before any logo is read, and nothing moves when the answer comes.
 - **The logo in its tile.** The look also gives the box the logo draws inside its file and how much of that box is ink. `placeOf` puts the middle of that box in the middle of the tile, and scales it so every logo has the same weight: halfway between its box and its ink. A long name stops at the side margins, a tall crest at 72% of the height. An empty margin in the file changes nothing.
 - **Names under 11 points** get a hint to use the company's stacked logo. The owner has not seen this or the corner tile yet; the next pictures show both.
-- **Corner.** The tile is the image's own padding and background, as `plate` is today, so nothing else on the slide moves. The tile keeps the watermark's corner and height; only its width grows. `sm` and `lg` scale it, and the footer keeps clear of it through `--deck-logo-w`, as now.
+- **Corner.** The tile is the image's own padding and background, so nothing else on the slide moves. Every tile is 4cqi high, the watermark's height, and as wide as its logo at a wall's weight needs, from 1 to 3.75 heights (`cornerBox`). The logo's drawn part is in the middle. `sm` and `lg` scale it, and the footer keeps clear of it through `--deck-logo-w`, as now.
 - The wall's `<img>` must undo the sheet's general picture rule (`object-fit: cover`, rounded corners), which would crop it.
 
 ## 6. Words

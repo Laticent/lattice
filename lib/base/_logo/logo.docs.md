@@ -1,24 +1,24 @@
 # logo
 
-> Discreet author-supplied brand mark, top-right by default. One
-> line for the file, one for the style, every palette.
+> The company's logo in its own colors, on a small tile, top-right by default.
+> One line of front matter, every palette.
 
 **Feature tier** base / chrome — applies to every layout that has slide chrome.
 
 ## When to use
 
 - **Boardroom or pitch decks** where the company brand needs to be
-  visible without dominating. The mark renders as a faint grayscale
-  watermark, brightness-inverted on dark canvases so it stays legible
-  on title / divider / closing / `.dark` slides too.
+  visible without dominating. The logo stands in the middle of a small
+  tile from the deck's palette, light or deep, whichever it stands out
+  from, so it reads on title / divider / closing / `.dark` slides too.
 - **Multi-stakeholder briefings** where the logo signals authorship
   without per-slide repetition.
 
 ## When NOT to use
 
 - **Single-slide quick decks** that don't need brand attribution.
-- **Decks where the logo MUST be the visual focus** — this feature
-  produces a watermark, not a hero. For a brand-forward title slide,
+- **Decks where the logo MUST be the visual focus**: this feature
+  makes a small corner mark, not a hero. For a brand-forward title slide,
   use the `title` layout with a visual treatment instead.
 
 ## Authoring
@@ -43,9 +43,9 @@ is everything between, so `Acme Brand Mark.svg` reads whole. A file whose name s
 | Axis | Words (default first) | Behavior |
 |---|---|---|
 | placement | `top-right` `top-left` `top-center` `bottom-left` `bottom-center` `bottom-right` | The berth. **Naming one clears the chrome in that band**: a top berth hides the running header and the meta line, `bottom-left` and `bottom-center` hide the footer text, `bottom-right` hides the page number and the progress track. The brand wins every collision, so there is nothing to de-collide. Writing no placement word keeps today's top-right mark beside the header; writing `top-right` explicitly clears the header too. |
-| color | `auto` `accent` `ink` `muted` `canvas` `inverse` `brand` `accent-ink` `accent-canvas` `ink-canvas` | `auto` is the faint watermark that flips on a dark canvas. A palette role or a closed 50/50 blend paints the mark that color through a per-slide SVG filter (flood the color, keep the mark's own alpha), so the same word reads right in light and dark and under every finish. `brand` keeps the file's own colors with nothing behind them (use it for marks whose colors carry meaning: insignia, crests). A tinted mark is fully opaque. |
-| plate | `no-plate` `plate` | `no-plate` is the default: nothing sits behind the mark, so a logo with a transparent background stays transparent. `plate` shows the file's own colors on a soft surface plate (the palette's `--bg-alt` at 70%, a light blur, a small radius and padding). Because the plate is the logo's own background, it overrides the watermark and tint filters, so it reads the same as `brand plate` on any color word. Turn it on for the deck (`logo: <file> brand plate`) or for one slide (`@meta{class=logo-plate}`), and take it back on one slide with `@meta{class=logo-no-plate}`. |
-| size | `md` `sm` `lg` | `md` is the base size, `6.25cqi × 4cqi`; `sm` is 0.75× and `lg` 1.5×. |
+| color | `auto` `accent` `ink` `muted` `canvas` `inverse` `brand` `accent-ink` `accent-canvas` `ink-canvas` | `auto` leaves the look to the tile; with `bare` it is the faint watermark that flips on a dark canvas. Any other word means no tile, unless the line also says `tile`. A palette role or a closed 50/50 blend paints the mark that color through a per-slide SVG filter (flood the color, keep the mark's own alpha), so the same word reads right in light and dark and under every finish. `brand` keeps the file's own colors with nothing behind them. A tinted mark is fully opaque. |
+| tile | `tile` `bare` | `tile` is what a logo gets when the line says nothing: its own colors, in the middle of a tile. The tile is the deck's card color, leaning to the logo's main color, and it is light or deep so the colors on the logo's edge reach 3 to 1 where one ground can do that. A file with a background of its own keeps it as its tile. Written out, `tile` also beats a color word. `bare` takes the tile away: the faint watermark, or the color word. For one slide: `@meta{class=logo-bare}` or `@meta{class=logo-tile}`. Until 2027 these words were `plate` and `no-plate`; `feybon lint --fix` renames them. |
+| size | `md` `sm` `lg` | `md` is a tile `4cqi` high, as wide as the logo needs, up to 15cqi; without a tile the logo fits a box of `6.25cqi × 4cqi`. `sm` is 0.75× and `lg` 1.5×. |
 | scope | `all` `title` | `title` shows the mark only on the deck's first slide and any slide using the `title` layout. A surface rendering ONE slide (the Studio's slice preview) must hand the engine that slide's deck position, or its lone section reads as the deck's first; see the note below. |
 
 The words are class tokens on the section, so a slide can also change one axis for itself:
@@ -55,7 +55,7 @@ The words are class tokens on the section, so a slide can also change one axis f
 **Migrating an old deck.** `logo-finish:` is folded into `logo:`: lint reports it as an error (`key-renamed`), and
 `feybon lint --fix` moves its words onto the `logo:` line after the file, then deletes it. `logo-style:`, `logo-on:`,
 `logo-x:`, `logo-y:` and `logo-scale:` are retired and no longer render. `feybon lint --fix` (and the Studio's Fix all) folds them into the `logo:` line and
-deletes them: `logo-style: brand` becomes the words `brand plate`, `logo-on: title` becomes the `title` word, `logo-scale` becomes `sm` or `lg`, and a free
+deletes them: `logo-style: brand` becomes the word `tile`, `logo-on: title` becomes the `title` word, `logo-scale` becomes `sm` or `lg`, and a free
 `logo-x`/`logo-y` position snaps to the nearest of the six berths (`50` / `82` is `bottom-center`).
 
 **The `title` scope reads firstness from the DECK, not from the document.** A single-slide render
@@ -95,9 +95,15 @@ by `test/integration/invariants/frame-chrome-out-of-flow.test.js`; see
 A build-stage rewriter parses the `logo:` front matter and injects
 `<img class="deck-logo" src="…" alt="" aria-hidden="true">` as the
 first child of every selected `<section>`. CSS positions it
-absolutely top-right and applies a `grayscale + brightness` filter
-chain. Brightness inverts on dark canvases via the same modifier
-rules that switch text colors.
+absolutely top-right. The tile pass (`lib/transformers/logo-corner.js`,
+and `lib/export/logo-tiles-stamp.js` for the command line) then looks at
+the logo's pixels once, picks the ground it stands out from, and writes
+`data-tile` and four paddings on the `<img>`, so the logo's drawn part is
+in the middle. Without a tile (`bare`, or a logo from a site that does
+not share its files) CSS applies a `grayscale + brightness` filter chain,
+and the brightness inverts on dark canvases via the same modifier rules
+that switch text colors. The whole design:
+`engineering/decisions/2027-01-01-logo-tiles.md`.
 
 Real DOM (not `::before`) is what lets the logo compose with
 `::before`-based chrome like `mark-orbit`, `mark-asterisks`, and the

@@ -1,5 +1,5 @@
 /**
- * The Studio's Webpage export bakes the logo wall PACKED, as the live preview shows it.
+ * The Studio's Webpage export bakes logo tiles, and a `bare` wall packed, as the live preview shows them.
  *
  * The Studio inlines each `sample:` mark as `data:image/svg+xml;charset=utf-8,…`. The wall's shape
  * reader (lib/core/logo-wall-pack.js `svgFromDataUri`) once accepted only a bare or `;base64` data
@@ -12,6 +12,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 
 const deck = `---
 marp: true
+logo: feybon
 ---
 
 <!-- @meta{class=logo-wall} -->
@@ -22,9 +23,20 @@ marp: true
 - ![Keystone](sample:logo-keystone.svg)
 - ![Spire](sample:logo-spire.svg)
 - ![Acme](sample:logo-acme.svg)
+
+---
+
+<!-- @meta{class="logo-wall bare"} -->
+
+## The same four without tiles.
+
+- ![Pinnacle](sample:logo-pinnacle.svg)
+- ![Keystone](sample:logo-keystone.svg)
+- ![Spire](sample:logo-spire.svg)
+- ![Acme](sample:logo-acme.svg)
 `;
 
-test('the Webpage export bakes the logo wall packed, not as the equal-cell grid', async ({ page }, testInfo) => {
+test('the Webpage export bakes logo tiles and the plan of a bare wall, not the equal-cell grid', async ({ page }, testInfo) => {
 	test.setTimeout(150_000);
 	await gotoStudio(page);
 	await setEditorContent(page, deck);
@@ -38,5 +50,7 @@ test('the Webpage export bakes the logo wall packed, not as the equal-cell grid'
 	await (await download).saveAs(file);
 	const html = await readFile(file, 'utf8');
 	const states = [...html.matchAll(/data-logo-wall="(\w+)"/g)].map((m) => m[1]);
-	expect(states).toEqual(['packed']);
+	expect(states).toEqual(['tiles', 'packed']);
+	// Every logo on the first wall, and the corner logo on both slides, has its tile. None is left hidden.
+	expect([...html.matchAll(/<(?:span|img)[^>]*data-tile="(\w+)"/g)].map((m) => m[1])).toEqual(Array(6).fill('light'));
 });

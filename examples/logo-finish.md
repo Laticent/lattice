@@ -62,14 +62,14 @@ logo: feybon bottom-center accent-ink lg
 ## Original colors, nothing behind them
 
 - `class=logo-brand` keeps the file's own colors
-- No plate: a logo with a transparent background stays transparent over the slide
+- No tile: a logo with a transparent background stays transparent over the slide
 
 ---
 
-<!-- @meta{class=logo-brand logo-plate} -->
+<!-- @meta{class=logo-tile} -->
 
-## A plate, when asked for
+## The tile, on one slide
 
-- `class=logo-brand logo-plate` puts a soft plate behind the mark on this slide
-- The deck line can ask for it everywhere: `logo: feybon plate`
-- `class=logo-no-plate` takes it back on one slide
+- `class=logo-tile` puts the logo back on its tile, in its own colors
+- It is what every slide gets when the line has no color word: `logo: feybon`
+- `class=logo-bare` takes the tile away on one slide

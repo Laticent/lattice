@@ -1092,6 +1092,10 @@ export function unhideMeasuringLists(doc) {
 			n++;
 		}
 	}
+	for (const el of doc.querySelectorAll('[data-tile="measuring"]')) {
+		el.setAttribute('data-tile', 'none');
+		n++;
+	}
 	return n;
 }
 
@@ -1223,8 +1227,11 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 				return;
 			}
 			const style = authoredAttrs[i].find(([name]) => name === 'style');
+			// A logo tile's width is an answer from its pixels (lib/transformers/logo-corner.js), and the CLI writes it too.
+			const logoW = sec.style.getPropertyValue('--deck-logo-w');
 			if (style) sec.setAttribute('style', style[1]);
 			else sec.removeAttribute('style');
+			if (logoW) sec.style.setProperty('--deck-logo-w', logoW);
 		});
 	}
 	// …and the layout passes the CLI bakes into its page put back, by the same ordered list it injects

@@ -1,10 +1,11 @@
 /**
- * logo-wall's equal-weight sizing on the real Studio live preview: the runtime measures each mark
+ * A `bare` logo-wall's equal-weight sizing, and the tiles of the default wall, on the real Studio live preview: the runtime measures each mark
  * (logo-marks.js applyToDom fetches the same-origin SVGs) and stamps the same plan the CLI stamps
  * from the inlined SVGs (lib/core/logo-wall-pack.js). A 4:1, a 1:1, a
  * 1:2 and a 3:1 mark must draw at the same area (engineering/decisions/2026-10-16-mosaico-layout-library.md §8.2).
  */
 import { createRequire } from 'node:module';
+import type { Page } from '@playwright/test';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // The planner itself, so the spec can say what the CLI would stamp for the same deck.
@@ -14,7 +15,7 @@ const deck = `---
 marp: true
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="logo-wall bare"} -->
 
 ## Four shapes, one weight.
 
@@ -24,14 +25,17 @@ marp: true
 - ![Acme](sample:logo-acme.svg)
 `;
 
-test('the live preview draws wordmarks and a badge at one area, and a crest at half @crosswidth @webkit-phone', async ({ page }) => {
-	// Type at desktop width, where the editor is on screen, then resize to the project's own box
-	// (as collage-lightbox.spec.ts does), so a phone project measures the phone preview.
+/** Open the Studio on `source`. Type at desktop width, where the editor is on screen, then resize to the project's own box (as collage-lightbox.spec.ts does), so a phone project measures the phone preview. */
+async function openAtOwnSize(page: Page, source: string) {
 	const target = page.viewportSize() ?? { width: 1440, height: 900 };
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
-	await setEditorContent(page, deck);
+	await setEditorContent(page, source);
 	await page.setViewportSize(target);
+}
+
+test('the live preview draws wordmarks and a badge at one area, and a crest at half @crosswidth @webkit-phone', async ({ page }) => {
+	await openAtOwnSize(page, deck);
 	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="packed"]').first();
 	await expect(wall).toBeVisible({ timeout: 20_000 });
 	// One read of both facts, retried: a resize re-renders the preview and can swap the frame.
@@ -68,7 +72,7 @@ marp: true
 size: portrait
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="logo-wall bare"} -->
 
 ## Crests, a badge and two wordmarks.
 
@@ -87,9 +91,7 @@ size: portrait
 `;
 
 test('a wall on a slide that was off screen is planned for the deck\'s real shape', async ({ page }) => {
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await gotoStudio(page);
-	await setEditorContent(page, portraitDeck);
+	await openAtOwnSize(page, portraitDeck);
 	await page.keyboard.press('Control+Home');
 	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="packed"]').first();
 	await expect(wall).toBeVisible({ timeout: 20_000 });
@@ -103,5 +105,21 @@ test('a wall on a slide that was off screen is planned for the deck\'s real shap
 		expect(want.mode).toBe('packed');
 		expect(JSON.stringify(want.itemStyles)).not.toBe(JSON.stringify(wrong.itemStyles));
 		expect(styles).toEqual(want.itemStyles);
+	}).toPass({ timeout: 20_000 });
+});
+
+test('the default wall draws equal tiles with every logo in the middle @crosswidth @webkit-phone', async ({ page }) => {
+	await openAtOwnSize(page, deck.replace('"logo-wall bare"', 'logo-wall'));
+	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="tiles"]').first();
+	await expect(wall).toBeVisible({ timeout: 20_000 });
+	await expect(async () => {
+		const tiles = await wall.evaluate((ul) => [...ul.querySelectorAll<HTMLElement>('.logo-tile')].map((t) => {
+			const img = t.querySelector('img') as HTMLImageElement;
+			return { ground: t.dataset.tile, w: t.clientWidth, h: t.clientHeight, loaded: img.complete && img.naturalWidth > 0, paints: getComputedStyle(t).backgroundColor !== 'rgba(0, 0, 0, 0)' };
+		}));
+		expect(tiles).toHaveLength(4);
+		for (const t of tiles) expect(t).toEqual({ ...tiles[0], ground: 'light', loaded: true, paints: true });
+		expect(tiles[0].w / tiles[0].h).toBeGreaterThan(2.4);
+		expect(tiles[0].w / tiles[0].h).toBeLessThan(2.6);
 	}).toPass({ timeout: 20_000 });
 });

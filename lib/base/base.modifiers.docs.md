@@ -320,7 +320,7 @@ Acts on: the slide.
 
 - one of `logo-top-right` · `logo-top-left` · `logo-top-center` · `logo-bottom-left` · `logo-bottom-center` · `logo-bottom-right`
 - one of `logo-auto` · `logo-accent` · `logo-ink` · `logo-muted` · `logo-canvas` · `logo-inverse` · `logo-brand` · `logo-accent-ink` · `logo-accent-canvas` · `logo-ink-canvas`
-- one of `logo-no-plate` · `logo-plate`
+- one of `logo-tile` · `logo-bare`
 - one of `logo-md` · `logo-sm` · `logo-lg`
 - one of `logo-all` · `logo-title`
 

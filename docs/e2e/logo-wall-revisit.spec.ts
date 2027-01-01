@@ -1,5 +1,5 @@
 /**
- * logo-wall on the real Studio live preview, slide to slide: a wall seen before paints once, packed.
+ * logo-wall on the real Studio live preview, slide to slide: a wall seen before paints once, on its tiles.
  *
  * The live stamp measures each mark by fetching its SVG (lib/transformers/logo-marks.js). Before
  * this spec, every revisit fetched every mark again and the wall drew as a grid, then jumped into
@@ -64,7 +64,7 @@ async function record(frame: Frame): Promise<void> {
 
 const painted = (frame: Frame) => frame.evaluate(() => (window as unknown as { __wallLog?: string[] }).__wallLog ?? []);
 
-test('a logo wall paints once, packed, and a revisit stamps with no fetch @crosswidth @webkit-phone', async ({ page }) => {
+test('a logo wall paints once, on its tiles, and a revisit stamps with no fetch @crosswidth @webkit-phone', async ({ page }) => {
 	// A phone-like network for the marks: they arrive only after the wall has started measuring.
 	const fetched: string[] = [];
 	const marks = routeHolds();
@@ -88,7 +88,7 @@ test('a logo wall paints once, packed, and a revisit stamps with no fetch @cross
 	await prev.click();
 	await expect(livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="measuring"]').first()).toBeAttached({ timeout: 20_000 });
 	marks.releaseAll();
-	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="packed"]').first();
+	const wall = livePreview(page).locator('section.logo-wall .cell-stage > ul[data-logo-wall="tiles"]').first();
 	await expect(wall).toBeVisible({ timeout: 20_000 });
 	const frame = await previewFrame(page);
 
@@ -108,6 +108,6 @@ test('a logo wall paints once, packed, and a revisit stamps with no fetch @cross
 	// state is still in the log and still fails.
 	const walls = async () => (await painted(frame)).filter((s) => s !== 'none');
 	await expect.poll(async () => (await walls()).length, { message: 'the recorder never saw the wall it was shown' }).toBeGreaterThan(0);
-	expect(await walls()).toEqual(['packed']);
+	expect(await walls()).toEqual(['tiles']);
 	expect(fetched.length - before).toBe(0);
 });

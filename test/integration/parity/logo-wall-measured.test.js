@@ -11,6 +11,9 @@
  *   OVERFLOWS  eight marks with long pills: re-planned to three columns at the measured spacing, every
  *              caption inside its cell and every row on the page, and the export reports no clipped slide
  *
+ *   TILES      the same eight marks on tiles, the default: every tile one size, nothing over
+ * The first three are `bare` walls: logos without tiles, where a row's widths come from the logos' shapes.
+ *
  * FALSIFIABLE: without the CLI's measure-and-restamp step the long wall keeps four columns, its pills run
  * past their cells and the export prints OVERFLOW; with every wall re-planned, FITS reads the measured
  * spacing instead of the default; with a caption judged against its own cell instead of its share of the
@@ -38,7 +41,7 @@ palette: indaco
 size: square
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="logo-wall bare"} -->
 
 ## Four short captions.
 
@@ -46,7 +49,7 @@ ${wall(4, 'A')}
 
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="logo-wall bare"} -->
 
 ## One wide pill inside.
 
@@ -54,9 +57,17 @@ ${wall(4, (i) => (i === 1 ? 'Enterprise' : 'A'))}
 
 ---
 
-<!-- @meta{class=logo-wall} -->
+<!-- @meta{class="logo-wall bare"} -->
 
 ## Eight long pills.
+
+${wall(8, 'Enterprise')}
+
+---
+
+<!-- @meta{class=logo-wall} -->
+
+## Eight long pills on tiles.
 
 ${wall(8, 'Enterprise')}
 `;
@@ -109,4 +120,17 @@ test('OVERFLOWS: the long wall is re-planned to fit, and the export reports no c
   assert.equal(long.rows, 3, 'eight marks at three a row');
   assert.equal(long.m.over, false, `still overflows: ${JSON.stringify(long.m)}`);
   assert.doesNotMatch(String(log), /OVERFLOW/);
+});
+
+test('TILES: every tile has one size, and nothing leaves the page', async () => {
+  const long = (await walls())[3];
+  assert.equal(long.mode, 'tiles');
+  assert.equal(long.m.over, false, `overflows: ${JSON.stringify(long.m)}`);
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('section')].at(-1).querySelectorAll('.logo-tile').values().map((t) => {
+    const box = t.getBoundingClientRect();
+    return { w: Math.round(box.width * 10), h: Math.round(box.height * 10), ground: t.dataset.tile };
+  }).toArray());
+  assert.equal(tiles.length, 8);
+  for (const t of tiles) assert.deepEqual(t, tiles[0]);
+  assert.equal(tiles[0].ground, 'light');
 });

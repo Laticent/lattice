@@ -1791,12 +1791,11 @@ runtime path, which covers exported HTML viewed in a browser, no-ops in the
 vscode-webview sandbox (fetch can't reach workspace files). Same constraint `color-mode:` has — see
 `engineering/gotchas.md`.
 
-**Brand colors.** The `brand` color word (`logo: <file> brand`) puts `logo-brand` on the section.
-The silhouette filter is removed; the logo's original colors render directly, with nothing behind
-them, so a logo with a transparent background stays transparent. Add the `plate` word
-(`plate` on the `logo:` line, or `@meta{class=logo-plate}` on one slide) for the original colors on a soft `--bg-alt` plate, and
-`@meta{class=logo-no-plate}` to take the deck's plate back on one slide. Use `brand` when the brand's colors carry meaning (government insignia, university crests); reach for
-`auto` or a palette color otherwise.
+**The tile.** With nothing but the file on the line, the logo keeps its own colors and stands in the middle of a small
+tile: the deck's card color, leaning to the logo's main color, light or deep, whichever the logo stands out from. `bare`
+on the line, or `@meta{class=logo-bare}` on one slide, takes the tile away and leaves the faint gray watermark. A color
+word means no tile too: `brand` keeps the file's own colors with nothing behind them, and a palette word paints the logo
+that color. `tile` beats both, so `@meta{class=logo-tile}` puts one slide of such a deck back on its tile.
 
 ---
 

@@ -6,13 +6,13 @@
 
 import { axisLineValue, parseAxisLine } from './axis-line';
 
-export type LogoAxis = 'placement' | 'color' | 'plate' | 'size' | 'scope';
+export type LogoAxis = 'placement' | 'color' | 'tile' | 'size' | 'scope';
 export type LogoWords = Partial<Record<LogoAxis, string>>;
 
 export const LOGO_AXES: readonly { axis: LogoAxis; names: readonly string[] }[] = [
 	{ axis: 'placement', names: ['top-right', 'top-left', 'top-center', 'bottom-left', 'bottom-center', 'bottom-right'] },
 	{ axis: 'color', names: ['auto', 'accent', 'ink', 'muted', 'canvas', 'inverse', 'brand', 'accent-ink', 'accent-canvas', 'ink-canvas'] },
-	{ axis: 'plate', names: ['no-plate', 'plate'] },
+	{ axis: 'tile', names: ['tile', 'bare'] },
 	{ axis: 'size', names: ['md', 'sm', 'lg'] },
 	{ axis: 'scope', names: ['all', 'title'] },
 ];
@@ -29,7 +29,8 @@ export const parseLogoWords = (value: string): LogoWords => parseAxisLine(AXES, 
 /** Words → the line's value, axis order, `''` when nothing is set (the caller then drops the key). */
 export const logoWordsValue = (words: LogoWords): string => axisLineValue(AXES, words);
 
-const ALL_WORDS = new Set(AXES.flatMap((a) => a.names));
+/** The words `tile` and `bare` were `plate` and `no-plate`: still words, so the file beside them reads whole; lint renames them. */
+const ALL_WORDS = new Set([...AXES.flatMap((a) => a.names), 'plate', 'no-plate']);
 
 /** A `logo:` value split as the kernel's `splitLogoValue` does: words at the two ends, the file between, as written. */
 export const splitLogoLine = (value: string): { file: string; words: string } => {
@@ -65,9 +66,12 @@ const LABELS: Record<string, string> = {
 	'bottom-left': 'Bottom left', 'bottom-center': 'Bottom center', 'bottom-right': 'Bottom right',
 	auto: 'Auto', accent: 'Accent', ink: 'Ink', muted: 'Muted', canvas: 'Canvas', inverse: 'Inverse', brand: 'Original colors',
 	'accent-ink': 'Accent + ink', 'accent-canvas': 'Accent, soft', 'ink-canvas': 'Ink, soft',
-	'no-plate': 'No plate', plate: 'Soft plate', md: 'Medium', sm: 'Small', lg: 'Large', all: 'Every slide', title: 'Title slide only',
+	tile: 'On a tile', bare: 'No tile', md: 'Medium', sm: 'Small', lg: 'Large', all: 'Every slide', title: 'Title slide only',
 };
 export const logoWordLabel = (word: string): string => LABELS[word] ?? word;
 
-/** Placement's default is the ABSENCE of the word; naming `top-right` is a real choice (it clears the header). */
-export const logoWordOptions = (axis: LogoAxis): string[] => (axis === 'placement' ? logoWordsOf(axis) : logoWordsOf(axis).slice(1));
+/** Two axes offer their default word as a real choice: naming `top-right` clears the header, and `tile` keeps the tile under a color word. */
+export const logoWordOptions = (axis: LogoAxis): string[] => (axis === 'placement' || axis === 'tile' ? logoWordsOf(axis) : logoWordsOf(axis).slice(1));
+
+/** The slide classes that leave a logo without its tile, unless `logo-tile` is there too (`logoOnTile` in the kernel). */
+export const untiledLogoClasses = (): string[] => ['bare', ...(AXES.find((a) => a.axis === 'color')?.names.slice(1) ?? [])].map((w) => `logo-${w}`);

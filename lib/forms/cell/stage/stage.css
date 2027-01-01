@@ -258,11 +258,11 @@ section.form > .cell-footer {
 /* A bottom-right logo takes the band's end (base.modifiers.css § THE LOGO IS SUPREME hides the page number
  * and the rail there), so the band ends a gap short of the mark and the hidden number keeps no column. The
  * mark sits at `right: --frame-inset-r`, the band's own right edge, and its box is the section's
- * `--deck-logo-w` plus a plate's padding on each side (base.modifiers.css), read here, never restated.
+ * `--deck-logo-w`, its tile's width included (base.modifiers.css), read here, never restated.
  * Before the band gave empty columns' room back, their gaps happened to clear the logo; now this does.
  * `center` stands down under this logo (progress-center.css), so this is always the `right` band. */
 section.form.logo-bottom-right:has(> img.deck-logo) > .cell-footer {
-  padding-right: calc(var(--deck-logo-w) + 2 * var(--logo-plate-pad, 0px) + var(--footer-gap));
+  padding-right: calc(var(--deck-logo-w) + var(--footer-gap));
   grid-template-columns: [footer] minmax(0, 1fr) [split] auto [rail] auto [pag] 0;
 }
 /* With a rail, the page column is one width on every slide: six characters plus the number's lead, so the

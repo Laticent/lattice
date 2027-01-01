@@ -155,7 +155,7 @@ export async function splitError(_section: HTMLElement, { bg, fg, full, tol }: {
 
 /**
  * In the page: what the slide's deck logo looks like, as a key. Two slides whose logos have the same key
- * (the file, the size, the tint filter, the opacity, the plate) draw the same pixels, so one photograph of the
+ * (the file, the size, the tint filter, the opacity, the tile) draw the same pixels, so one photograph of the
  * logo serves both. Null when the slide has no logo. Self-contained, like `readSlide`.
  */
 export function logoKey(section: HTMLElement): string | null {
@@ -163,7 +163,7 @@ export function logoKey(section: HTMLElement): string | null {
 	const logo = (Array.from(section.children) as HTMLElement[]).find((el) => el.localName === 'img' && el.classList.contains('deck-logo')) as HTMLImageElement | undefined;
 	if (!logo) return null;
 	const cs = win.getComputedStyle(logo);
-	const props = ['width', 'height', 'opacity', 'filter', 'background-color', 'background-image', 'backdrop-filter', 'padding', 'border-radius', 'box-sizing', 'object-fit', 'mix-blend-mode'];
+	const props = ['width', 'height', 'opacity', 'filter', 'background-color', 'background-image', 'outline', 'backdrop-filter', 'padding', 'border-radius', 'box-sizing', 'object-fit', 'mix-blend-mode'];
 	const tint = section.querySelector(':scope > svg.deck-logo-tint');
 	return [logo.currentSrc || logo.src, ...props.map((k) => `${k}:${cs.getPropertyValue(k)}`), tint ? tint.innerHTML : ''].join('|');
 }
@@ -512,7 +512,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 	const imageIndexes: Array<number | null> = [];
 	// Slides that paint the same background (same `splitKey`) share one photograph and one answer.
 	const seen = new Map<string, { bg: Uint8Array; flat: string | null; slot: number; own?: number }>();
-	// The deck logo is its own picture on every slide: shot once per look (file, size, tint, plate), placed per slide.
+	// The deck logo is its own picture on every slide: shot once per look (file, size, tint, tile), placed per slide.
 	const logos = new Map<string, { dx: number; dy: number; w: number; h: number; image: Uint8Array } | null>();
 	const guard = host.guard ? host.guard.bind(host) : <T>(_i: number, fn: () => Promise<T>) => fn();
 	// The whole slide, without its logo: the logo is a picture of its own.
@@ -530,7 +530,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 		if (!key) return;
 		let look = logos.get(key);
 		if (look === undefined) {
-			// The logo alone over transparency, cropped to its own ink: its alpha is kept, and so is whatever plate it has.
+			// The logo alone over transparency, cropped to its own ink: its alpha is kept, and so is its tile.
 			await host.run(i, splitSlide, 'logo');
 			let shot: Uint8Array;
 			try {

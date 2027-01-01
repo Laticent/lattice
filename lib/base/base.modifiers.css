@@ -3053,9 +3053,9 @@ section.feybon-exporting .fit-culprit { outline: none !important; }
  * Placement, size and color are the `logo:` line's axis words, stamped as classes on the
  * SECTION (lib/core/resolve-logo.js), so a section-level rule can read them — the stand-down
  * of the header, footer and page number below does. The mark's box is two section-level tokens,
- * `--deck-logo-w` (its width, from `--logo-scale`, which `logo-sm` / `logo-lg` set on the section) and
- * `--logo-plate-pad` (the plate's padding, `logo-plate` only), so the footer band can reserve exactly the
- * mark's width under a bottom-right logo (stage.css) without restating either number.
+ * `--deck-logo-w` (its width, from `--logo-scale`, which `logo-sm` / `logo-lg` set on the section; a tile's
+ * own width when it has one, lib/transformers/logo-corner.js), so the footer band can reserve exactly the
+ * mark's width under a bottom-right logo (stage.css) without restating the number.
  * ──────────────────────────────────────────────────────────────────── */
 /* The INVERSE-CANVAS pair, defined ONCE. Every rule that declares a dark canvas points its
  * `--deck-logo-filter` here rather than repeating the values, so the two dark-canvas
@@ -3158,8 +3158,10 @@ img.deck-logo {
  *   light, deep   the card at a lightness both sides of the rule can count on; with a lean, half its tint and `--tile-a/-b`
  *   mid           a fixed gray: black and white both reach 3 to 1 on it
  *   own           the file's own background
+ * While the logo is looked at it reads `measuring` and is hidden; `none` is a logo nobody could look at.
  * A browser without relative colors shows the plain tokens, which pass on their own. */
-[data-tile] {
+[data-tile="measuring"] { visibility: hidden; }
+:is([data-tile="light"], [data-tile="deep"], [data-tile="mid"], [data-tile="own"]) {
   color-scheme: light;
   background-color: var(--tile-pale);
   outline: 1px solid color-mix(in srgb, var(--text-heading) 10%, transparent);
@@ -3168,7 +3170,6 @@ img.deck-logo {
 [data-tile="deep"] { color-scheme: dark; background-color: var(--tile-deep); }
 [data-tile="mid"] { background-color: var(--tile-mid); }
 [data-tile="own"] { background-color: var(--tile-own); }
-[data-tile="none"] { background: none; outline: none; color-scheme: inherit; }
 /* Tested with a `light-dark()` origin: Safari 17.5 and 17.6 take the simple form and fail on this one. */
 @supports (color: oklab(from light-dark(red, red) max(l, 0.5) calc(a * 1) b)) {
   [data-tile="light"] { background-color: oklab(from var(--bg-alt) max(l, 0.91) calc((a * var(--tile-k, 1) + var(--tile-a, 0)) * var(--tile-tint, 1)) calc((b * var(--tile-k, 1) + var(--tile-b, 0)) * var(--tile-tint, 1))); }
@@ -3192,7 +3193,6 @@ section.logo-bottom-right img.deck-logo { top: auto; bottom: var(--frame-inset-b
 section { --deck-logo-w: calc(6.25cqi * var(--logo-scale, 1)); }
 section.logo-sm { --logo-scale: 0.75; }
 section.logo-lg { --logo-scale: 1.5; }
-section.logo-plate { --logo-plate-pad: 0.4cqi; }
 
 /* COLOR. A role or a closed blend sets `--logo-tint`; the slide's `<svg class="deck-logo-tint">`
  * (injected beside the mark) reads it as `color`, and its filter floods that color through the
@@ -3239,20 +3239,16 @@ section.logo-brand img.deck-logo {
   filter: none;
 }
 
-/* `plate` — the file's own colors on a soft plate. Opt-in: the deck's `logo:` line or one slide's
- * `_class: logo-plate` asks for it, and `logo-no-plate` takes it back on one slide. The plate is the img's own
- * background, and `opacity` and `filter` act on the whole element, background included, so a plate under the
- * watermark's grayscale-and-fade or a tint's flood filter would be washed out or flooded solid. The plate therefore
- * shows the original colors at full strength, like `brand`, on every color word. The plate uses the theme's surface
- * token so it harmonises with the canvas without picking a hard hue. */
-section.logo-plate img.deck-logo {
+/* ON ITS TILE, the default. The tile is the img's own background and padding, so it replaces the watermark's fade and the
+ * tints' filter, which act on the whole element. One height for every logo, the watermark's; the width (`--deck-logo-w`) and
+ * the four paddings, in tile heights, put the logo's drawn part in the middle (lib/core/logo-tile.js `cornerBox`). */
+section > img.deck-logo:is([data-tile="light"], [data-tile="deep"], [data-tile="mid"], [data-tile="own"]) {
+  --_h: calc(4cqi * var(--logo-scale, 1));
   opacity: 1;
   filter: none;
-  background: color-mix(in srgb, var(--bg-alt) 70%, transparent);
-  backdrop-filter: blur(0.4cqi);
-  border-radius: 0.6cqi;
-  padding: var(--logo-plate-pad);
-  box-sizing: content-box;
+  box-sizing: border-box;
+  padding: calc(var(--_h) * var(--logo-pt)) calc(var(--_h) * var(--logo-pr)) calc(var(--_h) * var(--logo-pb)) calc(var(--_h) * var(--logo-pl));
+  border-radius: calc(var(--_h) * 0.16);
 }
 
 
