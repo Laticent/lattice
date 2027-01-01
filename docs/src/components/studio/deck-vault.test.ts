@@ -151,14 +151,17 @@ describe('the move', () => {
 	});
 });
 
+/** Two tabs: two handles on one store, joined by a BroadcastChannel as the browser's are, so a write of one reaches the other as a
+ *  `remote` change. */
+async function twoVaults(name: string) {
+	const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+	const tab = () => openVault({ ...shared, channel: new BroadcastChannel(`deck-vault-${name}-${Math.trunc(performance.timeOrigin)}`) });
+	return [await tab(), await tab()] as const;
+}
+
 describe('another tab saves while this tab reads the vault (#33, deck-vault.spec.ts "two tabs")', () => {
 	it('this tab ends on that save, not the text it read before it', async () => {
-		// Two tabs: two handles on one store, joined by a BroadcastChannel as the browser's are, so tab B's write
-		// reaches tab A as a `remote` change.
-		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
-		const name = `deck-vault-two-tabs-${Math.trunc(performance.timeOrigin)}`;
-		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
-		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const [a, b] = await twoVaults('two-tabs');
 		const tabB = new DeckVault({ vault: b, slot: 1 });
 		await tabB.save('d', '', '# D\n\n- one\n');
 		pinStudioVault(a as never);
@@ -198,10 +201,7 @@ describe('another tab saves while this tab reads the vault (#33, deck-vault.spec
 
 describe('a read that was out while the person typed does not roll the editor back (checker finding 1)', () => {
 	it('keeps the local edit and the other tab\'s line when the replayed read lands after the edit', async () => {
-		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
-		const name = `deck-vault-rollback-${Math.trunc(performance.timeOrigin)}`;
-		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
-		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const [a, b] = await twoVaults('rollback');
 		const tabB = new DeckVault({ vault: b, slot: 1 });
 		const v1 = '# D\n\n- one\n';
 		await tabB.save('d', '', v1);
@@ -1915,10 +1915,7 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		expect(await deckUndoSettled('deck-a')).toBe('restored');
 	});
 	it('its save fails, another device deletes the deck and brings it back: this tab lists it again', async () => {
-		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
-		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
-		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
-		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const [a, b] = await twoVaults('save-failed-back');
 		const ids = () => loadDeckList().map((d) => d.id);
 		try {
 			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
