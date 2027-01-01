@@ -90,11 +90,11 @@ jobs:
           tools/scan-skills.sh "$GITHUB_WORKSPACE/kits/ai" \
             --md "$GITHUB_WORKSPACE/skillspector.md" \
             --sarif-dir "$GITHUB_WORKSPACE/sarif" | tee "$OUT" || RC=${PIPESTATUS[0]}
-          # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the
-          # issue: a night that scanned nothing is not a clean night.
-          if [ "$RC" -eq 0 ]; then echo "found=false" >> "$GITHUB_OUTPUT"; else echo "found=true" >> "$GITHUB_OUTPUT"; fi
           TARGETS=$(grep -oE '^targets=[0-9]+' "$OUT" | tail -n 1 | cut -d= -f2 || true)
           echo "targets=${TARGETS:-0}" >> "$GITHUB_OUTPUT"
+          # 0 clean · 1 an unexcused finding · 2 the scan could not run. Both 1 and 2 file the
+          # issue: a night that scanned nothing is not a clean night.
+          if [ "$RC" -eq 0 ] && [ "${TARGETS:-0}" -gt 0 ]; then echo "found=false" >> "$GITHUB_OUTPUT"; else echo "found=true" >> "$GITHUB_OUTPUT"; fi
           echo "rc=$RC" >> "$GITHUB_OUTPUT"
           # Written only for a scan that ended and counted its targets, so a step stopped half-way is unfinished too.
           if [ "$RC" -le 1 ] && [ "${TARGETS:-0}" -gt 0 ]; then echo "complete=true" >> "$GITHUB_OUTPUT"; fi

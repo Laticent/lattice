@@ -167,6 +167,10 @@ test('the nightly files the issue for anything but a clean scan, and goes red on
 	const at = steps.findIndex((s) => /gh issue create/.test(s.run ?? ''));
 	assert.ok(at < steps.length - 1, 'the issue is filed first');
 	assert.equal(steps[at].if, "always() && steps.scan.outputs.found != 'false' && github.ref == 'refs/heads/main'", 'anything but a clean scan files it');
+	assert.equal(steps[at]['continue-on-error'], undefined, 'a failed filing is red too');
+	assert.equal(scan.if, '${{ !cancelled() }}', 'a failed install still reaches the scan, which then says so');
+	const summary = steps.find((s) => s.name === 'Job summary');
+	assert.deepEqual(summary.env, { COMPLETE: '${{ steps.scan.outputs.complete }}', RC: '${{ steps.scan.outputs.rc }}' });
 	assert.ok(scan['timeout-minutes'] < wf.jobs.scan['timeout-minutes'], 'the scan stops before the job does, so the later steps still run');
 	const night = (end, targets = 'echo targets=3') => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'night-'));
@@ -178,7 +182,7 @@ test('the nightly files the issue for anything but a clean scan, and goes red on
 		spawnSync('bash', ['-e', '-c', `export STEP=$$\n${scan.run}`], { cwd: dir, env, encoding: 'utf8' });
 		const said = fs.readFileSync(env.GITHUB_OUTPUT, 'utf8');
 		const get = (k) => new RegExp(`^${k}=(.*)$`, 'm').exec(said)?.[1];
-		const sum = spawnSync('bash', ['-e', '-c', steps.find((s) => s.name === 'Job summary').run], { cwd: dir, env: { ...env, COMPLETE: get('complete') ?? '', RC: get('rc') ?? '' }, encoding: 'utf8' });
+		const sum = spawnSync('bash', ['-e', '-c', summary.run], { cwd: dir, env: { ...env, COMPLETE: get('complete') ?? '', RC: get('rc') ?? '' }, encoding: 'utf8' });
 		assert.equal(sum.status, 0, sum.stderr);
 		const why = /did not complete \((.*)\)\*\*/.exec(fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'))?.[1];
 		fs.rmSync(dir, { recursive: true });
@@ -188,5 +192,6 @@ test('the nightly files the issue for anything but a clean scan, and goes red on
 	assert.deepEqual(night('exit 1'), { found: 'true', complete: 'true', why: undefined }, 'an ordinary finding stays green');
 	for (const code of [2, 127]) assert.deepEqual(night(`exit ${code}`), { found: 'true', complete: undefined, why: `exit ${code}` }, `exit ${code}: unfinished`);
 	assert.deepEqual(night('exit 1', ':'), { found: 'true', complete: undefined, why: 'exit 1' }, 'a crash that looks like a finding counted no target');
+	assert.deepEqual(night('exit 0', ':'), { found: 'true', complete: undefined, why: 'exit 0' }, 'a clean end that counted no target is not a clean night');
 	assert.deepEqual(night('kill -9 $STEP'), { found: undefined, complete: undefined, why: 'stopped before its end' }, 'stopped half-way: files the issue and ends red');
 });
