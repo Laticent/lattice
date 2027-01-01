@@ -337,16 +337,41 @@ async function holdPage(request) {
 // A SERVER THAT TAKES THE REQUEST AND NEVER ANSWERS. On a dead connection (a train, a lost line that still looks open) no request
 // fails, so a person who has the page saved looked at a blank one for as long as the browser waits, minutes. After PAGE_WAIT_MS
 // without a first word the saved copy opens. The late answer is thrown away: shown, it would replace a page in use; stored, it
-// would be the next offline start, whose own files were never fetched. The next open asks the server as always. A page with
-// no saved copy keeps waiting.
+// would be the next offline start, whose own files were never fetched. The next open asks the server as always.
+//
+// THE SAVED COPY OPENS ONLY WITH ITS OWN FILES (`hasItsFiles`). A slow line can be alive, and a server that was published again no
+// longer has the old page's files: without them the page opened with no engine, where waiting showed the new one. So a page
+// that is not saved, or not whole, keeps waiting. So does one the recovery asks for (`__fresh`, src/lib/stale-deploy-recovery.js):
+// it is there to get away from the saved copy.
 const PAGE_WAIT_MS = 5000;
-/** The saved page once the server has been silent too long. Never settles when there is none. */
+/** The saved page once the server has been silent too long. Never settles when there is none to open. */
 async function savedWhenSilent(request, late) {
 	await new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS));
-	const saved = !late.answered && (await caches.match(request, { ignoreSearch: true }));
+	const saved = !late.answered && (await savedWhole(request).catch(() => null));
 	if (!saved || late.answered) return new Promise(() => {});
 	late.opened = true;
 	return saved;
+}
+/** The saved copy of a page, if its own files are saved too. */
+async function savedWhole(request) {
+	if (new URL(request.url).searchParams.has('__fresh')) return null;
+	const saved = await caches.match(request, { ignoreSearch: true });
+	return saved && (await hasItsFiles(await saved.clone().text())) ? saved : null;
+}
+/**
+ * Whether the scripts and styles a page loads at once are stored, and its engine's directory with them. A page names only the directory,
+ * not each file it takes from it, so the order tells: a file is evicted only when another version of it is stored (`sweepEntries`),
+ * and the listing is oldest first. So the directory is whole if nothing of another version was stored after its first file.
+ */
+async function hasItsFiles(html) {
+	const urls = (await (await caches.open(ASSETS)).keys()).map((key) => key.url);
+	const paths = new Set(urls.map((url) => new URL(url).pathname));
+	for (const [, file] of html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)) if (!paths.has(file)) return false;
+	const engine = html.match(HASH_DIR)?.[1];
+	if (!engine) return true;
+	const versions = urls.map((url) => url.match(HASH_DIR)?.[1]).filter(Boolean);
+	const first = versions.indexOf(engine);
+	return first >= 0 && versions.slice(first).every((version) => version === engine);
 }
 
 /** Network-first: fresh page when online, cached copy (or offline page) when not, or when the server stays silent. */
