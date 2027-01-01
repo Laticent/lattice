@@ -61,7 +61,8 @@ const readList = (get: Fetch, url: string): Promise<VoiceManifest> =>
 			return r.json() as Promise<VoiceManifest>;
 		})
 		.catch(async (e) => {
-			// Offline, with new recordings out that this browser has not fetched: the list it saved before still speaks.
+			// Offline, or the server has an error, with new recordings out that this browser has not fetched: the list it saved
+			// before still speaks, for as long as this page is open.
 			const saved = await globalThis.caches?.match(url, { ignoreSearch: true });
 			if (!saved) throw e;
 			return saved.json() as Promise<VoiceManifest>;
