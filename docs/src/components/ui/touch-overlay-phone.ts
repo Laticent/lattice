@@ -104,6 +104,18 @@ function caretLine(area: HTMLTextAreaElement): { top: number; height: number } |
 	const height = Math.max(line.height, Number.parseFloat(style.lineHeight) || 0);
 	return { top: line.top - from - (height - line.height) / 2, height };
 }
+/** Scrolls a text area so the line with the caret shows in it: it shrank to the box, and a tap low in it put the caret below its edge.
+ *  Where the whole field does not fit in `room`, returns where that line is: then that is what has to show. */
+function showLine(field: HTMLElement, line: { top: number; height: number }, room: number): { top: number; bottom: number; height: number } | null {
+	const spare = Math.max(0, Math.min(2, (field.clientHeight - line.height) / 2)); // none where the field is one line tall
+	const low = line.top + line.height + spare - field.clientHeight;
+	if (field.scrollTop < low) field.scrollTop = low;
+	else if (field.scrollTop > line.top - spare) field.scrollTop = line.top - spare;
+	const f = field.getBoundingClientRect();
+	if (f.height <= room) return null;
+	const top = f.top + field.clientTop + line.top - field.scrollTop;
+	return { top, bottom: top + line.height, height: line.height };
+}
 
 /** Scrolls the field into view in its own scrolling box, inside the dialog. Not `scrollIntoView`: that may scroll every box
  *  around the field, the page included, which is the move this file exists to stop. */
@@ -123,19 +135,7 @@ function revealInBox(field: HTMLElement): void {
 	// What is pinned at the box's top edge (a photo over its details) would cover the field, so the field stops below it.
 	const pinned = [...box.querySelectorAll<HTMLElement>('.sticky.top-0')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px');
 	const pad = Math.max(0, ...pinned.map((el) => el.offsetHeight));
-	// A long text first shows the line with the caret: it shrank to the box, and a tap low in it put the caret below its edge.
-	let f: { top: number; bottom: number; height: number } = field.getBoundingClientRect();
-	if (line) {
-		const spare = Math.max(0, Math.min(2, (field.clientHeight - line.height) / 2)); // none where the field is one line tall
-		const low = line.top + line.height + spare - field.clientHeight;
-		if (field.scrollTop < low) field.scrollTop = low;
-		else if (field.scrollTop > line.top - spare) field.scrollTop = line.top - spare;
-		// Where the field does not fit, that line is what has to show.
-		if (f.height > b.height - pad) {
-			const top = f.top + field.clientTop + line.top - field.scrollTop;
-			f = { top, bottom: top + line.height, height: line.height };
-		}
-	}
+	const f = (line && showLine(field, line, b.height - pad)) ?? field.getBoundingClientRect();
 	// Below 0 where even one line is taller than the box (a phone held sideways). A field is then centered, so its text shows; a
 	// line of a long text stands on the edge, because Safari moves it down by about 3px with the first letter.
 	const room = b.height - pad - f.height;
