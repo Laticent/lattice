@@ -230,8 +230,8 @@ export type LiveActions = {
 
 /** What the guest sees before the host lets them in (§4.2). */
 export type LobbyView = {
-	/** `opening`: let in, and the deck isn't here yet. `too-big`: it can't get here. */
-	stage: 'connecting' | 'ready' | 'waiting' | 'opening' | 'too-big' | 'denied' | 'host-absent' | 'outdated' | 'full' | 'bad-link';
+	/** `opening`: let in, and the deck isn't here yet. `too-big`: it can't get here. `no-deck`: the host left before it was here. */
+	stage: 'connecting' | 'ready' | 'waiting' | 'opening' | 'too-big' | 'no-deck' | 'denied' | 'host-absent' | 'outdated' | 'full' | 'bad-link';
 	title: string | null;
 	hostName: string | null;
 	slides: number | null;

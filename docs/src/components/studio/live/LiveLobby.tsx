@@ -15,6 +15,7 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 	waiting: { title: 'Waiting for the host', body: '' },
 	opening: { title: 'Opening the deck…', body: "You're in. A large deck or a slow connection can take a minute or more. If it doesn't open, cancel and use the link again." },
 	'too-big': { title: 'This deck is too large to open here', body: 'Ask the host to end the session, make the deck smaller and start again.' },
+	'no-deck': { title: 'The host left before the deck was here', body: 'Ask them to open the deck again, then use the link again.' },
 	denied: { title: "The host didn't let you in", body: 'Ask them to send the link again if this was a mistake.' },
 	'host-absent': { title: 'Nobody answered', body: "Either the host doesn't have the deck open right now, or your network blocks direct browser-to-browser connections. Hotel, office and school wifi often do, especially when both of you are on the same wifi. Ask the host to check that the deck is open and their screen is on, or put one of you on mobile data." },
 	full: { title: 'This session is full', body: 'A live session holds up to 4 people.' },
@@ -25,7 +26,7 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 /** Something is on its way: a spinner, and Cancel. */
 const WAITS: LobbyView['stage'][] = ['connecting', 'waiting', 'opening'];
 /** Nothing more comes of this visit. */
-const OVER: LobbyView['stage'][] = ['denied', 'too-big', 'full', 'bad-link'];
+const OVER: LobbyView['stage'][] = ['denied', 'too-big', 'no-deck', 'full', 'bad-link'];
 
 export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyActions }) {
 	const copy = COPY[view.stage];

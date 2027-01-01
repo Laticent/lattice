@@ -30,7 +30,7 @@ import { sessionLink } from './slide-editor';
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
 // controller rather than in Tavola (checker round 2, findings 2, 4 and 5; red-team round 2, 2).
 
-const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>(), fault: undefined as ((data: Uint8Array) => 'lost' | undefined) | undefined }));
+const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>(), fault: undefined as ((data: Uint8Array, to: string) => 'lost' | undefined) | undefined }));
 vi.mock('@/lib/tavola/adapters/trystero', () => ({
 	trysteroTransport: (room: string, secret: string): Transport => {
 		const t = (net.current as MemoryNetwork).join(room, secret);
@@ -305,7 +305,7 @@ afterAll(stopCounting);
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: [...FAKED] });
 	net.fault = undefined;
-	net.current = createMemoryNetwork((data) => net.fault?.(data));
+	net.current = createMemoryNetwork((data, _from, to) => net.fault?.(data, to));
 	net.joins = 0;
 	net.leaves = [];
 	net.held.clear();
@@ -1278,18 +1278,19 @@ describe('what you share (2026-10-12)', () => {
 			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2 + 3000));
 			y.delete(0, MAX_DECK_BYTES / 2 + 3000);
 			const tried = vi.fn(() => 0);
-			for (let i = 0; i < 50; i++) expect(fits('A', tried)).toBe(true);
+			const now = () => '';
+			for (let i = 0; i < 50; i++) expect(fits('A', now, tried)).toBe(true);
 			expect(measured, 'typing').toBe(0);
 			const some = 'A'.repeat(2000);
 			for (let i = 0; i < 50; i++) {
-				expect(fits(some, tried)).toBe(true);
+				expect(fits(some, now, tried)).toBe(true);
 				y.insert(i, some);
 			}
 			expect(measured).toBe(1);
 			expect(tried).not.toHaveBeenCalled();
 			const most = 'y'.repeat(MAX_DECK_BYTES - 1000);
-			expect(fits(most, () => MAX_DECK_BYTES + 1)).toBe(false);
-			expect(fits(most, () => MAX_DECK_BYTES)).toBe(true);
+			expect(fits(most, now, () => MAX_DECK_BYTES + 1)).toBe(false);
+			expect(fits(most, now, () => MAX_DECK_BYTES)).toBe(true);
 		});
 		it('a deleted slide still takes room, so a newcomer always gets the deck', async () => {
 			const t = await typingHost();
@@ -1351,6 +1352,72 @@ describe('what you share (2026-10-12)', () => {
 			expect(h.collab()?.write(h.collab()?.seed() ?? '', `${h.collab()?.seed()}more\n`)).toBe(true);
 			await until(() => g.lobby() === null, h, g);
 			expect(g.collab()).not.toBeNull();
+		});
+		describe('the host is gone before the deck arrived', () => {
+			/** Amina is let in and is the heir, and no message with the deck gets to her. */
+			const emptyHanded = async (viewer: boolean) => {
+				const { h } = await hostSession();
+				const have: Ctl[] = [];
+				if (viewer) {
+					have.push((await guestOf(h, 'Chen')).g);
+					h.actions.setRole(h.view().people.find((p) => p.name === 'Chen')?.id ?? '', 'view');
+				}
+				net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+				const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+				await until(() => g.view().heir === 'you', h, g, ...have);
+				return { h, g, have };
+			};
+			// biome-ignore lint/suspicious/noExplicitAny: the host's tab is gone.
+			const gone = (h: Ctl) => net.current?.drop((h as any).rt.session.getState().selfId);
+			it.each([false, true])('nobody can send it (someone who only views is there: %s): the joining screen says so, and the session is left', async (viewer) => {
+				const { h, g, have } = await emptyHanded(viewer);
+				expect(g.lobby()?.stage).toBe('opening');
+				gone(h);
+				await until(() => g.view().isHost, g, ...have);
+				await tick(10_000); // how long she waits for somebody who has it
+				await until(() => g.lobby()?.stage === 'no-deck', g, ...have);
+				expect(g.view().status).not.toBe('live');
+				g.lobbyActions.cancel();
+				expect(g.lobby()).toBeNull();
+			});
+			it('someone else who edits has it: it comes from them', async () => {
+				const { h, g } = await emptyHanded(false);
+				// biome-ignore lint/suspicious/noExplicitAny: her address.
+				const amina = (g as any).rt.session.getState().selfId;
+				net.fault = (m, to) => (m[0] === TAG_DOC && to === amina ? 'lost' : undefined);
+				const { g: ben } = await guestOf(h, 'Ben');
+				await until(() => ben.collab() !== null, h, ben);
+				gone(h);
+				await until(() => g.view().isHost, g, ben);
+				await tick(25_000);
+				await settle(g, ben);
+				expect(g.lobby()?.stage, 'she hosts, has no deck yet, and stays').toBe('opening');
+				net.fault = undefined;
+				// biome-ignore lint/suspicious/noExplicitAny: Ben's shared deck. His change shows that something is missing.
+				(ben as any).rt.slides.insert(0, 'more\n');
+				await until(() => g.lobby() === null, g, ben);
+				// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+				expect((g as any).rt.slides.toString()).toBe((ben as any).rt.slides.toString());
+				expect(g.collab()).not.toBeNull();
+			});
+		});
+		it('breaks that a code fence hides count too: closing it makes each one a slide', () => {
+			const fits = roomIn(new Y.Doc(), () => MAX_DECK_BYTES - 1_000_000);
+			const put = 'x'.repeat(2000);
+			expect(fits(put, () => '- a point\n'.repeat(2000), () => MAX_DECK_BYTES + 1), 'a list begins no slide').toBe(true);
+			for (const line of ['---', '* * *', '___', '===', '## S']) expect(fits(put, () => `${line}\n`.repeat(1000), () => MAX_DECK_BYTES + 1), line).toBe(false);
+		});
+		it('very many tiny slides: each stores more than its words, and that counts', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const full = `# A\n\n${'a'.repeat(MAX_DECK_BYTES - 60_000)}\n`;
+			expect(write?.(t.y.toString(), full)).toBe(true);
+			expect(write?.(full, full + '\n---\n\nx\n'.repeat(1000))).toBe(false);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			const view = new EditorView({ state: EditorState.create({ doc: full, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			view.dispatch({ changes: { from: full.length, insert: '\n---\n\nx\n'.repeat(1000) } });
+			expect(t.y.toString() === full).toBe(true);
+			view.destroy();
 		});
 		it('a deck of 14 MB: a newcomer gets all of it, though the message it came in was lost, and so was one typed meanwhile', async () => {
 			const t = await typingHost();
