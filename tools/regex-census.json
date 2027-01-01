@@ -637,6 +637,7 @@
       "why": "recheck cannot model it: look-ahead assertion"
     },
     "/<(?![/a-z])/i": "safe",
+    "/<(?:[\\w.-]+:)?svg\\s[^>]*/i": "safe",
     "/<(?:a|area|svg|foreignobject)[\\s/>]/i": "safe",
     "/<(?:img|image)\\b(?:\"[^\"]*\"|'[^']*'|[^'\">])*>/gi": "polynomial",
     "/<(?:polygon|rect|path|circle|ellipse|line|polyline|g|text)\\b[^>]*\\sdata-anima-role=/": "polynomial",
@@ -1150,6 +1151,7 @@
     "/[^a-z0-9-]/gi": "safe",
     "/[^a-z0-9]+/g": "safe",
     "/[^a-z0-9]/g": "safe",
+    "/[^a-z\\d+/=]/gi": "safe",
     "/[^s]s$/i": "safe",
     "/[`*_]/g": "safe",
     "/[`\\r\\n]/": "safe",
@@ -1450,6 +1452,7 @@
     "/\\s$/": "safe",
     "/\\s(?:id|data-fey-section|data-feybon-slide|data-feybon-pagination(?:-total)?|aria-describedby|aria-labelledby|data-page|data-pagination|data-progress)=\"[^\"]*\"/g": "safe",
     "/\\s([\\w:-]+)=\"([^\"]*)\"/g": "safe",
+    "/\\s(width|height)\\s*=\\s*[\"']([^\"']*)/gi": "safe",
     "/\\s*!important\\s*$/i": "polynomial",
     "/\\s*$/": "polynomial",
     "/\\s*(--[\\w-]+)\\s*/y": "safe",

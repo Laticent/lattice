@@ -125,6 +125,7 @@ test('tellingPixel takes a pixel whose neighbors change too, not a stronger one 
 test('inMarkup: an address cannot end the attribute or the url() it stands in, nor hold a character SVG refuses', async () => {
   const { inMarkup } = await load();
   assert.equal(inMarkup(`data:image/svg+xml,<a b='c' d="e">\u0001&amp;(\\`), 'data:image/svg+xml,%3ca%20b=%27c%27%20d=%22e%22%3e%01&amp;amp;%28%5c');
+  assert.equal(inMarkup('data:image/png;base64,AA\r\nBB'), 'data:image/png;base64,AABB'); // as a browser reads the slide's own: another address is another picture
 });
 
 test('nextFrame comes in a tab that gets no frames', async (t) => {

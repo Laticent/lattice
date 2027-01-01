@@ -2,7 +2,9 @@
 status: in-progress
 summary: >
   A page's first export could ship slides with pictures missing, different ones in each browser. One method now draws every slide in every
-  browser: a strip in the slide's own image proves that each picture has arrived, those inside a logo too, and the slide is painted only then.
+  browser: a strip in the slide's own image shows which pictures have arrived, those inside a logo too, and the slide is painted when they all have,
+  or after 8 seconds. For a few kinds of logo it cannot tell, and then it opens the logo first and paints the slide
+  twice (one longer than a browser can hold is not opened, and its slide is painted once).
   It replaces a wait that only ran where a probe called the browser late.
 ---
 
@@ -57,14 +59,18 @@ can see and the browser did not draw in 8 s. Nothing in it can stop a slide: eve
 - a logo that costs too much to read. Each photo in it is one more copy of the whole file, so all the logos of a slide together may cost 8 million
   letters of address. 12 photos of 600 KB took 26 s in Chromium and 62 s in Firefox without that limit. A file past half of it is not even opened to count
   its photos: its length says enough, and reading 15 MB of text for the slide and again for its thumbnail made that export a tenth slower;
-- a logo longer than 16,384 px, one shown through a `#view`, and one that cannot be read;
+- a logo that says it is longer than 16,384 px, more than a browser holds in one piece, one shown through a `#view`, and one that cannot be read;
 - a photo the check turns out not to see even in a logo by itself, as with a style for `:root` or a size the browser gives up on. After half a second
   without a photo it is looked for there, and if it is not seen it is let go (`seeable`).
 
-Such a logo is opened in the page and kept open until the slide is drawn, and the slide is painted once, small, then for good two frames later. Both parts count. For a logo of 12 photos (about
+Such a logo, unless it is that large, is opened in the page and kept open until the slide is drawn, and the slide is painted once, small, then for good two frames later. Both parts count. For a logo of 12 photos (about
 7 MB) on a busy machine, first pictures that lost photos, as a background and as a mask: Firefox, opened once and let go 4 of 4 and 4 of 4, kept open 0 and 4, kept open and painted twice 0 and 0.
 Chromium and WebKit lost none with both (2 tries each). An earlier draft let the logo go before the slide was drawn, and Firefox lost its photos where `main` had them. For the same reason the pictures the slide's CSS names are read before the swap, while they are still short addresses: read after it, that
 logo as a mask took 2 s longer in Chromium. The next export asks everything afresh.
+
+A logo that large is never opened by itself, not even to learn its size: that is read from the file's first tag. Firefox draws the whole of it for a border or a list marker, 800 MB
+for 20,000 by 10,000. When it was opened and closed again before the slide, Firefox drew it anew on each of the first slides: 6 slides as a PDF took 5.3 to 6.3 s, where `main` took 3.4 to 4.3.
+Not opened, they take 3.3 to 3.7 s, and every picture is there.
 
 **What stays open after a slide.** As a rule nothing: a slide's image is let go as soon as it is drawn, because holding it put a 40-slide PDF's peak in Chromium 190 MB
 above `main`. Two slides are different, and theirs is kept for the next draw, at most two seconds: one whose thumbnail comes next, and one with a logo the check
@@ -104,4 +110,4 @@ declarations). Before that, an export's longest freeze was 0.05 to 0.12 s longer
 ## 5. What it costs
 
 About 10 ms for each new logo that holds a picture, once per page: each is read with and without its pictures to learn where to look. A slide of 20 new
-logos takes 0.2 to 0.3 s more than on `main`, which shipped that slide with logos missing in Chromium and Firefox. Numbers against `main` are in PR #4793.
+logos takes 0.14 to 0.23 s more than on `main`, which shipped that slide with logos missing in Chromium and Firefox. Numbers against `main` are in PR #4793.

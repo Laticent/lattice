@@ -29,7 +29,8 @@ type Helpers = {
 	file: (data: string) => string;
 	/** While `held` says so, the slide is drawn as a browser draws it before `photo` has arrived: from a copy where it is empty. `only`: just in this part of the slide's text. */
 	withhold: (photo: string, held: () => boolean, run: () => Promise<void>, only?: RegExp) => Promise<void>;
-	shoot: (cells: string[]) => Promise<{ pixels: Uint8ClampedArray; named: string[]; cell: (i: number) => string }>;
+	/** `again`: the same slide is drawn next. */
+	shoot: (cells: string[], again?: boolean) => Promise<{ pixels: Uint8ClampedArray; named: string[]; cell: (i: number) => string }>;
 };
 declare global {
 	interface Window {
@@ -83,11 +84,11 @@ function helpers() {
 		'an SVG <image>': (u) => `<svg width="240" height="120"><image width="240" height="120" href="${u}"/></svg>`,
 		'an SVG pattern': (u, i) => `<svg width="240" height="120"><pattern id="p${i}" width="240" height="120" patternUnits="userSpaceOnUse"><image width="240" height="120" href="${u}"/></pattern><rect width="240" height="120" fill="url(#p${i})"/></svg>`,
 	};
-	const shoot: Helpers['shoot'] = async (cells) => {
+	const shoot: Helpers['shoot'] = async (cells, again = false) => {
 		document.body.innerHTML = `<section style="position:relative;width:1280px;height:720px;background:#80a080">${cells.map((c, i) => `<div style="position:absolute;left:${(i % 5) * 250}px;top:${Math.floor(i / 5) * 125}px;width:245px;height:122px;overflow:hidden">${c}</div>`).join('')}</section>`;
 		const named: string[] = [];
 		const capture = (window as unknown as { captureSlideCanvas: (s: Element, o: object) => Promise<HTMLCanvasElement> }).captureSlideCanvas;
-		const canvas = await capture(document.querySelector('section') as Element, { onImageError: (url: string) => named.push(url), toDataUri: async (url: string) => BYTES.get(url) });
+		const canvas = await capture(document.querySelector('section') as Element, { onImageError: (url: string) => named.push(url), toDataUri: async (url: string) => BYTES.get(url), again });
 		const g = canvas.getContext('2d') as CanvasRenderingContext2D;
 		return { pixels: g.getImageData(0, 0, 1280, 720).data, named, cell: (i) => g.getImageData((i % 5) * 250, Math.floor(i / 5) * 125, 245, 122).data.join() };
 	};
@@ -96,7 +97,7 @@ function helpers() {
 	const words = (base64: string) => new TextDecoder().decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
 	const withhold: Helpers['withhold'] = async (photo, held, run, only = /[\s\S]+/g) => {
 		const bytes = photo.slice(photo.indexOf(',') + 1);
-		const without = (text: string): string => text.replace(/data:image\/svg\+xml;base64,([\w+/=]+)/g, (_m, inner) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(without(words(inner)))))}`).split(bytes).join(clear);
+		const without = (text: string): string => text.replace(/data:image\/svg\+xml;base64,((?:[\w+/=]|\n|&#(?:10|xA);)+)/g, (_m, inner) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(without(words(inner.replace(/&#\w+;/g, ''))))))}`).split(bytes).join(clear);
 		const bare = new WeakMap<object, HTMLImageElement>();
 		// Asked of the slide only: the check draws the logo by itself many times, and those are not tries.
 		const shown = <T,>(what: T) => ((bare.has(what as object) && held() && bare.get(what as object)) || what) as T;
@@ -104,7 +105,7 @@ function helpers() {
 		Object.defineProperty(HTMLImageElement.prototype, 'src', {
 			...source,
 			set(this: HTMLImageElement, url: string) {
-				const text = url.startsWith('data:image/svg+xml;base64,') ? words(url.split(',')[1]) : '';
+				const text = url.startsWith('data:image/svg+xml;base64,') ? words(url.split(',')[1].split('#')[0]) : '';
 				// Only the slide: a logo by itself, or read by itself, holds its photo one level down and is not late.
 				if (!text.includes('<section')) return void source.set?.call(this, url);
 				const twin = new Image();
@@ -236,6 +237,17 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				const { pixels } = await shoot([behind(`${svg(`<image x="60" y="20" width="160" height="80" href="${late}"/>`)}#v`)]);
 				if (!pixels.some((v, i) => i % 4 === 0 && v > 200 && pixels[i + 1] < 9)) out.push('a logo it cannot tell of, late for one draw: not on the slide');
 			});
+			// And a slide whose check fails altogether is drawn all the same.
+			const settled = Promise.allSettled;
+			let failed = 0;
+			Promise.allSettled = (() => {
+				failed++;
+				throw new Error('the check fails');
+			}) as typeof settled;
+			const unchecked = await shoot([shown(svg(photo()))]).then(({ named }) => named.length, (err) => String(err)).finally(() => {
+				Promise.allSettled = settled;
+			});
+			if (!failed || unchecked) out.push(`the check fails: ${failed} times, ${unchecked}`);
 			// And a slide whose image does not load with the check in it (it is a little taller) is drawn without.
 			const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src') as PropertyDescriptor;
 			let refused = 0;
@@ -250,6 +262,61 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			});
 			const { named, pixels } = await shoot([shown(svg(photo()))]).finally(() => Object.defineProperty(HTMLImageElement.prototype, 'src', source));
 			if (!refused || named.length || !pixels.some((v, i) => i % 4 === 0 && v > 200 && pixels[i + 1] < 9)) out.push(`the check does not load: refused ${refused}, named ${named.length}`);
+			return out;
+		});
+		expect(wrong).toEqual([]);
+	});
+
+	test(`a logo the check cannot tell of is opened once for its slide, which stays open for the next one only, and one too large for the browser never is${tag}`, async ({ page }) => {
+		await camera(page);
+		const wrong = await page.evaluate(async () => {
+			const { shoot, solid, svg } = window.logos;
+			const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src') as PropertyDescriptor;
+			const all = new Set<HTMLImageElement>();
+			Object.defineProperty(HTMLImageElement.prototype, 'src', {
+				...source,
+				set(this: HTMLImageElement, url: string) {
+					all.add(this);
+					source.set?.call(this, url);
+				},
+			});
+			const open = () => [...all].filter((img) => img.hasAttribute('src')).length;
+			const decode = HTMLImageElement.prototype.decode;
+			let decoded = 0;
+			HTMLImageElement.prototype.decode = function () {
+				decoded += Number(this.src.startsWith('data:image/svg'));
+				return decode.call(this);
+			};
+			let n = 300;
+			const behind = (address: string) => `<div style="width:240px;height:120px;background:url('${address}') 0 0/100% 100%"></div>`;
+			const small = () => behind(`${svg(`<image width="240" height="120" href="${solid('#d00000', 300, 150, n++)}"/>`)}#v`);
+			const large = (view: string) => behind(svg(`<image width="20000" height="10000" href="${solid('#d00000', 300, 150, n++)}"/>`, 'width="20000" height="10000"') + view);
+			const out: string[] = [];
+			const now = async (what: string, cell: string, again: boolean, wantDecoded: number, wantOpen: number) => {
+				decoded = 0;
+				await shoot([cell], again);
+				if (decoded !== wantDecoded || open() !== wantOpen) out.push(`${what}: opened ${decoded}, not ${wantDecoded}; ${open()} still open, not ${wantOpen}`);
+			};
+			const one = small();
+			await now('a slide drawn at two sizes, the first', one, true, 1, 1);
+			await now('the second', one, false, 0, 1);
+			await now('the next slide', small(), false, 1, 1);
+			await now('a logo too large', large(''), false, 0, 1);
+			await now('a view of one', large('#v'), false, 0, 1);
+			const inches = `<!-- <svg width="9"> --><svg xmlns="http://www.w3.org/2000/svg" width="300in" height="10000"><image width="20000" height="10000" href="${solid('#d00000', 300, 150, n++)}"/></svg>`;
+			await now('one in inches, after a comment', behind(`data:image/svg+xml;base64,${btoa(inches)}`), false, 0, 1);
+			const prefixed = `<s:svg xmlns:s="http://www.w3.org/2000/svg" width="20000" height="10000">${'<s:g id="é"/>'.repeat(9000)}<s:image width="20000" height="10000" href="${solid('#d00000', 300, 150, n++)}"/></s:svg>`;
+			for (const before of ['', ' ', '  ']) await now('one with a prefix, percent-encoded', behind(`data:image/svg+xml,${before}${encodeURIComponent(prefixed)}`), false, 0, 1);
+			await now('a slide after it', small(), false, 1, 1);
+			// And it is let go by itself: the test ends when that happens.
+			const remove = HTMLImageElement.prototype.removeAttribute;
+			await new Promise<void>((done) => {
+				HTMLImageElement.prototype.removeAttribute = function (name) {
+					remove.call(this, name);
+					if (!open()) done();
+				};
+				if (!open()) done();
+			});
 			return out;
 		});
 		expect(wrong).toEqual([]);
@@ -277,6 +344,11 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				'a logo inside a logo, with a shape beside the photo': (p) => [[img(file(svg(at(svg(`<rect width="50" height="120" fill="#1010d0"/>${at(p)}`)))))]],
 				'a logo inside a logo, beside a photo that is there': (p) => [[img(file(svg(at(solid('#10a010', 90, 45, n++), 'width="50" height="25"') + at(svg(at(p))))))]],
 				'a logo written out, with quotes in its address': (p) => [[`<div style="width:240px;height:120px;background:url(&quot;data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120'><image x='60' y='20' width='160' height='80' href='${p}'/></svg>&quot;)"></div>`]],
+				'a logo sized in letters': (p) => [[img(file(svg(at(p), 'width="2em" height="1em" viewBox="0 0 240 120"')))]],
+				'a long logo written in lines': (p) => {
+					const [kind, body] = svg(at(p) + '<g/>'.repeat(20_000)).split(',');
+					return [[img(file(`${kind},${body.replace(/.{76}/g, '$&\n')}`))]];
+				},
 				'a photo a few pixels wide in a large logo': () => {
 					const p = solid('#ebebeb', 40, 40, 0);
 					return [[img(file(svg(`<rect width="2400" height="1200" fill="#fff"/>${at(p, 'x="600" y="600" width="2" height="2"')}`, 'width="2400" height="1200"')))]];
