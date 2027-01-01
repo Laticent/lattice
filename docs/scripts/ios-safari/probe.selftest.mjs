@@ -27,6 +27,7 @@
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   ONLY=compose-probe.js FAIL_ARM=keep-decks node scripts/ios-safari/probe.selftest.mjs   # a reset that leaves decks behind: the probe must FAIL on the wrong deck
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
+ *   PROBE=lessons node scripts/ios-safari/probe.selftest.mjs   # each of the Studio's lessons ends done when tapped where it points (LESSONS=a,b takes only those)
  *   PROBE=compose-place node scripts/ios-safari/probe.selftest.mjs   # Compose opens on the last slide after a phone is turned and turned back
  *   PROBE=reload-tap node scripts/ios-safari/probe.selftest.mjs   # engine-retry's Reload press: a long hold reads as a long press, a tap as a click
  *   PROBE=boot-report node scripts/ios-safari/probe.selftest.mjs   # feybonBootReport names a held Studio island as unhydrated
@@ -622,6 +623,27 @@ if (process.env.PROBE === 'present-fill-stage') {
 		report(`iPad-Safari-width ${arm}`, 'present-fill-stage-probe.js', { ok: steps.every((x) => x.pass), error: steps.filter((x) => !x.pass).map((x) => x.name).join('; '), width: r.present?.width, steps });
 		await context.close();
 	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'lessons') {
+	// run.mjs's probe with Playwright in WebDriver's place, on a phone.
+	const { runLessonsProbe } = await import('./lessons.mjs');
+	const upright = devices['iPhone 15 Pro'];
+	const page = await (await browser.newContext(upright)).newPage();
+	const wd = async (_method, url, body) => {
+		if (url.endsWith('/url')) return page.goto(body.url, { waitUntil: 'domcontentloaded' });
+		await page.evaluate((args) => {
+			window.__probeArgs = args;
+		}, body.args);
+		return page.evaluate(`(function () { ${body.script} }).apply(null, window.__probeArgs)`);
+	};
+	const turn = async (to) => {
+		await page.setViewportSize(to === 'sideways' ? devices['iPhone 15 Pro landscape'].viewport : upright.viewport);
+		return { by: 'the viewport', notes: [] };
+	};
+	const result = await runLessonsProbe(wd, 'self', { base: BASE, only: process.env.LESSONS?.split(','), turn, tap: (at) => page.touchscreen.tap(at.x, at.y), type: (text) => page.keyboard.type(text), shot: async () => {} });
+	report('iPhone-sized', 'lessons.mjs', result);
 	await browser.close();
 	process.exit(failed ? 1 : 0);
 }

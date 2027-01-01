@@ -5,9 +5,9 @@
 // with nothing to work on (no fixable issue, a slide with one look) says so and ends unfinished.
 // Steps and endings: ./steps.ts; every line lives in ./lines.ts.
 
-import { type LessonActions, type LessonBuild, SEL, tell, visible } from './lesson-kit';
+import { type LessonActions, type LessonBuild, SEL, visible } from './lesson-kit';
 import { LESSON_LINES } from './lines';
-import { AT, composing, element, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet } from './steps';
+import { AT, composing, element, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 const C = LESSON_LINES.coach;
 const F = LESSON_LINES['fix-all'];

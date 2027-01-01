@@ -6,9 +6,10 @@
 // a recorded clip.
 
 import { hasFinePointer } from '@/lib/use-breakpoint';
-import { type LessonActions, type LessonBuild, type LessonCtx, SEL, settle, tell, yourTurn } from './lesson-kit';
+import { storyboard } from '../../../lib/vetrina/index.js';
+import { aim, type LessonActions, type LessonBuild, type LessonCtx, SEL, tell as sayOnly, settle, TURN_MS, yourTurn } from './lesson-kit';
 import { LESSON_LINES, SHARED_LINES } from './lines';
-import { AT, composing, editorText, lesson, letThemType, named, on, openEditor, showSlide, step, stopHere } from './steps';
+import { AT, composing, editorText, find, lesson, letThemType, named, on, openEditor, showSlide, step, stopHere, tell } from './steps';
 
 /** The slide "Write a slide" adds when it does the step for the user. */
 const SAMPLE_SLIDE = '# Your next idea\n\n- One point per line\n- Keep each slide to one message';
@@ -58,19 +59,27 @@ const writeSlide = lesson(async (ctx) => {
 	}
 	const before = editorText();
 	const changed = () => editorText() !== before;
-	const inText = () => document.querySelector(SEL.editor)?.contains(document.activeElement) ?? false;
-	const who = await step(ctx, { say: W.turn, target: composing() ? WORDS : sourceHeading, perform: (a) => a.appendSlide(SAMPLE_SLIDE), effect: () => inText() || changed() });
-	if (who === 'lesson') {
+	// Their keys are this lesson: each press and key in the text counts as their turn until the slide has followed.
+	const words = composing() ? WORDS : sourceHeading;
+	await find(ctx, words);
+	const typing = letThemType(ctx);
+	// Point as the line goes up, as a turn does: `tell` reads its line first, and a quick reader would press before the cursor got there.
+	await storyboard<LessonActions>('', [{ say: W.turn, point: aim(words) }])(ctx);
+	await settle(ctx, typing.used, TURN_MS);
+	if (!typing.used()) {
+		typing.stop();
+		await tell(ctx, { say: S.takeover, act: (a) => a.appendSlide(SAMPLE_SLIDE) });
 		await showSlide(ctx);
 		await tell(ctx, { say: W.made, circle: SEL.preview });
 		return;
 	}
-	// Their keys are the lesson now: every one of them counts as their turn until the slide has followed.
-	const done = letThemType(ctx);
 	if (!(await settle(ctx, changed, TYPING_MS))) await stopHere(ctx, { say: W.idle });
-	if (on(SEL.preview)) await tell(ctx, { say: W.live, circle: SEL.preview });
-	done();
-	if (on(SEL.preview)) return;
+	if (on(SEL.preview)) {
+		await tell(ctx, { say: W.live, circle: SEL.preview });
+		typing.stop();
+		return;
+	}
+	typing.stop();
 	await showSlide(ctx);
 	await tell(ctx, { say: W.live, circle: SEL.preview });
 });
@@ -125,14 +134,16 @@ const changeTheme = lesson(async (ctx, env) => {
 
 const present = lesson(async (ctx) => {
 	await step(ctx, { say: P.press, target: SEL.present, perform: (a) => a.run('present'), effect: presentDialog });
-	if (hasFinePointer()) await tell(ctx, { say: P.keys });
-	else await tell(ctx, { say: P.swipe });
+	// Present fills a phone on its side too, so this line never asks for the phone to be turned.
+	if (hasFinePointer()) await sayOnly(ctx, { say: P.keys });
+	else await sayOnly(ctx, { say: P.swipe });
 });
 
 const exportPdf = lesson(async (ctx) => {
 	await step(ctx, { say: E.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.sharePdf) });
 	await step(ctx, { say: E.pdf, target: SEL.sharePdf, perform: (a) => a.press(SEL.sharePdf), effect: () => on(SEL.pdfDownload) });
 	// No `perform`: downloading a file is the one step a lesson never takes for the user.
+	await find(ctx, SEL.pdfDownload);
 	await yourTurn(ctx, { say: E.download, target: SEL.pdfDownload });
 	await tell(ctx, { say: E.next });
 });

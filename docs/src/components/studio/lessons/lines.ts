@@ -116,6 +116,8 @@ export const LESSON_LINES = {
 		deck: 'Notes live with the slide’s settings. Press Deck.',
 		slide: 'Choose Slide.',
 		more: 'Press the three dots for more.',
+		/** A desktop writing in Source has the button at the Craft stop only. */
+		craft: 'Slide settings sits with the other panels. Press Craft to show them.',
 		choose: 'Choose Slide settings.',
 		tab: 'Choose the Asides tab.',
 		write: 'Press here and write what you want to remember. It saves with the deck.',
@@ -172,7 +174,8 @@ export const LESSON_LINES = {
 		what: 'Feybon can save your deck as a PowerPoint file, one slide per page.',
 		share: 'It lives under Share. Press Share.',
 		pptx: 'Press PowerPoint.',
-		download: 'Turn on Editable text to change the words in PowerPoint. Then press Download PowerPoint.',
+		editable: 'Turn on Editable text if someone will change the words in PowerPoint.',
+		download: 'When you’re ready, press Download PowerPoint.',
 		next: 'Without Editable text, each slide arrives as a picture that looks exactly like yours.',
 	},
 } as const satisfies Record<string, Record<string, string>>;

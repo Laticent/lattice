@@ -8,12 +8,12 @@
 
 import { readBreakpoint, readLandscapePhone } from '@/lib/use-breakpoint';
 import { loadSettings } from '../studio-store';
-import { type Aim, aim, type LessonActions, type LessonBuild, type LessonCtx, type LessonEnv, SEL, settle, tell, yourTurn } from './lesson-kit';
+import { type Aim, aim, tell as kitTell, type LessonActions, type LessonBuild, type LessonCtx, type LessonEnv, SEL, settle, yourTurn } from './lesson-kit';
 import { SHARED_LINES } from './lines';
 
 const S = SHARED_LINES;
 
-type Tell = Parameters<typeof tell>[1];
+type Tell = Parameters<typeof kitTell>[1];
 type Turn = Parameters<typeof yourTurn>[1];
 
 /** Thrown to end a lesson that did not finish. Nothing catches it here: the runner turns it into the `error` ending. */
@@ -64,7 +64,7 @@ function shown(el: HTMLElement): boolean {
 
 /** A line, then the end: the lesson did not finish, and the person knows why. */
 export async function stopHere(ctx: LessonCtx, beat: Tell): Promise<never> {
-	await tell(ctx, beat);
+	await kitTell(ctx, beat);
 	throw new LessonStopped();
 }
 
@@ -76,8 +76,15 @@ async function lost(ctx: LessonCtx, target: Aim, what: string): Promise<never> {
 /** A phone on its side is a read-only slide with no controls (`useLandscapePhone`), so every lesson needs it upright. */
 async function upright(ctx: LessonCtx): Promise<void> {
 	if (!readLandscapePhone()) return;
-	await tell(ctx, { say: S.upright });
+	await kitTell(ctx, { say: S.upright });
 	if (!(await settle(ctx, () => !readLandscapePhone(), TURN_PHONE_MS))) throw new LessonStopped();
+}
+
+/** Say a line, then make sure the phone is still upright: what comes next is chosen from the controls on screen, and a
+ *  phone turned in the middle of a line has the width of a tablet and none of its controls. */
+export async function tell(ctx: LessonCtx, beat: Tell): Promise<void> {
+	await kitTell(ctx, beat);
+	await upright(ctx);
 }
 
 /** Write a lesson: its steps, run only on a screen that has the controls. */
@@ -130,19 +137,27 @@ export async function showSlide(ctx: LessonCtx): Promise<void> {
 	await step(ctx, { say: S.openPreview, target: AT.previewPane, perform: (a) => a.press(AT.previewPane), effect: () => on(SEL.preview) });
 }
 
-/** Let the person type in the editor without ending the lesson, until the returned function is called. */
-export function letThemType(ctx: LessonCtx): () => void {
+/** Let the person press and type in the editor without ending the lesson, until `stop`. It listens from before the line that
+ *  asks them to, so a key that follows the press at once counts too. `used` says whether they did anything yet. */
+export function letThemType(ctx: LessonCtx): { used: () => boolean; stop: () => void } {
 	let open = true;
+	let used = false;
 	const inEditor = (e: Event): boolean => {
 		const at = e.type === 'keydown' ? document.activeElement : e.target;
 		return open && at instanceof Node && !!document.querySelector(SEL.editor)?.contains(at);
 	};
 	const listen = async (): Promise<void> => {
-		while (open) await ctx.awaitUser({ match: inEditor });
+		while (open) {
+			await ctx.awaitUser({ match: inEditor });
+			used = true;
+		}
 	};
 	listen().catch(() => {}); // rejects when the run ends, which the lesson's own beat reports
-	return () => {
-		open = false;
+	return {
+		used: () => used,
+		stop: () => {
+			open = false;
+		},
 	};
 }
 

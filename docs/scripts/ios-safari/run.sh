@@ -10,6 +10,7 @@
 # cache, against font-cache-server.mjs on two ports (font-cache-probe.js). PROBE=present-memory imports a deck of eighteen phone
 # photos into the Studio, opens Present and steps it, reading the WebKit footprint (present-memory.mjs). PROBE=codec-support decodes and round-trips the narration codec fixtures on a blank page (codec-probe.js).
 # PROBE=menu-open opens the ☰ menu the moment its trigger is live on a first visit, on the iPad, and keeps a timeline (menu-open-probe.js).
+# PROBE=lessons takes the Studio's 17 lessons to their end by tapping where each points, on the iPad and the iPhone (lessons.mjs); LESSONS=a,b takes only those.
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-fill-stage opens the Stage from Present on an iPad, presses Fill Stage and taps the Stage if asked (present-fill-stage-probe.js).

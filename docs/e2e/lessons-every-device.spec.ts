@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LESSON_LINES, type LessonId, SHARED_LINES } from '../src/components/studio/lessons/lines';
 import { LESSONS } from '../src/lib/lesson-catalog';
+import { isTurn } from './lesson-turns';
 import { notices } from './notices';
 import { expect, test } from './studio-fixture';
 
@@ -16,23 +17,6 @@ test.describe.configure({ timeout: 120_000 });
 
 const STAGE = '.vetrina-stage';
 const DONE_KEY = 'feybon-studio-lessons-done';
-
-/** Lines that say "press" or "choose" about something the person may do later: nothing to press yet, or a download. */
-const NOT_A_TURN = new Set<string>([
-	LESSON_LINES['change-theme'].done,
-	LESSON_LINES.present.keys,
-	LESSON_LINES.present.swipe,
-	LESSON_LINES['export-pdf'].download,
-	LESSON_LINES['export-pdf'].next,
-	LESSON_LINES['add-table'].editCompose,
-	LESSON_LINES['add-image'].editCompose,
-	LESSON_LINES.coach.list,
-	LESSON_LINES['share-html'].download,
-	LESSON_LINES['share-html'].next,
-	LESSON_LINES['share-pptx'].download,
-	LESSON_LINES['write-slide'].idle,
-]);
-const isTurn = (line: string): boolean => /\b(press|choose|pick)\b/i.test(line) && !NOT_A_TURN.has(line);
 
 /** One finding Fix all can repair (the cards' inline titles). */
 const FIXABLE = '<!-- @meta{layout=cards-grid} -->\n\n# Bets\n\n- **Speed.** Ship weekly\n- **Trust.** Keep promises\n- **Reach.** Two markets\n';
@@ -68,6 +52,8 @@ const WATCHED: Partial<typeof PROMISE> = {
 	'write-slide': PROMISE['add-slide'],
 	'speaker-notes': { after: async (p) => void (await expect(shown(p, '[aria-label="Speaker notes for this slide"]')).toBeVisible()) },
 };
+
+const doneList = (page: Page) => page.evaluate((k) => localStorage.getItem(k) ?? '', DONE_KEY);
 
 async function open(page: Page, id: string): Promise<void> {
 	if (id === 'fix-all') await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), FIXABLE);
@@ -116,76 +102,161 @@ async function follow(page: Page, by: 'finger' | 'mouse' | 'nobody'): Promise<st
 	return said;
 }
 
+/** Take one lesson to its end and hold it to everything it promises. */
+async function takeLesson(page: Page, id: string, by: 'finger' | 'mouse' | 'nobody', start: () => Promise<void> = () => open(page, id)): Promise<string[]> {
+	const promise = { ...PROMISE, ...(by === 'nobody' ? WATCHED : {}) }[id as LessonId];
+	let downloads = 0;
+	page.on('download', () => downloads++);
+	await start();
+	const before = await promise.before?.(page);
+	const said = await follow(page, by);
+	expect(await doneList(page), `the lesson did not finish. It said:\n${said.join('\n')}`).toContain(id);
+	if (by !== 'nobody') {
+		expect(said, 'the person pressed every control in time').not.toContain(SHARED_LINES.takeover);
+		expect(said.filter(isTurn).length, 'it asked the person to do something').toBeGreaterThan(0);
+	}
+	await promise.after(page, before);
+	expect(downloads, 'a lesson never downloads').toBe(0);
+	return said;
+}
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const SIDEWAYS = { width: 844, height: 390 };
+/** Desktop runs in Firefox too (`gecko` has no `isMobile`, so it takes no phone). */
 const SCREENS = [
-	{ name: 'a phone', by: 'finger', watched: true, use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+	{ name: 'a phone', by: 'finger', watched: true, use: PHONE },
 	{ name: 'an upright tablet', by: 'finger', watched: false, use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
 	{ name: 'a sideways tablet', by: 'finger', watched: false, use: { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true } },
 	{ name: 'a desktop', by: 'mouse', watched: true, use: { viewport: { width: 1440, height: 900 } } },
 ] as const;
 
 for (const screen of SCREENS) {
+	const gecko = screen.by === 'mouse' ? ' @gecko' : '';
 	test.describe(`on ${screen.name}`, () => {
 		test.use(screen.use);
 		for (const { id, question } of LESSONS) {
-			test(`"${question}" finishes, and does what it teaches`, async ({ page }) => {
-				const promise = PROMISE[id as LessonId];
-				let downloads = 0;
-				page.on('download', () => downloads++);
-				await open(page, id);
-				const before = await promise.before?.(page);
-				const said = await follow(page, screen.by);
-				const done = await page.evaluate((k) => localStorage.getItem(k) ?? '', DONE_KEY);
-				expect(done, `the lesson did not finish. It said:\n${said.join('\n')}`).toContain(id);
-				expect(said, 'the person pressed every control in time').not.toContain(SHARED_LINES.takeover);
-				expect(said.filter(isTurn).length, 'it asked the person to do something').toBeGreaterThan(0);
-				await promise.after(page, before);
-				expect(downloads, 'a lesson never downloads').toBe(0);
+			test(`"${question}" finishes, and does what it teaches${gecko}`, async ({ page }) => {
+				await takeLesson(page, id, screen.by);
 			});
 		}
 		// Nobody presses anything: after each turn the lesson takes the step itself, and still does what it teaches. On the
 		// two screens whose routes differ most; the tablet takes one or the other.
 		for (const { id, question } of screen.watched ? LESSONS : []) {
 			test(`"${question}" finishes for someone who only watches`, async ({ page }) => {
-				const promise = { ...PROMISE, ...WATCHED }[id as LessonId];
-				let downloads = 0;
-				page.on('download', () => downloads++);
-				await open(page, id);
-				const before = await promise.before?.(page);
-				const said = await follow(page, 'nobody');
-				const done = await page.evaluate((k) => localStorage.getItem(k) ?? '', DONE_KEY);
-				expect(done, `the lesson did not finish. It said:\n${said.join('\n')}`).toContain(id);
-				await promise.after(page, before);
-				expect(downloads, 'a lesson never downloads').toBe(0);
+				await takeLesson(page, id, 'nobody');
 			});
 		}
 	});
 }
 
+// SAFARI'S ENGINE, at the two sizes its projects stand for.
+for (const [name, viewport, tag] of [
+	['an iPhone', PHONE.viewport, '@webkit-phone'],
+	['an iPad', { width: 1180, height: 820 }, '@webkit-tablet'],
+] as const) {
+	test.describe(`on ${name} ${tag}`, () => {
+		test.use({ viewport, hasTouch: true, isMobile: true });
+		for (const { id, question } of LESSONS) {
+			test(`"${question}" finishes, and does what it teaches`, async ({ page }) => {
+				await takeLesson(page, id, 'finger');
+			});
+		}
+	});
+}
+
+// OTHER STARTING POINTS. Everything above opens as a new visitor does. These are the states a lesson takes another route from.
+test.describe('from where a regular left off', () => {
+	const settings = (page: Page, s: object) => page.addInitScript((v) => localStorage.setItem('feybon-studio-settings', JSON.stringify(v)), s);
+	for (const [where, s, ids] of [
+		['writing in Source', { editMode: 'source' }, ['write-slide', 'add-table', 'add-image', 'reshape', 'fix-all', 'speaker-notes']],
+		['at the Read stop', { posture: 'read' }, ['write-slide', 'add-slide', 'add-chart', 'speaker-notes', 'reshape', 'coach', 'fix-all']],
+		['at the Craft stop', { posture: 'craft' }, ['coach', 'speaker-notes', 'change-theme', 'reshape']],
+	] as const) {
+		for (const id of ids) {
+			test(`${id}, ${where}`, async ({ page }) => {
+				await settings(page, s);
+				await takeLesson(page, id, 'mouse');
+			});
+		}
+	}
+	for (const id of ['write-slide', 'reshape', 'add-slide', 'fix-all']) {
+		test(`${id}, writing in Source on a phone`, async ({ browser }) => {
+			const context = await browser.newContext(PHONE);
+			const page = await context.newPage();
+			await settings(page, { editMode: 'source' });
+			await takeLesson(page, id, 'finger');
+			await context.close();
+		});
+	}
+	test('write-slide, with the text folded away', async ({ page }) => {
+		await takeLesson(page, 'write-slide', 'mouse', async () => {
+			await page.goto('/studio/');
+			await shown(page, '[aria-label="Collapse editor"]').click();
+			await expect(shown(page, '[aria-label="Expand editor"]')).toBeVisible();
+			await page.keyboard.press('ControlOrMeta+k');
+			await page.getByPlaceholder('Search or run a command…').fill('write');
+			await page.locator('[data-lesson="write-slide"]').click();
+			await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+		});
+	});
+});
+
+// A LESSON THAT CANNOT GO ON ENDS UNFINISHED, on the real Studio: no "Lesson done", nothing marked, and it says why.
+test.describe('a lesson whose step fails is not done', () => {
+	const unfinished = async (page: Page) => {
+		await expect(page.locator(STAGE)).toContainText(SHARED_LINES.stuck, { timeout: 30_000 });
+		await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 30_000 });
+		expect(await doneList(page)).toBe('');
+		expect((await notices(page)).some((n) => n.message.startsWith('Lesson done'))).toBe(false);
+	};
+	test('its control is gone', async ({ page }) => {
+		await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '[aria-label="Present"],[data-demo="present"]{display:none!important}' }))));
+		await open(page, 'present');
+		await unfinished(page);
+	});
+	test('its control does nothing when pressed', async ({ page }) => {
+		await page.addInitScript(() => window.addEventListener('click', (e) => (e.target as Element).closest?.('[data-demo="present"]') && e.stopImmediatePropagation(), true));
+		await open(page, 'present');
+		await expect(page.locator(STAGE)).toContainText(LESSON_LINES.present.press, { timeout: 30_000 });
+		const at = await look(page);
+		await page.mouse.click(at?.x ?? 0, at?.y ?? 0);
+		await unfinished(page);
+	});
+});
+
 // A PHONE ON ITS SIDE shows the slide alone: no header, no bar, no text (`useLandscapePhone`). A lesson that ran there
 // pointed at nothing, and changed a deck nobody could see.
 test.describe('on a phone held sideways', () => {
-	test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+	test.use({ ...PHONE, viewport: SIDEWAYS });
 	for (const { id, question } of LESSONS) {
-		test(`"${question}" asks for the phone to be turned, then starts`, async ({ page }) => {
-			await open(page, id);
-			await expect(page.locator(STAGE)).toContainText(SHARED_LINES.upright);
-			await page.setViewportSize({ width: 390, height: 844 });
-			// Its own first line, or the one that takes the person to their text.
-			const next: string[] = [...Object.values(LESSON_LINES[id as LessonId]), SHARED_LINES.openCompose];
-			await expect.poll(async () => next.includes((await page.locator(`${STAGE} .vetrina-narration`).textContent()) ?? ''), { timeout: 20_000 }).toBe(true);
+		test(`"${question}" asks for the phone to be turned, then goes on to the end`, async ({ page }) => {
+			await takeLesson(page, id, 'finger', async () => {
+				await open(page, id);
+				await expect(page.locator(STAGE)).toContainText(SHARED_LINES.upright);
+				await page.setViewportSize(PHONE.viewport);
+				await expect(shown(page, '[data-demo="menu"]')).toBeVisible();
+			});
 		});
 	}
-});
 
-test('a lesson left sideways ends without "Lesson done", and changes nothing', async ({ browser }) => {
-	const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
-	const page = await context.newPage();
-	await open(page, 'new-deck');
-	const before = await page.evaluate(() => localStorage.getItem('feybon-studio-deck-index'));
-	await expect(page.locator(STAGE)).toContainText(SHARED_LINES.upright);
-	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 45_000 });
-	expect(await page.evaluate((k) => localStorage.getItem(k), DONE_KEY)).toBeNull();
-	expect((await notices(page)).some((n) => n.message.startsWith('Lesson done'))).toBe(false);
-	expect(await page.evaluate(() => localStorage.getItem('feybon-studio-deck-index'))).toBe(before);
-	await context.close();
+	test('left sideways, a lesson ends without "Lesson done" and changes nothing', async ({ page }) => {
+		await open(page, 'new-deck');
+		const before = await page.evaluate(() => localStorage.getItem('feybon-studio-deck-index'));
+		await expect(page.locator(STAGE)).toContainText(SHARED_LINES.upright);
+		await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 45_000 });
+		expect(await doneList(page)).toBe('');
+		expect((await notices(page)).some((n) => n.message.startsWith('Lesson done'))).toBe(false);
+		expect(await page.evaluate(() => localStorage.getItem('feybon-studio-deck-index'))).toBe(before);
+	});
+
+	test('turned on its side in the middle, a lesson waits for it to come back', async ({ page }) => {
+		await page.setViewportSize(PHONE.viewport);
+		await takeLesson(page, 'coach', 'finger', async () => {
+			await open(page, 'coach');
+			await expect(page.locator(STAGE)).toContainText(LESSON_LINES.coach.what, { timeout: 30_000 });
+			await page.setViewportSize(SIDEWAYS);
+			await expect(page.locator(STAGE)).toContainText(SHARED_LINES.upright, { timeout: 30_000 });
+			await page.setViewportSize(PHONE.viewport);
+		});
+	});
 });

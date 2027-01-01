@@ -6,18 +6,21 @@
 // to make, so a lesson never downloads for them. Steps and endings: ./steps.ts; every line lives in
 // ./lines.ts.
 
-import { type LessonBuild, SEL, tell, yourTurn } from './lesson-kit';
+import { type LessonBuild, SEL, yourTurn } from './lesson-kit';
 import { LESSON_LINES } from './lines';
-import { lesson, on, step } from './steps';
+import { find, lesson, on, step, tell } from './steps';
 
 const H = LESSON_LINES['share-html'];
 const P = LESSON_LINES['share-pptx'];
+
+const EDITABLE = '[role="switch"][aria-label="Editable text"]';
 
 const shareHtml = lesson(async (ctx) => {
 	await tell(ctx, { say: H.what });
 	await step(ctx, { say: H.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.shareHtml) });
 	await step(ctx, { say: H.html, target: SEL.shareHtml, perform: (a) => a.press(SEL.shareHtml), effect: () => on(SEL.htmlDownload) });
 	// No `perform`: downloading a file is the one step a lesson never takes for the user.
+	await find(ctx, SEL.htmlDownload);
 	await yourTurn(ctx, { say: H.download, target: SEL.htmlDownload });
 	await tell(ctx, { say: H.next });
 });
@@ -26,7 +29,10 @@ const sharePptx = lesson(async (ctx) => {
 	await tell(ctx, { say: P.what });
 	await step(ctx, { say: P.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.sharePptx) });
 	await step(ctx, { say: P.pptx, target: SEL.sharePptx, perform: (a) => a.press(SEL.sharePptx), effect: () => on(SEL.pptxDownload) });
-	// No `perform`, as above.
+	await find(ctx, EDITABLE);
+	await tell(ctx, { say: P.editable, point: EDITABLE });
+	// No `perform`, as above. Scrolled to first: on a phone the button is below the switch.
+	await find(ctx, SEL.pptxDownload);
 	await yourTurn(ctx, { say: P.download, target: SEL.pptxDownload });
 	await tell(ctx, { say: P.next });
 });

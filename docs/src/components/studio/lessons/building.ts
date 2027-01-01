@@ -7,9 +7,9 @@
 // every line lives in ./lines.ts.
 
 import { openGallery } from './basics';
-import { type Aim, card, type LessonBuild, SEL, settle, tabNamed, tell, yourTurn } from './lesson-kit';
+import { type Aim, card, type LessonBuild, SEL, settle, tabNamed, yourTurn } from './lesson-kit';
 import { LESSON_LINES } from './lines';
-import { AT, composing, find, lesson, named, on, openEditor, phone, step } from './steps';
+import { AT, composing, find, lesson, named, on, openEditor, phone, step, tablet, tell } from './steps';
 
 type InsertLines = Record<'what' | 'press' | 'search' | 'pick' | 'edit', string> & { editCompose?: string };
 
@@ -49,7 +49,9 @@ const speakerNotes = lesson(async (ctx) => {
 			if (!shown()) await step(ctx, { say: N.slide, target: AT.slideScope, perform: (a) => a.press(AT.slideScope), effect: shown });
 		} else {
 			await openEditor(ctx);
-			if (await settle(ctx, () => on(SEL.slideSettings), 1500)) await step(ctx, { say: N.press, target: SEL.slideSettings, perform: (a) => a.run('slide-settings'), effect: shown });
+			const direct = await settle(ctx, () => on(SEL.slideSettings), 1500);
+			if (!direct && !tablet()) await step(ctx, { say: N.craft, target: AT.craft, perform: (a) => a.press(AT.craft), effect: () => on(SEL.slideSettings) });
+			if (direct || !tablet()) await step(ctx, { say: N.press, target: SEL.slideSettings, perform: (a) => a.run('slide-settings'), effect: shown });
 			else {
 				const who = await step(ctx, { say: N.more, target: AT.moreEditor, perform: (a) => a.run('slide-settings'), effect: () => shown() || SETTINGS_ROW() != null });
 				if (who === 'user') await step(ctx, { say: N.choose, target: SETTINGS_ROW, perform: (a) => a.press(SETTINGS_ROW), effect: shown });
