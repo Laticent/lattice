@@ -1,7 +1,8 @@
 // A PANEL'S TITLE SHOWS WHOLE LETTERS. A title too long for its row ends in "…", so its box hides what sticks out; the
 // heading's line is lower than its font, and the tails of g, p and y were cut ("Version history", found in the iPhone
-// Simulator, 2027-01-01). Both titles that hide overflow are measured: the panel header every panel shares
-// (ui/panel.tsx), and the phone menu's own (StudioDrawer.tsx).
+// Simulator, 2027-01-01). One rule in landing.css mends every `.truncate` heading. Measured here: the panel header every
+// panel shares (ui/panel.tsx), the phone menu's own (StudioDrawer.tsx), and the rule itself at each size in use, which is
+// how the live lobby and an image's details get it.
 import type { Locator } from '@playwright/test';
 import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 
@@ -36,4 +37,29 @@ test('@mobile @webkit-phone the phone menu’s title shows the whole of its g, p
 	const title = page.getByRole('dialog').getByRole('heading', { name: 'Menu' });
 	await expect(title).toBeVisible();
 	expect(await tailsCut(title)).toBeLessThanOrEqual(0);
+});
+
+test('@crosswidth @webkit-phone @gecko a heading that ends in “…” holds its tails and takes no more room', async ({ page }) => {
+	await gotoStudio(page);
+	for (const size of [14, 15, 17, 18]) {
+		await page.evaluate((px) => {
+			document.querySelector('#tails')?.remove();
+			const host = document.createElement('div');
+			host.id = 'tails';
+			host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:160px;display:grid';
+			for (const name of ['plain', 'truncate']) {
+				const row = host.appendChild(document.createElement('div'));
+				row.style.display = 'flow-root';
+				const h = row.appendChild(document.createElement('h2'));
+				h.className = name;
+				h.style.cssText = `font-size:${px}px;font-weight:600;white-space:nowrap`;
+				h.textContent = 'Strategy, page by page, in a long title';
+			}
+			document.body.append(host);
+		}, size);
+		const title = page.locator('#tails .truncate');
+		expect(await tailsCut(title), `${size}px`).toBeLessThanOrEqual(0);
+		const rows = await page.locator('#tails > div').evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+		expect(rows[1], `${size}px: the row is as high as with a plain heading`).toBeCloseTo(rows[0], 1);
+	}
 });

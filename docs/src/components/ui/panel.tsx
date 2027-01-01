@@ -779,7 +779,7 @@ export function PanelHeader({
 			    of 0 the title had no width to defend, so the Chat sheet at 390px showed "C" beside a
 			    long model name (followup 2821-p1). A title wider than the row still truncates. */}
 			<div className={cn('min-w-0 flex-1', fluidActions && 'basis-auto')}>
-				<Title className="truncate text-[15px] font-semibold leading-tight py-0.5 text-[var(--text-heading)]">{title}</Title>
+				<Title className="truncate text-[15px] font-semibold leading-tight text-[var(--text-heading)]">{title}</Title>
 			</div>
 			{/* 44×44 on a phone, and this is a consequence of moving the close out of the
 			    trailing slot rather than a free-standing polish item. These actions are
