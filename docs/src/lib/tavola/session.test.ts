@@ -1096,6 +1096,45 @@ describe('succession: a regency while the host is away (2026-10-07)', () => {
 		for (const p of [a, c, d]) expect(p.text.toString()).toBe(back.text.toString());
 	});
 
+	it('a first host that comes back in an older tab: the regent and its members are told, a host it does not outrank is not', async () => {
+		const { net, clock, h, a, c } = await trio();
+		const older = async (term: number, to: string) => {
+			const t = net.join(LINK.room, LINK.secret);
+			await settle(net);
+			const chain = term ? [await signCert(KEY, toBase64Url(KEY.publicRaw), term, 2 ** 40)] : [];
+			t.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION - 1, invite: { title: 'T', hostName: 'H' }, chain, key: toBase64Url(KEY.publicRaw), sig: await signHello(KEY, t.selfId, to) }), to);
+			await settle(net);
+		};
+		await older(0, c.t.selfId); // its own second tab, left open
+		expect(c.s.getState().stage).toBe('live');
+		net.drop(h.t.selfId);
+		await settle(net);
+		await until(net, clock, ROUND);
+		expect(a.s.getState().isHost).toBe(true);
+		await older(0, a.t.selfId); // not yet back above the regent
+		expect(a.s.getState().stage).toBe('live');
+		for (const p of [a, c]) {
+			await older(2 ** 30, p.t.selfId);
+			expect(p.s.getState()).toMatchObject({ stage: 'outdated', hostIsOlder: true, members: [] });
+		}
+	});
+
+	it('a newer hello from whoever the session took over from moves nobody, nor does one at the first host', async () => {
+		const { net, h, a, c } = await trio();
+		h.s.remove(a.t.selfId);
+		await settle(net);
+		const floor = c.s.getState().minTerm;
+		const ex = await createHostKey();
+		const chain = [await signCert(KEY, toBase64Url(ex.publicRaw), 1, floor - 1)];
+		const t = net.join(LINK.room, LINK.secret);
+		await settle(net);
+		for (const [to, key, certs] of [[c.t.selfId, ex, chain], [h.t.selfId, KEY, []]] as const) {
+			t.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION + 1, invite: { title: 'T', hostName: 'H' }, chain: [...certs], key: toBase64Url(KEY.publicRaw), sig: await signHello(key, t.selfId, to) }), to);
+		}
+		await settle(net);
+		for (const p of [h, c]) expect(p.s.getState().stage).toBe('live');
+	});
+
 	it('a first host that `yields` leaves the session to whoever took it over, and still ends one nobody did', async () => {
 		for (const takenOver of [true, false]) {
 			const { net, clock, h, a, c } = await trio();

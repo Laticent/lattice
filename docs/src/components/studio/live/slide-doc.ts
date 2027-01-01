@@ -28,6 +28,8 @@ type Shown = { slide: Slide; from: number; to: number; pad: number; brk: string;
 type Shape = { text: string; shown: Shown[] };
 /** Who deleted a slide, and how much they had heard from everybody then. */
 type Gone = { by: number; heard: Record<string, number> };
+/** Slide `id` goes on from `up` without a break. */
+type Join = { id: string; up: string };
 type Note = 'place' | 'under' | 'brk' | 'tight' | 'gone' | 'live';
 
 /** Who made a change: this Source editor, this Studio otherwise, or someone else. */
@@ -37,6 +39,7 @@ export type SlideEvent = Change & { by: By };
 /** Marks and changes of the slides themselves: Undo takes back what a person did with a slide, never the marker under it. */
 const MARKS = 'marks';
 const BREAK = '---';
+const IS_BREAK = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
 const startOf = (x: Shown) => x.from - x.lead - x.brk.length;
 /** Whether the text from letter `at` of a slide to `to` in the Markdown holds all its words. */
 const coversAll = ({ slide, from }: Shown, at: number, to: number) => !!slide.text.trim() && !slide.text.slice(0, at).trim() && to >= from + slide.text.trimEnd().length;
@@ -61,6 +64,12 @@ function breakMark(text: string, at: number, brk: string): Pick<Mark, 'brk' | 't
 	return { ...(brk && brk !== BREAK ? { brk } : {}), ...(brk && at > 1 && !/\n[ \t]*\n$/.test(text.slice(Math.max(0, at - 200), at)) ? { tight: true } : {}) };
 }
 
+/** A deck's front matter, which ends at `end`, and its slides. */
+function slidesOf(text: string): { end: number; slides: (Pick<Mark, 'brk' | 'tight'> & { words: string })[] } {
+	const { end, breaks } = breaksOf(buildDeckIndex(text));
+	return { end, slides: [{ at: end, brk: '' }, ...breaks].map(({ at, brk }, n) => ({ ...breakMark(text, at, brk), words: text.slice(at + brk.length, breaks[n]?.at) })) };
+}
+
 const isMark = (x: unknown): x is Mark => {
 	const m = x as Mark | null;
 	return !!m && typeof m === 'object' && typeof m.id === 'string' && typeof m.key === 'string';
@@ -69,6 +78,21 @@ const isGone = (x: unknown): x is Gone => {
 	const g = x as Gone | null;
 	return !!g && typeof g === 'object' && typeof g.by === 'number' && !!g.heard && typeof g.heard === 'object';
 };
+
+/** Two people can join two slides both ways round. The one with the smallest id then stands on its own. */
+function openRings(ups: Map<string, string>): void {
+	const seen = new Set<string>();
+	for (const s of [...ups.keys()]) {
+		const path: string[] = [];
+		let id: string | undefined = s;
+		for (; id !== undefined && !seen.has(id); id = ups.get(id)) {
+			seen.add(id);
+			path.push(id);
+		}
+		const ring = id === undefined ? -1 : path.indexOf(id);
+		if (ring >= 0) ups.delete(path.slice(ring).reduce((a, b) => (a < b ? a : b)));
+	}
+}
 
 export class SlideDoc {
 	private readonly letters: Y.Text;
@@ -94,6 +118,7 @@ export class SlideDoc {
 	// ── reading ─────────────────────────────────────────────────────────────
 	private slides: Slide[] | undefined;
 	private order: Slide[][] | undefined;
+	private ups = new Map<string, string>();
 	private shape: Shape | undefined;
 
 	private forget(what: 'slides' | 'order' | 'shape'): void {
@@ -155,7 +180,8 @@ export class SlideDoc {
 	}
 	private breakOf(s: Slide): string {
 		const brk = this.note(s.id, 'brk');
-		return (typeof brk === 'string' ? brk : s.brk) || BREAK;
+		const own = typeof brk === 'string' ? brk : s.brk;
+		return typeof own === 'string' && IS_BREAK.test(own) ? own : BREAK;
 	}
 	/** Its writer left no blank line above its break. */
 	private tight(s: Slide): boolean {
@@ -193,42 +219,62 @@ export class SlideDoc {
 	}
 	private grouped(): Slide[][] {
 		const all = this.stored().filter((s) => this.there(s));
-		const by = new Map(all.map((s) => [s.id, s]));
-		const stored = new Map(this.stored().map((s) => [s.id, s]));
-		/** The slide it goes on from, past cuts that were taken back and have no letters. */
-		const above = (s: Slide): string => {
-			let up = this.under(s);
-			for (let x = stored.get(up); x && !by.has(up) && this.isBack(x); x = stored.get(up)) up = this.under(x);
+		this.ups = this.parents(new Map(all.map((s) => [s.id, s])));
+		const kids = new Map<string, Slide[]>([['', []]]);
+		for (const s of all) {
+			const up = this.ups.get(s.id) ?? '';
+			const list = kids.get(up);
+			if (list) list.push(s);
+			else kids.set(up, [s]);
+		}
+		// A cut that was taken back comes first: its letters follow right on the ones above it.
+		const key = new Map(all.map((s) => [s.id, s.fm ? '' : this.isBack(s) && this.ups.has(s.id) ? '' : this.place(s)]));
+		const before = (a: Slide, b: Slide) => {
+			const [x, y] = [key.get(a.id) as string, key.get(b.id) as string];
+			return x === y ? (a.id < b.id ? -1 : 1) : x < y ? -1 : 1;
+		};
+		for (const list of kids.values()) list.sort(before);
+		return (kids.get('') as Slide[]).map((top) => {
+			const group: Slide[] = [];
+			for (const left = [top]; left.length; ) {
+				const s = left.pop() as Slide;
+				group.push(s);
+				left.push(...(kids.get(s.id) ?? []).toReversed());
+			}
+			return group;
+		});
+	}
+	/** For each of the slides `by` that goes on from another without a break: which. Somebody else's notes can say anything, so a ring is opened. */
+	private parents(by: Map<string, Slide>): Map<string, string> {
+		const stored = this.stored();
+		const at = new Map(stored.map((s, i) => [s.id, i]));
+		// A cut that was taken back is no slide: its letters belong to those before them in the text, whoever cut there since.
+		const next = (s: Slide): Slide | undefined => stored[this.isBack(s) ? (at.get(s.id) as number) - 1 : (at.get(this.under(s)) ?? -1)];
+		/** Past cuts that were taken back and have no letters: what each of them came to. */
+		const past = new Map<string, Slide | undefined>();
+		const above = (s: Slide): Slide | undefined => {
+			const empty: string[] = [];
+			let up = next(s);
+			for (; up && !by.has(up.id) && this.isBack(up) && !past.has(up.id); up = next(up)) {
+				past.set(up.id, undefined);
+				empty.push(up.id);
+			}
+			if (up && past.has(up.id)) up = past.get(up.id);
+			for (const id of empty) past.set(id, up);
 			return up;
 		};
-		const kids = new Map<string, Slide[]>();
-		const tops: Slide[] = [];
-		for (const s of all) {
-			const up = above(s);
-			if (!by.has(up) || this.loops(s, by)) tops.push(s);
-			else kids.set(up, [...(kids.get(up) ?? []), s]);
+		const ups = new Map<string, string>();
+		for (const s of by.values()) {
+			const up = s.fm ? undefined : above(s);
+			if (up && up !== s && by.has(up.id)) ups.set(s.id, up.id);
 		}
-		const sorted = (list: Slide[]) =>
-			list
-				.map((s) => ({ s, key: s.fm ? '' : this.place(s) }))
-				.sort((a, b) => (a.key === b.key ? (a.s.id < b.s.id ? -1 : 1) : a.key < b.key ? -1 : 1))
-				.map((x) => x.s);
-		const walk = (s: Slide): Slide[] => {
-			const all = kids.get(s.id) ?? [];
-			// A cut that was taken back: its letters follow on the other half's, where they stand.
-			const back = all.filter((k) => this.isBack(k)).sort((a, b) => a.at - b.at);
-			return [s, ...[...back, ...sorted(all.filter((k) => !back.includes(k)))].flatMap(walk)];
-		};
-		return sorted(tops).map(walk);
+		openRings(ups);
+		return ups;
 	}
-	/** Two people can join two slides both ways round. The one with the smallest id then stands on its own. */
-	private loops(slide: Slide, by: Map<string, Slide>): boolean {
-		const path: string[] = [];
-		for (let s: Slide | undefined = slide; s; s = by.get(this.under(s))) {
-			if (path.includes(s.id)) return s.id === slide.id && path.every((id) => slide.id <= id);
-			path.push(s.id);
-		}
-		return false;
+	/** The slide it goes on from, as the deck stands. */
+	private up(s: Slide): string | undefined {
+		this.groups();
+		return this.ups.get(s.id);
 	}
 
 	private read(): Shape {
@@ -312,7 +358,16 @@ export class SlideDoc {
 		const now = this.places();
 		const change = typed && applied(this.lastText, typed) === text ? { steps: [...typed], moved: [] } : stepsBetween({ text: this.lastText, slides: was }, { text, slides: now }, this.edits);
 		[this.last, this.lastText, this.edits] = [now, text, new Map()];
-		for (const fn of [...this.watchers]) fn({ ...change, by });
+		// One that fails stops none of the others.
+		const failed: unknown[] = [];
+		for (const fn of [...this.watchers]) {
+			try {
+				fn({ ...change, by });
+			} catch (e) {
+				failed.push(e);
+			}
+		}
+		if (failed.length) throw failed[0];
 	}
 
 	/** One change of this browser: the others get all of it or nothing, one Undo takes it back, and it is told once. */
@@ -363,6 +418,7 @@ export class SlideDoc {
 	private readonly own = new WeakSet<Y.Transaction>();
 	private edit(id: string, from: number, to: number, insert: string): void {
 		const k = this.stored().findIndex((s) => s.id === id);
+		if (this.hangs(this.stored()[k])) this.keep(id);
 		const at = this.stored()[k].at + from;
 		this.doc.transact((tr) => {
 			this.own.add(tr);
@@ -371,6 +427,15 @@ export class SlideDoc {
 			if (to > from) this.letters.delete(at + insert.length, to - from);
 			this.changed(k, { from, to, insert });
 		});
+	}
+	/** Someone works on slide `id`, which stands in the deck. If it was deleted and came back, or is what is left of a cut that was
+	 *  taken back, it is a slide like any other from now on, whatever becomes of the words that kept it there. */
+	private keep(id: string): void {
+		const s = this.stored().find((x) => x.id === id) as Slide;
+		if (this.isBack(s) && this.up(s) === undefined) this.set(s, 'under', '');
+		if (this.note(id, 'gone') === undefined) return;
+		this.notes.delete(`${id}/gone`);
+		this.forget('order');
 	}
 	private set(s: { id: string }, what: Note, value: unknown): void {
 		this.notes.set(`${s.id}/${what}`, value);
@@ -381,6 +446,15 @@ export class SlideDoc {
 		this.letters.insertEmbed(at, { id, ...m });
 		this.forget('slides');
 		return id;
+	}
+	/** A key after `above` and before slide `next`, past every slide between them that does not show now: an Undo can bring it back. */
+	private keyAfter(above: string, next?: Slide): string {
+		const end = next && this.place(next);
+		for (const s of this.stored()) {
+			const key = s.fm ? '' : this.place(s);
+			if (key > above && (end === undefined || key < end)) above = key;
+		}
+		return keyBetween(above, end, this.who);
 	}
 	private remove(slides: readonly Shown[]): void {
 		const gone: Gone = { by: this.doc.clientID, heard: Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(this.doc))) };
@@ -406,14 +480,13 @@ export class SlideDoc {
 	seed(text: string): void {
 		this.step('studio', () =>
 			this.doc.transact(() => {
-				const { end, breaks } = breaksOf(buildDeckIndex(text));
+				const { end, slides } = slidesOf(text);
 				this.letters.insertEmbed(0, { id: `${this.doc.clientID}.fm`, key: '', fm: true } satisfies Mark);
 				this.letters.insert(1, text.slice(0, end));
 				let [at, key] = [1 + end, ''];
-				for (const [n, { at: from, brk }] of [{ at: end, brk: '' }, ...breaks].entries()) {
-					const words = text.slice(from + brk.length, breaks[n]?.at);
+				for (const [n, { words, ...mark }] of slides.entries()) {
 					key = keyBetween(key, undefined, this.who);
-					this.letters.insertEmbed(at, { id: `${this.doc.clientID}.${n}`, key, ...breakMark(text, from, brk) } satisfies Mark);
+					this.letters.insertEmbed(at, { id: `${this.doc.clientID}.${n}`, key, ...mark } satisfies Mark);
 					if (words) this.letters.insert(at + 1, words);
 					at += 1 + words.length;
 				}
@@ -427,7 +500,9 @@ export class SlideDoc {
 		this.step(
 			by,
 			() => {
-				for (const e of edits) this.splice(e);
+				const meant = this.with(edits);
+				if (this.read().shown.length) for (const e of edits) this.splice(e);
+				this.settle(meant);
 			},
 			edits,
 		);
@@ -487,31 +562,34 @@ export class SlideDoc {
 		const { cuts, joins, gone, before, after } = this.broken(shown, home, from, to);
 		// Another slide pasted over all of this one: what someone types here meanwhile keeps a slide of its own.
 		const all = coversAll(shown[home], at, to);
-		const other = all && insert.trim().includes('\n') && !slide.fm && !this.under(slide) && !rewritten(slide.text, insert);
+		const other = all && insert.trim().includes('\n') && !slide.fm && this.up(slide) === undefined && !rewritten(slide.text, insert);
 		const words = before + insert + after;
-		if (other) {
-			this.takeOut(cuts, from, to);
-			this.remove(gone);
-			this.instead(shown[home], at, words, joins);
-			return;
-		}
-		this.takeOut(cuts.filter((x) => x.slide !== slide), from, to);
-		this.remove(gone);
-		this.chain(slide.id, joins);
 		const end = Math.min(slide.text.length, Math.max(at, to - shown[home].from));
+		this.remove(gone);
+		if (other) this.instead(shown[home], at, end, words, joins);
+		else this.link(joins);
+		// Only now the letters: an emptied slide can no longer be told from one that was taken back.
+		this.takeOut(cuts.filter((x) => x.slide !== slide), from, to);
+		if (other) return;
 		if (words || end > at) this.edit(slide.id, at, end, words);
 	}
 	/** What taking out `from` to `to` does to the slides below `home`: `gone` are deleted, `joins` go on from the one above, and
 	 *  from `cuts` letters are taken. `before` and `after`: what stays of a break cut at its start or its end. */
 	private broken(shown: readonly Shown[], home: number, from: number, to: number) {
-		const [cuts, joins, gone]: [Shown[], Shown[], Shown[]] = [[], [], []];
+		const [cuts, joins, gone]: [Shown[], Join[], Shown[]] = [[], [], []];
 		let [before, after] = ['', ''];
+		/** The one shown before, of those that stay. */
+		let above = '';
+		const stays = (x: Shown, join: boolean) => {
+			if (join) joins.push({ id: x.slide.id, up: above });
+			cuts.push(x);
+			above = x.slide.id;
+		};
 		for (const [i, x] of shown.entries()) {
 			const [a, b] = [startOf(x), startOf(x) + x.brk.length];
 			if (x.brk === '' || i <= home || from >= b || to <= a) {
 				// What went on from a deleted one goes on from the one above.
-				if (gone.some((g) => g.slide.id === this.under(x.slide))) joins.push(x);
-				cuts.push(x);
+				stays(x, gone.some((g) => g.slide.id === this.up(x.slide)));
 				continue;
 			}
 			if (from > a) before = x.brk.slice(0, from - a);
@@ -519,36 +597,32 @@ export class SlideDoc {
 			if (coversAll(x, 0, to)) gone.push(x);
 			else {
 				after = x.brk.slice(to - a);
-				joins.push(x);
-				cuts.push(x);
+				stays(x, true);
 			}
 		}
 		const rest = gone.at(-1);
 		if (rest && to < rest.to) after = rest.slide.text.slice(to - rest.from) + after;
 		return { cuts, joins, gone, before, after };
 	}
-	/** Each of `slides` goes on from the one before it, the first from `up`. */
-	private chain(up: string, slides: readonly Shown[]): void {
-		for (const { slide } of slides) {
-			this.set(slide, 'under', up);
-			up = slide.id;
-		}
+	private link(joins: readonly Join[]): void {
+		for (const { id, up } of joins) this.set({ id }, 'under', up);
 	}
 	/** A new slide with `words` stands where `x` stood, in its break and after its blank lines. What goes on from `x`, and `joins`, goes on from it. */
-	private instead(x: Shown, at: number, words: string, joins: readonly Shown[]): void {
+	private instead(x: Shown, at: number, end: number, words: string, joins: readonly Join[]): void {
 		const { slide } = x;
 		const groups = this.groups();
-		const g = groups.findIndex((group) => group[0] === slide);
+		const g = groups.findIndex((group) => group[0].id === slide.id);
 		const next = groups[g + 1]?.[0];
 		const [brk, tight] = [this.breakOf(slide), this.tight(slide)];
-		const on = groups[g].filter((s) => this.under(s) === slide.id && !joins.some((j) => j.slide === s));
-		const left = slide.text;
+		const on = groups[g].flatMap((s, k) => (k && this.up(s) === slide.id ? [{ id: s.id, up: groups[g][k - 1].id }] : []));
+		const all = slide.text.slice(0, at) + words + slide.text.slice(end);
+		this.edit(slide.id, at, end, '');
 		this.remove([x]);
-		const id = this.mark(0, { key: keyBetween(this.place(slide), next && this.place(next), this.who), brk, ...(tight ? { tight } : {}), fresh: true });
+		const id = this.mark(0, { key: this.keyAfter(this.place(slide), next), brk, ...(tight ? { tight } : {}), fresh: true });
 		this.set({ id }, 'live', true);
-		this.edit(id, 0, 0, left.slice(0, at) + words + left.slice(at));
-		for (const s of on) this.set(s, 'under', id);
-		this.chain(id, joins);
+		this.edit(id, 0, 0, all);
+		const joined = new Set(joins.map((j) => j.id));
+		this.link([...on.filter((j) => !joined.has(j.id)), ...joins].map((j) => (j.up === slide.id ? { ...j, up: id } : j)));
 	}
 	/** Where the text the writer meant has no room for a break, there is none: its letters are plain ones from now on. */
 	private bare(text: string): void {
@@ -595,7 +669,7 @@ export class SlideDoc {
 		// Blank lines between the two can be either's.
 		if (text.slice(Math.min(ends, end), Math.max(ends, end)).trim() === '') return;
 		const between = shown.map((x, k) => text.slice(shown[k - 1]?.to ?? 0, x.from));
-		if (end > ends) for (let k = i; k < shown.length && shown[k].from - between[k].length < end; k++) if (!this.under(shown[k].slide)) this.join(shown, k, between[k]);
+		if (end > ends) for (let k = i; k < shown.length && shown[k].from - between[k].length < end; k++) if (this.up(shown[k].slide) === undefined) this.join(shown, k, between[k]);
 		this.cut(end, '');
 		// The one that was the first slide so far has no break above it.
 		if (end < ends && top) this.join(this.read().shown, this.read().shown.findIndex((x) => x.slide.id === top.id), '');
@@ -606,17 +680,26 @@ export class SlideDoc {
 		const { shown } = this.read();
 		const x = shown.find((s) => s.to > end || (s.to === end && !(brk === '' && s.slide.text === ''))) ?? shown[shown.length - 1];
 		if (end < x.from) return;
-		const g = this.groups().findIndex((group) => group.includes(x.slide));
+		const g = this.groups().findIndex((group) => group.some((s) => s.id === x.slide.id));
 		const group = this.groups()[g];
 		const next = this.groups()[g + 1]?.[0];
-		const key = keyBetween(group[0].fm ? '' : this.place(group[0]), next && this.place(next), this.who);
+		const key = this.keyAfter(group[0].fm ? '' : this.place(group[0]), next);
+		this.keep(x.slide.id);
 		const id = this.mark(x.slide.at + end - x.from, { key, under: x.slide.id, ...breakMark(this.toString(), at, brk) });
-		const above = new Set(group.slice(0, group.indexOf(x.slide) + 1).map((s) => s.id));
+		const { ups } = this;
+		const here = group.findIndex((s) => s.id === x.slide.id);
+		const above = new Set(group.slice(0, here + 1).map((s) => s.id));
+		// What went on from there goes on from the new one, each from the one before it.
+		let last = id;
+		const on: Join[] = [];
+		for (const s of group.slice(here + 1)) {
+			if (above.has(ups.get(s.id) ?? '')) on.push({ id: s.id, up: last });
+			last = s.id;
+		}
 		this.doc.transact(() => {
 			this.takeOut(shown, at, end);
 			this.set({ id }, 'under', '');
-			// What went on from there goes on from the new one.
-			for (const s of group) if (!above.has(s.id) && above.has(this.under(s))) this.set(s, 'under', id);
+			this.link(on);
 		});
 	}
 	/** Takes the letters from `from` to `to` out of the slides they are in. */
@@ -629,14 +712,37 @@ export class SlideDoc {
 	write(next: string, known?: Known): void {
 		if (next === this.toString()) return;
 		this.step('studio', () => {
+			if (!this.read().shown.length) return this.settle(next);
 			this.agree();
 			this.arrange(next, known);
 			// What still differs: the front matter, words that went from one slide to another, and blank lines.
 			for (const e of lineEdits(this.toString(), next, true).reverse()) this.splice(e);
 			const left = editOf(this.toString(), next);
 			if (left) this.splice(left);
+			this.settle(next);
 		});
 	}
+	/** The deck is what its writer meant. Where the steps above left anything else, or a broken document left no slide to write in,
+	 *  new slides hold it: an editor must never show other text than the deck it writes to. */
+	private settle(meant: string): void {
+		if (this.toString() === meant) return;
+		this.remade++;
+		this.doc.transact(() => {
+			this.remove(this.read().shown.filter((x) => !x.slide.fm));
+			const fm = this.stored().find((s) => s.fm) ?? { id: this.mark(0, { key: '', fm: true }), text: '' };
+			const { end, slides } = slidesOf(meant);
+			this.edit(fm.id, 0, fm.text.length, meant.slice(0, end));
+			let key = '';
+			for (const { words, ...mark } of slides) {
+				key = this.keyAfter(key);
+				const id = this.mark(0, { key, ...mark, fresh: true });
+				this.set({ id }, 'live', true);
+				this.edit(id, 0, 0, words);
+			}
+		});
+	}
+	/** How often that was needed. The tests look at it. */
+	remade = 0;
 	private arrange(next: string, known?: Known): void {
 		const text = this.toString();
 		const [was, will] = [updateDeckIndex(this.index, text), buildDeckIndex(next)];
@@ -659,9 +765,9 @@ export class SlideDoc {
 					continue;
 				}
 				const below = from.slice(j + 1).find((k) => stay.has(k));
-				const end = below === undefined ? undefined : this.place(parts[below][0].slide);
+				const end = below === undefined ? undefined : parts[below][0].slide;
 				for (const x of i < 0 ? [null] : parts[i].filter((p, k) => !k || p.brk)) {
-					above = keyBetween(above, end, this.who);
+					above = this.keyAfter(above, end);
 					if (x) this.set(x.slide, 'place', above);
 					else born.push({ key: above, brk, words: b[j] });
 				}

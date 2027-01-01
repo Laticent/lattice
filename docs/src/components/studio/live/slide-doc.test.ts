@@ -4,6 +4,8 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
 import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../deck-apply';
 import { SlideDoc, type SlideEvent } from './slide-doc';
+import { keyBetween } from './slide-key';
+import { editOf } from './text-carry';
 
 type Rnd = (n: number) => number;
 const RUNS = Number(process.env.RUNS ?? 150);
@@ -76,8 +78,11 @@ it('three people: every copy ends the same, and each is told exactly what change
 		}
 		for (let k = 0; k < 25; k++) {
 			const [i, what] = [r(3), r(6)];
-			if (what < 4) log.push(`${i} ${(what < 2 ? slideOp : typeOp)(decks[i], r).what}`);
-			else if (what === 4) log.push(`${i} ${r(2) ? decks[i].history.undo() && 'undo' : decks[i].history.redo() && 'redo'}`);
+			if (what < 4) {
+				const { what: did, want } = (what < 2 ? slideOp : typeOp)(decks[i], r);
+				log.push(`${i} ${did}`);
+				expect(decks[i].toString(), `seed ${seed}: ${log.join('; ')}`).toBe(want);
+			} else if (what === 4) log.push(`${i} ${r(2) ? decks[i].history.undo() && 'undo' : decks[i].history.redo() && 'redo'}`);
 			else pass(i, (i + 1 + r(2)) % 3);
 			for (const [n, d] of decks.entries()) {
 				const at = `seed ${seed}, person ${n}, after ${log.join('; ')}`;
@@ -89,3 +94,243 @@ it('three people: every copy ends the same, and each is told exactly what change
 		expect(new Set(decks.map(String)).size, `seed ${seed}: ${log.join('; ')}`).toBe(1);
 	}
 }, 600_000);
+
+/** Breaks typed or pasted at a paragraph, words, new lines and slides: what people do, in any order. */
+const CALM = ['x', '\n', ' word', '\n\n---\n\n', '---\n\n', '# T\n\n', '\n\n---\n\n# S\n\nnew'];
+function calmOp(d: SlideDoc, r: Rnd) {
+	const was = d.toString();
+	const starts = [...was.matchAll(/(?<=\n)(?=\S)/g)].map((m) => m.index);
+	const from = r(3) && starts.length ? starts[r(starts.length)] : r(was.length + 1);
+	const half = (i: number) => (/[\udc00-\udfff]/.test(was[i] ?? '') ? i - 1 : i);
+	const [a, b] = [half(from), half(Math.min(was.length, from + (r(4) ? 0 : r(60))))];
+	const insert = b > a && r(2) ? '' : CALM[r(CALM.length)];
+	d.type([{ from: Math.min(a, b), to: b, insert }]);
+	return { what: `${a}-${b} ${JSON.stringify(insert)}`, was, want: was.slice(0, Math.min(a, b)) + insert + was.slice(b) };
+}
+
+it.each([['one person', 1], ['three people', 3]] as const)('%s: after several steps undone, redone and typed again, each change still gives exactly the text its writer meant', (_, n) => {
+	// Yjs itself puts back other letters now and then, when the same words were taken out and brought back more than once.
+	const wrong = { ours: [] as string[], yjs: 0 };
+	for (let seed = 1; seed <= RUNS * 2; seed++) {
+		const r = seeded(seed);
+		const { decks, pass } = people(deck(r, 2 + r(2)), n);
+		const log: string[] = [];
+		const back = decks.map(() => [] as string[]);
+		const plain = new Y.Doc().getText();
+		plain.insert(0, decks[0].toString());
+		const undo = new Y.UndoManager(plain);
+		for (let k = 0; k < 18; k++) {
+			const i = r(n);
+			const d = decks[i];
+			const what = r(8);
+			d.history.stopCapturing();
+			const steps = d.history.undoStack.length;
+			if (what < 4) {
+				const { what, was, want } = (r(4) ? calmOp : eitherOp)(d, r);
+				log.push(`${i} ${what}`);
+				expect(d.toString(), `seed ${seed}: ${log.join('; ')}, on ${JSON.stringify(was)}`).toBe(want);
+				if (d.history.undoStack.length > steps) back[i].push(was);
+				if (n === 1) {
+					undo.stopCapturing();
+					const e = editOf(was, want) ?? { from: 0, to: 0, insert: '' };
+					plain.applyDelta([{ retain: e.from }, { insert: e.insert }, { delete: e.to - e.from }]);
+				}
+			} else if (what < 7) {
+				const was = back[i].pop();
+				if (was === undefined) continue;
+				log.push(`${i} undo`);
+				d.history.undo();
+				if (n > 1) continue;
+				undo.undo();
+				if (plain.toString() !== was) wrong.yjs++;
+				if (d.toString() !== was) wrong.ours.push(`seed ${seed}: ${log.join('; ')}`);
+				// What follows would be compared with another text.
+				if (plain.toString() !== was || d.toString() !== was) break;
+			} else if (n > 1) pass(i, (i + 1 + r(n - 1)) % n);
+		}
+		for (const d of decks) expect(d.remade, `seed ${seed}: ${log.join('; ')}, needed new slides`).toBe(0);
+	}
+	expect(wrong.ours.length, wrong.ours.join('\n')).toBeLessThanOrEqual(wrong.yjs);
+}, 600_000);
+
+it('a break typed, undone, typed higher up, undone and typed again leaves every paragraph in its place', () => {
+	const { decks: [d, other], sync } = people('# Plan\n\nAlpha one.\n\nBeta two.\n\n---\n\n# End\n\nbye\n', 2);
+	const was = d.toString();
+	for (const before of ['Beta', 'Alpha', 'Alpha']) {
+		d.history.stopCapturing();
+		const at = was.indexOf(before);
+		for (const [k, c] of [...'---\n\n'].entries()) d.type([{ from: at + k, to: at + k, insert: c }]);
+		expect(d.toString()).toBe(`${was.slice(0, at)}---\n\n${was.slice(at)}`);
+		sync();
+		expect(other.toString()).toBe(d.toString());
+		if (before === 'Alpha' && d.history.undoStack.length > 1) break;
+		d.history.undo();
+		expect(d.toString()).toBe(was);
+	}
+});
+
+it.each(['panel', 'Source'])('words written on a slide that came back stay when its first writer takes theirs back (deleted in %s)', (where) => {
+	const text = '# One\n\n---\n\n# Two\n\nbody\n\n---\n\n# Three\n';
+	const { decks: [ann, ben], sync } = people(text, 2);
+	if (where === 'panel') {
+		const x = deleteSlide(text, 1);
+		ann.write(x.source, { slide: x.active, moved: x.moved });
+	} else ann.type([{ from: text.indexOf('---\n\n# Two'), to: text.indexOf('---\n\n# Three'), insert: '' }]);
+	const end = text.indexOf('body') + 4;
+	ben.type([{ from: end, to: end, insert: ' ben' }]);
+	sync();
+	const at = ann.toString().indexOf(' ben') + 4;
+	expect(at).toBeGreaterThan(4);
+	ann.type([{ from: at, to: at, insert: ' ANN WROTE THIS' }]);
+	sync();
+	ben.history.undo();
+	sync();
+	expect(ann.toString()).toContain('body ANN WROTE THIS');
+	expect(ben.toString()).toBe(ann.toString());
+});
+
+const DECK = '# One\n\nfirst\n\n---\n\n# Two\n\nline a\n\nline b\n\n---\n\n# Three\n\nthird\n';
+/** Both hold the same, and no slide had to be made anew for it. */
+const agree = (sync: () => void, decks: SlideDoc[], want: string) => {
+	sync();
+	expect(decks.map(String)).toEqual(decks.map(() => want));
+	expect(decks.map((d) => d.remade)).toEqual(decks.map(() => 0));
+};
+const put = (d: SlideDoc, after: string, text: string) => d.insert(d.toString().indexOf(after) + after.length, text);
+
+it('words typed on a slide someone adds stay when that is taken back', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	const x = addSlideAfter(DECK, 0, '# New\n\nhers');
+	ann.write(x.source, { slide: x.active, moved: x.moved });
+	sync();
+	put(ben, 'hers', ' and his');
+	sync();
+	ann.history.undo();
+	agree(sync, [ann, ben], DECK.replace('# Two', ' and his\n\n---\n\n# Two'));
+});
+
+it('a slide rewritten line by line leaves what someone else types in a line that stays beside it', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	ann.type([{ from: DECK.indexOf('# Two'), to: DECK.indexOf('line b') + 6, insert: '# Two\n\nline a\n\nline b\n\nline c' }]);
+	put(ben, 'line a', ' his');
+	agree(sync, [ann, ben], DECK.replace('line a\n\nline b', 'line a his\n\nline b\n\nline c'));
+});
+
+it('a slide pasted over one that runs on into the next: what ran on still does', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	// The break between Two and Three goes, then all words that were Two's.
+	ann.delete(DECK.indexOf('\n---\n\n# Three'), 6);
+	sync();
+	const joined = DECK.replace('\n---\n\n# Three', '# Three');
+	agree(sync, [ann, ben], joined);
+	ann.type([{ from: joined.indexOf('# Two'), to: joined.indexOf('line b') + 6, insert: '# New\n\npasted' }]);
+	agree(sync, [ann, ben], joined.replace('# Two\n\nline a\n\nline b', '# New\n\npasted'));
+});
+
+it('slides that two people add in one place at once keep their order, and there is room for one between them', () => {
+	const { docs, decks, sync } = people(DECK, 2);
+	for (const [k, d] of decks.entries()) {
+		const x = addSlideAfter(DECK, 0, `# N${k}\n\nnew`);
+		d.write(x.source, { slide: x.active, moved: x.moved });
+	}
+	sync();
+	const both = decks[0].toString();
+	const keys = (docs[0].getText('letters').toDelta() as { insert: { key?: string } }[]).flatMap((x) => x.insert.key ?? []);
+	expect(new Set(keys).size).toBe(keys.length);
+	expect(both.match(/^# .*/gm)?.slice().sort()).toEqual(['# N0', '# N1', '# One', '# Three', '# Two']);
+	const x = addSlideAfter(both, 1, '# Between');
+	decks[1].write(x.source, { slide: x.active, moved: x.moved });
+	agree(sync, decks, x.source);
+});
+
+it('a slide changed and deleted, both taken back and done again, is deleted', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	put(ann, 'line b', ' more');
+	ann.history.stopCapturing();
+	const was = ann.toString();
+	const x = deleteSlide(was, 1);
+	ann.write(x.source, { slide: x.active, moved: x.moved });
+	for (let k = 0; k < 2; k++) ann.history.undo();
+	expect(ann.toString()).toBe(DECK);
+	for (let k = 0; k < 2; k++) ann.history.redo();
+	agree(sync, [ann, ben], x.source);
+});
+
+it('half a slide whose other half someone deletes stays a slide when the cut is taken back, and can be cut again at its start', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	const at = DECK.indexOf('line b');
+	ann.type([{ from: at, to: at, insert: '---\n\n' }]);
+	sync();
+	const cut = ben.toString();
+	const x = deleteSlide(cut, 1);
+	ben.write(x.source, { slide: x.active, moved: x.moved });
+	sync();
+	ann.history.undo();
+	const left = ann.toString();
+	expect(left).toContain('line b');
+	const start = left.indexOf('line b');
+	ann.type([{ from: start, to: start, insert: '---\n\n' }]);
+	agree(sync, [ann, ben], `${left.slice(0, start)}---\n\n${left.slice(start)}`);
+});
+
+it('two people get two keys for one place, there is room between them, and a key grows only where there is no room', () => {
+	const [one, two] = [keyBetween('V11', 'l11', '11'), keyBetween('V11', 'l11', '21')];
+	expect(one < two).toBe(true);
+	const between = keyBetween(one, two, '11');
+	expect(one < between && between < two).toBe(true);
+	expect(keyBetween('V11', 'W11', '11')).toHaveLength(4);
+});
+
+it('one watcher that fails stops none of the others', () => {
+	const { decks: [d] } = people(DECK, 1);
+	const seen: string[] = [];
+	d.observe(() => {
+		throw new Error('mine');
+	});
+	d.observe(() => seen.push(d.toString()));
+	expect(() => d.insert(0, 'x')).toThrow('mine');
+	expect(seen).toEqual([`x${DECK}`]);
+});
+
+/** What a changed browser can send: `f` writes straight into the document. */
+const hostile: [string, (d: Y.Doc) => void][] = [
+	['a slide under a cut that is under itself', (d) => {
+		d.getText('letters').insertEmbed(0, { id: 'x', key: 'm', under: 'x' });
+		d.getText('letters').insertEmbed(0, { id: 'y', key: 'm', under: 'x' });
+		d.getText('letters').insert(1, 'hostile');
+	}],
+	['notes that go round in a ring', (d) => {
+		const ids = [...d.getText('letters').toDelta()].flatMap((x) => (x.insert as { id?: string }).id ?? []).filter((id) => !id.endsWith('.fm'));
+		for (const [k, id] of ids.entries()) d.getMap('slides').set(`${id}/under`, ids[(k + 1) % ids.length]);
+	}],
+	['no slides at all', (d) => d.getText('letters').delete(0, d.getText('letters').length)],
+	['no front matter slide', (d) => d.getText('letters').delete(0, 1)],
+	['a chain of 3,000 slides', (d) => {
+		for (let k = 0; k < 3000; k++) d.getText('letters').insertEmbed(0, { id: `c${k}`, key: 'm', under: '' });
+		for (let k = 0; k < 3000; k++) d.getMap('slides').set(`c${k}/under`, `c${k + 1}`);
+	}],
+	['a key of 200,000 letters', (d) => d.getText('letters').insertEmbed(0, { id: 'k', key: `a${'0'.repeat(200_000)}`, under: '' })],
+	['a key no browser makes', (d) => d.getText('letters').insertEmbed(0, { id: 'k', key: '~!', under: '' })],
+	['a break that is none', (d) => d.getText('letters').insertEmbed(0, { id: 'k', key: 'm', brk: 'words\n\nand more' })],
+	['a deletion in no known form', (d) => d.getMap('slides').set('1.0/gone', { by: 9, heard: { 1: 'x', 2: null } })],
+];
+it.each(hostile)('a browser that sends %s stops nobody: each can still write, and sees what the others see', (what, f) => {
+	const { docs, decks: [d, other], sync } = people('# A\n\nbody A\n\n---\n\n# B\n\nbody B\n\n---\n\n# C\n', 2);
+	docs[1].transact(() => f(docs[1]));
+	sync();
+	if (!/no slides|deletion/.test(what)) for (const body of ['body A', 'body B', '# C']) expect(d.toString()).toContain(body);
+	for (const put of ['x', '\n\n---\n\n# S\n\nnew']) {
+		const was = d.toString();
+		const at = was.length >> 1;
+		d.type([{ from: at, to: at, insert: put }]);
+		expect(d.toString()).toBe(was.slice(0, at) + put + was.slice(at));
+		const more = addSlideAfter(d.toString(), 0, '# N\n\nnew');
+		d.write(more.source, { slide: more.active, moved: more.moved });
+		expect(d.toString()).toBe(more.source);
+	}
+	sync();
+	expect(other.toString()).toBe(d.toString());
+	expect(new SlideDoc(docs[1]).toString()).toBe(d.toString());
+	expect(d.toString()).not.toContain('and more');
+	// The time limit is far above what it takes: only a hang, or work that grows with the square of what was sent, reaches it.
+}, 20_000);

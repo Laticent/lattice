@@ -159,6 +159,47 @@ describe.each([[1, 2], [2, 1]])('the session in a Source editor, with the ids %i
 		expect(e.defaultPrevented).toBe(true);
 	});
 
+	it("the browser's own Redo is the session's Redo", () => {
+		type(a, 'Z');
+		ann.slides.history.undo();
+		const e = new InputEvent('beforeinput', { inputType: 'historyRedo', bubbles: true, cancelable: true });
+		a.contentDOM.dispatchEvent(e);
+		both(`Z${DECK}`);
+		expect(e.defaultPrevented).toBe(true);
+	});
+
+	it('breaks typed, undone and typed again higher up: both editors show the deck, and what is typed next lands where its writer sees it', () => {
+		for (const before of ['second', '# Two', '# Two']) {
+			ann.slides.history.stopCapturing();
+			caret(a, at(a, before));
+			for (const c of '---\n\n') type(a, c);
+			expect(a.state.doc.toString()).toBe(ann.slides.toString());
+			if (before !== 'second' && ann.slides.history.undoStack.length > 1) break;
+			ann.slides.history.undo();
+			both(DECK);
+		}
+		caret(a, at(a, 'second'));
+		type(a, 'X');
+		both(a.state.doc.toString());
+		expect(b.state.doc.toString()).toContain('Xsecond');
+	});
+
+	it('tells the others where its own caret is, and nobody once the editor is gone', () => {
+		a.focus();
+		caret(a, at(a, 'second') + 3);
+		expect(beforeCaretOf(b, 'Ann')).toBe('sec');
+		let drawn = 0;
+		const gone = b.dispatch.bind(b);
+		b.destroy();
+		b.dispatch = (...x: unknown[]) => {
+			drawn++;
+			(gone as (...x: unknown[]) => void)(...x);
+		};
+		caret(a, at(a, 'first'));
+		ann.slides.write(MOVED);
+		expect(drawn).toBe(0);
+	});
+
 	it("draws the other's caret at its letter, before and after their slide moves, and takes it away with them", () => {
 		const place = at(a, 'second') + 3;
 		ann.presence.setLocalStateField('cursor', { anchor: ann.slides.toShared(place), head: ann.slides.toShared(place) });

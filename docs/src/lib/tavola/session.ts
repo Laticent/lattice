@@ -782,14 +782,17 @@ export function createSession(opts: SessionOptions): Session {
 		sendControl(hostId, { t: 'knock', v: PROTOCOL_VERSION, name: cleanName(name), ...(state.token ? { token: state.token } : {}), ...(client !== undefined ? { client } : {}) });
 		if (!quietly) set({ stage: 'waiting' });
 	};
-	/** The session's host came back in a newer version: leave. Without it I would go on alone, or with whoever took over. */
+	/** The session's host came back in another version: leave. A newer one leaves me alone with whoever took over; an older one that
+	 *  outranks whom I follow believes the session is its own, and its tab has no word for "reload", so this side says it. */
 	const leaveOutdated = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {
-		if (msg.v <= PROTOCOL_VERSION || !isLive()) return;
+		const older = msg.v < PROTOCOL_VERSION;
+		if (msg.v === PROTOCOL_VERSION || !isLive()) return;
 		const link = epoch.get(from);
 		const heard = await verifyHostHello(linkFp, msg.key, msg.chain, msg.sig, from, t.selfId);
 		if (heard === null || heard.term < minTerm || closed || takesBack() || !isLive() || epoch.get(from) !== link) return;
+		if (older && heard.term <= (isHost ? myTerm : hostTerm)) return;
 		for (const m of others()) forget(m.id);
-		set({ stage: 'outdated', members: [], me: null });
+		set({ stage: 'outdated', members: [], me: null, ...(older ? { hostIsOlder: true } : {}) });
 		shutdown();
 	};
 	const guestOnHello = async (from: PeerId, msg: Extract<Control, { t: 'hello' }>) => {

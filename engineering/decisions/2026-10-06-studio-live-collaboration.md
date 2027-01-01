@@ -426,7 +426,7 @@ another slide. Each rule added to place them afterwards fixed some cases and cau
 it opens each slide: its id and how its break is written. A `Y.Map` of notes says what changed since: the slide's
 place (a key between two others, `slide-key.ts`), its break, whether it is deleted. A move writes one note and
 touches no letter, so letters typed meanwhile go along. A delete is a note too: a letter typed after it, by
-someone who had not heard of it, brings back a slide that holds only that.
+someone who had not heard of it, brings the slide back.
 
 **The deck is still plain text.** `toString()` is the deck, byte for byte, and every writer that holds a whole text
 (the slide panel, Compose, AI, a restore) goes through `write(next)`, which reads the change as slide moves, adds,
@@ -442,12 +442,30 @@ so what someone typed there meanwhile keeps a slide of its own.
 caret keeps its slide. New words go in before the ones they replace come out. Yjs would otherwise put them level with
 what someone else types right behind, and the ids of the two browsers would decide the order.
 
-**Undo** tracks one person's own changes and keeps nobody else's letters from standing.
+**A break that was taken back** leaves its marker in the letters, because someone else can have typed behind it. Until a
+Redo it is no slide: its letters belong to the ones before them in the text, whoever cuts there since. Sorting it by its
+key instead once put two paragraphs in the wrong order (the check of #4879).
+
+**A deleted slide comes back whole** when someone typed in it without knowing. It shows for as long as it holds those
+words. Once anybody changes it, it is a slide like any other: otherwise the first writer's Undo took away what the others
+wrote on it. After a paste over it only the new words come back, because the old ones were replaced.
+
+**The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
+new slides hold the text. The random tests demand that this is never needed (`remade` is 0); it is there so that an
+unknown case cannot leave an editor showing other text than the deck.
+
+**What another browser sends is not trusted.** Notes that form a ring are opened, a break that is none is a plain `---`, a
+key of any length is read once, and a document without slides can still be written in.
+
+**Undo** tracks one person's own changes and keeps nobody else's letters from standing. Yjs itself now and then puts back
+other letters when the same words were taken out and brought back more than once; a plain `Y.Text` does the same.
 
 **Versions.** Two shapes of document cannot share a session, so `PROTOCOL_VERSION` is 3. A newcomer on either
 side is told to reload. A member whose host comes back newer is told so and leaves with its copy. Version 2
 members ignore a newer hello, so a host that comes back also says hello in theirs and turns their knock down:
-"The host didn't let you back in, but your copy stays". A host's save from before is read in on its next load.
+"The host didn't let you back in, but your copy stays". A host's save from before is read in on its next load. A
+first host whose older tab wakes up after someone took over believes the session is its own, and nothing can tell that
+tab to reload. So whoever follows the new host is told instead, and asks them to.
 
 ## 7. Transport and infrastructure
 

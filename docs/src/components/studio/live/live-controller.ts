@@ -1857,7 +1857,7 @@ export class LiveController {
 			this.maybeOpenShared();
 			return;
 		}
-		if (from === 'live' && this.seatGone(s.stage)) return;
+		if (from === 'live' && this.seatGone(s)) return;
 		if (s.stage === 'removed' || s.stage === 'ended') {
 			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
 			this.teardown('leave');
@@ -1866,13 +1866,13 @@ export class LiveController {
 		if (s.stage === 'denied' || s.stage === 'full') clearJoinIntent();
 	}
 
-	/** Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2), or the host runs a newer version. */
-	private seatGone(stage: SessionState['stage']): boolean {
+	/** Our link dropped and, by the time it was back, our seat was gone (Tavola, round 2), or the host runs another version. */
+	private seatGone({ stage, hostIsOlder }: SessionState): boolean {
 		const r = this.rt;
 		if (stage === 'outdated') {
 			this.teardown('leave');
 			if (r) this.keepJoin(r);
-			this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
+			this.host.notifySticky?.(hostIsOlder ? 'The host is back in an older Feybon. Ask them to reload.' : 'The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
 			return true;
 		}
 		if (stage !== 'denied' && stage !== 'full') return false;

@@ -113,6 +113,8 @@ export type Knock = { id: PeerId; name: string; at: number };
 export type SessionState = {
 	isHost: boolean;
 	stage: Stage;
+	/** With `outdated`, for a member that was live: its host's tab is the older one. */
+	hostIsOlder?: true;
 	selfId: PeerId;
 	/** This browser's own member row, once live. */
 	me: Member | null;
