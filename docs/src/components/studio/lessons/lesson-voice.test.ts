@@ -115,4 +115,72 @@ describe('clipNarrator', () => {
 		expect(asked.filter((u) => u.endsWith('voice.json'))).toHaveLength(2);
 		n.dispose?.();
 	});
+
+	// The tour starts after 2.5 s whether or not its clip list is here. On a slow connection the list came later
+	// (5.3 s on a busy iPhone Simulator, #4909), and the first line, the one that says the product's name, was silent.
+	describe('a line whose clip list is still on its way', () => {
+		const setup = () => {
+			let arrive: (ok: boolean) => void = () => {};
+			const list = new Promise<boolean>((r) => {
+				arrive = r;
+			});
+			const { get } = fakeFetch({ '/v/a/voice.json': manifest, '/v/a/k.mp3': {} });
+			const played: number[] = [];
+			const audio = {
+				unlock: () => {},
+				clockMs: () => 0,
+				decode: async () => ({ durationMs: 1000 }),
+				play: () => {
+					played.push(1);
+					return { done: Promise.resolve({}), stop: () => {}, setPan: () => {} };
+				},
+			} as never;
+			const slow = async (url: string) => (url.endsWith('voice.json') && !(await list) ? get('/v/missing') : get(url));
+			const n = clipNarrator({ base: '/v', audio, fetch: slow });
+			void n.load('a');
+			return { n, played, arrive };
+		};
+
+		it('waits for the list and is then heard', async () => {
+			const { n, played, arrive } = setup();
+			const h = n.speak('Click PDF.', { signal: new AbortController().signal });
+			expect(played).toHaveLength(0);
+			arrive(true);
+			await h.done;
+			expect(played).toHaveLength(1);
+			n.dispose?.();
+		});
+
+		it('is never heard once the run has stopped', async () => {
+			const { n, played, arrive } = setup();
+			const ac = new AbortController();
+			const h = n.speak('Click PDF.', { signal: ac.signal });
+			ac.abort();
+			await h.done;
+			arrive(true);
+			await n.load('a');
+			expect(played).toHaveLength(0);
+			n.dispose?.();
+		});
+
+		it('goes on without a voice when the list fails, or takes too long', async () => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
+			try {
+				for (const fails of [true, false]) {
+					const { n, played, arrive } = setup();
+					let over = false;
+					void n.speak('Click PDF.', { signal: new AbortController().signal }).done.then(() => {
+						over = true;
+					});
+					if (fails) arrive(false);
+					await vi.advanceTimersByTimeAsync(fails ? 5_000 : 15_000);
+					expect(over).toBe(true);
+					expect(played).toHaveLength(0);
+					n.dispose?.();
+				}
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+	});
 });

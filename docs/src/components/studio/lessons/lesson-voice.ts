@@ -6,8 +6,9 @@
 // the other half: Vetrina's `Narrator` port, playing those clips through Suono.
 //
 // A LINE IS FOUND BY ITS EXACT TEXT. Each lesson folder's `voice.json` maps text → clip. A line
-// with no entry (reworded since it was recorded, or a folder that failed to load) is narrated by the
-// SILENT rung: the caption still shows, the word clock still runs, and nothing stale is ever played.
+// whose folder is still loading waits for it (up to LIST_WAIT_MS), so a slow connection delays the first
+// line instead of silencing it. A line with no entry (reworded since it was recorded, or a folder that
+// failed to load) is narrated by the SILENT rung: the caption still shows, the word clock still runs, and nothing stale is ever played.
 // A clip that fails to fetch or decode falls silent the same way inside `voicedNarrator`, and the
 // storyboard holds the caption for its full reading time either way.
 //
@@ -26,6 +27,8 @@ export { SHARED_VOICE_DIR } from './lines';
 export const LESSON_VOICE_BASE = '/lesson-voice';
 /** Must match the recorder's PACE, or the word track and the estimate time a line differently. */
 const PACE = 'moderate';
+/** How long after a folder was asked for its lines still wait for the clip list, before they go on as captions. */
+const LIST_WAIT_MS = 10_000;
 
 /** One line of a lesson folder's `voice.json`, as tools/record-lesson-voice.mjs writes it. */
 export type VoiceLine = { key: string; text: string; file: string; bytes: number; speechMs: number; leadMs: number; track: CaptionTrack };
@@ -58,6 +61,8 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 	const get: Fetch = opts.fetch ?? ((url, init) => fetch(url, init));
 	const lines = new Map<string, { url: string; track: CaptionTrack }>();
 	const folders = new Map<string, Promise<void>>();
+	// The folders whose list has not arrived yet; one leaves when it settles or has had its time.
+	const arriving = new Set<Promise<void>>();
 	// Clip bytes by url, fetched when the folder loads so a line plays the moment its beat starts.
 	const clips = new Map<string, Promise<ArrayBuffer>>();
 
@@ -115,6 +120,12 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 						folders.delete(dir);
 					});
 				folders.set(dir, p);
+				let late: ReturnType<typeof setTimeout> | undefined;
+				const list = Promise.race([p, new Promise<void>((done) => (late = setTimeout(done, LIST_WAIT_MS)))]).then(() => {
+					clearTimeout(late);
+					arriving.delete(list);
+				});
+				arriving.add(list);
 			}
 			return p;
 		},
@@ -132,7 +143,33 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 			return line ? structuredClone(line.track) : (silent.plan?.(text) ?? null);
 		},
 		speak(text, o) {
-			return lines.has(text) ? voiced.speak(text, o) : silent.speak(text, o);
+			const say = () => (lines.has(text) ? voiced.speak(text, o) : silent.speak(text, o));
+			if (lines.has(text) || !arriving.size || o.signal.aborted) return say();
+			// The caption is already up; the voice joins it when the list arrives.
+			let handle: ReturnType<typeof say> | null = null;
+			let over = false;
+			let stop: () => void = () => {};
+			const stopped = new Promise<void>((resolve) => {
+				stop = () => {
+					over = true;
+					resolve();
+				};
+			});
+			o.signal.addEventListener('abort', stop, { once: true });
+			const done = (async () => {
+				while (!over && !lines.has(text) && arriving.size) await Promise.race([stopped, ...arriving]);
+				o.signal.removeEventListener('abort', stop);
+				if (over) return;
+				handle = say();
+				await handle.done;
+			})();
+			return {
+				done,
+				cancel() {
+					stop();
+					handle?.cancel();
+				},
+			};
 		},
 		dispose() {
 			voiced.dispose?.();
@@ -141,6 +178,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 			lines.clear();
 			clips.clear();
 			folders.clear();
+			arriving.clear();
 		},
 	};
 }
