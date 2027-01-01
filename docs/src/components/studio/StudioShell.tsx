@@ -218,7 +218,7 @@ import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type Switc
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 import { DEGRADED_TOAST_MS } from './toast-duration';
-import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
+import { DEFAULT_TOUR, nextTour, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
@@ -4593,18 +4593,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const endCard = React.useMemo(() => {
-		const m = tourMeta(endTour);
-		const next = m.next ? tourMeta(m.next) : null;
-		return { title: m.endTitle ?? 'That’s the tour', next: next ? { label: next.label, description: next.description } : null };
-	}, [endTour]);
+	const tourAfter = nextTour(endTour, bp === 'desktop' && !mobile);
+	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	const startNextTour = React.useCallback(() => {
-		const next = tourMeta(endTour).next;
-		if (!next) return;
+		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
-		tourVoiceRef.current?.prepareTourVoice(tourMeta(next).dir);
-		startDemo(next);
-	}, [endTour, startDemo]);
+		tourVoiceRef.current?.prepareTourVoice(tourAfter.dir);
+		startDemo(tourAfter.id);
+	}, [tourAfter, startDemo]);
 	const openLessonsAfterTour = React.useCallback(() => {
 		const done = doneLessons();
 		const next = LESSONS.find((l) => !done.has(l.id)) ?? LESSONS[0];
