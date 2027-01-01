@@ -4604,10 +4604,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	// Both cards preload the voice and the clip list of the tour they start: Start and Next build the narrator inside their
 	// click, and the first line has its voice at once.
-	const cardDir = welcomeMode === 'end' ? tourAfter?.dir : tourMeta(DEFAULT_TOUR).dir;
 	React.useEffect(() => {
-		if (welcomeMode) loadTourVoice().then((m) => cardDir && m.warmTourVoice(cardDir)).catch(() => {});
-	}, [welcomeMode, cardDir, loadTourVoice]);
+		if (welcomeMode) loadTourVoice().then((m) => (welcomeMode === 'start' ? m.warmTourVoice() : tourAfter && m.warmTourVoice(tourAfter.dir))).catch(() => {});
+	}, [welcomeMode, tourAfter, loadTourVoice]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
