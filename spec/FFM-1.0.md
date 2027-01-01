@@ -6,7 +6,7 @@ reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs
 tests: spec/conformance/ffm/ tools/ffm-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Release candidate; Stable at Feybon 1.0.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Version:** 1.0 · **Status:** Stable · **Date:** 2026-11-27 · **Owner:** @saden1
 **Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md) (core, profiles, registries, prefixed
 names, unknown things, the version line).
 **License:** [CC-BY-4.0](#13-governance-and-license)
