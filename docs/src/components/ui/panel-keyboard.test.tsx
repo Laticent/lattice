@@ -1,5 +1,6 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeViewport } from '@/test/fake-viewport';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset } from './panel';
 import { touchWork, useTouchHold } from './touch-overlay';
 
@@ -17,44 +18,6 @@ import { touchWork, useTouchHold } from './touch-overlay';
  * keyboard through visualViewport, and does the sheet resize under a thumb) is owed
  * on a phone and tracked in #1216 — this is the wiring, not the verification.
  */
-
-// `visualViewport` is absent in jsdom; install a controllable fake.
-//
-// Keyed by EVENT TYPE, not just by function. `useKeyboardInset` registers the same callback
-// for `resize` and `scroll`, so a plain Set of functions collapses them to one and cannot
-// tell "subscribed to both" from "subscribed to one" — and `scroll` is the event that fires
-// when iOS shifts the visible band without resizing it.
-function fakeViewport(height: number) {
-	const listeners = new Map<string, Set<() => void>>();
-	const bucket = (type: string) => {
-		let set = listeners.get(type);
-		if (!set) listeners.set(type, (set = new Set()));
-		return set;
-	};
-	const vv = {
-		height,
-		offsetTop: 0,
-		addEventListener: (type: string, fn: () => void) => bucket(type).add(fn),
-		removeEventListener: (type: string, fn: () => void) => bucket(type).delete(fn),
-		/** Raise or dismiss the keyboard: the visual viewport shrinks, innerHeight doesn't. */
-		set(h: number) {
-			vv.height = h;
-			vv.fire();
-		},
-		/** Notify every subscriber, whatever type it subscribed under — the browser fires
-		 *  resize and scroll together as the keyboard settles. */
-		fire() {
-			for (const set of listeners.values()) for (const fn of [...set]) fn();
-		},
-		get listenerCount() {
-			let n = 0;
-			for (const set of listeners.values()) n += set.size;
-			return n;
-		},
-	};
-	Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true, writable: true });
-	return vv;
-}
 
 function Probe({ active }: { active: boolean }) {
 	useKeyboardInset(active);
