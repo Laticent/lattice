@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
 import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../deck-apply';
-import { SlideDoc, type SlideEvent } from './slide-doc';
+import { fitsSession, SlideDoc, type SlideEvent } from './slide-doc';
 import { keyBetween } from './slide-key';
 import { editOf } from './text-carry';
 
@@ -151,8 +151,8 @@ it.each([['one person', 1], ['three people', 3]] as const)('%s: after several st
 		}
 		if (decks.some((d) => d.remade)) remade.push(`seed ${seed}: ${log.join('; ')}`);
 	}
-	// New slides for text the steps did not reach: never in the seeds CI runs, and in a long run at most once in 5,000 sessions.
-	expect(remade.length, remade.join('\n')).toBeLessThanOrEqual((RUNS * 2) / 5000);
+	// New slides for text the steps did not reach are never needed.
+	expect(remade, remade.join('\n')).toEqual([]);
 	expect(wrong.ours.length, wrong.ours.join('\n')).toBeLessThanOrEqual(wrong.yjs);
 }, 600_000);
 
@@ -295,6 +295,64 @@ it('one watcher that fails stops none of the others', () => {
 	expect(seen).toEqual([`x${DECK}`]);
 });
 
+it('a whole slide replaced by text that starts with a blank line keeps the blank lines under its break, and no other slide is made anew', () => {
+	for (const insert of ['\n\n---\n\n# S\n\nnew', '\n# S', '\n', '']) {
+		const d = new SlideDoc(new Y.Doc());
+		d.seed('# A\n\nbody A\n\n\n\n---\n\n# B\n\n---\n\n');
+		// Moved to the front of the others, slide A stands behind blank lines that are in nobody's letters.
+		const text = '# B\n\n---\n\n# A\n\nbody A\n\n\n\n---\n\n';
+		d.write(text);
+		d.history.stopCapturing();
+		const [from, to] = [text.indexOf('# A'), text.lastIndexOf('---') - 1];
+		d.type([{ from, to, insert }]);
+		expect(d.toString()).toBe(text.slice(0, from) + insert + text.slice(to));
+		expect(d.remade, JSON.stringify(insert)).toBe(0);
+		d.history.undo();
+		expect(d.toString()).toBe(text);
+	}
+});
+
+it('a message is looked at before it reaches the deck: one with more slides or longer names than people make is refused, and so is one that is no message', () => {
+	const from = (f: (d: Y.Doc) => void) => {
+		const doc = new Y.Doc();
+		doc.transact(() => f(doc));
+		return Y.encodeStateAsUpdate(doc);
+	};
+	const slides = (n: number) => from((d) => { for (let k = 0; k < n; k++) d.getText('letters').insertEmbed(0, { id: `c${k}`, key: 'm' }); });
+	const host = new SlideDoc(new Y.Doc());
+	host.seed(DECK.repeat(400));
+	expect(fitsSession(Y.encodeStateAsUpdate(host.doc))).toBe(true);
+	expect(fitsSession(slides(10_000))).toBe(true);
+	expect(fitsSession(slides(10_001))).toBe(false);
+	expect(fitsSession(from((d) => d.getText('letters').insertEmbed(0, { id: 'k', key: 'a'.repeat(20_000) })))).toBe(false);
+	expect(fitsSession(from((d) => d.getMap('slides').set('k/place', 'a'.repeat(20_000))))).toBe(false);
+	expect(fitsSession(from((d) => d.getMap('slides').set('a'.repeat(20_000), true)))).toBe(false);
+	expect(fitsSession(from((d) => d.getText('letters').insert(0, 'words '.repeat(100_000))))).toBe(true);
+	expect(fitsSession(new Uint8Array([1, 2, 3]))).toBe(false);
+});
+
+it('two slides that two people joined both ways round: what anyone does there next changes only what they meant', () => {
+	for (const act of ['cut', 'delete'] as const) {
+		const { docs, decks: [ann, ben], sync } = people('# A\n\nbody A\n\n---\n\n# B\n\nbody B\n', 2);
+		const [a, b] = [...docs[0].getText('letters').toDelta()].flatMap((x) => (x.insert as { id?: string }).id ?? []).filter((id) => !id.endsWith('.fm'));
+		docs[0].getMap('slides').set(`${a}/under`, b);
+		docs[1].getMap('slides').set(`${b}/under`, a);
+		sync();
+		const was = ann.toString();
+		expect(was).toBe(ben.toString());
+		for (const text of ['body A', 'body B']) expect(was).toContain(text);
+		const at = was.indexOf('body A');
+		const want = act === 'cut' ? `${was.slice(0, at)}---\n\n${was.slice(at)}` : was.slice(at);
+		ann.type([act === 'cut' ? { from: at, to: at, insert: '---\n\n' } : { from: 0, to: at, insert: '' }]);
+		expect(ann.toString()).toBe(want);
+		expect(ann.remade, act).toBe(0);
+		ann.history.undo();
+		expect(ann.toString()).toBe(was);
+		sync();
+		expect(ben.toString()).toBe(was);
+	}
+});
+
 /** What a changed browser can send: `f` writes straight into the document. */
 const hostile: [string, (d: Y.Doc) => void][] = [
 	['a slide under a cut that is under itself', (d) => {
@@ -317,6 +375,7 @@ const hostile: [string, (d: Y.Doc) => void][] = [
 	['a break that is none', (d) => d.getText('letters').insertEmbed(0, { id: 'k', key: 'm', brk: 'words\n\nand more' })],
 	['a deletion in no known form', (d) => d.getMap('slides').set('1.0/gone', { by: 9, heard: { 1: 'x', 2: null } })],
 ];
+
 it.each(hostile)('a browser that sends %s stops nobody: each can still write, and sees what the others see', (what, f) => {
 	const { docs, decks: [d, other], sync } = people('# A\n\nbody A\n\n---\n\n# B\n\nbody B\n\n---\n\n# C\n', 2);
 	docs[1].transact(() => f(docs[1]));

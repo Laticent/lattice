@@ -59,6 +59,9 @@ function bodiesOf(deck: DeckIndex): { from: number; to: number }[] {
 	return all.slice(all.length - deck.units.length);
 }
 
+/** The line has no words. */
+const NO_WORDS = /^[ \t]*(\n|$)/;
+
 /** What a slide keeps of the break `brk` that stands above it at `at`. */
 function breakMark(text: string, at: number, brk: string): Pick<Mark, 'brk' | 'tight'> {
 	return { ...(brk && brk !== BREAK ? { brk } : {}), ...(brk && at > 1 && !/\n[ \t]*\n$/.test(text.slice(Math.max(0, at - 200), at)) ? { tight: true } : {}) };
@@ -79,8 +82,27 @@ const isGone = (x: unknown): x is Gone => {
 	return !!g && typeof g === 'object' && typeof g.by === 'number' && !!g.heard && typeof g.heard === 'object';
 };
 
-/** Two people can join two slides both ways round. The one with the smallest id then stands on its own. */
-function openRings(ups: Map<string, string>): void {
+/** The most slides one message can bring, and the longest id, key, break or other note: far above what people make. */
+const [MAX_SLIDES, MAX_NAME] = [10_000, 10_000];
+/** Whether the deck can take the message `update` of another browser. It is asked before the message changes anything. */
+export function fitsSession(update: Uint8Array): boolean {
+	let slides = 0;
+	const long = (x: unknown): boolean => (typeof x === 'string' ? x.length > MAX_NAME : !!x && typeof x === 'object' && Object.values(x).some(long));
+	try {
+		for (const s of Y.decodeUpdate(update).structs) {
+			if (!(s instanceof Y.Item)) continue;
+			if (s.content instanceof Y.ContentEmbed && (++slides > MAX_SLIDES || long(s.content.embed))) return false;
+			if (s.parentSub && (s.parentSub.length > MAX_NAME || (s.content instanceof Y.ContentAny && s.content.arr.some(long)))) return false;
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Two people can join two slides both ways round. The one with the smallest id then stands on its own: those are returned. */
+function openRings(ups: Map<string, string>): string[] {
+	const opened: string[] = [];
 	const seen = new Set<string>();
 	for (const s of [...ups.keys()]) {
 		const path: string[] = [];
@@ -90,8 +112,12 @@ function openRings(ups: Map<string, string>): void {
 			path.push(id);
 		}
 		const ring = id === undefined ? -1 : path.indexOf(id);
-		if (ring >= 0) ups.delete(path.slice(ring).reduce((a, b) => (a < b ? a : b)));
+		if (ring < 0) continue;
+		const first = path.slice(ring).reduce((a, b) => (a < b ? a : b));
+		ups.delete(first);
+		opened.push(first);
 	}
+	return opened;
 }
 
 export class SlideDoc {
@@ -119,6 +145,8 @@ export class SlideDoc {
 	private slides: Slide[] | undefined;
 	private order: Slide[][] | undefined;
 	private ups = new Map<string, string>();
+	/** Slides that stand on their own only because those they go on from go on from them. */
+	private opened: string[] = [];
 	private shape: Shape | undefined;
 
 	private forget(what: 'slides' | 'order' | 'shape'): void {
@@ -268,7 +296,7 @@ export class SlideDoc {
 			const up = s.fm ? undefined : above(s);
 			if (up && up !== s && by.has(up.id)) ups.set(s.id, up.id);
 		}
-		openRings(ups);
+		this.opened = openRings(ups);
 		return ups;
 	}
 	/** The slide it goes on from, as the deck stands. */
@@ -281,20 +309,26 @@ export class SlideDoc {
 		if (this.shape) return this.shape;
 		const shown: Shown[] = [];
 		let text = '';
+		// Looking back in `text` itself would copy all of it for every slide.
+		let [end, above] = ['', ''];
 		let slides = 0;
 		for (const group of this.groups()) {
 			for (const [i, slide] of group.entries()) {
 				const x: Shown = { slide, from: 0, to: 0, pad: 0, brk: '', lead: 0 };
 				if (!i && !slide.fm && slides++) {
 					x.brk = this.breakOf(slide);
-					const pad = this.padUnder(text, shown, x);
+					const pad = this.padUnder(end, above, x);
+					above = '';
 					x.pad = pad.length;
 					// Words right behind a break make it none.
-					if (!/^[ \t]*(\n|$)/.test(group.find((s) => s.text)?.text ?? '')) x.lead = 2;
+					if (!NO_WORDS.test(group.find((s) => s.text)?.text ?? '')) x.lead = 2;
 					text += pad + x.brk + '\n\n'.slice(0, x.lead);
+					end = pad + x.brk + '\n\n'.slice(0, x.lead);
 				}
 				x.from = text.length;
 				text += slide.text;
+				end = (end + slide.text).slice(-200);
+				if (!slide.fm) above += slide.text;
 				x.to = text.length;
 				shown.push(x);
 			}
@@ -302,13 +336,11 @@ export class SlideDoc {
 		this.shape = { text, shown };
 		return this.shape;
 	}
-	/** The line breaks above the break of `x`: a blank line, unless its writer left none. Right under a line of words it makes them a heading. */
-	private padUnder(text: string, shown: Shown[], x: Shown): string {
-		const end = text.slice(-200);
+	/** The line breaks above the break of `x`, under a deck that ends in `end` and a slide with the words `above`: a blank line, unless its writer left none. Right under a line of words it makes them a heading. */
+	private padUnder(end: string, above: string, x: Shown): string {
 		if (!end || /(^|\n)[ \t]*\n$/.test(end)) return '';
 		if (!end.endsWith('\n')) return '\n\n';
-		const own = shown.findLast((x) => x.brk)?.from ?? shown.find((x) => !x.slide.fm)?.from ?? 0;
-		return !this.tight(x.slide) || this.isHeading(text.slice(own), x.brk) ? '\n' : '';
+		return !this.tight(x.slide) || this.isHeading(above, x.brk) ? '\n' : '';
 	}
 	private readonly headings = new Map<string, boolean>();
 	/** Whether a break right under `slide` makes its last line a heading. */
@@ -437,6 +469,11 @@ export class SlideDoc {
 		this.notes.delete(`${id}/gone`);
 		this.forget('order');
 	}
+	/** A ring of slides stays open where it is shown open: a change of any slide in it would open it elsewhere. */
+	private keepOpen(): void {
+		this.groups();
+		for (const id of this.opened) this.set({ id }, 'under', '');
+	}
 	private set(s: { id: string }, what: Note, value: unknown): void {
 		this.notes.set(`${s.id}/${what}`, value);
 		this.forget('order');
@@ -501,6 +538,7 @@ export class SlideDoc {
 			by,
 			() => {
 				const meant = this.with(edits);
+				this.keepOpen();
 				if (this.read().shown.length) for (const e of edits) this.splice(e);
 				this.settle(meant);
 			},
@@ -542,13 +580,15 @@ export class SlideDoc {
 		return !!x && !x.slide.text.slice(0, from - x.from).trim() && !x.slide.text.slice(to - x.from).trim() && rewritten(x.slide.text, insert);
 	}
 	/** The line breaks beside a break that are only shown become letters once someone edits there. */
-	private solid({ from, to }: Span): void {
-		const { shown } = this.read();
+	private solid({ from, to, insert }: Span): void {
+		const { shown, text: now } = this.read();
+		// The blank lines under a break show only above words: a new text that starts with its own would take them away.
+		const blank = NO_WORDS.test(insert + now.slice(to, to + 200));
 		const all: [id: string, at: number, text: string][] = [];
 		for (const [i, x] of shown.entries()) {
 			const [brk, pad] = [startOf(x), startOf(x) - x.pad];
 			if (x.pad && to > pad && from < brk + x.brk.length) all.push([shown[i - 1].slide.id, shown[i - 1].slide.text.length, '\n\n'.slice(0, x.pad)]);
-			if (x.lead && to > brk && from < x.from) all.push([x.slide.id, 0, '\n\n']);
+			if (x.lead && to > brk && (from < x.from || (blank && from === x.from))) all.push([x.slide.id, 0, '\n\n']);
 		}
 		for (const [id, at, text] of all.reverse()) this.edit(id, at, at, text);
 	}
@@ -713,6 +753,7 @@ export class SlideDoc {
 		if (next === this.toString()) return;
 		this.step('studio', () => {
 			if (!this.read().shown.length) return this.settle(next);
+			this.keepOpen();
 			this.agree();
 			this.arrange(next, known);
 			// What still differs: the front matter, words that went from one slide to another, and blank lines.

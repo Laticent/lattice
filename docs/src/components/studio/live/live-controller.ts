@@ -19,7 +19,7 @@ import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, h
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, unb64 as fromB64, getHostPrivateKey, putHostPrivateKey, seal, b64 as toB64, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { SlideDoc, type SlideEvent } from './slide-doc';
+import { fitsSession, SlideDoc, type SlideEvent } from './slide-doc';
 import { fromSession, sessionEditor, sessionLink } from './slide-editor';
 import { type Known, TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
@@ -1160,6 +1160,7 @@ export class LiveController {
 		const docStream = {
 			encodeAll: () => Y.encodeStateAsUpdate(doc),
 			applyRemote: (u: Uint8Array) => {
+				if (!fitsSession(u)) return;
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;

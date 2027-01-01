@@ -454,8 +454,8 @@ wrote on it. After a paste over it only the new words come back, because the old
 new slides hold the text. The random tests demand that this is never needed (`remade` is 0); it is there so that an
 unknown case cannot leave an editor showing other text than the deck.
 
-**What another browser sends is not trusted.** Notes that form a ring are opened, a break that is none is a plain `---`, a
-key of any length is read once, and a document without slides can still be written in.
+**What another browser sends is not trusted.** An oversized or malformed message is refused before it changes anything
+(`fitsSession`), and what gets through is read in time that grows evenly with its size.
 
 **Undo** tracks one person's own changes and keeps nobody else's letters from standing. Yjs itself now and then puts back
 other letters when the same words were taken out and brought back more than once; a plain `Y.Text` does the same.

@@ -3,6 +3,7 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { seeded } from '@/test/seeded';
 import { SlideDoc } from './slide-doc';
 import { sessionEditor } from './slide-editor';
 
@@ -11,6 +12,9 @@ import { sessionEditor } from './slide-editor';
 
 const DECK = '# One\n\nfirst\n\n---\n\n# Two\n\nsecond\n\n---\n\n# Three\n\nthird\n';
 const MOVED = '# One\n\nfirst\n\n---\n\n# Three\n\nthird\n\n---\n\n# Two\n\nsecond\n';
+
+/** Random sessions per run. */
+const RUNS = Number(process.env.RUNS ?? 60);
 
 /** `n` decides who comes first where both write at one place. */
 function person(name: string, n: number) {
@@ -225,4 +229,52 @@ describe.each([[1, 2], [2, 1]])('the session in a Source editor, with the ids %i
 		}
 		far.presence.destroy();
 	});
+
+	it('one to three people type, delete, move, undo and redo several steps deep in real editors: after every step each editor shows its deck, and once all is heard everyone shows the same', () => {
+		for (let seed = 1; seed <= RUNS; seed++) {
+			const r = seeded(seed);
+			const all = Array.from({ length: 1 + (seed % 3) }, (_, n) => person(`P${n}`, n + 1));
+			const hear = (x: number, y: number) => Y.applyUpdate(all[y].doc, Y.encodeStateAsUpdate(all[x].doc, Y.encodeStateVector(all[y].doc)), 'wire');
+			const quiet = () => { for (let k = 0; k < 2; k++) for (const x of all.keys()) for (const y of all.keys()) if (x !== y) hear(x, y); };
+			all[0].slides.seed(DECK);
+			quiet();
+			const views = all.map(open);
+			const log: string[] = [];
+			const same = () => { for (const [n, v] of views.entries()) expect(v.state.doc.toString(), `seed ${seed}, editor ${n}, after ${log.join('; ')}`).toBe(all[n].slides.toString()); };
+			for (let k = 0; k < 20; k++) {
+				const n = r(all.length);
+				const [v, { slides }] = [views[n], all[n]];
+				const what = r(10);
+				if (what < 4) {
+					const from = r(v.state.doc.length + 1);
+					const to = Math.min(v.state.doc.length, from + (r(3) ? 0 : r(40)));
+					const insert = to > from && r(2) ? '' : ['x', '\n', ' word', '---\n\n', '\n\n---\n\n# S\n\nnew'][r(5)];
+					const want = v.state.doc.toString().slice(0, from) + insert + v.state.doc.toString().slice(to);
+					slides.history.stopCapturing();
+					v.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } });
+					log.push(`${n} ${from}-${to} ${JSON.stringify(insert)}`);
+					expect(v.state.doc.toString(), `seed ${seed}: ${log.join('; ')}`).toBe(want);
+				} else if (what < 5) {
+					const parts = slides.toString().split('\n---\n');
+					parts.splice(r(parts.length), 0, ...parts.splice(r(parts.length), 1));
+					slides.history.stopCapturing();
+					slides.write(parts.join('\n---\n'));
+					log.push(`${n} moves`);
+				} else if (what < 8) {
+					for (let steps = 1 + r(4); steps > 0; steps--) slides.history[what < 7 ? 'undo' : 'redo']();
+					log.push(`${n} ${what < 7 ? 'undoes' : 'redoes'}`);
+				} else if (all.length > 1) hear(n, (n + 1 + r(all.length - 1)) % all.length);
+				same();
+			}
+			quiet();
+			same();
+			expect(new Set(views.map((v) => v.state.doc.toString())).size, `seed ${seed}: ${log.join('; ')}`).toBe(1);
+			expect(all.map((p) => p.slides.remade), `seed ${seed}: ${log.join('; ')}`).toEqual(all.map(() => 0));
+			for (const v of opened.splice(2)) v.destroy();
+			for (const p of all) {
+				p.presence.destroy();
+				p.slides.destroy();
+			}
+		}
+	}, 600_000);
 });

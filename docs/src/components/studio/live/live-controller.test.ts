@@ -282,6 +282,13 @@ async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
 	sessionStorage.removeItem('feybon-live-share');
 	return { g: await enter(h, sh, name, deps(`${name}-deck`, over)), notes: sh.notes };
 }
+/** A host, and Amina, who has been told that she is in. */
+async function joined() {
+	const { h } = await hostSession();
+	const { g, notes } = await guestOf(h, 'Amina');
+	await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+	return { h, g, notes };
+}
 
 // A member's records pass the theme gate, whose checker the Studio loads on first use (a dynamic import:
 // real file reads, not the clock). Load it once here, on the real clock, so a test's poll budget measures
@@ -329,10 +336,27 @@ describe('LiveController (second-round trio)', () => {
 		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
 	});
 
+	it('a message with more slides than people make never reaches the deck of the others, and what they write goes on', async () => {
+		const { h, g } = await joined();
+		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
+		shared(g).slides.insert(0, 'x');
+		await until(() => shared(h).slides.toString() === shared(g).slides.toString(), h, g);
+		const before = shared(h).slides.toString();
+		// A changed browser writes straight into its document.
+		shared(g).doc.transact(() => {
+			for (let k = 0; k <= 10_000; k++) shared(g).doc.getText('letters').insertEmbed(0, { id: `c${k}`, key: 'm', under: '' });
+		});
+		await drain(h, g);
+		expect(shared(h).slides.toString()).toBe(before);
+		shared(h).slides.insert(0, 'y');
+		await drain(h, g);
+		expect(shared(h).slides.toString()).toBe(`y${before}`);
+		expect(shared(g).slides.toString()).toContain(`y${before.slice(0, 20)}`);
+	});
+
 	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g, notes } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
 		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
@@ -351,9 +375,7 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it('a render of the shared deck with text the session never had is not pushed: the Studio is shown the session text, then edits and a switch work', async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g, notes } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
 		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const shown: string[] = [];
@@ -391,9 +413,7 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it("a co-editor's change and its undo, both before the Studio's next feed: the Studio is shown the undo", async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
 		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
@@ -416,9 +436,7 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it("in a practice run, a co-editor's change and its undo inside one render leave the kept-aside text on the undo", async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
 		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
