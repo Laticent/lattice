@@ -3,7 +3,7 @@ import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
 import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { notify, notifyAction, notifySticky, stickyCloser, stickyLive } from '@/lib/notify';
+import { dismissNotice, notify, notifyAction, notifySticky, stickyRaise } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, END_WAIT_MS, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
@@ -619,10 +619,13 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
 		notifySticky: (m, o) => {
-			notifySticky(m, o);
-			return stickyCloser();
+			const up = notifySticky(m, o);
+			const raise = stickyRaise();
+			return () => {
+				if (stickyRaise() === raise) dismissNotice(up);
+			};
 		},
-		stickyLive,
+		stickyLive: () => stickyRaise() > 0,
 		rerender,
 	};
 	return new LiveController(host, shell.current);

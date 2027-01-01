@@ -16,7 +16,7 @@ import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
 import { MAX_DECK_BYTES } from './deck-size';
 import { followBus } from './follow-bus';
-import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
+import type { Click, LiveDeps, LiveFinish, LiveHost, LiveShell, LiveTheme, Placer } from './live-store';
 import { endSaved, NO_RECORDS, readSealedJoin, storeSealedJoin, takeLiveIntent } from './live-store';
 import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
 import { editOf } from './text-carry';
@@ -2068,6 +2068,26 @@ describe('LiveController: the session look', () => {
 			await until(() => g.view().status === 'live', g);
 		}
 		expect([...up], 'it would read as news about this one').toEqual([]);
+	});
+
+	it('the Studio closes that notice by itself only while it is the one up', async () => {
+		const { openController } = await import('./live-controller');
+		const { notifySticky } = await import('@/lib/notify');
+		const c = openController({ current: { ...shell().host, ...deps('a-deck') } as unknown as LiveShell }, () => {});
+		// biome-ignore lint/suspicious/noExplicitAny: the real host, with the Studio's own notices.
+		const host = (c as any).host as LiveHost;
+		const open = () => (globalThis as { __feybonNotices?: { message: string; open: boolean }[] }).__feybonNotices?.filter((n) => n.open).map((n) => n.message);
+		const close = host.notifySticky?.('The session is over.', {});
+		expect(host.stickyLive?.()).toBe(true);
+		close?.();
+		expect(host.stickyLive?.()).toBe(false);
+		const late = host.notifySticky?.('The session is over.', {});
+		notifySticky("Couldn't save a deck.", {});
+		late?.();
+		expect(open(), 'the later one stays').toContain("Couldn't save a deck.");
+		close?.();
+		expect(host.stickyLive?.()).toBe(true);
+		c.dispose();
 	});
 
 	it.each(['text that reached nobody', 'a notice from the rest of the Studio'])('the notice that the session is over does not take the place of %s', async (what) => {
