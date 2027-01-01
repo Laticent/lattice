@@ -248,5 +248,5 @@ test('a live page may read its own site and its own blobs, and an exported file 
   const connect = (opts) => subresourceCspPolicy(opts).split('; ').find((d) => d.startsWith('connect-src'));
   assert.equal(connect({}), "connect-src 'self'");
   assert.equal(connect({ webOrigins: ['https://cdn.example'] }), "connect-src 'self'", 'the choice to load pictures opens no connection');
-  assert.equal(connect({ fontOrigins: ['https://feybon.com'], webOrigins: ['https://cdn.example'] }), "connect-src 'self' https://feybon.com blob:");
+  assert.equal(connect({ livePage: true, fontOrigins: ['https://feybon.com'], webOrigins: ['https://cdn.example'] }), "connect-src 'self' https://feybon.com blob:");
 });

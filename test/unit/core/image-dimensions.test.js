@@ -175,6 +175,8 @@ test('an SVG\'s size is read from its own first tag, whatever stands before it',
 
 test('an SVG\'s units are read, a percentage is not a size, and none at all is null', () => {
   const shape = (text) => { const d = svg(text); return d && d.w / d.h; };
+  assert.equal(shape('<svg:svg xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 800 500"/>'), 1.6, 'the namespace spelled out');
+  assert.equal(shape('<svg width="800." height="500."/>'), 1.6);
   assert.equal(shape('<svg width="50em" height="30em" viewBox="0 0 8 5"/>'), 50 / 30);
   assert.equal(shape('<svg width="210mm" height="297mm"/>').toFixed(9), (210 / 297).toFixed(9));
   assert.equal(shape('<svg width="1in" height="96px"/>'), 1);

@@ -262,4 +262,54 @@ test('the browser\'s own number stands for a photo, for another site\'s SVG, and
 test('a slide\'s shape comes from its size, so a hidden slide has one', () => {
   const d = new JSDOM('<!doctype html><body><section style="display:none;width:960px;height:720px"></section></body>').window.document;
   assert.equal(kit.slideAspectOf(d.querySelector('section')), 4 / 3);
+  d.querySelector('section').style.cssText = 'display:none;width:100%;height:100%';
+  assert.equal(kit.slideAspectOf(d.querySelector('section')), undefined, 'a percentage is not a size');
+});
+
+// A list on a mocked clock, with every pack it gets, for the cases past the cap.
+function lateList(t) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const list = d.getElementById('l');
+  const calls = [];
+  return { d, list, calls };
+}
+
+test('an SVG whose text never comes: the browser\'s number stands in at the cap, and the exact shape still wins later', async (t) => {
+  const { d, list, calls } = lateList(t);
+  let release;
+  kit.run({ list, attr: 'data-x', sources: [() => 2, () => new Promise((r) => { release = r; }), never], standIn: (i) => (i === 1 ? 1.59 : null), finish: (v) => calls.push(v), cap: 50 });
+  mock.timers.tick(50);
+  assert.deepEqual(calls, [[2, 1.59, null]]);
+  kit.registryOf(d).settle();
+  kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { release = r; })], standIn: () => 1.59, finish: (v) => calls.push(v), cap: 50 });
+  mock.timers.tick(50);
+  release(1.6);
+  await tick();
+  assert.deepEqual(calls.slice(1), [[1.59], [1.6]]);
+});
+
+test('a second run on a list that still waits for a late item takes over from the first', async (t) => {
+  const { d, list, calls } = lateList(t);
+  let first;
+  kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { first = r; })], finish: (v) => calls.push(['first', ...v]), cap: 50 });
+  mock.timers.tick(50);
+  let second;
+  assert.equal(kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { second = r; })], finish: (v) => calls.push(['second', ...v]), cap: 50 }), true);
+  first(1);
+  second(2);
+  await tick();
+  assert.deepEqual(calls, [['first', null], ['second', 2]], 'the first run packs nothing more');
+  assert.equal(await kit.registryOf(d).idle(10), true);
+});
+
+test('nobody waits for a list that has left the page', async () => {
+  const d = doc();
+  const list = d.getElementById('l');
+  kit.run({ list, attr: 'data-x', sources: [never], finish: () => {} });
+  const reg = kit.registryOf(d);
+  list.remove();
+  assert.equal(await reg.idle(60000), true);
+  assert.equal(reg.runs.size, 0);
 });

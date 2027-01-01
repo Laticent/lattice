@@ -197,7 +197,7 @@ Written after the first build. Where this section and an earlier one disagree, t
 **Cause 1: the shapes differed by machine.** Every browser reads a PNG, JPEG, WebP, GIF or AVIF alike. For an SVG that states no size, each works out its own, in whole pixels: 800 × 500 is 240 × 150 in Chromium and WebKit and 300 × 188 in Firefox. The command line could not read a photo carried in the deck's text as a `data:` address, so it drew the even grid where the Studio packed. And a photo that took over 4 seconds left the even grid for good.
 
 - An SVG's shape now comes from its text, through one parser (`aspectFromSvgTag`): the command line for files and `data:` addresses, the live page through `measure-kit.js`. The parser also took a tag inside a comment, `stroke-width` for `width`, and missed `em`, UTF-16 and a tag past 2 KB.
-- The preview's policy lets it read what it already shows of its own: the site, by name, and `blob:`. Firefox does not count a `srcdoc` frame's `'self'` as the site. No other site is opened; another site's SVG keeps the browser's number.
+- The preview's policy lets it read what it already shows of its own: the site, by name, and `blob:`. Firefox does not count a `srcdoc` frame's `'self'` as the site. No other site is opened; another site's SVG keeps the browser's number. So does an SVG whose text has not come after 4 seconds, until it does.
 - A list packed at the 4-second cap is packed once more when its last photo is in. A Studio export waits up to 8 seconds for that.
 - A hidden slide gives its shape by its size, not by its 0 × 0 layout.
 - A photo from the web under `--allow-remote` is still not measured by the command line. Its `3:2` hint is the way to give it a shape.
@@ -214,10 +214,12 @@ Written after the first build. Where this section and an earlier one disagree, t
 | Mixed from common shapes | 5.4% | 0.9% |
 | Random crops | 0.64% | 0.48% |
 
-Of those 1,200 slides one changes at all against the old packer. None of this repository's 29 collage slides changes by a byte.
+Of those 1,200 slides one changes at all against the old packer. Real files move more, because a camera's 3:2 is rarely exact (3000 × 1999, 1024 × 683): of 2,700 slides made from sixteen common camera, phone and screen sizes, 371 rearrange. **Every one of the 371 takes the arrangement the old packer already gave those photos when their shapes were exactly equal.** 36 come out fuller by over 5 points and 23 emptier, the worst by 50. None of the 23 is emptier for nothing: each has a clearly larger smallest photo, or a `hero` that is now the largest and was not. None of this repository's 29 collage slides changes by a byte.
 
-**What cannot reach zero.** Between any two arrangements there is a point where the choice turns, and a crop can sit on it. Two pixels on a photo under about 400 pixels are more than 0.5%. Both need files that really differ: the same files give the same numbers, so the same slide. The trim could only go by letting the gutter step by about a pixel, and a straight gutter is worth more.
+**What cannot reach zero.** The old packer gave 3000 × 2000 and 3000 × 1999 two different slides. A steady rule gives them one, so one of the two has to change, and the one that changes is the accident: its cuts just missed each other, so the better-scored layout was refused.
 
-**Rejected.** Cropping every photo to its rounded shape (the first version of this change): up to 1% of a photo, and a `hero` tie could leave a slide far emptier. Lines at every cut with no CSS `gap`: nothing cropped, but the gutters stretch with a `bleed` slide. A stricter `hero` rule: it rearranges 45% of the slides whose photos are alike. Rounding every shape to a grid: two equal photos can fall on two sides of a grid line.
+Between any two arrangements there is a point where the choice turns, and a crop can sit on it. Two pixels on a photo under about 400 pixels are more than 0.5%. Both need files that really differ: the same files give the same numbers, so the same slide. The trim could only go by letting the gutter step by about a pixel, and a straight gutter is worth more.
+
+**Rejected.** Cropping every photo to its rounded shape (the first version of this change): up to 1% of a photo, with nothing gained over drawing the exact shapes. Lines at every cut with no CSS `gap`: nothing cropped, but the gutters stretch with a `bleed` slide. A stricter `hero` rule: it rearranges 45% of the slides whose photos are alike. Rounding every shape to a grid: two equal photos can fall on two sides of a grid line.
 
 `logo-wall` has the same weakness: one mark a pixel off changes the row breaks of a wall of equal marks 13% of the time. The logo tiles (#4871) replace that layout with equal tiles, so it is not fixed here.

@@ -83,5 +83,5 @@ export function previewCspMeta({ assetUrls = [], webOrigins = [], blocked = [], 
 	// baked document must not name it.
 	const baking = typeof navigator !== 'undefined' && /\bjsdom\//.test(navigator.userAgent || '');
 	const self = !baking && typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? [location.origin] : [];
-	return subresourceCspMeta({ assetUrls, webOrigins, blocked, fontOrigins: self, scriptNonce });
+	return subresourceCspMeta({ assetUrls, webOrigins, blocked, fontOrigins: self, livePage: !baking, scriptNonce });
 }

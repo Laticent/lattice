@@ -16,5 +16,13 @@ describe('previewCspMeta font origin', () => {
 	it('names no origin in the build\'s jsdom bake', () => {
 		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (linux) AppleWebKit/537.36 (KHTML, like Gecko) jsdom/26.1.0');
 		expect(previewCspMeta()).toMatch(/font-src 'self' data:;/);
+		expect(previewCspMeta()).toMatch(/connect-src 'self';/);
+	});
+
+	it('lets a live preview read its own blob: pictures in the desktop app too, whose address is no web origin', () => {
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15');
+		vi.stubGlobal('location', { protocol: 'tauri:', origin: 'tauri://localhost' });
+		expect(previewCspMeta()).toMatch(/connect-src 'self' blob:;/);
+		vi.unstubAllGlobals();
 	});
 });

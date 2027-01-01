@@ -2,6 +2,6 @@
 "@laticent/feybon": patch
 ---
 
-The same deck now gives the same collage on every machine.
+A collage of the same photos now looks the same in every browser and on the command line.
 
-An SVG photo that states no size was measured differently by each browser, and the command line drew an even grid for photos carried in the deck's text. Both now read the exact shape from the file. A photo that loads late no longer leaves the even grid behind, and one photo a pixel wider no longer rearranges the others.
+An SVG photo that states no size was measured differently by each browser, and the command line drew an even grid for photos carried in the deck's text. Both now read the exact shape from the file. A photo that loads late no longer leaves the even grid behind, and one photo a pixel wider no longer rearranges the others. A slide whose photos are all but the same shape can change once, to the arrangement photos of exactly that shape already had. An SVG from another site, or a web photo on the command line, is still measured the old way.
