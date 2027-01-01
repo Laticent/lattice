@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -45,6 +45,13 @@ describe('a tap that wobbles', () => {
 		render(shown[0][1]);
 		expect(moves(screen.getByText('Press me'), [[0, 2], [0, 40], [0, 2]])).toEqual([false, true, true]);
 	});
+	it('on a page pinched to twice its size, half as far is a tap', () => {
+		render(shown[0][1]);
+		vi.stubGlobal('visualViewport', { scale: 2 });
+		const pinched = moves(screen.getByText('Press me'), [[0, 4], [0, 5]]);
+		vi.unstubAllGlobals();
+		expect(pinched).toEqual([false, true]);
+	});
 	it('with no lock in place nothing is kept from the page', () => {
 		const seen: string[] = [];
 		const hear = () => seen.push('move');
@@ -57,10 +64,10 @@ describe('a tap that wobbles', () => {
 	// One import anywhere wires the whole page, so the tests above pass with a missing one. A page may load only one of these.
 	it('every file here that opens a locking overlay brings the rule itself', () => {
 		const dir = path.resolve(__dirname);
-		const locking = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.') && /\b(Dialog|AlertDialog|DropdownMenu|ContextMenu|Menubar|Select) as \w+ }? ?.*from "radix-ui"/.test(readFileSync(path.join(dir, f), 'utf8')));
+		const locking = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.') && /\b(Dialog|AlertDialog|DropdownMenu|ContextMenu|Menubar|Popover|Select) as \w+ }? ?.*from "radix-ui"/.test(readFileSync(path.join(dir, f), 'utf8')));
 		// Its dialog is `modal={false}`: no lock.
 		const without = locking.filter((f) => f !== 'persistent-surface.tsx' && !/^import .*"@\/components\/ui\/(tap-wobble|tap-away)"/m.test(readFileSync(path.join(dir, f), 'utf8')));
-		expect(locking).toEqual(expect.arrayContaining(['dialog.tsx', 'dropdown-menu.tsx', 'select.tsx', 'sheet.tsx']));
+		expect(locking).toEqual(expect.arrayContaining(['dialog.tsx', 'dropdown-menu.tsx', 'popover.tsx', 'select.tsx', 'sheet.tsx']));
 		expect(without).toEqual([]);
 	});
 });

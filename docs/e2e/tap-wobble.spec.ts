@@ -37,3 +37,37 @@ test('@webkit-phone @phone-smoke a tap that wobbles is left alone in the chat sh
 	// A drag still belongs to the lock, or the page behind would scroll.
 	expect(await stopped(videos, 2, 30, 90)).toEqual([false, true, true]);
 });
+
+test('on a pinched page a slow drag beside an open menu does not move the page behind it', async ({ browser, baseURL, browserName }) => {
+	test.skip(browserName !== 'chromium', 'only Chromium takes a real finger and a real pinch from a test');
+	const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+	const page = await context.newPage();
+	await page.goto('/features/');
+	const sheet = page.locator('[data-slot=sheet-content][data-state=open]');
+	await expect(async () => {
+		if (!(await sheet.count())) await page.getByRole('button', { name: 'Menu', exact: true }).click({ timeout: 1000 });
+		await expect(sheet).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	const cdp = await context.newCDPSession(page);
+	await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+	await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBe(2);
+	// Where the page is, and how many of the finger's moves came and were stopped.
+	await page.evaluate(() => {
+		const seen = { moves: 0, stopped: 0 };
+		Object.assign(window, { seen });
+		window.addEventListener('touchmove', (e) => {
+			seen.moves++;
+			setTimeout(() => { if (e.defaultPrevented) seen.stopped++; });
+		}, { capture: true, passive: true });
+	});
+	const at = () => page.evaluate(() => [window.scrollY, window.visualViewport?.offsetTop, window.visualViewport?.offsetLeft]);
+	const before = await at();
+	const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', up = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 15, y: 220 - up }] });
+	await finger('touchStart');
+	for (let up = 1; up <= 120; up++) await finger('touchMove', up);
+	await finger('touchEnd');
+	await expect.poll(() => page.evaluate(() => (window as unknown as { seen: { moves: number } }).seen.moves)).toBeGreaterThan(20);
+	expect(await at()).toEqual(before);
+	expect(await page.evaluate(() => (window as unknown as { seen: { stopped: number } }).seen.stopped)).toBeGreaterThan(20);
+	await context.close();
+});
