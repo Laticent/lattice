@@ -10,7 +10,14 @@ concurrency:
   group: "probe-platform-suites-${{ inputs.harness && format('harness-{0}-{1}', inputs.harness, inputs.harness_os) || github.event.pull_request.number || github.run_id }}"
   cancel-in-progress: ${{ !inputs.harness }}
 jobs:
+  suite:
+    if: ${{ inputs.harness == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: sleep ${{ inputs.secs }}
   harness:
+    if: ${{ inputs.harness != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:

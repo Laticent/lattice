@@ -44,4 +44,4 @@ jobs:
     with: {harness: '106', harness_os: 'macos-26', harness_lane: '1', secs: '20'}
   i_suite_only:
     uses: ./.github/workflows/zz-lanes-probe-run.yml
-    with: {harness: '', harness_os: 'macos-26', harness_lane: '1', secs: '20'}
+    with: {harness: '', harness_os: 'macos-26', harness_lane: '1', secs: '90'}
