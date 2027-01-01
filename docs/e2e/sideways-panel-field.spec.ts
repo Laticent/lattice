@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
+import { ONE_LINE, SIDEWAYS, setVisible } from './phone-keyboard';
 import { RENDER_NOTICES } from './storage-pin';
 import { CHROME, expect, gotoStudio, openSection, openSettings, persistedByPrefix, persistedSource, test } from './studio-fixture';
 
@@ -8,27 +9,16 @@ import { CHROME, expect, gotoStudio, openSection, openSettings, persistedByPrefi
 // The keyboard and Safari's bar over it leave about 60 px of the page there, or 16 px with a second tab open, and a panel's
 // fixed rows (title, tabs, search) took 155 px, so the focused field had 0 px. Every panel's every field, upright and sideways, is
 // panel-field-in-view.spec.ts; here are the edits a person makes, the button beside a field, a notice, and the finger. Each test opens a panel upright, turns the phone, types into a field and measures how much of it
-// shows. The keyboard is the visual viewport set by hand, as in sheet-phone-fit.spec.ts: Chromium and WebKit with a
+// shows. The keyboard is simulated (phone-keyboard.ts): Chromium and WebKit with a
 // phone's viewport and touch, NOT an iPhone.
 //
 // Failing arm: without the block, every "shows the field" test fails with most or all of the field hidden.
 
-const SIDEWAYS = { width: 874, height: 292 };
 /** What a sideways iPhone 17 Pro reports as visible over the keyboard: about 60 px, and 16 px once Safari shows its row of tabs. */
 const ONE_TAB = 60;
 const TWO_TABS = 16;
-/** Safari's bar starts here, about 9 px below the end of those 16 px, so one line of text fits above it. */
-const ONE_LINE = 24;
 
 const sheetOf = (page: Page) => page.locator('.lx-sheet-bottom[data-state="open"]').last();
-
-async function setVisible(page: Page, height: number | null): Promise<void> {
-	await page.evaluate((h) => {
-		const vv = window.visualViewport as VisualViewport;
-		Object.defineProperty(vv, 'height', { configurable: true, get: () => h ?? window.innerHeight });
-		vv.dispatchEvent(new Event('resize'));
-	}, height);
-}
 
 async function turn(page: Page): Promise<void> {
 	await page.setViewportSize(SIDEWAYS);

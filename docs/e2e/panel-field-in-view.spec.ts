@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { addLibraryPhoto, insertVia, openDeckInCompose } from './compose-insert';
+import { ONE_LINE, SIDEWAYS, setVisible } from './phone-keyboard';
 import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, gotoStudio, openAddSlide, openChat, openLive, openSection, openSettings, openStudioMenu, test } from './studio-fixture';
 
@@ -11,14 +12,11 @@ import { CHROME, expect, gotoStudio, openAddSlide, openChat, openLive, openSecti
 // comes up. Then the line of text you type has to show whole, and so does the whole field where there is room for it. Each
 // height counts: a rule that caught a field near the middle and missed it at the edge passed a test with one height (#4836).
 //
-// The keyboard is the visual viewport set by hand, as in sheet-phone-fit.spec.ts: a phone's window and touch, NOT an iPhone.
+// The keyboard is simulated (phone-keyboard.ts): a phone's window and touch, NOT an iPhone.
 // `FIELD_SWEEP_OUT=<file>` writes one row per height.
 
 const STEP = 40;
-/** Safari's bar starts about 9 px below what it reports as visible, so in 16 px one line of text still fits above it. */
-const ONE_LINE = 24;
 const UPRIGHT = { width: 402, height: 714 };
-const SIDEWAYS = { width: 874, height: 292 };
 /** What an iPhone 17 Pro reports as visible over the keyboard, with one tab and with Safari's row of tabs (upright: a smaller phone). */
 const HOLDS = [
 	{ name: 'upright', box: UPRIGHT, visible: [330, 292] },
@@ -148,13 +146,6 @@ const PANELS: [name: string, open: Open][] = [
 
 /** The panel stands still: it opens, and a centered box glides back when the keyboard goes. */
 const settled = (page: Page): Promise<unknown> => sheetOf(page).evaluate(async (el) => { await new Promise(requestAnimationFrame); await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))); });
-
-const setVisible = (page: Page, height: number | null): Promise<void> =>
-	page.evaluate((h) => {
-		const vv = window.visualViewport as VisualViewport;
-		Object.defineProperty(vv, 'height', { configurable: true, get: () => h ?? window.innerHeight });
-		vv.dispatchEvent(new Event('resize'));
-	}, height);
 
 /** Scrolls the field's box so the field's top is `at` px below where the box can first show half of it. Returns the point to tap,
  *  the top it got, and how far down it can go; no point when nothing of the field can be tapped there. */
