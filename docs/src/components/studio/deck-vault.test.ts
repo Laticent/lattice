@@ -16,6 +16,7 @@ import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
 import { BOOT_SRC_LS, clearAllDecks, createDeck, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, freeStagedDeck, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, sourceToOpen, stageDeckDelete, stagedAt, stagedDecks, textAwaited } from './studio-store';
+import { saveSharedCopy } from './use-deck-wait';
 
 const mem = installMemoryStorage();
 
@@ -1913,6 +1914,81 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 });
 
 describe('saving', () => {
+	it('a live session puts a slide back in this browser’s copy, and it is edited at once: it is there once (#4884)', async () => {
+		await vaultOnDeckA();
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const edited = back.replace('# Two\n', '# Two\n\nA word more.\n');
+		saveSharedCopy('deck-a', back, () => {});
+		saveSource('deck-a', edited, { fromShell: true });
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(edited);
+	});
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again, and shows what changes there', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const ids = () => loadDeckList().map((d) => d.id);
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			expect(ids()).toContain('d');
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSource('d', `${deckA}\nNot saved.\n`, { fromShell: true });
+			await deckVaultSettled();
+			a.write = real;
+			await new DeckVault({ vault: b, slot: 1 }).remove('d');
+			await expect.poll(ids).not.toContain('d');
+			const back = new DeckVault({ vault: b, slot: 1 });
+			await back.save('d', '', deckA);
+			await expect.poll(ids).toContain('d');
+			// Nothing unsaved is on the screen now, so the next change from there shows at once.
+			await back.save('d', deckA, `${deckA}\nFrom there.\n`);
+			await expect.poll(() => loadSource('d')).toContain('From there.');
+		} finally {
+			await a.close?.();
+			await b.close?.();
+		}
+	});
+	it('its save fails and another tab saves the deck: the slide stays on the screen, and the next save keeps both', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const theirs = deckA.replace('- one\n', '- one\n- from another tab\n');
+		const readDeck = vi.spyOn(DeckVault.prototype, 'readDeck');
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSharedCopy('d', back, () => {});
+			await deckVaultSettled();
+			a.write = real;
+			const heard: string[] = [];
+			onDeckMerged(({ text: t }) => heard.push(t));
+			readDeck.mockClear();
+			await new DeckVault({ vault: b, slot: 1 }).save('d', deckA, theirs);
+			// This tab's shelf reads the other tab's save, and its own handler has run once the read has settled.
+			await expect.poll(() => readDeck.mock.results.length).toBeGreaterThan(0);
+			for (const r of readDeck.mock.results) await r.value;
+			await handOff();
+			expect(heard.filter((t) => !t.includes('# Two'))).toEqual([]);
+			saveSource('d', `${back}\nMore.\n`, { fromShell: true });
+			await deckVaultSettled();
+			expect(await (await b.read(deckPath('d'))).text()).toBe(`${back}\nMore.\n`.replace('- one\n', '- one\n- from another tab\n'));
+		} finally {
+			readDeck.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		}
+	});
 	it('a new deck goes to the vault once the tab knows it has one, and reads back after a reload', async () => {
 		mem.set(INDEX, JSON.stringify([{ id: 'n1', title: 'N', builtin: false }]));
 		await decksReady();

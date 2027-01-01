@@ -42,7 +42,8 @@ import { LENSES } from './lens-picker';
  * 2. IT MUST NOT READ AS LIVE. The shell layer is `pointer-events:none`, so a control here
  *    can be tapped and do nothing. `aria-hidden` on the container keeps it out of the
  *    accessibility tree, `inert`-like opacity keeps it visibly not-yet-ready, and nothing
- *    here carries a handler (the props are no-ops).
+ *    here carries a handler (the props are no-ops). A tap on a button is not lost: the page
+ *    keeps it and the app acts on it (early-press.ts), by the button's name.
  *
  * The stop-dependent variants are chosen by the seed in `studio.astro`, which resolves the
  * stored posture pre-paint and stamps `data-ssr-stop` on `<html>`; the CSS in that page
@@ -442,7 +443,7 @@ export function StudioPreviewBarSkeleton() {
 			    `studio-shell-parity`, which enumerates `button, a[href], input, select, [role]`:
 			    the app's control was in the set and the shell's was not, so widening that spec's
 			    roots to this band would have reported a missing control that is in fact drawn. */}
-			<button type="button" aria-label={`Reader view: ${LENSES[0].label}`} className="inline-flex min-h-[calc(1lh_+_0.25rem_+_2px)] min-w-0 shrink items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-sans text-[12px] font-semibold normal-case tracking-normal text-foreground"><FileText className="size-3.5 shrink-0" />{/* The label is the FULL-DECK lens's own name, and at boot it always is
+			<button type="button" data-ssr-demo="reader-view" aria-label={`Reader view: ${LENSES[0].label}`} className="inline-flex min-h-[calc(1lh_+_0.25rem_+_2px)] min-w-0 shrink items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-sans text-[12px] font-semibold normal-case tracking-normal text-foreground"><FileText className="size-3.5 shrink-0" />{/* The label is the FULL-DECK lens's own name, and at boot it always is
 			    that one: the active lens is not persisted, so every load starts on `full`. So the
 			    shell draws the real string from `LENSES[0].label` — the same constant the app's
 			    picker renders — rather than reserving a guessed width for it. It was

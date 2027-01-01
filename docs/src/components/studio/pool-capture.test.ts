@@ -154,6 +154,17 @@ describe('a picture the slide shows and the camera cannot read means no poster',
 		});
 		expect(await captureSlot(s, () => true, () => true)).toBeNull();
 	});
+	it('still takes it when the picture was read and only its drawing failed: the slide shows the same hole', async () => {
+		const s = slot();
+		const section = s.querySelector('iframe')?.contentDocument?.querySelector('section') as HTMLElement;
+		section.insertAdjacentHTML('beforeend', '<img src="https://photos.example.com/logo.svg">');
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			const err = Object.assign(new Error('cannot be drawn'), { undrawn: true });
+			(opts as { onImageError: (u: string, e: Error) => void }).onImageError('https://photos.example.com/logo.svg', err);
+			return canvas();
+		});
+		expect(await captureSlot(s, () => true, () => true)).toBeInstanceOf(Blob);
+	});
 	it('still takes it when the address is only named by the page\'s stylesheet', async () => {
 		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
 			(opts as { onImageError: (u: string) => void }).onImageError('https://theme.example.com/unused.png');

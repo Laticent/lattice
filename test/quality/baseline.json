@@ -110,22 +110,22 @@
     "studio": {
       "clones": 106,
       "duplicatedLines": 1928,
-      "complexOver15": 206,
+      "complexOver15": 205,
       "worstComplexity": 479,
       "cycles": 0,
       "hubModules": 16
     },
     "tests": {
       "clones": 2544,
-      "duplicatedLines": 45018,
+      "duplicatedLines": 45020,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 371,
-      "duplicatedLines": 7201,
+      "clones": 370,
+      "duplicatedLines": 7155,
       "complexOver15": 402,
       "worstComplexity": 105,
       "cycles": 0,
@@ -254,7 +254,6 @@
     "docs/src/components/studio/editor-complete.ts::termFieldCompletion#0": 29,
     "docs/src/components/studio/embedded-source.ts::extractFromPdf#0": 19,
     "docs/src/components/studio/export/deck-export.js::createCaptureFrame#0": 22,
-    "docs/src/components/studio/export/deck-export.js::exportImageSet#0": 15,
     "docs/src/components/studio/export/deck-export.js::exportMarp#0": 33,
     "docs/src/components/studio/export/deck-export.js::exportOffice#0": 30,
     "docs/src/components/studio/export/deck-export.js::finishBake#0": 21,
@@ -1090,7 +1089,7 @@
     "lib/core/segno-edit.js::expected#0": 19,
     "lib/core/settings-block-fold.js::foldSettingsBlock#0": 15,
     "lib/core/shape-glyphs.js::certainFencedLines#0": 24,
-    "lib/core/slide-camera.mjs::captureSlideCanvas#0": 48,
+    "lib/core/slide-camera.mjs::captureSlideCanvas#0": 45,
     "lib/core/slide-camera.mjs::classesNeeded#0": 16,
     "lib/core/slide-camera.mjs::stripXmlIllegal#0": 18,
     "lib/core/slide-class-spans.js::slideClassSpans#0": 41,

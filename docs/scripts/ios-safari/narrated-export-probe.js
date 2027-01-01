@@ -147,9 +147,7 @@ globalThis.feybonNarratedExportSetup = async function feybonNarratedExportSetup(
 	try {
 		// The deck, pasted into the Markdown editor the way a person pastes (logo-wall-probe.js `setDeck`).
 		const editor = await feybonShowDeckEditor();
-		editor.focus();
-		document.execCommand('selectAll');
-		document.execCommand('insertText', false, neDeck());
+		feybonReplaceDeck(editor, neDeck());
 		await neUntil(() => /Slide 30/.test(editor.textContent || ''), 30000, 'the 30-slide deck in the editor');
 		step('30-slide deck in the editor', true);
 	} catch (e) {

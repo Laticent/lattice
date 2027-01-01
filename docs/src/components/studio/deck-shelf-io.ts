@@ -481,6 +481,15 @@ function inFlight(id: string): boolean {
 	return chains.has(id) || shelfOf().isKeeping(id);
 }
 
+/** A save of `id` comes before what the vault gave: one is in flight, or the last one failed. The vault's text then lacks what the
+ *  editor shows and must not take its place; the next save merges the two (#4884, the review). Not when this tab shows the stored
+ *  text, as after another device deleted the deck and brought it back: there is nothing to keep then. */
+const saveFirst = (id: string, t: string | null): boolean => chains.has(id) || (t !== null && (failedBase.has(id) || held.has(id)) && showsUnsaved(id));
+function showsUnsaved(id: string): boolean {
+	const shown = shelfOf().shelf.get(id);
+	return shown !== undefined && shown.text !== shelfOf().vaultText.get(id);
+}
+
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -504,7 +513,7 @@ export async function hydrate(): Promise<void> {
 		const n = startRead(id);
 		const land = (t: string | null) => {
 			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
-			if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
+			if (!settleRead(id, n, true) || saveFirst(id, t) || shelfOf().shelf.get(id)?.text !== seen) return;
 			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
 			// Deleted on another device or in another tab, while this shelf listed it.
 			else if (t === null && op === 'remove' && listed) heardRemoved(id, outside);

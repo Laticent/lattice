@@ -122,6 +122,7 @@ import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
+import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
@@ -218,7 +219,7 @@ import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type Switc
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 import { DEGRADED_TOAST_MS } from './toast-duration';
-import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
+import { DEFAULT_TOUR, nextTour, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
@@ -2546,6 +2547,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// panels are sheets. (`compact` gates the in-panel scope segment; there is no
 	// desktop scope rail any more — the bar's Slide/Deck icons are the switch.)
 	const desktop = bp === 'desktop';
+	// The desktop layout itself: its panels dock, and its tours run.
+	const desktopDocks = desktop && !mobile;
 	// Docked panel sizes for the resizable workspace (react-resizable-panels).
 	// Settings + Assistant are Panels with px min/max/default — the library enforces
 	// the min constraints itself, so the old narrow-fold budget math (#721: the
@@ -3043,14 +3046,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
 	});
 
-	// THE EARLY PRESS (early-press.ts) — Present pressed on the loading screen opens now. After the effect above, so it opens on the
-	// slide you left on, and not before the text shown is the deck's own, or it would show the placeholder. The text can be
-	// in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
+	// THE EARLY PRESS (early-press.ts) — a button pressed on the loading screen is pressed now, and Present opens. After the
+	// effects that close panels on the first render, or they would close what it opened, and after the effect above, so it
+	// opens on the slide you left on. Not before the text shown is the deck's own, or it would show the placeholder. The text
+	// can be in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
 	// loading screen's cover stays up until this one has replaced it, so nothing shows in between.
 	const [vaultRead, setVaultRead] = React.useState(false);
 	React.useEffect(() => {
 		const early = window.__studioEarly;
 		if (early?.name) {
+			lightEarly(early.name);
 			const kept = loadSource(deck.id);
 			if (!vaultRead && !deckLoaded(deck.id)) {
 				let gone = false;
@@ -3065,7 +3070,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			openPresent();
 			if (!isBlankDeck(source)) return;
 		}
-		early?.end();
+		if (!early?.name) return early?.end();
+		// The frame after: the edit bar has then measured which of its buttons it has room for. Until then it can still be forgotten.
+		requestAnimationFrame(() => {
+			const { name } = early;
+			early.end();
+			if (name) pressEarly(name);
+		});
 	}, [deck.id, source, openPresent, vaultRead]);
 	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
 	React.useEffect(() => {
@@ -4567,8 +4578,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let t = 0;
 		const show = () => {
 			if (demoActiveRef.current || lessonActiveRef.current) return;
-			// Not over Present, or over a press on it that is still waiting: the card comes when that is over.
-			if (presentOpenRef.current || window.__studioEarly?.name) { t = window.setTimeout(show, 500); return; }
+			// Not over Present, a menu or a sheet, or over an early press that is still waiting: the card comes when that is over.
+			if (presentOpenRef.current || window.__studioEarly?.name || document.querySelector('[data-state="open"]:is([role="dialog"],[role="menu"])')) { t = window.setTimeout(show, 500); return; }
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
 		};
 		t = window.setTimeout(show, 2500);
@@ -4593,18 +4604,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const endCard = React.useMemo(() => {
-		const m = tourMeta(endTour);
-		const next = m.next ? tourMeta(m.next) : null;
-		return { title: m.endTitle ?? 'That’s the tour', next: next ? { label: next.label, description: next.description } : null };
-	}, [endTour]);
+	const tourAfter = nextTour(endTour, desktopDocks);
+	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	const startNextTour = React.useCallback(() => {
-		const next = tourMeta(endTour).next;
-		if (!next) return;
+		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
-		tourVoiceRef.current?.prepareTourVoice(tourMeta(next).dir);
-		startDemo(next);
-	}, [endTour, startDemo]);
+		tourVoiceRef.current?.prepareTourVoice(tourAfter.dir);
+		startDemo(tourAfter.id);
+	}, [tourAfter, startDemo]);
 	const openLessonsAfterTour = React.useCallback(() => {
 		const done = doneLessons();
 		const next = LESSONS.find((l) => !done.has(l.id)) ?? LESSONS[0];
@@ -4621,7 +4628,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const splitUsable = !mobile && view === 'compose';
 	// What docks beside the panes, each said once for the list of panel ids below and for the markup. On a phone they are all sheets, and
 	// one turned sideways is as wide as a small tablet, so the width alone can't say it.
-	const desktopDocks = desktop && !mobile;
 	const tabletDocks = bp === 'tablet' && !mobile;
 	const craftDocks = desktopDocks && effectiveStop === 'craft';
 	const settingsDocked = craftDocks && inspectorOpen;
