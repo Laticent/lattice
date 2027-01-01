@@ -9,7 +9,7 @@ header: "Feybon · Logo walls"
 
 `SVG logos with their own colors`
 
-## Plain logos take the slide's color.
+## A one-color logo takes the slide's color.
 
 - ![Peak, in one dark color](media/logo-colors/one-color.svg)
   - One color
@@ -28,7 +28,7 @@ header: "Feybon · Logo walls"
 
 `SVG logos with their own colors`
 
-## On a dark slide they stay readable.
+## On a dark slide it stays readable.
 
 - ![Peak, in one dark color](media/logo-colors/one-color.svg)
   - One color
@@ -41,4 +41,4 @@ header: "Feybon · Logo walls"
 - ![Seal and name, on a white background](media/logo-colors/white-background.svg)
   - White background
 
-<!-- @note Before this fix, a deck exported from the command line kept each file's own colors, so these almost vanished on the dark slide. The Studio already drew them this way. The last logo is on a white background: in one color it would be a solid box, so from the command line it keeps its own colors. -->
+<!-- @note Before this fix, a deck exported from the command line kept each file's own colors, so the one-color ones almost vanished on the dark slide. The Studio already drew them this way. The cross and the logo on a white background have two colors: in one color each would be a solid block, so from the command line they keep their own. -->

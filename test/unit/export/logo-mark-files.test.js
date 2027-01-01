@@ -15,13 +15,14 @@ test('an SVG mark becomes the real <svg>, and keeps its name', () => {
   assert.match(out, /^<span class="logo-mark logo-mark-svg" role="img" aria-label="Acme"><svg /);
 });
 
-test('an SVG with colors of its own takes the ink, and one whose colors decide what is solid stays a mask', () => {
+test('an SVG of one color takes the ink, one of a gradient is a mask, and one of more colors keeps them', () => {
   const colors = (src) => inlineLogoMarks(mark(src), pathToFileURL(`${path.join(FILES, '../logo-colors')}/`).href);
-  for (const file of ['one-color.svg', 'two-colors.svg', 'style-sheet.svg']) {
+  for (const file of ['one-color.svg', 'style-sheet.svg']) {
     assert.match(colors(file), /<svg [^>]*fill="(?:currentColor|none)"/);
     assert.doesNotMatch(colors(file), /#[0-9a-f]{6}|"white"/i);
   }
   assert.match(colors('gradient.svg'), /--logo-mask:url\('data:image\/svg\+xml;base64,/);
+  assert.match(colors('two-colors.svg'), /<svg [\s\S]*#c8102e[\s\S]*#012169/);
 });
 
 test('two logos on one page keep their own class names and ids', () => {
@@ -76,7 +77,7 @@ test('one logo on a white background that opens with an XML line leaves its wall
 test('an SVG with errors a page forgives is put right for its mask', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-mark-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, 'broken.svg'), '<svg viewBox="0 0 9 9"><linearGradient id="g"/><rect width=9 height=9 fill="url(#g)" /></svg>');
+  fs.writeFileSync(path.join(dir, 'broken.svg'), '<svg viewBox="0 0 9 9"><linearGradient id="g"/><g><rect width="9" height="9" fill="url(#g)"></svg>');
   const [, data] = /base64,([^']+)/.exec(inlineLogoMarks(mark('broken.svg'), pathToFileURL(`${dir}/`).href));
   assert.match(Buffer.from(data, 'base64').toString(), /^<svg xmlns=.*<rect width="9" height="9" fill="url\(#g\)"\/>/);
 });
