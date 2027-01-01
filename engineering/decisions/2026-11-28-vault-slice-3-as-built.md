@@ -228,6 +228,19 @@ the first line, ahead of what was deleted there, and its client id is made from 
 pages to one text only when an item names the two it was put between. A page that knows of fewer deleted letters can make a
 second break beside the first: at worst an empty line, never two texts.
 
+**One change that comes to two tabs is there once** (`onlyOnce` in `deck-doc.ts`, `oneIsMore` in `text-steps.ts`). With one
+live session open in two tabs of a browser, both save what the other person typed. A change that is whole in both goes in
+once. So does a text that one tab has up to a later letter than the other, when what they share is a whole word or more than
+7 letters. Not covered: a short word that stops half typed in one tab, and a text that arrives letter by letter in one tab
+and whole in the other. `main` does worse in both.
+
+**A guest's last words outlive a reload** (`takeLeft`, `bringBack` in `live-controller.ts`, #4710). The page leaves its copy
+of the session's doc behind when it goes. The next page puts in what the session lacks. A guest who may only view keeps it
+in their own deck.
+
+**What a joined session puts in the editor is noted as shown** (`saveSharedCopy`, #4884). Otherwise the next save is merged
+from the text before it, and puts the same slide in again.
+
 **What still shows text twice:** one tab moves a line or a slide, and another types in it at the old place. The moved text is
 new letters, so what the other typed stays at the old place. No words are lost, and `main` does worse in the same orders.
 
