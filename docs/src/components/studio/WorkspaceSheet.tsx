@@ -804,7 +804,7 @@ export function WorkspaceSheet({
 											{g.options.map((o) => {
 												const active = appearance?.palette === o.value;
 												return (
-													<button key={o.value} type="button" aria-pressed={active} disabled={!appearance} onClick={() => appearance?.onPalette(o.value)} className={cn('flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[12.5px] font-medium text-[var(--text-heading)]', active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}>
+													<button key={o.value} type="button" data-palette-choice={o.value} aria-pressed={active} disabled={!appearance} onClick={() => appearance?.onPalette(o.value)} className={cn('flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[12.5px] font-medium text-[var(--text-heading)]', active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border bg-background hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]')}>
 														<span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={o.swatch} />
 														<span className="min-w-0 truncate">{o.label}</span>
 													</button>

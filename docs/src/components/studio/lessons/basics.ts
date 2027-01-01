@@ -1,24 +1,29 @@
 // BASICS — the first six lessons: the things everyone needs on day one.
 //
 // Loaded on demand: the Studio bundle carries only `catalog.ts`; this file arrives through
-// `import()` the first time someone opens a lesson. Each lesson runs on the deck the user has open
-// and ends by naming the search words that bring it back. Kit and rules: ./lesson-kit.ts. Every line
-// a lesson says lives in ./lines.ts, because each one has a recorded clip.
+// `import()` the first time someone opens a lesson. Each lesson runs on the deck the user has open.
+// Steps and endings: ./steps.ts. Every line a lesson says lives in ./lines.ts, because each one has
+// a recorded clip.
 
-import { loadSettings } from '../studio-store';
-import { chooseAfter, type LessonActions, type LessonBuild, SEL, settle, tell, visible, yourTurn } from './lesson-kit';
-import { LESSON_LINES } from './lines';
+import { hasFinePointer } from '@/lib/use-breakpoint';
+import { type LessonActions, type LessonBuild, type LessonCtx, SEL, settle, tell, yourTurn } from './lesson-kit';
+import { LESSON_LINES, SHARED_LINES } from './lines';
+import { AT, composing, editorText, lesson, letThemType, named, on, openEditor, showSlide, step, stopHere } from './steps';
 
 /** The slide "Write a slide" adds when it does the step for the user. */
 const SAMPLE_SLIDE = '# Your next idea\n\n- One point per line\n- Keep each slide to one message';
 
-/** The palette "Change the theme" switches to: carbone when the deck is not already wearing it,
+/** How long someone who pressed into their text has to change something. */
+const TYPING_MS = 20_000;
+
+/** The palette "Change the palette" switches to: carbone when the deck is not already wearing it,
  *  because a graphite deck is unmistakably different from every light default. */
 function contrastPalette(current: string, palettes: readonly string[]): string {
 	if (current !== 'carbone' && palettes.includes('carbone')) return 'carbone';
 	return palettes.find((p) => p !== current) ?? current;
 }
 
+const S = SHARED_LINES;
 const N = LESSON_LINES['new-deck'];
 const W = LESSON_LINES['write-slide'];
 const A = LESSON_LINES['add-slide'];
@@ -27,113 +32,110 @@ const P = LESSON_LINES.present;
 const E = LESSON_LINES['export-pdf'];
 
 const presentDialog = (): boolean => document.querySelector('[role="dialog"][aria-label="Present"]') != null;
+const deckName = (): string => document.querySelector(SEL.deckSwitcher)?.textContent ?? '';
 
-const newDeck: LessonBuild = () => async (ctx) => {
-	const who = await yourTurn(ctx, {
-		say: N.click,
-		target: SEL.deckSwitcher,
-		perform: (a) => a.run('new-deck'),
-		missing: N.missing,
-	});
-	if (who === 'user' && (await settle(ctx, () => visible(SEL.newDeck)() != null))) {
-		await yourTurn(ctx, { say: N.choose, target: SEL.newDeck, perform: (a) => a.press(SEL.newDeck), missing: N.missing });
-	}
-	await tell(ctx, { say: N.done, point: SEL.editor });
-};
+const newDeck = lesson(async (ctx) => {
+	const was = deckName();
+	const made = () => !on(SEL.newDeck) && deckName() !== was;
+	const who = await step(ctx, { say: N.press, target: SEL.deckSwitcher, perform: (a) => a.run('new-deck'), effect: () => on(SEL.newDeck) || made() });
+	if (who === 'user') await step(ctx, { say: N.choose, target: SEL.newDeck, perform: (a) => a.press(SEL.newDeck), effect: made });
+	await tell(ctx, { say: N.done, point: SEL.deckSwitcher });
+});
 
-const writeSlide: LessonBuild = () => async (ctx) => {
-	// The editor is hidden (inert) at the Read stop and when its pane is collapsed. Writing is the
-	// whole lesson, so it says how to get the editor back rather than adding a slide unasked.
-	if (visible(SEL.editor)() == null) {
-		await tell(ctx, { say: W.hidden });
-		return;
-	}
-	// Compose, the default, teaches no markup; a writer who chose Source learns the Markdown, as this lesson always did
-	// (2026-11-10-compose-first.md). Read from the stored mode, as the welcome tour does: Compose may still be loading
-	// (or held on a phone) when the lesson starts, and its absence then must not read as Source.
-	// Each beat names its line directly (a member of W) so the recorder and lesson-voice.test.ts can see it.
-	const compose = loadSettings().editMode === 'compose';
-	const perform = (a: LessonActions) => a.appendSlide(SAMPLE_SLIDE);
-	let who: 'user' | 'lesson' | 'nobody';
-	if (compose) {
+/** Words to press in the editor: the current slide's first line in Compose, its heading in Source. */
+const WORDS = [`${SEL.editor} .cs-slide-active :is(h1, h2, h3, p, li)`, `${SEL.editor} .cs-slide :is(h1, h2, h3, p, li)`] as const;
+const sourceHeading = (): HTMLElement | null => named(`${SEL.editor} .cm-line`, '#')() ?? document.querySelector<HTMLElement>(`${SEL.editor} .cm-content`);
+
+const writeSlide = lesson(async (ctx) => {
+	await openEditor(ctx);
+	// Compose, the default, teaches no markup; a writer who chose Source learns the Markdown (2026-11-10-compose-first.md).
+	if (composing()) {
 		await tell(ctx, { say: W.plainCompose, point: SEL.editor });
 		await tell(ctx, { say: W.headingCompose, point: SEL.editor });
-		who = await yourTurn(ctx, { say: W.turnCompose, target: SEL.editor, perform });
 	} else {
 		await tell(ctx, { say: W.plain, point: SEL.editor });
 		await tell(ctx, { say: W.dashes, point: SEL.editor });
-		who = await yourTurn(ctx, { say: W.turn, target: SEL.editor, perform });
 	}
-	if (who === 'user') {
-		await tell(ctx, { say: W.keepTyping });
+	const before = editorText();
+	const changed = () => editorText() !== before;
+	const inText = () => document.querySelector(SEL.editor)?.contains(document.activeElement) ?? false;
+	const who = await step(ctx, { say: W.turn, target: composing() ? WORDS : sourceHeading, perform: (a) => a.appendSlide(SAMPLE_SLIDE), effect: () => inText() || changed() });
+	if (who === 'lesson') {
+		await showSlide(ctx);
+		await tell(ctx, { say: W.made, circle: SEL.preview });
 		return;
 	}
-	await tell(ctx, { say: W.made, point: SEL.preview, circle: SEL.preview });
-};
+	// Their keys are the lesson now: every one of them counts as their turn until the slide has followed.
+	const done = letThemType(ctx);
+	if (!(await settle(ctx, changed, TYPING_MS))) await stopHere(ctx, { say: W.idle });
+	if (on(SEL.preview)) await tell(ctx, { say: W.live, circle: SEL.preview });
+	done();
+	if (on(SEL.preview)) return;
+	await showSlide(ctx);
+	await tell(ctx, { say: W.live, circle: SEL.preview });
+});
 
-const addSlide: LessonBuild = () => async (ctx) => {
-	const who = await yourTurn(ctx, {
-		say: A.click,
-		target: SEL.addSlide,
-		perform: (a) => a.run('insert'),
-		missing: A.missing,
-	});
-	if (who === 'nobody') return;
-	await chooseAfter(ctx);
-	if (!(await settle(ctx, () => visible(SEL.pickerBlank)() != null))) {
-		await tell(ctx, { say: A.notReady });
-		return;
-	}
-	await tell(ctx, { say: A.cards });
-	await yourTurn(ctx, { say: A.pick, target: SEL.pickerBlank, perform: (a) => a.press(SEL.pickerBlank) });
+/** Open the slide gallery through New slide, which splits in place into Before | After. */
+export async function openGallery(ctx: LessonCtx, L: { press: string }): Promise<void> {
+	const open = () => on(SEL.pickerSearch);
+	// At the Read stop the strip offers Edit this slide where New slide would be.
+	if (on(AT.editThisSlide)) await openEditor(ctx);
+	await step(ctx, { say: L.press, target: SEL.addSlide, perform: (a) => a.run('insert'), effect: () => open() || on(SEL.addAfter) });
+	if (!open()) await step(ctx, { say: S.after, target: SEL.addAfter, perform: (a) => a.press(SEL.addAfter), effect: open });
+}
+
+const addSlide = lesson(async (ctx) => {
+	await openGallery(ctx, A);
+	await tell(ctx, { say: A.cards, point: SEL.pickerSearch });
+	await step(ctx, { say: A.pick, target: SEL.pickerBlank, perform: (a) => a.press(SEL.pickerBlank), effect: () => !on(SEL.pickerSearch) });
+	await showSlide(ctx);
 	await tell(ctx, { say: A.placed, circle: SEL.preview });
+});
+
+const settingsRow = named('[role="menuitem"], [role="dialog"] button', 'Settings');
+/** Every sheet's way out: a phone's Back, a wider screen's Close. */
+const wayBack = (): HTMLElement | null => {
+	const sheets = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].filter((d) => d.getBoundingClientRect().height > 0);
+	const top = sheets.at(-1);
+	return top?.querySelector<HTMLElement>('button[aria-label^="Back to"]') ?? [...(top?.querySelectorAll<HTMLElement>('button') ?? [])].find((b) => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === 'Close' && b.getBoundingClientRect().width > 0) ?? null;
 };
 
-const changeTheme: LessonBuild = (env) => async (ctx) => {
+const changeTheme = lesson(async (ctx, env) => {
 	const next = contrastPalette(env.palette, env.palettes);
-	const item = `[data-palette="${next}"]`;
+	const tile = `[data-palette-choice="${next}"]`;
+	const inSettings = () => on(AT.appearance);
 	await tell(ctx, { say: T.what });
-	const who = await yourTurn(ctx, {
-		say: T.click,
-		target: SEL.theme,
-		perform: (a) => a.setPalette(next),
-		missing: T.missing,
-	});
-	if (who === 'user' && (await settle(ctx, () => visible(item)() != null))) {
-		await yourTurn(ctx, {
-			say: T.pick,
-			target: item,
-			perform: (a) => (visible(item)() ? a.press(item) : a.setPalette(next)),
-		});
-	}
+	const who = await step(ctx, { say: T.menu, target: AT.menu, perform: (a) => a.run('workspace'), effect: () => inSettings() || settingsRow() != null });
+	if (who === 'user') await step(ctx, { say: T.settings, target: settingsRow, perform: (a) => a.press(settingsRow), effect: inSettings });
+	await step(ctx, { say: T.appearance, target: AT.appearance, perform: (a) => a.press(AT.appearance), effect: () => on(tile) });
+	await step(ctx, { say: T.pick, target: tile, perform: (a) => a.press(tile), effect: () => document.querySelector(tile)?.getAttribute('aria-pressed') === 'true' });
+	// A wider screen closes one sheet. A phone steps back through the section, Settings and the menu.
+	const back = () => {
+		const from = wayBack();
+		const label = from?.getAttribute('aria-label');
+		return { target: wayBack, perform: (a: LessonActions) => a.press(wayBack), effect: () => wayBack() !== from || from?.getAttribute('aria-label') !== label };
+	};
+	const more = () => settle(ctx, () => wayBack() == null, 600).then((closed) => !closed);
+	await step(ctx, { say: T.back, ...back() });
+	if (await more()) await step(ctx, { say: T.again, ...back() });
+	if (await more()) await step(ctx, { say: T.last, ...back() });
+	await showSlide(ctx);
 	await tell(ctx, { say: T.done, circle: SEL.preview });
-};
+});
 
-const present: LessonBuild = () => async (ctx) => {
-	await yourTurn(ctx, {
-		say: P.click,
-		target: SEL.present,
-		perform: (a) => a.run('present'),
-		missing: P.missing,
-	});
-	await settle(ctx, presentDialog);
-	await tell(ctx, { say: P.keys });
-};
+const present = lesson(async (ctx) => {
+	await step(ctx, { say: P.press, target: SEL.present, perform: (a) => a.run('present'), effect: presentDialog });
+	if (hasFinePointer()) await tell(ctx, { say: P.keys });
+	else await tell(ctx, { say: P.swipe });
+});
 
-const exportPdf: LessonBuild = () => async (ctx) => {
-	await yourTurn(ctx, {
-		say: E.share,
-		target: SEL.share,
-		perform: (a) => a.run('share'),
-		missing: E.shareMissing,
-	});
-	if (!(await settle(ctx, () => visible(SEL.sharePdf)() != null))) return;
-	await yourTurn(ctx, { say: E.pdf, target: SEL.sharePdf, perform: (a) => a.press(SEL.sharePdf), missing: E.pdfMissing });
-	if (!(await settle(ctx, () => visible(SEL.pdfDownload)() != null))) return;
+const exportPdf = lesson(async (ctx) => {
+	await step(ctx, { say: E.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.sharePdf) });
+	await step(ctx, { say: E.pdf, target: SEL.sharePdf, perform: (a) => a.press(SEL.sharePdf), effect: () => on(SEL.pdfDownload) });
 	// No `perform`: downloading a file is the one step a lesson never takes for the user.
 	await yourTurn(ctx, { say: E.download, target: SEL.pdfDownload });
 	await tell(ctx, { say: E.next });
-};
+});
 
 export const BASICS = {
 	'new-deck': newDeck,

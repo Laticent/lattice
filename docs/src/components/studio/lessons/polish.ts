@@ -1,75 +1,95 @@
-// POLISH — checking and changing a deck that already has its words: Coach, Fix all, Reshape, and
-// light or dark.
+// POLISH — checking and changing a deck that already has its words: Coach, Fix all, a slide's
+// layout, and light or dark.
 //
-// Loaded on demand, like every track (catalog.ts). These run on whatever deck is open, so each one
-// first checks that its control can do something here: Fix all with nothing to fix, or Reshape on a
-// slide with one layout, says so and stops instead of pointing at a disabled button.
-// Kit and rules: ./lesson-kit.ts; every line lives in ./lines.ts.
+// Loaded on demand, like every track (catalog.ts). These run on whatever deck is open, so a lesson
+// with nothing to work on (no fixable issue, a slide with one look) says so and ends unfinished.
+// Steps and endings: ./steps.ts; every line lives in ./lines.ts.
 
-import { type LessonBuild, SEL, settle, tell, visible, yourTurn } from './lesson-kit';
+import { type LessonActions, type LessonBuild, SEL, tell, visible } from './lesson-kit';
 import { LESSON_LINES } from './lines';
+import { AT, composing, element, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet } from './steps';
 
 const C = LESSON_LINES.coach;
 const F = LESSON_LINES['fix-all'];
 const R = LESSON_LINES.reshape;
 const M = LESSON_LINES['light-dark'];
 
-const disabled = (sel: string): boolean => {
-	const el = visible(sel)();
-	return el instanceof HTMLButtonElement && el.disabled;
-};
+const coachRow = named('[role="menuitem"]', 'Coach');
 
-const coach: LessonBuild = () => async (ctx) => {
+const coach = lesson(async (ctx) => {
 	await tell(ctx, { say: C.what });
-	// Coach's button is a toggle: asking someone to click it while Coach is open would close it.
-	if (visible(SEL.coachRead)() == null) {
-		await yourTurn(ctx, { say: C.click, target: SEL.coach, perform: (a) => a.run('coach'), missing: C.missing });
-		if (!(await settle(ctx, () => visible(SEL.coachRead)() != null))) return;
+	const open = () => on(SEL.coachRead);
+	// Coach's button is a toggle: asking someone to press it while Coach is open would close it.
+	if (!open() && !on(SEL.coach)) {
+		if (tablet()) {
+			const who = await step(ctx, { say: C.menu, target: AT.menu, perform: (a) => a.run('coach'), effect: () => open() || coachRow() != null });
+			if (who === 'user') await step(ctx, { say: C.choose, target: coachRow, perform: (a) => a.press(coachRow), effect: open });
+		} else await step(ctx, { say: C.craft, target: AT.craft, perform: (a) => a.press(AT.craft), effect: () => on(SEL.coach) });
 	}
+	if (!open()) await step(ctx, { say: C.press, target: SEL.coach, perform: (a) => a.run('coach'), effect: open });
 	await tell(ctx, { say: C.list, point: SEL.coachRead, circle: SEL.coachRead });
 	await tell(ctx, { say: C.next });
-};
+});
 
-const fixAll: LessonBuild = (env) => async (ctx) => {
-	// The command is in the action list only while there is something to fix; the bar button is
-	// there but disabled. Either way, nothing to fix means nothing to show.
-	if (!env.can('fix-all')) {
-		// Still show where it lives: the bar button is there, waiting (disabled) for something to fix.
-		await tell(ctx, { say: F.nothing, point: SEL.fixAll });
-		return;
-	}
+const fixRow = named('[role="menuitem"], [role="dialog"] button', 'Fix all issues');
+
+const fixAll = lesson(async (ctx, env) => {
+	// The command is in the action list only while there is something to fix.
+	const fixed = () => !env.can('fix-all');
+	if (fixed()) await stopHere(ctx, { say: F.nothing, point: SEL.fixAll });
 	await tell(ctx, { say: F.what });
-	// No `missing` line: Fix all is the largest edit any lesson can make, so the lesson applies it only
-	// as the user's own turn or after pointing at the button. Off screen, it says where the button is.
-	if (visible(SEL.fixAll)() == null) {
-		await tell(ctx, { say: F.missing });
-		return;
+	await openEditor(ctx);
+	if (on(SEL.fixAll)) await step(ctx, { say: F.press, target: SEL.fixAll, perform: (a) => a.run('fix-all'), effect: fixed });
+	else {
+		const open = { perform: (a: LessonActions) => a.run('fix-all'), effect: () => fixed() || fixRow() != null };
+		const who = phone() ? await step(ctx, { say: F.menu, target: AT.menu, ...open }) : await step(ctx, { say: F.more, target: AT.moreEditor, ...open });
+		if (who === 'user') await step(ctx, { say: F.choose, target: fixRow, perform: (a) => a.press(fixRow), effect: fixed });
 	}
-	await yourTurn(ctx, { say: F.click, target: SEL.fixAll, perform: (a) => a.run('fix-all') });
 	await tell(ctx, { say: F.undo, point: SEL.editor });
-};
+});
 
-const reshape: LessonBuild = (env) => async (ctx) => {
+/** Compose's own layout button, on the slide the author is on. */
+const LAYOUT = [`${SEL.editor} .cs-slide-active .cs-sb-layout:not(:disabled)`, `${SEL.editor} .cs-sb-layout:not(:disabled)`] as const;
+const LOOK = '[role="dialog"] [data-look][aria-pressed="false"]';
+const DONE = named('[role="dialog"] button', 'Done');
+const lookNow = (): string => document.querySelector('[role="dialog"] [data-look][aria-pressed="true"]')?.textContent ?? '';
+
+const reshape = lesson(async (ctx) => {
 	await tell(ctx, { say: R.what });
-	if (env.mobile) {
-		await tell(ctx, { say: R.phone });
-		return;
+	await openEditor(ctx);
+	const button = element(SEL.reshape);
+	if (!composing() && button instanceof HTMLButtonElement) {
+		if (button.disabled) await stopHere(ctx, { say: R.unavailable });
+		await step(ctx, { say: R.reshape, target: SEL.reshape, perform: (a) => a.press(SEL.reshape), effect: () => on(SEL.reshapeTile) });
+		const tile = visible(SEL.reshapeTile)();
+		await step(ctx, { say: R.pick, target: SEL.reshapeTile, perform: (a) => a.press(SEL.reshapeTile), effect: () => tile?.getAttribute('aria-pressed') !== 'false' || !tile.isConnected });
+	} else {
+		if (!composing()) await step(ctx, { say: R.compose, target: AT.composeMode, perform: (a) => a.press(AT.composeMode), effect: () => composing() && on(LAYOUT) });
+		await step(ctx, { say: R.press, target: LAYOUT, perform: (a) => a.press(LAYOUT), effect: () => DONE() != null });
+		if (!on(LOOK)) await stopHere(ctx, { say: R.unavailable });
+		const was = lookNow();
+		await step(ctx, { say: R.pick, target: LOOK, perform: (a) => a.press(LOOK), effect: () => lookNow() !== was });
+		await step(ctx, { say: R.close, target: DONE, perform: (a) => a.press(DONE), effect: () => DONE() == null });
 	}
-	if (visible(SEL.reshape)() == null || disabled(SEL.reshape)) {
-		await tell(ctx, { say: R.unavailable });
-		return;
-	}
-	await yourTurn(ctx, { say: R.click, target: SEL.reshape, perform: (a) => a.press(SEL.reshape) });
-	if (!(await settle(ctx, () => visible(SEL.reshapeTile)() != null))) return;
-	await yourTurn(ctx, { say: R.pick, target: SEL.reshapeTile, perform: (a) => a.press(SEL.reshapeTile) });
+	if (phone()) await showSlide(ctx);
 	await tell(ctx, { say: R.done, circle: SEL.preview });
-};
+});
 
-const lightDark: LessonBuild = () => async (ctx) => {
+const mode = (): string => document.documentElement.dataset.mode || 'light';
+
+const lightDark = lesson(async (ctx) => {
 	await tell(ctx, { say: M.what });
-	await yourTurn(ctx, { say: M.click, target: SEL.mode, perform: (a) => a.run('toggle-mode'), missing: M.missing });
+	const was = mode();
+	const changed = () => mode() !== was;
+	const other = `[data-demo="mode-${was === 'dark' ? 'light' : 'dark'}"]`;
+	const who = await step(ctx, { say: M.menu, target: AT.menu, perform: (a) => a.run('toggle-mode'), effect: () => changed() || on(other) });
+	if (who === 'user') {
+		const press = { target: other, perform: (a: LessonActions) => a.press(other), effect: changed };
+		if (was === 'dark') await step(ctx, { say: M.light, ...press });
+		else await step(ctx, { say: M.dark, ...press });
+	}
 	await tell(ctx, { say: M.done, circle: SEL.preview });
-};
+});
 
 export const POLISH = {
 	coach,
