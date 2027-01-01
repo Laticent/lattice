@@ -89,10 +89,9 @@ section.logo-wall > .cell-stage > ul > li > .logo-mark {
   background-color: var(--logo-ink, var(--text-secondary));
 }
 
-/* Export path: the emulator swaps the mask span for the mark's real `<svg>`
- * (CSS mask doesn't survive print-to-PDF). The SVG is authored `fill:
- * currentColor`, so it takes the SAME `--logo-ink` token via `color` — identical
- * color to the preview, but a robust vector in every PDF viewer. Turn the
+/* Export path: a logo of plain shapes is put in the page as a real `<svg>`, its colors changed to
+ * `currentColor` (lib/export/logo-ink.js), so it takes the SAME `--logo-ink` token via `color`:
+ * the preview's color, and still shapes in a PDF, where a mask is pixels. Turn the
  * mask/background treatment off and let the inline svg paint instead. */
 section.logo-wall > .cell-stage > ul > li > .logo-mark-svg {
   -webkit-mask-image: none;
@@ -240,6 +239,8 @@ section.logo-wall > .cell-stage > ul[data-logo-wall="packed"] > li > .logo-mark 
   box-sizing: content-box;
   width: calc(var(--logo-mw) * 100%);
   height: auto;
+  /* The box is this tall whatever is in it: Safari otherwise lets an inline svg stretch it, and its caption sits lower than its neighbor's. */
+  min-height: 0;
   aspect-ratio: var(--logo-ar);
   /* Pad the mark up to its row's height; the mask (preview) and the inline svg (export) both draw
    * in the content box, so the padding stays empty. */
