@@ -787,7 +787,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		// A deck that is opened again has new ids.
 		const name = (s: string) => `${opened} ${s.split('\n')[0]}`;
 		// Slides with one heading are told apart by how many more of them follow.
-		const units = () => slides.map((s, i) => `${name(s)} ${slides.slice(i + 1).filter((x) => name(x) === name(s)).length}`);
+		const units = (all = slides) => all.map((s, i) => `${name(s)} ${all.slice(i + 1).filter((x) => name(x) === name(s)).length}`);
 		const onMutate = vi.fn((fn: (c: string) => string, from?: { at: number }) => {
 			if (refuse || newest) return false; // a session refuses a write over words that are not drawn yet
 			const n = from?.at ?? here;
@@ -796,7 +796,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			return true;
 		});
 		const body = () => (
-			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={units()[here] as UnitId} placeOf={(u) => units().indexOf(String(u))} lintVocab={lintVocab} catalog={catalog} starters={STARTERS} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} shared={{ between: (_, to) => { midway?.(); return [...passed.map(join), to]; }, seed: () => join(newest ?? slides) }} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
+			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={units()[here] as UnitId} placeOf={(u) => units(newest ?? slides).indexOf(String(u)) /* in the newest text, drawn or not */} lintVocab={lintVocab} catalog={catalog} starters={STARTERS} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} shared={{ between: (_, to) => { midway?.(); return [...passed.map(join), to]; }, seed: () => join(newest ?? slides) }} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
 		);
 		let view: ReturnType<typeof render> | null;
 		function draw() {
@@ -1225,6 +1225,20 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		await settle();
 		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
 		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('know their slide by its own text, also while a browser has not yet drawn where somebody moved it', async () => {
+		const theirs = '# Two\n\n<!-- @say{theirs} -->';
+		const d = deck();
+		type(`${SAY} for this slide`, 'mine');
+		d.set([one, theirs, three]);
+		await settle();
+		d.setLate([one, theirs, three], [theirs, one, three]);
+		await settle();
+		expect(waitingWords(DECK).map((w) => w.slide.split('\n')[0])).toEqual(['# Two']);
+		d.arrive();
+		await settle();
+		expect(waitingWords(DECK).map((w) => w.slide.split('\n')[0])).toEqual(['# Two']);
 	});
 
 	it('keep a letter typed in their box just as their slide changes', async () => {
