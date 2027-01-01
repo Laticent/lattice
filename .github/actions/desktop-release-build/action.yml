@@ -1,0 +1,123 @@
+name: Build and stage one desktop release leg
+description: >
+  The steps every leg of desktop-release.yml shares, after its own installs and signing setup: the version from
+  the tag on a release, the build's settings (a --config file), `tauri build` over the Studio the `studio` job built (already in
+  docs/dist), then the installers staged under release names and uploaded as the `desktop-<label>` artifact. The
+  signing values arrive as inputs and reach only the `tauri build` step's env, so no install script and no other
+  step sees them. The job's env carries APPLE_API_KEY_PATH and FEYBON_SIGN_COMMAND, which its signing steps write.
+inputs:
+  label:
+    description: macOS, Windows or Linux
+    required: true
+  bundles:
+    description: Tauri's --bundles list for this OS
+    required: true
+  target:
+    description: Tauri's --target, or empty for the host
+    default: ''
+  bundle-dir:
+    description: Where Tauri writes this leg's bundles, from the repo root
+    required: true
+  release:
+    description: "'true' on a tag release, which stamps the version from the tag"
+    required: true
+  tag:
+    description: The release tag
+    required: true
+  version:
+    description: The version the files are staged under
+    required: true
+  updater-key:
+    description: TAURI_SIGNING_PRIVATE_KEY, or empty for no updater bundles
+    default: ''
+  updater-key-password:
+    description: TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+    default: ''
+  apple-signing-identity:
+    description: macOS only; empty signs nothing
+    default: ''
+  apple-api-issuer:
+    description: macOS notarization
+    default: ''
+  apple-api-key:
+    description: macOS notarization (the Key ID)
+    default: ''
+runs:
+  using: composite
+  steps:
+    # tauri.conf.json's beforeBuildCommand would rebuild the Studio here; the `studio` job built it once, from this
+    # same commit, and this leg downloaded it. Fail here, not in a blank window.
+    - name: The Studio is in docs/dist
+      shell: bash
+      run: |
+        test -f docs/dist/studio/index.html || { echo "::error::docs/dist/studio/index.html is missing: the studio artifact did not download."; exit 1; }
+
+    - name: Stamp the version from the tag
+      if: inputs.release == 'true'
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: node desktop/scripts/version.mjs "$TAG"
+
+    # Merged over tauri.conf.json for this build only, through `tauri build --config <file>`: the CLI reads only that
+    # flag (a TAURI_CONFIG env var reaches cargo's build scripts, not the CLI's own beforeBuildCommand or bundler).
+    # No Studio rebuild, updater bundles only when the key exists (Tauri stops on createUpdaterArtifacts with no
+    # private key), and the Windows sign command when its step wrote one. A file, not inline JSON: npm runs the
+    # script through cmd.exe on Windows, which mangles quotes.
+    - name: Build settings
+      shell: bash
+      env:
+        UPDATER: ${{ inputs.updater-key != '' }}
+      run: |
+        # shellcheck disable=SC2016 # a node program, in single quotes on purpose
+        node -e '
+          const bundle = { createUpdaterArtifacts: process.env.UPDATER === "true" };
+          if (process.env.FEYBON_SIGN_COMMAND) bundle.windows = { signCommand: JSON.parse(process.env.FEYBON_SIGN_COMMAND) };
+          const conf = JSON.stringify({ build: { beforeBuildCommand: "" }, bundle }, null, 2);
+          const file = require("path").join(process.env.RUNNER_TEMP, "tauri-release.conf.json");
+          require("fs").writeFileSync(file, conf);
+          console.log(`${file}:\n${conf}`);
+          require("fs").appendFileSync(process.env.GITHUB_ENV, `FEYBON_TAURI_CONF=${file}\n`);
+        '
+
+    - name: tauri build
+      shell: bash
+      working-directory: desktop
+      env:
+        TARGET: ${{ inputs.target }}
+        BUNDLES: ${{ inputs.bundles }}
+        TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.updater-key }}
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.updater-key-password }}
+        APPLE_SIGNING_IDENTITY: ${{ inputs.apple-signing-identity }}
+        APPLE_API_ISSUER: ${{ inputs.apple-api-issuer }}
+        APPLE_API_KEY: ${{ inputs.apple-api-key }}
+      run: |
+        # An empty value is not "none" to Tauri: unset what the caller left empty.
+        [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+        [ -n "$APPLE_SIGNING_IDENTITY" ] || unset APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY
+        ARGS=(--config "$FEYBON_TAURI_CONF" --bundles "$BUNDLES")
+        [ -n "$TARGET" ] && ARGS+=(--target "$TARGET")
+        # desktop/package.json's own `tauri` script, the pinned CLI. --locked: build exactly the committed Cargo.lock.
+        npm run tauri -- build "${ARGS[@]}" -- --locked
+
+    - name: Stage the files
+      shell: bash
+      env:
+        B: ${{ inputs.bundle-dir }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        shopt -s nullglob
+        # The installers and, when the updater key was set, each updater bundle's .sig. The macOS .app folder
+        # itself is not shipped: the .dmg carries it, and the .app.tar.gz is the updater's copy.
+        FILES=("$B"/dmg/*.dmg "$B"/macos/*.app.tar.gz "$B"/macos/*.app.tar.gz.sig
+          "$B"/nsis/*.exe "$B"/nsis/*.exe.sig "$B"/msi/*.msi "$B"/msi/*.msi.sig
+          "$B"/deb/*.deb "$B"/rpm/*.rpm "$B"/appimage/*.AppImage "$B"/appimage/*.AppImage.sig)
+        [ "${#FILES[@]}" -gt 0 ] || { echo "::error::the build wrote no installers under $B"; exit 1; }
+        node desktop/scripts/release-assets.mjs stage "$RUNNER_TEMP/release" "$VERSION" "${FILES[@]}"
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: desktop-${{ inputs.label }}
+        path: ${{ runner.temp }}/release/
+        if-no-files-found: error
+        retention-days: 14

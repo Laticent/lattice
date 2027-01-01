@@ -1,0 +1,500 @@
+name: Desktop release (Feybon Studio)
+
+# Builds Feybon Studio for macOS, Windows and Linux, signs it, and publishes it as a GitHub Release
+# (plan #4024, slice D4; owner, 2026-12-26: "i would like to publish the desktop app"). The why and the
+# history: engineering/decisions/2026-09-24-feybon-studio-desktop.md. Owner steps: desktop/README.md,
+# "Releasing the desktop app".
+#
+# TWO WAYS IN, AND ONLY ONE RELEASES.
+#   - A pushed tag `feybon-studio-desktop-vX.Y.Z` on a commit of main: builds, signs and publishes the
+#     release `feybon-studio-desktop-vX.Y.Z`, then points the updater at it (latest.json on the release
+#     `feybon-studio-desktop-latest`, which tauri.conf.json's updater endpoint reads).
+#   - workflow_dispatch: a dry run. It builds with whatever secrets exist, uploads the installers and
+#     latest.json as run artifacts, and creates no release and no tag. Its `dry_run` input exists to say
+#     so: set to false it fails, because a release comes only from a tag push.
+#
+# SIGNING. Each platform signs only when its secrets exist (the `desktop-release` environment):
+#   macOS   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#           KEYCHAIN_PASSWORD (a temporary keychain), APPLE_API_ISSUER, APPLE_API_KEY (the Key ID) and
+#           APPLE_API_KEY_P8 (the .p8 text), for notarization.
+#   Windows Azure Artifact Signing over OIDC: secrets AZURE_CLIENT_ID, AZURE_TENANT_ID,
+#           AZURE_SUBSCRIPTION_ID; environment variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
+#           AZURE_CERT_PROFILE.
+#   Updater TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (every platform).
+# A dry run without them builds unsigned and says so in a ::warning::. A TAG RELEASE REFUSES, before it
+# builds, to go on without the macOS and Windows signing secrets or the updater key: an unsigned
+# installer meets a Gatekeeper or SmartScreen wall, and a build without the updater key strands every
+# copy it installs. The updater's public key must also be in tauri.conf.json: desktop/scripts/version.mjs
+# refuses a release while it reads OWNER_PUBLIC_KEY_PENDING. No secret is echoed: each is read from the
+# environment, written to a file under RUNNER_TEMP where a tool needs a file, and the files and the
+# keychain are deleted when the job ends.
+#
+# NO INSTALL SCRIPT RUNS WHILE A KEY IS PRESENT. The `studio` job builds the Studio once, with no secrets
+# and no environment; each leg downloads it, runs its one npm install (the Tauri CLI; no package in
+# desktop/package-lock.json has an install script) before any signing setup, and passes the signing
+# values only to the `tauri build` step, whose --config empties beforeBuildCommand. What does see a key
+# is the Tauri CLI and cargo's build of the committed Cargo.lock. The owner limits the desktop-release environment to
+# `main` and the release tags (desktop/README.md), so a run from another branch gets no secret.
+#
+# WINDOWS SIGNS THROUGH TAURI, with signtool and Microsoft's Artifact Signing dlib. Tauri's signCommand
+# (passed with `tauri build --config`, so a local build stays unsigned) signs the app's own exe before it is
+# packed, then the NSIS installer, its uninstaller and the MSI, and Tauri writes each updater signature
+# after that, over the signed file. Microsoft's azure/artifact-signing-action signs files after the build:
+# too late for the exe inside the installers, and a re-signed installer no longer matches its updater
+# signature. The `artifact-signing-cli` crate that Tauri's guide names needs a client secret (it runs
+# `az login --service-principal -p <secret>` itself), so it cannot use OIDC. The dlib authenticates
+# through the Azure CLI session azure/login opens, and the codesigning token is fetched right after login,
+# while GitHub's OIDC assertion is fresh, so signing after the compile reads it from the CLI's cache (it
+# lasts about an hour; login runs after the installs, so only the compile and bundling come between).
+#
+# DURATION, ESTIMATED: no run yet. From the 2026-12-12 measurement on a 4-core container (decision note):
+# the Studio build 294 s, a release compile 7m29s, the whole Linux `tauri build` 13m49s. The `studio` job
+# ~8 min (installs and that build). Then, in parallel: Linux ~12 min (the build without the Studio);
+# Windows ~15 min (a slower compile, plus signing); macOS ~25 min (two compiles for the universal app,
+# plus notarization, Apple's queue, usually 2 to 10 min). End to end ~35 min. Caps are ~3x each estimate.
+# The publish job takes under 2 min. Re-derive all of it from the first dry run.
+#
+# UNVERIFIED until the owner's first dry-run dispatch: no session can run this workflow.
+
+on:
+  push:
+    tags: ['feybon-studio-desktop-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'A dispatch is always a dry run: it builds and uploads artifacts, and creates no release. A release comes only from pushing a feybon-studio-desktop-vX.Y.Z tag.'
+        type: boolean
+        default: true
+
+# One release at a time, and never cancel one halfway through publishing. Dry runs queue apart: GitHub keeps one
+# pending run per group and cancels the older pending one, so a shared group would let a dispatch cancel a queued
+# release. Tags share one group, so of three tags pushed while a release runs, GitHub keeps only the newest
+# pending and cancels the middle one: push release tags one at a time, or re-run a cancelled one.
+concurrency:
+  group: desktop-release-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Decides release or dry run, checks the tag, and checks which secrets exist, so a tag release that lacks one
+  # stops here, before any build runner starts.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: desktop-release # its secrets and variables, read below only as booleans
+    outputs:
+      release: ${{ steps.mode.outputs.release }}
+      tag: ${{ steps.mode.outputs.tag }}
+      version: ${{ steps.mode.outputs.version }}
+      sign_mac: ${{ steps.secrets.outputs.mac }}
+      sign_windows: ${{ steps.secrets.outputs.windows }}
+      updater: ${{ steps.secrets.outputs.updater }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Release or dry run
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            # The tag must name a commit on main: a tag pushed from a side branch releases nothing.
+            git fetch -q origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Tag a commit of main."
+              exit 1
+            fi
+            # Refuses a tag the installers cannot take, and refuses while tauri.conf.json carries the
+            # placeholder updater key. Both stop the release here, before the builds.
+            node desktop/scripts/version.mjs "$GITHUB_REF_NAME"
+            VERSION=$(node -p "require('./desktop/package.json').version")
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            if [ "$DRY_RUN" != true ]; then
+              echo "::error::A dispatch only dry-runs. To release, push a tag feybon-studio-desktop-vX.Y.Z on a commit of main."
+              exit 1
+            fi
+            # A dry run builds the version main carries and stamps nothing, so it needs no updater key.
+            VERSION=$(node -p "require('./desktop/package.json').version")
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "tag=feybon-studio-desktop-v$VERSION" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Dry run::Builds $VERSION and uploads it as run artifacts. No release, no tag."
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # A boolean over a secret is allowed in an expression and never exposes its value.
+      - name: Signing secrets
+        id: secrets
+        env:
+          RELEASE: ${{ steps.mode.outputs.release }}
+          HAVE_UPDATER: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          HAVE_MAC: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.KEYCHAIN_PASSWORD != '' && secrets.APPLE_API_ISSUER != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_P8 != '' }}
+          HAVE_WINDOWS: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_SIGNING_ENDPOINT != '' && vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_CERT_PROFILE != '' }}
+        run: |
+          { echo "mac=$HAVE_MAC"; echo "windows=$HAVE_WINDOWS"; echo "updater=$HAVE_UPDATER"; } >> "$GITHUB_OUTPUT"
+          FAIL=0
+          # Say what is missing: an error on a release, a warning on a dry run, which builds on unsigned.
+          missing() {
+            if [ "$RELEASE" = true ]; then
+              echo "::error title=$1::$2 A release refuses to publish without it."
+              FAIL=1
+            else
+              echo "::warning title=$1::$2 This dry run builds without it."
+            fi
+          }
+          [ "$HAVE_MAC" = true ] || missing 'macOS unsigned' 'Set APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, KEYCHAIN_PASSWORD, APPLE_API_ISSUER, APPLE_API_KEY and APPLE_API_KEY_P8 in the desktop-release environment to sign and notarize the macOS app.'
+          [ "$HAVE_WINDOWS" = true ] || missing 'Windows unsigned' 'Set secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, AZURE_CERT_PROFILE in the desktop-release environment to sign the Windows installers.'
+          [ "$HAVE_UPDATER" = true ] || missing 'No updater key' 'Set TAURI_SIGNING_PRIVATE_KEY (and its password) in the desktop-release environment: without it no installed copy can verify this build as an update.'
+          exit $FAIL
+
+  # The Studio, built once on Linux from this commit, with no secrets in reach: desktop/scripts/frontend.mjs (Tauri's
+  # beforeBuildCommand) runs the root and docs builds and checks docs/dist/studio/index.html. Every leg downloads it
+  # and builds with an empty beforeBuildCommand, so the npm trees' install scripts and build code never run beside
+  # a signing key, and the docs release build, which has run only on Linux (decision note, 2026-12-12), stays there.
+  studio:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+      # The docs build drives Chrome to bake slide images.
+      - name: Install root deps
+        run: npm ci
+      - uses: ./.github/actions/puppeteer-chrome
+      - name: Install docs deps
+        run: npm ci --prefix docs
+      - name: Build the Studio
+        run: node desktop/scripts/frontend.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-dist
+          path: docs/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  # macOS and Windows: installs first, then each OS's signing setup, then the shared build steps.
+  build:
+    needs: [plan, studio]
+    environment: desktop-release
+    permissions:
+      contents: read
+      id-token: write # azure/login's OIDC token, for Windows signing only
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            label: macOS
+            timeout: 75
+            bundles: app,dmg
+            target: universal-apple-darwin
+            bundle-dir: desktop/src-tauri/target/universal-apple-darwin/release/bundle
+          - os: windows-2025
+            label: Windows
+            timeout: 50
+            bundles: nsis,msi
+            target: ''
+            bundle-dir: desktop/src-tauri/target/release/bundle
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    name: build (${{ matrix.label }})
+    defaults:
+      run:
+        shell: bash
+    env:
+      SIGN: ${{ matrix.label == 'macOS' && needs.plan.outputs.sign_mac || needs.plan.outputs.sign_windows }}
+    steps:
+      - uses: actions/checkout@v4
+      # Everything that runs third-party code, before any signing material exists on the runner.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install desktop deps (the Tauri CLI)
+        run: npm ci --prefix desktop
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-dist
+          path: docs/dist
+
+      - name: Rust targets for the universal app
+        if: matrix.label == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      # ── macOS: a temporary keychain with the Developer ID certificate, and the notary key ──
+      - name: macOS signing keychain
+        if: matrix.label == 'macOS' && env.SIGN == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          umask 077
+          KC="$RUNNER_TEMP/feybon-signing.keychain-db"
+          P12="$RUNNER_TEMP/feybon-signing.p12"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security import "$P12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$P12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KC" > /dev/null
+          # Put it first in the search list, keeping the login keychain, so codesign finds the identity.
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          if ! grep -qF "$APPLE_SIGNING_IDENTITY" <<< "$(security find-identity -v -p codesigning "$KC")"; then
+            echo "::error::The certificate in APPLE_CERTIFICATE holds no valid code-signing identity named as APPLE_SIGNING_IDENTITY says (expected \"Developer ID Application: Laticent (TEAMID)\")."
+            exit 1
+          fi
+          # Tauri reads the notary key from a file (APPLE_API_KEY_PATH).
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/feybon-notary.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/feybon-notary.p8" >> "$GITHUB_ENV"
+
+      # ── Windows: sign in to Azure over OIDC, then hand Tauri a signtool command ──
+      - name: Azure sign-in (OIDC)
+        if: matrix.label == 'Windows' && env.SIGN == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Windows signing command
+        if: matrix.label == 'Windows' && env.SIGN == 'true'
+        env:
+          ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          PROFILE: ${{ vars.AZURE_CERT_PROFILE }}
+          # Microsoft.ArtifactSigning.Client 1.0.146: the last release on .NET 8, which windows-2025 ships
+          # (1.0.147 and later need .NET 10). Pinned by hash.
+          DLIB_VERSION: 1.0.146
+          DLIB_SHA256: 7761e5d8f31e54b764da21d33cd8b0a2940e1b05526c7dfcb5e94b0431426f70
+        run: |
+          # Fetch the codesigning token now, while the OIDC assertion is fresh; the dlib's Azure CLI
+          # credential reads it from the CLI's cache when Tauri signs, 20 minutes on. A token that cannot
+          # be had fails here, before the build. --output none keeps the token out of the log.
+          az account get-access-token --resource https://codesigning.azure.net --output none
+          D="$RUNNER_TEMP/artifact-signing"
+          mkdir -p "$D"
+          curl -fsSL --retry 3 -o "$D/client.zip" "https://www.nuget.org/api/v2/package/Microsoft.ArtifactSigning.Client/$DLIB_VERSION"
+          echo "$DLIB_SHA256  $D/client.zip" | sha256sum -c -
+          unzip -q "$D/client.zip" -d "$D/client"
+          # The Azure CLI credential only: skipping the others saves a managed-identity probe per file.
+          # shellcheck disable=SC2016 # a node program, in single quotes on purpose
+          node -e '
+            const [endpoint, account, profile, file] = process.argv.slice(1);
+            require("fs").writeFileSync(file, JSON.stringify({
+              Endpoint: endpoint, CodeSigningAccountName: account, CertificateProfileName: profile,
+              ExcludeCredentials: ["ManagedIdentityCredential", "EnvironmentCredential", "WorkloadIdentityCredential",
+                "SharedTokenCacheCredential", "VisualStudioCredential", "VisualStudioCodeCredential",
+                "AzurePowerShellCredential", "AzureDeveloperCliCredential", "InteractiveBrowserCredential"],
+            }));' "$ENDPOINT" "$ACCOUNT" "$PROFILE" "$D/metadata.json"
+          SIGNTOOL=$(printf '%s\n' "/c/Program Files (x86)/Windows Kits/10/bin/"10.*/x64/signtool.exe | sort -V | tail -1)
+          [ -f "$SIGNTOOL" ] || SIGNTOOL=
+          [ -n "$SIGNTOOL" ] || { echo "::error::signtool.exe not found under the Windows 10 SDK"; exit 1; }
+          echo "signtool: $SIGNTOOL"
+          # Paths Windows reads: Tauri runs the command itself, with no shell. /d names the MSI in the UAC
+          # prompt. %1 is the file Tauri signs.
+          # shellcheck disable=SC2016 # a node program, in single quotes on purpose
+          node -e '
+            const [signtool, dlib, metadata] = process.argv.slice(1);
+            const cmd = { cmd: signtool, args: ["sign", "/v", "/fd", "SHA256", "/tr", "http://timestamp.acs.microsoft.com", "/td", "SHA256",
+              "/dlib", dlib, "/dmdf", metadata, "/d", "Feybon Studio", "%1"] };
+            require("fs").appendFileSync(process.env.GITHUB_ENV, `FEYBON_SIGN_COMMAND=${JSON.stringify(cmd)}\n`);
+          ' "$(cygpath -w "$SIGNTOOL")" "$(cygpath -w "$D/client/bin/x64/Azure.CodeSigning.Dlib.dll")" "$(cygpath -w "$D/metadata.json")"
+
+      - uses: ./.github/actions/desktop-release-build
+        with:
+          label: ${{ matrix.label }}
+          bundles: ${{ matrix.bundles }}
+          target: ${{ matrix.target }}
+          bundle-dir: ${{ matrix.bundle-dir }}
+          release: ${{ needs.plan.outputs.release }}
+          tag: ${{ needs.plan.outputs.tag }}
+          version: ${{ needs.plan.outputs.version }}
+          updater-key: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          updater-key-password: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # macOS: Tauri signs with this identity from the keychain above, and notarizes with the API key. Empty when
+          # the secrets are missing, and Tauri then signs nothing.
+          apple-signing-identity: ${{ matrix.label == 'macOS' && env.SIGN == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          apple-api-issuer: ${{ matrix.label == 'macOS' && env.SIGN == 'true' && secrets.APPLE_API_ISSUER || '' }}
+          apple-api-key: ${{ matrix.label == 'macOS' && env.SIGN == 'true' && secrets.APPLE_API_KEY || '' }}
+
+      # Proof on the runner that what ships is signed (and, on macOS, notarized and stapled). The artifact is
+      # already uploaded, so a failure here still leaves the files to inspect, and fails the run before publish.
+      - name: Check the signatures
+        if: env.SIGN == 'true'
+        env:
+          LABEL: ${{ matrix.label }}
+          B: ${{ matrix.bundle-dir }}
+        run: |
+          if [ "$LABEL" = macOS ]; then
+            APPS=("$B"/macos/*.app)
+            APP=${APPS[0]}
+            codesign --verify --deep --strict --verbose=2 "$APP"
+            xcrun stapler validate "$APP"
+            spctl --assess --type execute --verbose "$APP"
+          else
+            # The app's own exe (Tauri signs it in place before packing it), the NSIS installer and the MSI.
+            for f in desktop/src-tauri/target/release/feybon-studio.exe "$B"/nsis/*.exe "$B"/msi/*.msi; do
+              # shellcheck disable=SC2016 # a PowerShell program, in single quotes on purpose
+              powershell -NoProfile -Command '$s = Get-AuthenticodeSignature -LiteralPath $args[0]; "$($s.Status) $($s.SignerCertificate.Subject)"; if ($s.Status -ne "Valid") { exit 1 }' "$(cygpath -w "$f")"
+            done
+          fi
+
+      - name: Remove the keychain and the notary key
+        if: always() && matrix.label == 'macOS'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/feybon-signing.keychain-db" 2> /dev/null || true
+          rm -f "$RUNNER_TEMP/feybon-notary.p8" "$RUNNER_TEMP/feybon-signing.p12"
+
+  # Linux on its own job, so its apt-cached call names a literal runner that apt-cache-warm.yml can match.
+  # Linux packages carry no code signature; the AppImage carries the updater's.
+  build-linux:
+    needs: [plan, studio]
+    environment: desktop-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    name: build (Linux)
+    steps:
+      - uses: actions/checkout@v4
+      # WebKitGTK 4.1, with its GTK 3 and libsoup 3, to link the app: the same list as ci.yml's desktop-build,
+      # so both restore the one cache entry apt-cache-warm.yml keeps warm.
+      - name: Install WebKitGTK, from the cache
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: libwebkit2gtk-4.1-dev
+      # The AppImage bundler copies xdg-open in (desktop/README.md, "Build and run"). The ubuntu-24.04 image
+      # ships xdg-utils with its Chrome, so this checks rather than installs: a new apt list would need its
+      # own warmer row, a matrix leg every 30 minutes for a workflow that runs about once a month.
+      - name: xdg-open, for the AppImage
+        run: |
+          command -v xdg-open || { echo "::error::xdg-open is not on this runner image. Add xdg-utils to the apt-cached list above, and its row to apt-cache-warm.yml."; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install desktop deps (the Tauri CLI)
+        run: npm ci --prefix desktop
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-dist
+          path: docs/dist
+      - uses: ./.github/actions/desktop-release-build
+        with:
+          label: Linux
+          bundles: deb,rpm,appimage
+          bundle-dir: desktop/src-tauri/target/release/bundle
+          release: ${{ needs.plan.outputs.release }}
+          tag: ${{ needs.plan.outputs.tag }}
+          version: ${{ needs.plan.outputs.version }}
+          updater-key: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          updater-key-password: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  publish:
+    needs: [plan, build, build-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: desktop-release
+    permissions:
+      contents: write # create the release and upload its files; used only on a tag push
+    env:
+      RELEASE: ${{ needs.plan.outputs.release }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: release
+          merge-multiple: true
+
+      # A release needs every platform's updater bundle and signature (--require-all); a dry run writes
+      # what it has and names the gaps.
+      - name: latest.json
+        run: |
+          ls -l release
+          REQUIRE=()
+          [ "$RELEASE" = true ] && REQUIRE=(--require-all)
+          node desktop/scripts/release-assets.mjs manifest release \
+            --version "$VERSION" \
+            --base-url "$GITHUB_SERVER_URL/$GH_REPO/releases/download/$TAG" \
+            --notes "Feybon Studio $VERSION: $GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG" \
+            --out latest.json \
+            "${REQUIRE[@]}"
+          cat latest.json
+
+      - name: Upload the dry run's latest.json
+        if: env.RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-latest-json
+          path: latest.json
+          retention-days: 14
+
+      # The versioned release first, as a draft until every file is on it, then latest.json, so no installed copy
+      # is ever offered a file that is not there yet. --latest=false on both: the repo's "latest" release is the
+      # npm package's.
+      - name: Publish the release
+        if: env.RELEASE == 'true'
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --latest=false \
+              --title "Feybon Studio $VERSION" \
+              --notes "Feybon Studio $VERSION for macOS (universal .dmg), Windows (.exe for you, .msi for IT) and Linux (.deb, .rpm, .AppImage). Installed copies update themselves."
+          fi
+          gh release upload "$TAG" release/* --clobber
+          gh release edit "$TAG" --draft=false --latest=false
+      - name: Point the updater at it
+        if: env.RELEASE == 'true'
+        run: |
+          LATEST=feybon-studio-desktop-latest
+          if ! gh release view "$LATEST" > /dev/null 2>&1; then
+            gh release create "$LATEST" --latest=false --target "$GITHUB_SHA" \
+              --title 'Feybon Studio: update manifest' \
+              --notes 'Holds latest.json, which installed copies of Feybon Studio read to find the newest release. The installers are on each feybon-studio-desktop-vX.Y.Z release.'
+          fi
+          # Never point backwards: a tag below the version installed copies are already offered (a fix on an
+          # older line) publishes its release but leaves latest.json alone. A manifest that exists but cannot be
+          # read fails the step: guessing "none" could move every installed copy back.
+          CURRENT=''
+          ASSETS=$(gh release view "$LATEST" --json assets --jq '.assets[].name')
+          if grep -qx latest.json <<< "$ASSETS"; then
+            gh release download "$LATEST" --pattern latest.json --output "$RUNNER_TEMP/current.json"
+            CURRENT=$(node -p "require(process.argv[1]).version" "$RUNNER_TEMP/current.json")
+          fi
+          if [ -n "$CURRENT" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
+            echo "::warning title=latest.json kept::latest.json offers $CURRENT, newer than $VERSION, so it was left as it is. $TAG is published; installed copies stay on $CURRENT."
+            exit 0
+          fi
+          gh release upload "$LATEST" latest.json --clobber
+          echo "### Feybon Studio $VERSION released" >> "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

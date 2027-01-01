@@ -48,6 +48,7 @@ test('the script stamps desktop/package.json, which tauri.conf.json reads', () =
 		fs.mkdirSync(path.join(dir, 'scripts'));
 		fs.mkdirSync(path.join(dir, 'src-tauri'));
 		fs.copyFileSync(SCRIPT, path.join(dir, 'scripts', 'version.mjs'));
+		fs.copyFileSync(path.join(path.dirname(SCRIPT), 'run-main.mjs'), path.join(dir, 'scripts', 'run-main.mjs'));
 		const conf = path.join(dir, 'src-tauri', 'tauri.conf.json');
 		const withKey = (pubkey) => fs.writeFileSync(conf, JSON.stringify({ plugins: { updater: { pubkey } } }));
 		withKey('dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk=');
