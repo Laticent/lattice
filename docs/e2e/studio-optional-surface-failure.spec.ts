@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectNotice, forgetKeptNotices, keepNotices } from './notices';
 import { cutNetwork, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
-import { CHROME, railButtons, waitForStudioPaint } from './studio-fixture';
+import { CHROME, railButtons, setCodeEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // THE SLIDE MAP, FIND, THE DELETED LIST AND COMPOSE FAIL ALONE (#4724). Each loads its code on the click, so with no network the
 // first press fails. That used to replace the whole Studio with the Reload card, and the open map was remembered, so
@@ -57,8 +57,7 @@ const failsAlone = async ({ page }: { page: Page }) => {
 		await cutNetwork(server);
 
 		await page.locator('.cm-content').first().focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
+		await setCodeEditorContent(page, 'Deck source', `# Offline\n\n${TYPED}\n`); // not a bare select-all and insert (gotchas/browser-engine.md)
 
 		await press(page, 'Slide map');
 		await expectNotice(page, "The slide map couldn't open.");
@@ -178,8 +177,7 @@ const composeFailsAlone = async ({ page }: { page: Page }) => {
 		expect(hits.filter((p) => /\/_astro\/ComposeView\./.test(p)), 'Compose was fetched online, so nothing here can fail').toEqual([]);
 		await cutNetwork(server);
 		await source.focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
+		await setCodeEditorContent(page, 'Deck source', `# Offline\n\n${TYPED}\n`); // not a bare select-all and insert (gotchas/browser-engine.md)
 
 		await press(page, 'Compose', page.locator('button', { hasText: /^Compose$/ }));
 		await expectNotice(page, "Compose couldn't open.");

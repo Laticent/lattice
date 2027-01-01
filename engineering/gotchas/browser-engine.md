@@ -400,6 +400,20 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   passes 3 of 3 in that same Firefox.
 - **Removable when:** the driver checks `readyState` after a navigation, as it does for a tab's first blank page.
 
+## On Playwright's Firefox, typing over a selection can leave the Studio's editor empty
+
+- **Symptom:** a `gecko` test selects all in the deck editor and calls `keyboard.insertText(deck)`. The editor ends up empty, and
+  a later step fails (`studio-warm-offline.spec.ts`, "a diagram never rendered online draws offline": `none svg=false`). Seen in
+  3 of 192 such steps on a loaded machine.
+- **Cause:** over a selection of several lines, CodeMirror deletes the selection at `compositionstart`, and the Studio re-renders.
+  The browser then writes the text into the page, where CodeMirror reads it in a microtask. Firefox's driver sends all these
+  events from one script, so no microtask runs between them, and React's, queued first, can go before CodeMirror's. React's effect
+  dispatches to the editor (here the completion sources, `Editor.tsx`), and an update drops page changes CodeMirror has not read.
+- **A person does not meet it:** the browser sends their events one by one, and CodeMirror has read each before React can run.
+- **Fix:** `setCodeEditorContent` (`docs/e2e/studio-fixture.ts`). It deletes, waits for an empty editor, then inserts: with no
+  selection nothing is dispatched at `compositionstart`. It uses only the keyboard, so it also works offline.
+- **Still typing this way:** `filo-undo.spec.ts`, "Filo measures every kind of history step", which needs the replace to be one step.
+
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
 - **Symptom:** In Safari or any iPhone browser, a photo pasted into the Studio as a `data:` URL never gets its
