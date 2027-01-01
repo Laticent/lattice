@@ -147,10 +147,9 @@ function useOneSlideStage(explore: boolean): boolean {
 /** A PHONE TURNED SIDEWAYS IN EDIT SHOWS EXPLORE. There is no room for an editor, and Explore already does what is wanted
  *  then: the editor's deck, opened on the slide the caret is in, with Prev and Next. Upright again, Edit is back. It is
  *  the same switch the toggle makes, so the words, the caret and the undo history are kept the same way. What is stored
- *  stays Edit: the person never chose Explore. Returns the function that makes Explore the person's choice after all. */
-function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit', turned?: boolean) => void): () => void {
+ *  stays Edit: the person never chose Explore. `fromEdit` says that turning back goes to Edit (`stayInExplore` ends that). */
+function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit', turned?: boolean) => void, fromEdit: React.RefObject<boolean>): void {
 	const sideways = usePlaygroundSideways();
-	const fromEdit = React.useRef(false);
 	React.useEffect(() => {
 		if (sideways && view === 'edit') {
 			fromEdit.current = true;
@@ -164,16 +163,19 @@ function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'ed
 			fromEdit.current = false;
 			setViewMode('edit');
 		}
-	}, [sideways, view, setViewMode]);
-	return React.useCallback(() => {
-		if (!fromEdit.current) return;
-		fromEdit.current = false;
-		try {
-			localStorage.setItem(VIEW_KEY, 'read');
-		} catch {
-			/* private mode */
-		}
-	}, []);
+	}, [sideways, view, setViewMode, fromEdit]);
+}
+/** Explore is the person's choice after all: a deck or a layout picked while the phone is sideways, or a tour that began there.
+ *  Turning back must not go to Edit then, which would put the picked deck over their own. */
+function stayInExplore(fromEdit: React.RefObject<boolean>): boolean {
+	if (!fromEdit.current) return false;
+	fromEdit.current = false;
+	try {
+		localStorage.setItem(VIEW_KEY, 'read');
+	} catch {
+		/* private mode */
+	}
+	return true;
 }
 
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
@@ -463,6 +465,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	walkRef.current = walk;
 	const exploreSourceRef = React.useRef<string | null>(null);
 	const planBeforeTurnRef = React.useRef<Walk | null>(null);
+	const turnedFromEditRef = React.useRef(false);
 	const planCacheRef = React.useRef(new Map<string, Plan>());
 	// Components whose plan the server ANSWERED for and that answer was not a plan (a 404 after a deploy, a malformed
 	// file). A thrown fetch never lands here: a reload aborts the fetch in flight, and treating that as "missing" would
@@ -1129,6 +1132,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				const targetWaits = openOn >= 0 && viewRef.current === 'read';
 				if (targetWaits && walkForRead !== null && walkRef.current !== null) {
 					exploreFlatRef.current = -1;
+					const opened = exploreSourceRef.current;
 					void (async () => {
 						try {
 							const ix = await r.index?.();
@@ -1137,7 +1141,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 							const page = pageOfFlat(ix, openOn);
 							const cur = walkRef.current;
 							const f = frameRef.current;
-							if (page < 0 || viewRef.current !== 'read' || !cur || !f) return;
+							// Another deck picked meanwhile opens on its own first slide.
+							if (page < 0 || viewRef.current !== 'read' || exploreSourceRef.current !== opened || !cur || !f) return;
 							// A deck walk's index is the page; a plan walk's is the slide group that page belongs to.
 							let at = page;
 							if (cur.kind === 'plan') {
@@ -1660,6 +1665,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				setWalkNotice(null);
 			}
 			setSource(md);
+			if (turnedFromEditRef.current) exploreSourceRef.current = md; // the turned phone shows the editor's deck
 			saveSource();
 			setSourceVersion((v) => v + 1);
 			syncPickers();
@@ -1697,6 +1703,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const onPickLayout = React.useCallback(
 		(name: string) => {
 			if (!catalog[name]) return;
+			stayInExplore(turnedFromEditRef);
+			exploreFlatRef.current = -1; // the caret's slide is of the deck before
 			// A PICK IS A BROWSE ACTION, IN BOTH MODES — it shows you that component. Reported
 			// from a real iPhone as the surprise it was: the same tap walked the component's
 			// twelve-slide GALLERY in Explore and loaded its one-slide SAMPLE in Edit, and on a
@@ -1761,6 +1769,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// and the examples (fetched on demand), so both land the same way.
 	const openGalleryDeck = React.useCallback(
 		(id: string, src: string) => {
+			stayInExplore(turnedFromEditRef);
+			exploreFlatRef.current = -1; // the caret's slide is of the deck before
 			// A gallery is a deck to explore — walk it in place (slide-index
 			// positions; no plan exists for authored decks). Always land in Explore,
 			// so loading one from Edit flips to the rendered view and the mode/pane
@@ -1771,6 +1781,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			walkRef.current = w;
 			setWalkNotice(null);
 			exploreSourceRef.current = src;
+			// The frame still shows the deck before. No landing or scroll of that one may say where this one is.
+			landEpochRef.current++;
+			bandSigRef.current = 'another deck';
 			viewRef.current = 'read';
 			setView('read');
 			try {
@@ -1867,6 +1880,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			const parked = localStorage.getItem(BACKUP_KEY);
 			if (parked == null) return;
 			setSource(parked);
+			if (turnedFromEditRef.current) exploreSourceRef.current = parked;
 			saveSource();
 			setSourceVersion((v) => v + 1);
 			syncPickers();
@@ -2486,7 +2500,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
-	const chooseExplore = useExploreSideways(view, setViewMode);
+	useExploreSideways(view, setViewMode, turnedFromEditRef);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
 	// Applied automatically when the draft is pristine (identical UX on the
@@ -2721,11 +2735,16 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const onSetView = (e: Event) => {
 			const v = (e as CustomEvent).detail;
 			if ((v === 'read' || v === 'edit') && v !== viewRef.current) setViewMode(v);
-			else if (v === 'read') chooseExplore();
+			else if (v === 'read' && stayInExplore(turnedFromEditRef)) {
+				// The layout is walked again, at the step it was on, with its Step list, its address and the way to the next one.
+				const before = planBeforeTurnRef.current;
+				planBeforeTurnRef.current = null;
+				if (before?.kind === 'plan') void startWalkRef.current(before.plan.name, before.plan.slides[before.index]?.kind ?? null);
+			}
 		};
 		document.addEventListener('pg-set-view', onSetView);
 		return () => document.removeEventListener('pg-set-view', onSetView);
-	}, [setViewMode, chooseExplore]);
+	}, [setViewMode]);
 
 	// ── The deck's three input verbs, and the scroll that reads them back ───────
 	//

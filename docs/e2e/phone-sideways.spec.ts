@@ -233,6 +233,48 @@ test('a tour that began in Explore and ends by a turn in its Edit step leaves Ex
 	await expect(page.locator('.pg-bar')).toBeVisible();
 	await expect(body).toHaveAttribute('data-view', 'read');
 	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
+	// Still the layout's own walk: its name is in the address, and Next can go on to the next layout.
+	await expect.poll(() => new URL(page.url()).searchParams.get('c')).toBe('kpi');
+	await expect(page.locator('#pg-step')).not.toHaveText('—');
+});
+
+test('a reset while sideways shows the example, and it is in the editor when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	await editSlideFive(page);
+	await page.locator('#pg-galleries-trigger').click();
+	const sheet = page.locator('[data-slot="sheet-content"]');
+	await expect(sheet).toBeVisible();
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect(page.locator('#pg-pane-editor')).toBeHidden();
+	await sheet.getByRole('button', { name: /^Reset to/ }).click();
+	await sheet.getByRole('button', { name: /^Replace your draft/ }).click();
+	await expect(page.frameLocator('#preview').getByText('Body 5 EDITED')).toHaveCount(0);
+	await expect(sheet).toHaveCount(0);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await expect(page.locator('.cm-content')).not.toContainText('Slide number');
+});
+
+test('a gallery picked while sideways leaves the deck in the editor alone when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	await editSlideFive(page);
+	const draft = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
+	await expect.poll(draft).toContain('EDITED');
+	const before = await draft();
+	await page.locator('#pg-galleries-trigger').click();
+	const sheet = page.locator('[data-slot="sheet-content"]');
+	await expect(sheet).toBeVisible();
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect(page.locator('#pg-pane-editor')).toBeHidden();
+	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
+	await expect(sheet).toHaveCount(0);
+	await expect(page.locator('.pg-walk-pos')).toHaveText(/^1 \/ \d+$/);
+	await expect(page.locator('.pg-walk-pos')).not.toHaveText('1 / 8');
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.pg-bar')).toBeVisible();
+	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
+	expect(await draft()).toBe(before);
+	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
 });
 
 test('sideways, Prev and Next stand beside the slide, a tap steps one slide, and a long label moves no button @webkit-phone @crosswidth', async ({ page }) => {
