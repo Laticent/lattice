@@ -13,15 +13,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { paste, savedDeck } from './compose-insert';
+import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
+import { storagePin } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
-import { storedDecks } from './vault-profile';
+import { onVault, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
-/** The deck source this page holds: what the Studio last saved. */
-const sourceOf = (page: Page) => savedDeck(page);
+/** The deck source this page holds: what the Studio last saved. It waits for a save that is on its way, so a check that words
+ *  are NOT there never passes on a deck it could not read. */
+async function sourceOf(page: Page): Promise<string> {
+	let text: string | null = null;
+	await expect.poll(async () => (text = await savedText(page)) !== null, { message: 'the deck is saved', timeout: 20_000 }).toBe(true);
+	return text ?? '';
+}
 
 /** The undo chord as the page's platform binds it (studio-filo.ts `undoChord`). */
 async function undoChord(page: Page): Promise<void> {
@@ -214,11 +220,14 @@ async function liveSession(
 	const opts = {
 		baseURL: info.project.use.baseURL,
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
+		// Decks live in the storage vault here, as everyone's do. Two tabs on one deck meet only there (#4693).
+		storageState: storagePin({ deck: false }),
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
 	const hctx = await browser.newContext(opts);
 	const gctx = await browser.newContext(opts);
 	open.push(hctx, gctx);
+	for (const c of [hctx, gctx]) await onVault(c);
 	await relay.attach(hctx);
 	await relay.attach(gctx);
 	// Keep every peer connection the pages make, so a failed connection can say why (below).
@@ -286,7 +295,7 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
-/** The deck as Source shows it. `sourceOf` reads the first saved deck, which can be another one once there are two. */
+/** The deck as Source shows it, saved or not. */
 const shown = (page: Page) =>
 	page.locator('.cm-content').evaluate((el) => {
 		const copy = el.cloneNode(true) as HTMLElement;
@@ -1394,13 +1403,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 			});
 		});
 		const { host, guest } = pair;
-		// The deck moves into the vault, as every author's is; the suite keeps decks out of it otherwise.
 		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
-		await host.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
-		await host.reload();
-		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		await expect.poll(async () => Object.keys(await storedDecks(host)).length, { message: 'witness: the vault holds the deck', timeout: 30_000 }).toBeGreaterThan(0);
-		await expect.poll(() => host.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length), { timeout: 60_000 }).toBe(0);
 
 		await host.evaluate(() => sessionStorage.setItem('no-copy', '1'));
 		await host.reload();
