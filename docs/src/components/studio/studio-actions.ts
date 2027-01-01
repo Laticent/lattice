@@ -4,8 +4,7 @@
 // in ./tours; this is the vocabulary they all speak.
 
 /** The Studio setters the demo's `act` closures drive (each bound to real state in the hook).
- *  Only what `first-look` uses: the nine setters the retired tours alone called left with them, and
- *  the lessons' verbs live in the shared action list (studio-commands.ts). */
+ *  The lessons' verbs live in the shared action list (studio-commands.ts). */
 export type StudioActions = {
 	openDeckMenu: (open: boolean) => void;
 	createFirstDeck: () => void;

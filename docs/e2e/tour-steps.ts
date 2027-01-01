@@ -9,20 +9,25 @@ import { expect, gotoStudio, openShowMe, test } from './studio-fixture';
 // below, which is written from the words, not from the tour's own script, so the two can disagree:
 //
 //   - the lines are these, in this order, and no others;
-//   - the cursor comes to rest on the named control, on screen, with nothing over it (not even the caption or Exit);
+//   - the cursor comes to rest on the named control, on screen, and neither the caption nor Exit lies over it or over
+//     the title of the panel it opened;
 //   - the panel the line is about opens, stays while it is explained, and no other one is open then;
 //   - the thing the line promises happens (the slide turns, the chart is drawn);
-//   - at the end nothing is left open, and the visitor has the view they had before.
+//   - at the end nothing is left open, and the visitor has the view they had before;
+//   - Go further opens the next tour, and stopping that one gives the view back too.
 
-export type Device = 'phone' | 'tablet' | 'tabletSideways' | 'desktop';
+export type Device = 'phone' | 'tabletNarrow' | 'tablet' | 'tabletSideways' | 'desktop';
 export const SIZE: Record<Device, { width: number; height: number }> = {
 	phone: { width: 390, height: 844 },
+	/** An iPad mini: under 768 px the header drops Present and Share, and Present drops Stage. */
+	tabletNarrow: { width: 744, height: 1133 },
 	tablet: { width: 820, height: 1180 },
 	tabletSideways: { width: 1180, height: 820 },
 	desktop: { width: 1440, height: 900 },
 };
 export const TOURS = ['welcome', 'read', 'craft', 'present', 'share', 'first-look'] as const;
 type Tour = (typeof TOURS)[number];
+const NEXT: Partial<Record<Tour, Tour>> = { welcome: 'read', read: 'craft', craft: 'present', present: 'share' };
 
 type Row = {
 	/** How the line starts. */
@@ -33,6 +38,8 @@ type Row = {
 	open?: string;
 	/** The panel opens or closes on a word of this line, so it shows for a part of it only. */
 	part?: boolean;
+	/** The ☰ menu is the way to it. */
+	menu?: boolean;
 	/** Slides the line shows, by number: each must be the current one at some moment of it. */
 	slides?: number[];
 	/** Words the live slide must show during it. */
@@ -47,6 +54,7 @@ function script(tour: Tour, device: Device): Row[] {
 	const phone = device === 'phone';
 	const wide = device === 'tabletSideways' || device === 'desktop';
 	const touch = device !== 'desktop';
+	const narrow = device === 'tabletNarrow';
 	const menu = /^(Menu|More controls)\b/;
 	// A phone's sheet holds both scopes under one name; beside the slide the heading names the scope.
 	const deckTitle = phone ? 'Settings' : 'Deck settings';
@@ -61,14 +69,14 @@ function script(tour: Tour, device: Device): Row[] {
 				{ says: 'Every slide in your deck lives in this strip', at: /Slide navigator/, slides: [1, 3] },
 				{ says: 'New slide brings you', at: /^New slide/ },
 			];
-			const look: Row = { says: 'Deck settings hold the palette', at: /Choose deck palette/, open: deckTitle };
+			const look: Row = { says: 'Deck settings hold the palette', at: /Choose deck palette/, open: deckTitle, menu: !phone && !wide };
 			const posture: Row = { says: 'Read shows only the slides', at: /(Read|Write|Craft) — / };
 			const ends: Row[] = [
-				{ says: 'When you’re ready, Present plays', at: /^Present/ },
-				{ says: 'Everything you can send someone lives under Share', at: /^Share/ },
+				{ says: 'When you’re ready, Present plays', at: /^Present/, menu: narrow },
+				{ says: 'Everything you can send someone lives under Share', at: /^Share/, menu: narrow },
 				{ says: 'That is the whole shape of it' },
 			];
-			if (phone) return [{ says: 'Welcome to Feybon' }, write, layout, source, preview, ...strip, look, { says: 'Search finds everything', at: /^Search/, open: 'Menu' }, ...ends];
+			if (phone) return [{ says: 'Welcome to Feybon' }, write, layout, source, preview, ...strip, look, { says: 'Search finds everything', at: /^Search/, open: 'Menu', menu: true }, ...ends];
 			const tools: Row[] = wide ? [{ says: 'Reshape shows', at: /^Reshape slide/ }, source, { says: 'Some problems have one sure fix', at: /^Fix all issues/ }] : [layout, source];
 			return [{ says: 'Welcome to Feybon' }, write, preview, ...strip, ...tools, posture, look, { says: 'Search finds everything', at: /^Search/ }, ...ends];
 		}
@@ -76,36 +84,36 @@ function script(tour: Tour, device: Device): Row[] {
 			return [
 				{ says: 'This is Read' },
 				{ says: 'The strip along the bottom', at: /Slide navigator/, slides: [1, 3] },
-				{ says: 'Light and dark are in the menu', at: /^Dark/, open: 'Menu' },
+				{ says: 'Light and dark are in the menu', at: /^Dark/, open: 'Menu', menu: true },
 				{ says: 'Read as an article turns', at: /^Read as an article/ },
 				{ says: 'Back to the deck', at: /^Back to the deck/ },
 				{ says: 'And Edit this slide', at: /^Edit this slide/ },
-				{ says: 'Present and Share are', at: /^Present/ },
+				{ says: 'Present and Share are', at: /^Present/, menu: narrow },
 				{ says: 'That is Read' },
 			];
 		case 'craft': {
-			const deck: Row = { says: 'Deck settings change the whole deck', at: wide ? /^Deck scope/ : /^Slide & deck/, open: deckTitle };
+			const deck: Row = { says: 'Deck settings change the whole deck', at: wide ? /^Deck scope/ : /^Slide & deck/, open: deckTitle, menu: !phone && !wide };
 			const slide: Row = { says: 'Slide settings change the slide', at: wide ? /^Slide settings/ : /^Slide scope/, open: slideTitle };
 			const tail: Row[] = [
-				{ says: 'Version history keeps', at: /^Version history/, open: 'Version history' },
-				{ says: 'And Settings is your workspace', at: /^Settings/, open: 'Settings' },
+				{ says: 'Version history keeps', at: /^Version history/, open: 'Version history', menu: true },
+				{ says: 'And Settings is your workspace', at: /^Settings/, open: 'Settings', menu: true },
 				{ says: 'That is every panel' },
 			];
 			const named = (bar: RegExp, row: RegExp) => (wide ? bar : row);
 			return [
 				{ says: phone ? 'This is the full workshop' : 'This is Craft', at: phone || wide ? /^Toggle Coach/ : menu },
-				{ says: 'Coach reads your deck', at: phone || wide ? /^Toggle Coach/ : /^Coach/, open: 'Coach' },
-				{ says: 'Chat is the assistant', at: phone || wide ? /^Toggle Chat/ : /^Chat/, open: 'Chat' },
-				{ says: 'Live lets you', at: named(/^Toggle Live/, /^Live/), open: 'Live' },
-				{ says: 'Library holds', at: named(/^Open Library/, /^Library/), open: 'Library' },
-				{ says: 'Views are for', at: named(/^Toggle Reader views/, /^Reader views/), open: 'Reader views' },
+				{ says: 'Coach reads your deck', at: phone || wide ? /^Toggle Coach/ : /^Coach/, open: 'Coach', menu: !phone && !wide },
+				{ says: 'Chat is the assistant', at: phone || wide ? /^Toggle Chat/ : /^Chat/, open: 'Chat', menu: !phone && !wide },
+				{ says: 'Live lets you', at: named(/^Toggle Live/, /^Live/), open: 'Live', menu: !wide },
+				{ says: 'Library holds', at: named(/^Open Library/, /^Library/), open: 'Library', menu: !wide },
+				{ says: 'Views are for', at: named(/^Toggle Reader views/, /^Reader views/), open: 'Reader views', menu: !wide },
 				...(wide ? [slide, deck] : [deck, slide]),
 				...tail,
 			];
 		}
 		case 'present':
 			return [
-				{ says: 'Present plays your deck full screen', at: /^Present/, open: PRESENT, part: true },
+				{ says: 'Present plays your deck full screen', at: /^Present/, open: PRESENT, part: true, menu: narrow },
 				{ says: touch ? 'Swipe to move' : 'Move with the arrow keys', at: /^Next slide/, open: PRESENT, slides: [1, 2] },
 				{ says: 'Slides', at: /^Slides/, open: PRESENT },
 				{ says: 'Venue sets', at: /^Venue/, open: PRESENT },
@@ -119,7 +127,7 @@ function script(tour: Tour, device: Device): Row[] {
 		case 'share': {
 			const row = (says: string, at: RegExp): Row => ({ says, at, open: 'Share' });
 			return [
-				row('Share is where', /^Share/),
+				{ ...row('Share is where', /^Share/), menu: narrow },
 				row('Collaborate live', /^Collaborate live/),
 				row('Present link', /^Present link/),
 				row('PDF gives', /^PDF/),
@@ -153,8 +161,10 @@ function script(tour: Tour, device: Device): Row[] {
 
 type Seen = {
 	say: string;
-	/** Every place the cursor came to rest, as the names around it from the inside out; "covered by …" when something lay over it. */
-	at: string[];
+	/** Every place the cursor came to rest: the names around it from the inside out, whether the caption or Exit lay over it, and how long (ms). */
+	rests: { at: string; covered: boolean; ms: number }[];
+	/** How long the caption or Exit lay over the title of an open panel (ms). */
+	titleCovered: number;
 	/** What was open, as titles, and for how long (ms). */
 	open: Record<string, number>;
 	slides: number[];
@@ -183,14 +193,15 @@ function watch(): void {
 	const title = (e: Element) => (e.querySelector('[aria-label="Exit present"]') ? 'Present' : e.getAttribute('role') === 'menu' ? (e.querySelector('[data-demo="mode-dark"]') ? 'Menu' : '') : (e.querySelector('h2')?.textContent ?? e.getAttribute('aria-label') ?? '').trim().replace(/^Share “.*/, 'Share'));
 	setInterval(() => {
 		const now = performance.now();
-		const since = now - before;
+		// A page that froze says nothing about the time it was frozen.
+		const since = Math.min(now - before, 250);
 		before = now;
 		const stage = document.querySelector('.vetrina-stage');
 		const say = stage?.querySelector('.vetrina-narration')?.textContent?.trim() ?? '';
 		if (!stage || !say || /^(click|press) anywhere/.test(say)) return;
 		let line = log.at(-1);
 		if (line?.say !== say) {
-			line = { say, at: [], open: {}, slides: [], drawn: '', lost: 0 };
+			line = { say, rests: [], titleCovered: 0, open: {}, slides: [], drawn: '', lost: 0 };
 			log.push(line);
 		}
 		const words = stage.querySelector('.vetrina-narration')?.getBoundingClientRect();
@@ -198,18 +209,20 @@ function watch(): void {
 		const cursor = document.querySelector<HTMLElement>('.vetrina-cursor');
 		const x = Number.parseFloat(cursor?.style.left ?? '');
 		const y = Number.parseFloat(cursor?.style.top ?? '');
+		// What is painted over the page: the words, Exit, or the bar. The gradient style's own box spans the screen and hides nothing.
+		const over = [...document.querySelectorAll('.vetrina-caption, .vetrina-narration, .vetrina-exit')].filter((e) => !e.matches('.vetrina-caption') || getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.getBoundingClientRect());
 		if (x === last.x && y === last.y) {
-			// What is painted there: the words, Exit, or the bar. The gradient style's own box spans the screen and hides nothing.
-			const over = [...document.querySelectorAll('.vetrina-caption, .vetrina-narration, .vetrina-exit')].find((e) => {
-				if (e.matches('.vetrina-caption') && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)') return false;
-				const r = e.getBoundingClientRect();
-				return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-			});
-			const at = (over ? `covered by ${over.className}: ` : '') + names(document.elementsFromPoint(x, y).find((e) => !e.closest('.vetrina-stage')) ?? null);
-			if (!line.at.includes(at)) line.at.push(at);
+			const covered = over.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+			const at = names(document.elementsFromPoint(x, y).find((e) => !e.closest('.vetrina-stage')) ?? null);
+			const rest = line.rests.at(-1);
+			if (rest?.at === at && rest.covered === covered) rest.ms += since;
+			else line.rests.push({ at, covered, ms: since });
 		}
 		last = { x, y };
-		const open = [...document.querySelectorAll('[role="dialog"], [role="menu"], [data-studio-pane], [data-settings-dock]')].filter((e) => shown(e)).map(title).filter(Boolean);
+		const panels = [...document.querySelectorAll('[role="dialog"], [role="menu"], [data-studio-pane], [data-settings-dock]')].filter((e) => shown(e));
+		const open = panels.map(title).filter(Boolean);
+		const titles = panels.flatMap((e) => [...e.querySelectorAll('h2')].slice(0, 1)).map((e) => e.getBoundingClientRect());
+		if (titles.some((t) => t.width && over.some((r) => t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top))) line.titleCovered += since;
 		const key = [...new Set(open)].sort().join(' + ');
 		line.open[key] = (line.open[key] ?? 0) + since;
 		const inPresent = [...document.querySelectorAll('[role="dialog"]')].find((e) => e.querySelector('[aria-label="Exit present"]'));
@@ -233,13 +246,17 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 			return;
 		}
 		const where = `"${row.says}"`;
-		if (row.at && !line.at.some((a) => a.split(' < ').some((n) => row.at?.test(n)))) out.push(`${where}: the cursor should rest on ${row.at}, and rested on ${JSON.stringify(line.at)}`);
+		const named = (r: Seen['rests'][number]) => r.at.split(' < ').some((n) => row.at?.test(n));
+		if (row.at && !line.rests.some((r) => !r.covered && named(r))) out.push(`${where}: the cursor should rest on ${row.at} in plain sight, and its rests were ${JSON.stringify(line.rests)}`);
+		if (row.at) for (const r of line.rests) if (r.covered && r.ms > 1000) out.push(`${where}: the caption lay over the cursor on "${r.at}" for ${Math.round(r.ms)} ms`);
+		// Only where the line opens the panel: a line about a row low in it may put the caption over the title.
+		if (row.open !== rows[i - 1]?.open && line.titleCovered > 1000) out.push(`${where}: the caption lay over the panel's title for ${Math.round(line.titleCovered)} ms`);
 		if (row.open && (line.open[row.open] ?? 0) < (row.part ? 500 : EXPLAINED_MS)) out.push(`${where}: "${row.open}" should be open alone, and what was open is ${JSON.stringify(line.open)}`);
-		// Anything else that was open. The menu is the way to a panel; where every pane shares one slot, the last one stays until this one takes its
-		// place, and so does the other tab of the settings panel.
+		// Anything else that was open. The menu may show on a line that goes through it and at the end of the line before; where every pane shares
+		// one slot, the last one stays until this one takes its place, and so does the other tab of the settings panel.
 		const before = rows[i - 1]?.open ?? '';
 		const takesItsPlace = oneSlot || row.open === PRESENT || (row.open === 'Slide settings' && before === 'Deck settings');
-		const allowed = new Set(['', row.open ?? '', 'Menu', ...(takesItsPlace ? [before] : [])]);
+		const allowed = new Set(['', row.open ?? '', ...(row.menu || rows[i + 1]?.menu ? ['Menu'] : []), ...(takesItsPlace ? [before] : [])]);
 		for (const k of Object.keys(line.open)) if (!allowed.has(k)) out.push(`${where}: "${k}" was left open`);
 		for (const n of row.slides ?? []) if (!line.slides.includes(n)) out.push(`${where}: slide ${n} should show, and the slides were ${JSON.stringify(line.slides)}`);
 		if (line.lost > 500) out.push(`${where}: the words were off the screen for ${Math.round(line.lost)} ms`);
@@ -251,41 +268,80 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 	return out;
 }
 
-/** What the visitor has on screen: the pane or the stop they chose, the slide, light or dark. */
+/** What the visitor has on screen: the pane or the stop they chose, the panels beside it, the slide, light or dark. */
 const view = (page: Page) =>
-	page.evaluate(() => ({
-		// The bars only: what the editor's own toolbar has pressed follows the caret.
-		pressed: [...document.querySelectorAll('header [aria-pressed="true"], nav [aria-pressed="true"], fieldset [aria-pressed="true"]')].filter((e) => e.getClientRects().length && !e.closest('[role="dialog"], #studio-pane-editor')).map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim()).sort(),
-		mode: document.documentElement.dataset.mode,
-		slide: document.querySelector('[aria-label="Slide navigator"] [aria-current="true"]')?.getAttribute('aria-label'),
-	}));
+	page.evaluate(() => {
+		const seen = (e: Element) => e.getClientRects().length > 0 && !e.closest('[inert], [data-state="closed"]');
+		return {
+			// The bars only: what the editor's own toolbar has pressed follows the caret.
+			pressed: [...document.querySelectorAll('header [aria-pressed="true"], nav [aria-pressed="true"], fieldset [aria-pressed="true"]')].filter((e) => seen(e) && !e.closest('[role="dialog"], #studio-pane-editor')).map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim()).sort(),
+			open: [...document.querySelectorAll('[role="dialog"], [role="menu"], [data-studio-pane], [data-settings-dock]')].filter(seen).map((e) => e.querySelector('h2')?.textContent?.trim() ?? e.getAttribute('role') ?? '').filter(Boolean).sort(),
+			mode: document.documentElement.dataset.mode,
+			slide: document.querySelector('[aria-label="Slide navigator"] [aria-current="true"]')?.getAttribute('aria-label'),
+		};
+	});
 
-export async function everyStep(page: Page, tour: Tour, device: Device): Promise<void> {
-	await page.setViewportSize(SIZE[device]);
+const stage = (page: Page) => page.locator('.vetrina-stage');
+
+/** Open the Studio at this size, in a view of the visitor's own: the third slide, and the stop, pane or panel given. */
+async function visit(page: Page, device: Device, own: 'Read' | 'Write' | 'Craft' | 'Coach'): Promise<Awaited<ReturnType<typeof view>>> {
+	// A phone project brings its own size, with the browser's bars taken off.
+	if (test.info().project.name !== 'webkit-phone') await page.setViewportSize(SIZE[device]);
 	// Captions only: the recorded voice keeps the same time, and no machine has to play it.
 	await page.route('**/lesson-voice/**', (r) => r.abort());
-	const stalled: string[] = [];
-	page.on('console', (m) => {
-		if (m.text().includes('until() advanced')) stalled.push(m.text());
-	});
 	// Compose, as the Studio ships; the fixture would open Source.
 	await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ editMode: 'compose', ...JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}') })));
 	await gotoStudio(page);
-	// A view of the visitor's own: the third slide, and on a phone the editor.
 	await page.locator('[aria-label^="Slide 3"]').first().click();
 	await expect(page.locator('[aria-label="Slide navigator"] [aria-current="true"]')).toHaveAttribute('aria-label', /^Slide 3/);
 	if (device === 'phone') await page.getByRole('button', { name: 'Compose — rich editor' }).click();
-	const before = await view(page);
+	else if (own === 'Coach') {
+		if (device === 'desktop' || device === 'tabletSideways') await page.getByRole('button', { name: 'Toggle Coach' }).first().click();
+	} else await page.getByRole('button', { name: new RegExp(`^${own} — `) }).click();
+	let was = '';
+	// The panel slides in, so the view counts once it has stopped changing.
+	await expect.poll(async () => {
+		const now = JSON.stringify(await view(page));
+		const same = now === was;
+		was = now;
+		return same;
+	}).toBe(true);
+	return view(page);
+}
 
+async function startTour(page: Page, tour: Tour, device: Device): Promise<void> {
 	if (device === 'phone') {
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await page.getByRole('button', { name: 'Show me' }).click();
 	} else await openShowMe(page);
 	await page.evaluate(watch);
 	await page.locator(`[data-tour="${tour}"]`).first().click();
-	const stage = page.locator('.vetrina-stage');
-	await expect(stage).toBeVisible();
-	await expect(stage).toHaveCount(0, { timeout: 240_000 });
+	await expect(stage(page)).toBeVisible();
+}
+
+/** The visitor's view is back, and it stays: nothing opens again behind a tour that has gone. */
+async function viewIsBack(page: Page, before: unknown): Promise<void> {
+	await expect(stage(page)).toHaveCount(0);
+	await expect.poll(() => view(page)).toEqual(before);
+	await page.evaluate(() => new Promise((r) => setTimeout(r, 1000)));
+	expect(await view(page)).toEqual(before);
+}
+
+/** Where the visitor was before each tour, so that every stop and an open panel are given back by some run. */
+const OWN = { welcome: 'Read', read: 'Write', craft: 'Write', present: 'Coach', share: 'Write', 'first-look': 'Craft' } as const;
+
+export async function everyStep(page: Page, tour: Tour, device: Device): Promise<void> {
+	const stalled: string[] = [];
+	page.on('console', (m) => {
+		if (m.text().includes('until() advanced')) stalled.push(m.text());
+	});
+	const before = await visit(page, device, OWN[tour]);
+	await startTour(page, tour, device);
+	// As long as it keeps talking it is running; no line takes a minute.
+	for (let lines = 0; lines >= 0; ) {
+		const more = await page.waitForFunction((n) => (document.querySelector('.vetrina-stage') ? (window as unknown as { __tour: Seen[] }).__tour.length > n && 1 : -1), lines, { timeout: 60_000 });
+		lines = (await more.jsonValue()) === -1 ? -1 : await page.evaluate(() => (window as unknown as { __tour: Seen[] }).__tour.length);
+	}
 
 	const log = await page.evaluate(() => (window as unknown as { __tour: Seen[] }).__tour);
 	await test.info().attach('tour.json', { body: JSON.stringify(log, null, 1), contentType: 'application/json' });
@@ -293,7 +349,28 @@ export async function everyStep(page: Page, tour: Tour, device: Device): Promise
 
 	if (tour === 'first-look') return; // it leaves the visitor on the deck it built (demo.spec.ts)
 	await expect(page.locator('[data-welcome="end"]')).toBeVisible();
-	await page.getByRole('button', { name: 'Start building' }).click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect.poll(() => view(page)).toEqual(before);
+	const next = NEXT[tour];
+	if (next) {
+		await page.getByRole('button', { name: `Go further: ${next} tour` }).click();
+		await expect(page.locator('.vetrina-narration')).toContainText(script(next, device)[0].says);
+		await page.keyboard.press('Escape');
+	} else await page.getByRole('button', { name: 'Start building' }).click();
+	await viewIsBack(page, before);
+}
+
+/** Stop a tour while it has something open: a panel from the bar, one from the menu, and Present. */
+export async function stopHalfway(page: Page, device: Device): Promise<void> {
+	const before = await visit(page, device, 'Write');
+	for (const [tour, says, open] of [
+		['craft', 'Chat is the assistant', 'Chat'],
+		['craft', 'Library holds', 'Library'],
+		['present', 'Venue sets', null],
+	] as const) {
+		await startTour(page, tour, device);
+		await expect(page.locator('.vetrina-narration')).toContainText(says, { timeout: 90_000 });
+		if (open) await expect(page.getByRole('heading', { name: open, exact: true }).first()).toBeVisible();
+		else await expect(page.getByRole('button', { name: 'Exit present' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await viewIsBack(page, before);
+	}
 }

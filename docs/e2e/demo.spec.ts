@@ -1,8 +1,8 @@
 import { DECKS } from '../src/components/studio/decks';
 import { expect, expectNotice, gotoStudio, openShowMe, railButtons, readStorage, test } from './studio-fixture';
 
-// The "Show Me" tour. One tour remains — `first-look`, the showcase; the other four became Studio
-// lessons (lessons.spec.ts, engineering/decisions/2026-10-05-studio-lessons.md). It drives the
+// The "Show Me" tours: the menu, starting, and every way out, on `first-look`, the showcase. What each step of all
+// six shows is checked in tour-steps-*.spec.ts. A tour drives the
 // Studio's own setters (not synthetic
 // events), so the oracles are real cause→effect: the menu lists every tour, launching one mounts
 // the stage and builds a real deck, and each exit path (complete · take-over · Escape · Exit)

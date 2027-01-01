@@ -31,7 +31,7 @@ cursor points at, without ever sitting in one ear.
 | Stereo placement | `suono/stage.ts` | `play(clip, {pan})` and `handle.setPan(pan, glideMs)` through a `StereoPannerNode`. An engine without one plays centered. A call tap gets the unpanned signal. |
 | Voice follows the hand | `vetrina/storyboard.ts`, `stage.ts` (`panOf`), `narrate.ts` (`setPan`) | Before each spoken line the storyboard asks where the beat's `point` sits across the viewport (target center, -1…1) and hands it to the narrator. A beat with no target speaks from the center. |
 | Lean strength | `lessons/lesson-voice.ts` | `clipNarrator` scales the pan by 0.5 (a lean you hear on headphones; never one ear). Lessons get the same lean. |
-| The tour | `studio/tours/welcome.ts`, `lines.ts` | 15 spoken lines (plus the test sentence), about two minutes on a desktop and shorter on a phone, which has one pane at a time. It touches nothing the visitor owns: no new deck, no typing. Light/dark flips once and flips back. |
+| The tour | `studio/tours/welcome.ts`, `lines.ts` | Spoken lines for the screen it runs on, about two minutes on a desktop. It touches nothing the visitor owns: no new deck, no typing. It opens the deck settings and closes them again. |
 | The voice | `tools/record-lesson-voice.mjs` | Folder `tour`, recorded in Gemini `Schedar` through OpenRouter. Opt-in spend (`OPENROUTER_ALLOW_SPEND=1`), plan printed first, `--limit`. Sanctioned under HARD RULE #24. |
 | Start card | `WelcomeCard.tsx`, `tour-voice.ts` | "Best with sound on." A Test button plays one sentence hard left, then hard right, so the visitor hears that sound works and what the stereo does. "Start without sound" runs the same tour on captions. |
 | First-run trigger | `welcome-state.ts` | Opens once, on the production site only (`data-tours="on"`), never under test automation, never for a visitor who turned tours off. `?welcome=1` forces it anywhere. |
@@ -107,7 +107,8 @@ longer has a Kokoro path. Lessons and tours share one folder format, and `TOUR_F
 
 **3. The course.** Welcome → Read → Craft → Present → Share, each ending on the go-further card for the
 next, the last offering the lessons. `first-look` stands apart (it builds a deck) but is spoken too.
-All six are in the Show me menu; Read and Craft need the desktop chrome and are hidden on a phone or tablet.
+All six are in the Show me menu on every screen. Each has a script for a phone, a tablet and a desktop (`TourScreen`,
+`tours/tour-kit.ts`); until 2027-01-01 Read and Craft were hidden below 1100 px.
 
 | Tour | Spoken lines | Measured on a 1440×900 desktop |
 |---|---|---|
@@ -137,7 +138,6 @@ Share's rows +0.35, Read's article and Edit buttons -0.36…-0.45.
 ## Not verified (additions)
 
 - Listening, still.
-- The phone versions of Present and Share are short (about 30 s and 77 s); Read and Craft are
-  desktop-only by design.
+- Every tour runs on a phone, a tablet and a desktop (2027-01-01, #4911). `docs/e2e/tour-steps.ts` checks each step on each.
 - The mobile Compose-tail spec (`demo-mobile.spec.ts`) failed once in four runs under load, with the same
   code that passed the other three. It samples frames while typing, so it is timing-sensitive.

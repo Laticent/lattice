@@ -6,14 +6,24 @@
 // row's own title. Every line is a member of SHARE_LINES.
 
 import { SHARE_LINES as L } from './lines';
-import { buttonStarting, close, type TourBuild, type TourStep, toWalkthrough, visible } from './tour-kit';
+import { buttonStarting, close, reach, type TourBuild, type TourStep, toWalkthrough, visible } from './tour-kit';
 
 const sheetOpen = (): boolean => !!document.querySelector('[role="dialog"] [data-slot="dialog-close"], [role="dialog"] button[aria-label="Close"]') || [...document.querySelectorAll('[role="dialog"]')].some((d) => /Share “/.test(d.textContent ?? ''));
 
 export function shareSteps(): TourStep[] {
 	const row = (say: string, title: string, settle = 600): TourStep => ({ say, point: buttonStarting(title), settle });
 	return [
-		{ say: L.intro, point: visible('[data-demo="share"]'), click: true, at: 'Share', act: (a) => a.setShare(true), until: sheetOpen, settle: 900 },
+		...reach(visible('[data-demo="share"]'), 'Share', {
+			say: L.intro,
+			click: true,
+			at: 'Share',
+			act: (a) => {
+				a.setMenu(false);
+				a.setShare(true);
+			},
+			until: sheetOpen,
+			settle: 900,
+		}),
 		row(L.live, 'Collaborate live'),
 		row(L.link, 'Present link'),
 		row(L.pdf, 'PDF'),

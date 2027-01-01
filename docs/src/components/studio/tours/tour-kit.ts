@@ -109,8 +109,15 @@ const sheetOpen = (): boolean => !!visible('[role="dialog"], [role="menu"]')();
 export const openMenu: TourStep = { point: visible(MENU), click: true, act: (a) => a.setMenu(true), until: () => menuRow('Settings')() !== null, settle: 300 };
 /** Close whatever a tour opened, and wait until it has left the screen. */
 export const close: TourStep = { instant: true, act: (a) => a.closeAll(), until: () => !sheetOpen(), settle: 300 };
-/** Press a panel's own button on the word that names it, then ring the panel's title while the line explains it. */
-export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, point: door, click: true, at, act: (a) => a.press(door), until: () => panelTitle(title)() !== null, circle: panelTitle(title), settle: 700 });
+/** Press a panel's own button on the word that names it, then ring the panel's title while the line explains it. Left
+ *  out when its button is not there: a tablet turned on its side mid-tour has other rows in its menu. */
+export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: () => panelTitle(title)() !== null, circle: panelTitle(title), settle: 700 });
+/** A beat about a control the header drops on the narrowest tablets (under 768 px), where its row in the ☰ stands in for it. */
+export const reach = (find: () => HTMLElement | null, row: string, step: TourStep): TourStep[] => [
+	{ ...openMenu, when: () => find() === null },
+	{ ...step, point: () => find() ?? menuRow(row)() },
+	{ instant: true, when: () => menuRoot() !== null, act: (a) => a.setMenu(false), until: () => menuRoot() === null, settle: 300 },
+];
 
 const mkType = (target: string, text: string, cadence: number): TourStep['type'] => ({ target, text, cadence });
 
@@ -193,15 +200,28 @@ const resolved = (point: TourStep['point']): HTMLElement | null => {
 	const el = typeof point === 'string' ? document.querySelector(point) : typeof point === 'function' ? point() : null;
 	return el instanceof HTMLElement ? el : null;
 };
-/** Compile a tour's steps into a Walkthrough. A step is left out when its `when` says so, and the caption bar moves to
- *  the other edge before the cursor goes to something the bar would cover. */
+/** Compile a tour's steps into a Walkthrough. A step is left out when its `when` says so, and the caption bar goes to
+ *  the edge away from what the line is about: first the control the cursor goes to, then, once the panel it opens is
+ *  up, what gets ringed in it. A line about nothing on screen puts the bar back at the bottom. */
 export const toWalkthrough = (steps: TourStep[]): Walkthrough<StudioActions> => {
-	const beats = steps.map((step) => ({ step, play: storyboard<StudioActions>('', [step]) }));
+	let clear: StudioActions['clearCaption'] = () => {};
+	const beats = steps.map((step) => {
+		const { until, circle } = step;
+		const beat: TourStep = until && circle != null
+			? { ...step, until: (...args) => {
+					const up = until(...args);
+					if (up) clear(resolved(circle));
+					return up;
+				} }
+			: step;
+		return { step, play: storyboard<StudioActions>('', [beat]) };
+	});
 	return async (ctx: RunContext<StudioActions>) => {
+		clear = (target) => ctx.actions.clearCaption(target);
 		for (const { step, play } of beats) {
 			if (ctx.signal.aborted) return;
 			if (step.when && !step.when()) continue;
-			if (step.point != null) ctx.actions.clearCaption(resolved(step.point));
+			if (step.point != null || step.say) clear(resolved(step.point));
 			await play(ctx);
 		}
 	};

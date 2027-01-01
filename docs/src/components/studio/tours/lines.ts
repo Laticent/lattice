@@ -20,7 +20,7 @@ export const TOUR_VOICE_DIR = 'tour';
 export const TOUR_LINES = {
 	/** Said by the start card's Test button, panned left, then right. */
 	test: 'This is how the tour will sound. Left, and now right.',
-	hello: 'Welcome to Feybon. I’ll show you around. It takes about two minutes, and you can stop at any moment.',
+	hello: 'Welcome to Feybon. I’ll show you around, and you can stop at any moment.',
 	/** The write beat in Compose, the default since 2026-11-10 (2026-11-10-compose-first.md). */
 	writeCompose: 'This is where you write, the way you would in any document. Type a hash and a space to make a heading. Each line across the page starts a new slide.',
 	/** The write beat for a visitor who chose Source: the Markdown wording the tour opened with before. */

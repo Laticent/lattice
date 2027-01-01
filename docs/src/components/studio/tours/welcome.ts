@@ -9,7 +9,7 @@
 
 import { loadSettings } from '../studio-store';
 import { TOUR_LINES as L } from './lines';
-import { close, menuRow, openMenu, panel, panelTitle, SEL, type TourBuild, type TourScreen, type TourStep, toWalkthrough, visible } from './tour-kit';
+import { close, menuRow, openMenu, panel, panelTitle, reach, SEL, type TourBuild, type TourScreen, type TourStep, toWalkthrough, visible } from './tour-kit';
 
 /** The slide strip, or the slide map that replaces it beside a slide. */
 const rail = (): HTMLElement | null => document.querySelector<HTMLElement>(SEL.rail) ?? document.querySelector<HTMLElement>('[data-map-rail]');
@@ -50,8 +50,8 @@ export function welcomeSteps({ screen }: TourScreen, compose: boolean = inCompos
 	const other: TourStep = compose ? { say: L.source, point: sourceToggle, settle: 700 } : { say: L.compose, point: composeToggle, settle: 700 };
 	const strip: TourStep[] = [{ say: L.rail, point: rail, at: 'strip', settle: 500 }, ...jump, { say: L.add, point: addSlide, settle: 700 }];
 	const ends: TourStep[] = [
-		{ say: L.present, point: visible('[data-demo="present"]'), at: 'Present', settle: 700 },
-		{ say: L.share, point: visible('[data-demo="share"]'), at: 'Share', settle: 500 },
+		...reach(visible('[data-demo="present"]'), 'Present', { say: L.present, at: 'Present', settle: 700 }),
+		...reach(visible('[data-demo="share"]'), 'Share', { say: L.share, at: 'Share', settle: 500 }),
 		{ say: L.close, settle: 600 },
 	];
 
