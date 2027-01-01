@@ -11,7 +11,7 @@
 import * as Y from 'yjs';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { stripFrontMatter } from '@/lib/front-matter';
-import { keyBetween, keyDigits } from './slide-key';
+import { firstKeys, keyBetween, keyDigits } from './slide-key';
 import { matched, rewritten, staying } from './slide-match';
 import { applied, type Change, lineEdits, type Place, stepsBetween } from './slide-steps';
 import { editOf, type Known, type Span } from './text-carry';
@@ -544,15 +544,11 @@ export class SlideDoc {
 		this.step('studio', () =>
 			this.doc.transact(() => {
 				const { end, slides } = slidesOf(text);
-				this.letters.insertEmbed(0, { id: `${this.doc.clientID}.fm`, key: '', fm: true } satisfies Mark);
-				this.letters.insert(1, text.slice(0, end));
-				let [at, key] = [1 + end, ''];
-				for (const [n, { words, ...mark }] of slides.entries()) {
-					key = keyBetween(key, undefined, this.who);
-					this.letters.insertEmbed(at, { id: `${this.doc.clientID}.${n}`, key, ...mark } satisfies Mark);
-					if (words) this.letters.insert(at + 1, words);
-					at += 1 + words.length;
-				}
+				const keys = firstKeys(slides.length);
+				const marks: Mark[] = slides.map(({ words: _, ...mark }, n) => ({ id: `${this.doc.clientID}.${n}`, key: keys[n], ...mark }));
+				const fm: Mark = { id: `${this.doc.clientID}.fm`, key: '', fm: true };
+				// In one go: a place looked up for each slide takes half a minute in a deck of thousands.
+				this.letters.applyDelta([fm, text.slice(0, end), ...slides.flatMap(({ words }, n) => [marks[n], words])].filter((x) => x !== '').map((insert) => ({ insert })));
 			}, MARKS),
 		);
 		this.history.clear();

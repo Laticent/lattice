@@ -4,7 +4,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
 import { addSlideAfter, deleteSlide, duplicateSlide, moveSlide } from '../deck-apply';
 import { fitsSession, SlideDoc, type SlideEvent } from './slide-doc';
-import { keyBetween } from './slide-key';
+import { firstKeys, keyBetween } from './slide-key';
 import { editOf } from './text-carry';
 
 type Rnd = (n: number) => number;
@@ -257,6 +257,15 @@ it('a slide changed and deleted, both taken back and done again, is deleted', ()
 	expect(ann.toString()).toBe(DECK);
 	for (let k = 0; k < 2; k++) ann.history.redo();
 	agree(sync, [ann, ben], x.source);
+});
+
+it('a deck of thousands of slides keeps short keys, with room in front of each, so it fits in the one message a newcomer gets', () => {
+	for (const n of [1, 5, 61, 5000]) {
+		const keys = firstKeys(n);
+		expect(keys).toEqual([...new Set(keys)].sort());
+		expect(Math.max(...keys.map((k) => k.length))).toBeLessThan(6);
+		for (const [i, key] of keys.entries()) expect(keyBetween(keys[i - 1] ?? '', key, '11').length).toBeLessThan(9);
+	}
 });
 
 it('half a slide whose other half someone deletes stays a slide when the cut is taken back, and can be cut again at its start', () => {
