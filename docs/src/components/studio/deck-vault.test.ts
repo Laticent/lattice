@@ -1923,6 +1923,42 @@ describe('saving', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(edited);
 	});
+	it('its save fails and another tab saves the deck: the slide stays on the screen, and the next save keeps both', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const theirs = deckA.replace('- one\n', '- one\n- from another tab\n');
+		const readDeck = vi.spyOn(DeckVault.prototype, 'readDeck');
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSharedCopy('d', back, () => {});
+			await deckVaultSettled();
+			a.write = real;
+			const heard: string[] = [];
+			onDeckMerged(({ text: t }) => heard.push(t));
+			readDeck.mockClear();
+			await new DeckVault({ vault: b, slot: 1 }).save('d', deckA, theirs);
+			// This tab's shelf reads the other tab's save, and its own handler has run once the read has settled.
+			await expect.poll(() => readDeck.mock.results.length).toBeGreaterThan(0);
+			for (const r of readDeck.mock.results) await r.value;
+			await handOff();
+			expect(heard.filter((t) => !t.includes('# Two'))).toEqual([]);
+			saveSource('d', `${back}\nMore.\n`, { fromShell: true });
+			await deckVaultSettled();
+			expect(await (await b.read(deckPath('d'))).text()).toBe(`${back}\nMore.\n`.replace('- one\n', '- one\n- from another tab\n'));
+		} finally {
+			readDeck.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		}
+	});
 	it('a new deck goes to the vault once the tab knows it has one, and reads back after a reload', async () => {
 		mem.set(INDEX, JSON.stringify([{ id: 'n1', title: 'N', builtin: false }]));
 		await decksReady();
