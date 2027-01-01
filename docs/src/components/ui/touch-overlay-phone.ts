@@ -30,6 +30,8 @@ import { isTextField } from '@/components/ui/focus-return';
  * On a real iPhone the keyboard also closes on that blur and iOS moves the visual viewport
  * itself; whether its hit test runs before that move is UNVERIFIED (no iOS device here).
  */
+/** Every drawer, panel and dialog, a confirmation (`alertdialog`) included. */
+const DIALOG = '[role$="dialog"]';
 const HOLD_AFTER_UP_MS = 500;
 const HOLD_MAX_MS = 5000;
 function holdTaps(): () => void {
@@ -46,7 +48,7 @@ function holdTaps(): () => void {
 	};
 	const onDown = (e: PointerEvent) => {
 		const target = e.target instanceof Element ? e.target : null;
-		const sheet = target?.closest('[role="dialog"]');
+		const sheet = target?.closest(DIALOG);
 		const field = document.activeElement;
 		if (!target || !sheet || !field || target.closest('input,textarea,select')) return;
 		if (!field.matches('input,textarea,select') || !sheet.contains(field)) return;
@@ -75,11 +77,31 @@ function holdTaps(): () => void {
 }
 
 const finePointer = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
+const inDialog = (el: Element | null) => !!el?.closest(DIALOG);
 const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
 
 /** The room a field gets from the edge of its box: for its focus ring, or the border a search field has around it (10px). */
 const EDGE = 12;
+const KEYBOARD_MIN = 100;
+/** Where the line with the caret starts in a text area's content, and its height. A text area does not say, so a copy of its text,
+ *  wrapped the same way, is measured for a moment. Null where nothing can be measured. */
+function caretLine(area: HTMLTextAreaElement): { top: number; height: number } | null {
+	const style = getComputedStyle(area);
+	const copy = document.createElement('div');
+	Object.assign(copy.style, { position: 'fixed', top: '0', left: '0', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', boxSizing: 'border-box', border: '0', width: `${area.clientWidth}px` });
+	for (const k of ['font', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingLeft', 'paddingRight', 'tabSize', 'direction'] as const) copy.style[k] = style[k];
+	copy.textContent = `${area.value}.`; // the full stop is what a caret at the very end stands before
+	document.body.append(copy);
+	const range = document.createRange();
+	const at = area.selectionEnd;
+	range.setStart(copy.firstChild as Text, at);
+	range.setEnd(copy.firstChild as Text, at + 1);
+	const line = range.getClientRects?.()[0];
+	const from = copy.getBoundingClientRect().top;
+	copy.remove();
+	return line ? { top: line.top - from, height: line.height } : null;
+}
+
 /** Scrolls the field into view in its own scrolling box, inside the dialog. Not `scrollIntoView`: that may scroll every box
  *  around the field, the page included, which is the move this file exists to stop. */
 function revealInBox(field: HTMLElement): void {
@@ -88,16 +110,26 @@ function revealInBox(field: HTMLElement): void {
 		const style = getComputedStyle(box);
 		if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(style.overflowY)) break;
 		// A row pinned above the keyboard (ui/panel.tsx PINNED_FIELD_ROW) shows already, and scrolling would not move it.
-		if (style.position === 'fixed' || box.matches('[role="dialog"]')) return;
+		if (style.position === 'fixed' || box.matches(DIALOG)) return;
 	}
 	if (!box) return;
-	const f = field.getBoundingClientRect();
 	const b = box.getBoundingClientRect();
-	// Text that fills the box, showing at both edges, stays as it is: the caret can be anywhere in it.
-	if (field instanceof HTMLTextAreaElement && f.top < b.top && f.bottom > b.bottom) return;
 	// What is pinned at the box's top edge (a photo over its details) would cover the field, so the field stops below it.
 	const pinned = [...box.querySelectorAll<HTMLElement>('.sticky.top-0')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px');
 	const pad = Math.max(0, ...pinned.map((el) => el.offsetHeight));
+	// A long text first shows the line with the caret: it shrank to the box, and a tap low in it put the caret below its edge.
+	let f: { top: number; bottom: number; height: number } = field.getBoundingClientRect();
+	const line = field instanceof HTMLTextAreaElement ? caretLine(field) : null;
+	if (line) {
+		const low = line.top + line.height + 2 - field.clientHeight;
+		if (field.scrollTop < low) field.scrollTop = low;
+		else if (field.scrollTop > line.top - 2) field.scrollTop = line.top - 2;
+		// Where the field does not fit, that line is what has to show.
+		if (f.height > b.height - pad) {
+			const top = f.top + field.clientTop + line.top - field.scrollTop;
+			f = { top, bottom: top + line.height, height: line.height };
+		}
+	}
 	// Below 0 for a one-line field taller than the box (a phone held sideways): it is centered, so its line of text shows.
 	const edge = Math.min(EDGE, (b.height - pad - f.height) / 2);
 	const above = f.top - b.top - pad - edge;
@@ -109,7 +141,9 @@ function revealInBox(field: HTMLElement): void {
 /**
  * KEEPS THE TAPPED FIELD IN VIEW in every drawer, panel and dialog, upright and sideways (#4872): the keyboard shortens the
  * surface after the tap, and iOS then leaves the field where it was, below the edge, until the first letter. So it is scrolled
- * into view as it takes focus and each time the visible height changes. In between a finger scrolls freely. It compares the
+ * into view as it takes focus, at a tap in it, and each time the visible height changes. In between a finger scrolls freely, and
+ * once it has, a small change (Safari's bar, the keyboard's row of suggestions) leaves the panel where the person put it, until
+ * the next tap or letter. It compares the
  * field with its box, which the keyboard shortens, and never with the screen, which iOS does not. Not CSS scroll snapping:
  * `mandatory` holds the panel against a finger, and `proximity` misses a field far from the middle.
  */
@@ -120,12 +154,38 @@ function keepInView(): () => void {
 		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) revealInBox(document.activeElement as HTMLElement);
 	};
 	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
+	/** The visible height when a finger scrolled the panel under a field being typed in; 0 when none has. */
+	let scrolledAt = 0;
+	const onScroll = () => {
+		if (!scrolledAt && typing()) scrolledAt = viewport?.height ?? 0;
+	};
+	const onType = () => {
+		scrolledAt = 0;
+	};
+	const onFocus = () => {
+		scrolledAt = 0;
+		later();
+	};
+	// The caret is where the finger was only now: the focus came first. A tap on a button that leaves the focus is not one.
+	const onClick = (e: MouseEvent) => {
+		if (e.target === document.activeElement && typing()) onFocus();
+	};
+	const onResize = () => {
+		// No keyboard is lower than this; with one coming up the field has to be found again.
+		if (!scrolledAt || scrolledAt - (viewport?.height ?? 0) > KEYBOARD_MIN) onFocus();
+	};
 	later(); // a field that took focus as the overlay opened
-	document.addEventListener('focusin', later);
-	viewport?.addEventListener('resize', later);
+	document.addEventListener('focusin', onFocus);
+	document.addEventListener('click', onClick);
+	document.addEventListener('input', onType);
+	document.addEventListener('touchmove', onScroll, { passive: true });
+	viewport?.addEventListener('resize', onResize);
 	return () => {
-		document.removeEventListener('focusin', later);
-		viewport?.removeEventListener('resize', later);
+		document.removeEventListener('focusin', onFocus);
+		document.removeEventListener('click', onClick);
+		document.removeEventListener('input', onType);
+		document.removeEventListener('touchmove', onScroll);
+		viewport?.removeEventListener('resize', onResize);
 	};
 }
 

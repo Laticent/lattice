@@ -790,7 +790,7 @@ function StartCard({ actions, defaultName, source }: { actions: LiveActions; def
 		if (name.trim()) actions.start(name);
 	};
 	return (
-		<PanelBody padded={false} className="flex flex-col gap-3 px-3.5 py-4">
+		<PanelBody padded={false} className="flex flex-col gap-3 px-3.5 py-4 *:shrink-0">
 			<div className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-[12px] leading-relaxed text-muted-foreground">
 				<UsersRound className="mx-auto mb-1.5 size-5 text-[var(--accent)]" />
 				Edit this deck together, live. Share a link; people knock, you let them in, and everyone sees the same deck, carets and slide.

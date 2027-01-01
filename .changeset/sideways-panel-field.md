@@ -1,4 +1,4 @@
 ---
 ---
 
-On a phone, you now see the field you type in. In every Studio panel with a text field, it stays above the keyboard as soon as the keyboard comes up, held upright or sideways. Sideways, the title and button rows used to take all the room. Upright, a speaker note and the other longer fields of Slide settings stayed out of view until the first letter.
+On a phone, you now see the field you type in. In the Studio's panels and dialogs, the field stays above the keyboard as soon as the keyboard comes up, held upright or sideways. In a long text it is the line you tapped. Sideways, the title and button rows used to take all the room. Upright, a speaker note and the other longer fields of Slide settings stayed out of view until the first letter.

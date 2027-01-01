@@ -369,8 +369,45 @@ describe('useTouchHold: the tapped field stays in view when the keyboard shorten
 		expect((await shorten({ room: 24, height: 32, at: 500 })).top).toBe(-4);
 	});
 
-	it('a tall text that fills the room stays where its caret is', async () => {
-		expect((await shorten({ room: 100, height: 900, at: 200, start: 300, tall: true })).scrolled).toBe(0);
+	it('a finger that scrolled the panel keeps it there through a small change, and a new keyboard finds the field again', async () => {
+		const vv = fakeViewport(700);
+		const coarse = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: !q.includes('hover'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+		const view = render(<Panel />);
+		const body = view.getByTestId('body');
+		const field = view.getByLabelText('field');
+		Object.defineProperty(body, 'scrollHeight', { value: 2000 });
+		Object.defineProperty(body, 'clientHeight', { value: 200 });
+		inner(body, () => new DOMRect(0, 100, 300, 200));
+		inner(field, () => new DOMRect(0, 600 - body.scrollTop, 300, 40));
+		const at = async (height: number) => {
+			vv.set(height);
+			for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+			return body.scrollTop;
+		};
+		await touchWork();
+		field.focus();
+		const shown = await at(330);
+		expect(shown).toBe(600 + 40 + 12 - 300);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(322)).toBe(900);
+		expect(await at(366)).toBe(900);
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(await at(322)).toBe(600 - 100 - 12);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(200)).toBe(600 - 100 - 12);
+		view.unmount();
+		coarse.mockRestore();
+	});
+
+	it('of a text taller than the room, the line with the caret comes up to 12px above the edge', async () => {
+		// jsdom measures nothing: the caret's line is 500px down in the text, and the field shows all of it.
+		Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [new DOMRect(0, 500, 1, 20)] });
+		Object.defineProperty(HTMLTextAreaElement.prototype, 'clientHeight', { configurable: true, get: () => 900 });
+		expect((await shorten({ room: 100, height: 900, at: 200, start: 300, tall: true })).top + 500).toBe(100 - 20 - 12);
+		Reflect.deleteProperty(Range.prototype, 'getClientRects');
+		Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'clientHeight');
 	});
 
 	it('a row pinned above the keyboard scrolls nothing', async () => {

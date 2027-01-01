@@ -26,7 +26,7 @@ const HOLDS = [
 ];
 
 /** The open panel: a bottom sheet, or the centered box that search and New slide turn into sideways. */
-const sheetOf = (page: Page) => page.locator('[role="dialog"][data-state="open"]').last();
+const sheetOf = (page: Page) => page.locator('[role$="dialog"][data-state="open"]').last();
 
 const OBJECTS = [
 	'# Team',
@@ -81,6 +81,15 @@ const fromMenu = (name: RegExp, then?: RegExp) => async (page: Page) => {
 
 /** Opens a panel upright; what it returns runs after the turn, which draws a panel anew at its first part. */
 type Open = (page: Page) => Promise<unknown>;
+/** The Models page of Settings. Its pickers need a connected account, so OpenRouter is a stand-in with one model of each kind. */
+const models = (then: (page: Page) => Promise<unknown>): Open => async (page) => {
+	const model = (id: string, name: string) => ({ id, name, context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 }, supported_voices: ['Ada', 'Bo'] });
+	await page.addInitScript(() => { localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key'); localStorage.setItem('feybon-db-or-model', 'test/model'); });
+	await page.route('https://openrouter.ai/**', (route) => route.fulfill({ json: { data: route.request().url().includes('speech') ? [model('hexgrad/kokoro-82m', 'Test Voice')] : route.request().url().includes('/models') ? [model('test/model', 'Test Model')] : [] } }));
+	await gotoStudio(page);
+	await openSettings(page);
+	return async () => { await sheetOf(page).getByRole('button', { name: /^Models/ }).first().click(); await then(page); };
+};
 // Not here: the address of a link and the language of a code block. They are bubbles beside the text, which no rule of ours holds, and
 // the builders, deck rename and the find bar, which are the page itself: the browser scrolls those to the caret.
 const PANELS: [name: string, open: Open][] = [
@@ -90,6 +99,8 @@ const PANELS: [name: string, open: Open][] = [
 	['Slide settings, Asides', scope('Slide', CHROME.slideTab.notes)],
 	['Slide settings, Comments', scope('Slide', CHROME.slideTab.comments)],
 	['Slide settings as one list', asList('Slide', CHROME.slideTab.notes)],
+	['Deck settings, a new term', async (page) => { const then = await scope('Deck', CHROME.deckTab.speech)(page); return async () => { await then(); await sheetOf(page).getByRole('button', { name: 'Add term' }).click(); }; }],
+	['the search in Deck settings', async (page) => { await scope('Deck', CHROME.deckTab.general)(page); return () => sheetOf(page).getByRole('button', { name: 'Search deck settings' }).click(); }],
 	['Chat', openChat],
 	['Live', openLive],
 	['the Library', fromMenu(/^Library/)],
@@ -104,6 +115,28 @@ const PANELS: [name: string, open: Open][] = [
 			return () => sheetOf(page).getByRole('button', { name: new RegExp(`^${name}`) }).click();
 		},
 	]),
+	['Settings, the chat model', models(async (page) => {
+		await sheetOf(page).getByRole('button', { name: 'Change' }).first().click();
+		await sheetOf(page).getByRole('button', { name: /^(Test Model|Claude )/ }).click();
+	})],
+	['Settings, the voice', models(async (page) => {
+		await sheetOf(page).getByRole('button', { name: 'Change' }).nth(2).click();
+		await sheetOf(page).getByRole('button', { name: 'Cloud TTS model' }).click();
+		await sheetOf(page).getByRole('combobox', { name: 'Cloud TTS voice' }).click();
+		await expect(sheetOf(page).getByRole('searchbox')).toHaveCount(2);
+	})],
+	['Settings, a key of another provider', async (page) => {
+		await openSettings(page);
+		return async () => { for (const name of [/^Other providers/, /^Gemini/, /^Add a Gemini key/]) await sheetOf(page).getByRole('button', { name }).first().click(); };
+	}],
+	['Settings, "delete" to confirm', async (page) => {
+		await openSettings(page);
+		return async () => {
+			await sheetOf(page).getByRole('button', { name: /^Storage and backup/ }).click();
+			await sheetOf(page).getByRole('button', { name: /^Delete everything/ }).click();
+			await expect(page.getByRole('alertdialog')).toBeVisible();
+		};
+	}],
 	...(['avatar Ada Okafor', 'icon database', 'image: Elsewhere', 'pill LIVE', 'spark, bar', 'math: x^2', 'math block', 'HTML block', 'video, The film'] as const).map((name): [string, Open] => [
 		`the editor of ${name}`,
 		async (page) => { await openDeckInCompose(page, OBJECTS); await page.getByRole('button', { name: `Edit ${name}`, exact: true }).click(); },
@@ -128,7 +161,7 @@ const setVisible = (page: Page, height: number | null): Promise<void> =>
 const place = (field: Locator, at: number) =>
 	field.evaluate((el, at) => {
 		let box = el.parentElement;
-		while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.matches('[role="dialog"]') ? null : box.parentElement;
+		while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.matches('[role$="dialog"]') ? null : box.parentElement;
 		const half = el.getBoundingClientRect().height / 2;
 		const edge = box?.getBoundingClientRect();
 		if (box && edge) box.scrollTop += el.getBoundingClientRect().top - (Math.max(0, edge.top) - half + at);
@@ -152,6 +185,7 @@ const hidden = (field: Locator) =>
 			for (let y = Math.ceil(from) + 1; y < Math.floor(to) - 1; y++) if (y < 0 || y >= end || !el.contains(document.elementFromPoint(f.left + f.width / 2, y))) rows++;
 			return rows;
 		};
+		if (!Number.isFinite(Number.parseFloat(style.lineHeight))) throw new Error(`no line height in px: ${style.lineHeight}`);
 		const text = Math.min(18, f.height);
 		const first = f.top + Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.paddingTop) + (Number.parseFloat(style.lineHeight) - text) / 2;
 		const lineTop = el instanceof HTMLTextAreaElement ? first : (f.top + f.bottom - text) / 2;
@@ -210,5 +244,132 @@ test.describe('a tapped field in a phone panel @mobile @webkit-phone @gecko', ()
 				expect(misses, `misses of ${tried} heights tried`).toEqual([]);
 			});
 		}
+	}
+
+	// A text longer than the field: the line the finger touched shows before the first letter, not only the field around it (#4836).
+	for (const hold of HOLDS) {
+		for (const [name, section, label] of [
+			['the speaker note', CHROME.slideTab.notes, 'Speaker notes for this slide'],
+			['a comment', CHROME.slideTab.comments, 'New comment for this slide'],
+		]) {
+			test(`${hold.name}, ${name}, 14 lines long: the line you tap shows`, async ({ page }) => {
+				test.slow();
+				await gotoStudio(page);
+				const then = await scope('Slide', section)(page);
+				if (hold.box !== UPRIGHT) await page.setViewportSize(hold.box);
+				await then();
+				const field = sheetOf(page).getByRole('textbox', { name: label });
+				// Two lines that wrap, then twelve short ones: a number per line says which line the caret is on.
+				await field.fill([...'ab'].map((c) => `${c} `.repeat(90).trim()).concat(Array.from({ length: 12 }, (_, i) => `line ${i + 1}`)).join('\n'));
+				const misses: string[] = [];
+				let low = 0;
+				for (const visible of hold.visible) {
+					for (const inside of [0, 0.5, 1]) {
+						for (const part of [0.1, 0.5, 0.95]) {
+							await field.evaluate((el) => (el as HTMLElement).blur());
+							await setVisible(page, null);
+							await settled(page);
+							await place(field, STEP * 2);
+							const at = await field.evaluate((el, [inside, part]) => {
+								el.scrollTop = (el.scrollHeight - el.clientHeight) * inside;
+								const f = el.getBoundingClientRect();
+								const top = Math.max(f.top, 0) + 4;
+								return { x: f.left + 30, y: top + (Math.min(f.bottom, window.innerHeight) - 4 - top) * part };
+							}, [inside, part]);
+							if (!(await field.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), at))) continue;
+							await page.touchscreen.tap(at.x, at.y);
+							await expect(field).toBeFocused();
+							await setVisible(page, visible);
+							// Counted from the end of the text, where every line is short: its lines are known without measuring a copy.
+							const read = () => field.evaluate((el, floor) => {
+								const area = el as HTMLTextAreaElement;
+								const style = getComputedStyle(area);
+								const lineHeight = Number.parseFloat(style.lineHeight);
+								const after = area.value.slice(area.selectionEnd).split('\n').length - 1;
+								const bottom = area.getBoundingClientRect().top + area.clientTop + area.scrollHeight - area.scrollTop - Number.parseFloat(style.paddingBottom) - after * lineHeight;
+								const end = Math.max(floor, window.visualViewport?.height ?? 0);
+								const x = area.getBoundingClientRect().left + 30;
+								let rows = 0;
+								const text = Math.min(18, lineHeight);
+								const from = bottom - lineHeight + (lineHeight - text) / 2;
+								for (let y = Math.ceil(from) + 1; y < Math.floor(from + text) - 1; y++) if (y < 0 || y >= end || !area.contains(document.elementFromPoint(x, y))) rows++;
+								return { rows, after, short: after < 12, scroll: area.scrollTop };
+							}, ONE_LINE);
+							let r = await read();
+							if (r.short) await expect.poll(async () => (r = await read()).rows, { timeout: 2000, intervals: [30, 60, 120] }).toBe(0).catch(() => undefined);
+							if (r.short && r.rows) misses.push(`${visible} px visible, line ${12 - r.after}: ${r.rows} rows hidden`);
+							if (r.short) low++;
+							// In a line that wraps: a letter typed at the caret moves nothing, so the browser agrees that the caret showed.
+							else {
+								await settled(page);
+								const before = (await read()).scroll;
+								await page.keyboard.type('c');
+								const moved = (await read()).scroll - before;
+								await page.keyboard.press('Backspace');
+								if (Math.abs(moved) > 1) misses.push(`${visible} px visible, a line that wraps: the first letter moved the text ${moved} px`);
+							}
+						}
+					}
+				}
+				expect(low, 'short lines tried').toBeGreaterThan(4);
+				expect(misses).toEqual([]);
+			});
+		}
+	}
+
+	test('after a finger has scrolled the panel, a small change of the visible height leaves it there', async ({ page }) => {
+		await gotoStudio(page);
+		await (await scope('Slide', CHROME.slideTab.notes)(page))();
+		const field = sheetOf(page).getByRole('textbox', { name: 'Speaker notes for this slide' });
+		await field.tap();
+		await setVisible(page, 330);
+		await expect.poll(async () => (await hidden(field)).field).toBe(0);
+		await settled(page);
+		const box = await field.evaluateHandle((el) => {
+			let box = el.parentElement as HTMLElement;
+			while (!(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement as HTMLElement;
+			return box;
+		});
+		const scrollTop = () => box.evaluate((el) => el.scrollTop);
+		// The move of a finger, as the page hears it: real touch input scrolls only in Chromium here.
+		await box.evaluate((el) => { el.dispatchEvent(new Event('touchmove', { bubbles: true })); el.scrollTop += 150; });
+		const left = await scrollTop();
+		const frames = () => page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
+		await setVisible(page, 322);
+		await frames();
+		// The field is as tall as the room, so it loses those 8 px too, and the panel's end with it.
+		expect(Math.abs((await scrollTop()) - left)).toBeLessThanOrEqual(8);
+		// A letter, and the next change finds the field again.
+		await page.keyboard.type('a');
+		await setVisible(page, 300);
+		await expect.poll(async () => (await hidden(field)).field).toBe(0);
+	});
+
+	// On a tablet a photo's picture is pinned over its details. Where the keyboard leaves it no room, it covered the field.
+	for (const [name, width, height] of [['upright', 820, 1180], ['sideways', 1180, 820]] as const) {
+		test(`a tablet ${name}: a photo's details show the field over the keyboard, and the picture stays where there is room`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await gotoStudio(page);
+			if (name === 'sideways') await page.getByRole('button', { name: 'Open Library' }).click();
+			else {
+				await page.getByRole('button', { name: CHROME.deckSettingsAt.tabletMenu }).first().click();
+				await page.getByRole('menuitem', { name: /^Library/ }).click();
+			}
+			await page.getByRole('tab', { name: 'Media', exact: true }).click();
+			await addLibraryPhoto(page, 'Harbor.png', '#1a6fb5');
+			await page.locator('[data-media-card]').first().getByRole('button').first().click();
+			const field = page.locator('[data-media-detail] textarea').first();
+			const picture = page.locator('[data-media-detail-picture]');
+			await expect(picture).toHaveCSS('top', '0px');
+			for (const visible of [330, 400, 479, 480, 560, 639, 641]) {
+				await field.evaluate((el) => (el as HTMLElement).blur());
+				await setVisible(page, null);
+				await settled(page);
+				await field.tap();
+				await setVisible(page, visible);
+				await expect.poll(async () => (await hidden(field)).field, `rows of the field hidden, ${visible} px visible`).toBe(0);
+			}
+			await expect(picture).toHaveCSS('top', '0px');
+		});
 	}
 });
