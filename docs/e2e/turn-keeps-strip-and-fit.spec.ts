@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
 });
 
-test('turned sideways and back, the strip shows the slide that is on show @mobile @webkit-phone @gecko', async ({ page }) => {
+test('turned sideways and back, the strip shows the slide that is on show @mobile @webkit-phone @phone-smoke @gecko', async ({ page }) => {
 	await toLastSlide(page);
 	await page.setViewportSize(SIDE);
 	await expect(cinema(page)).toBeVisible();
@@ -57,7 +57,7 @@ test('back from the editor on a phone, the strip shows the slide that is on show
 	await expect.poll(() => place(page)).toBe('in view');
 });
 
-test('a zoomed slide is at fit again after a turn, each way @mobile @webkit-phone @gecko', async ({ page }) => {
+test('a zoomed slide is at fit again after a turn, each way @mobile @webkit-phone @phone-smoke @gecko', async ({ page }) => {
 	await zoomIn(page);
 	await expect.poll(() => zoomOf(page)).toContain('scale(4)');
 	await page.setViewportSize(SIDE);
