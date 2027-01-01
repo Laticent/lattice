@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { pastWindow } from './barriers';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
@@ -119,6 +120,15 @@ async function openDeletedFromSwitcher(page: Page) {
 async function closeMenu(page: Page) {
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+/** Two decks deleted and both in the Trash, Deleted open, and Restore pressed on the first. Returns the second's Restore. */
+async function restoreFirstOfTwo(page: Page) {
+	await deleteNewVaultDeck(page, 'First gone deck', 'one');
+	await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
+	await openDeletedFromSwitcher(page);
+	await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+	return deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' });
 }
 
 async function closeSheet(page: Page) {
@@ -283,22 +293,37 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('a second restore inside the Undo window of an Undo leaves the undone deck deleted', async ({ page }) => {
-		await deleteNewVaultDeck(page, 'First gone deck', 'one');
-		await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
-
-		await openDeletedFromSwitcher(page);
-		await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+		const second = await restoreFirstOfTwo(page);
 		await pressNotice(page, 'Restored “First gone deck”');
 		// Undone: the deck is staged for delete again, its files still in the vault until the window ends. The next restore
 		// reads the vault again (trash-list.ts `restoreDeck`), and that read once listed the undone deck again for good.
 		// Still inside the window: only the second deck's file is in the Trash, so the read below meets a staged deck.
 		expect((await trashPaths(page)).filter((x) => /^Decks\/.+\.md$/.test(x))).toHaveLength(1);
-		await deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' }).click();
+		await second.click();
 		await expectNotice(page, 'Restored “Second gone deck”');
 		await closeSheet(page);
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Second gone deck' }).first()).toBeVisible();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'First gone deck' })).toHaveCount(0);
+	});
+
+	test('a press on Restore counts although the list changes before the release', async ({ page }) => {
+		const second = await restoreFirstOfTwo(page);
+		await expectNotice(page, 'Restored “First gone deck”');
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		await expect(second).toBeEnabled();
+		await second.hover();
+		await page.mouse.down();
+		// The undone deck comes back above this row, and used to push it out from under the pointer. The list says nothing
+		// when it has been read and waits, so the press lasts a window in which it always had moved.
+		await pressNotice(page, 'Restored “First gone deck”');
+		await pastWindow(page, 1_000);
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		await page.mouse.up();
+		await expectNotice(page, 'Restored “Second gone deck”');
+		// Once the press is over the list is right again.
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(1);
+		await expect(deletedRow(page, 'Second gone deck')).toHaveCount(0);
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
