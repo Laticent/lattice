@@ -1234,6 +1234,71 @@ const spin = (page: Page, ms: number) =>
 // Desktop only: on Gecko a guest's tour in a session never reached its new-deck step in 150 s, and on the tablet the
 // Show me button is hidden (followups.d/3896-p3-guest-tour-in-session-on-gecko-and-tablet.md). The code under test is the
 // shell's state handling, the same on every engine; the engine-dependent part, WebRTC timing, is the forced describe above.
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a slide keeps its words when someone moves it ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+
+	const ORDER = ['# Live deck', '# Three', '# Two'];
+	const headings = async (page: Page) => (await sourceOf(page)).match(/^# .*/gm);
+	const menu = async (page: Page, n: number, item: RegExp) => {
+		await rail(page, n).click({ button: 'right' });
+		await press(page.getByRole('menuitem', { name: item }));
+	};
+	const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+	for (const editor of ['Source', 'Compose'] as const) test(`letters typed in ${editor} go along with the slide a co-editor moves, and with its move undone`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		if (editor === 'Source') await caretInSource(guest, 'Body two.');
+		else {
+			await openCompose(guest);
+			await caretInCompose(guest, 1);
+		}
+		// The move comes while the letters do, and the caret goes with the slide: the letters after it are on it too.
+		await Promise.all([
+			guest.keyboard.type(LETTERS, { delay: 60 }),
+			expect.poll(() => sourceOf(host), { timeout: 20_000 }).toContain('Body two.ABC').then(() => menu(host, 1, /^Move After/)),
+		]);
+		const at = (order: string[]) => (s: string) => JSON.stringify(s.match(/^# .*/gm)) === JSON.stringify(order) && new RegExp(`# Two\\n\\nBody two\\.${LETTERS}\\n`).test(`${s}\n`);
+		await bothHold(pair, at(ORDER), 'a letter was lost, or is not on the slide that moved');
+		// The host's Undo takes the move back and none of the guest's letters.
+		await host.locator('nav[aria-label="Slide navigator"]').focus();
+		await studioUndo(host).click();
+		await bothHold(pair, (s) => s === DECK.replace('Body two.', `Body two.${LETTERS}`), 'the move undone did not leave exactly the deck before it, with the letters');
+		// The guest's Undo takes only its letters, and the deck is what the session began with.
+		if (editor === 'Source') await caretInSource(guest, `Body two.${LETTERS}`);
+		else await caretInCompose(guest, 1);
+		await expect(async () => {
+			await undoChord(guest);
+			expect(await sourceOf(guest)).toBe(DECK);
+		}).toPass({ timeout: 30_000 });
+		await bothHold(pair, (s) => s === DECK, "the guest's Undo did not bring the deck back as it was");
+	});
+
+	test('two people who move the same slide at once leave one of it, and a pasted slide and typing beside them stay whole', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		for (const page of [host, guest]) await rail(page, 1).click({ button: 'right' });
+		// Both menus are open on slide two before either is pressed.
+		await Promise.all([press(host.getByRole('menuitem', { name: /^Move After/ })), press(guest.getByRole('menuitem', { name: /^Move Before/ }))]);
+		await expect.poll(async () => JSON.stringify(await headings(host)) === JSON.stringify(await headings(guest))).toBe(true);
+		await bothHold(pair, (s) => ['# Live deck', '# Two', '# Three'].every((h) => s.split(h).length === 2) && s.split('\n---\n').length === 3, 'a slide is there twice, or gone');
+		await menu(host, 0, /^Duplicate/);
+		await bothHold(pair, (s) => s.split('\n---\n').length === 4 && s.split('# Live deck\n\nBody one.').length === 3, 'the copy is not whole');
+	});
+
+	test('the deck leaves the session byte for byte as it is written', async ({ browser }, info) => {
+		const deck = `---\ntheme: indaco\n---\n\n${DECK.replace('\n\n---\n\n', '\n\n---\n')}\n\n\n---\n\n# Four\n\n\n`;
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck });
+		await menu(pair.guest, 1, /^Move After/);
+		await expect.poll(() => headings(pair.host)).toEqual(['# Live deck', '# Three', '# Two', '# Four']);
+		await bothHold(pair, (s) => s.startsWith('---\ntheme: indaco\n---\n\n<!--') && !s.includes('\u2060') && !s.includes('\ufffc'), 'the front matter moved, or a mark of the session is in the text');
+		await pair.host.locator('nav[aria-label="Slide navigator"]').focus();
+		await studioUndo(pair.guest).click();
+		await bothHold(pair, (s) => s === deck, 'the move and its Undo changed the text');
+	});
+});
+
 test.describe("a guest's practice run in a live session", () => {
 	test.describe.configure({ timeout: 180_000 });
 	test("a co-editor's change and its undo, both before the guest renders, leave the guest on the undo when the tour ends", async ({ browser }, info) => {
