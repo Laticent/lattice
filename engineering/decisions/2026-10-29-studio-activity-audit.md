@@ -351,6 +351,20 @@ from it. The value sync also skips any `value` that differs from it: the render 
 real write sets both together, so it still lands. `editor-value-echo.test.tsx` "a view built while `value` trails"
 fails on the old build path. After the fix: 0 runs in 16 at the same load.
 
+## 10. Follow-up, 2026-12-27: the same loop while an export opens
+
+§8 timed the loop on a loaded deck and while typing. An export's opening is a third case: its document is new, so
+`patchSectionGeometry` writes `--_sec-1cqi` and `--_sec-1cqh` on every slide, and each write restyles the deck before
+the next slide is measured. On 40 gallery slides that was 10 to 60 ms per slide after the first (4x CPU, `full` tier).
+
+The loop is unchanged, and so is the Export to Marp bundle. The frame's fit script (`fitAgent`,
+`lib/core/frame-agents.mjs`) knows the deck's canvas and already writes a scale on every slide, so it writes the two
+units in the same pass, and the loop finds nothing to change. The longest task of a PDF export's opening went from a
+median of 2,606 ms (2,574 to 2,834) to 1,983 ms (1,948 to 2,062). That is six fresh-page runs of each docs build,
+alternated, headless Chromium at 4x CPU on `/studio/?tier=full`, the baseline built from `main` at eafc8cd7. A canvas wider than 16:9 still takes its unit from the loop,
+which works out its design unit. `studio-export-slide-unit.spec.ts` holds the two sources to the same value in the
+export frame, at three deck sizes.
+
 ## What was not measured
 
 - A real phone, Safari or Firefox. The 4x profile is emulated Chromium, so every 4x number is UNVERIFIED on a

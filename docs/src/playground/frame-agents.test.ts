@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AGENT_NAMES, AGENTS_MARK, agentTag, FRAME_AGENTS_FILE, frameAgentsSource, frameAgentsUrl, inlineAgents } from '../../../lib/core/frame-agents.mjs';
+import { AGENT_NAMES, AGENTS_MARK, agentTag, FRAME_AGENTS_FILE, fitAgent, frameAgentsSource, frameAgentsUrl, inlineAgents } from '../../../lib/core/frame-agents.mjs';
 import { buildStageDoc } from '../components/studio/present/stage-window.js';
 import { buildSrcdoc } from './deck-preview.js';
 
@@ -78,6 +78,24 @@ describe('the agents file', () => {
 		run({ agent: 'toString' });
 		run({});
 		expect(win).toEqual(before);
+	});
+
+	it('the fit writes each slide its own 1% units with its scale, and never over the runtime’s', () => {
+		const unitsAfterFit = (sw: number, sh: number, slides: string) => {
+			document.body.innerHTML = `<article class="feybon">${slides}</article>`;
+			const deck = document.querySelector('.feybon') as HTMLElement;
+			Object.defineProperty(deck, 'clientWidth', { value: 640 });
+			const win = Object.assign(Object.create(window), { __SLIDE_W: sw, __SLIDE_H: sh });
+			new Function('window', fitAgent('16', 'false'))(win);
+			return [...deck.children].map((s) => ['--_sec-1cqi', '--_sec-1cqh'].map((k) => (s as HTMLElement).style.getPropertyValue(k)));
+		};
+		const two = '<section>A</section><section>B</section>';
+		expect(unitsAfterFit(1280, 720, two)).toEqual([['12.800px', '7.200px'], ['12.800px', '7.200px']]);
+		expect(unitsAfterFit(1080, 1350, two)).toEqual([['10.800px', '13.500px'], ['10.800px', '13.500px']]);
+		// A slide the runtime measured keeps its value, and a placeholder is not a slide.
+		expect(unitsAfterFit(1280, 720, '<section style="--_sec-1cqi:9px;--_sec-1cqh:5px">A</section><div data-lv-ph></div>')).toEqual([['9px', '5px'], ['', '']]);
+		// Wider than 16:9, the design unit is not 1% of the width, and the runtime works it out.
+		expect(unitsAfterFit(1560, 720, two)).toEqual([['', ''], ['', '']]);
 	});
 
 	// Author markup shares the frame's document, and a named element shadows `document.currentScript`
