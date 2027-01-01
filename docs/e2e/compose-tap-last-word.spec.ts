@@ -124,6 +124,10 @@ for (const stood of ['That was all.', 'The plan is done.'])
 		}, EDITOR);
 		await page.touchscreen.tap(at.x, at.y);
 		await page.waitForFunction(() => '__moved' in window);
+		await expect.poll(() => page.evaluate(() => getSelection()?.anchorNode?.textContent)).toBe('We ship it on Friday night.');
+		// Nothing but the caret moved: the tapped line is still under the finger.
+		const held = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.textContent, at);
+		expect(held, 'what is under the finger').toBe('We ship it on Friday night.');
 		await page.keyboard.type('!?');
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('night.', 'night!?.'));
 	});

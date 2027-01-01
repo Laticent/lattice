@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Schema } from 'prosemirror-model';
-import { EditorState } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tapCaretPlugin } from './tap-caret';
@@ -79,13 +79,14 @@ describe('a tap whose caret Safari put in another line', () => {
 });
 
 describe('a tap in a paragraph of several lines', () => {
-	it('goes back to the tapped line when Safari put the caret in the next one', () => {
-		view.coordsAtPos = (pos) => ({ left: 0, right: 0, top: pos < 5 ? 40 : 0, bottom: pos < 5 ? 60 : 20 });
+	// Tight lines, as in a title: each line's box reaches into the next line.
+	it.each([2, 10, 17])('goes back to the tapped line when Safari put the caret in the next one, tapped %i px down', (clientY) => {
+		view.coordsAtPos = (pos) => ({ left: 0, right: 0, top: pos < 5 ? 19 : 0, bottom: pos < 5 ? 39 : 20 });
 		touch('touchstart', 1);
 		touch('touchend', 0);
-		mouse('mousedown', { clientY: 10 });
+		mouse('mousedown', { clientY });
 		document.getSelection()?.collapse(lines[0].firstChild, 1);
-		mouse('mouseup', { clientY: 10 });
+		mouse('mouseup', { clientY });
 		expect(caret()).toEqual([0, END - 1]);
 	});
 });
@@ -166,6 +167,35 @@ describe('a tap in the focused editor that sends no mouse events', () => {
 		expect(caret()).toEqual([0, END - 1]);
 	});
 
+	it('comes back under the finger when the gesture also scrolled to its caret', () => {
+		const pane = document.body;
+		Object.defineProperty(pane, 'scrollHeight', { value: 900, configurable: true });
+		pane.style.overflowY = 'auto';
+		let top = 100;
+		lines[0].getBoundingClientRect = () => ({ top }) as DOMRect;
+		const by = vi.fn();
+		pane.scrollBy = by;
+		tap();
+		top = -300;
+		gesture();
+		expect(by.mock.calls).toEqual([[{ top: -400, behavior: 'instant' }]]);
+		expect(caret()).toEqual([0, END - 1]);
+		pane.style.overflowY = '';
+	});
+
+	it.each<[string, () => void]>([
+		['a touch outside the editor', () => void document.body.dispatchEvent(new Event('touchstart', { bubbles: true }))],
+		['a button that moves the caret', () => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 17)))],
+	])('does not undo a move that follows %s', (_what, act) => {
+		tap();
+		vi.advanceTimersByTime(300);
+		act();
+		wrong();
+		document.dispatchEvent(new Event('selectionchange'));
+		vi.advanceTimersByTime(700);
+		expect(caret()).toEqual([1, 6]);
+	});
+
 	it('goes back also when it follows another tap at once, elsewhere on the page', () => {
 		touch('touchstart', 1, 200);
 		touch('touchend', 0, 200);
@@ -218,6 +248,7 @@ describe('left to the browser', () => {
 		['a press long after the finger lifted', () => { touch('touchstart', 1); touch('touchend', 0); vi.advanceTimersByTime(400); mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['two fingers', () => { touch('touchstart', 1); touch('touchstart', 2); touch('touchend', 1); touch('touchend', 0); mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['a touch the browser took for a scroll', () => { touch('touchstart', 1); touch('touchcancel', 0); mouse('mousedown'); wrong(); mouse('mouseup'); }],
+		['the second tap of a double tap, when Safari does not count it', () => { touch('touchstart', 1); touch('touchend', 0); vi.advanceTimersByTime(100); touch('touchstart', 1); touch('touchend', 0); mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['the second tap of a double tap', () => { touch('touchstart', 1); touch('touchend', 0); mouse('mousedown', { detail: 2 }); wrong(); mouse('mouseup', { detail: 2 }); }],
 		['a press something else answered', () => { touch('touchstart', 1); touch('touchend', 0); lines[0].addEventListener('mousedown', (e) => e.preventDefault()); mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['a tap outside every line', () => { touch('touchstart', 1); touch('touchend', 0); mouse('mousedown', {}, view.dom); wrong(); mouse('mouseup', {}, view.dom); }],

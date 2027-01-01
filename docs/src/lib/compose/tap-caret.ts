@@ -34,6 +34,7 @@ import { takePendingSelection } from './pending-selection';
 export function tapCaretPlugin(): Plugin {
 	let fingers = 0;
 	let composing = false;
+	let second = false;
 	let touchedAt = Number.NEGATIVE_INFINITY;
 	/** Where and when the last finger lifted. */
 	let up: Touched | null = null;
@@ -43,11 +44,14 @@ export function tapCaretPlugin(): Plugin {
 	/** Looks at the last tap's caret, when the tap itself could not. */
 	let later: ((view: EditorView) => void) | null = null;
 	let drop = () => {};
+	/** Where the caret stood when that look began. ProseMirror can still be reading that place. */
+	let stoodAt: number | null = null;
 	let press: { event: MouseEvent; focused: boolean; caret: Caret | null } | null = null;
 	const wait = (view: EditorView, e: Event, at: Tapped | null, ms: number) => {
 		if (!at) return;
 		const { doc } = view.state;
 		const stood = caretIn(view);
+		stoodAt = stood && view.posAtDOM(stood.node, stood.offset);
 		const look = () => later?.(view);
 		// The event can still be telling of a move before the tap.
 		const moved = () => {
@@ -72,16 +76,26 @@ export function tapCaretPlugin(): Plugin {
 		drop();
 		later = null;
 	};
-	const scrolled = () => {
-		scrolledAt = Date.now();
+	const scrolled = (view: EditorView, e: Event) => {
+		if ((e.target as Node).contains(view.dom)) scrolledAt = Date.now();
 	};
 	return new Plugin({
-		view: ({ dom }) => {
-			dom.ownerDocument.addEventListener('scroll', scrolled, { capture: true, passive: true });
+		view: (view) => {
+			const page = view.dom.ownerDocument;
+			const onScroll = (e: Event) => scrolled(view, e);
+			page.addEventListener('scroll', onScroll, { capture: true, passive: true });
+			// A touch anywhere, a button outside the editor included, ends the wait.
+			page.addEventListener('touchstart', forget, { capture: true, passive: true });
 			return {
+				// Something else moved the caret, such as a button that goes to another slide.
+				update(now, before) {
+					const { selection } = now.state;
+					if (!selection.eq(before.selection) && selection.head !== stoodAt) forget();
+				},
 				destroy() {
 					forget();
-					dom.ownerDocument.removeEventListener('scroll', scrolled, true);
+					page.removeEventListener('scroll', onScroll, true);
+					page.removeEventListener('touchstart', forget, true);
 				},
 			};
 		},
@@ -96,7 +110,8 @@ export function tapCaretPlugin(): Plugin {
 					// Read now: prosemirror-view ends the composition on this same touch, after this handler.
 					if (first) composing = view.composing;
 					const here = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: now };
-					const tap = first && !composing && !isSecond(up, here) && now - scrolledAt > STOP_MS;
+					second = isSecond(up, here);
+					const tap = first && !composing && !second && now - scrolledAt > STOP_MS;
 					down = tap && view.hasFocus() && caretIn(view) ? here : null;
 					touchedAt = Number.NEGATIVE_INFINITY;
 					return false;
@@ -125,7 +140,7 @@ export function tapCaretPlugin(): Plugin {
 				},
 				mouseup(view, e) {
 					const was = press;
-					const tapped = fingers === 1 && Date.now() - touchedAt < TAP_MS && isSingle(e);
+					const tapped = fingers === 1 && !second && Date.now() - touchedAt < TAP_MS && isSingle(e);
 					press = null;
 					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
 					if (!was || was.event.defaultPrevented || !tapped || composing || view.composing || !view.hasFocus()) return false;
@@ -163,8 +178,8 @@ const DRAG_PX = 10;
 
 type Caret = { node: Node; offset: number };
 type Touched = { x: number; y: number; at: number };
-/** The position under the finger, the text block that holds it, and how far down that block the finger was. */
-type Tapped = { pos: number; block: number; down: number };
+/** The position under the finger, the text block that holds it, where that block's top was, and how far down the block the finger was. */
+type Tapped = { pos: number; block: number; top: number; down: number };
 
 const same = (a: Caret | null, b: Caret) => a?.node === b.node && a.offset === b.offset;
 const apart = (a: Touched, b: Touched) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -184,27 +199,35 @@ function tappedAt(view: EditorView, target: EventTarget | null, x: number, y: nu
 	const block = pos == null ? null : textBlockAt(view.state.doc, pos);
 	// The finger was on the block itself, not in the space beside it, which posAtCoords also answers for.
 	if (pos == null || block == null || !view.nodeDOM(block)?.contains(target)) return null;
-	return { pos, block, down: y - topOf(view, block) };
+	const top = topOf(view, block);
+	return { pos, block, top, down: y - top };
 }
 
 const topOf = (view: EditorView, block: number) => (view.nodeDOM(block) as Element).getBoundingClientRect().top;
 
 function keepCaretInTappedLine(view: EditorView, at: Tapped, caret: Caret): void {
 	const now = view.posAtDOM(caret.node, caret.offset);
-	if (textBlockAt(view.state.doc, now) === at.block && drawnAt(view, now, topOf(view, at.block) + at.down)) return;
+	const top = topOf(view, at.block);
+	if (textBlockAt(view.state.doc, now) === at.block && onLineOf(view, now, at.pos, top + at.down)) return;
+	// Safari can also have scrolled to its caret: the tapped line comes back under the finger.
+	if (Math.abs(top - at.top) > 1) paneOf(view.dom)?.scrollBy({ top: top - at.top, behavior: 'instant' });
 	const { node, offset } = view.domAtPos(at.pos);
 	view.dom.ownerDocument.getSelection()?.collapse(node, offset);
 	takePendingSelection(view);
 }
 
-/** Whether a caret at `pos` is on the line of text drawn at height `y`. Where a line wraps, one position is drawn on two lines: both count. */
-function drawnAt(view: EditorView, pos: number, y: number): boolean {
-	return [-1, 1].some((side) => {
-		const line = view.coordsAtPos(pos, side);
-		// A finger between two lines belongs to the nearer one: half a line of room each way.
-		const room = (line.bottom - line.top) / 2;
-		return y > line.top - room && y < line.bottom + room;
-	});
+/** Whether a caret at `pos` is on the line of text where `tapped` is drawn nearest to the height `y`. Where a line wraps, one position is
+ *  drawn on two lines. */
+function onLineOf(view: EditorView, pos: number, tapped: number, y: number): boolean {
+	const middles = (p: number) => [-1, 1].map((side) => view.coordsAtPos(p, side)).map(({ top, bottom }) => ({ at: (top + bottom) / 2, half: (bottom - top) / 2 }));
+	const line = middles(tapped).reduce((a, b) => (Math.abs(b.at - y) < Math.abs(a.at - y) ? b : a));
+	return middles(pos).some((m) => Math.abs(m.at - line.at) < line.half);
+}
+
+/** The pane that scrolls the editor, or null when nothing does. */
+function paneOf(el: Element | null): Element | null {
+	for (let p = el; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+	return null;
 }
 
 /** Where the text block that holds `pos` starts, or null where there is none. */
