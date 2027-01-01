@@ -1185,6 +1185,50 @@ describe('one guest window per browser (#4701)', () => {
 		expect(seats()).toBe(n);
 	});
 
+	it.each([
+		['is refused', async (_h: Ctl, w: ReturnType<typeof openLink>) => expect(w.notes).toEqual([OPEN])],
+		[
+			'got in and leaves',
+			async (h: Ctl, w: ReturnType<typeof openLink>) => {
+				await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
+				w.c.lobbyActions.cancel();
+			},
+		],
+	])('a guest window that %s leaves the key of the session this browser hosts', async (how, act) => {
+		const { h } = await hostSession();
+		const room = parseFragment(new URL(h.view().link ?? '').hash)?.room as string;
+		await vi.waitFor(async () => expect(await getHostPrivateKey(room)).toBeTruthy());
+		if (how === 'is refused') {
+			await inLobby(h);
+			sessionStorage.removeItem('feybon-live-seat');
+		}
+		const w = openLink(h);
+		await w.opened;
+		await act(h, w);
+		await drain(h, w.c);
+		expect(w.c.lobby()).toBeNull();
+		expect(await getHostPrivateKey(room), 'without it a reload of the host cannot bring the session back').toBeTruthy();
+	});
+
+	it('a window whose seat is taken back while it still opens leaves, with the message', async () => {
+		const { h } = await hostSession();
+		let connected: unknown = 'never asked';
+		const taken = (name: string, o: Asked, cb: (l: unknown) => unknown) => {
+			const mine = request(name, o, cb);
+			// biome-ignore lint/suspicious/noExplicitAny: the moment under test is before the window has a connection.
+			connected = (other.c as any).rt;
+			void request(name, { steal: true }, () => new Promise(() => {}));
+			return mine;
+		};
+		Object.defineProperty(navigator, 'locks', { value: { request: taken, query: () => answered }, configurable: true });
+		const other = openLink(h);
+		await other.opened;
+		await settle(h, other.c);
+		expect(connected, 'witness: it lost the seat before it was connected').toBeNull();
+		expect(other.c.lobby()).toBeNull();
+		expect(other.notes).toEqual([OPEN]);
+	});
+
 	it('a host can open their own link in the same browser', async () => {
 		const { h } = await hostSession();
 		const { c, notes } = await inLobby(h);

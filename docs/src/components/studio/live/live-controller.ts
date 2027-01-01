@@ -1184,7 +1184,12 @@ export class LiveController {
 	 *  to answer; asking to be let in does. `back`: this window reloaded out of that seat, which is its own, so nothing waits. */
 	private async joinRoom(parts: NonNullable<ReturnType<typeof parseFragment>>, back: boolean): Promise<void> {
 		let r: Runtime | null = null;
-		const seat = holdGuestLock(parts.room, { steal: back, waitMs: satIn(parts.room) ? 2000 : 0, onLost: () => this.seatLost(r) });
+		let lost = false; // the seat can go before this window has a session to leave
+		const onLost = () => {
+			lost = true;
+			this.seatLost(r);
+		};
+		const seat = holdGuestLock(parts.room, { steal: back, waitMs: satIn(parts.room) ? 2000 : 0, onLost });
 		this.asking = true;
 		this.lobbyOpen = true;
 		this.host.rerender();
@@ -1208,7 +1213,7 @@ export class LiveController {
 		const free = await seat;
 		if (over || this.rt !== r) return free?.();
 		this.asking = false;
-		if (!free) return this.seatLost(r);
+		if (!free || lost) return this.seatLost(r);
 		this.holdSeat(free);
 		try {
 			sessionStorage.setItem(SEAT_KEY, parts.room);
@@ -1661,7 +1666,8 @@ export class LiveController {
 		if (this.saveTimer) clearTimeout(this.saveTimer);
 		this.saveTimer = null;
 		clearHostSave();
-		void deleteHostPrivateKey(r.room).catch(() => {});
+		// The whole browser shares the key, so a guest window leaves it: another window here may be hosting with it.
+		if (r.key) void deleteHostPrivateKey(r.room).catch(() => {});
 		clearJoinIntent();
 		this.host.rerender();
 	}
