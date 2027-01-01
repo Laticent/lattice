@@ -159,6 +159,8 @@ type Seen = {
 	open: Record<string, number>;
 	slides: number[];
 	drawn: string;
+	/** How long the words were not wholly on screen (ms). */
+	lost: number;
 };
 
 /** Runs in the page: writes down what each line of the tour had on screen, ten times a second. */
@@ -188,14 +190,18 @@ function watch(): void {
 		if (!stage || !say || /^(click|press) anywhere/.test(say)) return;
 		let line = log.at(-1);
 		if (line?.say !== say) {
-			line = { say, at: [], open: {}, slides: [], drawn: '' };
+			line = { say, at: [], open: {}, slides: [], drawn: '', lost: 0 };
 			log.push(line);
 		}
+		const words = stage.querySelector('.vetrina-narration')?.getBoundingClientRect();
+		if (!words?.height || words.top < 0 || words.left < 0 || words.bottom > innerHeight || words.right > innerWidth) line.lost += since;
 		const cursor = document.querySelector<HTMLElement>('.vetrina-cursor');
 		const x = Number.parseFloat(cursor?.style.left ?? '');
 		const y = Number.parseFloat(cursor?.style.top ?? '');
 		if (x === last.x && y === last.y) {
-			const over = [...document.querySelectorAll('.vetrina-caption, .vetrina-exit')].find((e) => {
+			// What is painted there: the words, Exit, or the bar. The gradient style's own box spans the screen and hides nothing.
+			const over = [...document.querySelectorAll('.vetrina-caption, .vetrina-narration, .vetrina-exit')].find((e) => {
+				if (e.matches('.vetrina-caption') && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)') return false;
 				const r = e.getBoundingClientRect();
 				return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 			});
@@ -236,6 +242,7 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 		const allowed = new Set(['', row.open ?? '', 'Menu', ...(takesItsPlace ? [before] : [])]);
 		for (const k of Object.keys(line.open)) if (!allowed.has(k)) out.push(`${where}: "${k}" was left open`);
 		for (const n of row.slides ?? []) if (!line.slides.includes(n)) out.push(`${where}: slide ${n} should show, and the slides were ${JSON.stringify(line.slides)}`);
+		if (line.lost > 500) out.push(`${where}: the words were off the screen for ${Math.round(line.lost)} ms`);
 		if (row.draws && !row.draws.test(line.drawn)) out.push(`${where}: the preview should show ${row.draws}`);
 	});
 	for (const s of said) if (!rows.some((r) => s.startsWith(r.says))) out.push(`said, and not in the table: "${s}"`);
