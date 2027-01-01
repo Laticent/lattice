@@ -71,7 +71,7 @@ export function hasFinePointer(): boolean {
 // window. A small tablet in landscape (iPad mini ~744px tall) clears max-height and
 // keeps the full layout. Width-independent by design: the phone's landscape WIDTH
 // varies (667–932px) but its landscape HEIGHT is reliably ≤ ~430px.
-const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+export const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /** The landscape-phone state RIGHT NOW — see `readBreakpoint` for why a caller wants it raw. */
 export function readLandscapePhone(): boolean {

@@ -57,6 +57,7 @@ import {
 import { createEngineBridge, type EngineBridge, type PreviewState } from '@/lib/playground-engine';
 import type { PlaygroundSync, SyncPorts } from '@/lib/playground-sync';
 import type { RenderedIndex } from '@/lib/rendered-index';
+import { LANDSCAPE_PHONE_QUERY, useLandscapePhone } from '@/lib/use-breakpoint';
 import { createCollageOverlay } from '@/playground/collage-host.js';
 import { applyDebug } from '@/playground/debug-overlay.js';
 import { getDebugOverride, onDebugOverrideChange } from '@/playground/debug-prefs.js';
@@ -133,6 +134,15 @@ export type PlaygroundData = {
 type Walk =
 	| { kind: 'plan'; plan: Plan; index: number }
 	| { kind: 'deck'; label: string; index: number; count: number };
+
+/** One pane at a time: under the tab breakpoint, and on a phone held sideways, whatever its width. playground.css draws
+ *  both with the same two queries, so CSS and JS cannot disagree about who owns the layout. */
+const ONE_PANE_QUERY = `(max-width: 820px), ${LANDSCAPE_PHONE_QUERY}`;
+
+/** Whether the frame shows one slide at a time: Explore above the tab breakpoint, and a phone held sideways in both views. */
+function useOneSlideStage(explore: boolean): boolean {
+	return useLandscapePhone() || explore;
+}
 
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
  *  therefore how long the instant-shell must stay behind it before being torn down. One
@@ -581,7 +591,6 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const lastIndexRef = React.useRef<(() => Promise<RenderedIndex>) | null>(null);
 	const lastRenderedSourceRef = React.useRef<string | null>(null);
 	const getMapIndex = React.useCallback(() => lastIndexRef.current?.() ?? null, []);
-	const [mapStacked, setMapStacked] = React.useState(false);
 	// Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame that is
 	// destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx).
 	const mapEver = useEverTrue(mapOn);
@@ -1282,9 +1291,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// playground.css's single-pane block, so CSS and JS can't disagree about who
 	// owns layout. Below it, the Edit/Preview tabs are the sole authority and the
 	// group is `disabled` (the CSS flattens its flex row to one stacked column).
+	// A phone held sideways has one pane too, the slide, though it can be wider than the breakpoint.
 	const [splitActive, setSplitActive] = React.useState(true);
+	// The slide map: beside the preview on a wide window, under it where the panes stack.
+	const mapStacked = !splitActive;
 	React.useEffect(() => {
-		const mql = window.matchMedia('(max-width: 820px)');
+		const mql = window.matchMedia(ONE_PANE_QUERY);
 		const sync = () => setSplitActive(!mql.matches);
 		sync();
 		mql.addEventListener('change', sync);
@@ -1293,7 +1305,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Explore above the tab breakpoint shows one slide at a time (playground.css sizes the frame
 	// to one slide), so the frame's fit agent widens the gap between slides until a centered one
 	// shows none of its neighbors. Below it, Explore is a scrolling filmstrip and keeps its gap.
-	const stage = view === 'read' && splitActive;
+	const stage = useOneSlideStage(view === 'read' && splitActive);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `stage` is the explicit re-fit trigger; the fit agent reads the attribute off the frame.
 	React.useEffect(() => {
 		// The attribute is already on the frame by the time this runs; re-fit so the gap follows.
@@ -2621,14 +2633,6 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	React.useEffect(() => {
 		if (mapOn && lastRenderedSourceRef.current != null) setMapRendered({ source: lastRenderedSourceRef.current, key: ++mapKeyRef.current });
 	}, [mapOn]);
-	// Beside the preview on a wide window, under it where the panes stack (the same 820px as the split).
-	React.useEffect(() => {
-		const mq = window.matchMedia('(max-width: 820px)');
-		const read = () => setMapStacked(mq.matches);
-		read();
-		mq.addEventListener('change', read);
-		return () => mq.removeEventListener('change', read);
-	}, []);
 
 	// Walking writes the address bar (replaceState — shareable position, no
 	// history spam); leaving Explore strips our params.
