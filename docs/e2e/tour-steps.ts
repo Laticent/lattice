@@ -177,7 +177,25 @@ type Seen = {
 /** Runs in the page: writes down what each line of the tour had on screen, ten times a second. */
 function watch(): void {
 	const log: Seen[] = [];
-	(window as unknown as { __tour: Seen[] }).__tour = log;
+	const landed: string[] = [];
+	Object.assign(window, { __tour: log, __landed: landed });
+	// Each time the cursor arrives: the bar is off the whole control, not only off the point it rests on, and off any note of
+	// the app's own. A pane too tall to stand clear of the bar is judged by where the cursor rests, below.
+	const cross = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+	document.addEventListener(
+		'vetrina:landed',
+		(e) => {
+			const target: unknown = (e as CustomEvent).detail?.target;
+			const bar = document.querySelector('.vetrina-caption')?.getBoundingClientRect();
+			if (!bar || !(target instanceof Element)) return;
+			const box = target.getBoundingClientRect();
+			const say = document.querySelector('.vetrina-narration')?.textContent?.slice(0, 40);
+			const on = names(target) || target.tagName;
+			landed.push(box.height + bar.height + 100 < innerHeight && cross(bar, box) ? `"${say}": the caption (${Math.round(bar.top)} to ${Math.round(bar.bottom)}) lay over "${on}" (${Math.round(box.top)} to ${Math.round(box.bottom)})` : '');
+			for (const note of document.querySelectorAll('[data-present-hint], [data-sonner-toast]')) if (cross(bar, note.getBoundingClientRect())) landed.push(`"${say}": the caption lay over the note "${note.textContent?.slice(0, 40)}"`);
+		},
+		true,
+	);
 	let last = { x: Number.NaN, y: Number.NaN };
 	let before = performance.now();
 	// `closed` is a sheet or menu on its way out: it is leaving, not left open.
@@ -348,7 +366,9 @@ export async function everyStep(page: Page, tour: Tour, device: Device): Promise
 
 	const log = await page.evaluate(() => (window as unknown as { __tour: Seen[] }).__tour);
 	await test.info().attach('tour.json', { body: JSON.stringify(log, null, 1), contentType: 'application/json' });
-	expect([...faults(script(tour, device), log, device === 'tabletSideways' || device === 'desktop'), ...stalled]).toEqual([]);
+	const landed = await page.evaluate(() => (window as unknown as { __landed: string[] }).__landed);
+	expect(landed.length, 'times the cursor arrived').toBeGreaterThan(1);
+	expect([...faults(script(tour, device), log, device === 'tabletSideways' || device === 'desktop'), ...landed.filter(Boolean), ...stalled]).toEqual([]);
 
 	if (tour === 'first-look') return; // it leaves the visitor on the deck it built (demo.spec.ts)
 	await expect(page.locator('[data-welcome="end"]')).toBeVisible();

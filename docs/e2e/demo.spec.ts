@@ -159,7 +159,7 @@ test('Start without sound runs the narrated tour on captions', async ({ page }) 
 	await page.goto('/studio/?welcome=1');
 	await page.getByRole('button', { name: 'Start without sound' }).click({ timeout: 30_000 });
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect(page.getByText('Welcome to Feybon. I’ll show you around.')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Welcome to Feybon. I’ll show you around, and')).toBeVisible({ timeout: 15_000 });
 });
 
 // THE LAYOUT PROMISE: a tour walks the screen it needs and puts the visitor's own back. Start the Present
