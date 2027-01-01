@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { schedulerDrained } from './barriers';
 import { expect, gotoStudio, openShowMe, test } from './studio-fixture';
 
 // EVERY STEP OF EVERY TOUR, ON EVERY SCREEN (the specs beside this file run it: tour-steps-*.spec.ts).
@@ -323,7 +324,9 @@ async function startTour(page: Page, tour: Tour, device: Device): Promise<void> 
 async function viewIsBack(page: Page, before: unknown): Promise<void> {
 	await expect(stage(page)).toHaveCount(0);
 	await expect.poll(() => view(page)).toEqual(before);
-	await page.evaluate(() => new Promise((r) => setTimeout(r, 1000)));
+	// The menu comes back, if it does, as the panel it opened leaves: so once every closing one has gone and React has settled.
+	await expect(page.locator('[role="dialog"][data-state="closed"], [role="menu"][data-state="closed"]')).toHaveCount(0);
+	await schedulerDrained(page);
 	expect(await view(page)).toEqual(before);
 }
 
