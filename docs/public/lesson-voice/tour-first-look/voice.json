@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 140112,
+	"bytes": 124560,
 	"lines": [
 		{
-			"key": "3a0cb570580e",
+			"key": "0881344cb3c5",
 			"text": "The Studio builds boardroom slides from plain text. Watch.",
-			"file": "3a0cb570580e.mp3",
-			"bytes": 26784,
-			"speechMs": 4408,
+			"file": "0881344cb3c5.mp3",
+			"bytes": 23616,
+			"speechMs": 3864,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,61 +24,61 @@
 								"display": "The",
 								"spoken": "The",
 								"start": 0,
-								"end": 262,
+								"end": 229,
 								"charOffset": 0
 							},
 							{
 								"display": "Studio",
 								"spoken": "Studio",
-								"start": 262,
-								"end": 785,
+								"start": 229,
+								"end": 688,
 								"charOffset": 4
 							},
 							{
 								"display": "builds",
 								"spoken": "builds",
-								"start": 785,
-								"end": 1046,
+								"start": 688,
+								"end": 917,
 								"charOffset": 11
 							},
 							{
 								"display": "boardroom",
 								"spoken": "boardroom",
-								"start": 1046,
-								"end": 1569,
+								"start": 917,
+								"end": 1376,
 								"charOffset": 18
 							},
 							{
 								"display": "slides",
 								"spoken": "slides",
-								"start": 1569,
-								"end": 2092,
+								"start": 1376,
+								"end": 1834,
 								"charOffset": 28
 							},
 							{
 								"display": "from",
 								"spoken": "from",
-								"start": 2092,
-								"end": 2354,
+								"start": 1834,
+								"end": 2063,
 								"charOffset": 35
 							},
 							{
 								"display": "plain",
 								"spoken": "plain",
-								"start": 2354,
-								"end": 2615,
+								"start": 2063,
+								"end": 2293,
 								"charOffset": 40
 							},
 							{
 								"display": "text.",
 								"spoken": "text.",
-								"start": 2615,
-								"end": 2915,
+								"start": 2293,
+								"end": 2555,
 								"charOffset": 46
 							}
 						],
 						"start": 0,
-						"end": 3406,
+						"end": 2986,
 						"charOffset": 0
 					},
 					{
@@ -87,25 +87,25 @@
 							{
 								"display": "Watch.",
 								"spoken": "Watch.",
-								"start": 3617,
-								"end": 3917,
+								"start": 3171,
+								"end": 3433,
 								"charOffset": 52
 							}
 						],
-						"start": 3617,
-						"end": 4408,
+						"start": 3171,
+						"end": 3864,
 						"charOffset": 52
 					}
 				],
-				"duration": 4408
+				"duration": 3864
 			}
 		},
 		{
-			"key": "f0b3ccb5e3c8",
+			"key": "359dc1ce98ea",
 			"text": "Start with a blank deck…",
-			"file": "f0b3ccb5e3c8.mp3",
-			"bytes": 11232,
-			"speechMs": 1817,
+			"file": "359dc1ce98ea.mp3",
+			"bytes": 9072,
+			"speechMs": 1463,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -116,52 +116,52 @@
 								"display": "Start",
 								"spoken": "Start",
 								"start": 0,
-								"end": 247,
+								"end": 199,
 								"charOffset": 0
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 247,
-								"end": 493,
+								"start": 199,
+								"end": 397,
 								"charOffset": 6
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 493,
-								"end": 740,
+								"start": 397,
+								"end": 596,
 								"charOffset": 11
 							},
 							{
 								"display": "blank",
 								"spoken": "blank",
-								"start": 740,
-								"end": 987,
+								"start": 596,
+								"end": 794,
 								"charOffset": 13
 							},
 							{
 								"display": "deck…",
 								"spoken": "deck…",
-								"start": 987,
-								"end": 1269,
+								"start": 794,
+								"end": 1022,
 								"charOffset": 19
 							}
 						],
 						"start": 0,
-						"end": 1817,
+						"end": 1463,
 						"charOffset": 0
 					}
 				],
-				"duration": 1817
+				"duration": 1463
 			}
 		},
 		{
-			"key": "a9cfed81c485",
+			"key": "7886c5b18257",
 			"text": "…“My First Deck.”",
-			"file": "a9cfed81c485.mp3",
-			"bytes": 7344,
-			"speechMs": 1175,
+			"file": "7886c5b18257.mp3",
+			"bytes": 11520,
+			"speechMs": 1866,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -172,38 +172,38 @@
 								"display": "…“My",
 								"spoken": "…“My",
 								"start": 0,
-								"end": 392,
+								"end": 622,
 								"charOffset": 0
 							},
 							{
 								"display": "First",
 								"spoken": "First",
-								"start": 392,
-								"end": 783,
+								"start": 622,
+								"end": 1244,
 								"charOffset": 5
 							},
 							{
 								"display": "Deck.”",
 								"spoken": "Deck.",
-								"start": 783,
-								"end": 1175,
+								"start": 1244,
+								"end": 1866,
 								"charOffset": 11
 							}
 						],
 						"start": 0,
-						"end": 1175,
+						"end": 1866,
 						"charOffset": 0
 					}
 				],
-				"duration": 1175
+				"duration": 1866
 			}
 		},
 		{
-			"key": "ffa676bcc860",
+			"key": "1b453bf7c88e",
 			"text": "Three lines of Markdown…",
-			"file": "ffa676bcc860.mp3",
-			"bytes": 11376,
-			"speechMs": 1824,
+			"file": "1b453bf7c88e.mp3",
+			"bytes": 8928,
+			"speechMs": 1423,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -214,45 +214,45 @@
 								"display": "Three",
 								"spoken": "Three",
 								"start": 0,
-								"end": 218,
+								"end": 170,
 								"charOffset": 0
 							},
 							{
 								"display": "lines",
 								"spoken": "lines",
-								"start": 218,
-								"end": 654,
+								"start": 170,
+								"end": 510,
 								"charOffset": 6
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 654,
-								"end": 872,
+								"start": 510,
+								"end": 680,
 								"charOffset": 12
 							},
 							{
 								"display": "Markdown…",
 								"spoken": "Markdown…",
-								"start": 872,
-								"end": 1340,
+								"start": 680,
+								"end": 1045,
 								"charOffset": 15
 							}
 						],
 						"start": 0,
-						"end": 1824,
+						"end": 1423,
 						"charOffset": 0
 					}
 				],
-				"duration": 1824
+				"duration": 1423
 			}
 		},
 		{
-			"key": "9454609d23e2",
+			"key": "9b307e3abc22",
 			"text": "…a boardroom title. Instantly.",
-			"file": "9454609d23e2.mp3",
-			"bytes": 15408,
-			"speechMs": 2515,
+			"file": "9b307e3abc22.mp3",
+			"bytes": 13536,
+			"speechMs": 2205,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -263,26 +263,26 @@
 								"display": "…a",
 								"spoken": "…a",
 								"start": 0,
-								"end": 196,
+								"end": 172,
 								"charOffset": 0
 							},
 							{
 								"display": "boardroom",
 								"spoken": "boardroom",
-								"start": 196,
-								"end": 587,
+								"start": 172,
+								"end": 515,
 								"charOffset": 3
 							},
 							{
 								"display": "title.",
 								"spoken": "title.",
-								"start": 587,
-								"end": 1007,
+								"start": 515,
+								"end": 883,
 								"charOffset": 13
 							}
 						],
 						"start": 0,
-						"end": 1374,
+						"end": 1205,
 						"charOffset": 0
 					},
 					{
@@ -291,25 +291,25 @@
 							{
 								"display": "Instantly.",
 								"spoken": "Instantly.",
-								"start": 1532,
-								"end": 2148,
+								"start": 1343,
+								"end": 1883,
 								"charOffset": 20
 							}
 						],
-						"start": 1532,
-						"end": 2515,
+						"start": 1343,
+						"end": 2205,
 						"charOffset": 20
 					}
 				],
-				"duration": 2515
+				"duration": 2205
 			}
 		},
 		{
-			"key": "96d4658c558e",
+			"key": "ec415c6f1603",
 			"text": "One number that matters…",
-			"file": "96d4658c558e.mp3",
-			"bytes": 10944,
-			"speechMs": 1775,
+			"file": "ec415c6f1603.mp3",
+			"bytes": 9648,
+			"speechMs": 1545,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -320,45 +320,45 @@
 								"display": "One",
 								"spoken": "One",
 								"start": 0,
-								"end": 212,
+								"end": 185,
 								"charOffset": 0
 							},
 							{
 								"display": "number",
 								"spoken": "number",
-								"start": 212,
-								"end": 637,
+								"start": 185,
+								"end": 554,
 								"charOffset": 4
 							},
 							{
 								"display": "that",
 								"spoken": "that",
-								"start": 637,
-								"end": 849,
+								"start": 554,
+								"end": 739,
 								"charOffset": 11
 							},
 							{
 								"display": "matters…",
 								"spoken": "matters…",
-								"start": 849,
-								"end": 1304,
+								"start": 739,
+								"end": 1135,
 								"charOffset": 16
 							}
 						],
 						"start": 0,
-						"end": 1775,
+						"end": 1545,
 						"charOffset": 0
 					}
 				],
-				"duration": 1775
+				"duration": 1545
 			}
 		},
 		{
-			"key": "d7a8ca06316d",
+			"key": "00aaa8481625",
 			"text": "The whole slide is the metric.",
-			"file": "d7a8ca06316d.mp3",
-			"bytes": 13824,
-			"speechMs": 2240,
+			"file": "00aaa8481625.mp3",
+			"bytes": 10368,
+			"speechMs": 1670,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -369,59 +369,59 @@
 								"display": "The",
 								"spoken": "The",
 								"start": 0,
-								"end": 248,
+								"end": 185,
 								"charOffset": 0
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 248,
-								"end": 496,
+								"start": 185,
+								"end": 370,
 								"charOffset": 4
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 496,
-								"end": 745,
+								"start": 370,
+								"end": 555,
 								"charOffset": 10
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 745,
-								"end": 993,
+								"start": 555,
+								"end": 740,
 								"charOffset": 16
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 993,
-								"end": 1241,
+								"start": 740,
+								"end": 925,
 								"charOffset": 19
 							},
 							{
 								"display": "metric.",
 								"spoken": "metric.",
-								"start": 1241,
-								"end": 1774,
+								"start": 925,
+								"end": 1322,
 								"charOffset": 23
 							}
 						],
 						"start": 0,
-						"end": 2240,
+						"end": 1670,
 						"charOffset": 0
 					}
 				],
-				"duration": 2240
+				"duration": 1670
 			}
 		},
 		{
-			"key": "f6afd319ac98",
+			"key": "29d61d09315b",
 			"text": "A few values in a list…",
-			"file": "f6afd319ac98.mp3",
-			"bytes": 12096,
-			"speechMs": 1965,
+			"file": "29d61d09315b.mp3",
+			"bytes": 10800,
+			"speechMs": 1743,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -432,59 +432,59 @@
 								"display": "A",
 								"spoken": "A",
 								"start": 0,
-								"end": 210,
+								"end": 186,
 								"charOffset": 0
 							},
 							{
 								"display": "few",
 								"spoken": "few",
-								"start": 210,
-								"end": 420,
+								"start": 186,
+								"end": 372,
 								"charOffset": 2
 							},
 							{
 								"display": "values",
 								"spoken": "values",
-								"start": 420,
-								"end": 839,
+								"start": 372,
+								"end": 744,
 								"charOffset": 6
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 839,
-								"end": 1049,
+								"start": 744,
+								"end": 931,
 								"charOffset": 13
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1049,
-								"end": 1259,
+								"start": 931,
+								"end": 1117,
 								"charOffset": 16
 							},
 							{
 								"display": "list…",
 								"spoken": "list…",
-								"start": 1259,
-								"end": 1499,
+								"start": 1117,
+								"end": 1330,
 								"charOffset": 18
 							}
 						],
 						"start": 0,
-						"end": 1965,
+						"end": 1743,
 						"charOffset": 0
 					}
 				],
-				"duration": 1965
+				"duration": 1743
 			}
 		},
 		{
-			"key": "c01d7b952b08",
+			"key": "337f651b73a0",
 			"text": "…and the engine draws the chart.",
-			"file": "c01d7b952b08.mp3",
-			"bytes": 11376,
-			"speechMs": 1834,
+			"file": "337f651b73a0.mp3",
+			"bytes": 11232,
+			"speechMs": 1806,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -495,59 +495,59 @@
 								"display": "…and",
 								"spoken": "…and",
 								"start": 0,
-								"end": 203,
+								"end": 200,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 203,
-								"end": 406,
+								"start": 200,
+								"end": 400,
 								"charOffset": 5
 							},
 							{
 								"display": "engine",
 								"spoken": "engine",
-								"start": 406,
-								"end": 813,
+								"start": 400,
+								"end": 800,
 								"charOffset": 9
 							},
 							{
 								"display": "draws",
 								"spoken": "draws",
-								"start": 813,
-								"end": 1016,
+								"start": 800,
+								"end": 1001,
 								"charOffset": 16
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1016,
-								"end": 1219,
+								"start": 1001,
+								"end": 1201,
 								"charOffset": 22
 							},
 							{
 								"display": "chart.",
 								"spoken": "chart.",
-								"start": 1219,
-								"end": 1452,
+								"start": 1201,
+								"end": 1430,
 								"charOffset": 26
 							}
 						],
 						"start": 0,
-						"end": 1834,
+						"end": 1806,
 						"charOffset": 0
 					}
 				],
-				"duration": 1834
+				"duration": 1806
 			}
 		},
 		{
-			"key": "4e5e6e50c4e4",
+			"key": "a061f7ebba5d",
 			"text": "That fast. Now go build yours.",
-			"file": "4e5e6e50c4e4.mp3",
-			"bytes": 19728,
-			"speechMs": 3217,
+			"file": "a061f7ebba5d.mp3",
+			"bytes": 15840,
+			"speechMs": 2578,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -558,19 +558,19 @@
 								"display": "That",
 								"spoken": "That",
 								"start": 0,
-								"end": 296,
+								"end": 238,
 								"charOffset": 0
 							},
 							{
 								"display": "fast.",
 								"spoken": "fast.",
-								"start": 296,
-								"end": 636,
+								"start": 238,
+								"end": 510,
 								"charOffset": 5
 							}
 						],
 						"start": 0,
-						"end": 1193,
+						"end": 956,
 						"charOffset": 0
 					},
 					{
@@ -579,38 +579,38 @@
 							{
 								"display": "Now",
 								"spoken": "Now",
-								"start": 1431,
-								"end": 1728,
+								"start": 1147,
+								"end": 1385,
 								"charOffset": 11
 							},
 							{
 								"display": "go",
 								"spoken": "go",
-								"start": 1728,
-								"end": 2024,
+								"start": 1385,
+								"end": 1622,
 								"charOffset": 15
 							},
 							{
 								"display": "build",
 								"spoken": "build",
-								"start": 2024,
-								"end": 2321,
+								"start": 1622,
+								"end": 1860,
 								"charOffset": 18
 							},
 							{
 								"display": "yours.",
 								"spoken": "yours.",
-								"start": 2321,
-								"end": 2660,
+								"start": 1860,
+								"end": 2132,
 								"charOffset": 24
 							}
 						],
-						"start": 1431,
-						"end": 3217,
+						"start": 1147,
+						"end": 2578,
 						"charOffset": 11
 					}
 				],
-				"duration": 3217
+				"duration": 2578
 			}
 		}
 	]
