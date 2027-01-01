@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { yStream } from '@/test/y-stream';
 import { yjsGap, yjsHave, yjsSince } from './adapters/yjs';
 import { ASK, BEAT_ANSWER_MS, FILL, RETRY_MAX_MS, SAME, SILENT_MS, STUCK_MS } from './heal';
 import { createHostKey, type HostKey, MAX_CHAIN } from './hostkey';
@@ -15,15 +16,7 @@ import type { Clock, Invite, Stream, Transport } from './types';
 /** `heals: false` is a Studio from before this, and what `main` did. */
 function stream(doc: Y.Doc, heals: boolean): Stream {
 	return {
-		encodeAll: () => Y.encodeStateAsUpdate(doc),
-		applyRemote: (u) => Y.applyUpdate(doc, u, 'remote'),
-		onLocal(cb) {
-			const h = (u: Uint8Array, origin: unknown) => {
-				if (origin !== 'remote') cb(u);
-			};
-			doc.on('update', h);
-			return () => doc.off('update', h);
-		},
+		...yStream(doc),
 		...(heals ? { have: () => yjsHave(doc), since: (have: Uint8Array) => yjsSince(doc, have), gap: () => yjsGap(doc) } : {}),
 	};
 }
@@ -107,17 +100,21 @@ beforeAll(async () => {
 });
 
 const isDoc = (m: Message) => m.tag === TAG_DOC;
+/** `who` writes " first", which goes the way of `fault`, then " second" on a good line. */
+async function losesFirst(room: Room, who: Peer, fault: Fault): Promise<void> {
+	room.fault = (m) => (isDoc(m) ? fault : undefined);
+	room.bad = true;
+	who.text.insert(5, ' first');
+	await room.pass();
+	room.bad = false;
+	who.text.insert(11, ' second');
+}
 
 describe('a change that never arrived', () => {
 	it.each([['lost without a word', 'lost'], ['given up by the transport', 'failed']] as const)('%s is sent again, with what was written on top of it', async (_, fault) => {
 		const room = new Room();
 		const [host, guest] = await room.open([true, true], KEY);
-		room.fault = (m) => (isDoc(m) ? fault : undefined);
-		room.bad = true;
-		guest.text.insert(5, ' first');
-		await room.pass();
-		room.bad = false;
-		guest.text.insert(11, ' second');
+		await losesFirst(room, guest, fault);
 		await room.pass();
 		expect(host.text.toString(), 'witness: the second waits for the first').toBe('start');
 		await room.pass(RETRY_MAX_MS);
@@ -127,12 +124,7 @@ describe('a change that never arrived', () => {
 	it('stays lost without the check (what main did)', async () => {
 		const room = new Room();
 		const [host, guest] = await room.open([false, false], KEY);
-		room.fault = (m) => (isDoc(m) ? 'lost' : undefined);
-		room.bad = true;
-		guest.text.insert(5, ' first');
-		await room.pass();
-		room.bad = false;
-		guest.text.insert(11, ' second');
+		await losesFirst(room, guest, 'lost');
 		await room.pass(10 * 60_000);
 		expect(host.text.toString()).toBe('start');
 	});
