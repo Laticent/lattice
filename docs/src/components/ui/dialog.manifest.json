@@ -62,6 +62,7 @@
       "focus-return",
       "keyboard-inset",
       "persistent-surface",
+      "tap-wobble",
       "touch-overlay"
     ]
   },

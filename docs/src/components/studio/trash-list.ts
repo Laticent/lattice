@@ -68,6 +68,8 @@ export type TrashDeps = {
 	staged: () => { id: string; name: string; at: number }[];
 	/** Put a staged deck back on the shelf (studio-store `restoreDeckDelete`). False when it is no longer staged. */
 	restoreStaged: (id: string) => boolean;
+	/** Wait for a staged deck's move to the Trash to be over, in any tab (studio-store `freeStagedDeck`). */
+	freeStaged: (id: string) => Promise<void>;
 	/** End a staged deck's Undo window now, its files to the Trash (StudioShell `purgeStagedDeck`). False when it is no
 	 *  longer staged. */
 	purgeStaged: (id: string) => boolean;
@@ -126,6 +128,9 @@ export async function pictureOf(item: DeletedItem, deps: Pick<TrashDeps, 'vault'
 	return blob && blob.size <= PICTURE_MAX_BYTES ? blob : null;
 }
 
+const NO_ROOM = "This browser's storage would not take the change. It stays in Deleted.";
+const stillStaged = (deps: TrashDeps, id: string): boolean => deps.staged().some((s) => s.id === id);
+
 /** Why a restore was refused, in words for a notice. */
 export class RestoreRefused extends Error {}
 
@@ -142,8 +147,12 @@ export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promis
 async function restoreDeckItem(v: Vault, item: DeletedItem, deps: TrashDeps): Promise<Restored> {
 	// Still inside its Undo window: back from the stage, its files and photos never moved. Purged since (the window ended
 	// while the list was open, or another tab ended it): its files are on their way to the Trash, and come back from there.
+	// A move the vault refused, or whose tab closed, leaves it staged, so it is asked again once that move is over.
 	if (item.staged) {
 		if (deps.restoreStaged(item.id)) return { message: `Restored “${item.name}”` };
+		await deps.freeStaged(item.id);
+		if (deps.restoreStaged(item.id)) return { message: `Restored “${item.name}”` };
+		if (stillStaged(deps, item.id)) throw new RestoreRefused(NO_ROOM);
 		await untilTrashed(deps, item.id);
 	}
 	try {
@@ -249,8 +258,12 @@ export async function deleteNow(item: DeletedItem, deps: TrashDeps): Promise<voi
 	let paths: string[];
 	// A staged deck ends its Undo window first, the way the window's end does (its photos go to the Trash as their own
 	// rows), then its files leave the Trash like any deck's. Not staged any more: the files are there or on their way.
-	if (item.staged && !deps.purgeStaged(item.id)) await untilTrashed(deps, item.id);
-	else if (item.staged) await deps.settled();
+	if (item.staged) {
+		await deps.settled(); // its window may have just ended, its files on their way
+		if (deps.purgeStaged(item.id)) await deps.settled();
+		else await untilTrashed(deps, item.id);
+		if (stillStaged(deps, item.id)) throw new RestoreRefused(NO_ROOM);
+	}
 	if (item.kind === 'deck') paths = await deps.deckFiles(item.id);
 	else {
 		const record = `.feybon/media/${item.id}.json`;
@@ -303,7 +316,7 @@ function leftWords(ms: number): string {
 
 /** The Studio's own deps: its shared vault, its deck engine and its Library. Loaded on first use, off the boot path. */
 export async function studioTrashDeps(): Promise<TrashDeps> {
-	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource, loadDeckList, stagedDecks, restoreDeckDelete, purgeDeckDelete, deckVaultSettled }, { parseRecord, announce }, { putSyncedRow, listMedia, namesOf, LIBRARY_SCOPE }] = await Promise.all([
+	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource, loadDeckList, stagedDecks, restoreDeckDelete, purgeDeckDelete, deckVaultSettled, freeStagedDeck }, { parseRecord, announce }, { putSyncedRow, listMedia, namesOf, LIBRARY_SCOPE }] = await Promise.all([
 		import('./media-vault'),
 		import('./deck-shelf-io'),
 		import('./studio-store'),
@@ -335,6 +348,7 @@ export async function studioTrashDeps(): Promise<TrashDeps> {
 		},
 		libraryScope: LIBRARY_SCOPE,
 		staged: stagedDecks,
+		freeStaged: freeStagedDeck,
 		restoreStaged: restoreDeckDelete,
 		// The shell hands in its own `purgeStagedDeck` (DeletedList `onPurgeStagedDeck`), which also drops the deck's undo
 		// history and photos; this store-only purge is the fallback with no shell.

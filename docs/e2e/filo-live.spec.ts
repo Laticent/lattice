@@ -13,15 +13,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { paste, savedDeck } from './compose-insert';
+import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
+import { storagePin } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
-import { storedDecks } from './vault-profile';
+import { onVault, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
-/** The deck source this page holds: what the Studio last saved. */
-const sourceOf = (page: Page) => savedDeck(page);
+/** The deck source this page holds: what the Studio last saved. It waits for a save that is on its way, so a check that words
+ *  are NOT there never passes on a deck it could not read. */
+async function sourceOf(page: Page): Promise<string> {
+	let text: string | null = null;
+	await expect.poll(async () => (text = await savedText(page)) !== null, { message: 'the deck is saved', timeout: 20_000 }).toBe(true);
+	return text ?? '';
+}
 
 /** The undo chord as the page's platform binds it (studio-filo.ts `undoChord`). */
 async function undoChord(page: Page): Promise<void> {
@@ -214,11 +220,14 @@ async function liveSession(
 	const opts = {
 		baseURL: info.project.use.baseURL,
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
+		// Decks live in the storage vault here, as everyone's do. Two tabs on one deck meet only there (#4693).
+		storageState: storagePin({ deck: false }),
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
 	const hctx = await browser.newContext(opts);
 	const gctx = await browser.newContext(opts);
 	open.push(hctx, gctx);
+	for (const c of [hctx, gctx]) await onVault(c);
 	await relay.attach(hctx);
 	await relay.attach(gctx);
 	// Keep every peer connection the pages make, so a failed connection can say why (below).
@@ -286,7 +295,7 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
-/** The deck as Source shows it. `sourceOf` reads the first saved deck, which can be another one once there are two. */
+/** The deck as Source shows it, saved or not. */
 const shown = (page: Page) =>
 	page.locator('.cm-content').evaluate((el) => {
 		const copy = el.cloneNode(true) as HTMLElement;
@@ -341,6 +350,37 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`joining a live se
 		const pair = await liveSession(await sessionBrowser(browser), info, { offerFailures: OFFER_FAILURES });
 		const failed = (p: Page) => p.evaluate(() => (window as unknown as { __offersFailed: number }).__offersFailed);
 		expect(Math.max(await failed(pair.host), await failed(pair.guest)), 'witness: the offering side used up every failure, then connected').toBe(OFFER_FAILURES);
+	});
+});
+
+/** An init script: the first message on a data channel that carries `text` never leaves this browser, and nobody is told. */
+function loseOneMessage(text: string) {
+	const w = window as unknown as { __lost: number };
+	w.__lost = 0;
+	const { send } = RTCDataChannel.prototype;
+	RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: never) {
+		if (w.__lost === 0 && new TextDecoder().decode(data).includes(text)) {
+			w.__lost++;
+			return;
+		}
+		send.call(this, data);
+	} as typeof send;
+}
+
+// One lost message used to take everything its writer added afterwards with it, for good, while the panel said "connected"
+// (#4874). The two browsers now compare what they have when the writing pauses (docs/src/lib/tavola/heal.ts).
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a lost message in a live session ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test('a change that never arrived is sent again, with what was written on top of it', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'guest') await ctx.addInitScript(loseOneMessage, 'LOSTWORD');
+		});
+		await caretInSource(pair.guest, 'Body three.');
+		await pair.guest.keyboard.insertText(' LOSTWORD');
+		await expect.poll(() => pair.guest.evaluate(() => (window as unknown as { __lost: number }).__lost), { message: 'witness: the message was lost' }).toBe(1);
+		await pair.guest.keyboard.insertText(' and more');
+		await bothHold(pair, (s) => s.includes('Body three. LOSTWORD and more'), 'the lost change and the one after it');
 	});
 });
 
@@ -717,6 +757,10 @@ test.describe('Present in a live session', () => {
 				},
 				[OR_KEY, OR_VOICE] as const,
 			);
+			// The guest's page clock is ours, installed before its page loads (engineering/testing.md, "a first clock call after
+			// load"). It runs until it is paused before Play below: a read waits at most PREPARE_WAIT_MS (2.5 s, read-aloud.ts)
+			// for its voice, and that give-up must not end the held window early.
+			if (role === 'guest') await ctx.clock.install();
 			await ctx.route('https://openrouter.ai/**', async (route) => {
 				const url = route.request().url();
 				if (role === 'guest' && /output_modalities=speech/.test(url)) await held;
@@ -726,9 +770,6 @@ test.describe('Present in a live session', () => {
 			});
 		});
 		const { host, guest } = pair;
-		// The guest's page clock is ours (installed running), and it is paused before Play below: a read waits at most
-		// PREPARE_WAIT_MS (2.5 s, read-aloud.ts) for its voice, and that give-up must not end the held window early.
-		await guest.clock.install();
 
 		// The host presents to everyone (from the Live panel; that opens the host's Present) and turns its voice on: the
 		// guest's Present opens on the room.
@@ -1462,13 +1503,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 			});
 		});
 		const { host, guest } = pair;
-		// The deck moves into the vault, as every author's is; the suite keeps decks out of it otherwise.
 		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
-		await host.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
-		await host.reload();
-		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		await expect.poll(async () => Object.keys(await storedDecks(host)).length, { message: 'witness: the vault holds the deck', timeout: 30_000 }).toBeGreaterThan(0);
-		await expect.poll(() => host.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length), { timeout: 60_000 }).toBe(0);
 
 		await host.evaluate(() => sessionStorage.setItem('no-copy', '1'));
 		await host.reload();

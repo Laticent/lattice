@@ -4042,7 +4042,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Trash after the Undo window, then hold the deck as it was, not as it was a moment ago. The shelf queues each deck's
 		// work in order, so this save lands before the delete's own.
 		if (id === deck.id) flushActiveDeck();
-		if (!stageDeckDelete(id)) return;
+		if (!stageDeckDelete(id)) {
+			// Still listed: the browser had no room to remember the delete, and one it cannot remember would come back.
+			if (stagedAt(id) === undefined && loadDeckList().some((d) => d.id === id)) notify(`Couldn't delete ${goneName ? `“${goneName}”` : 'the deck'}: this browser's storage is full.`, { tone: 'error' });
+			return;
+		}
 		const at = stagedAt(id);
 		afterDeckGone(id);
 		// The purge waits a second past the toast (`onLapse`), so an Undo tapped as it leaves still finds the deck. It ends only
@@ -4060,7 +4064,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			onClick: () => {
 				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
 				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
-					notify('That deck was already deleted.', { tone: 'error' });
+					// Still staged: the browser had no room to put it back on the list, or its files are leaving this moment.
+					notify(stagedAt(id) === undefined ? 'That deck was already deleted.' : "Couldn't undo the delete. The deck is in Deleted.", { tone: 'error' });
 					return;
 				}
 				const back = loadDeckList();
@@ -4111,20 +4116,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
 	 *  when it is no longer staged (its Undo, or the Deleted tab, brought it back; or it was purged already). */
 	function purgeStagedDeck(id: string, at?: number): boolean {
-		if (!purgeDeckDelete(id, at)) return false;
-		filoDropRef.current(id);
-		import('./media-store')
-			.then((m) => m.deleteDeckMedia(id))
-			.then((n) => {
-				if (n > 0) {
-					notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
-					refreshAssets();
-					// Its photos are in the Trash now: an open Deleted list reads again and shows them.
-					window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
-				}
-			})
-			.catch(() => {});
-		return true;
+		// Its undo history and photos go once its files are in the Trash: a deck the vault would not take is still whole.
+		return purgeDeckDelete(id, at, () => {
+			filoDropRef.current(id);
+			import('./media-store')
+				.then((m) => m.deleteDeckMedia(id))
+				.then((n) => {
+					if (n > 0) {
+						notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
+						refreshAssets();
+						// Its photos are in the Trash now: an open Deleted list reads again and shows them.
+						window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
+					}
+				})
+				.catch(() => {});
+		});
 	}
 	// The Library's Apply for a theme. The palette is the Studio's own setting, not the deck's text, so Filo cannot take it
 	// back: its Undo puts the previous palette back, while the palette is still the one this Apply chose.
@@ -6384,10 +6390,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// surprising beats never re-pinching. Settled, not merely unexamined.
 	// See engineering/decisions/2026-08-10-preview-pinch-zoom.md § "Three judgment
 	// calls worth naming".
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the shown slide (chunk and heading section) IS the trigger; the handle is a ref.
+	// A turned phone starts at fit too: sideways the slide is alone on the screen, with no "400%" badge to press.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the shown slide (chunk and heading section) and the turn ARE the triggers; the handle is a ref.
 	React.useEffect(() => {
 		zoomRef.current?.reset();
-	}, [slideNo, viewSection]);
+	}, [slideNo, viewSection, landscapePhone]);
 	// Arrow keys (and PageUp/PageDown, what a presentation clicker emits) turn the
 	// deck from anywhere in the shell that isn't a typing target — so Read, where
 	// there is no editor at all, arrows straight through, and Write/Craft arrow
@@ -7640,7 +7647,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [liveHeaderSlot, setLiveHeaderSlot] = React.useState<HTMLElement | null>(null);
 	const liveBodyWith = (headerSlot?: HTMLElement | null) => (
 		<PanelLoader panel={livePanel} shell={() => <div className="flex min-h-0 flex-1 flex-col" />}>
-			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
+			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} source={source} defaultName={storedLiveName()} headerSlot={headerSlot} />}
 		</PanelLoader>
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
@@ -9049,7 +9056,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						<span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
 					</>
 				)}
-			{!mapShowing && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
+			{!mapShowing && <SlideRail sideways={landscapePhone} hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
 			{mapMounted && (

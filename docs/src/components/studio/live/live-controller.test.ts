@@ -7,15 +7,17 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
 import { unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
+import { yjsAll } from '@/lib/tavola/adapters/yjs';
 import { signHello } from '@/lib/tavola/hostkey';
 import { toBase64Url } from '@/lib/tavola/link';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
-import { encodeControl, PROTOCOL_VERSION } from '@/lib/tavola/protocol';
+import { encodeControl, PROTOCOL_VERSION, TAG_DOC } from '@/lib/tavola/protocol';
 import type { Transport } from '@/lib/tavola/types';
 import { seeded } from '@/test/seeded';
-import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
+import { addAfterAt, deleteAt, deleteSlide, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
+import { MAX_DECK_BYTES } from './deck-size';
 import { followBus } from './follow-bus';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
 import { endSaved, HOST_KEY, NO_RECORDS, takeLiveIntent } from './live-store';
@@ -27,7 +29,7 @@ import { sessionLink } from './slide-editor';
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
 // controller rather than in Tavola (checker round 2, findings 2, 4 and 5; red-team round 2, 2).
 
-const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>() }));
+const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>(), fault: undefined as ((data: Uint8Array) => 'lost' | undefined) | undefined }));
 vi.mock('@/lib/tavola/adapters/trystero', () => ({
 	trysteroTransport: (room: string, secret: string): Transport => {
 		const t = (net.current as MemoryNetwork).join(room, secret);
@@ -71,7 +73,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 	return { ...real, createSession: (o: Parameters<typeof real.createSession>[0]) => real.createSession({ handoffGraceMs: 300, hostPollMs: 100, ...o }) };
 });
 
-const { LiveController } = await import('./live-controller');
+const { LiveController, roomIn } = await import('./live-controller');
 const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
@@ -301,7 +303,8 @@ beforeAll(async () => {
 afterAll(stopCounting);
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: [...FAKED] });
-	net.current = createMemoryNetwork();
+	net.fault = undefined;
+	net.current = createMemoryNetwork((data) => net.fault?.(data));
 	net.joins = 0;
 	net.leaves = [];
 	net.held.clear();
@@ -1201,6 +1204,142 @@ describe('what you share (2026-10-12)', () => {
 		};
 		return { ...t, copies };
 	}
+
+	// #4874: a change over the limit went to nobody, nor did anything built on it. It is refused before it goes in.
+	describe('a change that is too big for the session', () => {
+		const NOTE = "That's too big for a live session (over 15 MB, with the slides deleted in it). It wasn't added.";
+		const huge = 'x'.repeat(MAX_DECK_BYTES);
+		it('pasted into the editor: not added, said so, and the session goes on', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const view = new EditorView({ state: EditorState.create({ doc: before, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			view.dispatch({ changes: { from: 0, insert: huge } });
+			expect(t.y.toString().length).toBe(before.length);
+			expect(view.state.doc.length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			view.dispatch({ changes: { from: 0, insert: 'A' } });
+			expect(t.y.toString()).toBe(`A${before}`);
+			view.destroy();
+		});
+		it('from any other writer of the Studio: the same', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			expect(t.h.collab()?.write(before, before + huge)).toBe(false);
+			expect(t.y.toString().length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			expect(t.h.collab()?.write(before, `${before}small\n`)).toBe(true);
+		});
+		it('a deck that is too big already still starts, and takes typing and shrinking but no paste', async () => {
+			const source = huge + huge.slice(0, 1);
+			const h = new Made(shell().host, deps('host-deck', { source }));
+			h.actions.start('Sam');
+			await until(() => h.view().status === 'live', h);
+			expect(h.collab()?.write(source, `${source}y`)).toBe(true);
+			expect(h.collab()?.write(`${source}y`, `${source}y${'z'.repeat(2000)}`), 'a paste').toBe(false);
+			expect(h.collab()?.write(`${source}y`, 'small')).toBe(true);
+		});
+		it('deleted text takes no room: a guest who joins after large edits gets the deck', async () => {
+			const t = await typingHost();
+			const told: string[] = [];
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).notifySticky = (m) => told.push(m);
+			const write = t.h.collab()?.write;
+			for (const c of 'abc') expect(write?.(t.y.toString(), c.repeat(6_000_000))).toBe(true);
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared text.
+			expect((g as any).rt.slides.length).toBe(6_000_000);
+			expect(told).toEqual([]);
+		});
+		it('undo does not bring back more than there is room for by now', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const a = 'a'.repeat(9_000_000);
+			expect(write?.(t.y.toString(), a)).toBe(true);
+			// biome-ignore lint/suspicious/noExplicitAny: the session's undo.
+			(t.h as any).rt.slides.history.stopCapturing();
+			expect(write?.(a, 'small')).toBe(true);
+			const theirs = t.peer((y) => y.insert(y.length, 'b'.repeat(9_000_000)));
+			expect(t.h.collab()?.undo(), 'answered: the notice says why, not "nothing to undo"').toBe(true);
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			t.peer((y) => y.delete(5, y.length - 5));
+			expect(t.h.collab()?.undo()).toBe(true);
+			expect(t.y.length).toBe(9_000_000);
+		});
+		it('measures the whole deck once, not at every key', () => {
+			const doc = new Y.Doc();
+			const y = doc.getText('letters');
+			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2));
+			let measured = -1; // once at the start
+			const fits = roomIn(doc, () => {
+				measured++;
+				return yjsAll(doc).length;
+			});
+			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2 + 3000));
+			y.delete(0, MAX_DECK_BYTES / 2 + 3000);
+			for (let i = 0; i < 50; i++) {
+				expect(fits('A', () => '')).toBe(true);
+				y.insert(i, 'A');
+			}
+			expect(measured).toBe(1);
+			const most = 'y'.repeat(MAX_DECK_BYTES - 1000);
+			expect(fits(most, () => '')).toBe(false);
+			expect(fits(most, () => y.toString()), 'in place of all of it').toBe(true);
+		});
+		it('a deleted slide still takes room, so a newcomer always gets the deck', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const two = `# A\n\n${'a'.repeat(6_000_000)}\n\n---\n\n# B\n\n${'b'.repeat(6_000_000)}`;
+			expect(write?.(t.y.toString(), two)).toBe(true);
+			const x = deleteSlide(two, 1);
+			expect(write?.(two, x.source, '', { slide: x.active, moved: x.moved })).toBe(true);
+			expect(t.y.length).toBeLessThan(6_001_000);
+			expect(write?.(x.source, `${x.source}${'c'.repeat(6_000_000)}`), 'would make 18 MB').toBe(false);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			expect((g as any).rt.slides.toString()).toBe(t.y.toString());
+		});
+		it('a deck of 14 MB: a newcomer gets all of it, though the message it came in was lost, and so was one typed meanwhile', async () => {
+			const t = await typingHost();
+			const big = `# A\n\n${'a'.repeat(7_000_000)}\n\n---\n\n# B\n\n${'b'.repeat(7_600_000)}`;
+			expect(t.h.collab()?.write(t.y.toString(), big)).toBe(true);
+			// Every message with the deck is lost until a later change has come, and nobody is told. Then one more change is.
+			let lose: 'deck' | 'change' | 'none' = 'deck';
+			const lost: number[] = [];
+			net.fault = (m) => {
+				if (m[0] !== TAG_DOC || lose === 'none' || (lose === 'deck' && m.length < 1_000_000)) return undefined;
+				if (lose === 'change') lose = 'none';
+				lost.push(m.length);
+				return 'lost';
+			};
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			const rt = (g as any).rt;
+			expect(t.h.collab()?.write(big, big.replace('# A', '# A, first'))).toBe(true);
+			await until(() => rt.doc.store.pendingStructs !== null, t.h, g);
+			expect(lost[0]).toBeGreaterThan(14_000_000);
+			expect(rt.gotDoc, 'not let in on a change without the deck').toBe(false);
+			lose = 'none';
+			await until(() => rt.slides.toString() === t.y.toString(), t.h, g);
+			expect(rt.gotDoc).toBe(true);
+			lose = 'change';
+			expect(t.h.collab()?.write(t.y.toString(), big.replace('# A', '# A, typed'))).toBe(true);
+			await until(() => lose === 'none' && rt.slides.toString() === t.y.toString(), t.h, g);
+			expect(lost.at(-1)).toBeLessThan(1000);
+			expect(rt.slides.toString()).toContain('# A, typed');
+		});
+		it('counts bytes, not letters, and always lets text out', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const wide = '\u4e00'.repeat(Math.floor(MAX_DECK_BYTES / 3));
+			expect(t.h.collab()?.write(before, before + wide)).toBe(false);
+			const most = wide.slice(before.length + 300); // room for what the deck keeps beside its letters
+			expect(t.h.collab()?.write(before, before + most)).toBe(true);
+			expect(t.h.collab()?.write(before + most, before)).toBe(true);
+			expect(t.y.toString()).toBe(before);
+		});
+	});
 
 	describe('a text no writer sent, from an editor that has lost its link', () => {
 		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {

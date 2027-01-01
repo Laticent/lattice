@@ -236,29 +236,47 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate) waiting.set(id, mine);
 	return mine.done;
 }
-/** `keep`: the text of a deck with no vault file of its own, written first so the remove sends it to the Trash
- *  (studio-store `purgeDeckDelete`). `typed`: the text is the deck's own (its key or shelf), not a canonical stand-in.
- *  A write that fails (a full disk) still lets the delete finish: the deck goes, as it did before it could reach the
- *  Trash, never half-deleted. */
-export function removeDeck(id: string, keep?: { text: string; typed: boolean }): void {
-	void queue(id, async (dv) => {
-		if (keep) {
-			try {
-				const was = await dv.readDeck(id);
-				// No file: the text goes in. A file older than the deck's own text (a boot move's copy whose swap a save
-				// refused) takes that text, so the Trash holds what the person last saw. A stand-in never replaces a file.
-				if (was === null) await dv.save(id, keep.text, keep.text);
-				else if (keep.typed && was !== keep.text) await dv.save(id, was, keep.text);
-			} catch (err) {
-				console.error('[deck-shelf] a deleted deck could not be kept in the Trash', err);
-			}
+/** Send a deck's files to the vault's Trash, after the work queued on it. */
+export function removeDeck(id: string): void {
+	void queue(id, (dv) => dv.remove(id)).catch(() => {});
+}
+/** The vault half of a purge (studio-store `purgeDeckDelete`): false when the vault did not take the remove, so the delete
+ *  is not done. `kept` is asked under the deck's lock: true when the deck is no longer this purge's (another tab took the
+ *  claim back, or ended it), and its files stay. `claim` runs first, under the move's own lock, held to the end: another
+ *  tab that has that lock knows no purge is under way. What the claim wrote, that tab may not see yet: localStorage reaches
+ *  other tabs late (200 ms under load), so a lock or the vault decides, never a stored flag alone. `gone` runs under the same lock, once its files are in the Trash.
+ *  `text`: for a deck with no vault file of its own, written first so the remove sends it to the Trash. `typed`: the text
+ *  is the deck's own (its key or shelf), not a canonical stand-in. `landed` hears the text the file holds after it. */
+export async function endDeck(id: string, { claim, kept, gone, text, typed, landed }: { claim: () => boolean; kept: () => boolean; gone: () => void; text?: string; typed: boolean; landed: (text: string) => void }): Promise<boolean> {
+	const move = async (dv: DeckVault): Promise<void> => {
+		if (text !== undefined) {
+			if (kept()) return;
+			const was = await dv.readDeck(id);
+			// No file: the text goes in. A file older than the deck's own text (a boot move's copy whose swap a save
+			// refused) takes that text, so the Trash holds what the person last saw. A stand-in never replaces a file.
+			if (was === null) await dv.save(id, text, text);
+			else if (typed && was !== text) await dv.save(id, was, text);
+			landed(was === null || typed ? text : was);
+			// Delete everything may have ended the purge since: the file just written goes too.
+			if (kept()) return dv.remove(id, { unless: () => shelfOf().isListed(id) });
 		}
-		await dv.remove(id);
-	})
-		.catch(() => {})
-		.finally(() => {
-			if (keep) shelfOf().doneKeeping(id);
-		});
+		await dv.remove(id, { unless: kept, gone });
+	};
+	const engine = await shelfEngine();
+	if (!engine) return false;
+	return engine.withMoveLock(id, async () => void (claim() && (await queue(id, move)))).then(
+		() => true,
+		(err) => {
+			console.warn('feybon: a deleted deck could not go to the Trash yet; it stays in Deleted', err);
+			return false;
+		},
+	);
+}
+/** Once no tab is moving the deck's files (a tab that closed holds no lock): true when they are in the Trash. */
+export async function movedToTrash(id: string): Promise<boolean> {
+	const dv = await shelfEngine();
+	if (!dv) return false;
+	return dv.withMoveLock(id, async () => (await dv.readDeck(id)) === null && (await dv.trashed(id)).some((p) => p.endsWith('.md')));
 }
 /** What an Undo of a delete did with the deck's vault files (`deckUndoSettled`). */
 export type UndoneFiles = 'kept' | 'restored' | 'lost';

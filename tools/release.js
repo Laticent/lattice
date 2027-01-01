@@ -589,7 +589,7 @@ function versionPrepare(root, { dry, date, engine, lock = true, candidate = null
   const group = candidate ? engineGroup(root) : [];
   printPlan(root, { changesets, fragments, candidate, group });
   if (dry) {
-    console.log('  (dry run: `changeset version` would run next; `npx changeset status --verbose` previews the bumps)');
+    console.log('  (dry run: `changeset version` would run next; `npm run release:status` previews the bumps)');
     return { name: candidate ? `v${candidate}` : '(dry run)' };
   }
   const before = new Map(rp.workspacePackages(root).map((p) => [p.name, p.version]));

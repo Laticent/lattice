@@ -1,28 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { yStream } from '@/test/y-stream';
 import { createHostKey, type HostKey, signCert, signHello, tokenId, verifyChain, verifyHostHello } from './hostkey';
 import { formatLink, mintLink, parseFragment, toBase64Url } from './link';
 import { createMemoryNetwork, type MemoryNetwork } from './memory';
 import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_CONTROL, TAG_DOC, TAG_POST } from './protocol';
 import { createSession, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, type Session, type SessionOptions, uniqueClients } from './session';
-import { type Clock, linkKind, type Stream, type Transport } from './types';
+import { type Clock, linkKind, type Transport } from './types';
 
 // Every test runs whole sessions over the in-memory network, with a real Yjs document as the
 // stream, so the gate is tested against the bytes the Studio will actually send.
-
-function yStream(doc: Y.Doc): Stream {
-	return {
-		encodeAll: () => Y.encodeStateAsUpdate(doc),
-		applyRemote: (u) => Y.applyUpdate(doc, u, 'remote'),
-		onLocal(cb) {
-			const h = (u: Uint8Array, origin: unknown) => {
-				if (origin !== 'remote') cb(u);
-			};
-			doc.on('update', h);
-			return () => doc.off('update', h);
-		},
-	};
-}
 
 /** A clock the test advances by hand. */
 function fakeClock(start = 0): Clock & { advance(ms: number): void } {

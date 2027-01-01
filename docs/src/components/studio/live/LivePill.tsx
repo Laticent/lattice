@@ -1,8 +1,16 @@
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LiveAvatar } from './LiveAvatar';
-import { type LivePerson, type LiveView, liveColor } from './live-model';
+import { type LivePerson, type LiveView, liveColor, poorLines } from './live-model';
+
+/** Who is here, who waits, and whose line is poor. */
+function sessionInWords(others: LivePerson[], waiting: number, poor: string[]): string {
+	const parts = [`Live session with ${others.map((p) => p.name).join(', ') || 'nobody else yet'}`];
+	if (waiting) parts.push(`${waiting} waiting`);
+	if (poor.length) parts.push(`poor connection to ${poor.join(', ')}`);
+	return parts.join('; ');
+}
 
 // The header presence pill (§5.6): while a session is live it is the one surface visible at
 // every width, so closing the Live panel never hides who is here or whether you are on air.
@@ -14,17 +22,19 @@ export function LivePill({ view, onOpen, onToggleMic }: { view: LiveView; onOpen
 	const shown = view.people.slice(0, 4);
 	const onAir = !!me && (me.mic === 'on' || me.mic === 'speaking');
 	const muted = me?.mic === 'muted';
+	const poor = poorLines(view.people);
 	return (
 		<div className="flex items-center rounded-full border border-border bg-background" data-live-pill>
 			<button
 				type="button"
 				onClick={onOpen}
 				className={cn('flex items-center gap-1.5 py-0.5 pr-1.5 pl-1 hover:bg-accent', view.audio ? 'rounded-l-full' : 'rounded-full')}
-				aria-label={`Live session with ${others.length === 0 ? 'nobody else yet' : others.map((p) => p.name).join(', ')}${view.waiting.length ? `; ${view.waiting.length} waiting` : ''}. Open the Live panel`}
+				aria-label={`${sessionInWords(others, view.waiting.length, poor)}. Open the Live panel`}
 			>
 				<span className="flex -space-x-1.5">
 					{shown.map((p) => <LiveAvatar key={p.id} person={p} size={22} ring={p.mic === 'speaking'} className="border-2 border-[var(--bg)]" />)}
 				</span>
+				{poor.length > 0 && <WifiOff className="size-3.5 text-foreground" aria-hidden="true" data-live-stuck />}
 				{view.waiting.length > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--on-accent)]">{view.waiting.length}</span>}
 			</button>
 			{view.audio && <Button

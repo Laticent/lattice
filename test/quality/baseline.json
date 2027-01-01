@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2546,
-      "duplicatedLines": 45070,
+      "clones": 2544,
+      "duplicatedLines": 45018,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -299,7 +299,7 @@
     "docs/src/components/studio/live/live-controller.ts::wire#0": 25,
     "docs/src/components/studio/live/LiveLobby.tsx::LiveLobby#0": 20,
     "docs/src/components/studio/live/LivePanel.tsx::LivePanel#0": 24,
-    "docs/src/components/studio/live/LivePanel.tsx::PersonRow#0": 33,
+    "docs/src/components/studio/live/LivePanel.tsx::PersonRow#0": 28,
     "docs/src/components/studio/live/LivePanel.tsx::YourAudio#0": 24,
     "docs/src/components/studio/live/sanitize.test.ts::legacy#0": 17,
     "docs/src/components/studio/mastro-agent.ts::checkDeck#0": 59,
