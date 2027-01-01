@@ -4,7 +4,7 @@ import type { EditorView } from 'prosemirror-view';
 import { takePendingSelection } from './pending-selection';
 
 /**
- * A TAP LEAVES THE CARET IN THE TEXT UNDER THE FINGER (#4675, #4747 part 2).
+ * A TAP LEAVES THE CARET IN THE LINE UNDER THE FINGER (#4675, #4747 part 2).
  *
  * Safari on a touch screen does not put a tap's caret at the point that was tapped. It moves it to the edge of a word
  * (WebKit, `wordBoundaryForPositionWithoutCrossingLine`), and where the point is neither inside a word nor at its end, such
@@ -12,19 +12,29 @@ import { takePendingSelection } from './pending-selection';
  * next word, as past the note buttons under a slide's last line, it takes the end of everything editable: the last slide.
  * On an iPad Simulator a tap at the end of slide 1's text put the caret in slide 6, 39 of 39, and the words typed went there.
  *
- * So on the tap's `mouseup`, a caret that is in another text block goes to the tapped point. iOS sends the mouse events of a
- * tap in one task, after it has set the caret: nothing has been drawn, scrolled or read by ProseMirror yet.
+ * So on the tap's `mouseup`, a caret Safari has put in another line goes to the tapped point. iOS sends the mouse events of a
+ * tap in one task: nothing has been drawn, scrolled or read by ProseMirror yet.
  *
- * Everything else a finger does is left to the browser: a caret it put in the tapped block, a tap beside the text, a double
- * tap, a selection, a press and hold (Safari sends no click for it), and an input method that is composing.
+ * ONLY WHERE THE TAP BRINGS THE FOCUS. With the editor focused already, an iPhone sets the caret after `click`, with a text gesture of
+ * its own (WebKit, `handleMouseReleaseEvent`), so at `mouseup` the caret still stands where it was. Writing one then would move it
+ * twice, and can open the Paste / Select menu (code-edge.ts). A caret that has not moved is therefore left alone.
+ *
+ * Everything else a finger does is left to the browser too: a caret it put in the tapped line, a tap outside every line, a double tap,
+ * a selection, a press and hold (Safari sends no click for it), and a tap that ends an input method's composition.
  */
 export function tapCaretPlugin(): Plugin {
 	let fingers = 0;
+	let composing = false;
 	let touchedAt = Number.NEGATIVE_INFINITY;
-	let press: MouseEvent | null = null;
-	const count = (_view: EditorView, e: TouchEvent) => {
+	let press: { event: MouseEvent; caret: Caret | null } | null = null;
+	const count = (view: EditorView, e: TouchEvent) => {
+		if (e.type === 'touchstart' && e.touches.length === 1) {
+			fingers = 1;
+			// Read now: prosemirror-view ends the composition on this same touch, after this handler.
+			composing = view.composing;
+		}
 		// Two fingers are never a tap, and stay so until all have lifted.
-		fingers = e.type === 'touchstart' && e.touches.length === 1 ? 1 : Math.max(fingers, e.touches.length);
+		else fingers = Math.max(fingers, e.touches.length);
 		touchedAt = e.type === 'touchend' ? Date.now() : Number.NEGATIVE_INFINITY;
 		return false;
 	};
@@ -34,16 +44,19 @@ export function tapCaretPlugin(): Plugin {
 				touchstart: count,
 				touchend: count,
 				touchcancel: count,
-				mousedown(_view, e) {
-					press = e;
+				mousedown(view, event) {
+					press = { event, caret: caretIn(view) };
 					return false;
 				},
 				mouseup(view, e) {
 					// A press that something in Compose answered, such as a list marker's chip, moved no caret.
-					const tap = press?.defaultPrevented === false && fingers === 1 && Date.now() - touchedAt < TAP_MS && e.detail < 2 && e.button === 0 && !e.shiftKey;
+					const tap = press && !press.event.defaultPrevented && fingers === 1 && Date.now() - touchedAt < TAP_MS && e.detail < 2 && e.button === 0 && !e.shiftKey;
+					const before = press?.caret;
 					press = null;
 					touchedAt = Number.NEGATIVE_INFINITY;
-					if (tap && !view.composing && view.hasFocus()) keepCaretInTappedBlock(view, e);
+					if (!tap || composing || view.composing || !view.hasFocus()) return false;
+					const caret = caretIn(view);
+					if (caret && !(before && before.node === caret.node && before.offset === caret.offset)) keepCaretInTappedLine(view, e, caret);
 					return false;
 				},
 			},
@@ -54,19 +67,37 @@ export function tapCaretPlugin(): Plugin {
 /** The mouse events of a tap follow its `touchend` within this. prosemirror-view uses the same 300 ms. */
 const TAP_MS = 300;
 
-function keepCaretInTappedBlock(view: EditorView, e: MouseEvent): void {
+type Caret = { node: Node; offset: number };
+
+/** The page's caret, when it is in the editor and nothing is selected. */
+function caretIn(view: EditorView): Caret | null {
 	const page = view.dom.ownerDocument.getSelection();
+	return page?.isCollapsed && page.anchorNode && view.dom.contains(page.anchorNode) ? { node: page.anchorNode, offset: page.anchorOffset } : null;
+}
+
+function keepCaretInTappedLine(view: EditorView, e: MouseEvent, caret: Caret): void {
 	const at = e.target instanceof Element ? e.target : null;
-	if (!page?.isCollapsed || !page.anchorNode || !at || !(at as HTMLElement).isContentEditable || !view.dom.contains(at)) return;
+	if (!at || !(at as HTMLElement).isContentEditable || !view.dom.contains(at)) return;
 	const tapped = view.posAtCoords({ left: e.clientX, top: e.clientY });
 	if (!tapped) return;
 	const block = textBlockAt(view.state.doc, tapped.pos);
 	// The finger was on the block itself, not in the space beside it, which posAtCoords also answers for.
 	if (block == null || !view.nodeDOM(block)?.contains(at)) return;
-	if (view.dom.contains(page.anchorNode) && textBlockAt(view.state.doc, view.posAtDOM(page.anchorNode, page.anchorOffset)) === block) return;
+	const now = view.posAtDOM(caret.node, caret.offset);
+	if (textBlockAt(view.state.doc, now) === block && drawnAt(view, now, e.clientY)) return;
 	const { node, offset } = view.domAtPos(tapped.pos);
-	page.collapse(node, offset);
+	view.dom.ownerDocument.getSelection()?.collapse(node, offset);
 	takePendingSelection(view);
+}
+
+/** Whether a caret at `pos` is on the line of text drawn at height `y`. Where a line wraps, one position is drawn on two lines: both count. */
+function drawnAt(view: EditorView, pos: number, y: number): boolean {
+	return [-1, 1].some((side) => {
+		const line = view.coordsAtPos(pos, side);
+		// A finger between two lines belongs to the nearer one: half a line of room each way.
+		const room = (line.bottom - line.top) / 2;
+		return y > line.top - room && y < line.bottom + room;
+	});
 }
 
 /** Where the text block that holds `pos` starts, or null where there is none. */

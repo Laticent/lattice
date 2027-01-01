@@ -26,6 +26,10 @@ const caret = () => {
 	return [lines.findIndex((l) => l.contains(s.anchorNode)), s.anchorOffset];
 };
 
+// What prosemirror-view calls on a mouse press and jsdom has not got.
+(Selection.prototype as { modify?: () => void }).modify ??= () => {};
+window.scrollBy = () => {};
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	view = new EditorView(document.body, { state: EditorState.create({ doc: schema.node('doc', null, [p('First one'), p('Second')]), plugins: [tapCaretPlugin()] }) });
@@ -33,6 +37,7 @@ beforeEach(() => {
 	lines = [...view.dom.querySelectorAll('p')];
 	for (const l of lines) Object.defineProperty(l, 'isContentEditable', { value: true });
 	view.posAtCoords = () => ({ pos: END, inside: 0, affinity: 1 });
+	view.coordsAtPos = () => ({ left: 0, right: 0, top: 0, bottom: 20 });
 	view.focus();
 });
 afterEach(() => {
@@ -61,7 +66,40 @@ describe('a tap whose caret Safari put in another line', () => {
 	});
 });
 
+describe('a tap in a paragraph of several lines', () => {
+	it('goes back to the tapped line when Safari put the caret in the next one', () => {
+		view.coordsAtPos = (pos) => ({ left: 0, right: 0, top: pos < 5 ? 40 : 0, bottom: pos < 5 ? 60 : 20 });
+		touch('touchstart', 1);
+		touch('touchend', 0);
+		mouse('mousedown', { clientY: 10 });
+		document.getSelection()?.collapse(lines[0].firstChild, 1);
+		mouse('mouseup', { clientY: 10 });
+		expect(caret()).toEqual([0, END - 1]);
+	});
+});
+
 describe('left to the browser', () => {
+	it('a caret the tap has not moved yet, which an iPhone with its keyboard up moves after the click', () => {
+		wrong();
+		touch('touchstart', 1);
+		touch('touchend', 0);
+		mouse('mousedown');
+		mouse('mouseup');
+		expect(caret()).toEqual([1, 6]);
+	});
+
+	it('a tap that ended an input method\'s composition', () => {
+		let on = true;
+		Object.defineProperty(view, 'composing', { get: () => on });
+		touch('touchstart', 1);
+		on = false;
+		touch('touchend', 0);
+		mouse('mousedown');
+		wrong();
+		mouse('mouseup');
+		expect(caret()).toEqual([1, 6]);
+	});
+
 	it.each<[string, () => void]>([
 		['a mouse', () => { mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['a press long after the finger lifted', () => { touch('touchstart', 1); touch('touchend', 0); vi.advanceTimersByTime(400); mouse('mousedown'); wrong(); mouse('mouseup'); }],
@@ -69,8 +107,7 @@ describe('left to the browser', () => {
 		['a touch the browser took for a scroll', () => { touch('touchstart', 1); touch('touchcancel', 0); mouse('mousedown'); wrong(); mouse('mouseup'); }],
 		['the second tap of a double tap', () => { touch('touchstart', 1); touch('touchend', 0); mouse('mousedown', { detail: 2 }); wrong(); mouse('mouseup', { detail: 2 }); }],
 		['a press something else answered', () => { touch('touchstart', 1); touch('touchend', 0); lines[0].addEventListener('mousedown', (e) => e.preventDefault()); mouse('mousedown'); wrong(); mouse('mouseup'); }],
-		['a tap beside the text', () => { touch('touchstart', 1); touch('touchend', 0); mouse('mousedown', {}, view.dom); wrong(); mouse('mouseup', {}, view.dom); }],
-		['an input method that is composing', () => { Object.defineProperty(view, 'composing', { value: true }); touch('touchstart', 1); touch('touchend', 0); mouse('mousedown'); wrong(); mouse('mouseup'); }],
+		['a tap outside every line', () => { touch('touchstart', 1); touch('touchend', 0); mouse('mousedown', {}, view.dom); wrong(); mouse('mouseup', {}, view.dom); }],
 	])('%s', (_what, act) => {
 		act();
 		expect(caret()).toEqual([1, 6]);
