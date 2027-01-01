@@ -54,6 +54,7 @@
       "keyboard-inset",
       "persistent-surface",
       "swipe-dismiss-hook",
+      "tap-wobble",
       "touch-overlay"
     ]
   },
