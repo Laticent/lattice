@@ -203,22 +203,25 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	let swipeStart: { x: number; y: number } | null = null;
 	// A reset ends the gesture under it: fingers still down from before would zoom the slide again at their next move
 	// (a pinch held while the phone turns). They count again once all of them have lifted.
+	let held = 0;
 	let dropped = false;
 
 	const onTouchStart = (e: TouchEvent) => {
 		onInput?.();
 		if (off()) return;
 		const f = frame();
-		const down = mine(e);
-		const pts = points(down, f);
-		if (down.length === Array.from(e.changedTouches).filter(owned).length) dropped = false;
+		const pts = points(mine(e), f);
+		held = pts.length;
 		// ONE contact at a press means nothing else of ours is down: a fresh gesture.
 		// Close the last one first. A lift can go unheard: a contact whose target
 		// is removed mid-gesture (the preview re-renders, a chart's hit-surface is
 		// rebuilt) delivers its touchend to a detached node, which never bubbles here.
 		// Without this reset that gesture's pinch flag would stay set and mute every
 		// later swipe. Trust the browser's list over our own bookkeeping.
-		if (pts.length === 1) zoom.up(0);
+		if (pts.length === 1) {
+			zoom.up(0);
+			dropped = false;
+		}
 		zoom.down(pts);
 		if (pts.length === 1) swipeStart = pts[0];
 		// A second finger is never a page gesture here — claim it before Safari does.
@@ -242,6 +245,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		// mid-gesture would strand that flag and mute every later swipe.
 		const rest = mine(e);
 		const remaining = rest.length;
+		held = remaining;
+		if (!remaining) dropped = false;
 		const { swipeBlocked } = zoom.up(remaining);
 		if (off()) {
 			if (remaining === 0) swipeStart = null;
@@ -272,6 +277,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	const onTouchCancel = (e: TouchEvent) => {
 		const rest = mine(e);
 		zoom.up(rest.length);
+		held = rest.length;
+		if (!held) dropped = false;
 		if (rest.length > 0) {
 			zoom.anchor(local(rest[0], frame()));
 			return;
@@ -422,7 +429,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 
 	return {
 		reset() {
-			dropped = true;
+			dropped = held > 0;
 			zoom.reset();
 		},
 		stepBy(dir) {

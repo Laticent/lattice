@@ -380,6 +380,16 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		expect(target.style.transform).toContain('scale(1.5)');
 	});
 
+	it('after a reset with no finger down, two fingers that land in two events still pinch', () => {
+		// One on a chart and one beside it: each event names only its own finger as changed, and both are down already.
+		const { surface, target, handle } = harness();
+		cleanSwipe(surface);
+		handle.reset(); // the slide changed
+		for (const x of [400, 600]) surface.dispatchEvent(raw('touchstart', { touches: [at(400, 300), at(600, 300)], targetTouches: [at(x, 300)], changed: [at(x, 300)] }));
+		surface.dispatchEvent(touch('touchmove', [[350, 300], [650, 300]]));
+		expect(target.style.transform).toContain('scale(1.5)');
+	});
+
 	it('a PARTIAL touchcancel re-anchors instead of lurching by the midpoint', () => {
 		const { surface, target } = harness();
 		surface.dispatchEvent(touch('touchstart', [[300, 300], [700, 300]]));
