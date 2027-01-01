@@ -187,7 +187,8 @@ export function followHeld(deck: Outline | null, change: Change | null): void {
 	if (!deck) return;
 	for (const slide of held) {
 		const known = change?.was === slide.seen.deck.source ? change : undefined;
-		if (!known) doubt(slide);
+		// It can be held already in the text this browser's own change made, before that change comes by here.
+		if (!known && slide.seen.deck.source !== deck.source) doubt(slide);
 		follow(slide, deck, known);
 	}
 }

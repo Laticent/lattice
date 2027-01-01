@@ -12,7 +12,7 @@
 // no-op can never label a later change: it matches only its own text.
 
 import { applyPatch, type Edit, type History, patchOf } from '@/lib/filo';
-import type { Known } from './live/text-carry';
+import type { Known } from './live/live-store';
 
 /** What a writer says about the change it is making. */
 export interface SourceIntent {

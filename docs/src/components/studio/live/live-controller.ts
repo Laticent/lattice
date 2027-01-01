@@ -13,17 +13,19 @@ import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
+import { applyEdits, BreakKeeper, endLastLine } from './break-keeper';
+import { Changes, isWhole, packed, unpacked } from './changes';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
-import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type Known, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { type Known, type Span, TextCarry } from './text-carry';
+import { TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
@@ -613,6 +615,7 @@ export class LiveController {
 	private systemLines: LiveChatLine[] = [];
 	/** The shared text's latest changes, for a write made on a text that trails it (text-carry.ts). */
 	private carry: TextCarry | null = null;
+	private breaks: BreakKeeper | null = null;
 	/** The shared deck's text on screen. */
 	private screen: string;
 	/** Goes up when the Source editor has to be built again from the shared text (`checkLink`). */
@@ -1020,7 +1023,7 @@ export class LiveController {
 			const session = createSession({
 				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
 				// Nothing of the deck goes either way: everyone keeps the text they have.
-				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
+				doc: { encodeAll: () => new Uint8Array(), applyRemote: () => {}, onLocal: () => () => {} },
 				host: { yields: true, name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
 			});
 			const end = () => {
@@ -1175,10 +1178,21 @@ export class LiveController {
 			if (client === aw.clientID) return undefined;
 			return rt?.session.getState().members.find((m) => m.client === client)?.id;
 		};
+		const changes = new Changes();
 		const docStream = {
-			encodeAll: () => Y.encodeStateAsUpdate(doc),
-			applyRemote: (u: Uint8Array) => {
-				Y.applyUpdate(doc, u, REMOTE);
+			encodeAll: () => changes.all(doc),
+			applyRemote: (message: Uint8Array) => {
+				for (const u of unpacked(message, doc)) {
+					this.breaks?.hears(u);
+					// Kept for others who missed it, but only what was new to us, and never a whole text.
+					let isNew = false;
+					const seen = () => { isNew = true; };
+					const whole = isWhole(u, doc);
+					doc.once('update', seen);
+					Y.applyUpdate(doc, u, REMOTE);
+					doc.off('update', seen);
+					if (isNew && !whole) changes.add(u);
+				}
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;
 					this.maybeOpenShared();
@@ -1186,7 +1200,9 @@ export class LiveController {
 			},
 			onLocal(cb: (u: Uint8Array) => void) {
 				const h = (u: Uint8Array, origin: unknown) => {
-					if (origin !== REMOTE) cb(u);
+					if (origin === REMOTE) return;
+					changes.add(u);
+					cb(packed([u]));
 				};
 				doc.on('update', h);
 				return () => doc.off('update', h);
@@ -1403,8 +1419,11 @@ export class LiveController {
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
 		this.carry = new TextCarry(ytext.toString());
+		const breaks = new BreakKeeper(ytext, () => this.rt?.session.getState().me?.role !== 'view', (origin) => origin === this.rt?.um);
+		this.breaks = breaks;
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
+			breaks.changed(e, next);
 			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : e.transaction.origin instanceof YSyncConfig ? 'editor' : 'studio');
 			if (E2E_HOOKS && e.transaction.local) failDraw('link'); // not caught: the editor loses its link
 			if (!this.bound) return;
@@ -1418,7 +1437,7 @@ export class LiveController {
 		// My typing, for the "editing" mark.
 		let lastEdit = 0;
 		const onLocalEdit = (_e: unknown, tr: Y.Transaction) => {
-			if (!tr.local) return;
+			if (!tr.local || tr.origin === 'keep-breaks') return; // a break put back is no typing
 			const t = session.now();
 			this.myEditAt = t;
 			if (t - lastEdit < 1000) return;
@@ -1486,6 +1505,7 @@ export class LiveController {
 		this.rt = null;
 		this.systemLines = [];
 		this.carry = null;
+		this.breaks = null;
 		this.chat = [];
 		this.cmts.clear();
 		this.cmtQueue = [];
@@ -2346,17 +2366,12 @@ export class LiveController {
 		}
 	}
 
-	private push(r: Runtime, edits: readonly Span[], next: string): void {
+	private push(r: Runtime, edits: Parameters<typeof applyEdits>[1], next: string): void {
 		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
-		r.doc.transact(() => {
-			for (const { from, to, insert } of edits) {
-				if (to > from) r.ytext.delete(from, to - from);
-				if (insert) r.ytext.insert(from, insert);
-			}
-		});
+		r.doc.transact(() => applyEdits(r.ytext, edits));
 		if (isolate) r.um.stopCapturing();
 	}
 
@@ -3378,6 +3393,7 @@ export class LiveController {
 				// default for everyone, this browser included. Say so once, where the host can act on it.
 				if (this.rt) this.offerSiteTheme();
 				this.boundDeck = this.deps.deckId;
+				if (this.rt) endLastLine((this.rt as Runtime).ytext);
 				const keyKept = await putHostPrivateKey(parts.room, key.privateKey).then(
 					() => true,
 					() => false,

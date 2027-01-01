@@ -2,24 +2,18 @@
 // words around it (text-rebase.ts) can find the wrong place, or none.
 
 import { followHeld } from '@/lib/compose/held-slide';
-import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
-import { unsliced } from '@/lib/filo/patch';
+import { type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import type { Outline } from '@/lib/fuoco/outline';
+import type { Known } from './live-store';
+import { slideSteps } from './slide-edits';
+import { editOf, type Span } from './text-edits';
 
-/** One replacement: `insert` in place of the characters from `from` to `to`. */
-export type Span = { from: number; to: number; insert: string };
 /** A Yjs text delta: the exact change from one shared text to the next. */
 export type Delta = readonly { retain?: number; insert?: unknown; delete?: number }[];
 
-/** What a writer knows of its own change: `slide`, put in or taken out, or moved to there, and `moved`, the new number of each
- *  slide it had (-1: gone), as a slide op gives it (deck-ops.ts `DeckOpResult`). */
-export type Known = { slide: number; moved?: readonly number[] };
-
 /** Steps a view keeps: about an hour of steady typing beside an open menu. */
 const MAX_STEPS = 20_000;
-
-const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc00;
 
 /** Changes the Studio's slide index takes in one by one for one draw. More arrive only while a tab is hidden. */
 const MAX_TEXTS = 500;
@@ -38,69 +32,6 @@ function unswallowed(from: string, texts: string[], to: string): string[] {
 	const [first, ...rest] = texts.length ? [from, ...texts, to].map(swallowed) : [];
 	const most = Math.max(first, rest[rest.length - 1]);
 	return texts.filter((_, i) => rest[i] <= most);
-}
-
-/** How many characters `a` and `b` share at the start, up to `max`. */
-export function sharedStart(a: string, b: string, max: number): number {
-	let n = 0;
-	while (n < max && a.charCodeAt(n) === b.charCodeAt(n)) n++;
-	return n;
-}
-/** The same at the end. */
-export function sharedEnd(a: string, b: string, max: number): number {
-	let n = 0;
-	while (n < max && a.charCodeAt(a.length - 1 - n) === b.charCodeAt(b.length - 1 - n)) n++;
-	return n;
-}
-/** `size` characters were put into or taken out of `long` at `p`. The same change can be read further left (`x\n|y\n|` is also
- *  `|x\ny|\n`): where it then starts with a slide separator, else at a line start, or `p` when it cannot. A slide put in or
- *  taken out so leaves the letters of the next one alone, also when both begin alike: a caret in that slide stays in it. */
-function lineStart(long: string, p: number, size: number): number {
-	for (let q = p; ; q--) {
-		if (long.startsWith('\n\n---\n', q)) return q;
-		if (q === 0 || long[q - 1] !== long[q - 1 + size]) break;
-	}
-	let start = p;
-	while (start > 0 && long[start - 1] !== '\n' && long[start - 1] === long[start - 1 + size]) start--;
-	return start === 0 || long[start - 1] === '\n' ? start : p;
-}
-
-/** `p`, or the start of slide `slide` of `long` when the same change can be read from there too: of two slides that read the
- *  same, the text alone can't say which one is new or gone, and the writer can. */
-function slideStart(long: string, p: number, size: number, slide: number): number {
-	const at = buildDeckIndex(long).units[slide]?.start ?? p;
-	return at < p && long.slice(at, p) === long.slice(at + size, p + size) ? at : p;
-}
-
-/**
- * The one span where `a` and `b` differ, or null when they are equal. Whole lines put in or taken out are read as starting
- * at a line start, and whole slides at their separator, where the author put them. A character stored as two halves (an emoji) is never cut.
- * `slide`: the slide put in, as its number in `b`, or the one taken out, as its number in `a`.
- */
-export function editOf(a: string, b: string, slide = -1): Span | null {
-	if (a === b) return null;
-	const min = Math.min(a.length, b.length);
-	let p = sharedStart(a, b, min);
-	let s = sharedEnd(a, b, min - p);
-	if (p + s === min) {
-		// Nothing was replaced, only put in or taken out.
-		const [long, size] = [a.length > b.length ? a : b, Math.abs(a.length - b.length)];
-		const start = lineStart(long, slide < 0 ? p : slideStart(long, p, size, slide), size);
-		s += p - start;
-		p = start;
-	}
-	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
-	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;
-	return { from: p, to: a.length - s, insert: unsliced(b.slice(p, b.length - s)) }; // the shared text keeps it all session
-}
-
-/** `text` without its slide `i`, for a move. */
-function without(text: string, { units }: Outline, i: number): string | null {
-	if (!units[i]) return null;
-	const { from, start, end } = units[i];
-	if (i + 1 < units.length) return text.slice(0, start) + text.slice(units[i + 1].start);
-	// The last one goes with the separator above it.
-	return text.slice(0, from).replace(/\n*---\s*$/, '') + text.slice(start + text.slice(start, end).trimEnd().length);
 }
 
 /** A delta as single insertions and deletions, each placed in the text the ones before it left. */
@@ -167,11 +98,9 @@ export class View {
 	}
 
 	/** `next`, made on this view's text, as an edit of the newest text, and the view its writer then has. Null: they clash.
-	 *  `strict`, for blocks of text rather than typing: so does a write beside words someone removed, or over only some of them.
-	 *  `slide`: as in `editOf`. */
-	place(next: string, strict = false, slide?: number): { edit: Span | null; after: View } | null {
+	 *  `strict`, for blocks of text rather than typing: so does a write beside words someone removed, or over only some of them. */
+	place(next: string, strict = false, mine = editOf(this.text, next)): { edit: Span | null; after: View } | null {
 		if (!this.steps) return null;
-		const mine = editOf(this.text, next, slide);
 		if (!mine) return { edit: null, after: this };
 		let edit = mine;
 		const rest: Span[] = [];
@@ -188,18 +117,21 @@ export class View {
 		return { edit, after: new View(next, rest) };
 	}
 
-	/** `place`, for a writer that knows which slide it put in, took out or moved: a move is those two, one after the other. */
+	/** `place`, for a write that may put in, take out or move a slide (`slideSteps`). `known`: which one. */
 	placeKnown(next: string, strict: boolean, known?: Known): { edits: Span[]; after: View } | null {
-		const deck = known?.moved && buildDeckIndex(this.text);
-		// An op on a slide of a `split: headings` deck can cut slides first: its numbers are then of another text.
-		const moved = known?.moved?.length === deck?.units.length ? known?.moved : undefined;
-		const gone = moved?.indexOf(-1) ?? -1;
-		const slide = gone < 0 ? known?.slide : gone;
-		const from = moved && known && gone < 0 ? moved.indexOf(known.slide) : -1;
-		const between = deck && from >= 0 && from !== known?.slide ? without(this.text, deck, from) : null;
-		const out = between === null ? { edit: null, after: this as View } : this.place(between, strict, from);
-		const put = out?.after.place(next, strict, slide);
-		return out && put ? { edits: [out.edit, put.edit].filter((e) => e !== null), after: put.after } : null;
+		const mine = editOf(this.text, next);
+		const breaks = (t: string) => t.includes('---');
+		// Typing has no slide break in it, and is not worth a look at every slide.
+		const steps = mine && (known || breaks(mine.insert) || breaks(this.text.slice(mine.from, mine.to))) ? slideSteps(this.text, next, known) : null;
+		const edits: Span[] = [];
+		let view: View = this;
+		for (const { edit, text } of steps ?? [{ edit: mine, text: next }]) {
+			const placed = view.place(text, strict, edit);
+			if (!placed) return null;
+			if (placed.edit) edits.push(placed.edit);
+			view = placed.after;
+		}
+		return { edits, after: view };
 	}
 
 	/** Whether the characters on both sides of `e` are still in the newest text. */
