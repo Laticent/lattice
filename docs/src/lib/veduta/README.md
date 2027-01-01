@@ -21,9 +21,6 @@ Design and measurements: `engineering/decisions/2026-10-16-preview-as-library-au
 npm i @laticent/veduta
 ```
 
-Veduta publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at
-`docs/src/lib/veduta`.
-
 ## Sixty-second start
 
 ```ts

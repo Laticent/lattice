@@ -1,8 +1,8 @@
 # Releasing `@laticent/feybon` and its libraries
 
 > **Status: Changesets, manually triggered, cut in two phases across a merge.**
-> A release publishes up to sixteen packages to npm: `@laticent/feybon`, the
-> thirteen libraries, each on its own version line, and the unscoped `feybon` and
+> A release publishes up to twenty-two packages to npm: `@laticent/feybon`, the
+> nineteen libraries, each on its own version line, and the unscoped `feybon` and
 > `faybon` names, which share the engine's version (all in
 > `tools/release-packages.js` `PUBLISH_SET`). **Release (prepare)**
 > (`.github/workflows/release.yml`, `workflow_dispatch`) runs `changeset version`
@@ -41,9 +41,9 @@ up exactly where the last one stopped.
 What a release contains comes from the **changesets** pending on `main`
 (`.changeset/*.md`, HARD RULE #10, contract in `.changeset/README.md`), plus any
 legacy `changelog.d/` fragment, which the release converts into an engine
-changeset first. Six libraries (`filo`, `fuoco`, `suono`, `tavola`, `vetrina`,
-`veduta`) are held back by `.changeset/config.json` `ignore` and never publish
-until a PR moves them into `PUBLISH_SET`.
+changeset first. All nineteen public libraries publish. To hold a new one back, put it in
+`IGNORED` (`tools/release-packages.js`) and in `.changeset/config.json` `ignore`; it never
+publishes until a PR moves it into `PUBLISH_SET` and adds a changeset for it.
 
 ## The distribution contract
 
@@ -110,7 +110,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   the fonts. The same test fails when it passes 27.2 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
-  (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
+  (thirteen of the nineteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
   The bundled CLI inlines nine of them (`INLINE_PACKAGES` in `tools/build-cli.js`); it
   still `require`s the other four (`@laticent/cartiglio`, `lente`, `ordito` and `segno-languages`),
   so the CLI needs those four installed like any other dependency. A library a plugin keeps a committed copy of
@@ -191,9 +191,9 @@ upstream release in range a user would get.
 The job publishes through the release's own path, not `npm publish` per
 package: it sets `TRIAL_PUBLISH_COMMAND` to `tools/release-trial.sh`, which runs
 `tools/release.js --prepare` (first release only) and `--publish` in a
-throwaway git worktree, so `changeset publish` puts the sixteen packages on
+throwaway git worktree, so `changeset publish` puts the twenty-two packages on
 the local registry in dependency order. A package that has never been released
-(the unscoped names, until rc.2) has no `## <version>` CHANGELOG section yet, so
+(the unscoped names until rc.2; `filo`, `fuoco`, `suono`, `tavola`, `veduta` and `vetrina` until 1.0.0) has no `## <version>` CHANGELOG section yet, so
 the trial gives it a stand-in section in that worktree only; a real run still
 refuses it until a release PR writes the section. It pushes no tag, makes no GitHub
 Release, and leaves the checkout clean.
@@ -487,13 +487,14 @@ it publishes.
 2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
    11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
 3. No more than two days before the release, run this loop. Cut the list to the packages the
-   release PR names; as written, it covers all sixteen. To see the calls without creating
+   release PR names; as written, it covers all twenty-two. To see the calls without creating
    anything, run it once with `--dry-run` added:
 
    ```sh
    for p in @laticent/feybon @laticent/battuta @laticent/cadenza @laticent/calco @laticent/cartiglio \
-            @laticent/fluido @laticent/lastra @laticent/lente @laticent/mosaico @laticent/ordito @laticent/segno \
-            @laticent/segno-languages @laticent/squadra @laticent/trama feybon faybon; do
+            @laticent/filo @laticent/fluido @laticent/fuoco @laticent/lastra @laticent/lente @laticent/mosaico \
+            @laticent/ordito @laticent/segno @laticent/segno-languages @laticent/squadra @laticent/suono \
+            @laticent/tavola @laticent/trama @laticent/veduta @laticent/vetrina feybon faybon; do
      npm trust github "$p" \
        --file release-publish.yml \
        --repo Laticent/feybon \
@@ -543,14 +544,14 @@ hand what the loop just did.
    "Require two-factor authentication and disallow tokens"** → **Update Package Settings**.
    From then on only the trusted publisher (and a person with 2FA) can publish the package.
 
-The sixteen packages (`tools/release-packages.js` `PUBLISH_SET`): `@laticent/feybon`,
+The twenty-two packages (`tools/release-packages.js` `PUBLISH_SET`): `@laticent/feybon`,
 `@laticent/battuta`, `@laticent/cadenza`, `@laticent/calco`, `@laticent/cartiglio`,
-`@laticent/fluido`, `@laticent/lastra`, `@laticent/lente`, `@laticent/mosaico`,
+`@laticent/filo`, `@laticent/fluido`, `@laticent/fuoco`, `@laticent/lastra`, `@laticent/lente`, `@laticent/mosaico`,
 `@laticent/ordito`, `@laticent/segno`, `@laticent/segno-languages`, `@laticent/squadra`,
-`@laticent/trama`, `feybon` and `faybon`. The last two are unscoped, so their checks read
+`@laticent/suono`, `@laticent/tavola`, `@laticent/trama`, `@laticent/veduta`, `@laticent/vetrina`, `feybon` and `faybon`. The last two are unscoped, so their checks read
 `npm trust list feybon`, not `@laticent/…`.
 
-**Then retire the token**, in this order, once all sixteen have published through their
+**Then retire the token**, in this order, once all twenty-two have published through their
 publisher (step 5 done for each):
 
 1. GitHub: **Settings → Environments → `automation`** → delete the `NPM_TOKEN` secret.
@@ -734,7 +735,7 @@ uploaded to the Release, never committed.
    from becoming a PR.)
 3. Set the `github-actions[bot]` git identity.
 4. `node tools/release.js --prepare --skip-checks`. It refuses unless the strict
-   publish-set check passes (all sixteen packages exist and are public, and the
+   publish-set check passes (all twenty-two packages exist and are public, and the
    unscoped names match the engine's version) and every
    changeset and fragment parses. It asks npm whether the engine's version is
    published, so it needs the network. `version`, `name` and `branch` come back

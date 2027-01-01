@@ -12,6 +12,12 @@ per document**, records each change as a small invertible patch, and hands back 
 apply when the author presses ⌘Z. It is framework-free with zero dependencies, and it knows nothing
 about what the document is.
 
+## Install
+
+```sh
+npm i @laticent/filo
+```
+
 Design and measurements: `engineering/decisions/2026-10-27-filo-undo-history.md`. This folder is
 the in-memory core (slice 2) and its storage (slice 5): `snapshot.ts` turns a history into plain
 data and back (functions, not methods, so an app that keeps history in memory only never loads them), `store.ts` keeps one per document in IndexedDB, and `narrow.ts`
