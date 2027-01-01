@@ -64,6 +64,16 @@ test('@smoke the Show Me menu lists the tour, and it builds a deck and completes
 	await expect(page.locator('[data-tour="first-look"]')).toBeVisible();
 });
 
+test('@crosswidth opening Show me fetches the tours’ clip lists, before any press', async ({ page }) => {
+	await gotoStudio(page);
+	const lists: string[] = [];
+	page.on('request', (r) => r.url().endsWith('/voice.json') && lists.push(new URL(r.url()).pathname));
+	await openShowMe(page);
+	await expect(page.locator('[data-tour="welcome"]')).toBeVisible();
+	await expect.poll(() => lists).toContain('/lesson-voice/tour/voice.json');
+	await expect(page.locator('.vetrina-stage')).toHaveCount(0);
+});
+
 // The reskin beat and the four-tour smoke loop left with the tours they tested. Changing the theme
 // is now a lesson, and lessons.spec.ts drives it on the real Studio.
 

@@ -4587,7 +4587,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	// Both cards preload the voice: Start and Next build the narrator inside their click.
 	React.useEffect(() => {
-		if (welcomeMode) loadTourVoice().catch(() => {});
+		// The card is on screen: fetch the voice and its clip list now, so the first line speaks at the press.
+		if (welcomeMode) loadTourVoice().then((m) => m.warmTourVoice()).catch(() => {});
 	}, [welcomeMode, loadTourVoice]);
 	const closeWelcome = React.useCallback(() => {
 		markWelcomed();

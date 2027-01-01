@@ -14,7 +14,7 @@
 
 import { findCueWord } from '../../../lib/vetrina/index.js';
 import { cadenzaNarrator } from '../../../lib/vetrina-narration/cadenza-narrator';
-import { type ClipNarrator, clipNarrator } from '../lessons/lesson-voice';
+import { type ClipNarrator, clipNarrator, warmVoiceList } from '../lessons/lesson-voice';
 import { TOUR_LINES, TOUR_VOICE_DIR } from './lines';
 
 /** How far the voice leans toward the cursor: a lean, never one ear. */
@@ -39,6 +39,12 @@ export function prepareTourVoice(dir?: string): ClipNarrator {
 	const d = dir ?? TOUR_VOICE_DIR;
 	if (!folders.has(d)) folders.set(d, voice.load(d));
 	return voice;
+}
+
+/** Fetch the clip lists of these folders (the welcome folder when none is named) before anyone presses start. Call it
+ *  when a tour's button comes on screen. */
+export function warmTourVoice(...dirs: string[]): void {
+	for (const d of dirs.length ? dirs : [TOUR_VOICE_DIR]) warmVoiceList(d);
 }
 
 /** Resolves once the clip list of `dir` (the welcome folder when omitted) has been read. Never rejects. */

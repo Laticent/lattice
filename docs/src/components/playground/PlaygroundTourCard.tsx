@@ -19,7 +19,7 @@ export function PlaygroundTourCard() {
 		const offer = () => {
 			(window as { __pgTourOffer?: boolean }).__pgTourOffer = false;
 			setOpen(true);
-			loadVoice().catch(() => {});
+			loadVoice().then((m) => m.warmTourVoice(PLAYGROUND_VOICE_DIR)).catch(() => {});
 		};
 		document.addEventListener('pg-tour-offer', offer);
 		// Asked before this island hydrated: the page left the ask on `window` (playground-tour.js).

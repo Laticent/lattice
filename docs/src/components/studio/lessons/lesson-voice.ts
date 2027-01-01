@@ -50,6 +50,25 @@ export type ClipNarrator = Narrator & {
 
 type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
 
+const readList = (get: Fetch, url: string): Promise<VoiceManifest> =>
+	get(url).then((r) => {
+		if (!r.ok) throw new Error(`lesson voice: no ${url}`);
+		return r.json() as Promise<VoiceManifest>;
+	});
+
+/** Clip lists fetched before anyone pressed start, by url. */
+const warmed = new Map<string, Promise<VoiceManifest>>();
+
+/** Fetch a folder's clip list ahead of the press, so the first line has its voice at once. Needs no gesture: it
+ *  opens no AudioContext and fetches no clip. Never rejects, and a list that failed is asked for again. */
+export function warmVoiceList(dir: string, opts: { base?: string; fetch?: Fetch } = {}): void {
+	const url = `${opts.base ?? LESSON_VOICE_BASE}/${dir}/voice.json`;
+	if (warmed.has(url)) return;
+	const list = readList(opts.fetch ?? ((u, init) => fetch(u, init)), url);
+	warmed.set(url, list);
+	list.catch(() => warmed.delete(url));
+}
+
 export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage; panStrength?: number } = {}): ClipNarrator {
 	// How far the voice may lean toward what the cursor points at: 0.5 is a lean you can hear on
 	// headphones and never one ear, which is also what a laptop's two close speakers can carry.
@@ -102,11 +121,8 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 		load(dir: string): Promise<void> {
 			let p = folders.get(dir);
 			if (!p) {
-				p = get(`${base}/${dir}/voice.json`)
-					.then((r) => {
-						if (!r.ok) throw new Error(`lesson voice: no ${dir}/voice.json`);
-						return r.json() as Promise<VoiceManifest>;
-					})
+				const url = `${base}/${dir}/voice.json`;
+				p = (warmed.get(url)?.catch(() => readList(get, url)) ?? readList(get, url))
 					.then((m) => {
 						for (const l of m.lines ?? []) {
 							const url = `${base}/${dir}/${l.file}`;

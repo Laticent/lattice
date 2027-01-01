@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { lineKey } from '../../../../../tools/lib/lesson-voice-key.mjs';
 import { TOUR_FOLDERS, TOUR_VOICE } from '../tours/lines';
-import { clipNarrator, type VoiceManifest } from './lesson-voice';
+import { clipNarrator, type VoiceManifest, warmVoiceList } from './lesson-voice';
 import { LESSON_LINES, SHARED_LINES, SHARED_VOICE_DIR } from './lines';
 
 // Lessons speak from recorded clips (2026-10-05-studio-lessons.md §Voice). These pin the two
@@ -118,6 +118,19 @@ describe('clipNarrator', () => {
 
 	// The tour starts after 2.5 s whether or not its clip list is here. On a slow connection the list came later
 	// (5.3 s on a busy iPhone Simulator, #4909), and the first line, the one that says the product's name, was silent.
+	it('a list fetched ahead of the press is used, not fetched again, and one that failed is', async () => {
+		const { get, asked } = fakeFetch({ '/w/a/voice.json': manifest });
+		warmVoiceList('a', { base: '/w', fetch: get });
+		warmVoiceList('a', { base: '/w', fetch: get });
+		warmVoiceList('b', { base: '/w', fetch: get });
+		const n = clipNarrator({ base: '/w', fetch: get });
+		await Promise.all([n.load('a'), n.load('b')]);
+		expect(n.has('Click PDF.')).toBe(true);
+		expect(asked.filter((u) => u === '/w/a/voice.json')).toHaveLength(1);
+		expect(asked.filter((u) => u === '/w/b/voice.json')).toHaveLength(2);
+		n.dispose?.();
+	});
+
 	describe('a line whose clip list is still on its way', () => {
 		const setup = () => {
 			let arrive: (ok: boolean) => void = () => {};
