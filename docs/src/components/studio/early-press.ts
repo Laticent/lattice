@@ -32,12 +32,19 @@ declare global {
 	}
 }
 
-/** Press the app's visible button called `name`, as a finger would: a menu opens on the pointerdown, the rest on the click. One that is on
- *  already (a pane or map the last visit left open) is left alone, or the press would close it. */
-export function pressEarly(name: string): void {
-	const button = [...document.querySelectorAll<HTMLButtonElement>('button:enabled')].find(
+/** The app's visible button called `name`. */
+const appButton = (name: string) =>
+	[...document.querySelectorAll<HTMLButtonElement>('button:enabled')].find(
 		(b) => (b.getAttribute('aria-label') === name || b.dataset.demo === name) && (b.checkVisibility?.({ visibilityProperty: true }) ?? b.getClientRects().length > 0) && !b.closest('#studio-ssr-shell'),
 	);
+
+/** Light the app's button while the press waits for the deck, as the loading screen's was lit: what opens late is then no surprise. */
+export const lightEarly = (name: string): void => appButton(name)?.setAttribute('data-early', '');
+
+/** Press the app's button, as a finger would: a menu opens on the pointerdown, the rest on the click. One that is on
+ *  already (a pane or map the last visit left open) is left alone, or the press would close it. */
+export function pressEarly(name: string): void {
+	const button = appButton(name);
 	if (!button || button.matches('[aria-pressed="true"],[aria-expanded="true"]')) return;
 	button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, pointerType: 'mouse' }));
 	button.click();
@@ -51,7 +58,6 @@ export function installEarlyPress(skip: string[], liveKeys: string[]): void {
 	if (!shell || !cover || !cancel) return;
 	const stop = new AbortController();
 	let down = '';
-	let lit: HTMLElement | undefined;
 	let from = { x: 0, y: 0, at: 0 };
 	let strayed = false;
 	let canceled = Number.NEGATIVE_INFINITY;
@@ -60,7 +66,7 @@ export function installEarlyPress(skip: string[], liveKeys: string[]): void {
 		early.name = '';
 		down = typeof next === 'string' ? next : '';
 		cover.style.display = 'none';
-		lit?.removeAttribute('data-early');
+		for (const b of document.querySelectorAll('[data-early]')) b.removeAttribute('data-early');
 		if (say) say.textContent = '';
 	};
 	const early: EarlyPress = {
@@ -112,7 +118,6 @@ export function installEarlyPress(skip: string[], liveKeys: string[]): void {
 			early.name = name;
 			if (name === 'Present') cover.style.display = '';
 			else {
-				lit = b;
 				b?.setAttribute('data-early', '');
 				if (say) say.textContent = 'Opens when the Studio is ready';
 			}

@@ -122,7 +122,7 @@ import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
-import { pressEarly } from './early-press';
+import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
@@ -3043,6 +3043,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		const early = window.__studioEarly;
 		if (early?.name) {
+			lightEarly(early.name);
 			const kept = loadSource(deck.id);
 			if (!vaultRead && !deckLoaded(deck.id)) {
 				let gone = false;

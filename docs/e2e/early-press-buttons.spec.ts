@@ -218,12 +218,16 @@ const waitingForStorage = (page: Page) =>
 		await expect(lit(tab)).toHaveCount(1);
 	});
 const waiting = (page: Page) => page.evaluate(() => window.__studioEarly?.name);
+/** The app's own button, lit while the press waits. */
+const litInApp = (page: Page) => page.locator('[data-early]:not(#studio-ssr-shell *)');
 
 test('@gecko @webkit-tablet a press that waits for the deck is forgotten by a tap in the Studio itself', async ({ page }) => {
 	const tab = await waitingForStorage(page);
 	expect(await waiting(tab)).toBe('Share');
+	await expect(litInApp(tab)).toHaveAttribute('aria-label', 'Share');
 	await tab.locator('[data-studio-root] button[aria-label="Search or run ⌘K, command palette"]:visible').click();
 	expect(await waiting(tab)).toBe('');
+	await expect(litInApp(tab)).toHaveCount(0);
 	await expect(share(tab)).toHaveCount(0);
 });
 
@@ -231,8 +235,11 @@ test('@gecko @webkit-tablet storage that never answers ends an early press on Sh
 	const tab = await waitingForStorage(page);
 	await tab.clock.runFor(15_000);
 	expect(await waiting(tab)).toBe('Share');
+	await expect(litInApp(tab)).toHaveAttribute('aria-label', 'Share');
+	expect(await litInApp(tab).evaluate((b) => getComputedStyle(b).boxShadow), 'its light can be seen').toContain('inset');
 	await tab.clock.runFor(6_000);
 	expect(await waiting(tab)).toBe('');
+	await expect(litInApp(tab)).toHaveCount(0);
 	await expect(share(tab)).toHaveCount(0);
 });
 

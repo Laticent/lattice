@@ -368,8 +368,9 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    the seed resolved, (b) picking the light/dark brand mark and the moon/sun glyph, and (c)
    muting the whole layer so it never reads as live. */
 #studio-ssr-shell .ssr-chrome{flex:0 0 auto;opacity:.62;}
-/* The button an early press is waiting on (early-press.ts). */
-#studio-ssr-shell [data-early]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);}
+/* The button an early press is waiting on (early-press.ts), on the loading screen and then in the app. The id in
+   the :not() is there for its weight: the app's own button colors must not win over it. */
+[data-early]:not(#studio-early){background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);}
 /* What a screen reader hears of it, spread over the page as an unseen layer until the app takes over: WebKit gives a tap on an
    inert frame (the saved slide) to nobody, and a tap there has to cancel the press. */
 #studio-early+span{position:fixed;inset:0;z-index:12;overflow:hidden;text-indent:-99rem;white-space:nowrap;pointer-events:none;}
