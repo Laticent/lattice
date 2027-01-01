@@ -299,6 +299,39 @@ test('a gallery that arrives after the phone turned back still opens @webkit-pho
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
 });
 
+for (const late of [false, true]) {
+	test(`a gallery that cannot load ${late ? 'says so after the phone turned back' : 'while sideways'}, and Edit is back with its deck @webkit-phone @crosswidth`, async ({ page }) => {
+		test.setTimeout(90_000);
+		let send = () => {};
+		const sent = new Promise<void>((resolve) => (send = resolve));
+		await page.route('**/galleries/**/*.md', async (route) => {
+			await sent;
+			await route.fulfill({ status: 500 });
+		});
+		await editSlideFive(page);
+		const draft = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
+		await expect.poll(draft).toContain('EDITED');
+		const before = await draft();
+		const sheet = await galleriesInEditThenTurn(page);
+		const failed = page.waitForResponse(/galleries\/.*\.md/);
+		const asked = page.waitForRequest(/galleries\/.*\.md/);
+		await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
+		await asked;
+		if (!late) {
+			send();
+			await failed;
+			await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
+		}
+		await page.setViewportSize({ width: 402, height: 714 });
+		await expect(page.locator('.pg-bar')).toBeVisible();
+		send();
+		await failed;
+		await expect(page.locator('body')).toHaveAttribute('data-view', 'edit');
+		expect(await draft()).toBe(before);
+		expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
+	});
+}
+
 test('a gallery picked while sideways leaves the deck in the editor alone when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
 	test.setTimeout(90_000);
 	await editSlideFive(page);

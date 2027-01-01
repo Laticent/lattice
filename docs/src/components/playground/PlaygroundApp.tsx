@@ -177,6 +177,20 @@ function stayInExplore(fromEdit: React.RefObject<boolean>): boolean {
 	}
 	return true;
 }
+/** The deck picked while sideways never came, so the person is where they were: turned from Edit, or back in it if the phone
+ *  is upright by now. */
+function backFromExplore(fromEdit: React.RefObject<boolean>, toEdit: () => void): void {
+	if (!window.matchMedia(PLAYGROUND_SIDEWAYS_QUERY).matches) {
+		toEdit();
+		return;
+	}
+	fromEdit.current = true;
+	try {
+		localStorage.setItem(VIEW_KEY, 'edit');
+	} catch {
+		/* private mode */
+	}
+}
 
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
  *  therefore how long the instant-shell must stay behind it before being torn down. One
@@ -562,6 +576,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 *  to about:blank and then silently declines to rebind for the rest of the session. */
 	const boundFrameDocRef = React.useRef<Document | null>(null);
 	const bindDeckInputRef = React.useRef<() => void>(() => {});
+	const setViewModeRef = React.useRef<(v: 'read' | 'edit') => void>(() => {});
 	const startWalkRef = React.useRef<(name: string, step: string | null, opts?: { warm?: boolean; keepEditedDraft?: boolean; revertTo?: string }) => Promise<boolean>>(async () => false);
 	// Mobile error reveal: ≤560px hides .pg-status, so the badge expands it inline.
 	const [errorOpen, setErrorOpen] = React.useState(false);
@@ -1833,8 +1848,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const loadDeck = React.useCallback(
 		async (id: string, path: string) => {
 			const seq = ++deckPickSeqRef.current;
-			stayInExplore(turnedFromEditRef); // at the tap: the phone may turn back before the deck arrives
+			const turned = stayInExplore(turnedFromEditRef); // at the tap: the phone may turn back before the deck arrives
 			const viewAtPick = viewRef.current;
+			const failed = () => {
+				if (turned && seq === deckPickSeqRef.current && viewRef.current === 'read') backFromExplore(turnedFromEditRef, () => setViewModeRef.current('edit'));
+			};
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.
 			const stale = () => notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
@@ -1843,6 +1861,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!res.ok) {
 					if (res.status === 404 && seq === deckPickSeqRef.current) stale();
 					else if (seq === deckPickSeqRef.current) setStatusLine('Gallery unavailable.', true);
+					failed();
 					return;
 				}
 				const src = await res.text();
@@ -1852,6 +1871,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				openGalleryDeck(id, src);
 			} catch {
 				if (seq === deckPickSeqRef.current) setStatusLine('Gallery unavailable.', true);
+				failed();
 			}
 		},
 		[galleriesBase, setStatusLine, openGalleryDeck],
@@ -2502,6 +2522,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
+	setViewModeRef.current = setViewMode;
 	useExploreSideways(view, setViewMode, turnedFromEditRef);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
