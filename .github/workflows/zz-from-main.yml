@@ -1,0 +1,86 @@
+name: zz harness from main probe
+'on':
+  push:
+    branches:
+    - scratch/harness-lanes-probe
+jobs:
+  as_harness:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - windows-2025
+    permissions: &id001
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+    - &id002
+      name: Find the pull request's branch
+      id: pr
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR: '4799'
+        RUN_REF: main
+        MAIN: ${{ github.event.repository.default_branch }}
+      run: '[[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::harness takes a pull request number, not ''$PR''"; exit 1; }
+
+        read -r repo branch < <(gh api "repos/$REPO/pulls/$PR" --jq ''"\(.head.repo.full_name) \(.head.ref)"'') || true
+
+        [ "${repo:-}" = "$REPO" ] || { echo "::error::PR #$PR is not from a branch of $REPO"; exit 1; }
+
+        [ "$RUN_REF" = "$MAIN" ] || [ "$RUN_REF" = "$branch" ] || { echo "::error::PR #$PR is branch $branch: dispatch from it or from $MAIN, not $RUN_REF"; exit 1; }
+
+        echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+        '
+    - &id003
+      uses: actions/checkout@v4
+      with:
+        ref: refs/heads/${{ steps.pr.outputs.branch }}
+        persist-credentials: false
+    - name: Is it the head of the PR, with its own copy of the tool
+      shell: bash
+      env:
+        BRANCH: ${{ steps.pr.outputs.branch }}
+      run: 'echo "branch $BRANCH"; git rev-parse HEAD; git ls-remote origin "refs/heads/$BRANCH"; [ "$(git rev-parse HEAD)" = "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" ]; grep -c "" tools/platform-harness.js; grep -c harness_lane .github/workflows/platform-suites.yml || true
+
+        '
+    - shell: bash
+      run: mkdir -p zzc && echo x > zzc/x
+    - uses: actions/cache/save@v4
+      with:
+        path: zzc
+        key: zz-harness-probe-read-${{ matrix.os }}-${{ github.run_id }}
+    cache-mode: read
+  control:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - windows-2025
+    permissions: *id001
+    steps:
+    - *id002
+    - *id003
+    - name: Is it the head of the PR, with its own copy of the tool
+      shell: bash
+      env:
+        BRANCH: ${{ steps.pr.outputs.branch }}
+      run: 'echo "branch $BRANCH"; git rev-parse HEAD; git ls-remote origin "refs/heads/$BRANCH"; [ "$(git rev-parse HEAD)" = "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" ]; grep -c "" tools/platform-harness.js; grep -c harness_lane .github/workflows/platform-suites.yml || true
+
+        '
+    - shell: bash
+      run: mkdir -p zzc && echo x > zzc/x
+    - uses: actions/cache/save@v4
+      with:
+        path: zzc
+        key: zz-harness-probe-write-${{ matrix.os }}-${{ github.run_id }}
