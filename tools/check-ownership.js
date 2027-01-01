@@ -12077,10 +12077,13 @@ const MEMBER_HISTORY_RE = /\.\s*history\s*\(/;
 const COMMENT_OR_STRING_RE = /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const SANCTIONED_UNDO_STACKS = Object.freeze([
   {
-    file: 'docs/src/components/studio/live/live-controller.ts',
+    file: 'docs/src/components/studio/live/slide-doc.ts',
     why: 'A live session undoes per person through Y.UndoManager (Filo note §6.2, owner decision). ' +
-      'The binding keeps its own keymap inside the editor; the Studio root reaches the same manager ' +
-      'through LiveCollab.undo/redo, so there is still one undo per surface.',
+      'The Studio root reaches it through LiveCollab.undo/redo, so there is still one undo per surface.',
+  },
+  {
+    file: 'docs/src/components/studio/live/slide-editor.ts',
+    why: 'The Source editor\'s keys for the live session\'s undo (slide-doc.ts): the same manager, no stack of its own.',
   },
   {
     file: 'docs/src/components/studio/CodeField.tsx',

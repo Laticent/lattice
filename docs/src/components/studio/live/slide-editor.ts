@@ -129,8 +129,8 @@ class Caret extends WidgetType {
 const caretTheme = EditorView.baseTheme({
 	'.cm-yLineSelection': { padding: '0', margin: '0 2px 0 4px' },
 	'.cm-ySelectionCaret': { position: 'relative', borderLeft: '1px solid', borderRight: '1px solid', marginLeft: '-1px', marginRight: '-1px', boxSizing: 'border-box', display: 'inline' },
-	'.cm-ySelectionCaretDot': { borderRadius: '50%', position: 'absolute', width: '.4em', height: '.4em', top: '-.2em', left: '-.2em', backgroundColor: 'inherit', transition: 'transform .3s ease-in-out', boxSizing: 'border-box' },
-	'.cm-ySelectionCaret:hover > .cm-ySelectionCaretDot': { transformOrigin: 'bottom center', transform: 'scale(0)' },
+	'.cm-ySelectionCaretDot': { borderRadius: '50%', position: 'absolute', width: '.4em', height: '.4em', top: '-.2em', left: '-.2em', backgroundColor: 'inherit', transition: 'opacity .3s ease-in-out', boxSizing: 'border-box' },
+	'.cm-ySelectionCaret:hover > .cm-ySelectionCaretDot': { opacity: '0' },
 	'.cm-ySelectionInfo': { position: 'absolute', top: '-1.05em', left: '-1px', fontSize: '.75em', fontFamily: 'serif', fontStyle: 'normal', fontWeight: 'normal', lineHeight: 'normal', userSelect: 'none', color: 'white', padding: '0 2px', zIndex: '101', transition: 'opacity .3s ease-in-out', backgroundColor: 'inherit', opacity: '0', whiteSpace: 'nowrap' },
 	'.cm-ySelectionCaret:hover > .cm-ySelectionInfo': { opacity: '1' },
 });

@@ -55,7 +55,7 @@ Seven mechanisms, each written for one surface, none aware of the others.
 | 6 | `CodeField`'s own CodeMirror `history()` | `CodeField.tsx:79-80` | Code fields in Fabricate, FinishStudio, LayoutStudio, CraftLab | No | 100-120 events |
 | 7 | Local one-shots | `Fabricate.tsx:295` (draft stash), `asset-history.js` (`VERSION_CAP = 20`, IndexedDB) | A layout draft's last overwrite; a saved Library asset's versions | Asset versions only | One step / 20 versions |
 
-Live sessions replace #1 with Yjs's `Y.UndoManager` (`live/live-controller.ts:1075`), so undo
+Live sessions replace #1 with Yjs's `Y.UndoManager` (`live/slide-doc.ts`), so undo
 there is per-person (`2026-10-06-studio-live-collaboration.md` §6.1).
 
 ### What breaks, concretely

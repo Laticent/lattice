@@ -376,6 +376,7 @@ back for the editor.
 
 - **Solo path unchanged.** Outside a session, nothing in this note loads. The collab
   bundle is a lazy import triggered by "Start live session" or a `#live=` link.
+- **Since 2027-01-01 the shared text is made of slides with ids: §6.4.** The rest of this list is how it began.
 - **During a session the `Y.Text` is the source of truth.** The editor binds to it with
   `yCollab` (from `y-codemirror.next`). The React `source` state becomes a mirror,
   updated from the `Y.Text` observer, so the preview, Coach, lint and every other reader
@@ -414,6 +415,30 @@ back for the editor.
 
 Chat is not in the document: it travels as Tavola posts (§5.7). Comments stay local for now; syncing them as a `Y.Array` is the comments note's planned
 path and a later slice.
+
+### 6.4 Each slide has an id (2027-01-01; replaces the plain `Y.Text` of §6.1)
+
+**The fault.** In one plain text, a moved slide is a delete here and a copy there. Letters someone else typed into
+it meanwhile stay behind, and two people who move, paste or restore at once lose lines or meet their words on
+another slide. Each rule added to place them afterwards fixed some cases and caused others.
+
+**The model** (`docs/src/components/studio/live/slide-doc.ts`). One `Y.Text` holds all the letters, and a marker in
+it opens each slide: its id and how its break is written. A `Y.Map` of notes says what changed since: the slide's
+place (a key between two others, `slide-key.ts`), its break, whether it is deleted. A move writes one note and
+touches no letter, so letters typed meanwhile go along. A delete is a note too: a letter typed after it, by
+someone who had not heard of it, brings back a slide that holds only that.
+
+**The deck is still plain text.** `toString()` is the deck, byte for byte, and every writer that holds a whole text
+(the slide panel, Compose, AI, a restore) goes through `write(next)`, which reads the change as slide moves, adds,
+deletes and edits (`slide-match.ts`). The fuzz in `slide-doc.test.ts` holds it to that: the text after a write is
+the text that was written, Undo brings back the exact text, and everyone ends with the same.
+
+**Undo** tracks one person's own changes and keeps nobody else's letters from standing.
+
+**Versions.** Two shapes of document cannot share a session, so `PROTOCOL_VERSION` is 3. A newcomer on either
+side is told to reload. A member whose host comes back newer is told so and leaves with its copy. Version 2
+members ignore a newer hello, so a host that comes back also says hello in theirs and turns their knock down:
+"The host didn't let you back in, but your copy stays". A host's save from before is read in on its next load.
 
 ## 7. Transport and infrastructure
 
@@ -1186,7 +1211,7 @@ the session clock. No Feybon server is involved.
 | Trystero 0.26.0 | Peer discovery over Nostr relays, then WebRTC connections | No server and no cost; pinned exactly, since 0.26 changed its API |
 | Yjs 13.6 | The shared deck text, as a CRDT (edits merge automatically, even concurrent or offline ones) | The standard for collaborative editing |
 | y-protocols (awareness) | Carets and who is on which slide | Yjs's own presence channel |
-| y-codemirror.next 0.3 | Binds Yjs to the editor; per-person undo | The official binding |
+| `slide-doc.ts` and `slide-editor.ts` (ours) | Each slide under an id; the editor's binding, carets and per-person undo | `y-codemirror.next` binds one plain text, where a moved slide is a delete and a copy (§6.4) |
 | lib0 | Yjs's binary encoding | Required by Yjs |
 | Tavola (ours) | Knock and admit, the roster gate, rejoin tokens, the cap, the session clock, the post channel | What no library does; the transport plugs in |
 
