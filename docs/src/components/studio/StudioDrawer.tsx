@@ -383,7 +383,7 @@ export function StudioDrawer({
 						{level === 'index' && <MenuIcon />}
 						{level === 'show-me' && <MonitorPlay />}
 					</span>
-					<SheetTitle className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-[var(--text-heading)]">
+					<SheetTitle className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight py-0.5 text-[var(--text-heading)]">
 						{title}
 					</SheetTitle>
 				</SheetHeader>
