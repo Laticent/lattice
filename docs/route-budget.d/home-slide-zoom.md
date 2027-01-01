@@ -1,5 +1,5 @@
 studio: +234
-playground: +129
+playground: +143
 home: +7
 
 The enlarged slide on the home page now moves with a mouse drag and zooms from the keyboard (#4799). The drag is in
