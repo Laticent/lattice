@@ -11,7 +11,7 @@ header: "Feybon · Steady photo arrangement"
 
 `Fix · Collage`
 
-A photo that reads a pixel wider on one device no longer moves the others
+A photo that reads a pixel wider no longer moves the others
 
 ---
 

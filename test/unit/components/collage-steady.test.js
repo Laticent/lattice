@@ -1,4 +1,4 @@
-// The same photos give the same slide on every device (#4887). An iPhone arranged four photos another way than Linux did, and one photo read a pixel too
+// One pixel does not rearrange a collage (#4887). An iPhone arranged four photos another way than Linux did, and one photo read a pixel too
 // wide was enough to do that. Here every photo is read 1 and 2 pixels off, in each direction, and the slide's grid may not change by a byte.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
