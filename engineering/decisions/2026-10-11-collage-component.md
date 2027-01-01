@@ -212,8 +212,8 @@ The order matters. Taking each photo to a common shape first split four A4 pages
 
 **Limits.** Any rule that picks one of several layouts has a point where it changes its mind, and a random crop can sit on it. On a photo under about 400 pixels, two pixels are more than 0.5%, and it can still move the others.
 
-**What changes in a deck.** Of the 29 collage slides in this repository one changes, by about a pixel (`getting-started`). Of 6,000 slides of made-up photos 78 came out arranged differently. Five were clearly better by the packer's own score, and seven clearly worse: two sets, both with a `hero` photo and shapes chosen to sit near common ones. The packer already gives photos of exactly the common shapes those slides.
+**What changes in a deck.** Of the 29 collage slides in this repository one changes, by about a pixel (`getting-started`). Of 6,000 slides of made-up photos 78 came out arranged differently. By the packer's own score 10 are clearly better and none is worse. To the eye it is a trade: 7 have at least 5 points more empty space and 11 have less. The worst went from 4% to 47% empty: four photos, one marked `hero`. The packer always preferred that layout, which keeps the photos near one size, and had refused it for two cuts a hair apart.
 
-**Rejected.** A margin on the score, for the reason above. Rounding every shape to a grid: two equal photos can fall on two sides of a grid line. Drawing two near cuts as one line inside the packer: it removed a third of the changes for photos alike, none of the worse slides, and moved more decks.
+**Rejected.** A margin on the score, for the reason above. Rounding every shape to a grid: two equal photos can fall on two sides of a grid line. Drawing two near cuts as one line inside the packer: it removed a third of the changes for photos alike and moved more decks.
 
 `logo-wall` has the same weakness: one mark a pixel off changes the row breaks of a wall of equal marks 13% of the time. The logo tiles (#4871) replace that layout with equal tiles, so it is not fixed here.
