@@ -7,7 +7,7 @@ import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
 import { listComments } from './slide-comments';
-import { waitingWords } from './waiting-words';
+import { dropWords, waitingWords } from './waiting-words';
 
 // The module under test reads the lint core synchronously; in the app, its loader awaits this first.
 beforeAll(() => loadAuthoring());
@@ -763,6 +763,8 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		['comment', 'New comment'],
 	] as const;
 	const [one, two, three] = ['# One', '# Two', '# Three\n\n<!-- @say{three says} -->'];
+	const KPI = '<!-- @meta{layout=kpi} -->\n\n## A number';
+	const STARTERS = [{ skeleton: KPI }];
 	const join = (slides: string[]) => slides.join('\n\n---\n\n');
 	beforeEach(() => localStorage.clear());
 
@@ -775,18 +777,26 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		let live = true;
 		let id = DECK;
 		let opened = 0;
+		/** The decks a session had since the last draw, this one included. */
+		let passed: string[][] = [];
+		/** The newest shared deck, where it is not drawn yet. */
+		let newest: string[] | null = null;
+		/** What the author does after a draw and before its effects. */
+		let midway: (() => void) | null = null;
 		const pin = vi.fn();
 		// A deck that is opened again has new ids.
-		const unit = (s: string) => `${opened} ${s.split('\n')[0]}`;
+		const name = (s: string) => `${opened} ${s.split('\n')[0]}`;
+		// Slides with one heading are told apart by how many more of them follow.
+		const units = (all = slides) => all.map((s, i) => `${name(s)} ${all.slice(i + 1).filter((x) => name(x) === name(s)).length}`);
 		const onMutate = vi.fn((fn: (c: string) => string, from?: { at: number }) => {
-			if (refuse) return false;
+			if (refuse || newest) return false; // a session refuses a write over words that are not drawn yet
 			const n = from?.at ?? here;
 			slides = slides.map((s, i) => (i === n ? fn(s) : s));
 			draw();
 			return true;
 		});
 		const body = () => (
-			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={unit(slides[here]) as UnitId} placeOf={(u) => slides.findIndex((s) => unit(s) === u)} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
+			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={units()[here] as UnitId} placeOf={(u) => units(newest ?? slides).indexOf(String(u)) /* in the newest text, drawn or not */} lintVocab={lintVocab} catalog={catalog} starters={STARTERS} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} shared={{ between: (_, to) => { midway?.(); return [...passed.map(join), to]; }, seed: () => join(newest ?? slides) }} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
 		);
 		let view: ReturnType<typeof render> | null;
 		function draw() {
@@ -797,6 +807,12 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			slides: () => slides,
 			show: (n: number) => { here = n; draw(); },
 			set: (next: string[]) => { slides = next; here = Math.min(here, next.length - 1); draw(); },
+			/** Draws `next` while the session has `then` already. */
+			setLate: (next: string[], then: string[]) => { slides = next; newest = then; draw(); },
+			arrive: () => { slides = newest as string[]; newest = null; draw(); },
+			midway: (f: () => void) => { midway = () => { midway = null; f(); }; },
+			/** Several changes that are drawn at once. */
+			setAtOnce: (...all: string[][]) => { passed = all.slice(0, -1); slides = all.at(-1) as string[]; draw(); passed = []; },
 			refuse: (v: boolean) => { refuse = v; },
 			pin,
 			open: (deckId: string) => { id = deckId; opened++; draw(); },
@@ -870,18 +886,8 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			expect(screen.getByText(/until you close this tab/)).toBeTruthy();
 		} finally {
 			full.mockRestore();
+			for (const w of waitingWords(DECK)) dropWords(DECK, w.id); // out of the tab's memory too
 		}
-	});
-
-	it('puts them in place of the text they were made from, not after it', () => {
-		const mine = '# Two\n\n<!-- @say{A} -->';
-		const d = deck(1, [one, mine, three]);
-		type('Say (voice and captions) for this slide', 'A and B');
-		d.set([one, three]);
-		d.set([one, mine, three]);
-		expect(screen.queryByText(/has its own text/)).toBeNull();
-		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
-		expect(d.slides()[1]).toContain('@say{A and B}');
 	});
 
 	it('does not say a slide was deleted when a comment was only not added yet', () => {
@@ -1009,22 +1015,345 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(saved(d, 'about two')).toEqual([]);
 	});
 
-	it('offers their own slide when Undo brings it back, and does not put them there by itself', () => {
+	/** What a draw sets off has run: it waits for one timer of 0 ms, and this one starts after it. */
+	const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 0))); // flaky-ok: timers of one delay run in order, so this follows the timer it waits for, however slow the machine
+	const SAY = 'Say (voice and captions)';
+	it.each(FIELDS.filter(([name]) => name !== 'comment'))('of %s go back on their slide by themselves when Undo brings it back', async (name, label) => {
 		const d = deck();
-		type('Say (voice and captions) for this slide', 'about two');
+		type(`${label} for this slide`, 'about two');
 		d.set([one, three]);
-		d.set([one, '# Two', three]);
+		await settle();
+		d.set([one, two, three]);
+		await settle();
+		expect(d.slides()).toEqual([one, expect.stringContaining(`@${name}{about two}`), three]);
+		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('go back in place of the text they were made from', async () => {
+		const mine = '# Two\n\n<!-- @say{A} -->';
+		const d = deck(1, [one, mine, three]);
+		type(`${SAY} for this slide`, 'A and B');
+		d.set([one, three]);
+		await settle();
+		d.set([one, mine, three]);
+		await settle();
+		expect(d.slides()[1]).toBe('# Two\n\n<!-- @say{A and B} -->');
+	});
+
+	it('wait for a press when the panel was not there: the deck it opens on can be an old copy', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		d.close();
+		d.reopen();
+		await settle();
+		d.set([one, two, three]);
+		await settle();
 		expect(saved(d, 'about two')).toEqual([]);
 		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(d.slides()[1]).toContain('@say{about two}');
 	});
 
-	it('does not take another slide for theirs when two read the same', () => {
+	it('of two fields, and of two people, all go back on the one slide', async () => {
 		const d = deck();
-		type('Say (voice and captions) for this slide', 'about two');
+		type(`${SAY} for this slide`, 'my say');
+		type('Handout for this slide', 'my handout');
+		type('New comment for this slide', 'my comment');
 		d.set([one, three]);
-		d.set([one, two, two, three]);
-		expect(screen.getByRole('button', { name: 'Put on this slide' })).toBeTruthy();
+		await settle();
+		d.set([one, two, three]);
+		// The other's words go on it first.
+		d.set([one, `${two}\n\n<!-- @alt{theirs} -->`, three]);
+		await settle();
+		await settle();
+		for (const words of ['@alt{theirs}', '@say{my say}', '@handout{my handout}']) expect(d.slides()[1]).toContain(words);
+		// A comment waits for its button, which still knows the slide.
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('wait while a press is on its way, and while Tab goes to Discard', async () => {
+		const back = async () => {
+			const d = deck();
+			type(`${SAY} for this slide`, 'about two');
+			box(`${SAY} for this slide`).focus();
+			d.set([one, three]);
+			await settle();
+			d.set([one, two, three]);
+			await settle();
+			return d;
+		};
+		const pressing = await back();
+		const other = screen.getByLabelText('Handout for this slide');
+		fireEvent.pointerDown(other);
+		act(() => other.focus());
+		await settle();
+		fireEvent.pointerUp(other);
+		await settle();
+		expect(saved(pressing, 'about two'), 'nothing moves before the click').toEqual([]);
+		await waitFor(() => expect(pressing.slides()[1]).toContain('@say{about two}'));
+		pressing.close();
+		const tabbing = await back();
+		const discard = screen.getByRole('button', { name: 'Discard' });
+		act(() => {
+			box(`${SAY} for a deleted slide`).blur();
+			discard.focus();
+		});
+		await settle();
+		expect(document.activeElement).toBe(discard);
+		expect(saved(tabbing, 'about two')).toEqual([]);
+	});
+
+	it('go back only once their author has left the field, and not under a press on Discard', async () => {
+		const back = async () => {
+			const d = deck();
+			type(`${SAY} for this slide`, 'about two');
+			box(`${SAY} for this slide`).focus();
+			d.set([one, three]);
+			await settle();
+			d.set([one, two, three]);
+			await settle();
+			expect(saved(d, 'about'), 'the author is still typing').toEqual([]);
+			fireEvent.change(box(`${SAY} for a deleted slide`), { target: { value: 'about two, more' } });
+			return d;
+		};
+		const left = await back();
+		act(() => box(`${SAY} for a deleted slide`).blur());
+		await settle();
+		expect(left.slides()[1]).toContain('@say{about two, more}');
+		left.close();
+		const thrown = await back();
+		const discard = screen.getByRole('button', { name: 'Discard' });
+		// Safari gives a pressed button no focus: the field is left for nothing at all.
+		fireEvent.pointerDown(discard);
+		act(() => box(`${SAY} for a deleted slide`).blur());
+		await settle();
+		fireEvent.click(discard);
+		expect(saved(thrown, 'about')).toEqual([]);
+		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('wait for a press when the slide that is back may be another one', async () => {
+		const NEW = '<!-- @meta{content} -->\n\n## New slide\n\nReplace this with your point.';
+		for (const [why, before, after] of [
+			['two read the same now', [one, two, three], [one, two, two, three]],
+			['a slide that reads the same was there all along', [one, two, two, three], [one, two, three]],
+			['nobody has written on it yet', [one, NEW, three], [one, NEW, three]],
+			['nobody has written on it yet, whatever its look', [one, KPI, three], [one, KPI.replace('kpi', 'kpi ops'), three]],
+			['somebody typed the same words on another slide', [one, two, three], [one, two]],
+			['the field has other words by now', [one, two, three], [one, `${two}\n\n<!-- @say{theirs} -->`, three]],
+		] as const) {
+			const d = deck(1, [...before]);
+			type(`${SAY} for this slide`, 'about two');
+			d.set(before.filter((_, i) => i !== 1));
+			await settle();
+			d.set([...after]);
+			await settle();
+			d.show(0);
+			await settle();
+			expect(saved(d, 'about two'), why).toEqual([]);
+			expect(waitingWords(DECK), why).toHaveLength(1);
+			d.close();
+			localStorage.clear();
+		}
+	});
+
+	it('are not said to be for a slide that only reads like theirs, its notes aside', async () => {
+		const twin = '# Two\n\n<!-- @note{another slide} -->';
+		const d = deck(1, [one, two, twin]);
+		type(`${SAY} for this slide`, 'about two');
+		const waits = () => document.querySelector('[data-waiting-words] p')?.textContent;
+		d.set([one, twin]);
+		await settle();
+		expect(waits()).toContain('was deleted');
+		expect(screen.queryByRole('button', { name: 'Put on slide 2' })).toBeNull();
+		// A reload knows it too.
+		d.close();
+		d.reopen();
+		expect(waits()).toContain('was deleted');
+		// Theirs is back, exactly as it was: now it is known.
+		d.set([one, two, twin]);
+		await settle();
+		expect(screen.getByRole('button', { name: 'Put on slide 2' })).toBeTruthy();
+		expect(saved(d, 'about two')).toEqual([]);
+	});
+
+	it("go back when a slow browser draws the slide only once somebody else's words are on it", async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		d.setAtOnce([one, two, three], [one, `${two}\n\n<!-- @say{theirs} -->`, three], [one, `${two}\n\n<!-- @alt{theirs} -->`, three]);
+		await settle();
+		expect(d.slides()[1]).toContain('@alt{theirs}');
+		expect(d.slides()[1]).toContain('@say{about two}');
+	});
+
+	it("go behind somebody else's words for the same field only when both go back in one moment, however slow the browser", async () => {
+		const theirs = `${two}\n\n<!-- @say{theirs} -->`;
+		const d = deck();
+		type(`${SAY} for this slide`, 'mine');
+		d.set([one, three]);
+		await settle();
+		d.setAtOnce([one, two, three], [one, theirs, three]);
+		await settle();
+		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
+		d.close();
+		// Their author was still in the box when it came back: that moment has passed.
+		const e = deck();
+		type(`${SAY} for this slide`, 'mine');
+		e.set([one, three]);
+		await settle();
+		box(`${SAY} for a deleted slide`).focus();
+		e.setAtOnce([one, two, three], [one, theirs, three]);
+		await settle();
+		act(() => box(`${SAY} for a deleted slide`).blur());
+		await settle();
+		expect(saved(e, 'mine')).toEqual([]);
+		expect(waitingWords(DECK)).toHaveLength(1);
+	});
+
+	it("go back also when somebody else's words have come in but are not drawn yet", async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'mine');
+		d.set([one, three]);
+		await settle();
+		d.setLate([one, two, three], [one, `${two}\n\n<!-- @say{theirs} -->`, three]);
+		await settle();
+		d.arrive();
+		await settle();
+		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
+		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('know their slide by its own text, also while a browser has not yet drawn where somebody moved it', async () => {
+		const theirs = '# Two\n\n<!-- @say{theirs} -->';
+		const d = deck();
+		type(`${SAY} for this slide`, 'mine');
+		d.set([one, theirs, three]);
+		await settle();
+		d.setLate([one, theirs, three], [theirs, one, three]);
+		await settle();
+		expect(waitingWords(DECK).map((w) => w.slide.split('\n')[0])).toEqual(['# Two']);
+		d.arrive();
+		await settle();
+		expect(waitingWords(DECK).map((w) => w.slide.split('\n')[0])).toEqual(['# Two']);
+	});
+
+	it('keep a letter typed in their box just as their slide changes', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		const typing = box(`${SAY} for this slide`);
+		typing.focus();
+		d.set([one, three]);
+		d.set([one, two, three]);
+		d.midway(() => fireEvent.change(typing, { target: { value: 'about twoX' } }));
+		d.set([one, `${two}\n\n<!-- @alt{theirs} -->`, three]);
+		await settle();
+		expect(box(`${SAY} for a deleted slide`).value).toBe('about twoX');
+		expect(waitingWords(DECK)[0].slide).toContain('@alt{theirs}');
+	});
+
+	it('wait for a press when somebody else changed the same old text and went on first: both would hold it', async () => {
+		const old = `${two}\n\n<!-- @say{Welcome everyone} -->`;
+		const d = deck(1, [one, old, three]);
+		type(`${SAY} for this slide`, 'Welcome everyone, from me');
+		d.set([one, three]);
+		await settle();
+		d.setAtOnce([one, old, three], [one, old.replace('everyone', 'everyone, from them'), three]);
+		await settle();
+		expect(d.slides()[1]).not.toContain('from me');
+		expect(box(`${SAY} for a deleted slide`).value).toBe('Welcome everyone, from me');
+		expect(screen.getByRole('button', { name: 'Put on slide 2' })).toBeTruthy();
+	});
+
+	it('wait when a slide that only reads like theirs, its notes aside, comes back in its place', async () => {
+		const twin = (note: string) => `# Two\n\n<!-- @note{${note}} -->`;
+		for (const mine of [two, twin('mine')]) {
+			// Somebody had deleted the other one before these words were typed.
+			const d = deck(1, [one, mine, three]);
+			type(`${SAY} for this slide`, 'about two');
+			d.set([one, three]);
+			await settle();
+			d.set([one, twin('another slide'), three]);
+			await settle();
+			expect(saved(d, 'about two'), mine).toEqual([]);
+			expect(document.querySelector('[data-waiting-words] p')?.textContent, mine).toContain('was deleted');
+			expect(screen.queryByRole('button', { name: 'Put on slide 2' }), mine).toBeNull();
+			d.close();
+			localStorage.clear();
+		}
+	});
+
+	it('wait for their own slide when it is edited, not for one that only reads like it was, its notes aside', () => {
+		const d = deck(1, [one, two, three, '# Two\n\n<!-- @note{another slide} -->']);
+		type(`${SAY} for this slide`, 'mine');
+		d.set([one, '# Two\n\n<!-- @say{theirs} -->', three, '# Two\n\n<!-- @note{another slide} -->']);
+		d.set([one, '# Two\n\nedited\n\n<!-- @say{theirs} -->', three, '# Two\n\n<!-- @note{another slide} -->']);
+		expect(screen.queryByRole('button', { name: 'Put on slide 4' })).toBeNull();
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
+	});
+
+	it('wait when the slide came back and went again, and somebody then typed one like it', async () => {
+		const d = deck(1, [one, two, three]);
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		box(`${SAY} for a deleted slide`).focus(); // its author is in the box, so the words stay there
+		d.set([one, two, three]);
+		await settle();
+		d.set([one, three]);
+		await settle();
+		d.set([one, '# Two']); // typed over slide three: no slide more
+		await settle();
+		act(() => box(`${SAY} for a deleted slide`).blur());
+		await settle();
+		expect(saved(d, 'about two')).toEqual([]);
+		expect(waitingWords(DECK)).toHaveLength(1);
+	});
+
+	it('wait when a co-editor wrote in the field before the slide went', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'mine');
+		const theirs = '# Two\n\n<!-- @say{theirs} -->';
+		d.set([one, theirs, three]);
+		await settle();
+		d.set([one, three]);
+		await settle();
+		d.set([one, theirs, three]);
+		await settle();
+		expect(d.slides()[1]).toBe(theirs);
+		expect(waitingWords(DECK).map((w) => w.text)).toEqual(['mine']);
+	});
+
+	it('go back once when the deck is open in two tabs', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		// The other tab was first: its words are gone from the store, and this tab has not heard yet.
+		localStorage.clear();
+		d.set([one, two, three]);
+		await settle();
+		expect(saved(d, 'about two')).toEqual([]);
+	});
+
+	it('wait when their slide refuses them, and are tried once', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		d.refuse(true);
+		d.set([one, two, three]);
+		await settle();
+		d.show(0);
+		await settle();
+		d.refuse(false);
+		expect(waitingWords(DECK)).toHaveLength(1);
+		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
+		expect(d.slides()[1]).toContain('@say{about two}');
 	});
 
 	it('are kept when their slide went before the write that leaving the field makes', () => {

@@ -1,7 +1,6 @@
 // WORDS TYPED FOR A SLIDE THAT IS GONE (#4711). A co-editor can delete a slide while someone is typing in its panel. The words
 // used to be saved on the slide that took its place, or were lost. Now they wait here, in this browser, until their author puts
-// them on a slide or discards them. Nothing puts them on a slide by itself, not even when their slide comes back: a new slide
-// can read exactly like the deleted one.
+// them on a slide or discards them. They go back by themselves only on their own slide, when Undo brings it back while the panel is there (slide-words.tsx `useGoBack`).
 
 import type { NoteName } from './slide-notes';
 import { WORDS_PREFIX } from './studio-store';
@@ -64,6 +63,12 @@ export function keepWords(deckId: string, words: WaitingWords): void {
 	write(deckId, list.some((w) => w.id === words.id) ? list.map((w) => (w.id === words.id ? words : w)) : [...list, words]);
 }
 
+/** Changes what is known of waiting words, and leaves the rest as it is now: their author may have typed since they were read. */
+export function changeWords(deckId: string, id: string, change: Partial<WaitingWords>): void {
+	const now = waitingWords(deckId).find((w) => w.id === id);
+	if (now) keepWords(deckId, { ...now, ...change });
+}
+
 export function dropWords(deckId: string, id: string): void {
 	write(deckId, waitingWords(deckId).filter((w) => w.id !== id));
 }
@@ -78,11 +83,4 @@ export function onWaitingWords(deckId: string, changed: () => void): () => void 
 		window.removeEventListener(WORDS_EVENT, mine);
 		window.removeEventListener('storage', mine);
 	};
-}
-
-/** The one slide of `slides` that reads exactly like the one `words` were typed for, or -1. */
-export function slideBack(slides: readonly string[], words: WaitingWords): number {
-	const mine = words.slide.trim();
-	const same = slides.flatMap((s, i) => (s.trim() === mine ? [i] : []));
-	return mine && same.length === 1 ? same[0] : -1;
 }
