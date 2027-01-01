@@ -18,12 +18,12 @@ const EDITOR = '#studio-pane-editor .ProseMirror';
 type Spot = { x: number; y: number };
 
 /** The point `into` the character `back` places from the end of the block that holds exactly `text`. */
-const lastChar = (page: Page, text: string, back = 1, into = 0.1): Promise<Spot> =>
+const lastChar = (page: Page, text: string, back = 1, into = 0.1, place: ScrollLogicalPosition = 'center'): Promise<Spot> =>
 	page.evaluate(
-		([editor, text, back, into]) => {
+		([editor, text, back, into, place]) => {
 			const block = [...document.querySelectorAll(`${editor} :is(h1,h2,p,td)`)].find((b) => b.textContent === text);
 			if (!block) throw new Error(`no block says ${text}`);
-			block.scrollIntoView({ block: 'center', behavior: 'instant' });
+			block.scrollIntoView({ block: place, behavior: 'instant' });
 			const words = document.createTreeWalker(block, NodeFilter.SHOW_TEXT).nextNode() as Text;
 			const r = document.createRange();
 			r.setStart(words, words.length - back);
@@ -31,20 +31,32 @@ const lastChar = (page: Page, text: string, back = 1, into = 0.1): Promise<Spot>
 			const box = r.getBoundingClientRect();
 			return { x: box.left + box.width * into, y: box.top + box.height / 2 };
 		},
-		[EDITOR, text, back, into] as const,
+		[EDITOR, text, back, into, place] as const,
 	);
 
-/** From now on a tap's caret goes where Safari sends it from a last word: to the end of the deck. The editor has no focus, as when the
- *  tap is the one that brings up the keyboard; its caret was `left` at the end of the deck, where a phone opens it, or at the start. */
-const asSafari = (page: Page, left: 'end' | 'start' = 'end') =>
-	page.evaluate(([editor, left]) => {
-		const last = [...document.querySelectorAll(`${editor} p`)].at(-1)?.firstChild as Text;
-		const toEnd = () => getSelection()?.collapse(last, last.length);
-		if (left === 'end') toEnd();
-		else getSelection()?.collapse(document.querySelector(`${editor} h1`)?.firstChild as Text, 0);
-		(document.activeElement as HTMLElement).blur();
-		window.addEventListener('mouseup', toEnd, true);
-	}, [EDITOR, left] as const);
+/** A tap leaves the caret at the end of `left`, with the editor focused (the keyboard up) or not. From then on a tap's caret goes where
+ *  Safari sends it from a last word: to the end of the deck. */
+async function asSafari(page: Page, left: string, focused = false): Promise<void> {
+	// Elsewhere on the screen than the next tap: two quick taps on one spot are a double tap.
+	const at = await lastChar(page, left, 1, 0.9, 'start');
+	await page.evaluate(() => window.addEventListener('mousedown', (e) => Object.assign(window, { __detail: e.detail }), true));
+	await page.touchscreen.tap(at.x, at.y);
+	await expect.poll(() => page.evaluate(() => [getSelection()?.anchorNode?.textContent, getSelection()?.anchorOffset])).toEqual([left, left.length]);
+	await page.evaluate(
+		([editor, focused]) => {
+			if (!focused) (document.activeElement as HTMLElement).blur();
+			window.addEventListener(
+				'mouseup',
+				() => {
+					const last = [...document.querySelectorAll(`${editor} p`)].at(-1)?.firstChild as Text;
+					getSelection()?.collapse(last, last.length);
+				},
+				true,
+			);
+		},
+		[EDITOR, focused] as const,
+	);
+}
 
 for (const [what, text] of [
 	['a title', 'The plan is done.'],
@@ -57,17 +69,31 @@ for (const [what, text] of [
 ] as const)
 	test(`@parity @webkit-phone words typed after a tap on the last word of ${what} go there`, async ({ page }) => {
 		await openDeckInCompose(page, DECK);
+		await asSafari(page, text === 'That was all.' ? 'The plan is done.' : 'That was all.');
 		const at = await lastChar(page, text);
-		await asSafari(page);
 		await page.touchscreen.tap(at.x, at.y);
+		expect(await page.evaluate(() => (window as unknown as { __detail: number }).__detail), 'a single tap').toBe(1);
 		await page.keyboard.type('!?');
 		const typed = text.endsWith('.') ? `${text.slice(0, -1)}!?.` : `${text.slice(0, -1)}!?${text.at(-1)}`;
 		await expect.poll(() => savedDeck(page)).toContain('!?');
 		expect(await savedDeck(page)).toBe(DECK.replace(text, text === 'That was all.' ? `${text}!?` : typed));
 	});
 
+// A phone opens Compose focused, at the deck's end: the very place Safari sends the tap's caret to, so nothing moves it.
+for (const wait of [false, true])
+	test(`@parity @webkit-phone with the keyboard up and the caret at the deck's end, words typed ${wait ? 'a moment' : 'at once'} after the tap go there`, async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await asSafari(page, 'That was all.', true);
+		const at = await lastChar(page, 'We ship it on Friday night.');
+		await page.touchscreen.tap(at.x, at.y);
+		if (wait) await expect.poll(() => page.evaluate(() => getSelection()?.anchorNode?.textContent)).toBe('We ship it on Friday night.');
+		await page.keyboard.type('!?');
+		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('night.', 'night!?.'));
+	});
+
 test('@parity @webkit-phone the slide on show stays the tapped one', async ({ page }) => {
 	await openDeckInCompose(page, DECK);
+	await asSafari(page, 'The plan is done.');
 	const at = await lastChar(page, 'We ship it on Friday night.');
 	// Every slide the caret was on, as ProseMirror told the Studio of it.
 	await page.evaluate((editor) => {
@@ -77,7 +103,6 @@ test('@parity @webkit-phone the slide on show stays the tapped one', async ({ pa
 			seen.push(slides.findIndex((s) => s.contains(getSelection()?.anchorNode ?? null)));
 		});
 	}, EDITOR);
-	await asSafari(page, 'start');
 	await page.touchscreen.tap(at.x, at.y);
 	await page.keyboard.type('!');
 	await expect.poll(() => savedDeck(page)).toContain('night!.');

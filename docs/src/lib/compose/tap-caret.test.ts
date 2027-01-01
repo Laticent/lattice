@@ -91,8 +91,8 @@ describe('a tap in a paragraph of several lines', () => {
 	});
 });
 
-describe('left to the browser', () => {
-	it('a caret the tap has not moved yet, which an iPhone with its keyboard up moves after the click', () => {
+describe('a tap with the editor focused, whose caret stands where it stood', () => {
+	beforeEach(() => {
 		wrong();
 		touch('touchstart', 1);
 		touch('touchend', 0);
@@ -101,6 +101,43 @@ describe('left to the browser', () => {
 		expect(caret()).toEqual([1, 6]);
 	});
 
+	it('goes to the tapped letter when nothing moves it', () => {
+		vi.advanceTimersByTime(250);
+		expect(caret()).toEqual([0, END - 1]);
+		expect(view.state.selection.head).toBe(END);
+	});
+
+	it('goes there before the next key types', () => {
+		lines[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }));
+		expect(caret()).toEqual([0, END - 1]);
+	});
+
+	it('is left where an iPhone then puts it, in the tapped line', () => {
+		document.getSelection()?.collapse(lines[0].firstChild, 5);
+		document.dispatchEvent(new Event('selectionchange'));
+		vi.advanceTimersByTime(250);
+		expect(caret()).toEqual([0, 5]);
+	});
+
+	it('comes back when an iPhone then puts it in another line', () => {
+		document.getSelection()?.collapse(lines[1].firstChild, 0);
+		document.dispatchEvent(new Event('selectionchange'));
+		expect(caret()).toEqual([0, END - 1]);
+	});
+
+	it.each<[string, () => void]>([
+		['another touch came', () => touch('touchstart', 1)],
+		['the text changed', () => { view.dispatch(view.state.tr.insertText('x', 1)); wrong(); }],
+		['the keyboard went away', () => { view.dom.blur(); wrong(); }],
+		['text was selected', () => document.getSelection()?.setBaseAndExtent(lines[1].firstChild as Node, 0, lines[1].firstChild as Node, 6)],
+	])('is left alone when %s', (_what, act) => {
+		act();
+		vi.advanceTimersByTime(250);
+		expect(caret()[0]).toBe(1);
+	});
+});
+
+describe('left to the browser', () => {
 	it('a tap that ended an input method\'s composition', () => {
 		let on = true;
 		Object.defineProperty(view, 'composing', { get: () => on });

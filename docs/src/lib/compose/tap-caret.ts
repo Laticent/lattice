@@ -18,9 +18,10 @@ import { takePendingSelection } from './pending-selection';
  * It is Safari's fault, not our markup's: on a bare page with two lines and no script, 24 of 78 taps left the line, on an iPad and on an
  * iPhone Simulator (2027-01-01). Buttons between the lines, a section around each or a <br> at the end changed nothing.
  *
- * A PRESS THAT MOVED NO CARET IS LEFT ALONE when the editor was focused before it. A real iPhone can set the caret after `click`, with a
- * text gesture of its own (code-edge.ts), so at `mouseup` the old caret may still stand. Writing one then would move it twice, and can
- * open the Paste / Select menu. The price: a tap whose wrong place is exactly where the caret already was stays there.
+ * A PRESS IN A FOCUSED EDITOR THAT MOVED NO CARET WAITS A MOMENT. There are two reasons for it, and `mouseup` cannot tell them apart:
+ * the wrong place is where the caret already stood (a phone opens Compose focused, at the deck's end), or this is an iPhone that sets
+ * the caret after `click`, with a text gesture of its own (code-edge.ts). Writing a caret before that gesture moves it twice, and can
+ * open the Paste / Select menu. So the caret is looked at again when it moves, when a key is pressed, or after `LATE_MS`.
  *
  * Everything else a finger does is left to the browser too: a caret it put in the tapped line, a tap outside every line, a double tap,
  * a selection, a press and hold (Safari sends no click for it), and a tap that ends an input method's composition.
@@ -29,6 +30,9 @@ export function tapCaretPlugin(): Plugin {
 	let fingers = 0;
 	let composing = false;
 	let touchedAt = Number.NEGATIVE_INFINITY;
+	/** Looks at the last tap's caret, when `mouseup` could not. */
+	let later: ((view: EditorView) => void) | null = null;
+	let drop = () => {};
 	let press: { event: MouseEvent; focused: boolean; caret: Caret | null } | null = null;
 	const count = (view: EditorView, e: TouchEvent) => {
 		if (e.type === 'touchstart' && e.touches.length === 1) {
@@ -41,13 +45,42 @@ export function tapCaretPlugin(): Plugin {
 		touchedAt = e.type === 'touchend' ? Date.now() : Number.NEGATIVE_INFINITY;
 		return false;
 	};
+	const wait = (view: EditorView, e: MouseEvent) => {
+		const { doc } = view.state;
+		const look = () => later?.(view);
+		const page = view.dom.ownerDocument;
+		const timer = setTimeout(look, LATE_MS);
+		page.addEventListener('selectionchange', look);
+		later = () => {
+			forget();
+			const caret = caretIn(view);
+			if (caret && view.hasFocus() && !view.composing && view.state.doc === doc) keepCaretInTappedLine(view, e, caret);
+		};
+		drop = () => {
+			clearTimeout(timer);
+			page.removeEventListener('selectionchange', look);
+		};
+	};
+	const forget = () => {
+		drop();
+		later = null;
+	};
 	return new Plugin({
+		view: () => ({ destroy: forget }),
 		props: {
 			handleDOMEvents: {
-				touchstart: count,
+				touchstart(view, e) {
+					forget();
+					return count(view, e);
+				},
 				touchend: count,
 				touchcancel: count,
+				keydown(view) {
+					later?.(view);
+					return false;
+				},
 				mousedown(view, event) {
+					forget();
 					press = { event, focused: view.hasFocus(), caret: caretIn(view) };
 					return false;
 				},
@@ -61,6 +94,7 @@ export function tapCaretPlugin(): Plugin {
 					const caret = caretIn(view);
 					const placed = !was.focused || was.caret?.node !== caret?.node || was.caret?.offset !== caret?.offset;
 					if (caret && placed) keepCaretInTappedLine(view, e, caret);
+					else if (caret) wait(view, e);
 					return false;
 				},
 			},
@@ -70,6 +104,9 @@ export function tapCaretPlugin(): Plugin {
 
 /** The mouse events of a tap follow its `touchend` within this. prosemirror-view uses the same 300 ms. */
 const TAP_MS = 300;
+
+/** How long a tap waits for a caret that comes after it. A late one that comes later still is left as Safari put it. */
+const LATE_MS = 200;
 
 type Caret = { node: Node; offset: number };
 
