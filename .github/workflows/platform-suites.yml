@@ -251,7 +251,7 @@ jobs:
           overwrite: true # the supervisor's re-run uploads the same name again
 
   harness:
-    # WARM HARNESS (engineering/decisions/2026-11-17-platform-harness.md). One runner checks out the dispatched branch,
+    # WARM HARNESS (engineering/decisions/2026-11-17-platform-harness.md). One runner checks out the pull request's branch,
     # installs and builds once, then tools/platform-harness.js takes `/harness` commands from the pull request named in the
     # `harness` input: only the dispatching login's comments run, a new commit is synced and rebuilt incrementally, and each
     # result is replied on the PR. It stops after 15 idle minutes, 90 minutes after the job started, or on `/harness stop`.
@@ -259,6 +259,7 @@ jobs:
     # center event b85f89e6-7d70-808e-aec1-6d7dd7cb9c01; it replaces the one-at-a-time rule of 2026-11-21 for macOS). Each
     # gets its own Mac (3 cores, 7 GB) and runs one job at a time on it. The plan allows 5 macOS jobs at once, so three
     # leaves two for the desktop build and the platform suites. Windows stays at one and never blocks a macOS one.
+    # Dispatch it from `main` or from the pull request's own branch. From `main`, a branch cut before lanes gets them too.
     # Lane 1 keeps the group name from before lanes, so it also takes turns with a run from a branch whose copy of this
     # file has no lanes. GitHub keeps one pending job per group, so a third dispatch to one lane replaces the waiting second.
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.harness != '' }}
@@ -267,6 +268,9 @@ jobs:
     concurrency:
       group: platform-harness-${{ github.event.inputs.harness_os }}${{ startsWith(github.event.inputs.harness_os, 'macos') && contains(fromJSON('["2","3"]'), github.event.inputs.harness_lane) && format('-lane-{0}', github.event.inputs.harness_lane) || '' }}
       cancel-in-progress: false
+    # Restore caches, never save one. A run dispatched from `main` runs a branch's code, and a cache saved there is restored by
+    # every branch and by the release workflows. GitHub enforces this on the job's token, so the job's own code can't get past it.
+    cache-mode: read
     permissions:
       contents: read
       issues: write
@@ -280,8 +284,26 @@ jobs:
         # timeout and the artifact upload still runs.
         shell: bash
         run: echo "HARNESS_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Find the pull request's branch
+        id: pr
+        # The code that runs must be the code of the PR the replies land on, so only its own branch is checked out. A fork's PR is
+        # refused here, before any of its code is on the machine; tools/platform-harness.js checks both again.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.inputs.harness }}
+          RUN_REF: ${{ github.ref_name }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::harness takes a pull request number, not '$PR'"; exit 1; }
+          read -r repo branch < <(gh api "repos/$REPO/pulls/$PR" --jq '"\(.head.repo.full_name) \(.head.ref)"') || true
+          [ "${repo:-}" = "$REPO" ] || { echo "::error::PR #$PR is not from a branch of $REPO"; exit 1; }
+          [ "$RUN_REF" = "$MAIN" ] || [ "$RUN_REF" = "$branch" ] || { echo "::error::PR #$PR is branch $branch: dispatch from it or from $MAIN, not $RUN_REF"; exit 1; }
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
+          ref: refs/heads/${{ steps.pr.outputs.branch }}
           # Keep the token out of .git/config: a job runs arbitrary branch code and its output is posted on the PR.
           # Fetching a public repository needs no credentials.
           persist-credentials: false
@@ -308,7 +330,7 @@ jobs:
         run: |
           npm ci
           npm run build:e2e
-          printf '%s built on the harness\n' "$GITHUB_SHA" > dist/.prebuilt
+          printf '%s built on the harness\n' "$(git rev-parse HEAD)" > dist/.prebuilt
       - name: Serve /harness commands
         shell: bash
         env:
@@ -316,7 +338,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.inputs.harness }}
           ACTOR: ${{ github.triggering_actor }}
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
           HARNESS_OS: ${{ github.event.inputs.harness_os }}
           DOCS_SITE: ${{ runner.os == 'macOS' && '1' || '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -121,9 +121,9 @@ do:
       free lane, and to a busy lane only once its previous run is in progress: each lane keeps one running
       and one waiting job, and a new dispatch replaces the waiting one. Never
       dispatch a PR's second run for an OS until its first has ended. The ask names the PR, the branch and
-      the `harness` input (and `harness_os` for Windows): `gh workflow run platform-suites.yml --ref <branch>
-      -f harness=<PR> -f harness_lane=<lane>`. Leave `harness_lane` out for Windows, and for a branch without
-      that input, which runs in lane 1.
+      the `harness` input (and `harness_os` for Windows): `gh workflow run platform-suites.yml --ref main
+      -f harness=<PR> -f harness_lane=<lane>`. The run checks out the PR's branch, so any open PR can take any
+      lane. Leave `harness_lane` out for Windows.
     rule: engineering/development/platform-suites.md §Platform suites
   - id: needs-a-look
     do: The list of asks that need a look is §Merges, rule 2; the renders page is linked from a PR comment.

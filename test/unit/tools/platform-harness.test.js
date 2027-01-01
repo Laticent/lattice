@@ -5,7 +5,9 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const yaml = require('js-yaml');
 const { parseCommand, authorized, refusalNotice, checkoutDrift, commitLabel, reservedEnv, canWrite, rebuildFor, inlineAssignments, redact, tail, jobEnv, MARK } = require(path.join(__dirname, '..', '..', '..', 'tools', 'platform-harness.js'));
@@ -215,4 +217,38 @@ test('every harness polling at once stays within half of GITHUB_TOKEN\'s 1,000 r
   const step = workflow.jobs.harness.steps.find((s) => s.run === 'node tools/platform-harness.js');
   const harnesses = LANES.options.length + 1; // and the Windows one
   assert.ok(harnesses * (3600 / Number(step.env.POLL_SECONDS)) <= 500);
+});
+
+test('the run checks out the PR\'s own branch, from `main` or from that branch, and never a fork\'s', (t) => {
+  const steps = workflow.jobs.harness.steps;
+  const find = steps.find((s) => s.id === 'pr');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-pr-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // A stand-in `gh` that answers with the head the test names.
+  fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\n[ -n "$HEAD_ANSWER" ] || exit 1\necho "$HEAD_ANSWER"\n', { mode: 0o755 });
+  const resolve = (env) => {
+    const out = path.join(dir, 'out');
+    fs.writeFileSync(out, '');
+    const r = spawnSync('bash', ['-eo', 'pipefail', '-c', find.run], {
+      encoding: 'utf8',
+      env: { PATH: `${dir}${path.delimiter}${process.env.PATH}`, GITHUB_OUTPUT: out, REPO: 'o/r', PR: '9', RUN_REF: 'main', MAIN: 'main', HEAD_ANSWER: 'o/r fix/a', ...env },
+    });
+    return r.status === 0 ? fs.readFileSync(out, 'utf8').trim() : 'refused';
+  };
+  assert.equal(resolve({}), 'branch=fix/a');
+  assert.equal(resolve({ RUN_REF: 'fix/a' }), 'branch=fix/a');
+  assert.equal(resolve({ RUN_REF: 'fix/b' }), 'refused', 'another branch');
+  assert.equal(resolve({ HEAD_ANSWER: 'fork/r fix/a' }), 'refused', 'a fork');
+  assert.equal(resolve({ HEAD_ANSWER: 'null fix/a' }), 'refused', 'a deleted fork');
+  assert.equal(resolve({ HEAD_ANSWER: '' }), 'refused', 'no such PR');
+  assert.equal(resolve({ PR: '9/../8' }), 'refused', 'not a number');
+
+  const checkout = steps.findIndex((s) => String(s.uses).startsWith('actions/checkout@'));
+  assert.ok(steps.indexOf(find) < checkout, 'refused before the code is on the machine');
+  assert.match(steps[checkout].with.ref, /^refs\/heads\/\$\{\{ steps\.pr\.outputs\.branch \}\}$/);
+  assert.match(steps.find((s) => s.run === 'node tools/platform-harness.js').env.BRANCH, /^\$\{\{ steps\.pr\.outputs\.branch \}\}$/);
+});
+
+test('the harness never saves a cache: from `main` it would reach every branch and the release workflows', () => {
+  assert.equal(workflow.jobs.harness['cache-mode'], 'read');
 });

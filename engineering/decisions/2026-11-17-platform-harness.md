@@ -52,11 +52,12 @@ build once and submit jobs to" (2026-11-17), and chose this design and the PR th
   platform suites. Three things follow:
   - *One harness per pull request and OS.* Two would both run every `/harness` comment, so the workflow's own
     `concurrency` group holds a second dispatch for the same PR and OS until the first ends, on any lane. It cannot match
-    a run dispatched before the branch had this change. And a held run joins its lane's queue when it is let go, where it would
+    a run dispatched from a branch without this change. And a held run joins its lane's queue when it is let go, where it would
     replace another PR's waiting run. So the command center never dispatches a PR's second run for an OS until the first has ended.
-  - *Lane 1 keeps the old group name.* GitHub runs the dispatched branch's copy of the workflow, so a branch cut before
-    lanes still uses `platform-harness-macos-26` and takes turns with lane 1. It cannot use lanes 2 and 3 until it
-    has this change.
+  - *Dispatch from `main`.* GitHub runs the dispatched ref's copy of the workflow, so a branch cut before lanes has no
+    lane input. A run from `main` with `harness=<PR>` looks up the PR's branch and checks that out, so every open PR gets the
+    lanes with its head unchanged. §Threat model guard 5 says what contains it. A dispatch from the PR's own branch still works.
+  - *Lane 1 keeps the old group name*, `platform-harness-macos-26`, so it takes turns with a run dispatched from an older branch.
   - *The comment poll went from 15 to 30 seconds.* `GITHUB_TOKEN` gets
     [1,000 requests an hour per repository](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
     on a Team plan. Four harnesses polling every 15 s could use about 960 and starve the other workflows, and a harness ends after five
@@ -97,8 +98,9 @@ The repository is public, and the harness executes comment text as shell. What k
    Dispatching needs write access already, so the harness grants nobody a power they did not hold: they could push the
    same commands as a commit. It does not read `author_association` per comment: the job's own token reads a private
    org member as CONTRIBUTOR, which is how the first command on a real runner (run 44163967462) was ignored.
-2. **Which PR.** At start the harness checks that the PR's head is this repository and this branch. A fork PR, or another
-   branch's PR, is refused, so one branch's code never reports into another's thread.
+2. **Which PR.** The run checks out the PR's own branch, and refuses a fork's PR before any of its code is on the machine. A
+   dispatch from a branch other than `main` or the PR's own is refused too. At start the harness checks the repository and
+   branch again, so one branch's code never reports into another's thread.
 3. **No secrets, and the token kept out of a job's way.** The job is given no repository secrets. Its token
    (`contents: read`, `issues: write`, `pull-requests: write`, which commenting on a PR through the issues API needs) is a short-lived `GITHUB_TOKEN` that could edit any comment
    in the repository, including a fresh `/harness` command before the poll reads it, so it must not leak by accident. Three guards:
@@ -116,6 +118,11 @@ The repository is public, and the harness executes comment text as shell. What k
    already has write access, which is more than this token grants, and could do the same with a commit.
 4. **Its own replies never run.** A comment carrying the marker is ignored, so an echoed log cannot become a command, and a
    reply's code fence cannot be closed by the log (`tail` breaks every ```` ``` ````).
+5. **A run from `main` gains nothing but the workflow file (2027-01-01).** The token has the same permissions, and there are
+   still no secrets. The one thing `main` adds is its cache scope: every branch and the release workflows restore what a job
+   there saves. So the job sets `cache-mode: read`, which
+   [GitHub enforces on the job's token](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching):
+   a job written to do harm can't save a cache either. Never remove that line while the job can be dispatched from `main`.
 
 What it does not defend: a person with write access running something harmful, which they can do with a commit today
 (with watch on, any write-access push re-runs the last job on the new code, which is the same power); the PR thread
