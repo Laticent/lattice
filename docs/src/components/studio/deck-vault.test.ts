@@ -1923,6 +1923,32 @@ describe('saving', () => {
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(edited);
 	});
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const ids = () => loadDeckList().map((d) => d.id);
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			expect(ids()).toContain('d');
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSource('d', `${deckA}\nNot saved.\n`, { fromShell: true });
+			await deckVaultSettled();
+			a.write = real;
+			await new DeckVault({ vault: b, slot: 1 }).remove('d');
+			await expect.poll(ids).not.toContain('d');
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			await expect.poll(ids).toContain('d');
+		} finally {
+			await a.close?.();
+			await b.close?.();
+		}
+	});
 	it('its save fails and another tab saves the deck: the slide stays on the screen, and the next save keeps both', async () => {
 		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
 		const name = `deck-vault-save-failed-${Math.trunc(performance.timeOrigin)}`;

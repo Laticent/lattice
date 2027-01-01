@@ -482,8 +482,9 @@ function inFlight(id: string): boolean {
 }
 
 /** A save of `id` comes before what the vault gave: one is in flight, or the last one failed. The vault's text then lacks what the
- *  editor shows and must not take its place; the next save merges the two (#4884, the review). */
-const saveFirst = (id: string, t: string | null): boolean => chains.has(id) || (t !== null && (failedBase.has(id) || held.has(id)));
+ *  editor shows and must not take its place; the next save merges the two (#4884, the review). A deck off the shelf since (sync
+ *  deleted it) shows nothing to keep: brought back, it is read like any other. */
+const saveFirst = (id: string, t: string | null): boolean => chains.has(id) || (t !== null && shelfOf().shelf.has(id) && (failedBase.has(id) || held.has(id)));
 
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
