@@ -13,8 +13,9 @@ const MODELS = [
 	{ id: 'anthropic/claude-sonnet-5.5', name: 'Anthropic: Claude Sonnet 5.5', promptPerM: 3, completionPerM: 15, contextLength: 200000, vision: true },
 	{ id: 'google/gemini-3-flash', name: 'Google: Gemini 3 Flash', promptPerM: 0.3, completionPerM: 2.5, contextLength: 1000000, vision: true },
 ];
+const over = vi.hoisted(() => ({ status: {} as object }));
 vi.mock('./mastro', () => ({
-	useMastroStatus: () => ({ ready: true, generation: 'openrouter', openRouterReady: true, modelId: 'anthropic/claude-sonnet-5.5', modelName: 'Claude Sonnet 5.5', price: { promptPerM: 3, completionPerM: 15 } }),
+	useMastroStatus: () => ({ ready: true, generation: 'openrouter', openRouterReady: true, modelId: 'anthropic/claude-sonnet-5.5', modelName: 'Claude Sonnet 5.5', price: { promptPerM: 3, completionPerM: 15 }, ...over.status }),
 	mastroSpend: () => ({ total: 6, session: 6.08, totalTokens: 0, sessionTokens: 0, cap: 10, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 	agentTurnUsd: () => ({ question: 0.018, edit: 0.024 }),
 	listStudioModels: async () => MODELS,
@@ -26,6 +27,7 @@ vi.mock('@/lib/notify', () => ({ notify: () => {} }));
 
 afterEach(() => {
 	cleanup();
+	over.status = {};
 	vi.clearAllMocks();
 });
 
@@ -56,6 +58,21 @@ describe('ChatCost — the header chip', () => {
 		await user.click(await screen.findByRole('radio', { name: /Gemini 3 Flash/ }));
 		expect(setModel).toHaveBeenCalledWith('google/gemini-3-flash');
 		await waitFor(() => expect(screen.queryByLabelText('Search OpenRouter models')).toBeNull());
+	});
+});
+
+describe('ChatCost — before the model module has loaded', () => {
+	const figure = () => screen.queryByRole('button', { name: /^Chat metrics:/ });
+	it.each([
+		['a cloud model with its key open', 'cloud', 'ready', true],
+		['a cloud model with its key still opening', 'cloud', 'warming', true],
+		['a cloud model without a key', 'cloud', 'needs-key', false],
+		['no model chosen', 'cloud', 'unset', false],
+		['a model on this device', 'device', 'warming', false],
+	])('%s (%s, %s): the session figure stands at once: %s', (_name, source, state, shown) => {
+		over.status = { ready: false, generation: 'floor', price: null, readiness: { source, state, provider: source === 'cloud' ? 'openrouter' : 'prompt-api', model: 'a/b' } };
+		render(<ChatCost source="# One" />);
+		expect(!!figure()).toBe(shown);
 	});
 });
 

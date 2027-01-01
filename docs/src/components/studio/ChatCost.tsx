@@ -56,6 +56,11 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	}, []);
 
 	const cloud = status.generation === 'openrouter';
+	// The same answer before the model module has loaded: a cloud model is chosen and a key for it is stored
+	// (mastro-seed.ts). The figure stands from the first frame on it. Arriving 0.1 to 0.4 s later it pushed the
+	// chip 63 px to the left under a press, and the press opened nothing (model-spine.spec.ts, "holds still").
+	const r = status.readiness;
+	const priced = cloud || (status.generation === 'floor' && r?.source === 'cloud' && (r.state === 'ready' || r.state === 'warming'));
 	// The cloud chat's prompt builders load on demand (mastro.ts `loadChatAgent`); until
 	// they land the readout prices an approximation, so re-price once they arrive.
 	const [agentReady, setAgentReady] = React.useState(0);
@@ -86,9 +91,9 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	// The chip is shown for EVERY selection — on-device and not-yet-ready included — because it
 	// names who will answer. Spend metrics are a cloud matter, so they follow a ready cloud model.
 	return (
-		<span className={cn('flex min-w-0 items-center gap-2 font-sans text-[11px] normal-case tracking-normal', className)}>
-			<ModelChip status={status} priced={cloud} turnEst={cloud ? turnEst : null} usd={usd} spend={spend} onRefresh={() => setPulse((p) => p + 1)} onManageModels={onManageModels} />
-			{cloud ? <MetricsMenu spend={spend} deckId={deckId} last={last} usd={usd} messages={messages} price={status.price} compact={compact} /> : null}
+		<span className={cn('flex min-w-0 items-center gap-px font-sans text-[11px] normal-case tracking-normal', className)}>
+			<ModelChip status={status} priced={priced} turnEst={cloud ? turnEst : null} usd={usd} spend={spend} onRefresh={() => setPulse((p) => p + 1)} onManageModels={onManageModels} />
+			{priced ? <MetricsMenu spend={spend} deckId={deckId} last={last} usd={usd} messages={messages} price={status.price} compact={compact} /> : null}
 		</span>
 	);
 }
@@ -166,7 +171,9 @@ function MetricsMenu({ spend, deckId, last, usd, messages, price, compact }: { s
 					className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground"
 				>
 					{fill != null && <ContextRing fill={fill} level={ctxLevel} />}
-					<span className={cn('font-semibold', over ? 'text-[var(--fail,#b3261e)]' : warn ? 'text-[var(--warn,#9a6a00)]' : 'text-foreground')}>{sessionFmt}</span>
+					{/* Room for any figure below $100 from the start, so the chip beside it holds still as the figure grows.
+					    The room is taken from the gap between the two, not from the model's name. */}
+					<span className={cn('min-w-[5.25ch] text-right font-semibold tabular-nums', over ? 'text-[var(--fail,#b3261e)]' : warn ? 'text-[var(--warn,#9a6a00)]' : 'text-foreground')}>{sessionFmt}</span>
 					{suggest && <span className="size-1.5 shrink-0 rounded-full bg-[var(--warn,#9a6a00)]" title="This conversation is long enough that compacting may pay off" />}
 					<ChevronDown className="size-3 shrink-0" />
 				</button>
