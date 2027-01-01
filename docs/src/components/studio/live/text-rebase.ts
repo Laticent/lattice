@@ -1,7 +1,9 @@
 // One edit, moved onto a text that has changed since. Its own module so Compose can merge a co-editor's change into its
 // emit (ComposeView.tsx) without loading the live session's transport.
 
+import type * as Y from 'yjs';
 import { unsliced } from '@/lib/filo/patch';
+import { stepsOf } from '@/lib/vault/text-steps';
 
 /**
  * The edit that turns `base` into `next`, located in `cur` (which may have moved on since `base`).
@@ -67,4 +69,17 @@ export function applyOnto(base: string, next: string, cur: string): string | nul
 	}
 	const edit = rebase(base, next, cur);
 	return edit ? cur.slice(0, edit.from) + edit.insert + cur.slice(edit.to) : null;
+}
+
+/** Type into `text` what `next` has more, and leave what `next` lacks. */
+export function typeIn(text: Y.Text, next: string): void {
+	let kept = 0; // letters `next` lacks and `text` keeps
+	for (const [at, out, add] of stepsOf(text.toString(), next)) {
+		if (!add) {
+			kept += out;
+			continue;
+		}
+		if (out) text.delete(at + kept, out);
+		text.insert(at + kept, add);
+	}
 }

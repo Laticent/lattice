@@ -703,6 +703,45 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 
+	// The page goes (pagehide), its deck gets `typed` from another tab, and the page is back in the session with a new controller.
+	async function reloaded(typed: (deck: string) => string, before: (h: Ctl, g: Ctl) => void = () => {}) {
+		const { h } = await hostSession({ source: '# Deck\n\none\ntwo\n' });
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => ytext(g).toString().includes('two'), h, g);
+		const link = (h.view().link ?? '').split('#live=')[1];
+		g.flushSave();
+		const deck = typed(ytext(g).toString());
+		before(h, g);
+		g.dispose();
+		await until(() => !h.view().people.some((p) => p.name === 'Amina' && !p.away), h);
+		location.hash = `#live=${link}`;
+		takeLiveIntent();
+		let opened = '';
+		const again = new Made({ ...shell().host, deckText: () => deck, openSharedDeck: (o) => ((opened = o.source), 'shared-deck') }, deps('shared-deck', { source: deck }));
+		await again.resume();
+		await until(() => again.view().status === 'live' && !!opened, h, again);
+		await settle(h, again);
+		return { shared: ytext(h).toString(), opened };
+	}
+	// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
+	const ytext = (c: Ctl) => (c as any).rt.ytext as { toString(): string; insert(at: number, text: string): void };
+
+	it('a guest reloads, and another tab typed in the deck meanwhile: it goes into the session, and stays in the deck', async () => {
+		const { shared, opened } = await reloaded((d) => d.replace('one\n', 'one\nfrom the other tab\n').replace('two\n', 'two, more\n'));
+		expect(shared).toBe('# Deck\n\none\nfrom the other tab\ntwo, more\n');
+		expect(opened).toBe(shared);
+	});
+	it('a guest reloads, and the host typed meanwhile too: both are there', async () => {
+		const { shared, opened } = await reloaded((d) => `${d}from the other tab\n`, (h) => ytext(h).insert(8, 'from the host\n'));
+		expect(shared).toBe('# Deck\n\nfrom the host\none\ntwo\nfrom the other tab\n');
+		expect(opened).toBe(shared);
+	});
+	it('a guest reloads on a copy of the deck older than the session had: nothing goes out of the session', async () => {
+		const { shared, opened } = await reloaded((d) => d.replace('one\n', '').replace('two\n', 'two\nnew\n'));
+		expect(shared).toBe('# Deck\n\none\ntwo\nnew\n');
+		expect(opened).toBe(shared);
+	});
+
 	it('a line resent after a reload (new connection, same line id) is not posted twice, and its "Sending…" clears', async () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');

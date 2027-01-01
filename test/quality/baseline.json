@@ -116,8 +116,8 @@
       "hubModules": 17
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45102,
+      "clones": 2547,
+      "duplicatedLines": 45082,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -248,7 +248,7 @@
     "docs/src/components/studio/ComposeView.tsx::revealSlide#0": 23,
     "docs/src/components/studio/ComposeView.tsx::syncFormat#0": 27,
     "docs/src/components/studio/deck-reset.ts::revertKeys#0": 18,
-    "docs/src/components/studio/deck-shelf-io.ts::hydrate#0": 28,
+    "docs/src/components/studio/deck-shelf-io.ts::hydrate#0": 23,
     "docs/src/components/studio/editor-complete.ts::inlineCodeCompletion#0": 22,
     "docs/src/components/studio/editor-complete.ts::positionCompletionInfo#0": 15,
     "docs/src/components/studio/editor-complete.ts::termFieldCompletion#0": 29,

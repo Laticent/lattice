@@ -24,7 +24,7 @@ import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
 import { type Known, type Span, TextCarry } from './text-carry';
-import { rebase } from './text-rebase';
+import { rebase, typeIn } from './text-rebase';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
 // (use-live-session.ts holds the tiny always-loaded half). It turns a Tavola session plus a Yjs
@@ -152,6 +152,20 @@ const readHostSave = (): HostSave | null => {
 		return null;
 	}
 };
+/** A guest's session document as its page went away, for the same tab's reload (`flushSave`, `bringBack`). */
+const LEFT_KEY = 'feybon-live-left';
+function takeLeft(room: string): Y.Doc | null {
+	try {
+		const left = JSON.parse(sessionStorage.getItem(LEFT_KEY) ?? 'null') as { room?: string; doc?: string } | null;
+		sessionStorage.removeItem(LEFT_KEY);
+		if (left?.room !== room || typeof left.doc !== 'string') return null;
+		const doc = new Y.Doc();
+		Y.applyUpdate(doc, fromB64(left.doc));
+		return doc;
+	} catch {
+		return null;
+	}
+}
 const clearHostSave = () => {
 	try {
 		sessionStorage.removeItem(HOST_KEY);
@@ -554,6 +568,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		currentSource: () => shell.current.currentSource?.() ?? shell.current.source,
 		goToSlide: (i) => shell.current.goToSlide(i),
 		openSharedDeck: (o) => shell.current.openSharedDeck(o),
+		deckText: (id) => shell.current.deckText?.(id) ?? null,
 		keepCopy: (t, id) => shell.current.keepCopy?.(t, id),
 		followDoing: (d) => shell.current.followDoing?.(d),
 		canFollowDoing: () => shell.current.canFollowDoing?.() ?? false,
@@ -1564,7 +1579,28 @@ export class LiveController {
 	/** Unmount (a reload is coming, or the Studio is going away): keep the host save, then go. */
 	/** The page is going away (pagehide): write the host save now, from the last sealed blob. */
 	flushSave(): void {
-		if (this.rt) this.writeHostSave(this.rt);
+		const r = this.rt;
+		if (!r) return;
+		this.writeHostSave(r);
+		if (!this.bound || r.session.getState().isHost) return;
+		try {
+			sessionStorage.setItem(LEFT_KEY, JSON.stringify({ room: r.room, doc: toB64(Y.encodeStateAsUpdate(r.doc)) }));
+		} catch {}
+	}
+
+	/** This tab reloaded out of the session. Opening the session's text takes out of the deck what the session does not have:
+	 *  this person's last letters, if the page went before they were sent, and what another tab typed into the deck. So both go
+	 *  into the session first (#4710). Not what the deck lacks: it can be older than what the session had here. Someone who only
+	 *  views puts nothing in: then this gives the text the page left with, for the deck's save to stand on. */
+	private bringBack(r: Runtime, deckId?: string): string | undefined {
+		const left = takeLeft(r.room);
+		if (!left) return;
+		const text = left.getText('source');
+		if (r.session.getState().me?.role === 'view') return text.toString();
+		const deck = deckId && this.host.deckText?.(deckId);
+		if (deck) typeIn(text, deck);
+		Y.applyUpdate(r.doc, Y.encodeStateAsUpdate(left, Y.encodeStateVector(r.doc)));
+		left.destroy();
 	}
 
 	dispose(): void {
@@ -1891,8 +1927,10 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !s || s.isHost || s.stage !== 'live' || !r.gotDoc || this.bound) return;
+		const linked = readLinks()[r.room]?.deckId;
+		const on = this.bringBack(r, linked);
 		const shared = r.ytext.toString();
-		const deckId = this.host.openSharedDeck({ deckId: readLinks()[r.room]?.deckId, title: s.invite?.title ?? 'Shared deck', source: shared });
+		const deckId = this.host.openSharedDeck({ deckId: linked, title: s.invite?.title ?? 'Shared deck', source: shared, on });
 		writeLink(r.room, { deckId });
 		this.carry = new TextCarry(shared);
 		this.boundDeck = deckId;
@@ -2170,10 +2208,10 @@ export class LiveController {
 	}
 
 	/** Written slide `i` of `text`, as its number in the newest shared text: -1 when a co-editor deleted it. */
-	private slideNow(i: number, text = this.screen): number {
+	private slideNow(i: number, text = this.screen, quiet = false): number {
 		const view = this.carry?.viewOf(text);
 		const at = view && this.carry ? slideIn(view, this.carry.newest, i) : null;
-		if (at === null) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
+		if (at === null && !quiet) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
 		return at ?? -1;
 	}
 
@@ -2364,7 +2402,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

@@ -13,15 +13,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
-import { paste, savedDeck } from './compose-insert';
+import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
+import { storagePin } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
-import { storedDecks } from './vault-profile';
+import { onVault, saved, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
-/** The deck source this page holds: what the Studio last saved. */
-const sourceOf = (page: Page) => savedDeck(page);
+/** The deck source this page holds: what the Studio last saved. It waits for a save that is on its way, so a check that words
+ *  are NOT there never passes on a deck it could not read. */
+async function sourceOf(page: Page): Promise<string> {
+	let text: string | null = null;
+	await expect.poll(async () => (text = await savedText(page)) !== null, { message: 'the deck is saved', timeout: 20_000 }).toBe(true);
+	return text ?? '';
+}
 
 /** The undo chord as the page's platform binds it (studio-filo.ts `undoChord`). */
 async function undoChord(page: Page): Promise<void> {
@@ -188,6 +194,14 @@ function failFirstOffers(n: number) {
 	} as typeof proto.setLocalDescription;
 }
 
+const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
+const openNotesOfTwo = async (page: Page) => {
+	await rail(page, 1).click();
+	await openSlideSettings(page);
+	await openSection(page, CHROME.slideTab.notes);
+};
+
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
@@ -206,11 +220,14 @@ async function liveSession(
 	const opts = {
 		baseURL: info.project.use.baseURL,
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
+		// Decks live in the storage vault here, as everyone's do. Two tabs on one deck meet only there (#4693).
+		storageState: storagePin({ deck: false }),
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
 	const hctx = await browser.newContext(opts);
 	const gctx = await browser.newContext(opts);
 	open.push(hctx, gctx);
+	for (const c of [hctx, gctx]) await onVault(c);
 	await relay.attach(hctx);
 	await relay.attach(gctx);
 	// Keep every peer connection the pages make, so a failed connection can say why (below).
@@ -278,7 +295,7 @@ async function openCompose(page: Page): Promise<void> {
 	await page.locator('.cs-host .cs-slide').nth(2).waitFor();
 }
 
-/** The deck as Source shows it. `sourceOf` reads the first saved deck, which can be another one once there are two. */
+/** The deck as Source shows it, saved or not. */
 const shown = (page: Page) =>
 	page.locator('.cm-content').evaluate((el) => {
 		const copy = el.cloneNode(true) as HTMLElement;
@@ -370,6 +387,64 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect(strip.locator('button[data-unit="0"]')).toBeFocused();
 	});
 
+	// The deck is open in an ordinary tab too, and both tabs save it (#4693). A reload joins the session again, and what the
+	// other tab typed meanwhile has to come into it, not be taken out of the deck (#4710).
+	for (const who of ['guest', 'host'] as const) test(`the ${who}'s deck open in a second tab as well: what either types is there once, for everyone, also after a reload`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const a = pair[who];
+		const other = who === 'guest' ? pair.host : pair.guest;
+		const b = await a.context().newPage();
+		await gotoStudio(b);
+		const typeAfter = async (page: Page, line: string, text: string) => {
+			await page.bringToFront();
+			await caretInSource(page, line);
+			await page.keyboard.press('Enter');
+			await page.keyboard.type(text, { delay: 30 });
+		};
+		await typeAfter(b, 'Body two.', 'From the second tab.');
+		await typeAfter(a, 'Body one.', 'From the session.');
+		let want = DECK.replace('Body two.', 'Body two.\nFrom the second tab.').replace('Body one.', 'Body one.\nFrom the session.');
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => shown(page), { message: name, timeout: 20_000 }).toBe(want);
+
+		await typeAfter(b, 'Body three.', 'Just before the reload.');
+		await typeAfter(a, 'From the session.', 'And here.');
+		await a.reload();
+		await a.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		want = want.replace('From the session.', 'From the session.\nAnd here.').replace('Body three.', 'Body three.\nJust before the reload.');
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => shown(page), { message: `${name}, after the reload`, timeout: 30_000 }).toBe(want);
+		// Both close: the deck is what the vault has of it.
+		const own = a.context();
+		await a.close();
+		await b.close();
+		const later = await own.newPage();
+		await gotoStudio(later);
+		await expect.poll(() => shown(later), { message: 'the saved deck, opened again', timeout: 20_000 }).toBe(want);
+	});
+
+	test('a guest who only views, with the deck open in a second tab: what they type there stays in the deck', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
+		const b = await guest.context().newPage();
+		await gotoStudio(b);
+		await b.bringToFront();
+		await caretInSource(b, 'Body two.');
+		await b.keyboard.press('Enter');
+		await b.keyboard.type('Only mine.', { delay: 30 });
+		await expect.poll(() => savedText(b), { timeout: 20_000 }).toContain('Only mine.');
+		const mine = DECK.replace('Body two.', 'Body two.\nOnly mine.');
+		await host.bringToFront();
+		await caretInSource(host, 'Body one.');
+		await host.keyboard.press('Enter');
+		await host.keyboard.type('From the host.', { delay: 30 });
+		const both = mine.replace('Body one.', 'Body one.\nFrom the host.');
+		await expect.poll(() => shown(b), { timeout: 30_000 }).toBe(both);
+		await guest.reload();
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(() => shown(guest), { message: 'the session stays as it is', timeout: 20_000 }).toBe(DECK.replace('Body one.', 'Body one.\nFrom the host.'));
+		// Something saved after the rejoin: by then the deck has taken that in too.
+		await host.keyboard.type(' More.', { delay: 30 });
+		await expect.poll(() => shown(b), { timeout: 30_000 }).toBe(both.replace('From the host.', 'From the host. More.'));
+	});
+
 	test('a settings write is undone by the person who made it, past a newer edit of the other person', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
@@ -447,7 +522,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => s.includes(`Body two.${upper}`) && s.includes(`Body three.${lower}`), 'two slides: a letter was lost, doubled or moved');
 
 		// Each person's undo takes their own letters, from both places, and never the other's.
-		for (let i = 0; i < 12 && (await sourceOf(host)).match(/[A-Z]{3}/); i++) await undoChord(host);
+		// Slow typing splits into more undo steps, one a letter at most, and the letters of both people can stand mixed. So
+		// press until none of the host's is left. Every press must take some away; the live text shows it, the saved one lags.
+		const left = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string } }).__feybonFiloProbe().source).then((s) => typed(s, 0, upper).length + typed(s, 1, upper).length);
+		for (let n = await left(); n > 0; n = await left()) {
+			await undoChord(host);
+			await expect.poll(left, { message: `an undo took none of the host's ${n} letters`, timeout: 20_000 }).toBeLessThan(n);
+		}
 		await bothHold(pair, (s) => typed(s, 0, upper) === '' && typed(s, 0, lower) === lower && s.includes(`Body three.${lower}`), "the host's undo took the wrong letters");
 	});
 
@@ -924,8 +1005,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	test('an open slide menu and an open panel field keep to their slide when a co-editor adds one above', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
-		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
-		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
 		// The slide with `mark` on it, by its heading, on a page that has drawn everything.
 		const holds = (mark: string) => (s: string) => s.split(mark).length === 2 && !!s.split('\n---\n').find((x) => x.includes(mark))?.includes('# Two');
 		const guestAdds = async (slides: number) => {
@@ -956,6 +1035,144 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await guestAdds(6);
 		await press(confirm);
 		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
+	});
+
+	for (const saved of [false, true]) test(`a field saved while a co-editor types at the end of the slide leaves their words together, ${saved ? 'over an old note' : 'as its first note'}`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, saved ? { deck: DECK.replace('Body two.', 'Body two.\n\n<!-- @say{old} -->') } : {});
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await openNotesOfTwo(host);
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.click();
+		await host.keyboard.press('ControlOrMeta+a');
+		await host.keyboard.insertText('mine now');
+		// They stop for a moment after a space.
+		await guest.locator('.cm-line', { hasText: 'Body two.' }).first().click();
+		await guest.keyboard.press('End');
+		await guest.keyboard.type(' And ');
+		await expect.poll(() => sourceOf(host)).toContain('Body two. And ');
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await expect.poll(() => sourceOf(guest)).toContain('@say{mine now}');
+		await guest.keyboard.type('more');
+		await bothHold(pair, (x) => x.includes('Body two. And more\n\n<!-- @say{mine now} -->\n'), 'the words are apart, or the note is not on its slide');
+	});
+
+	test('words typed in a panel field are saved on their slide after a co-editor moved it', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+		await rail(host, 1).click();
+		await openSlideSettings(host);
+		await openSection(host, CHROME.slideTab.notes);
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.click();
+		await host.keyboard.insertText('about two');
+		await rail(guest, 1).click({ button: 'right' });
+		await guest.getByRole('menuitem', { name: /^Move After/ }).click();
+		await expect.poll(async () => (await sourceOf(host)).match(/^# .*/gm)).toEqual(['# Live deck', '# Three', '# Two']);
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await bothHold(pair, (x) => /# Two[^#]*@say\{about two\}/.test(x), 'the words are not on the slide that moved');
+		await expect(host.getByLabel(/^Say \(voice.*, not saved$/)).toHaveCount(0);
+	});
+
+	test('a click in a panel field while a co-editor types does not cost the author their words', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await openNotesOfTwo(host);
+		await guest.locator('.cm-line', { hasText: 'Body three' }).first().click();
+		await guest.keyboard.press('End');
+		/** The guest types a few times on the last slide, and the host has each before the next. */
+		const guestTypes = async (words: string[]) => {
+			for (const w of words) {
+				await guest.keyboard.insertText(w);
+				await expect.poll(async () => (await sourceOf(host)).includes(w)).toBe(true);
+			}
+		};
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.scrollIntoViewIfNeeded();
+		const box = await say.boundingBox();
+		if (!box) throw new Error('the Say field has no box');
+		// The guest's words arrive between the press and the release, and again before a second click in the same field.
+		await host.mouse.move(box.x + 40, box.y + 20);
+		await host.mouse.down();
+		await expect(say).toBeFocused();
+		await guestTypes([' one1', ' two2', ' three3', ' four4']);
+		await host.mouse.up();
+		await host.keyboard.insertText('about two');
+		await guestTypes([' five5', ' six6', ' seven7', ' eight8']);
+		await say.click();
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await bothHold(pair, (x) => /# Two[^#]*@say\{about two\}/.test(x), 'leaving the field did not save the words on their slide');
+
+		// The guest saves the same field while the host types in it: the host's words wait beside the guest's.
+		await say.click();
+		await host.keyboard.press('ControlOrMeta+End');
+		await host.keyboard.insertText(' mine');
+		await guest.locator('.cm-line', { hasText: '@say{about two}' }).first().click();
+		await guest.keyboard.press('End');
+		for (let i = 0; i < '} -->'.length; i++) await guest.keyboard.press('ArrowLeft');
+		await guest.keyboard.insertText(' theirs');
+		const waiting = host.getByLabel(/^Say \(voice.*, not saved$/);
+		await expect(waiting).toBeFocused();
+		await expect(waiting).toHaveValue('about two mine');
+		await expect(say).toHaveValue('about two theirs');
+		await host.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => x.includes('@say{about two theirs\n\nabout two mine}'), "one side's words were lost");
+	});
+
+	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const leave = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement).blur());
+		const deleteTwo = async (page: Page) => {
+			await rail(page, 1).click({ button: 'right' });
+			await press(page.getByRole('menuitem', { name: /^Delete/ }));
+			await press(page.getByRole('menuitem', { name: /^Confirm Delete/ }));
+		};
+		const typeOnTwo = async (page: Page, field: RegExp, words: string) => {
+			await rail(page, 1).click();
+			await openSlideSettings(page);
+			await openSection(page, CHROME.slideTab.notes);
+			await page.getByLabel(field).click();
+			await page.keyboard.insertText(words);
+		};
+		/** The slide `words` are saved on, by its heading. */
+		const slideWith = async (page: Page, words: string) => /^# .*/m.exec((await sourceOf(page)).split('\n---\n').find((x) => x.includes(words)) ?? '')?.[0];
+
+		// The host is still typing when the guest deletes the slide. The caret stays, and leaving the field saves nothing, twice.
+		await typeOnTwo(host, /^Say \(voice/, 'about two');
+		await deleteTwo(guest);
+		const say = host.getByLabel(/^Say .* for a deleted slide$/);
+		await expect(say).toBeFocused();
+		await host.keyboard.insertText(', and more');
+		await expect(say).toHaveValue('about two, and more');
+		await leave(host);
+		await say.click();
+		await leave(host);
+		await rail(host, 0).click();
+		await expect(say).toHaveValue('about two, and more');
+		await saved(host); // what was put in the deck by mistake would be in its file now
+		expect(await slideWith(host, 'about two'), 'nobody asked for the words on a slide').toBeUndefined();
+		await host.getByRole('button', { name: 'Put on this slide' }).click();
+		await bothHold(pair, (x) => x.includes('@say{about two, and more}'), 'the words did not reach the slide they were put on');
+		expect(await slideWith(host, 'about two')).toBe('# Live deck');
+		await expect(say).toHaveCount(0);
+
+		// The guest's words outlive a reload, are found again from the notice, and go back to their slide when Undo brings it back.
+		await studioUndo(guest).click();
+		await bothHold(pair, (x) => x.includes('# Two'), 'the deleted slide did not come back');
+		await typeOnTwo(guest, /^Handout for/, 'for the reader');
+		await deleteTwo(host);
+		await expect(guest.getByLabel('Handout for a deleted slide')).toBeFocused();
+		await guest.reload();
+		await pressNotice(guest, 'Your words for a deleted slide are kept', 'Show');
+		await expect(guest.getByLabel('Handout for a deleted slide')).toHaveValue('for the reader');
+		await studioUndo(host).click();
+		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
+		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');
+		expect(await slideWith(host, 'for the reader')).toBe('# Two');
+		for (const page of [host, guest]) expect((await sourceOf(page)).match(/^# Two$/gm), 'the slide is there once (#4884)').toHaveLength(1);
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {
@@ -1245,13 +1462,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 			});
 		});
 		const { host, guest } = pair;
-		// The deck moves into the vault, as every author's is; the suite keeps decks out of it otherwise.
 		await expect.poll(() => host.evaluate(() => !!sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).toBe(true);
-		await host.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
-		await host.reload();
-		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
 		await expect.poll(async () => Object.keys(await storedDecks(host)).length, { message: 'witness: the vault holds the deck', timeout: 30_000 }).toBeGreaterThan(0);
-		await expect.poll(() => host.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length), { timeout: 60_000 }).toBe(0);
 
 		await host.evaluate(() => sessionStorage.setItem('no-copy', '1'));
 		await host.reload();

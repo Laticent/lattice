@@ -606,6 +606,11 @@ describe('appliedApart: two pages’ words on one empty line', () => {
 		for (const u of updates) appliedApart(d, u);
 		expect(docText(d)).toBe(joined);
 	});
+	it('a deck with no line break in it, emptied, then typed in on two pages: each keeps its own line', () => {
+		const on = start('old');
+		localSave(on, 'old', '');
+		expect(docText(into(on, page(on, 1001, 'one'), page(on, 1002, 'two'))).split('\n').sort()).toEqual(['one', 'two']);
+	});
 	it('two docs that took the same updates in another order, and then each other: one text, one break', () => {
 		const on = start('');
 		const [one, two] = [page(on, 1001, 'one'), page(on, 1002, 'two')];

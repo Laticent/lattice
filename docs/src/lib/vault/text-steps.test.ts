@@ -25,11 +25,23 @@ describe('stepsOf', () => {
 			expect(stepsOf(a, b).reduce(stepped, a), JSON.stringify([a, b])).toBe(b);
 		}
 	});
+	it('never cuts an emoji in half: another page can take the other half out', () => {
+		const half = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+		// Two that start with the same half, and two that end with it.
+		const emoji = ['\u{1f469}', '\u{1f468}', '\u{1f600}', '\u{1f200}'];
+		const r = random(5);
+		const text = () => Array.from({ length: Math.floor(r() * 8) }, () => emoji[Math.floor(r() * 4)]).join('');
+		for (let k = 0; k < 3_000; k++) {
+			const [a, b] = [text(), text()];
+			for (const [, , add] of stepsOf(a, b)) expect(add, JSON.stringify([a, b])).not.toMatch(half);
+		}
+	});
 	it.each<[string, string, string, Step[]]>([
 		['a letter in a word', '- one\n- two\n', '- one\n- twxo\n', [[10, 0, 'x']]],
 		['a line above one that is typed on', 'hello wor\n', 'new\nhello world\n', [[0, 0, 'new\n'], [13, 0, 'ld']]],
 		['Enter in a line', 'one two\n', 'one\n two\n', [[3, 0, '\n']]],
 		['another line in its place', '- one\n', 'Thanks\n', [[0, 6, 'Thanks\n']]],
+		['a word in one line, and all of a longer one', 'alpha beta gamma\nfour five six seven eight\n', 'alpha BETA gamma\n9 10 11 12 13 14 15 16 17 18 19\n', [[6, 4, 'BETA'], [17, 26, '9 10 11 12 13 14 15 16 17 18 19\n']]],
 		['empty lines that only look alike', 'one\n\ntwo\n\nthree\n', 'on\n\n\ntwo x\nthree\n', [[2, 1, ''], [4, 0, '\n'], [8, 0, ' x'], [11, 1, '']]],
 	])('%s: no more than that', (_, a, b, steps) => expect(stepsOf(a, b)).toEqual(steps));
 });
@@ -55,6 +67,8 @@ describe('bothTyped: one text of two typed on the same one', () => {
 		['theirs first', 'a\nb\n', 'T\na\nb\n', 'a\nb\nM\n', 'T\na\nb\nM\n'],
 		['both at the end', 'a\n', 'a\nT\n', 'a\nM\n', 'a\nT\nM\n'],
 		['both at an end with no line break', 'a', 'a\nT', 'a\nM', 'a\nT\nM'],
+		['both on the empty last line', 'a\n', 'a\nT', 'a\nM', 'a\nT\nM'],
+		['mine on the empty last line, which they took out', 'a\n', 'a', 'a\nM', 'a\nM'],
 		['the same line', 'a\nb\n', 'aT\nb\n', 'aM\nb\n', 'aTM\nb\n'],
 		['the same line, with a new slide after it', 'a\n---\nb', 'aT\n---\nbT', 'aM\n---\nb\n\n---\n\nM', 'aTM\n---\nbT\n\n---\n\nM'],
 		['mine only deletes what they changed', 'a\nb\n', 'a\nbT\n', 'a\n', 'a\nT'],
@@ -72,6 +86,12 @@ describe('bothTyped: one text of two typed on the same one', () => {
 		['its last line', 'a\nb\n', 'a\nT\nX\nb\n', 'a\nM\nX\nb\n', 'a\nM\nT\nX\nb\n'],
 		['only an empty line', 'a\nb\n', 'a\n\nT\nb\n', 'a\n\nM\nb\n', 'a\n\nT\n\nM\nb\n'],
 	])('the same typed on both sides at one place, %s: once, but an empty line twice', (_, base, theirs, mine, both) => expect(bothTyped(base, theirs, mine)).toBe(both));
+	it.each([
+		['mine went on', ' W3.', ' W3. G3.', ' W3. G3.'],
+		['theirs went on', ' W3. G3.', ' W3.', ' W3. G3.'],
+		['mine went on, cut in a word', ' one two thr', ' one two three', ' one two three'],
+		['two people start with the same letters', ' to', ' today', ' to today'],
+	])('one text on both sides, which one has more of, %s: once', (_, theirs, mine, both) => expect(bothTyped('a\nb.\n', `a\nb.${theirs}\n`, `a\nb.${mine}\n`)).toBe(`a\nb.${both}\n`));
 	it('keeps every line typed on either side, once, wherever they were typed', () => {
 		const at = (n: number, k: number) => (n * 7919 + k * 104729) % 97;
 		for (let n = 0; n < 3000; n++) {

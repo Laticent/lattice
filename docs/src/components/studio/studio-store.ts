@@ -439,14 +439,14 @@ export function loadSource(id: string): string | null {
  * the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
-export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
+export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number; on?: string } = {}): boolean {
 	if (opts.fromShell && awaited.has(id)) {
 		console.warn('feybon: refused a save of a deck whose text the editor does not have yet', id);
 		return false;
 	}
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
-	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
+	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages, opts.on);
 	return saveToKey(id, source, opts);
 }
 /** `saveSource` for a deck in its localStorage key. */
@@ -993,7 +993,7 @@ export const shelfInternals = {
 };
 bindShelf(shelfInternals);
 
-function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
+function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number, on?: string): boolean {
 	seedBoot();
 	// A deck this tab opened before anything saved it stands on the text it opened, as if the shelf held that text: another
 	// tab may have saved it since, and this save merges from there.
@@ -1007,7 +1007,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 		console.warn('feybon: refused a save of a deck not loaded yet', id);
 		return false;
 	}
-	const base = entry ? (fromShell ? entry.base : entry.text) : '';
+	const base = on ?? (entry ? (fromShell ? entry.base : entry.text) : '');
 	shelf.set(id, { text: source, base: fromShell || !held ? source : held.base });
 	openedText.delete(id);
 	if (isNew) markVault(id, true);
@@ -1562,6 +1562,7 @@ export function deleteDeck(id: string, { files = true, keep }: { files?: boolean
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
+	remove(WORDS_PREFIX + id);
 	clearComments(id);
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
 }
@@ -2081,6 +2082,7 @@ export { CHAT_CAP };
 // keeps what the author was typing. Paired with the persisted history above, the
 // chat's full state survives the panel going away (the activity-bar model closes
 // it entirely; nothing should be lost on the way out).
+export const WORDS_PREFIX = 'feybon-studio-words-'; // + deckId → words typed for a deleted slide (waiting-words.ts)
 export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → string (exported for the storage-overlay drift test)
 
 /**
@@ -2090,7 +2092,7 @@ export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → str
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY, TYPED_PREFIX, EARLY_PREFIX]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, WORDS_PREFIX, SAVED_SLIDE_KEY, TYPED_PREFIX, EARLY_PREFIX]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { deckSwitcher, expectNotice, setEditorContent } from './studio-fixture';
+import { CHROME, deckSwitcher, expectNotice, openSection, openSlideSettings, setEditorContent, studioUndo } from './studio-fixture';
 import { activeId, appendLine, deckEditorText, edit, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
 
 // TWO AND THREE TABS ON ONE DECK (#4617, #4660, #4661, #4728): every typed line ends up in the deck once, and a deleted
@@ -332,6 +332,62 @@ test(`a line deleted in one tab while the other tab's save is still running ${TA
 	await handedOver(b, 'kept instead');
 	await letGo(a);
 	await ends(profile, [a, b], ['from tab one', 'kept instead'], ['first line']);
+});
+
+const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+const typeOnTwo = async (page: Page, words: string) => {
+	await rail(page, 1).click();
+	await openSlideSettings(page);
+	await openSection(page, CHROME.slideTab.notes);
+	await page.getByLabel(/^Say \(voice.* for this slide$/).click();
+	await page.keyboard.insertText(words);
+};
+const deleteTwo = async (page: Page) => {
+	await rail(page, 1).click({ button: 'right' });
+	await page.getByRole('menuitem', { name: /^Delete/ }).click();
+};
+/** The heading of each slide that holds `words`, in the text a tab shows. */
+const slidesWith = async (page: Page, words: string) => ((await deckEditorText(page)) ?? '').split('\n---\n').filter((x) => x.includes(words)).map((x) => /^# .*/m.exec(x)?.[0]);
+
+test(`words typed in a panel for a slide the other tab deletes wait, and go on one slide once ${TAGS}`, async ({ profile }) => {
+	const a = await tab(profile);
+	await newDeck(a, 'One', '- first line\n\n---\n\n# Two\n\n- second\n\n---\n\n# Three\n\n- third');
+	const b = await tab(profile);
+	const waiting = a.getByLabel(/^Say .* for a deleted slide$/);
+	const both = async (words: string, on: string[]) => {
+		for (const page of [a, b]) await expect.poll(() => slidesWith(page, words), { timeout: 45_000, message: `"${words}" is on ${on.join() || 'no slide'}` }).toEqual(on);
+	};
+
+	// The other tab deletes the slide while its panel is typed in, and takes that back. The words stay in the field and out of
+	// the deck, also after a reload.
+	await typeOnTwo(a, 'once more');
+	await deleteTwo(b);
+	await both('# Two', []);
+	await expect(waiting).toHaveValue('once more');
+	await studioUndo(b).click();
+	await both('# Two', ['# Two']);
+	await both('@say{once more}', []);
+	await saved(a);
+	await a.reload();
+	await a.bringToFront();
+	await expect.poll(() => slidesWith(a, '# Three'), 'the page has the deck, and takes keys').toEqual(['# Three']);
+	await rail(a, 0).click();
+	await openSlideSettings(a);
+	await openSection(a, CHROME.slideTab.notes);
+	await a.getByRole('button', { name: 'Put on slide 2' }).click();
+	await both('@say{once more}', ['# Two']);
+
+	// Deleted for good: they go on the slide the person is on.
+	await rail(a, 2).click();
+	await rail(a, 1).click();
+	await typeOnTwo(a, ' and again');
+	await deleteTwo(b);
+	await expect(waiting).toHaveValue('once more and again');
+	await a.getByRole('button', { name: 'Put on this slide' }).click();
+	await both('@say{once more and again}', ['# Three']);
+	for (const page of [a, b]) await saved(page);
+	const last = await tab(profile);
+	expect(await slidesWith(last, '@say{'), 'a new tab').toEqual(['# Three']);
 });
 
 test(`a deck nobody saved before, typed in first in two tabs at once (#4660) ${TAGS}`, async ({ profile }) => {

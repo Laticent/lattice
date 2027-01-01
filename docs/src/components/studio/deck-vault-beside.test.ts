@@ -14,6 +14,7 @@ import { pinStudioVault } from './media-vault';
 import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, stageDeckDelete } from './studio-store';
 import { EARLY_PREFIX, earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
+import { saveSharedCopy } from './use-deck-wait';
 
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `turns` below counts turns.
 vi.mock('@/lib/vault/path', async (real) => (await import('@/test/hash-now')).hashNow(real));
@@ -615,6 +616,13 @@ const type = async (t: string) => {
 	saveSource('deck-a', t, { fromShell: true });
 	await deckVaultSettled();
 };
+it('a live session puts a slide back in this browser’s copy, and it is edited at once: it is there once (#4884)', async () => {
+	await start();
+	const back = `${T}\n---\n\n# Two\n\nBody two.\n`;
+	saveSharedCopy('deck-a', back, () => {});
+	await type(back.replace('# Two\n', '# Two\n\nA word more.\n'));
+	expect(await text()).toBe(back.replace('# Two\n', '# Two\n\nA word more.\n'));
+});
 for (const [left, leave] of Object.entries(LEFT)) {
 	it.each([0, 1, 2])(`an older version’s ${left}, its save stopped after %i files: the line is there once`, async (files) => {
 		await stoppedAfter(files);

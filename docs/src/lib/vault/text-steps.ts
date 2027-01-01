@@ -255,6 +255,19 @@ export function sameStretch(a: string, b: string): { length: number; from: 'star
 	const [length, from] = start >= end ? [start, 'start' as const] : [end, 'end' as const];
 	return { length: hasWord(from === 'start' ? a.slice(0, length) : a.slice(a.length - length)) ? length : 0, from };
 }
+/** How much of `a` and `b`, typed at one place, is one text, which one side had more of than the other: a page that stood still while
+ *  a live session went on, say. Two people can start with the same letters, so it ends with a word, or is long. */
+function oneIsMore(a: string, b: string): number {
+	const [less, more] = a.length < b.length ? [a, b] : [b, a];
+	return more.startsWith(less) && hasWord(less) && (less.length > 7 || !hasWord(less.slice(-1)) || !hasWord(more[less.length])) ? less.length : 0;
+}
+/** What `mine` has besides `theirs`, both typed at one place, and whether it goes before `theirs`. */
+function besides(mine: string, theirs: string): { add: string; first: boolean } {
+	const more = oneIsMore(mine, theirs);
+	const twice = more ? { length: more, from: 'start' } : sameStretch(mine, theirs);
+	if (!twice.length) return { add: mine, first: rank(mine) < rank(theirs) };
+	return twice.from === 'start' ? { add: mine.slice(twice.length), first: false } : { add: mine.slice(0, -twice.length), first: true };
+}
 /** `theirs` and `mine` were both typed on `base`: `theirs` with the steps of `mine`. No letter goes in twice, a line both put in at one
  *  place neither, and what either took out is out. */
 export function bothTyped(base: string, theirs: string, mine: string): string {
@@ -272,12 +285,10 @@ export function bothTyped(base: string, theirs: string, mine: string): string {
 		grown += add.length - out;
 	};
 	const type = (from: number, typed: string) => {
-		let add = typed;
 		const same = there.find((c) => c.from === from && c.add);
-		const twice = same ? sameStretch(add, same.add) : { length: 0, from: 'start' };
-		if (twice.length === add.length) return;
-		if (twice.length) add = twice.from === 'start' ? add.slice(twice.length) : add.slice(0, -twice.length);
-		const at = place(from, !!same && (twice.length ? twice.from === 'end' : rank(add) < rank(same.add)));
+		const { add, first } = same ? besides(typed, same.add) : { add: typed, first: false };
+		if (!add) return;
+		const at = place(from, first);
 		const line = add.endsWith('\n') ? null : wentAt(base, there, from);
 		const starts = !at || theirs[at - 1] === '\n';
 		if (line === null) put(at, 0, from === end && !starts ? `\n${add}` : add);

@@ -14,6 +14,7 @@ import { memoryBlobs, memoryIndex, memoryLocks, openVault, type VaultHandle } fr
 import { installMemoryStorage } from '@/test/memory-storage';
 import { dropCheckpoints } from './checkpoint-store';
 import { DeckVault } from './deck-vault';
+import { sumOf } from './typed-early';
 
 const mem = installMemoryStorage();
 // Hashed in the same turn: the thread pool's answer comes at no fixed turn, and `tick` below counts turns.
@@ -107,11 +108,13 @@ function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	return { getItem: (k) => own.get(k) ?? null, setItem: (k, v) => void own.set(k, String(v)), removeItem: (k) => void own.delete(k) };
 }
 const pages = new Set<EventTarget>();
+/** Stopped by the system: no event reaches them. */
+const deaf = new Set<EventTarget>();
 /** `localStorage`, which tells every other page of a change, a task later, as a browser does. */
 function storageOf(page: EventTarget): Storage {
 	const tell = (key: string, oldValue: string | null, newValue: string | null) => {
 		if (oldValue === newValue) return;
-		for (const other of pages) if (other !== page) setImmediate(() => pages.has(other) && other.dispatchEvent(Object.assign(new Event('storage'), { key, oldValue, newValue })));
+		for (const other of pages) if (other !== page) setImmediate(() => pages.has(other) && !deaf.has(other) && other.dispatchEvent(Object.assign(new Event('storage'), { key, oldValue, newValue })));
 	};
 	const over: Partial<Storage> = {
 		setItem(key, value) {
@@ -150,7 +153,7 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 
 
 type Stall = 'wait' | 'fail' | RegExp;
-type Ed = Page & { n: string; /** Opens another deck here. */ go: (id: string) => string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
+type Ed = Page & { n: string; /** Opens another deck here. */ go: (id: string) => string; put: (text: string) => void; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void; /** Hidden, it hears nothing from other tabs, as on iOS, until the returned call shows it again. */ hide: () => () => void };
 let locks: ReturnType<typeof webLocks>;
 let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
 let eds: Ed[]; let run = 0;
@@ -172,7 +175,8 @@ const faults: string[] = [];
 async function openEd(n: string, deck = ID, edits = ID): Promise<Ed> {
 	const page = new EventTarget();
 	pages.add(page);
-	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+	const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+	const own = runPage(page, doc);
 	const handle = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
 	let stalled: Stall | null = null;
 	let resume = () => {};
@@ -207,6 +211,16 @@ async function openEd(n: string, deck = ID, edits = ID): Promise<Ed> {
 			stalled = how;
 			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
 			return () => { stalled = null; resume(); };
+		},
+		hide() {
+			doc.visibilityState = 'hidden';
+			doc.dispatchEvent(new Event('visibilitychange'));
+			deaf.add(page);
+			return () => {
+				deaf.delete(page);
+				doc.visibilityState = 'visible';
+				doc.dispatchEvent(new Event('visibilitychange'));
+			};
 		}, src: () => source, put(text) { source = text; dirty = true; }, save, attached: () => on,
 		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
 		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
@@ -1077,8 +1091,20 @@ it.each([
 		expect(await reopened(), `gap ${gap}, ${later}`).toBe(SHARED.replace('- two\n', more));
 	}
 }, 60_000);
+it('the same line in two tabs, saved by both and then taken out in one: it stays gone', async () => {
+	for (const last of [0, 1]) {
+		await freshDeck();
+		const two = await twoOn(SHARED);
+		for (const e of two) saves(e, SHARED.replace('- two\n', '- two\n- new line\n'));
+		for (const e of two) await idle(e);
+		saves(two[last], SHARED);
+		await idle(two[last]);
+		saves(two[1 - last], two[1 - last].src().replace('- two\n', '- two more\n'));
+		expect(await reopened(), `tab ${last}`).toBe(SHARED.replace('- two\n', '- two more\n'));
+	}
+}, 60_000);
 it('one live session in two tabs, each saving every line that comes in: each line is there once', async () => {
-	for (let seed = 1; seed <= 12; seed++) {
+	for (const seed of seeds(12, [184])) {
 		const r = random(seed);
 		await freshDeck();
 		const [a, b] = await twoOn(START);
@@ -1096,6 +1122,141 @@ it('one live session in two tabs, each saving every line that comes in: each lin
 		expect(await reopened(), `seed ${seed}`).toBe(text);
 	}
 }, 60_000);
+
+it('one text comes to both tabs, and one types a letter in it before the other has saved: both are there once', async () => {
+	for (const gap of [0, 5, 20, 80]) {
+		await freshDeck();
+		const [a, b] = await twoOn(START);
+		const text = START.replace('y\n', 'y\nnew line\n');
+		a.put(text);
+		b.put(text);
+		a.save();
+		await tick(gap);
+		saves(a, a.src().replace('new line', 'new Z line'));
+		await tick(3);
+		b.save();
+		expect(await reopened(), `gap ${gap}`).toBe(text.replace('new line', 'new Z line'));
+	}
+});
+
+it.each([['a line taken out', '- two\n', ''], ['a line put in', '- two\n', '- two\n- new\n'], ['a word changed', '- two\n', '- other\n']])('%s and its page closed before the save: saved by the next page and put back there, it stays as it was put back', async (_, from, to) => {
+	await freshDeck();
+	const [x] = await twoOn(SHARED);
+	await x.close();
+	for (const e of eds) if (e !== x) await e.close();
+	importTurns = () => 400;
+	const a = await openEd('1');
+	a.stall('wait');
+	saves(a, a.src().replace(from, to));
+	await tick(5);
+	await a.close();
+	importTurns = () => 0;
+	const b = await openEd('2');
+	b.attach();
+	await idle(b);
+	saves(b, b.src());
+	await idle(b);
+	expect(b.src()).toBe(SHARED.replace(from, to));
+	saves(b, SHARED);
+	await idle(b);
+	await b.close();
+	eds = [];
+	for (const n of ['3', '4']) {
+		const c = await openEd(n);
+		c.attach();
+		await idle(c);
+		saves(c, c.src().replace('# ', `# ${n}`));
+		await idle(c);
+		await c.close();
+		eds = [];
+	}
+	expect(await vaultNow()).toBe(SHARED.replace('# ', '# 43'));
+});
+
+it('a second tab opened on a line the first is still saving: the line never leaves its screen, whatever it reads meanwhile', async () => {
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	const go = a.stall('wait');
+	saves(a, START.replace('x\n', 'x\nstill saving\n'));
+	const b = await openEd('2');
+	expect(count(b.src(), 'still saving')).toBe(1);
+	b.attach();
+	for (let k = 0; k < 60; k++) {
+		if (k % 20 === 19) b.hide()(); // it reads the deck again
+		await tick(5);
+		expect(count(b.src(), 'still saving'), `turn ${k}`).toBe(1);
+	}
+	go();
+	await idle(a);
+	once(await reopened(), ['still saving']);
+});
+it('an older version’s copy of a new deck, which kept the base it had before its first save: what was typed after that save is there', async () => {
+	mem.set('feybon-studio-unsaved', JSON.stringify({ [ID]: { text: START.replace('y\n', 'y\ntyped later\n'), base: sumOf(''), by: 'feybon-tab-gone' } }));
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	expect(await vaultNow()).toBe(START.replace('y\n', 'y\ntyped later\n'));
+});
+
+// ── A page that was hidden ──
+it('a line the store refused is saved when the page is shown again, with nothing typed', async () => {
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	const room = a.stall('fail');
+	saves(a, START.replace('x\n', 'x\nrefused\n'));
+	await idle(a);
+	room();
+	a.hide()();
+	await idle(a);
+	expect(count(await vaultNow(), 'refused')).toBe(1);
+});
+it('a new deck whose first save the store refused is saved when the page is shown again, with nothing typed', async () => {
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	const room = a.stall('fail');
+	const id = a.go(a.store.createDeck('Made', '# Made\n').id);
+	saves(a, '# Made\n\nrefused\n');
+	await idle(a);
+	room();
+	a.hide()();
+	await idle(a);
+	const v = await openVault({ ...shared });
+	expect(await new DeckVault({ vault: v, slot: 7 }).readDeck(id)).toBe('# Made\n\nrefused\n');
+	await v.close?.();
+});
+it('a tab typed and closed while this page was hidden: its line is here when the page is shown again', async () => {
+	const a = await openEd('1');
+	a.attach();
+	await idle(a);
+	const b = await openEd('2');
+	b.attach();
+	await idle(b);
+	const show = a.hide();
+	b.stall('wait');
+	saves(b, START.replace('y\n', 'y\nfrom B\n'));
+	await tick(10);
+	await b.close();
+	eds = [a];
+	show();
+	await vi.waitFor(() => expect(count(a.src(), 'from B')).toBe(1), WAIT);
+});
+it.each([0, 5, 20, 60])('a page hidden while its save is out, which saves the same text once more: another tab’s line comes on its screen (%i turns later)', async (gap) => {
+	const [a, b] = await twoOn(START);
+	const go = a.stall(/\.md$/);
+	saves(a, START.replace('x\n', 'x\nfrom A\n'));
+	await tick(gap);
+	a.store.saveSource(ID, a.src(), { fromShell: true });
+	saves(b, b.src().replace('y\n', 'y\nfrom B\n'));
+	await tick(30);
+	a.store.saveSource(ID, a.src(), { fromShell: true });
+	go();
+	await idle(a);
+	await idle(b);
+	await vi.waitFor(() => once(a.src(), ['from A', 'from B']), WAIT);
+});
 
 // ── What a closed tab left, days later or damaged ──
 /** `deck` too in the deck list. */
@@ -1693,6 +1854,8 @@ class Typed {
 	/** Each tab's letters typed and deleted since its last save. */
 	private readonly unsaved = new Map<Ed, { put: Set<string>; cut: Set<string> }>();
 	private readonly undone = new Set<string>();
+	/** Typed in two tabs at once: taken out in one before both were saved, it can stay, for the other tab's own is no copy then. */
+	private readonly twice = new Set<string>();
 	/** Letters typed side by side, and those a person parted with Enter. */
 	private readonly pairs: string[] = [];
 	private readonly parted = new Set<string>();
@@ -1738,6 +1901,7 @@ class Typed {
 		for (const c of b) {
 			if (a.has(c)) continue;
 			if (undo) this.undone.add(c);
+			else if (this.fate.has(c) || [...this.unsaved.values()].some((x) => x !== mine && x.put.has(c))) this.twice.add(c);
 			mine.cut.delete(c);
 			mine.put.add(c);
 		}
@@ -1784,7 +1948,7 @@ class Typed {
 		const found = {
 			lost: letters.filter(([c, f]) => f === 'in' && !times(c)).map(([c]) => c),
 			doubled: letters.filter(([c]) => times(c) > 1).map(([c]) => c),
-			back: letters.filter(([c, f]) => f === 'out' && times(c) && !this.undone.has(c)).map(([c]) => c),
+			back: letters.filter(([c, f]) => f === 'out' && times(c) && !this.undone.has(c) && !this.twice.has(c)).map(([c]) => c),
 			split: this.pairs.filter((p) => !this.parted.has(p) && times(p[0]) === 1 && times(p[1]) === 1 && at.get(p[0])?.[0] !== at.get(p[1])?.[0]),
 			joined: this.joined ? [] : deck.split('\n').filter((l) => new Set(this.nodes(l).map((x) => this.root(x))).size > 1),
 		};

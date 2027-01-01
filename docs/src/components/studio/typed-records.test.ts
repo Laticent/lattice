@@ -67,9 +67,11 @@ describe('a page’s record', () => {
 		const mine = typedRecords({ early: earlyTyped('b2', { local: s }), pages: async () => open, local: s as never, now: () => t });
 		theirs.keep('d', waiting(bytes(3)));
 		const [r] = mine.others('d');
-		t = SETTLE_MS * 5;
-		await mine.taken(r);
-		expect(s.m.size).toBe(1); // its page is open
+		for (const at of [5, 7]) {
+			t = SETTLE_MS * at;
+			await mine.taken(r);
+			expect(s.m.size).toBe(1); // its page is open, for however long
+		}
 		open = new Set();
 		await mine.taken(r);
 		expect(s.m.size).toBe(1); // just closed: its last words may not show here yet
@@ -83,6 +85,24 @@ describe('a page’s record', () => {
 });
 
 describe('the engine', () => {
+	it.each([['of a deck that is gone', false], ['typed on another history of the deck', true]])('a record %s goes after seven days, and not before', async (_, here) => {
+		const vault = await openMemoryVault();
+		const s = store();
+		let now = 0;
+		const of = (page: string) => typedRecords({ early: earlyTyped(page, { local: s }), pages: async () => new Set(), local: s as never, now: () => now });
+		const other = new DeckVault({ vault: await openMemoryVault(), slot: 0, records: of('a1') });
+		await other.save('d', '', 'one\n');
+		other.edit('d', { base: 'one\n', next: 'one\ntwo\n' });
+		expect(s.m.size).toBe(1);
+		const dv = new DeckVault({ vault, slot: 1, records: of('b2') });
+		if (here) await dv.save('d', '', 'x\n');
+		for (const [days, left] of [[6.9, 1], [7.1, 0]]) {
+			now = days * 24 * 3600e3;
+			if (here) await dv.save('d', 'x\n', `x\n${days}\n`);
+			else await dv.expireRecords('d');
+			expect([...s.m.keys()].filter((k) => k.includes('-a1-')), `${days} days`).toHaveLength(left);
+		}
+	});
 	it('two devices that type into the same shipped deck keep one copy of its text and both lines (#4660)', async () => {
 		const shipped = '# Hi\n\n- one\n';
 		const [here, there] = [await openMemoryVault(), await openMemoryVault()];
@@ -118,6 +138,30 @@ describe('the engine', () => {
 		await new DeckVault({ vault, slot: 1 }).remove('d');
 		await dv.save('d', '# N\n\n- one\n', '# N\n\n- one\n- typed after\n');
 		expect(await new DeckVault({ vault, slot: 2 }).fullText('d')).toBe('# N\n\n- one\n- typed after\n');
+	});
+	it('a deck with no stamp, a page that stops between its stamp and deck.md: what it typed is there', async () => {
+		const vault = await openMemoryVault();
+		await new DeckVault({ vault, slot: 0 }).save('d', '', '# A\n\none\n');
+		await vault.remove('.feybon/decks/d/head.json', { trash: false });
+		const write = vault.write.bind(vault);
+		vault.write = (async (p: string, d: never, m: never) => {
+			if (p === deckPath('d')) throw new Error('the page stopped');
+			return write(p, d, m);
+		}) as never;
+		await expect(new DeckVault({ vault, slot: 1 }).save('d', '# A\n\none\n', '# A\n\none\ntwo\n')).rejects.toThrow('stopped');
+		vault.write = write as never;
+		expect(await new DeckVault({ vault, slot: 2 }).fullText('d')).toBe('# A\n\none\ntwo\n');
+	});
+	it('another page deleted the deck and has it on a new history, in the file it always wrote: an open page shows that one', async () => {
+		const vault = await openMemoryVault();
+		const [here, there] = [new DeckVault({ vault, slot: 0 }), new DeckVault({ vault, slot: 1 })];
+		await here.save('d', '', '# A\n\none\n');
+		await there.save('d', '# A\n\none\n', '# A\n\none\ntwo\n');
+		expect(await here.hear('d')).toBe('# A\n\none\ntwo\n');
+		await there.remove('d');
+		await there.save('d', '', '# A\n\none\n');
+		await there.save('d', '# A\n\none\n', '# A\n\none\nthree\n');
+		expect(await here.hear('d')).toBe('# A\n\none\nthree\n');
 	});
 	it('saves a deck that 20,000 page loads have edited: its stamp is written in pieces', async () => {
 		const doc = deckDoc(1);

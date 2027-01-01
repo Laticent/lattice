@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { notify } from '@/lib/notify';
 import { DeckWait } from './chrome-parts';
-import { deckLoaded, decksReady, saveSource, textAwaited } from './studio-store';
+import { acceptDeckText, deckLoaded, decksReady, saveSource, textAwaited } from './studio-store';
 
 // A deck whose text is still in the vault (`sourceToOpen`) shows as opening, and nothing reads, edits or saves it until the
 // text is here (#4725). The Studio's one place for what that means: what shows, what refuses, and what runs once it is over.
@@ -16,9 +16,10 @@ export async function deckReadable(id: string): Promise<void> {
 }
 
 /** Save a live session's `text` as this browser's copy, deck `id`. Refused while the vault has not been read: `later` saves
- *  it once it has. */
-export function saveSharedCopy(id: string, text: string, later: () => void): void {
-	if (!saveSource(id, text) && !deckLoaded(id)) void deckReadable(id).then(later, () => {});
+ *  it once it has. `on`: the session's text this deck had last, so what was typed in the deck since stays in it. */
+export function saveSharedCopy(id: string, text: string, later: () => void, on?: string): void {
+	if (!saveSource(id, text, { on }) && !deckLoaded(id)) void deckReadable(id).then(later, () => {});
+	acceptDeckText(id, text); // the editor shows it: its next save stands on this one, and does not put it in again (#4884)
 }
 
 type Steps = { undo: boolean; redo: boolean };

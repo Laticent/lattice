@@ -430,7 +430,7 @@ export class DeckVault {
 	 *  the text they typed on. A record that names a state is of a deck that had files, so it was deleted, and starts nothing. */
 	private async fromRecords(id: string, open: Open, mine: string): Promise<void> {
 		const found = (await this.records?.closed(id)) ?? [];
-		const on = found.flatMap((r) => (r.steps && 'text' in r.steps[0].on && !r.placed?.[0] ? [r.steps[0].on.text] : []));
+		const on = found.flatMap((r) => (r.steps && 'text' in r.steps[0].on ? [r.steps[0].on.text] : []));
 		if (!on.length) return;
 		await this.startOn(id, open, mine, on.includes('') ? '' : on[0]);
 		await this.takeRecords(id, open);
@@ -456,7 +456,7 @@ export class DeckVault {
 		if (!r.steps) return { updates: fits(open.doc, r.update) ? [r.update] : [], whole: fits(open.doc, r.update) };
 		const [{ on, runs }] = r.steps;
 		if (runs[0]?.by === OLD && 'text' in on) return this.fromOld(id, r, on.text, runs[0].steps[0][2], await this.stamped(id));
-		return this.played(open, r, r.steps, closed ? (await this.loadOpen(id, '')).doc : null);
+		return this.played(open, r.steps, closed ? (await this.loadOpen(id, '')).doc : null);
 	}
 	/** An older version's copy of `text`, typed on a text that hashes to `base`. It names no letters, so it can be told from what
 	 *  was saved and deleted since only by the texts, and it is asked once: it goes in when the deck still is the text it was
@@ -479,20 +479,15 @@ export class DeckVault {
 		const u = playSteps(doc, head, [{ by: clientIdFor(`old:${id}:${r.from}:${r.sum}:${sumOf(on)}`), steps: stepsOf(on, text) }]);
 		return u ? { updates: [files, u], whole: true } : { updates: [], whole: false };
 	}
-	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. For a closed page
-	 *  that state is remembered (typed-records `place`), so its steps make the same letters whenever they are played again, also
-	 *  after the deck went back to the text they were typed on. */
-	private played(open: Open, r: TypedRecord, steps: readonly Early[], files: DeckDoc | null): { updates: Uint8Array[]; whole: boolean } {
+	/** Another page's steps as updates on `open`'s doc. `whole`: every one of them had a state to stand on. Played again,
+	 *  steps change nothing: each letter keeps its id, and a step that only takes out is counted (`cutsId`). */
+	private played(open: Open, steps: readonly Early[], files: DeckDoc | null): { updates: Uint8Array[]; whole: boolean } {
 		const updates: Uint8Array[] = [];
-		const placed = steps.map((_, i) => r.placed?.[i] ?? null);
-		for (const [i, { on, runs }] of steps.entries()) {
-			const at = placed[i] ?? ('head' in on ? on : files && open.seen.size ? behind(files, on.text, runs) : null);
+		for (const { on, runs } of steps) {
+			const at = 'head' in on ? on : files && open.seen.size ? behind(files, on.text, runs) : null;
 			const u = at && playOn(open.doc, at, runs);
-			if (!u) continue;
-			updates.push(u);
-			if (!('head' in on)) placed[i] = at;
+			if (u) updates.push(u);
 		}
-		if (files && placed.some((p, i) => p && p !== r.placed?.[i])) this.records?.place(r, placed);
 		return { updates, whole: updates.length === steps.length };
 	}
 	/** The deck's text once its files hold all of `early`'s steps; null while they lack some, undefined when nobody can tell.
@@ -854,13 +849,13 @@ export class DeckVault {
 		const known = await this.readHead(id);
 		const sha = await shaText(md);
 		if (this.opened.get(id) !== open) return 'again';
-		// An edit made outside Feybon is in deck.md alone: a landing takes it in, under the lock, where it looks again. A change
-		// that does not fit this doc (a new history, a missing file) waits for the next landing.
+		// An edit made outside Feybon is in deck.md alone: a landing takes it in, under the lock, where it looks again. So does one
+		// for a deck on a new history. A change that does not fit this doc (a missing file) waits for the next landing.
 		if (known && ![known.sha256, known.prev?.sha256].includes(sha)) return { text: await this.land(id) };
 		const typed = this.typed(open);
-		if (typed && savedSince([...(known?.texts ?? []), sumOf(md)], typed)) return { text: await this.land(id) }; // it has this page's lines already
 		if (gone(open, files, mine) || rewritten(open, fresh, bytes)) {
-			if (await this.reread(id, open, mine)) rebase(open);
+			if (!(await this.reread(id, open, mine))) return { text: await this.land(id) };
+			rebase(open);
 		} else if (all && fits(open.doc, all)) {
 			const had = joinedIn(open.doc);
 			yApply(open.doc, all); // as one: two files can each need the other (#4696)

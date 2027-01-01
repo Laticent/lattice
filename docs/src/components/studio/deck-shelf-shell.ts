@@ -43,7 +43,9 @@ export function startShelf(s: ShelfShell): () => void {
 		else if (s.source() === from) {
 			s.cancelAutosave();
 			s.setSource(text, { label: 'Changes from another tab', origin: 'sync', on: from });
-			acceptDeckText(deckId, text);
+			// A live session can refuse it, as it does for someone who only views. Taken as shown all the same, the next save
+			// would take the other tab's lines out of the deck.
+			if (s.source() !== from) acceptDeckText(deckId, text);
 		} else s.flush();
 	});
 	return () => {

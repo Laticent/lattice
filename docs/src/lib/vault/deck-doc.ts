@@ -166,11 +166,6 @@ function insertBehind(tr: Y.Transaction, ytext: Y.Text, at: number, add: string)
 	ytext._searchMarker = []; // the places Yjs remembers in the text are older than this letter
 	return true;
 }
-/** Whether a merge has put a break behind `mark` before: it can be gone again, by a person's own join. */
-function hasBreak(mark: Y.Item): boolean {
-	for (let i = mark.right; i && Y.compareIDs(i.origin, mark.lastId); i = i.right) if (isBreak(i.id)) return true;
-	return false;
-}
 const putBehind = (tr: Y.Transaction, ytext: Y.Text, left: Y.Item, by: number, add: string) =>
 	new Y.Item(Y.createID(by, Y.getState(tr.doc.store, by)), left, left.lastId, left.right, left.right?.id ?? null, ytext, null, new Y.ContentString(add)).integrate(tr, 0);
 
@@ -364,7 +359,7 @@ export function joinedIn(doc: Y.Doc): Joined {
 	let left = false; // the same for the line which that break ended
 	const gone = (i: Y.Item) => {
 		const breaks = breaksIn(i);
-		if ((left || live) && isMark(i) && !hasBreak(i)) open = i;
+		if ((left || live) && isMark(i)) open = i;
 		if (breaks) [left, live] = [live && breaks === 1, false];
 	};
 	for (let i = doc.getText(DECK_TEXT)._start; i; i = i.right) {
