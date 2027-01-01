@@ -110,22 +110,22 @@
     "studio": {
       "clones": 106,
       "duplicatedLines": 1926,
-      "complexOver15": 206,
+      "complexOver15": 205,
       "worstComplexity": 479,
       "cycles": 0,
       "hubModules": 17
     },
     "tests": {
       "clones": 2547,
-      "duplicatedLines": 45068,
+      "duplicatedLines": 45070,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 371,
-      "duplicatedLines": 7201,
+      "clones": 370,
+      "duplicatedLines": 7155,
       "complexOver15": 402,
       "worstComplexity": 105,
       "cycles": 0,
