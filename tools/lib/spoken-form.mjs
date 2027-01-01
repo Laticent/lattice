@@ -5,8 +5,10 @@
 //
 // It also says how each TWO-WAY word must sound. English spells "decks live here" and "a live link"
 // the same, and a voice model guesses, differently from take to take. Every use of a word in
-// TWO_WAY has a rule here; the recorder has each one confirmed by a listening model, and
-// test/unit/tools/spoken-form.test.js fails on a use nobody classified.
+// TWO_WAY needs a rule here, which the recorder's listening model confirms, and
+// test/unit/tools/spoken-form.test.js fails on a use no rule matches. Some rules cover a whole word
+// because our lines use it one way ("read" is always REED): a line that means the other sound
+// ("once you have read it") needs its own rule above that one, and no test can tell.
 //
 // Pure data and string work, no imports: Node and the docs tests both load it.
 

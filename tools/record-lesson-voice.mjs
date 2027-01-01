@@ -25,10 +25,10 @@
  * records only the lines that changed. `lesson-voice.test.ts` fails when a line has no clip.
  *
  * THE SPOKEN FORM of a line can differ from its caption (lib/spoken-form.mjs): the caption shows
- * "Feybon", the voice gets a spelling it says right. Every word with such a rule, and every word
- * with two pronunciations ("present", "live"), is confirmed by a listening model before the clip is
- * kept, because one spelling comes out differently from take to take. A miss is recorded again, up
- * to TAKES times, and then the run stops and names the word.
+ * "Feybon", the voice gets a spelling it says right. A listening model confirms the whole line, and
+ * how each word with two pronunciations ("present", "live") sounds, before the clip is kept, because
+ * one spelling comes out differently from take to take. A miss is recorded again, up to TAKES times;
+ * then the run names the line, moves on, and exits 1. A run that fails deletes no clip.
  *
  * THE WORD TRACK is the line's Cadenza caption track (the narrator's own estimate, at the same pace)
  * scaled to the clip's measured speech: the estimate supplies the rhythm, the clip supplies the
@@ -48,6 +48,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { keepClips } from './lib/lesson-voice-keep.mjs';
 import { LESSON_VOICE_KBPS as KBPS, lineKey } from './lib/lesson-voice-key.mjs';
 import { heardWhole, readVerdicts, soundsToCheck, spokenForm, takeThatSoundsRight } from './lib/spoken-form.mjs';
 
@@ -265,34 +266,21 @@ async function main() {
 		}
 	}
 
-	// Rewrite every manifest from what is on disk now, and prune clips no line uses.
+	// Rewrite every manifest from what is on disk now. A folder prunes only once all its lines are recorded.
 	let total = 0;
 	for (const [dir, lines] of Object.entries(dirs)) {
-		const old = new Map((readManifest(dir)?.lines ?? []).map((l) => [l.key, l]));
-		const entries = [...new Set(lines)].map((text) => {
-			const key = lineKey(text, voiceOf(dir));
-			const fresh = recorded.get(`${dir}/${key}`);
-			const prev = old.get(key);
-			// A line the --limit left unrecorded has no clip yet: leave it out of the manifest.
-			if (!fresh && !prev) return null;
-			const speechMs = fresh?.speechMs ?? prev.speechMs;
-			return {
-				key,
-				text,
-				file: `${key}.mp3`,
-				bytes: fresh?.bytes ?? prev.bytes,
-				speechMs,
-				leadMs: fresh?.leadMs ?? prev.leadMs,
-				track: scaleTrack(buildTrack(text, { pace: PACE }), speechMs),
-			};
-		}).filter(Boolean);
 		fs.mkdirSync(path.join(OUT, dir), { recursive: true });
-		const keep = new Set(entries.map((e) => e.file));
-		for (const f of fs.readdirSync(path.join(OUT, dir))) {
-			if (f.endsWith('.mp3') && !keep.has(f)) {
-				fs.rmSync(path.join(OUT, dir, f));
-				console.log(`  − pruned ${dir}/${f}`);
-			}
+		const { entries: kept, prune } = keepClips({
+			texts: [...new Set(lines)],
+			keyOf: (text) => lineKey(text, voiceOf(dir)),
+			old: readManifest(dir)?.lines ?? [],
+			recorded: new Map([...recorded].filter(([k]) => k.startsWith(`${dir}/`)).map(([k, v]) => [k.slice(dir.length + 1), v])),
+			files: fs.readdirSync(path.join(OUT, dir)),
+		});
+		const entries = kept.map((e) => ({ ...e, track: scaleTrack(buildTrack(e.text, { pace: PACE }), e.speechMs) }));
+		for (const f of prune) {
+			fs.rmSync(path.join(OUT, dir, f));
+			console.log(`  − pruned ${dir}/${f}`);
 		}
 		const bytes = entries.reduce((n, e) => n + e.bytes, 0);
 		total += bytes;
@@ -304,7 +292,7 @@ async function main() {
 		console.log(`  − pruned folder ${d}/`);
 	}
 	console.log(`done — ${recorded.size} recorded, ${(total / 1024).toFixed(1)} KB of lesson voice in all.`);
-	if (failed.length) throw new Error(`${failed.length} line(s) not recorded; run again for those:\n  ${failed.join('\n  ')}`);
+	if (failed.length) throw new Error(`${todo.length - recorded.size} line(s) not recorded; each keeps the clip it had. Run again for those. What failed:\n  ${failed.join('\n  ')}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
