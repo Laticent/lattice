@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
 import { buildFeedbackIssueUrl, captureFeedbackContext, feedbackIssueFits } from '@/lib/feedback-issue';
-import { useAppVersion } from '@/lib/use-app-version';
 
 // Only the Studio passes an error log, so the checkbox and its review box load there alone, never with the site header.
 const FeedbackAttachLog = React.lazy(() => import('./FeedbackAttachLog').then((m) => ({ default: m.FeedbackAttachLog })));
@@ -72,9 +71,8 @@ export function FeedbackSheet({
 	const trimmed = text.trim();
 	const canSubmit = trimmed.length > 0;
 	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
-	const app = useAppVersion();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `trimmed` is a dependency on purpose, so the captured context (its time, the viewport) is as fresh as the text.
-	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context, ...(app ? { 'Desktop app': app } : {}) }), [area, context, trimmed, app]);
+	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context }), [area, context, trimmed]);
 	const withLog = React.useCallback((l: string) => `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${l}\n\`\`\`\n</details>`, [trimmed]);
 	const fits = React.useCallback((l: string) => feedbackIssueFits({ category: 'other', summary, details: withLog(l), context: diagnostics }), [summary, withLog, diagnostics]);
 	const details = attachLog && fitted !== null ? withLog(fitted) : trimmed;
@@ -85,8 +83,8 @@ export function FeedbackSheet({
 	// A body too long for the link is cut there (feedback-issue.ts); the draft then stays, so the hint in the issue is true.
 	const cut = !feedbackIssueFits({ category: 'other', summary, details, context: diagnostics });
 	const feedbackUrl = React.useMemo(() => buildFeedbackIssueUrl({ category: 'other', summary, details, context: diagnostics, cutHint: 'Your full text is still in the feedback popup: open it again to copy the rest.' }), [summary, details, diagnostics]);
-	// What goes along besides the words, named truthfully: the surface's own context lines (the Studio's deck and theme).
-	const extras = Object.keys(context ?? {}).map((k) => k.toLowerCase());
+	// What goes along besides the words, named truthfully: the surface's own context lines (the Studio's deck name, theme name and app version).
+	const extras = Object.keys(context ?? {}).join(', ').toLowerCase().replace(/, ([^,]*)$/, ' and $1');
 
 	// On a phone with the GitHub app installed, tapping a github.com link hands
 	// off to the app (iOS Universal Links / Android App Links) — and the app has
@@ -135,7 +133,7 @@ export function FeedbackSheet({
 					</React.Suspense>
 				)}
 				<p className="text-[11px] leading-relaxed text-muted-foreground">
-					Your {diagnostics.Version ? 'Feybon version, ' : ''}page, screen size and browser go along so we can reproduce it{extras.length ? `, with the ${extras.join(' and ')} name${extras.length > 1 ? 's' : ''}` : ''}
+					Your page, screen size and browser go along so we can reproduce it{extras && `, with the ${extras}`}
 					{errorLog ? ', and the error log if you attach it' : ''}. GitHub shows all of it before you post.
 				</p>
 				{/* Cancel and the act itself (design/editorial.md §Studio buttons that commit): posting leaves the device, so it is

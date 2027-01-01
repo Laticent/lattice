@@ -1,7 +1,7 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildFeedbackIssueUrl, captureFeedbackContext } from './feedback-issue';
 
 describe('buildFeedbackIssueUrl', () => {
@@ -49,15 +49,5 @@ describe('captureFeedbackContext', () => {
 		expect(ctx.Area).toBe('Studio');
 		expect(ctx.Deck).toBe('My deck');
 		expect(ctx.Time).toBeTruthy();
-	});
-
-	it('names the copy the page is, and nothing on a page that does not say', () => {
-		const page = (content: string | null) => ({ querySelector: () => (content ? { getAttribute: () => content } : null) });
-		vi.stubGlobal('window', { location: { pathname: '/studio/', search: '' }, innerWidth: 1, innerHeight: 1 });
-		vi.stubGlobal('document', page('1.0.0 96eab81 2027-01-01'));
-		expect(captureFeedbackContext()).toMatchObject({ Version: '1.0.0', Build: '96eab81, January 1, 2027' });
-		vi.stubGlobal('document', page(null));
-		expect(captureFeedbackContext()).not.toHaveProperty('Version');
-		vi.unstubAllGlobals();
 	});
 });

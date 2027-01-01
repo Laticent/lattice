@@ -21,6 +21,12 @@ test('Settings names the version and the build this page is @webkit-phone @webki
 	// The commit is one this checkout has: the build read it from git, not from a clock or a counter.
 	expect(execFileSync('git', ['cat-file', '-t', commit], { cwd: repo, encoding: 'utf8' }).trim()).toBe('commit');
 	await expect(shown).toContainText(`Build ${commit}, `);
+	// "Send feedback" takes the same tag along, so nobody copies it by hand.
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Send feedback' }).click();
+	const report = page.getByRole('dialog', { name: 'Send feedback' });
+	await report.getByRole('textbox').fill('The export stops');
+	const link = new URL((await report.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href')) ?? '');
+	expect(link.searchParams.get('diagnostics')).toContain(`**App version:** ${tag}`);
 });
 
 test.describe('beside a newer build on the server', () => {

@@ -62,20 +62,8 @@ describe('Attach the error log', () => {
 	});
 
 	it('names what goes along: the surface\'s own context lines, and the log only if attached', () => {
-		render(<FeedbackSheet open onOpenChange={() => {}} area="Studio" context={{ Deck: 'Q3 plan', Theme: 'cuoio' }} errorLog={async () => LOG} />);
-		expect(screen.getByText(/with the deck and theme names, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
-	});
-
-	it('in the Studio the version and build go along, and in the desktop app its own version too', async () => {
-		document.head.insertAdjacentHTML('beforeend', '<meta name="feybon-build" content="1.0.0 96eab81 2027-01-01">');
-		vi.stubGlobal('__TAURI_INTERNALS__', { invoke: async () => '0.1.0' });
-		const { sheet, href } = setup(async () => LOG);
-		await waitFor(() => expect(href()).toContain('**Desktop app:** 0.1.0'));
-		expect(href()).toContain('**Version:** 1.0.0');
-		expect(href()).toContain('**Build:** 96eab81, January 1, 2027');
-		expect(sheet.getByText(/Your Feybon version, page, screen size and browser go along/)).toBeTruthy();
-		vi.unstubAllGlobals();
-		document.head.querySelector('meta[name="feybon-build"]')?.remove();
+		render(<FeedbackSheet open onOpenChange={() => {}} area="Studio" context={{ 'Deck name': 'Q3 plan', 'Theme name': 'cuoio', 'App version': '1.0.0 96eab81 2027-01-01' }} errorLog={async () => LOG} />);
+		expect(screen.getByText(/with the deck name, theme name and app version, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
 	});
 
 	it('a typed message too long for the link says where the full text is, not a Copy report this popup lacks', () => {
