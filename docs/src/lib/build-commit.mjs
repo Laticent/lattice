@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
  * The checked-out commit and its date in UTC. Both '' without git (a source archive), so the page says it
  * has no build number instead of guessing one. The date is the commit's, not the clock's: two builds of one
  * commit are the same copy. `changed` when tracked files differ from that commit, so a build of half-done work does not pass
- * for it. The desktop release writes its version into desktop/package.json before it builds, which is not such a change.
+ * for it. A new file git does not track yet is not seen: a build machine leaves such files too, and a clean build
+ * must not say it has local changes. The desktop release writes its version into desktop/package.json before it builds, which is not such a change.
  * @param {string} repoRoot
  */
 export function buildCommit(repoRoot) {

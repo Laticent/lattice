@@ -10,6 +10,8 @@
  * own GitHub login submits it.
  */
 
+import { buildLine, runningBuild } from './running-build.mjs';
+
 export type FeedbackCategory = 'bug' | 'idea' | 'confusing' | 'other';
 
 const REPO_URL = 'https://github.com/Laticent/feybon';
@@ -30,6 +32,11 @@ const CATEGORY_META: Record<FeedbackCategory, { label: string; titlePrefix: stri
 export function captureFeedbackContext(extra?: Record<string, string>): Record<string, string> {
 	const ctx: Record<string, string> = { ...extra };
 	if (typeof window !== 'undefined') {
+		const build = runningBuild();
+		if (build) {
+			ctx.Version = build.version;
+			ctx.Build = buildLine(build).replace(/^Build /, '');
+		}
 		ctx.Page = `${window.location.pathname}${window.location.search}`;
 		ctx.Viewport = `${window.innerWidth}×${window.innerHeight}`;
 	}

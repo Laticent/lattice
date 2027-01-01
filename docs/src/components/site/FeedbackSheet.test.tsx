@@ -66,6 +66,18 @@ describe('Attach the error log', () => {
 		expect(screen.getByText(/with the deck and theme names, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
 	});
 
+	it('in the Studio the version and build go along, and in the desktop app its own version too', async () => {
+		document.head.insertAdjacentHTML('beforeend', '<meta name="feybon-build" content="1.0.0 96eab81 2027-01-01">');
+		vi.stubGlobal('__TAURI_INTERNALS__', { invoke: async () => '0.1.0' });
+		const { sheet, href } = setup(async () => LOG);
+		await waitFor(() => expect(href()).toContain('**Desktop app:** 0.1.0'));
+		expect(href()).toContain('**Version:** 1.0.0');
+		expect(href()).toContain('**Build:** 96eab81, January 1, 2027');
+		expect(sheet.getByText(/Your Feybon version, page, screen size and browser go along/)).toBeTruthy();
+		vi.unstubAllGlobals();
+		document.head.querySelector('meta[name="feybon-build"]')?.remove();
+	});
+
 	it('a typed message too long for the link says where the full text is, not a Copy report this popup lacks', () => {
 		render(<FeedbackSheet open onOpenChange={() => {}} prefill={'x'.repeat(9000)} />);
 		const link = decodeURIComponent((screen.getByRole('link', { name: 'Open on GitHub' }).getAttribute('href') ?? '').replace(/\+/g, ' '));

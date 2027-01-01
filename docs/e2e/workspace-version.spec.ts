@@ -10,7 +10,7 @@ import { expect, gotoStudio, openSettings, settingsSection, test, waitForStudioP
 const repo = join(import.meta.dirname, '../..');
 const { version } = JSON.parse(readFileSync(join(repo, 'packages/feybon/package.json'), 'utf8'));
 
-test('Settings names the version and the build this page is @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('Settings names the version and the build this page is @webkit-phone @webkit-tablet @gecko @crosswidth', async ({ page }) => {
 	await gotoStudio(page);
 	await openSettings(page);
 	await settingsSection(page, 'Tours and help');

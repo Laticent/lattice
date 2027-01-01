@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { Textarea } from '@/components/ui/textarea';
 import { buildFeedbackIssueUrl, captureFeedbackContext, feedbackIssueFits } from '@/lib/feedback-issue';
+import { useAppVersion } from '@/lib/use-app-version';
 
 // Only the Studio passes an error log, so the checkbox and its review box load there alone, never with the site header.
 const FeedbackAttachLog = React.lazy(() => import('./FeedbackAttachLog').then((m) => ({ default: m.FeedbackAttachLog })));
@@ -71,8 +72,9 @@ export function FeedbackSheet({
 	const trimmed = text.trim();
 	const canSubmit = trimmed.length > 0;
 	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
+	const app = useAppVersion();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `trimmed` is a dependency on purpose, so the captured context (its time, the viewport) is as fresh as the text.
-	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context }), [area, context, trimmed]);
+	const diagnostics = React.useMemo(() => captureFeedbackContext({ Area: area ?? 'Site', ...context, ...(app ? { 'Desktop app': app } : {}) }), [area, context, trimmed, app]);
 	const withLog = React.useCallback((l: string) => `${trimmed}\n\n<details><summary>Error log</summary>\n\n\`\`\`\n${l}\n\`\`\`\n</details>`, [trimmed]);
 	const fits = React.useCallback((l: string) => feedbackIssueFits({ category: 'other', summary, details: withLog(l), context: diagnostics }), [summary, withLog, diagnostics]);
 	const details = attachLog && fitted !== null ? withLog(fitted) : trimmed;
@@ -133,7 +135,7 @@ export function FeedbackSheet({
 					</React.Suspense>
 				)}
 				<p className="text-[11px] leading-relaxed text-muted-foreground">
-					Your page, screen size and browser go along so we can reproduce it{extras.length ? `, with the ${extras.join(' and ')} name${extras.length > 1 ? 's' : ''}` : ''}
+					Your {diagnostics.Version ? 'Feybon version, ' : ''}page, screen size and browser go along so we can reproduce it{extras.length ? `, with the ${extras.join(' and ')} name${extras.length > 1 ? 's' : ''}` : ''}
 					{errorLog ? ', and the error log if you attach it' : ''}. GitHub shows all of it before you post.
 				</p>
 				{/* Cancel and the act itself (design/editorial.md §Studio buttons that commit): posting leaves the device, so it is

@@ -28,6 +28,7 @@ describe('Settings › Version', () => {
 		const invoke = vi.fn(async () => '0.1.0');
 		desktop(invoke);
 		render(<VersionGroup />);
+		expect(screen.getByText('Feybon Studio Desktop')).toBeInTheDocument(); // the line is there before the answer
 		expect(await screen.findByText('Feybon Studio Desktop 0.1.0')).toBeInTheDocument();
 		expect(invoke).toHaveBeenCalledWith('plugin:app|version');
 		expect(screen.getByText('Feybon 1.0.0')).toBeInTheDocument();
@@ -39,7 +40,7 @@ describe('Settings › Version', () => {
 		desktop(async () => { throw new Error('not allowed'); });
 		render(<VersionGroup />);
 		await vi.waitFor(() => expect(warn).toHaveBeenCalled());
-		expect(screen.getByTestId('version')).toHaveTextContent(/^Feybon 1\.0\.0Build/);
+		expect(screen.getByTestId('version')).toHaveTextContent(/^Feybon Studio DesktopFeybon 1\.0\.0Build/);
 		warn.mockRestore();
 	});
 

@@ -63,6 +63,7 @@ import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admissi
 import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import { termEntries } from '@/lib/resolve-narration';
 import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
+import { buildContent, runningBuild } from '@/lib/running-build.mjs';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
@@ -2914,6 +2915,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because this text is what a user is invited to paste into a public issue.
 	// Deck SIZE earns its place: a heavy deck is the leading suspect in an
 	// out-of-memory report, and it is invisible from any other field.
+	// Which copy died: the next start may already be a newer one.
+	const [buildTag] = React.useState(() => { const b = runningBuild(); return b ? buildContent(b) : undefined; });
 	React.useEffect(() => {
 		setCrashContext({
 			Deck: deckTitle,
@@ -2921,8 +2924,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			'Deck size': `${Math.round(source.length / 1024)} KB`,
 			Stop: effectiveStop,
 			Palette: palette,
+			Version: buildTag,
 		});
-	}, [deckTitle, viewSlides.length, source.length, effectiveStop, palette]);
+	}, [deckTitle, viewSlides.length, source.length, effectiveStop, palette, buildTag]);
 	// A deck SWITCH is a breadcrumb; typing inside one is not (it would flood the ring
 	// sixty entries deep in a minute and push out everything that mattered). Through a
 	// ref so the crumb carries the title at SWITCH time without making every keystroke
