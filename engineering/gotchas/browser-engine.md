@@ -410,11 +410,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   events from one script, so no microtask runs between them, and React's, queued first, can go before CodeMirror's. React's effect
   dispatches to the editor (here the completion sources, `Editor.tsx`), and an update drops page changes CodeMirror has not read.
 - **Real keys do not meet it:** they come one by one, and CodeMirror has read each before React can run. Tried in Firefox on Linux
-  with key presses from the system, accents composed with a dead key included, while editor updates came all the time: 0 of 144
-  lost. The same updates lost the text every time they came right after `beforeinput`, where the Studio sends none.
+  with key presses from the system, accents composed with a dead key included: 0 of 120 lost while editor updates came, at random
+  or at each key and composition event. The same updates lost the text every time they came right after `beforeinput`, where the Studio sends none.
 - **Fix:** `setCodeEditorContent` (`docs/e2e/studio-fixture.ts`). It deletes, waits for an empty editor, then inserts: with no
   selection nothing is dispatched at `compositionstart`. It uses only the keyboard, so it also works offline.
-- **Still typing this way:** `filo-undo.spec.ts`, "Filo measures every kind of history step", which needs the replace to be one step.
+  A replace that has to be one undo step is pasted: `pasteIntoEditor`.
 
 ## A regex that matches in Chromium returns NO MATCH in WebKit on a multi-megabyte string (a `data:` URL)
 
