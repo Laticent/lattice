@@ -28,7 +28,7 @@ Asked for in [#4871](https://github.com/Laticent/feybon/issues/4871). The owner'
 
 One look at the logo gives its **facts**. They do not depend on the palette or on light and dark, so a logo is measured once and never again when the theme changes.
 
-1. Draw the logo off screen at about 58,000 pixels in all (240 × 240 for a square), so a long name keeps readable strokes. If all four corners are opaque and within 0.04 of each other in oklab, the file has its **own** background.
+1. Draw the logo off screen at about 58,000 pixels in all (240 × 240 for a square), so a long name keeps readable strokes. If all four corners are opaque and within 0.04 of each other in oklab, the file has its **own** background. They are read two pixels in: Firefox and Safari leave part of an SVG's last row clear.
 2. Group its solid pixels into colors; partly clear pixels at a shape's rim are skipped. If under a tenth of the drawn pixels are solid, the logo is see-through: its pixels count as they look over the light tile, then over the deep one. A color counts when it is 2.5% of the logo or 4% of its edge. The edge is every solid pixel beside a clear one, holes included, because the tile shows through them. Colors on the edge **touch** the tile.
 3. The **ground**, by the brightness (WCAG luminance, 0 to 1) of the colors that touch it:
 
@@ -59,7 +59,7 @@ The stamp is an attribute and two numbers: `data-tile="light"` with `--tile-a` a
 - No color is written into the deck or the page, so a theme switch re-colors a tile without measuring (HARD RULE #3).
 - On a black-and-white slide (`print`) the lean and the tint are zero.
 
-**One thing to settle first.** An SVG can carry its own dark-mode colors, and a browser may apply them by the scheme of the `<img>`. Then a logo could be measured in one set of colors and drawn in another. The first step of the build draws such a file in all three browsers. If it follows, the scheme goes on a wrapper and never on the image.
+**A file with its own dark mode.** An SVG can carry a second set of colors for dark mode. I drew one in all three browsers: Chromium and Firefox pick the set by the scheme of the `<img>`, Safari by the device, and a canvas by a third rule. So the file could be measured in one set and drawn in the other, and a shared page could show white on a light tile. The tile already decides light or dark for the logo, so that rule is switched off in the file (`steadySvg`), and the changed file is what gets measured, shown and exported. Every browser then draws the light set.
 
 `own` is the one exception: the file's background is the author's color, so it is stamped as a number, like a photo's.
 
@@ -112,6 +112,8 @@ Places that know these words: `resolve-logo.js`, `logo-words.ts`, `prose-project
 ## 7. What it must not cost
 
 An export may not get slower. The Studio measures while the slide is shown and hands the facts on. The command line measures in the browser it has open, before the one layout it does anyway. Reported per logo, in three browsers, and as whole exports beside `main`.
+
+First numbers, on Linux, for 15 test files: one look takes 1 to 4 ms in Chromium, 1 to 10 in Firefox and 1 to 5 in WebKit (the middle of nine tries; the photo is the slow one). The page's very first took 16 ms. All three browsers chose the same ground for every file.
 
 ## Proof plan
 

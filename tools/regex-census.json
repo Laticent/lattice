@@ -3093,6 +3093,7 @@
     "/paint|layout|strict|content/": "safe",
     "/paint|strict|content/": "safe",
     "/pie-wedge|radar-area|chart-spine|gantt-fill|gantt-barclip|q-tint|cart-fill/": "safe",
+    "/prefers-color-scheme\\s{0,9}:\\s{0,9}(light|dark)/gi": "safe",
     "/pruned unused CSS: ([^\\n]*)/": "safe",
     "/px$/": "safe",
     "/rect\\(([^)]+)\\)/": "polynomial",
