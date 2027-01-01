@@ -169,7 +169,7 @@ function MetricsMenu({ spend, deckId, last, usd, messages, price, compact }: { s
 					type="button"
 					aria-label={`Chat metrics: ${sessionFmt} spent this session${pct != null ? `, context ${pct}% full` : ''}`}
 					title={spend.cap > 0 ? `This session: ${sessionFmt} of your $${spend.cap.toFixed(2)} cap` : `This session: ${sessionFmt}`}
-					className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 data-[state=open]:text-foreground"
+					className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-muted-foreground hover:text-foreground [--ctl-focus-offset:-2px] data-[state=open]:text-foreground"
 				>
 					{fill != null && <ContextRing fill={fill} level={ctxLevel} />}
 					{/* Room for any figure below $100 from the start, so the chip beside it holds still as the figure grows.

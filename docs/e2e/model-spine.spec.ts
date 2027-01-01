@@ -303,6 +303,10 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the model chip holds still
 		return { before, after: boxes() };
 	});
 	expect(grown.after).toBe(grown.before);
+	// One pixel apart: the figure's focus outline stays inside its own button.
+	await page.keyboard.press('Tab');
+	await figure.focus();
+	expect(await figure.evaluate((e) => `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineOffset}`)).toBe('solid -2px');
 });
 
 // The chip's popover prices a turn once the model catalog lands, in rows ABOVE the source switch.
