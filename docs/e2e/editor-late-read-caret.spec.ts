@@ -61,3 +61,39 @@ for (const [name, place] of [
 		if (at !== null) expect((await aroundCaret(page))[0]).toBe(deck.slice(0, at) + LINES);
 		else expect((await aroundCaret(page))[0].trim()).toBe(LINES); // WebKit keeps an empty first line here
 	});
+
+test('@webkit-phone lines inserted just after a focus are kept, even with the caret left at the start', async ({ page }, info) => {
+	test.skip(info.project.name !== 'webkit-phone', 'only iOS puts the read off');
+	const deck = await openSource(page);
+	// A focus that leaves the browser's caret at the very start makes the editor put its own caret back, and that drops
+	// what it has not read yet. So the early read must not take this for such a focus.
+	await page.evaluate(async (text) => {
+		const content = document.querySelector('.cm-content[aria-label="Deck source"]') as HTMLElement;
+		// biome-ignore lint/suspicious/noExplicitAny: as above.
+		const view = (content as any).cmTile.root.view;
+		view.dispatch({ selection: { anchor: 0 } });
+		content.blur();
+		content.focus();
+		document.execCommand('insertText', false, text);
+		getSelection()?.collapse(content, 0);
+		await Promise.resolve();
+		view.dispatch({});
+	}, LINES);
+	await expect.poll(async () => (await aroundCaret(page)).join('')).toBe(LINES + deck);
+});
+
+test('@crosswidth @webkit-phone @gecko a paste over the whole deck leaves the caret after it', async ({ page }) => {
+	await openSource(page);
+	// The event itself: a paste key does nothing in Playwright's phone WebKit.
+	await page.evaluate((text) => {
+		const content = document.querySelector('.cm-content[aria-label="Deck source"]') as HTMLElement;
+		content.focus();
+		document.execCommand('selectAll');
+		const clipboardData = new DataTransfer();
+		clipboardData.setData('text/plain', text);
+		const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData });
+		if (!paste.clipboardData?.getData('text/plain')) Object.defineProperty(paste, 'clipboardData', { value: clipboardData });
+		content.dispatchEvent(paste);
+	}, LINES);
+	await expect.poll(() => aroundCaret(page)).toEqual([LINES, '']);
+});
