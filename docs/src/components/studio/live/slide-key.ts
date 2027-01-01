@@ -2,6 +2,9 @@
 
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
+/** `n` in the digits of a key. */
+export const keyDigits = (n: number): string => (n < DIGITS.length ? '' : keyDigits(Math.floor(n / DIGITS.length))) + DIGITS[n % DIGITS.length];
+
 /** A key after `a` and before `b` (none: the end). `who` is in it, so two people who put a slide in one place at once get two keys. */
 export function keyBetween(a: string, b: string | undefined, who: string): string {
 	let key = '';

@@ -336,18 +336,23 @@ describe('LiveController (second-round trio)', () => {
 		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
 	});
 
-	it('a message with more slides than people make never reaches the deck of the others, and what they write goes on', async () => {
+	it('a deck never grows past what a newcomer can open, and what the others write goes on', async () => {
 		const { h, g } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
 		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
 		shared(g).slides.insert(0, 'x');
 		await until(() => shared(h).slides.toString() === shared(g).slides.toString(), h, g);
 		const before = shared(h).slides.toString();
-		// A changed browser writes straight into its document.
-		shared(g).doc.transact(() => {
-			for (let k = 0; k <= 10_000; k++) shared(g).doc.getText('letters').insertEmbed(0, { id: `c${k}`, key: 'm', under: '' });
-		});
-		await drain(h, g);
+		// A changed browser writes straight into its document, in messages that are each small enough.
+		for (const part of ['a', 'b']) {
+			shared(g).doc.transact(() => {
+				for (let k = 0; k < 12_000; k++) shared(g).doc.getText('letters').insertEmbed(0, { id: `${part}${k}`, key: 'm', fresh: true });
+			});
+			await drain(h, g);
+		}
+		const late = await guestOf(h, 'Ben');
+		await until(() => late.notes.some((n) => n.startsWith('You joined')), h, g, late.g);
+		expect(shared(late.g).slides.toString()).toBe(before);
 		expect(shared(h).slides.toString()).toBe(before);
 		shared(h).slides.insert(0, 'y');
 		await drain(h, g);
@@ -1219,7 +1224,7 @@ describe('what you share (2026-10-12)', () => {
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			const shell = (t.h as any).host as LiveHost;
 			shell.keepCopy = () => undefined;
-			shell.notifySticky = (_m, o) => offers.push(o);
+			shell.notifySticky = (_m, o) => offers.push(o as (typeof offers)[number]);
 			const copied: string[] = [];
 			let refuse = true;
 			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });
@@ -1901,7 +1906,7 @@ describe('LiveController: the session look', () => {
 	it('a guest whose host comes back in a newer version is told to reload, keeps its copy, and joins again after the reload', async () => {
 		const { h } = await hostSession();
 		const sh = shell();
-		const stays: { message: string; label: string }[] = [];
+		const stays: { message: string; label?: string }[] = [];
 		sh.host.notifySticky = (message, { label }) => stays.push({ message, label });
 		const g = await enter(h, sh, 'Amina', deps('Amina-deck'));
 		await until(() => !!g.collab(), h, g);
@@ -1917,6 +1922,18 @@ describe('LiveController: the session look', () => {
 		await until(() => g.view().status !== 'live', g);
 		expect(stays).toEqual([{ message: 'The host has a newer Feybon. Reload this page to join again.', label: 'Reload' }]);
 		await eventually(() => sessionStorage.getItem('feybon-live-join') !== null, g);
+	});
+
+	it('a guest whose host is back in an older version is told whom to ask, without a button that could not help', async () => {
+		const { h } = await hostSession();
+		const sh = shell();
+		const stays: unknown[] = [];
+		sh.host.notifySticky = (message, opts) => stays.push({ message, ...opts });
+		const g = await enter(h, sh, 'Amina', deps('Amina-deck'));
+		await until(() => !!g.collab(), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: what Tavola reports; its own test covers when.
+		(g as any).seatGone({ stage: 'outdated', hostIsOlder: true });
+		expect(stays).toEqual([{ message: 'The host is back in an older Feybon. Ask them to reload.' }]);
 	});
 
 	it('a host that reloads while its deck still waits for its text keeps the shared text, and is back once the text is here', async () => {

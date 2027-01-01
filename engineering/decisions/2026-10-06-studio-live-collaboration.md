@@ -424,14 +424,15 @@ another slide. Each rule added to place them afterwards fixed some cases and cau
 
 **The model** (`docs/src/components/studio/live/slide-doc.ts`). One `Y.Text` holds all the letters, and a marker in
 it opens each slide: its id and how its break is written. A `Y.Map` of notes says what changed since: the slide's
-place (a key between two others, `slide-key.ts`), its break, whether it is deleted. A move writes one note and
+place (a key between two others, which no other key equals, `slide-key.ts`), its break, whether it is deleted. A move writes one note and
 touches no letter, so letters typed meanwhile go along. A delete is a note too: a letter typed after it, by
 someone who had not heard of it, brings the slide back.
 
 **The deck is still plain text.** `toString()` is the deck, byte for byte, and every writer that holds a whole text
 (the slide panel, Compose, AI, a restore) goes through `write(next)`, which reads the change as slide moves, adds,
 deletes and edits (`slide-match.ts`). The fuzz in `slide-doc.test.ts` holds it to that: the text after a write is
-the text that was written, Undo brings back the exact text, and everyone ends with the same.
+the text that was written, and everyone ends with the same. One person's Undo brings back the exact text, but for the fault of
+Yjs named under **Undo**.
 
 **Which slide is which.** Slides that read the same are paired first, a slide that reads the same elsewhere was moved
 there, and only what is left is compared by title and wording. A paste over a whole slide changes only the lines that
@@ -447,15 +448,15 @@ Redo it is no slide: its letters belong to the ones before them in the text, who
 key instead once put two paragraphs in the wrong order (the check of #4879).
 
 **A deleted slide comes back whole** when someone typed in it without knowing. It shows for as long as it holds those
-words. Once anybody changes it, it is a slide like any other: otherwise the first writer's Undo took away what the others
-wrote on it. After a paste over it only the new words come back, because the old ones were replaced.
+words. Once anybody changes it, it is a slide like any other, whatever anybody takes back: otherwise an Undo took away what
+the others wrote on it. That is why this is noted in a map of its own (`kept`), which Undo does not track. After a paste over it only the new words come back, because the old ones were replaced.
 
 **The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
-new slides hold the text. The random tests demand that this is never needed (`remade` is 0); it is there so that an
-unknown case cannot leave an editor showing other text than the deck.
+new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows
+yet cannot leave an editor showing other text than the deck.
 
 **What another browser sends is not trusted.** An oversized or malformed message is refused before it changes anything
-(`fitsSession`), and what gets through is read in time that grows evenly with its size.
+(`fitsSession`), and the limits hold for the whole deck, so a newcomer can always open what the others have.
 
 **Undo** tracks one person's own changes and keeps nobody else's letters from standing. Yjs itself now and then puts back
 other letters when the same words were taken out and brought back more than once; a plain `Y.Text` does the same.

@@ -72,7 +72,7 @@ export type LiveHost = {
 	notify: (message: string) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
 	/** Stays until the person closes it or presses its button. */
-	notifySticky?: (message: string, opts: { label: string; onClick: () => void }) => void;
+	notifySticky?: (message: string, opts: { label?: string; onClick?: () => void }) => void;
 	rerender: () => void;
 	/** Each front-matter key's text (deck-reset.ts). Passed in: importing it here would move it out of the Studio's own chunk,
 	 *  and the page would load more at startup. */

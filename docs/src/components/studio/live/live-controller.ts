@@ -1157,12 +1157,17 @@ export class LiveController {
 			if (client === aw.clientID) return undefined;
 			return rt?.session.getState().members.find((m) => m.client === client)?.id;
 		};
+		let refused = false;
 		const docStream = {
 			encodeAll: () => Y.encodeStateAsUpdate(doc),
 			applyRemote: (u: Uint8Array) => {
-				if (!fitsSession(u)) return;
+				if (!fitsSession(doc, u)) {
+					if (!refused) this.host.notify(rt?.gotDoc ? "Someone's change was too large, so you don't have it." : "This session's deck is too large to open here.");
+					refused = true;
+					return;
+				}
 				Y.applyUpdate(doc, u, REMOTE);
-				if (rt && !rt.gotDoc) {
+				if (rt && !rt.gotDoc && slides.arrived) {
 					rt.gotDoc = true;
 					this.maybeOpenShared();
 				}
@@ -1873,7 +1878,9 @@ export class LiveController {
 		if (stage === 'outdated') {
 			this.teardown('leave');
 			if (r) this.keepJoin(r);
-			this.host.notifySticky?.(hostIsOlder ? 'The host is back in an older Feybon. Ask them to reload.' : 'The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
+			// Here a reload helps only once the host has reloaded, so there is no button for it.
+			if (hostIsOlder) this.host.notifySticky?.('The host is back in an older Feybon. Ask them to reload.', {});
+			else this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
 			return true;
 		}
 		if (stage !== 'denied' && stage !== 'full') return false;

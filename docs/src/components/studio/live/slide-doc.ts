@@ -11,7 +11,7 @@
 import * as Y from 'yjs';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { stripFrontMatter } from '@/lib/front-matter';
-import { keyBetween } from './slide-key';
+import { keyBetween, keyDigits } from './slide-key';
 import { matched, rewritten, staying } from './slide-match';
 import { applied, type Change, lineEdits, type Place, stepsBetween } from './slide-steps';
 import { editOf, type Known, type Span } from './text-carry';
@@ -27,7 +27,7 @@ type Slide = Mark & { at: number; text: string; runs?: Run[]; notes: number };
 type Shown = { slide: Slide; from: number; to: number; pad: number; brk: string; lead: number };
 type Shape = { text: string; shown: Shown[] };
 /** Who deleted a slide, and how much they had heard from everybody then. */
-type Gone = { by: number; heard: Record<string, number> };
+type Gone = { id: string; by: number; heard: Record<string, number> };
 /** Slide `id` goes on from `up` without a break. */
 type Join = { id: string; up: string };
 type Note = 'place' | 'under' | 'brk' | 'tight' | 'gone' | 'live';
@@ -79,25 +79,31 @@ const isMark = (x: unknown): x is Mark => {
 };
 const isGone = (x: unknown): x is Gone => {
 	const g = x as Gone | null;
-	return !!g && typeof g === 'object' && typeof g.by === 'number' && !!g.heard && typeof g.heard === 'object';
+	return !!g && typeof g === 'object' && typeof g.id === 'string' && typeof g.by === 'number' && !!g.heard && typeof g.heard === 'object';
 };
 
-/** The most slides one message can bring, and the longest id, key, break or other note: far above what people make. */
-const [MAX_SLIDES, MAX_NAME] = [10_000, 10_000];
-/** Whether the deck can take the message `update` of another browser. It is asked before the message changes anything. */
-export function fitsSession(update: Uint8Array): boolean {
+/** The most slides a session can hold, those deleted counted in, and the longest id, key, break or other note: far above what people make. */
+const [MAX_SLIDES, MAX_NAME] = [20_000, 10_000];
+const long = (x: unknown): boolean => (typeof x === 'string' ? x.length > MAX_NAME : !!x && typeof x === 'object' && Object.entries(x).some((e) => e.some(long)));
+/** Whether `doc` can take the message `update` of another browser. It is asked before the message changes anything. What one browser
+ *  takes, a newcomer takes too, who gets the whole deck in one message: so it is the deck that has a limit, not the message. */
+export function fitsSession(doc: Y.Doc, update: Uint8Array): boolean {
 	let slides = 0;
-	const long = (x: unknown): boolean => (typeof x === 'string' ? x.length > MAX_NAME : !!x && typeof x === 'object' && Object.values(x).some(long));
 	try {
 		for (const s of Y.decodeUpdate(update).structs) {
 			if (!(s instanceof Y.Item)) continue;
-			if (s.content instanceof Y.ContentEmbed && (++slides > MAX_SLIDES || long(s.content.embed))) return false;
-			if (s.parentSub && (s.parentSub.length > MAX_NAME || (s.content instanceof Y.ContentAny && s.content.arr.some(long)))) return false;
+			if (s.parentSub && s.parentSub.length > MAX_NAME) return false;
+			if (s.content instanceof Y.ContentAny && s.content.arr.some(long)) return false;
+			if (!(s.content instanceof Y.ContentEmbed)) continue;
+			if (long(s.content.embed)) return false;
+			if (s.id.clock >= Y.getState(doc.store, s.id.client)) slides++;
 		}
-		return true;
 	} catch {
 		return false;
 	}
+	if (!slides) return true;
+	for (let i = doc.getText('letters')._start; i; i = i.right) if (i.content instanceof Y.ContentEmbed) slides++;
+	return slides <= MAX_SLIDES;
 }
 
 /** Two people can join two slides both ways round. The one with the smallest id then stands on its own: those are returned. */
@@ -123,6 +129,10 @@ function openRings(ups: Map<string, string>): string[] {
 export class SlideDoc {
 	private readonly letters: Y.Text;
 	private readonly notes: Y.Map<unknown>;
+	/** Slides that stay whatever anybody takes back, because somebody worked on them: no Undo reaches these notes. `id/delete`: not
+	 *  deleted by that one any more. `id/`: a slide of its own, with letters or
+	 *  without. */
+	private readonly kept: Y.Map<unknown>;
 	/** Undo of this browser's own changes. A marker stays: someone else's letters can follow it by now. */
 	readonly history: Y.UndoManager;
 	private made = 0;
@@ -130,15 +140,17 @@ export class SlideDoc {
 	constructor(readonly doc: Y.Doc) {
 		this.letters = doc.getText('letters');
 		this.notes = doc.getMap('slides');
+		this.kept = doc.getMap('kept');
 		this.history = new Y.UndoManager([this.letters, this.notes], { deleteFilter: (item) => !(item.content instanceof Y.ContentEmbed) });
-		this.notes.observe(() => this.forget('order'));
+		for (const map of [this.notes, this.kept]) map.observe(() => this.forget('order'));
 		this.letters.observe((e) => !this.own.has(e.transaction) && this.follow(e.delta));
 		doc.on('afterTransaction', (tr: Y.Transaction) => this.told(tr));
 	}
 
-	/** The end of each key this browser makes. Never 0: there is no room below `a0` for a key after `a`. */
+	/** The end of the next key this browser makes. No other key ends so: between two equal ones there is no place for a slide.
+	 *  Never 0 at the end: there is no room below `a0` for a key after `a`. */
 	private get who(): string {
-		return `${this.doc.clientID % 1296}1`;
+		return `${keyDigits(this.doc.clientID)}${keyDigits(this.made++)}1`;
 	}
 
 	// ── reading ─────────────────────────────────────────────────────────────
@@ -155,7 +167,10 @@ export class SlideDoc {
 		if (what === 'slides') this.slides = this.edits = undefined;
 	}
 
-	/** Whether the session's deck has arrived. */
+	/** Whether the session's deck has arrived, not only a change somebody made in it. */
+	get arrived(): boolean {
+		return this.stored().some((s) => s.fm);
+	}
 	toString(): string {
 		return this.read().text;
 	}
@@ -218,14 +233,20 @@ export class SlideDoc {
 	/** The slide it goes on from without a break. */
 	private under(s: Slide): string {
 		const under = this.note(s.id, 'under');
-		return (typeof under === 'string' ? under : s.under) ?? '';
+		if (typeof under === 'string') return under;
+		return this.kept.has(`${s.id}/`) ? '' : (s.under ?? '');
+	}
+	/** Its delete, unless somebody worked on it since. */
+	private gone(id: string): Gone | undefined {
+		const gone = this.note(id, 'gone');
+		return isGone(gone) && !this.kept.has(`${id}/${gone.id}`) ? gone : undefined;
 	}
 	/** Whether it shows. A deleted slide does while somebody types in it who had not heard: their words are never taken along. */
 	private there(s: Slide): boolean {
 		if (s.fm) return true;
-		const gone = this.note(s.id, 'gone');
+		const gone = this.gone(s.id);
 		// A new slide, or a cut, that its author took back with Undo leaves an empty marker.
-		if (!isGone(gone)) return s.text !== '' || !!this.note(s.id, 'live') || !(s.fresh || this.isBack(s));
+		if (!gone) return s.text !== '' || !!this.note(s.id, 'live') || this.kept.has(`${s.id}/`) || !(s.fresh || this.isBack(s));
 		return this.runsOf(s).some((r) => {
 			const known = Math.max(0, (gone.heard[r.client] ?? 0) - r.clock);
 			return r.client !== gone.by && known < r.len && r.text.slice(known).trim() !== '';
@@ -233,11 +254,11 @@ export class SlideDoc {
 	}
 	/** A cut that was taken back, or is not told yet: no slide of its own. */
 	private isBack(s: Slide): boolean {
-		return !!s.under && this.note(s.id, 'under') === undefined;
+		return !!s.under && this.note(s.id, 'under') === undefined && !this.kept.has(`${s.id}/`);
 	}
 	/** Whether a letter more or less can make it show or not. */
 	private hangs(s: Slide): boolean {
-		return !s.fm && (isGone(this.note(s.id, 'gone')) || !!s.fresh || !!s.under);
+		return !s.fm && (!!this.gone(s.id) || !!s.fresh || !!s.under);
 	}
 
 	/** The slides in the order of the deck, each with those that go on from it. */
@@ -267,7 +288,7 @@ export class SlideDoc {
 			for (const left = [top]; left.length; ) {
 				const s = left.pop() as Slide;
 				group.push(s);
-				left.push(...(kids.get(s.id) ?? []).toReversed());
+				for (const kid of (kids.get(s.id) ?? []).toReversed()) left.push(kid);
 			}
 			return group;
 		});
@@ -278,12 +299,12 @@ export class SlideDoc {
 		const at = new Map(stored.map((s, i) => [s.id, i]));
 		// A cut that was taken back is no slide: its letters belong to those before them in the text, whoever cut there since.
 		const next = (s: Slide): Slide | undefined => stored[this.isBack(s) ? (at.get(s.id) as number) - 1 : (at.get(this.under(s)) ?? -1)];
-		/** Past cuts that were taken back and have no letters: what each of them came to. */
+		/** Past slides that do not show because they have no letters after an Undo: what each of them came to. */
 		const past = new Map<string, Slide | undefined>();
 		const above = (s: Slide): Slide | undefined => {
 			const empty: string[] = [];
 			let up = next(s);
-			for (; up && !by.has(up.id) && this.isBack(up) && !past.has(up.id); up = next(up)) {
+			for (; up && !by.has(up.id) && !this.gone(up.id) && !past.has(up.id); up = next(up)) {
 				past.set(up.id, undefined);
 				empty.push(up.id);
 			}
@@ -450,7 +471,10 @@ export class SlideDoc {
 	private readonly own = new WeakSet<Y.Transaction>();
 	private edit(id: string, from: number, to: number, insert: string): void {
 		const k = this.stored().findIndex((s) => s.id === id);
-		if (this.hangs(this.stored()[k])) this.keep(id);
+		const s = this.stored()[k];
+		if (this.hangs(s)) this.keep(id);
+		// Somebody takes its last letters out, and its break stays: it stays too, also where only its letters kept it.
+		if (s.fresh && !insert && from === 0 && to === s.text.length && !this.note(id, 'live') && !this.gone(id) && this.up(s) === undefined) this.kept.set(`${id}/`, true);
 		const at = this.stored()[k].at + from;
 		this.doc.transact((tr) => {
 			this.own.add(tr);
@@ -464,10 +488,9 @@ export class SlideDoc {
 	 *  taken back, it is a slide like any other from now on, whatever becomes of the words that kept it there. */
 	private keep(id: string): void {
 		const s = this.stored().find((x) => x.id === id) as Slide;
-		if (this.isBack(s) && this.up(s) === undefined) this.set(s, 'under', '');
-		if (this.note(id, 'gone') === undefined) return;
-		this.notes.delete(`${id}/gone`);
-		this.forget('order');
+		if (this.isBack(s) && this.up(s) === undefined) this.kept.set(`${id}/`, true);
+		const gone = this.gone(id);
+		if (gone) this.kept.set(`${id}/${gone.id}`, true);
 	}
 	/** A ring of slides stays open where it is shown open: a change of any slide in it would open it elsewhere. */
 	private keepOpen(): void {
@@ -478,8 +501,11 @@ export class SlideDoc {
 		this.notes.set(`${s.id}/${what}`, value);
 		this.forget('order');
 	}
+	private newId(): string {
+		return `${this.doc.clientID}.${Y.getState(this.doc.store, this.doc.clientID)}.${this.made++}`;
+	}
 	private mark(at: number, m: Omit<Mark, 'id'>): string {
-		const id = `${this.doc.clientID}.${Y.getState(this.doc.store, this.doc.clientID)}.${this.made++}`;
+		const id = this.newId();
 		this.letters.insertEmbed(at, { id, ...m });
 		this.forget('slides');
 		return id;
@@ -494,7 +520,7 @@ export class SlideDoc {
 		return keyBetween(above, end, this.who);
 	}
 	private remove(slides: readonly Shown[]): void {
-		const gone: Gone = { by: this.doc.clientID, heard: Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(this.doc))) };
+		const gone: Gone = { id: this.newId(), by: this.doc.clientID, heard: Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(this.doc))) };
 		for (const x of slides) this.set(x.slide, 'gone', gone);
 	}	/** The deck of a host: from its save, or `text` when it starts one. */
 	open(text: string, save?: Uint8Array | ''): void {
@@ -564,15 +590,24 @@ export class SlideDoc {
 		this.doc.transact(() => {
 			this.solid(e);
 			this.replace(e);
-			// Blank lines shown above a break are fewer once the letters there end in one: they become letters too.
-			for (let k = 0; k < 2; k++) {
-				const less = editOf(this.toString(), text);
-				if (less && less.from === less.to && !less.insert.trim()) this.replace(less);
-			}
-			this.bare(text);
+			this.even(text);
 		});
 		this.agree();
-		if (this.toString() !== text) this.doc.transact(() => this.bare(text));
+	}
+	/** The blank lines and breaks that are only shown stand as in `text`. One put right can change the next. */
+	private even(text: string): void {
+		for (let k = 0; k < 8 && this.toString() !== text; k++) {
+			// Blank lines shown above a break are fewer once the letters there end in one: they become letters too. The first try can
+			// make a letter of one that was shown, which changes nothing yet.
+			const less = this.less(text);
+			if (less) this.replace(less);
+			else this.bare(text);
+		}
+	}
+	/** The blank lines that `text` has more, if that is all. */
+	private less(text: string): Span | undefined {
+		const e = editOf(this.toString(), text);
+		return e && e.from === e.to && !e.insert.trim() ? e : undefined;
 	}
 	/** Whether all words of one slide are replaced by other words for the same slide: then only the lines that differ change. */
 	private sameSlide({ from, to, insert }: Span): boolean {
@@ -666,7 +701,7 @@ export class SlideDoc {
 	}
 	/** Where the text the writer meant has no room for a break, there is none: its letters are plain ones from now on. */
 	private bare(text: string): void {
-		for (let left = 2 * this.read().shown.length; left > 0 && this.toString() !== text; left--) {
+		for (let left = 2 * this.read().shown.length; left > 0 && this.toString() !== text && !this.less(text); left--) {
 			const { shown, text: now } = this.read();
 			const differs = editOf(now, text)?.from ?? 0;
 			const i = shown.findIndex((x) => x.pad + x.lead > 0 && x.from >= differs);
