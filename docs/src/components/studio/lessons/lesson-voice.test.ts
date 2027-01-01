@@ -176,6 +176,19 @@ describe('clipNarrator', () => {
 			n.dispose?.();
 		});
 
+		it('is never heard once it was cancelled, or the narrator was disposed', async () => {
+			for (const end of ['cancel', 'dispose'] as const) {
+				const { n, played, arrive } = setup();
+				const h = n.speak('Click PDF.', { signal: new AbortController().signal });
+				if (end === 'cancel') h.cancel();
+				else n.dispose?.();
+				arrive(true);
+				await h.done;
+				expect(played, end).toHaveLength(0);
+				n.dispose?.();
+			}
+		});
+
 		it('goes on without a voice when the list fails, or takes too long', async () => {
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
 			try {

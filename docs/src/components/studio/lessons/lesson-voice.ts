@@ -82,6 +82,8 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 	const folders = new Map<string, Promise<void>>();
 	// The folders whose list has not arrived yet; one leaves when it settles or has had its time.
 	const arriving = new Set<Promise<void>>();
+	// Lines waiting for a list: disposing ends the wait, so nothing speaks afterwards.
+	const waiting = new Set<() => void>();
 	// Clip bytes by url, fetched when the folder loads so a line plays the moment its beat starts.
 	const clips = new Map<string, Promise<ArrayBuffer>>();
 
@@ -172,9 +174,11 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 				};
 			});
 			o.signal.addEventListener('abort', stop, { once: true });
+			waiting.add(stop);
 			const done = (async () => {
 				while (!over && !lines.has(text) && arriving.size) await Promise.race([stopped, ...arriving]);
 				o.signal.removeEventListener('abort', stop);
+				waiting.delete(stop);
 				if (over) return;
 				handle = say();
 				await handle.done;
@@ -195,6 +199,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 			clips.clear();
 			folders.clear();
 			arriving.clear();
+			for (const stop of waiting) stop();
 		},
 	};
 }

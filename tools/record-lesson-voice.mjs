@@ -28,7 +28,8 @@
  * "Feybon", the voice gets a spelling it says right. A listening model confirms the whole line, and
  * how each word with two pronunciations ("present", "live") sounds, before the clip is kept, because
  * one spelling comes out differently from take to take. A miss is recorded again, up to TAKES times;
- * then the run names the line, moves on, and exits 1. A run that fails deletes no clip.
+ * then the run names the line, moves on, and exits 1. A run that fails deletes no clip of a
+ * folder that is still in use.
  *
  * THE WORD TRACK is the line's Cadenza caption track (the narrator's own estimate, at the same pace)
  * scaled to the clip's measured speech: the estimate supplies the rhythm, the clip supplies the
