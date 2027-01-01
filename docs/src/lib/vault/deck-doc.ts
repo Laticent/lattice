@@ -437,9 +437,10 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 			at += s.length;
 		}
 		end();
-		/** The last letter of the live copy of `gone`: the same letters, put in at the same place. */
-		const twinOf = (gone: Y.Item): Y.ID | null => {
-			const letters = (gone.content as { str?: string }).str;
+		/** The last letter of the live copy of `gone`, when that went as the second of two: the same letters, put in at the same place.
+		 *  What was typed after the one stands after the other. */
+		const twinOf = (gone: Y.Item, side: 'left' | 'right'): Y.ID | null => {
+			const letters = side === 'left' && gone.deleted && (gone.content as { str?: string }).str;
 			for (let i = letters ? gone.left : null; i && !Y.compareIDs(i.lastId, gone.origin); i = i.left) {
 				if (isOwn(i.id) || !stringOf(i).startsWith(letters as string) || !Y.compareIDs(i.origin, gone.origin) || !Y.compareIDs(i.rightOrigin, gone.rightOrigin)) continue;
 				return Y.getItemCleanEnd(tr, doc.store, Y.createID(i.id.client, i.id.clock + gone.length - 1)).lastId; // typed on behind it, in one go
@@ -453,12 +454,7 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 			const found: Y.Item[] = [];
 			let parted = 0;
 			for (let i = start[side]; i; i = i[side]) {
-				if (stop && Y.compareIDs(side === 'left' ? i.lastId : i.id, stop)) {
-					// Typed after a copy that went as the second of two: it stands after the one that stayed.
-					const stayed = side === 'left' && i.deleted ? twinOf(i) : null;
-					if (!stayed) break;
-					stop = stayed;
-				}
+				if (Y.compareIDs(side === 'left' ? i.lastId : i.id, stop) && !(stop = twinOf(i, side))) break;
 				if (!stringOf(i)) continue; // a mark, or letters that went
 				if (isBreak(i.id) && !found.length) parted = 1;
 				else if ([i.id, i.origin, i.rightOrigin].some(isOwn)) break;

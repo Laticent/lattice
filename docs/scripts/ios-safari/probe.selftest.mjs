@@ -790,11 +790,22 @@ if (process.env.PROBE === 'empty-deck') {
 	// The empty-deck tap, as run.mjs runs it after the Compose tap: empty the deck, a real touch on the start grid's
 	// background, read the caret, put the deck back. A first visit (nothing stored), so the Studio opens in Compose.
 	const EMPTY = withEditorHelper(fs.readFileSync(path.join(here, 'empty-deck-probe.js'), 'utf8'));
-	for (const { label, options } of shapes) {
+	// Each shape twice: as the Studio opens, and with the caret at the end of the source first, away from the lines the
+	// editor has drawn (#4747: only the drawn lines went).
+	const cases = shapes.flatMap((s) => [s, { ...s, label: `${s.label}, caret at the end`, atEnd: true }]);
+	for (const { label, options, atEnd } of cases) {
 		const context = await browser.newContext({ ...options, hasTouch: true });
 		const page = await context.newPage();
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, EMPTY);
+		if (atEnd) {
+			await page.evaluate(async () => {
+				await feybonEmptyDeckParts().showSource();
+				const view = feybonDeckView();
+				view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+				await new Promise((r) => setTimeout(r, 300)); // CodeMirror draws the lines round the caret on its next frames
+			});
+		}
 		const steps = [];
 		const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail: String(detail) });
 		let error;

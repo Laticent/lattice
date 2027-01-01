@@ -57,23 +57,32 @@ beforeEach(() => {
 	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 });
 
-/** Render on the doomed deck, hold the next deck's read, and delete the doomed deck: the switch is pending. */
-async function deleteWithSwitchPending(): Promise<{ release: () => void }> {
+/** Render on the doomed deck. */
+async function openShell(): Promise<void> {
 	const { default: StudioShell } = await import('./StudioShell');
-	const { loadDeckList } = await import('./studio-store');
 	render(<StudioShell options={options} />);
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15_000 });
 	await waitFor(() => expect(editorText()).toContain('keep me'));
+}
+/** The shelf's read of `ids` waits until the function this gives is run. */
+function hold(ids: string[]): () => void {
+	for (const id of ids) held.add(id);
+	let go!: () => void;
+	gate = new Promise((done) => {
+		go = done;
+	});
+	return () => {
+		held.clear();
+		go();
+	};
+}
+/** Render on the doomed deck, hold the next deck's read, and delete the doomed deck: the switch is pending. */
+async function deleteWithSwitchPending(): Promise<{ release: () => void }> {
+	const { loadDeckList } = await import('./studio-store');
+	await openShell();
 	const next = loadDeckList().find((d) => d.id !== 'doomed');
 	expect(next, 'a deck to move to').toBeDefined();
-	held.add(next?.id as string);
-	let release!: () => void;
-	gate = new Promise<void>((r) => {
-		release = () => {
-			held.clear();
-			r();
-		};
-	});
+	const release = hold([next?.id as string]);
 	await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
 	// The row's trash button shows on hover: the click goes to the button itself (decks.spec.ts does the same).
 	await waitFor(() => expect(document.querySelector('button[aria-label="Delete Doomed deck"]')).not.toBeNull());
@@ -131,18 +140,8 @@ it('two decks picked one after the other before the vault is read: the last one 
 	const names = ['bee', 'cee'];
 	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }, ...names.map((id) => ({ id, title: `${id} deck`, builtin: false }))]));
 	for (const id of names) localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(`# ${id} deck\n\n- text of ${id}\n`));
-	const { default: StudioShell } = await import('./StudioShell');
-	render(<StudioShell options={options} />);
-	await screen.findByLabelText('Deck source', undefined, { timeout: 15_000 });
-	await waitFor(() => expect(editorText()).toContain('keep me'));
-	for (const id of names) held.add(id);
-	let release!: () => void;
-	gate = new Promise<void>((done) => {
-		release = () => {
-			held.clear();
-			done();
-		};
-	});
+	await openShell();
+	const release = hold(names);
 	for (const id of names) {
 		await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
 		fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`${id} deck`) }));

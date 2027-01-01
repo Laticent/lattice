@@ -52,6 +52,14 @@ export const SPOKEN_TOURS: readonly string[] = TOURS.map((t) => t.id);
 
 export const tourMeta = (id: string): TourMeta => TOURS.find((t) => t.id === id) ?? TOURS[0];
 
+/** The tour "Go further" opens after `id` on this screen, or null for the lessons. A phone or tablet skips the
+ *  tours that need the desktop's controls, as the menus do. */
+export const nextTour = (id: string, desktop: boolean): TourMeta | null => {
+	let next = tourMeta(id).next;
+	while (next && !desktop && tourMeta(next).desktopOnly) next = tourMeta(next).next;
+	return next ? tourMeta(next) : null;
+};
+
 /** The scripts, fetched on the first start: they and the storyboard engine they compile to stay
  *  out of the Studio's startup bundle. */
 export const loadTours = (): Promise<typeof import('./build')> => import('./build');

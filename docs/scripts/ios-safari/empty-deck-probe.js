@@ -7,7 +7,7 @@
  * there is no keyboard until a tap, so the whole canvas below the line is that tap (StudioShell's `[data-start-grid]`
  * click calls `focusEmptyLine`). Only a real touch can show that Safari gives the editor the focus from that tap:
  *
- *   1. `feybonEmptyDeckPrep()` saves the deck's text, empties it the way a person does (select all in Source, delete),
+ *   1. `feybonEmptyDeckPrep()` saves the deck's text, empties it in Source (`feybonReplaceDeck`),
  *      goes back to Compose, waits for the "Start your deck" region, and returns a point on the grid's own background
  *      (not a tile or a link) once that point has held still for five frames;
  *   2. the caller taps that point;
@@ -39,36 +39,27 @@ globalThis.feybonEmptyDeckParts = () => {
 		const g = document.querySelector('[data-start-grid]');
 		return visible(g) ? g : null;
 	};
-	/** The Deck source editor's text: CodeMirror's lines, or the fallback textarea's value. */
-	const sourceText = (el) => (el instanceof HTMLTextAreaElement ? el.value : [...el.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n'));
-	/** Into Source, replace the whole text with `text` in one edit (studio-probe.js's `setDeck`), and read it back. */
-	const replaceSource = async (text) => {
+	/** The Deck source editor's whole text, through the editor: the drawn lines are only a part of a long deck. */
+	const sourceText = (el) => (el instanceof HTMLTextAreaElement ? el.value : feybonDeckView().state.doc.toString());
+	/** Source up, its editor visible: tap its button (or cell, on a phone) every 2 s until it is. */
+	const showSource = async () => {
 		await until(() => button('Markdown source'), 150000, 'a live Markdown source button');
+		const editor = () => visible(document.querySelector('[aria-label="Deck source"]'));
 		const t0 = Date.now();
-		while (!document.querySelector('[aria-label="Deck source"]') || !visible(document.querySelector('[aria-label="Deck source"]'))) {
+		while (!editor()) {
 			if (Date.now() - t0 > 150000) throw new Error('the Markdown source button never brought the editor up');
 			button('Markdown source')?.click();
 			const t = Date.now();
-			while (!visible(document.querySelector('[aria-label="Deck source"]')) && Date.now() - t < 2000) await sleep(100);
+			while (!editor() && Date.now() - t < 2000) await sleep(100);
 		}
-		const el = await feybonShowDeckEditor();
+		return feybonShowDeckEditor();
+	};
+	/** In Source, replace the whole text with `text` in one edit (show-editor.js `feybonReplaceDeck`), and read it back. */
+	const replaceSource = async (text) => {
+		const el = await showSource();
 		const before = sourceText(el);
-		// One space for "empty": WebKit's `delete` command leaves CodeMirror's text as it was (Playwright WebKit, iPhone shape),
-		// while `insertText` is the edit studio-probe.js's `setDeck` already relies on. A space is blank by the empty rule
-		// (`isBlankDeck` trims), so it is the same deck a person who selects all and deletes ends up with.
-		const put = text || ' ';
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) {
-			el.select();
-			if (!document.execCommand('insertText', false, put)) {
-				el.value = put;
-				el.dispatchEvent(new Event('input', { bubbles: true }));
-			}
-		} else {
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, put);
-		}
-		await until(() => sourceText(el).trim() === text.trim(), 10000, `the Deck source to read ${text ? 'the saved deck' : 'empty'}`);
+		feybonReplaceDeck(el, text);
+		await until(() => sourceText(el) === text, 10000, `the Deck source to read ${text ? 'the saved deck' : 'empty'}`);
 		el.blur();
 		return before;
 	};
@@ -82,7 +73,7 @@ globalThis.feybonEmptyDeckParts = () => {
 			while (!pm() && Date.now() - t < 2000) await sleep(100);
 		}
 	};
-	return { visible, until, pm, grid, replaceSource, showCompose };
+	return { visible, until, pm, grid, showSource, replaceSource, showCompose };
 };
 
 globalThis.feybonEmptyDeckPrep = async () => {
