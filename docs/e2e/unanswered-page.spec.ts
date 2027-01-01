@@ -46,6 +46,9 @@ function stop(server: Server) {
 	server.close();
 }
 
+/** Whether the worker holds the note that the saved Studio starts. */
+const startNoted = (page: Page) => page.evaluate(async () => (await (await caches.open('feybon-v1-assets')).keys()).some((key) => key.url.includes('/started/')));
+
 /** Opens the Studio twice, so that the worker holds the page and its files. */
 async function visit(page: Page, url: string) {
 	await page.goto(url);
@@ -54,8 +57,17 @@ async function visit(page: Page, url: string) {
 	await page.reload();
 	await waitForStudioPaint(page);
 	// The page tells the worker that it started once it idles, seconds after its first slide.
-	await expect.poll(() => page.evaluate(async () => (await (await caches.open('feybon-v1-assets')).keys()).some((key) => key.url.includes('/started/'))), { timeout: 60_000 }).toBe(true);
+	await expect.poll(() => startNoted(page), { timeout: 60_000 }).toBe(true);
 	await workerStoreSettled(page);
+}
+
+/** Saves the Studio, publishes a newer one, and opens it on a line too slow for every page: the older one comes. */
+async function openOlder(page: Page, { url, line }: Awaited<ReturnType<typeof site>>) {
+	await visit(page, url);
+	Object.assign(line, { newer: true, published: true, slow: true });
+	await page.goto(url);
+	await waitForStudioPaint(page);
+	await expect(page.locator('html[data-newer]')).toHaveCount(0);
 }
 
 function inEveryBrowser(title: string, body: (args: Pick<PlaywrightTestArgs, 'page'>) => Promise<void>) {
@@ -128,13 +140,7 @@ inEveryBrowser('the saved Studio, opened on a slow line, lacks a part that was n
 	try {
 		// As on a phone that fetches nothing ahead: the presenter is not stored before the first press.
 		s.line.noPresenter = true;
-		await visit(page, s.url);
-		s.line.newer = true;
-		s.line.published = true;
-		s.line.slow = true;
-		await page.goto(s.url);
-		await waitForStudioPaint(page);
-		await expect(page.locator('html[data-newer]')).toHaveCount(0);
+		await openOlder(page, s);
 		await page.getByRole('button', { name: /^present/i }).first().click();
 		await page.getByRole('button', { name: /^reload/i }).first().click();
 		await expect(page.locator('html[data-newer]')).toHaveCount(1, { timeout: 30_000 });
@@ -147,19 +153,12 @@ inEveryBrowser('the saved Studio, opened on a slow line, lacks a part that was n
 inEveryBrowser('on a line too slow for every page, a saved Studio opens as the older version once, and then as the new one', async ({ page }) => {
 	test.setTimeout(180_000);
 	const s = await site();
-	const newer = page.locator('html[data-newer]');
 	try {
-		await visit(page, s.url);
-		s.line.newer = true;
-		s.line.published = true;
-		s.line.slow = true;
-		await page.goto(s.url);
-		await waitForStudioPaint(page);
-		await expect(newer).toHaveCount(0);
+		await openOlder(page, s);
 		// The late answer arrives while the older version is in use, and ends its right to open on silence.
-		await expect.poll(() => page.evaluate(async () => (await (await caches.open('feybon-v1-assets')).keys()).some((key) => key.url.includes('/started/'))), { timeout: 30_000 }).toBe(false);
+		await expect.poll(() => startNoted(page), { timeout: 30_000 }).toBe(false);
 		await page.reload();
-		await expect(newer).toHaveCount(1);
+		await expect(page.locator('html[data-newer]')).toHaveCount(1);
 		await waitForStudioPaint(page);
 	} finally {
 		stop(s.server);
