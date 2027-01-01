@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { lineKey } from '../../../../../tools/lib/lesson-voice-key.mjs';
+import { voiceListsVersion } from '../../../lib/voice-lists-version.mjs';
 import { TOUR_FOLDERS, TOUR_VOICE } from '../tours/lines';
 import { clipNarrator, type VoiceManifest, warmVoiceList } from './lesson-voice';
 import { LESSON_LINES, SHARED_LINES, SHARED_VOICE_DIR } from './lines';
@@ -128,6 +130,43 @@ describe('clipNarrator', () => {
 		expect(n.has('Click PDF.')).toBe(true);
 		expect(asked.filter((u) => u === '/w/a/voice.json')).toHaveLength(1);
 		expect(asked.filter((u) => u === '/w/b/voice.json')).toHaveLength(2);
+		n.dispose?.();
+	});
+
+	it('new recordings are asked for at a new address, which no browser has saved', async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-'));
+		const write = (file: string) => {
+			fs.mkdirSync(path.join(dir, 'a'), { recursive: true });
+			fs.writeFileSync(path.join(dir, 'a', 'voice.json'), JSON.stringify({ lines: [{ text: 'Click PDF.', file }] }));
+			return voiceListsVersion(dir);
+		};
+		const first = write('k.mp3');
+		expect(write('k.mp3'), 'the same recordings keep their address').toBe(first);
+		expect(write('k2.mp3')).not.toBe(first);
+		fs.rmSync(dir, { recursive: true });
+		vi.stubGlobal('__FEYBON_VOICE_LISTS__', 'abc123');
+		const asked: string[] = [];
+		const get = async (url: string) => {
+			asked.push(url);
+			return { ok: true, json: async () => ({ lines: [] }), arrayBuffer: async () => new ArrayBuffer(0) };
+		};
+		warmVoiceList('c', { base: '/x', fetch: get });
+		const n = clipNarrator({ base: '/x', fetch: get });
+		await Promise.all([n.load('c'), n.load('d')]);
+		vi.unstubAllGlobals();
+		expect(asked).toEqual(['/x/c/voice.json?v=abc123', '/x/d/voice.json?v=abc123']);
+		n.dispose?.();
+	});
+
+	it('offline, a list saved before the last release still speaks', async () => {
+		const match = vi.fn(async () => new Response(JSON.stringify({ lines: [{ text: 'Click PDF.', file: 'k.mp3' }] })));
+		vi.stubGlobal('caches', { match });
+		const offline = async () => Promise.reject(new TypeError('offline'));
+		const n = clipNarrator({ base: '/x', fetch: offline });
+		await n.load('e');
+		expect(n.has('Click PDF.')).toBe(true);
+		expect(match).toHaveBeenCalledWith(expect.stringContaining('/x/e/voice.json'), { ignoreSearch: true });
+		vi.unstubAllGlobals();
 		n.dispose?.();
 	});
 

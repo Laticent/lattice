@@ -48,7 +48,7 @@ test('Welcome on a phone, then the card at every width: Go further offers the ne
 
 test('Welcome on an upright tablet: Go further starts Present, and a tablet wide enough for the desktop layout is offered Read @mobile @webkit-tablet', async ({ page }) => {
 	const lists: string[] = [];
-	page.on('request', (r) => r.url().endsWith('/voice.json') && lists.push(new URL(r.url()).pathname));
+	page.on('request', (r) => r.url().includes('/voice.json') && lists.push(new URL(r.url()).pathname));
 	const next = await finishWelcome(page, TABLET);
 	await expect(next).toHaveText('Go further: present tour');
 	// The card fetched the voice of the tour it offers, before the press.

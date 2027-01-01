@@ -20,8 +20,7 @@
  *     (engine, runtime, theme CSS, KaTeX, Mermaid) AND Astro's own /_astro/ build chunks
  *     (the docs pages' JS/CSS). No revalidation — this is the bulk of the cache, and
  *     re-fetching it on every reload was pure waste (the reload storm #storage surfaced).
- *   • The Studio catalog JSON and the tours' and lessons' lists of recordings  network-first,
- *     cache fallback offline or when the server stays silent for DATA_WAIT_MS (FRESH_DATA).
+ *   • The Studio catalog JSON  network-first, cache fallback offline (FRESH_DATA).
  *   • Other same-origin assets  stale-while-revalidate (a page's inline image, the
  *     manifest, favicon — things that CAN change at a stable url).
  *     Heavy downloadables (.pdf/.pptx/.zip) are never cached — they'd blow the
@@ -457,29 +456,20 @@ async function networkFirst(event) {
 
 /**
  * Network-first for a same-origin DATA file whose name never changes but whose bytes change
- * with every deploy: the Studio's layout catalog, its modifier vocabulary, and the lists of
- * recordings of the tours and lessons. Stale-while-revalidate served the PREVIOUS deploy's
- * file on the first open after a deploy, so the add-slide gallery searched a catalog without
- * the layouts just shipped (owner, 2026-11-23), and a tour would speak the recordings just replaced.
- * Online it is always the current file; offline, or when the server stays silent for DATA_WAIT_MS, it is
- * the last good copy. That wait is just under the 10 s a tour's first line waits for its list (LIST_WAIT_MS,
- * lesson-voice.ts). Only `ok` responses are stored, a late one too.
+ * with every deploy: the Studio's layout catalog and its modifier vocabulary. Stale-while-
+ * revalidate served the PREVIOUS deploy's catalog on the first open after a deploy, so the
+ * add-slide gallery searched a catalog without the layouts just shipped (owner, 2026-11-23).
+ * Online it is always the current file; offline it falls back to the last good copy, so the
+ * Studio still opens with a gallery. Only `ok` responses are stored.
  */
-const FRESH_DATA = /\/(studio\/(component-catalog|modifier-vocab)|lesson-voice\/[^/]+\/voice)\.json$/;
-const DATA_WAIT_MS = 8000;
+const FRESH_DATA = /\/studio\/(component-catalog|modifier-vocab)\.json$/;
 async function networkFirstData(event, cacheName) {
-	const ask = fetch(event.request);
-	event.waitUntil(ask.then((response) => response.ok && put(cacheName, event.request, response.clone())).catch(() => {}));
-	let timer;
-	const silent = new Promise((resolve) => {
-		timer = setTimeout(resolve, DATA_WAIT_MS);
-	});
 	try {
-		return await Promise.race([ask, silent.then(() => caches.match(event.request)).then((saved) => saved || ask, () => ask)]);
+		const response = await fetch(event.request);
+		if (response.ok) event.waitUntil(put(cacheName, event.request, response.clone()));
+		return response;
 	} catch {
 		return (await caches.match(event.request)) || Response.error();
-	} finally {
-		clearTimeout(timer);
 	}
 }
 

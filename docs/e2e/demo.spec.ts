@@ -67,7 +67,7 @@ test('@smoke the Show Me menu lists the tour, and it builds a deck and completes
 test('@crosswidth opening Show me fetches the tours’ clip lists, before any press', async ({ page }) => {
 	await gotoStudio(page);
 	const lists: string[] = [];
-	page.on('request', (r) => r.url().endsWith('/voice.json') && lists.push(new URL(r.url()).pathname));
+	page.on('request', (r) => r.url().includes('/voice.json') && lists.push(new URL(r.url()).pathname));
 	await openShowMe(page);
 	await expect(page.locator('[data-tour="welcome"]')).toBeVisible();
 	await expect.poll(() => lists).toContain('/lesson-voice/tour/voice.json');

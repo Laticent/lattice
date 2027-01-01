@@ -25,6 +25,10 @@ export { SHARED_VOICE_DIR } from './lines';
 
 /** Where the recorder writes, as served. */
 export const LESSON_VOICE_BASE = '/lesson-voice';
+/** The fingerprint of every list, set by the build (src/lib/voice-lists-version.mjs). Absent under test. */
+declare const __FEYBON_VOICE_LISTS__: string | undefined;
+/** A folder's clip list. The fingerprint gives new recordings a new address, so no saved copy of an old list answers. */
+const listUrl = (base: string, dir: string) => `${base}/${dir}/voice.json${typeof __FEYBON_VOICE_LISTS__ === 'undefined' ? '' : `?v=${__FEYBON_VOICE_LISTS__}`}`;
 /** Must match the recorder's PACE, or the word track and the estimate time a line differently. */
 const PACE = 'moderate';
 /** How long after a folder was asked for its lines still wait for the clip list, before they go on as captions. */
@@ -51,10 +55,17 @@ export type ClipNarrator = Narrator & {
 type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
 
 const readList = (get: Fetch, url: string): Promise<VoiceManifest> =>
-	get(url).then((r) => {
-		if (!r.ok) throw new Error(`lesson voice: no ${url}`);
-		return r.json() as Promise<VoiceManifest>;
-	});
+	get(url)
+		.then((r) => {
+			if (!r.ok) throw new Error(`lesson voice: no ${url}`);
+			return r.json() as Promise<VoiceManifest>;
+		})
+		.catch(async (e) => {
+			// Offline, with new recordings out that this browser has not fetched: the list it saved before still speaks.
+			const saved = await globalThis.caches?.match(url, { ignoreSearch: true });
+			if (!saved) throw e;
+			return saved.json() as Promise<VoiceManifest>;
+		});
 
 /** Clip lists fetched before anyone pressed start, by url. */
 const warmed = new Map<string, Promise<VoiceManifest>>();
@@ -62,7 +73,7 @@ const warmed = new Map<string, Promise<VoiceManifest>>();
 /** Fetch a folder's clip list ahead of the press, so the first line has its voice at once. Needs no gesture: it
  *  opens no AudioContext and fetches no clip. Never rejects, and a list that failed is asked for again. */
 export function warmVoiceList(dir: string, opts: { base?: string; fetch?: Fetch } = {}): void {
-	const url = `${opts.base ?? LESSON_VOICE_BASE}/${dir}/voice.json`;
+	const url = listUrl(opts.base ?? LESSON_VOICE_BASE, dir);
 	if (warmed.has(url)) return;
 	const list = readList(opts.fetch ?? ((u, init) => fetch(u, init)), url);
 	warmed.set(url, list);
@@ -123,7 +134,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 		load(dir: string): Promise<void> {
 			let p = folders.get(dir);
 			if (!p) {
-				const url = `${base}/${dir}/voice.json`;
+				const url = listUrl(base, dir);
 				p = (warmed.get(url)?.catch(() => readList(get, url)) ?? readList(get, url))
 					.then((m) => {
 						for (const l of m.lines ?? []) {
