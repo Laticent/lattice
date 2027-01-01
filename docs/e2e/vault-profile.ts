@@ -37,8 +37,9 @@ export const test = base.extend<{ profile: BrowserContext }>({
 	},
 });
 
-/** The shipped direction: `gotoStudio` keeps decks in localStorage unless the key already says `vault`. */
-export async function onVault(page: Page): Promise<void> {
+/** The shipped direction: `gotoStudio` keeps decks in localStorage unless the key already says `vault`. A context of a spec's
+ *  own needs `storageState: storagePin({ deck: false })` as well, or the suite's pin is there first. */
+export async function onVault(page: Page | BrowserContext): Promise<void> {
 	await page.addInitScript(() => {
 		if (localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'vault');
 	});
@@ -136,6 +137,17 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 
 /** The open deck's id, from the Studio's own record of it. */
 export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId as string | undefined);
+
+/** The open deck's text once the vault holds it, and '' while it does not: this tab's startup copy, when its hash is the
+ *  stored file's. */
+export async function savedText(page: Page): Promise<string> {
+	const copy = await page.evaluate(() => {
+		const own = JSON.parse(sessionStorage.getItem('feybon-studio-tab-boot-src') ?? 'null');
+		return (own ?? JSON.parse(localStorage.getItem('feybon-studio-boot-src') ?? 'null')) as { id?: string; text?: string } | null;
+	});
+	if (!copy?.id || copy.text === undefined) return '';
+	return (await storedDecks(page))[`Decks/${copy.id}.md`] === (await sha(page, copy.text)) ? copy.text : '';
+}
 
 /** This tab has the built-in deck `id` open, its vault is ready, and nothing ever saved the deck: no mark in the index, no
  *  file in the vault, no key. A test about a never-saved deck says so first, or it could pass on a saved one. */
