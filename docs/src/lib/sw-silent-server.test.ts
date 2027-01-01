@@ -22,9 +22,16 @@ class Store {
 		const body = this.entries.get(url) ?? (opts?.ignoreSearch ? this.entries.get(url.split('?')[0]) : undefined);
 		return body === undefined ? undefined : new Response(body);
 	};
-	put = async (r: string | { url: string }, response: Response) => void this.entries.set(typeof r === 'string' ? r : r.url, await response.text());
+	/** Runs while the next entry is being written. */
+	meanwhile?: () => Promise<void>;
+	put = async (r: string | { url: string }, response: Response) => {
+		const meanwhile = this.meanwhile;
+		this.meanwhile = undefined;
+		await meanwhile?.();
+		this.entries.set(typeof r === 'string' ? r : r.url, await response.text());
+	};
 	keys = async () => [...this.entries.keys()].map((url) => ({ url }));
-	delete = async (r: { url: string }) => this.entries.delete(r.url);
+	delete = async (r: string | { url: string }) => this.entries.delete(typeof r === 'string' ? r : r.url);
 }
 
 /** A worker whose server answers a page only when `answer` or `fail` is called, and any other file at once. */
@@ -39,13 +46,13 @@ function worker() {
 		return (await pages.match(r, opts)) ?? assets.match(r, opts);
 	};
 	const dropped = vi.fn();
-	let answer = (_body?: string) => {};
+	let answer = (_body?: string, _status?: number) => {};
 	let fail = () => {};
 	const fetch = (r: string | { url: string }) => {
 		if (typeof r === 'string') return Promise.resolve(new Response('fetched'));
 		if (/_astro|\/v\//.test(r.url)) return Promise.resolve(new Response('', { status: gone.has(r.url) ? 404 : 200 }));
 		return new Promise<Response>((resolve, reject) => {
-			answer = (body = 'server') => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()), cancel: dropped })));
+			answer = (body = 'server', status = 200) => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()), cancel: dropped }), { status }));
 			fail = () => reject(new TypeError('the line dropped'));
 		});
 	};
@@ -56,6 +63,8 @@ function worker() {
 		assets: assets.entries,
 		broken,
 		gone,
+		/** Does this while the worker writes its next file. */
+		whileWriting: (act: () => Promise<void>) => void (assets.meanwhile = act),
 		/** The page in use asks for one of its files. */
 		async file(url: string) {
 			const waits: Promise<unknown>[] = [];
@@ -66,7 +75,7 @@ function worker() {
 		},
 		shown,
 		dropped,
-		answer: (body?: string) => answer(body),
+		answer: (body?: string, status?: number) => answer(body, status),
 		fail: () => fail(),
 		open(url = PAGE) {
 			const request = { url, method: 'GET', mode: 'navigate', cache: 'default', headers: { has: () => false } };
@@ -193,6 +202,34 @@ describe('sw.js: a server that says nothing', () => {
 		sw.answer();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(sw.shown).toEqual(['server']);
+	});
+
+	it('keeps waiting when that file is found gone while the page\'s own message is still being noted', async () => {
+		const sw = await saved();
+		const present = `${SITE}/_astro/present.js`;
+		sw.gone.add(present);
+		sw.assets.delete(engineFile(A, 'started/studio/'));
+		sw.whileWriting(() => sw.file(present));
+		await sw.started();
+		for (const _ of ['the first Reload', 'the next one']) {
+			sw.open();
+			await vi.advanceTimersByTimeAsync(6500);
+		}
+		expect(sw.shown).toEqual([]);
+	});
+
+	it('keeps waiting when the server answered with an error page since', async () => {
+		const sw = await saved();
+		const present = `${SITE}/_astro/present.js`;
+		sw.gone.add(present);
+		await sw.file(present);
+		sw.open();
+		sw.answer('down', 503);
+		await vi.advanceTimersByTimeAsync(0);
+		await sw.started();
+		sw.open();
+		await vi.advanceTimersByTimeAsync(6500);
+		expect(sw.shown).toEqual(['down']);
 	});
 
 	it('still opens it after a file that never existed: the dark half of a palette that has none', async () => {

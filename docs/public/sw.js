@@ -384,6 +384,7 @@ async function noteStarted(url, { engine, files }) {
 	const engineFiles = (await assets.keys()).map((key) => new URL(key.url).pathname).filter((path) => path.match(HASH_DIR)?.[1] === engine && !path.includes('/started/'));
 	const text = JSON.stringify({ own, engineFiles });
 	if ((await (await assets.match(note))?.text()) !== text) await put(ASSETS, note, new Response(text));
+	if (serverMovedOn) await assets.delete(note); // a script was gone while this was written (`fileGone`)
 }
 self.addEventListener('message', (event) => {
 	if (event.data?.type === 'studio-started') event.waitUntil(noteStarted(event.source.url, event.data).catch(() => {}));
