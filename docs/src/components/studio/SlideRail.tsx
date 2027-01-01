@@ -129,10 +129,10 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		nav.scrollTo({ left: Math.max(0, Math.min(left, nav.scrollWidth - nav.clientWidth)), behavior: animate && !reduce ? 'smooth' : 'auto' });
 	}, []);
-	// A rail that MOUNTS (back from the article view, a phone rotated back from landscape)
-	// starts at scrollLeft 0: center it at once, without animating — and, if it has no width
-	// yet, the first time it gets one. Never again on a resize, which would fight a reader who
-	// has scrolled the rail by hand.
+	// A rail that comes ON SHOW starts at scrollLeft 0: center it at once, without animating. It comes on show when it
+	// mounts (back from the article view) and when its hidden row is shown again: a phone turned sideways hides the row,
+	// and a browser drops the scroll position of what it does not draw. Its width going from 0 to something tells of both.
+	// Never on another resize, which would fight a reader who has scrolled the rail by hand.
 	const observerRef = React.useRef<ResizeObserver | null>(null);
 	const wheelOffRef = React.useRef<(() => void) | null>(null);
 	const liftOffRef = React.useRef<(() => void) | null>(null);
@@ -150,11 +150,12 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 			liftOffRef.current = nav && stack ? liftToastsOver(stack, nav) : null;
 			navRef.current = nav;
 			center(nav, false);
-			if (nav && !nav.clientWidth && typeof ResizeObserver !== 'undefined') {
+			if (nav && typeof ResizeObserver !== 'undefined') {
+				let shown = nav.clientWidth > 0;
 				const ro = new ResizeObserver(() => {
-					if (!nav.clientWidth) return;
-					ro.disconnect();
-					center(nav, false);
+					const now = nav.clientWidth > 0;
+					if (now && !shown) center(nav, false);
+					shown = now;
 				});
 				ro.observe(nav);
 				observerRef.current = ro;

@@ -270,11 +270,9 @@ test('@parity the slide navigator keeps the current slide in view', async ({ pag
 });
 
 test('@parity a slide navigator that remounts comes back centered on the current slide', async ({ page }) => {
-	// Rotating a phone to landscape hides the strip (the cinema morph keeps its row mounted, so the map
-	// it may hold survives) and rotating back mounts a fresh rail at scrollLeft 0. Found by an
-	// independent checker; measured before the fix with the last slide's pill at 855-950px against a
-	// rail spanning 172-378px. The rail is HIDDEN in landscape, not gone: an earlier version of this
-	// test waited for `toHaveCount(0)` and failed on every run once the row stayed mounted.
+	// Turning a phone sideways hides the strip's row, and a browser drops the scroll place of what it does not draw, so
+	// the strip comes back at its start. Measured before the fix with the last slide's pill at 855-950px against a rail
+	// spanning 172-378px. The rail is hidden sideways, not gone. Three engines: turn-keeps-strip-and-fit.spec.ts.
 	test.skip((page.viewportSize()?.width ?? 1440) >= 600, 'the landscape-phone layout is the remount a phone can reach');
 	const n = await slideCount(page);
 	const rail = page.locator('nav[aria-label="Slide navigator"]');
@@ -502,9 +500,8 @@ test('@parity resizing the pane while zoomed never blanks the slide', async ({ p
 
 	// TWO outcomes are correct here, and which one a project gets depends on whether
 	// the new geometry crosses a layout branch: either the slide is STILL ZOOMED (the
-	// pan re-bound against the new box), or the holder remounted and zoom RESET to fit
-	// — a fresh controller starts at fit and now announces it, so the badge goes with
-	// it. Asserting one specific outcome would be asserting this project's breakpoints.
+	// pan re-bound against the new box), or the window now counts as a phone turned
+	// sideways and the turn RESET zoom to fit, so the badge goes with it. Asserting one specific outcome would be asserting this project's breakpoints.
 	// What must never happen is the third state: zoomed, but no longer covering its
 	// box — which is the blank preview this test exists for.
 	const state = await page.evaluate(() => {

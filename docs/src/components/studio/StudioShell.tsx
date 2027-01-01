@@ -6394,6 +6394,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		zoomRef.current?.reset();
 	}, [slideNo, viewSection]);
+	// A turned phone starts at fit too: sideways the slide is alone on the screen, with no "400%" badge to press.
+	// Before the paint, so the slide is never drawn zoomed in the new shape first.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the turn IS the trigger; the handle is a ref.
+	React.useLayoutEffect(() => {
+		zoomRef.current?.reset();
+	}, [landscapePhone]);
 	// Arrow keys (and PageUp/PageDown, what a presentation clicker emits) turn the
 	// deck from anywhere in the shell that isn't a typing target — so Read, where
 	// there is no editor at all, arrows straight through, and Write/Craft arrow
