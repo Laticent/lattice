@@ -61,8 +61,8 @@ export const LESSON_LINES = {
 		pick: 'Pick this palette.',
 		back: 'Now go back to your slides. Press here.',
 		/** A phone steps back through Settings and the menu too. */
-		again: 'Once more.',
-		last: 'And one last time.',
+		again: 'Press it once more.',
+		last: 'Press it one last time.',
 		done: 'Same slides, new colors. A deck that sets its own palette keeps it; change that in Slide & deck.',
 	},
 	present: {
