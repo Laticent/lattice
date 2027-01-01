@@ -1146,6 +1146,44 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		}
 	});
 
+	it('are not said to be for a slide that only reads like theirs, its notes aside', async () => {
+		const twin = '# Two\n\n<!-- @note{another slide} -->';
+		const d = deck(1, [one, two, twin]);
+		type(`${SAY} for this slide`, 'about two');
+		const waits = () => document.querySelector('[data-waiting-words] p')?.textContent;
+		d.set([one, twin]);
+		await settle();
+		expect(waits()).toContain('was deleted');
+		expect(screen.queryByRole('button', { name: 'Put on slide 2' })).toBeNull();
+		// A reload knows it too.
+		d.close();
+		d.reopen();
+		expect(waits()).toContain('was deleted');
+		// Theirs is back, exactly as it was: now it is known.
+		d.set([one, two, twin]);
+		await settle();
+		expect(screen.getByRole('button', { name: 'Put on slide 2' })).toBeTruthy();
+		expect(saved(d, 'about two')).toEqual([]);
+	});
+
+	it('wait when the slide came back and went again, and somebody then typed one like it', async () => {
+		const d = deck(1, [one, two, three]);
+		type(`${SAY} for this slide`, 'about two');
+		d.set([one, three]);
+		await settle();
+		box(`${SAY} for a deleted slide`).focus(); // its author is in the box, so the words stay there
+		d.set([one, two, three]);
+		await settle();
+		d.set([one, three]);
+		await settle();
+		d.set([one, '# Two']); // typed over slide three: no slide more
+		await settle();
+		act(() => box(`${SAY} for a deleted slide`).blur());
+		await settle();
+		expect(saved(d, 'about two')).toEqual([]);
+		expect(waitingWords(DECK)).toHaveLength(1);
+	});
+
 	it('wait when a co-editor wrote in the field before the slide went', async () => {
 		const d = deck();
 		type(`${SAY} for this slide`, 'mine');

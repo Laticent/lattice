@@ -1130,6 +1130,30 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await studioUndo(third).click();
 		await bothHold(pair, (x) => ['from the guest', 'from the host'].every((w) => x.split(w).length === 2 && /# Two[^#]*$/.test(x.split(w)[0])), 'the words of both are not on their slide once');
 		for (const page of [host, guest]) await expect(page.locator('[data-waiting-words]')).toHaveCount(0);
+
+		// The slide is back while its author is still in the box. One press on Discard, or Tab to it and Enter, discards the
+		// words: they don't go on the slide as the box is left, which would take the button away from under the press.
+		const box = host.getByLabel(/^Handout for a deleted slide$/);
+		const discard = host.getByRole('button', { name: 'Discard' });
+		for (const by of ['a press', 'Tab'] as const) {
+			await typeOnTwo(host, 'Handout for this slide', 'not wanted');
+			await deleteTwo(third);
+			await expect(box).toBeFocused();
+			await studioUndo(third).click();
+			await expect(host.getByRole('button', { name: 'Put on slide 2' })).toBeVisible();
+			if (by === 'a press') {
+				await discard.hover();
+				await host.mouse.down();
+				await expect(box).not.toBeFocused();
+				await host.mouse.up();
+			} else {
+				for (let n = 0; n < 2; n++) await host.keyboard.press('Tab');
+				await expect(discard).toBeFocused();
+				await host.keyboard.press('Enter');
+			}
+			await expect(host.locator('[data-waiting-words]'), by).toHaveCount(0);
+			expect(await sourceOf(host), by).not.toContain('not wanted');
+		}
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {

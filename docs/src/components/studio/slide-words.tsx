@@ -34,8 +34,8 @@ export type Here = {
 	pin?: (source: string, who?: string) => void;
 	/** The place in the deck of the slide `unit`, or -1 when it was deleted. */
 	placeOf: (unit: UnitId | undefined, start?: Start) => number;
-	/** The slide that the waiting words `id` were typed for has just gone. */
-	went?: (id: string, slide: string) => void;
+	/** The slide that the waiting words `id` were typed for has just gone. Whether no other slide reads like it. */
+	went?: (id: string, slide: string) => boolean;
 };
 
 let seq = 0;
@@ -79,8 +79,8 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	const alive = React.useRef(new Map<string, Owner>());
 	const wait = (o: Owner) => {
 		const gone = o.deckId === here.deckId && place() < 0;
-		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone });
-		if (gone) here.went?.(key, o.slide);
+		const alone = gone && here.went?.(key, o.slide);
+		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone, alone });
 		if (!gone) alive.current.set(key, o);
 		owner.current = undefined;
 	};
@@ -124,8 +124,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			alive.current.delete(id);
 			if (!known) continue; // another deck: when this one opens again, its slides have new ids
 			const words = waitingWords(w.deckId).find((x) => x.id === id);
-			if (words) keepWords(w.deckId, { ...words, gone: true });
-			if (words) here.went?.(id, words.slide);
+			if (words) keepWords(w.deckId, { ...words, gone: true, alone: here.went?.(id, words.slide) });
 		}
 		const o = owner.current;
 		if (!o || !unsaved(o)) return;
@@ -196,9 +195,9 @@ function alike(slides: readonly string[], slide: string, read = bare): number {
 	return mine && same.length === 1 ? same[0] : -1;
 }
 /** The slide `words` were typed for, or -1: the one that reads exactly like it, else the one that differs only in its notes. */
-function slideBack(slides: readonly string[], { slide }: WaitingWords): number {
+function slideBack(slides: readonly string[], { slide, gone, alone }: WaitingWords): number {
 	const at = alike(slides, slide, (s) => s.trim());
-	return at < 0 ? alike(slides, slide) : at;
+	return at < 0 && (!gone || alone) ? alike(slides, slide) : at;
 }
 
 /** The box and buttons of waiting words, marked with the words' id. */
@@ -224,8 +223,12 @@ function useGoBack(deckId: string, gone: React.RefObject<Map<string, boolean>>, 
 	React.useEffect(() => {
 		const before = drawn.current;
 		drawn.current = slides;
-		if (before === slides || slides.length <= before.length) return;
-		for (const w of list) if (gone.current.has(w.id) && alike(before, w.slide) < 0 && alike(slides, w.slide) >= 0) gone.current.set(w.id, true);
+		if (before === slides) return;
+		for (const w of list) {
+			if (!gone.current.has(w.id)) continue;
+			if (alike(slides, w.slide) < 0) gone.current.set(w.id, false);
+			else if (slides.length > before.length && alike(before, w.slide) < 0) gone.current.set(w.id, true);
+		}
 	});
 	const waits = list.length > 0;
 	React.useEffect(() => {
@@ -290,7 +293,9 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 	const gone = React.useRef(new Map<string, boolean>());
 	const went = (id: string, slide: string) => {
 		const mine = bare(slide);
-		if (splitSlides(stripFrontMatter(source)).every((s) => bare(s) !== mine)) gone.current.set(id, false);
+		const alone = splitSlides(stripFrontMatter(source)).every((s) => bare(s) !== mine);
+		if (alone) gone.current.set(id, false);
+		return alone;
 	};
 	const here: Here = { deckId, unit, chunk, source, slideNumber, pin, went, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
 	const saved = React.useMemo(() => ({ note: slideNote(chunk, 'note'), say: slideNote(chunk, 'say'), alt: slideNote(chunk, 'alt'), handout: slideNote(chunk, 'handout') }), [chunk]);

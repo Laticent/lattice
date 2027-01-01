@@ -19,6 +19,8 @@ export type WaitingWords = {
 	was?: string;
 	/** Their slide was deleted. Otherwise the panel closed on words that were not saved. */
 	gone?: boolean;
+	/** No other slide read like theirs, its notes aside, when it went. Without that only one that reads exactly like it can be theirs. */
+	alone?: boolean;
 };
 
 const isWaiting = (x: unknown): x is WaitingWords => {
