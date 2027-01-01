@@ -781,6 +781,8 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		let passed: string[][] = [];
 		/** The newest shared deck, where it is not drawn yet. */
 		let newest: string[] | null = null;
+		/** What the author does after a draw and before its effects. */
+		let midway: (() => void) | null = null;
 		const pin = vi.fn();
 		// A deck that is opened again has new ids.
 		const name = (s: string) => `${opened} ${s.split('\n')[0]}`;
@@ -794,7 +796,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			return true;
 		});
 		const body = () => (
-			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={units()[here] as UnitId} placeOf={(u) => units().indexOf(String(u))} lintVocab={lintVocab} catalog={catalog} starters={STARTERS} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} shared={{ between: (_, to) => [...passed.map(join), to], seed: () => join(newest ?? slides) }} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
+			<SlideContextBody open deckId={id} chunk={slides[here]} source={join(slides)} slideNumber={here + 1} unit={units()[here] as UnitId} placeOf={(u) => units().indexOf(String(u))} lintVocab={lintVocab} catalog={catalog} starters={STARTERS} savedFinish={[]} onMutate={onMutate} pin={live ? pin : undefined} shared={{ between: (_, to) => { midway?.(); return [...passed.map(join), to]; }, seed: () => join(newest ?? slides) }} view="list" tier="advanced" onTierChange={vi.fn()} query={query} />
 		);
 		let view: ReturnType<typeof render> | null;
 		function draw() {
@@ -808,6 +810,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 			/** Draws `next` while the session has `then` already. */
 			setLate: (next: string[], then: string[]) => { slides = next; newest = then; draw(); },
 			arrive: () => { slides = newest as string[]; newest = null; draw(); },
+			midway: (f: () => void) => { midway = () => { midway = null; f(); }; },
 			/** Several changes that are drawn at once. */
 			setAtOnce: (...all: string[][]) => { passed = all.slice(0, -1); slides = all.at(-1) as string[]; draw(); passed = []; },
 			refuse: (v: boolean) => { refuse = v; },
@@ -1222,6 +1225,33 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		await settle();
 		expect(d.slides()[1]).toContain('@say{theirs\n\nmine}');
 		expect(waitingWords(DECK)).toEqual([]);
+	});
+
+	it('keep a letter typed in their box just as their slide changes', async () => {
+		const d = deck();
+		type(`${SAY} for this slide`, 'about two');
+		const typing = box(`${SAY} for this slide`);
+		typing.focus();
+		d.set([one, three]);
+		d.set([one, two, three]);
+		d.midway(() => fireEvent.change(typing, { target: { value: 'about twoX' } }));
+		d.set([one, `${two}\n\n<!-- @alt{theirs} -->`, three]);
+		await settle();
+		expect(box(`${SAY} for a deleted slide`).value).toBe('about twoX');
+		expect(waitingWords(DECK)[0].slide).toContain('@alt{theirs}');
+	});
+
+	it('wait for a press when somebody else changed the same old text and went on first: both would hold it', async () => {
+		const old = `${two}\n\n<!-- @say{Welcome everyone} -->`;
+		const d = deck(1, [one, old, three]);
+		type(`${SAY} for this slide`, 'Welcome everyone, from me');
+		d.set([one, three]);
+		await settle();
+		d.setAtOnce([one, old, three], [one, old.replace('everyone', 'everyone, from them'), three]);
+		await settle();
+		expect(d.slides()[1]).not.toContain('from me');
+		expect(box(`${SAY} for a deleted slide`).value).toBe('Welcome everyone, from me');
+		expect(screen.getByRole('button', { name: 'Put on slide 2' })).toBeTruthy();
 	});
 
 	it('wait when a slide that only reads like theirs, its notes aside, comes back in its place', async () => {

@@ -63,6 +63,12 @@ export function keepWords(deckId: string, words: WaitingWords): void {
 	write(deckId, list.some((w) => w.id === words.id) ? list.map((w) => (w.id === words.id ? words : w)) : [...list, words]);
 }
 
+/** Changes what is known of waiting words, and leaves the rest as it is now: their author may have typed since they were read. */
+export function changeWords(deckId: string, id: string, change: Partial<WaitingWords>): void {
+	const now = waitingWords(deckId).find((w) => w.id === id);
+	if (now) keepWords(deckId, { ...now, ...change });
+}
+
 export function dropWords(deckId: string, id: string): void {
 	write(deckId, waitingWords(deckId).filter((w) => w.id !== id));
 }

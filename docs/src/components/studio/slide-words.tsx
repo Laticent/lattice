@@ -15,7 +15,7 @@ import { NEW_SLIDE } from './deck-ops';
 import { addComment } from './slide-comments';
 import { type NoteName, setSlideNote } from './slide-notes';
 import { lookSample } from './slide-variants';
-import { dropWords, keepWords, onlyInThisTab, onWaitingWords, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
+import { changeWords, dropWords, keepWords, onlyInThisTab, onWaitingWords, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
 
 /** A slide as it was when an edit began: slide `at` of the deck text `on`, and the slide's own text. */
 export type Start = { on: string; at: number; slide: string };
@@ -24,6 +24,7 @@ export type WriteSlide = (fn: (chunk: string) => string, from?: Start) => boolea
 
 /** The slide the panel shows, and the ways to find another. */
 export type Here = {
+	shared?: Shared;
 	deckId: string;
 	unit?: UnitId;
 	chunk: string;
@@ -123,7 +124,8 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			const at = known ? here.placeOf(w.unit, here.pin && w.from) : -1;
 			const words = waitingWords(w.deckId).find((x) => x.id === id);
 			if (at >= 0) {
-				// As it reads now, so its words know it.
+				// As it reads now, so its words know it. Its place is that in the newest text, which may not be drawn yet.
+				if (here.shared && here.shared.seed() !== here.source) continue;
 				const slide = slidesIn(here.source)[at];
 				if (words && slide && slide !== words.slide) keepWords(w.deckId, { ...words, slide });
 				continue;
@@ -246,10 +248,10 @@ function useGoBack(deckId: string, gone: React.RefObject<Map<string, Came>>, lis
 				const before = texts[i - 1];
 				const at = alike(now, slide);
 				if (at < 0) gone.current.set(w.id, false);
-				else if (slideBack(now, { ...w, slide }) >= 0 && now.length > before.length && alike(before, slide) < 0) gone.current.set(w.id, w.field !== 'comment' && slideNote(now[at], w.field) === (w.was ?? '') ? 'now' : true);
+				else if (slideBack(now, { ...w, slide }) >= 0 && now.length > before.length && alike(before, slide) < 0) gone.current.set(w.id, w.field !== 'comment' && !w.was && !slideNote(now[at], w.field) ? 'now' : true);
 				if (gone.current.get(w.id)) slide = now[at];
 			}
-			if (slide !== w.slide) keepWords(deckId, { ...w, slide });
+			if (slide !== w.slide) changeWords(deckId, w.id, { slide });
 		}
 	});
 	const waits = list.length > 0;
@@ -323,7 +325,7 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 		const alone = slidesIn(source).every((s) => bare(s) !== mine);
 		if (alone) gone.current.set(id, false);
 	};
-	const here: Here = { deckId, unit, chunk, source, slideNumber, pin, went, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
+	const here: Here = { shared: panel.shared, deckId, unit, chunk, source, slideNumber, pin, went, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
 	const saved = React.useMemo(() => ({ note: slideNote(chunk, 'note'), say: slideNote(chunk, 'say'), alt: slideNote(chunk, 'alt'), handout: slideNote(chunk, 'handout') }), [chunk]);
 	/** Write a field on a slide. False when it was refused, and when the slide could not take it (its own markup is broken). */
 	const writeNote = (name: NoteName, make: (slide: string) => string, from?: Start, is = (_slide: string) => true): boolean => {
@@ -422,7 +424,7 @@ type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: Wa
 function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut, hands }: WaitingProps, props: AreaProps, label: string) {
 	// Flat, and keyed by where the words were typed: the box someone is typing in stays the same element when its slide goes.
 	return list.map((w) => ({ w, back: slideBack(slides, w) })).flatMap(({ w, back }) => [
-		<textarea key={w.id} {...props} {...boxOf(w.id)} onBlur={hands.left} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
+		<textarea key={w.id} {...props} {...boxOf(w.id)} onBlur={hands.left} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => changeWords(deckId, w.id, { text: e.target.value })} />,
 		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} hands={hands} />,
 	]);
 }
