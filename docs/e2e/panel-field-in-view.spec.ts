@@ -375,3 +375,27 @@ test.describe('a tapped field in a phone panel @mobile @webkit-phone @gecko', ()
 		});
 	}
 });
+
+// An iPhone's home bar takes 20px along the bottom edge of a phone held sideways. No browser here has one by itself, so Chromium is
+// given one. The sheet pads itself by it and a sticky box counts that padding, so a dock with a `bottom` of its own stood 40px up, and
+// the panel showed under it. Live's dock: live-panel.spec.ts. Search and New slide are centered boxes here, with no dock.
+test.describe('a field docked at the bottom edge of a phone held sideways @mobile', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: UPRIGHT });
+	for (const name of ['the Library', 'the photo picker', 'the icon grid']) {
+		test(`${name}: it stands on the home bar`, async ({ page }) => {
+			const open = PANELS.find(([n]) => n === name)?.[1] as Open;
+			await gotoStudio(page);
+			const then = await open(page);
+			await page.setViewportSize(SIDEWAYS);
+			if (typeof then === 'function') await then();
+			const cdp = await page.context().newCDPSession(page);
+			for (const side of ['left', 'right']) {
+				await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 20, [side]: 62 } });
+				const dock = sheetOf(page).locator('.panel-dock');
+				await expect(dock).toHaveCSS('position', 'sticky');
+				await expect(sheetOf(page), 'the sheet leaves room for the home bar').toHaveCSS('padding-bottom', '20px');
+				await expect.poll(() => dock.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom), `camera on the ${side}`).toBe(20);
+			}
+		});
+	}
+});
