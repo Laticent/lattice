@@ -271,7 +271,7 @@
 	}
 	.lx-sheet-bottom .panel-dock {
 		position: sticky;
-		bottom: env(safe-area-inset-bottom); /* above the iPhone's home bar; the shadow is the strip behind it */
+		bottom: 0; /* the sheet's own padding already keeps it above the iPhone's home bar; the shadow is the strip behind that */
 		box-shadow: 0 env(safe-area-inset-bottom) var(--bg);
 	}
 	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) {

@@ -397,6 +397,12 @@ describe('useTouchHold: the tapped field stays in view when the keyboard shorten
 		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
 		body.scrollTop = 900;
 		expect(await at(200)).toBe(600 - 100 - 12);
+		// The keyboard goes, which moves nothing, and comes back as tall as it was.
+		await at(330);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(700)).toBe(900);
+		expect(await at(330)).toBe(600 - 100 - 12);
 		view.unmount();
 		coarse.mockRestore();
 	});

@@ -115,4 +115,20 @@ test.describe('a phone held sideways', () => {
 		});
 		await expect.poll(() => hidden(60), 'with the keyboard up').toBe(0);
 	});
+
+	// The home bar of an iPhone: 20px along the bottom edge, which no browser here has by itself. The sheet pads itself by it, and
+	// a sticky box counts that padding too, so a `bottom` of the same 20px left a second strip with the chat showing in it (#4836).
+	test('@mobile over a home bar, nothing of the panel shows under the message field', async ({ page }) => {
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 20 } });
+		await page.setViewportSize({ width: 874, height: 292 });
+		await open(page, '?modal=1');
+		const sheet = page.locator('[data-live-modal-sheet]');
+		await expect.poll(() => sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+		expect(await sheet.evaluate((el) => getComputedStyle(el).paddingBottom), 'the home bar is there').toBe('20px');
+		for (const part of [0, 0.5, 1]) {
+			await sheet.evaluate((el, part) => { el.scrollTop = (el.scrollHeight - el.clientHeight) * part; }, part);
+			await expect.poll(() => sheet.locator('.panel-dock').evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom), `scrolled to ${part}`).toBe(20);
+		}
+	});
 });

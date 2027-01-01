@@ -179,7 +179,9 @@ function keepInView(): () => void {
 	};
 	const onResize = () => {
 		// No keyboard is lower than this; with one coming up the field has to be found again.
-		if (!scrolledAt || scrolledAt - (viewport?.height ?? 0) > KEYBOARD_MIN) onFocus();
+		const height = viewport?.height ?? 0;
+		if (!scrolledAt || scrolledAt - height > KEYBOARD_MIN) onFocus();
+		else if (height - scrolledAt > KEYBOARD_MIN) scrolledAt = height; // it went away: the next one counts from here
 	};
 	later(); // a field that took focus as the overlay opened
 	document.addEventListener('focusin', onFocus);
