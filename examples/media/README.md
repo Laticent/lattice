@@ -22,3 +22,6 @@ picture Feybon's old header readers got wrong (engineering/decisions/2026-11-13-
 `getting-started/` holds real screenshots of the Studio for `examples/getting-started.md`, captured from this repo's own
 docs site (`astro dev`) on a fresh browser profile at 1440 × 900, three pixels to the point, then cropped to the part each
 slide is about.
+
+`steady-photos/` holds the same two at 800 × 500, and each once more a pixel off (801 × 500 and 800 × 499), for
+`examples/steady-photo-arrangement.md`: the sizes are the point, so don't tidy them.

@@ -31,7 +31,7 @@ Use when several photographs make the argument together: a product line, a site,
 ## When to use
 
 - **Several photos argue together.** A product line, a site walk, a collection, a before-and-after set. If one photo carries the slide, use `image`.
-- **Your photos come in mixed shapes.** Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so nothing is cropped by default.
+- **Your photos come in mixed shapes.** Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so nothing is cropped by default. Photos within 1% of the same shape share one tile shape, so a photo a pixel off never moves the others.
 - **You want the order to be the packer's call, or yours.** The default lets the packer reorder photos for the tightest fit. Add `ordered` when the sequence matters, such as a process shot left to right.
 
 ## When NOT to use
