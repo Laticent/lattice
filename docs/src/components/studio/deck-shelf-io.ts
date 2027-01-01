@@ -276,7 +276,7 @@ function landRecords(dv: DeckVault, id: string): void {
 const arrivals = new Set<() => void>();
 /** How long a deck that is being opened waits for a page that still holds its text: one that closes lets go within seconds, a
  *  paused one may never. */
-const ARRIVES_MS = 15_000;
+const ARRIVES_MS = 8_000;
 /** Settles once the text of `id` is on the shelf. A deck with no file whose text waits in a record gets there as soon as the
  *  page that typed it is gone; at once when nothing waits, or after `ARRIVES_MS`. */
 export async function arrives(id: string): Promise<void> {
@@ -292,6 +292,7 @@ export async function arrives(id: string): Promise<void> {
 		const timer = setTimeout(end, ARRIVES_MS);
 		arrivals.add(look);
 		landRecords(dv, id);
+		look(); // it can have come while the engine was on its way
 	});
 }
 /** Pages with something waiting that were open when last seen. */

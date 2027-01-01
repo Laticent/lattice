@@ -74,14 +74,28 @@ export function applyOnto(base: string, next: string, cur: string): string | nul
 /** Type into the session's `text` what its `deck` got since both were `left`. Another tab can have saved there what the session has
  *  by now, or the start of it. What the deck lacks stays: it can be older than the session was. */
 export function typeIn(text: Y.Text, left: string, deck: string): void {
-	let mine = left;
-	let kept = 0;
-	for (const [at, out, add] of stepsOf(left, deck)) {
-		if (add) mine = stepped(mine, [at + kept, out, add]);
-		else kept += out;
-	}
 	const now = text.toString();
-	for (const [at, out, add] of stepsOf(now, bothTyped(left, now, mine, true))) {
+	if (deck === now) return;
+	// The last line has its line break in all three: what both typed after it then has one place, and a line added there stays one.
+	const lined = (t: string) => (!t || t.endsWith('\n') ? t : `${t}\n`);
+	const [was, there] = [lined(left), lined(now)];
+	let mine = was;
+	let kept = 0;
+	let short = 0;
+	const saved = lined(deck);
+	const lacks = stepsOf(there, saved);
+	for (const [at, out, add] of stepsOf(was, saved)) {
+		// Of what the deck got here, the words the session does not have, each with the space after it.
+		const fresh = add.replace(/(^[^\p{L}\p{N}]+)?([\p{L}\p{N}]+|$)[^\p{L}\p{N}]*/gu, (part, lead: string | undefined, word: string, i: number) => {
+			const from = at + i + (word && lead ? lead.length : 0);
+			return lacks.some(([p, , more]) => p < from + (word || part).length && from < p + more.length) ? part : '';
+		});
+		if (fresh || (out && add)) mine = stepped(mine, [at + kept - short, out, fresh]);
+		else kept += out;
+		short += add.length - fresh.length;
+	}
+	const both = bothTyped(was, there, mine, true);
+	for (const [at, out, add] of stepsOf(now, now.endsWith('\n') || deck.endsWith('\n') ? both : both.replace(/\n$/, ''))) {
 		text.delete(at, out);
 		text.insert(at, add);
 	}

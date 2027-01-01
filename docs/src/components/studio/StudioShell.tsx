@@ -3665,14 +3665,22 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	function createDeckFromChat(title: string, md: string): Promise<string | null> {
 		return afterLeaveAsk(mayLeave, () => openImportedDeck(md, title, undefined, true, 'Created'));
 	}
+	const pickRef = React.useRef<object | null>(null);
 	function loadDeck(d: StudioDeck) {
 		if (d.id !== deck.id && !mayLeave(() => loadDeck(d))) return;
+		const pick = {};
+		pickRef.current = pick;
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
 			const from = sourceOwnerRef.current;
-			// Not when another deck was opened while this one was on its way.
-			void deckReadable(d.id).then(() => sourceOwnerRef.current === from && loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
+			// Not when another deck was picked or opened while this one was on its way.
+			const wanted = () => pickRef.current === pick && sourceOwnerRef.current === from;
+			const slow = setTimeout(() => wanted() && notify('Opening that deck…'), 1000);
+			void deckReadable(d.id)
+				.then(() => wanted() && loadDeck(d))
+				.catch(() => wanted() && notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }))
+				.finally(() => clearTimeout(slow));
 			return;
 		}
 		// Flush the current deck's edits before leaving it (the debounce may not

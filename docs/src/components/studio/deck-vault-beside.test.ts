@@ -834,6 +834,20 @@ it('a deck begun again and stopped before its stamp: a restore of the old one do
 	expect(await text()).toBe(`${T}- first\n- more\n`);
 });
 
+it.each(['Decks/', '.feybon/decks/'])('deleted on another device, and typed here while %s moves to the Trash: the line is kept', async (at) => {
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- first\n`);
+	const remove = vault.remove.bind(vault);
+	let saved: Promise<unknown> | undefined;
+	vault.remove = async (...x: Parameters<typeof remove>) => {
+		if (x[0].startsWith(at)) saved ??= a.dv.save('deck-a', `${T}- first\n`, `${T}- first\n- second\n`);
+		await turns(10);
+		return remove(...x);
+	};
+	await a.dv.syncRemove('deck-a');
+	await saved;
+	expect(await text()).toBe(`${T}- first\n- second\n`);
+});
 it('deleted on another device while a line typed here is not saved, and this page closed before it is: the next page has the line', async () => {
 	const a = await other('aaa', 8, () => false);
 	await a.dv.save('deck-a', T, `${T}- first\n`);
@@ -871,6 +885,21 @@ it('a deck deleted here with one closed page’s line saved first, and another�
 	expect(deck?.split('\n').filter((l) => l.startsWith('- of')).sort()).toEqual(['- of yyy', '- of zzz']);
 });
 
+it('a line typed here and in a page that saved it and closed, its record still there: the line is there once, not gone', async () => {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	const on = `${T}- a0\n`;
+	await a.dv.save('deck-a', T, on);
+	await b.dv.save('deck-a', on, on);
+	b.dv.edit('deck-a', { base: on, next: `${on}- same\n` });
+	const left = [...mem].filter(([k]) => k.includes('bbb'));
+	await b.dv.land('deck-a');
+	await b.close();
+	for (const [k, v] of left) mem.set(k, v);
+	// The copy in the files is the one this page's own goes beside: taken out for it, neither would be left (#4693).
+	a.dv.edit('deck-a', { base: on, next: `${on}- same\n` });
+	await a.dv.land('deck-a');
+	expect(await text()).toBe(`${on}- same\n`);
+});
 it('a closed page’s last line shows here late: taking in what shows already does not write over it', async () => {
 	const key = `${EARLY_PREFIX}zzz-deck-a`;
 	const entry = (steps: Step[]) => JSON.stringify({ v: 1, at: Date.now(), sum: '', list: [{ on: { text: T }, runs: [{ by: 2 ** 40, steps }], from: sumOf(T) }] });

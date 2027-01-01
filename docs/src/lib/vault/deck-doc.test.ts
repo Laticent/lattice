@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { flat, heapHeld } from '../heap-held.test-helper';
-import { adoptOutside, appliedApart, applyEdit, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, firstVersion, hasPending, headOf, holds, loadDoc, localSave, partLines, playSteps, spliceTo, textAt } from './deck-doc';
+import { adoptOutside, appliedApart, applyEdit, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, firstVersion, hasPending, headOf, holds, loadDoc, localSave, onlyOnce, partLines, playSteps, spliceTo, textAt } from './deck-doc';
 import { bothTyped, diffOf, newPageId, stepsOf } from './text-steps';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
@@ -771,4 +771,28 @@ describe('two pages’ saves of one deck, neither having seen the other', () => 
 	it('applyEdit refuses a text that is not the doc’s', () => {
 		expect(() => applyEdit(docOf('a').getText(DECK_TEXT), 'b', 'c')).toThrow('not at `from`');
 	});
+});
+
+it('a line typed behind a copy that went, and the same one behind the copy that stayed, is there once', () => {
+	const at = '# A\n- two\n'.indexOf('- two');
+	const base = withText(1, '# A\n- two\n');
+	const page = (id: number) => {
+		const d = deckDoc(id);
+		Y.applyUpdate(d, encodeDoc(base));
+		return d;
+	};
+	const [a, b] = [page(2), page(3)];
+	for (const d of [a, b]) d.getText(DECK_TEXT).insert(at, '- one\n');
+	// `a` stays; `b`, typed on behind its own, hears that that one went.
+	const gone = page(4);
+	for (const d of [a, b]) Y.applyUpdate(gone, encodeDoc(d));
+	gone.getText(DECK_TEXT).delete(docText(gone).lastIndexOf('- one'), 6);
+	const [first, last] = gone.getText(DECK_TEXT).toString() === '# A\n- one\n- two\n' ? [a, b] : [b, a];
+	const before = Y.encodeStateVector(last);
+	for (const d of [first, last]) d.getText(DECK_TEXT).insert(docText(d).indexOf('- two'), '- new\n');
+	const typed = Y.encodeStateAsUpdate(last, before);
+	for (const u of [encodeDoc(gone), encodeDoc(first), typed]) Y.applyUpdate(gone, u);
+	expect(docText(gone)).toBe('# A\n- one\n- new\n- new\n- two\n');
+	expect(onlyOnce(gone, typed)).not.toBeNull();
+	expect(docText(gone)).toBe('# A\n- one\n- new\n- two\n');
 });

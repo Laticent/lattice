@@ -126,3 +126,28 @@ describe('an Undo while the delete is still moving to the next deck', () => {
 		expect(stored).not.toContain('finish: nimbus');
 	});
 });
+
+it('two decks picked one after the other before the vault is read: the last one picked opens', async () => {
+	const names = ['bee', 'cee'];
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }, ...names.map((id) => ({ id, title: `${id} deck`, builtin: false }))]));
+	for (const id of names) localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(`# ${id} deck\n\n- text of ${id}\n`));
+	const { default: StudioShell } = await import('./StudioShell');
+	render(<StudioShell options={options} />);
+	await screen.findByLabelText('Deck source', undefined, { timeout: 15_000 });
+	await waitFor(() => expect(editorText()).toContain('keep me'));
+	for (const id of names) held.add(id);
+	let release!: () => void;
+	gate = new Promise<void>((done) => {
+		release = () => {
+			held.clear();
+			done();
+		};
+	});
+	for (const id of names) {
+		await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
+		fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`${id} deck`) }));
+	}
+	await act(async () => release());
+	await waitFor(() => expect(editorText()).toContain('text of '));
+	expect(editorText()).toContain('text of cee');
+});

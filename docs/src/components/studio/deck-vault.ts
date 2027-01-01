@@ -444,8 +444,10 @@ export class DeckVault {
 	private takeRecord(id: string, open: Open, r: TypedRecord, updates: Uint8Array[], vault: VaultText | null): void {
 		// `from` and `sum` are of its last run of edits, so with an earlier one in it they do not speak for the whole entry.
 		const back = vault && (r.steps?.length ?? 1) === 1 && savedSince(vault.texts, r) ? alreadySaved(vault, mergeUpdates(updates)) : null;
-		for (const u of [...updates, back]) this.takeIn(id, open, u);
-		if (!back) this.once(id, open, mergeUpdates(updates));
+		const brought = [...updates, back].flatMap((u) => this.takeIn(id, open, u));
+		// Only what it brought can go again. What the files had already is the copy others go by: this page's own goes beside that one
+		// (`dropSaved`), and with both gone the line is lost.
+		if (!back && brought.length) this.once(id, open, mergeUpdates(brought));
 	}
 	/** What `update` and another tab both put in, at once and in one place, stays there once (deck-doc `onlyOnce`). */
 	private once(id: string, open: Open, update: Uint8Array | null): void {
@@ -453,8 +455,10 @@ export class DeckVault {
 		if (cut) this.hold(id, open, cut);
 	}
 	/** Another page's update, in this doc now: what it adds here is this page's to save. */
-	private takeIn(id: string, open: Open, update: Uint8Array | null): void {
-		for (const delta of update ? appliedApart(open.doc, update) : []) this.hold(id, open, delta);
+	private takeIn(id: string, open: Open, update: Uint8Array | null): Uint8Array[] {
+		const deltas = update ? appliedApart(open.doc, update) : [];
+		for (const delta of deltas) this.hold(id, open, delta);
+		return deltas;
 	}
 	/** What `r` adds to `open`'s doc. `whole`: that is all of it, so the entry can go once this is saved. */
 	private async fitted(id: string, open: Open, r: TypedRecord, closed: boolean): Promise<{ updates: Uint8Array[]; whole: boolean }> {
@@ -1078,8 +1082,8 @@ export class DeckVault {
 		const mine = this.pendingPath(id, await this.me());
 		return this.withDeckLock(id, async () => {
 			if (unless?.()) return;
-			const open = this.opened.get(id);
-			const waits = options.elsewhere && open?.ready && open.behind;
+			const waits = (open = this.opened.get(id)) => (options.elsewhere && open?.ready && open.behind ? open : undefined);
+			const waited = waits(); // landed below, it goes with the files
 			// What pages typed and could not save goes to the Trash with the deck. A disk that is full must not keep the deck.
 			const theirs = this.records?.others(id) ?? [];
 			if (options.trash !== false && theirs.length) await this.landAll(id, mine).catch(() => {});
@@ -1090,11 +1094,12 @@ export class DeckVault {
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 			// Only now: a remove the vault refuses leaves the deck whole in Deleted, with what was typed in it and not saved.
 			const early = this.early.get(id) ?? [];
-			const typed = waits ? docText(open.doc) : null;
+			// Asked again: a save goes on while the files move.
+			const typed = waited ?? waits();
 			this.forget(id, true);
 			this.records?.clear(id, theirs);
 			// Deleted on another device while text typed here waits: the whole text starts the deck again with the next landing.
-			const again = [...(typed === null ? [] : [{ base: typed, next: typed }]), ...early.map(({ base, next }) => ({ base, next }))];
+			const again = [...(typed ? [{ base: docText(typed.doc), next: docText(typed.doc) }] : []), ...early.map(({ base, next }) => ({ base, next }))];
 			if (options.elsewhere && again.length) this.wait(id, again);
 			gone?.();
 		});

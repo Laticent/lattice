@@ -1093,6 +1093,30 @@ it.each([
 		expect(await reopened(), `gap ${gap}, ${later}`).toBe(SHARED.replace('- two\n', more));
 	}
 }, 60_000);
+it.each([false, true])('two changes, one after the other, each reaching three tabs at once (one closes after its save: %s): each is there once', async (closes) => {
+	// The second tab takes out its copy for the first one's, so the third may not take the first one's out again, and what stands
+	// behind a copy that went is the same change as what stands behind the one that stayed (#4693).
+	const texts = ['- one line\n', '- one line\n- new line\n'].map((t) => SHARED.replace('- two\n', `${t}- two\n`));
+	for (const seed of seeds(60, [81, 1169])) {
+		const r = random(seed);
+		const some = () => Math.floor(r() * (r() < 0.5 ? 3 : 80));
+		await freshDeck();
+		const tabs = [...(await twoOn(SHARED)), await openEd('3')];
+		tabs[2].attach();
+		await idle(tabs[2]);
+		for (const [round, text] of texts.entries()) {
+			for (const [i, e] of [...tabs].sort(() => r() - 0.5).entries()) {
+				saves(e, text);
+				await tick(some());
+				if (!closes || !round || i !== 1) continue;
+				eds = eds.filter((x) => x !== e);
+				await e.close();
+			}
+			await tick(Math.floor(r() * 300));
+		}
+		expect(await reopened(), `seed ${seed}`).toBe(texts[1]);
+	}
+}, 120_000);
 it('the same line in two tabs, saved by both and then taken out in one: it stays gone', async () => {
 	for (const last of [0, 1]) {
 		await freshDeck();
