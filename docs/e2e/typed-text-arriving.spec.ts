@@ -88,8 +88,8 @@ test("typed inside the words the other tab just replaced, the typing stays and U
 	await expect.poll(last).toBe('Theirs, whole.');
 });
 
-// The letter was typed on the deck that was open before. Taken, it put that whole deck's text in the one just opened.
-test('a letter typed as another deck opens leaves that deck as it was @webkit-phone @gecko', async ({ profile }) => {
+// They were typed on the deck that was open before. Taken, even the second alone put that whole deck's text in the one just opened.
+test('letters typed as another deck opens leave that deck as it was @webkit-phone @gecko', async ({ profile }) => {
 	const a = await profile.newPage();
 	await openVaultStudio(a);
 	const text = '# Harvest\n\n- its own line';
@@ -99,7 +99,7 @@ test('a letter typed as another deck opens leaves that deck as it was @webkit-ph
 		window.__feybonLanded = undefined;
 		window.__typed = true;
 		const v = ${VIEW};
-		v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' });
+		for (const letter of 'xy') v.dispatch({ ...v.state.replaceSelection(letter), userEvent: 'input.type' });
 	}`);
 	await switchDeck(a, 'Harvest');
 	await expect.poll(() => a.evaluate('window.__typed')).toBe(true);

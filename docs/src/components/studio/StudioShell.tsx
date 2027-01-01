@@ -886,9 +886,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const landSource = React.useCallback(
 		(text: string, intent?: SourceIntent) => {
 			clearEditorEchoes();
-			const on = unshownRef.current?.text === sourceRef.current ? unshownRef.current.on : sourceRef.current;
+			const held = unshownRef.current?.text === sourceRef.current ? unshownRef.current : null;
+			const on = held?.on ?? sourceRef.current;
 			// A live session ties its editor to the shared text, so nothing is ever unshown there.
-			unshownRef.current = intent && !shared() && on !== text ? { on, text, load: intent.kind === 'load' } : null;
+			unshownRef.current = intent && !shared() && on !== text ? { on, text, load: intent.kind === 'load' || !!held?.load } : null;
 			sourceRef.current = text;
 			if (intent) stampIntent(intent, text);
 			setSourceRaw(text);
@@ -922,7 +923,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const unshown = unshownRef.current;
 			if (change && unshown && unshown.text === sourceRef.current && change.was() === unshown.on) {
 				// Another deck opened under that letter. It belongs to neither: taken, it put the old deck's text in the new deck.
-				if (unshown.load) return;
+				if (unshown.load) {
+					unshown.on = text; // the editor shows it until the new deck is drawn, and the next letter comes on top
+					return;
+				}
 				// The write is an undo step of its own, before the typing. Where the two touch the same words the typing stays, and
 				// Undo brings the write back.
 				filoCommitRef.current(unshown.text);
