@@ -229,8 +229,11 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 		const where = `"${row.says}"`;
 		if (row.at && !line.at.some((a) => a.split(' < ').some((n) => row.at?.test(n)))) out.push(`${where}: the cursor should rest on ${row.at}, and rested on ${JSON.stringify(line.at)}`);
 		if (row.open && (line.open[row.open] ?? 0) < (row.part ? 500 : EXPLAINED_MS)) out.push(`${where}: "${row.open}" should be open alone, and what was open is ${JSON.stringify(line.open)}`);
-		// Anything else that was open. The menu is the way to a panel; where every pane shares one slot, the last one stays until this one takes its place.
-		const allowed = new Set(['', row.open ?? '', 'Menu', ...(oneSlot || row.open === PRESENT ? [rows[i - 1]?.open ?? ''] : [])]);
+		// Anything else that was open. The menu is the way to a panel; where every pane shares one slot, the last one stays until this one takes its
+		// place, and so does the other tab of the settings panel.
+		const before = rows[i - 1]?.open ?? '';
+		const takesItsPlace = oneSlot || row.open === PRESENT || (row.open === 'Slide settings' && before === 'Deck settings');
+		const allowed = new Set(['', row.open ?? '', 'Menu', ...(takesItsPlace ? [before] : [])]);
 		for (const k of Object.keys(line.open)) if (!allowed.has(k)) out.push(`${where}: "${k}" was left open`);
 		for (const n of row.slides ?? []) if (!line.slides.includes(n)) out.push(`${where}: slide ${n} should show, and the slides were ${JSON.stringify(line.slides)}`);
 		if (row.draws && !row.draws.test(line.drawn)) out.push(`${where}: the preview should show ${row.draws}`);
