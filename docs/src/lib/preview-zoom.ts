@@ -201,12 +201,17 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// rule measures the WHOLE gesture (first contact → last lift), while panning
 	// measures each sample against the previous one.
 	let swipeStart: { x: number; y: number } | null = null;
+	// A reset ends the gesture under it: fingers still down from before would zoom the slide again at their next move
+	// (a pinch held while the phone turns). They count again once all of them have lifted.
+	let dropped = false;
 
 	const onTouchStart = (e: TouchEvent) => {
 		onInput?.();
 		if (off()) return;
 		const f = frame();
-		const pts = points(mine(e), f);
+		const down = mine(e);
+		const pts = points(down, f);
+		if (down.length === Array.from(e.changedTouches).filter(owned).length) dropped = false;
 		// ONE contact at a press means nothing else of ours is down: a fresh gesture.
 		// Close the last one first. A lift can go unheard: a contact whose target
 		// is removed mid-gesture (the preview re-renders, a chart's hit-surface is
@@ -221,6 +226,10 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	};
 	const onTouchMove = (e: TouchEvent) => {
 		if (off()) return;
+		if (dropped) {
+			e.preventDefault();
+			return;
+		}
 		const f = frame();
 		const kind = zoom.move(points(mine(e), f), f);
 		// A pinch or a pan is OURS: without preventDefault the page zooms and scrolls
@@ -389,9 +398,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// A FRESH HANDLE ANNOUNCES ITSELF. A new controller always starts at fit, but the
 	// chrome it is about to drive may not: React state outlives the handle wherever
 	// the surface remounts without the component unmounting — Present returns `null`
-	// while closed, and the shell's holder is a callback ref that re-fires on a
-	// breakpoint flip or a rotation. Without this, reopening Present after a zoomed
-	// session showed a stale "246%" badge over a slide at fit, and clicking it did
+	// while closed, and the shell's holder is a callback ref. Without this, reopening
+	// Present after a zoomed session showed a stale "246%" badge over a slide at fit, and clicking it did
 	// nothing (reset was already a no-op). One idempotent call at attach closes it.
 	onZoom?.(zoom.state().scale);
 
@@ -413,7 +421,10 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	}
 
 	return {
-		reset: () => zoom.reset(),
+		reset() {
+			dropped = true;
+			zoom.reset();
+		},
 		stepBy(dir) {
 			const f = frame();
 			// One notch is deliberately coarser than a wheel notch: a key press is a

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { layoutSettled } from './barriers';
 import { expect, gotoStudio, test } from './studio-fixture';
 
 // A PHONE TURNED WHILE READING. Since #4818 the preview keeps its one place in the page through a turn, so nothing that
@@ -70,9 +71,40 @@ test('a zoomed slide is at fit again after a turn, each way @mobile @webkit-phon
 	await expect(page.getByRole('button', { name: /Reset zoom to fit/ })).toHaveCount(0);
 });
 
+test('a pinch held while the phone turns leaves the slide at fit @mobile', async ({ page }) => {
+	const cdp = await page.context().newCDPSession(page);
+	const fingers = (apart: number, side = false) => [-1, 1].map((d, id) => ({ x: (side ? 422 : 195) + d * apart, y: side ? 195 : 420, id }));
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(30) });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(60) });
+	await expect.poll(() => zoomOf(page)).toContain('scale(');
+	await page.setViewportSize(SIDE);
+	await expect(cinema(page)).toBeVisible();
+	await expect.poll(() => zoomOf(page)).toBe('fit');
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(100, true) });
+	await layoutSettled(page);
+	expect(await zoomOf(page)).toBe('fit');
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});
+
+const scrolledTo = (page: Page) => strip(page).evaluate((nav) => Math.round(nav.scrollLeft));
+
 test('a strip scrolled by hand stays where it was put when its width changes @mobile @webkit-phone @gecko', async ({ page }) => {
 	await strip(page).evaluate((nav) => void (nav.scrollLeft = 120));
 	await page.setViewportSize({ width: 430, height: 844 });
 	await expect.poll(() => strip(page).evaluate((nav) => nav.clientWidth)).toBeGreaterThan(380);
-	expect(await strip(page).evaluate((nav) => Math.round(nav.scrollLeft))).toBe(120);
+	await layoutSettled(page);
+	expect(await scrolledTo(page)).toBe(120);
+});
+
+test('on a tablet, a strip scrolled by hand is there again after the preview was collapsed @mobile @webkit-phone @gecko', async ({ page }) => {
+	await page.setViewportSize({ width: 820, height: 1180 });
+	await page.getByRole('button', { name: 'Collapse preview' }).waitFor();
+	await strip(page).evaluate((nav) => void (nav.scrollLeft = 150));
+	await page.getByRole('button', { name: 'Collapse preview' }).click();
+	await expect(page.locator('[data-split-collapsed="b"]')).toHaveCount(1);
+	await layoutSettled(page);
+	await page.getByRole('button', { name: 'Expand preview' }).first().click();
+	await expect(page.locator('[data-split-collapsed="b"]')).toHaveCount(0);
+	await layoutSettled(page);
+	expect(await scrolledTo(page)).toBe(150);
 });

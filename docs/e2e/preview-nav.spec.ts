@@ -270,8 +270,8 @@ test('@parity the slide navigator keeps the current slide in view', async ({ pag
 });
 
 test('@parity a slide navigator that remounts comes back centered on the current slide', async ({ page }) => {
-	// Turning a phone sideways hides the strip's row, and a browser drops the scroll place of what it does not draw, so
-	// the strip comes back at its start. Measured before the fix with the last slide's pill at 855-950px against a rail
+	// While a phone turns sideways the strip is for a moment as wide as the screen, so all its pills fit and the browser
+	// moves it to its start; then its row is hidden, and it comes back like that. Measured before the fix with the last slide's pill at 855-950px against a rail
 	// spanning 172-378px. The rail is hidden sideways, not gone. Three engines: turn-keeps-strip-and-fit.spec.ts.
 	test.skip((page.viewportSize()?.width ?? 1440) >= 600, 'the landscape-phone layout is the remount a phone can reach');
 	const n = await slideCount(page);
