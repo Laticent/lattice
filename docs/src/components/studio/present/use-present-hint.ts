@@ -70,6 +70,8 @@ export function usePresentHint(open: boolean): {
 			return;
 		}
 		if (noticesRecorded()) return;
+		// A tour is talking, in a bar of its own. The tip waits for a Present the user opens.
+		if (document.querySelector('.vetrina-controls')) return;
 		// Default to "seen" so a broken or blocked localStorage never nags (the empty catch leaves it true).
 		let seen = true;
 		try {

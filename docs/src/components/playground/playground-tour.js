@@ -15,6 +15,7 @@
 // on/off. The offer is a card in PlaygroundApp (the shared WelcomeCard): audio only plays after a
 // click, so the card is also where the visitor tests their sound before anything speaks.
 
+import { hasBackGesture, pushOverlayBack } from '../../lib/overlay-back';
 import { PLAYGROUND_SIDEWAYS_QUERY } from '../../lib/use-breakpoint';
 import { initGuidedTour } from '../../playground/guided-tour.js';
 import { PLAYGROUND_LINES as L, PLAYGROUND_VOICE_DIR } from '../studio/tours/lines';
@@ -34,9 +35,11 @@ export const STEPS = [
 	{ say: L.close },
 ];
 
+/** What the held tour says while the phone is sideways. */
+const TURN_BACK = 'Turn the phone back to go on.';
+
 const currentView = () => document.body.getAttribute('data-view') || 'edit';
 const setView = (v) => document.dispatchEvent(new CustomEvent('pg-set-view', { detail: v }));
-const isMobile = () => window.matchMedia?.('(max-width: 699px)').matches ?? false;
 
 /** The storyboard beats for STEPS, with a silent mode-switch beat wherever the mode has to change. */
 export function beats(startView = currentView()) {
@@ -58,33 +61,39 @@ export function beats(startView = currentView()) {
 /**
  * Run the narrated tour. Called from the click on the welcome card's Start button, so `sound`
  * has already built (and unlocked) the narrator there. Resolves when the run is set up.
- * @param {{ sound?: boolean }} [opts]
+ * `signal` aborts a start that is still loading.
+ * @param {{ sound?: boolean, signal?: AbortSignal }} [opts]
  */
-export async function startPlaygroundTour({ sound = true } = {}) {
+export async function startPlaygroundTour({ sound = true, signal } = {}) {
 	const [{ run, storyboard }, voice] = await Promise.all([import('../../lib/vetrina/index.js'), import('../studio/tours/tour-voice')]);
+	if (signal?.aborted) return;
 	const startView = currentView();
 	const play = storyboard('', beats(startView));
-	// A phone turned sideways hides the controls the tour points at, so the tour ends there.
+	// A phone turned sideways hides the controls the tour points at, so the tour waits there and goes on when it is back.
 	const turned = window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY);
+	let offBack = () => {};
 	let tour;
-	const end = () => tour?.stop();
+	const hold = () => (turned.matches ? tour.pause({ note: TURN_BACK, hold: true }) : tour.resume());
 	try {
 		tour = run({
 			root: document.body,
 			actions: {},
 			play,
 			narrate: voice.tourNarrator(sound, PLAYGROUND_VOICE_DIR),
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: isMobile() ? 'scrim' : 'bar' },
-			takeover: { scope: 'window' },
+			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar' },
 			// Put the visitor back where they were: the tour flips Explore/Edit, and a visitor who
 			// stopped it in the middle should not be left in the other view.
 			onStop: () => {
-				turned?.removeEventListener('change', end);
+				offBack();
+				turned?.removeEventListener('change', hold);
 				// Sent even when the view is right already: a turned phone may show Explore only until it is upright again.
 				setView(startView);
 			},
 		});
-		turned?.addEventListener('change', end);
+		turned?.addEventListener('change', hold);
+		if (turned?.matches) hold(); // it was turned while the tour was loading
+		// On a phone or tablet, Back ends the tour and stays on the page.
+		if (hasBackGesture()) offBack = pushOverlayBack(() => tour.stop(), { top: true });
 	} catch {
 		// A run is already in flight (single-flight): leave it be.
 	}

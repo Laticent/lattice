@@ -139,24 +139,17 @@ test('@mobile under prefers-reduced-motion the demo still TYPES the full deck (l
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 120_000 });
 });
 
-test('@mobile a real tap mid-run takes over — stage detaches, the deck is kept', async ({ page }) => {
+test('@mobile Stop ends it mid-run, and what it typed is kept', async ({ page }) => {
 	await gotoStudio(page);
 	await startMobileDemo(page);
 	await expect(page.locator(STAGE)).toBeVisible();
-
-	// Let it type real content, then the viewer taps a real control (the deck switcher in
-	// the top bar — always present, not demo chrome). The only real input during a run is
-	// the viewer's, so this unambiguously means "take over". Poll for TYPED text ("Q4 Board
-	// Update"), not `_class: title` — the fresh deck's seed template carries a `_class: title`
-	// too, so that marker would race the blank-then-type and fire before real content lands.
+	// Poll for TYPED text ("Q4 Board Update"), not `_class: title` — the fresh deck's seed template carries a
+	// `_class: title` too, so that marker would race the blank-then-type and fire before real content lands.
 	await expect.poll(() => firstDeckSource(page), { timeout: 60_000 }).toContain('Q4 Board Update');
-	await page.locator('[data-demo="deck-switcher"]').click({ force: true });
-
-	// The stage tears down and what was typed is left behind (not restored to a prior deck).
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 15_000 });
 	expect(await firstDeckSource(page)).toContain('Q4 Board Update');
 	// The launch affordance is back.
-	await page.keyboard.press('Escape'); // close the deck menu the tap opened
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 });
 
@@ -189,7 +182,7 @@ test('@mobile a real tap mid-run takes over — stage detaches, the deck is kept
 // the editor" — while the thing being reported was "I cannot see what it is typing". Those come
 // apart exactly here: a running tour paints its caption OVER the bottom of the editor, from a
 // body-portalled fixed layer at z-index 2147482000 that nothing in the host's layout can see. On
-// a phone that caption is `scrim`, a 230px gradient reaching 90% opacity at the bottom edge — and
+// a phone that caption was `scrim`, a 230px gradient reaching 90% opacity at the bottom edge — and
 // `revealTail` was landing the tail flush with that edge. Measured with the old reveal: the tail
 // sat 115px inside the gradient on Chromium at 390x844 and 225px inside it on real WebKit at an
 // iPhone 15 Pro box, while this sampler scored both 0px. So the visible bottom is the scroller's
@@ -207,7 +200,7 @@ test('@mobile a real tap mid-run takes over — stage detaches, the deck is kept
 // by CodeMirror after the frame that caused it, so the tail is legitimately a frame or two behind.
 // What a missing follow looks like is an offset that never closes.
 type TailSample = { off: number; scrollTop: number; overflow: number; rendered: boolean };
-type TailReport = { samples: number; edits: number; typed: number; worst: TailSample | null; maxOff: number; maxRun: number; chrome: number; vv: number; error?: string };
+type TailReport = { samples: number; edits: number; typed: number; worst: TailSample | null; maxOff: number; maxRun: number; bottomBand: number; topBand: number; vv: number; error?: string };
 // SUSTAIN IS THE DISCRIMINATOR, NOT SLACK. What separates an engine's measure lag from a follow
 // that is broken is DURATION: the lag is a couple of frames and then the view catches up, while a
 // broken follow never closes. Measured on the shipped build, the longest run of frames over budget
@@ -258,16 +251,26 @@ const TAIL_TYPING_MS = 500; // a doc that changed this recently is being typed i
 // caption's top (615 against a caption at 614 on Chromium, 429 against 429 on WebKit).
 const TAIL_SLACK = { chromium: 60, webkit: 120 };
 
-async function expectTailFollows(page: import('@playwright/test').Page, slack: number, pageScale?: number): Promise<void> {
+async function expectTailFollows(page: import('@playwright/test').Page, slack: number, pageScale?: number, bottomBand = 0): Promise<void> {
 	const pageErrors: string[] = [];
 	page.on('pageerror', (e) => pageErrors.push(String(e)));
+	// The caption leaves the bottom edge to an editor this tall, so a caption that stays there is put in its place:
+	// whatever the stage publishes, the page reads this band.
+	if (bottomBand)
+		await page.addInitScript((px) => {
+			const set = CSSStyleDeclaration.prototype.setProperty;
+			CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+				set.call(this, name, name === '--vt-chrome-bottom' ? `${px}px` : value, priority);
+			};
+		}, bottomBand);
 
 	// Sample from inside the page, continuously: the typing runs for tens of seconds and a
 	// retrying matcher would simply wait for a moment the tail happens to be visible.
 	await page.addInitScript(
 		([sustain, slackPx, typingMs]: [number, number, number]) => {
 			const w = window as unknown as { __tail: TailReport };
-			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
+			const band = (edge: string) => Number.parseFloat(document.documentElement.style.getPropertyValue(`--vt-chrome-${edge}`)) || 0;
+			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, bottomBand: 0, topBand: 0, vv: 0 };
 			let run = 0;
 			let lastView: unknown = null;
 			let lastLen = -1;
@@ -312,8 +315,12 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 						// The band the running tour is painting over, in px up from the window's bottom
 						// edge. Absent (no tour, or a build without the fix) → 0 → `visibleBottom` is
 						// the scroller's own bottom, which is what this used to compare against.
-						const chrome = Number.parseFloat(document.documentElement.style.getPropertyValue('--vt-chrome-bottom')) || 0;
-						w.__tail.chrome = Math.max(w.__tail.chrome, chrome);
+						const chrome = band('bottom');
+						// The caption steps to the top edge when it would stand on the editor. Then the line being typed must be
+						// below it, as it must be above a caption at the bottom.
+						const topBand = band('top');
+						w.__tail.bottomBand = Math.max(w.__tail.bottomBand, chrome);
+						w.__tail.topBand = Math.max(w.__tail.topBand, topBand);
 						// THE SAME FRAME `tourChromeOverlap` NOW WORKS IN. The published band is measured
 						// against the LAYOUT viewport, which a software keyboard does not shrink, so the
 						// lowest line a viewer can see is the visual viewport's bottom when there is one.
@@ -322,8 +329,8 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 						// being a ruler for the helper the moment either one moved.
 						//
 						// IT DELIBERATELY DOES NOT CARRY THE HORIZONTAL TEST the helper also gained. This
-						// spec drives the phone Studio, whose caption is `scrim` — full width, publishing
-						// 0 on both sides — so the test would be a no-op here. Leaving it out keeps the
+						// spec drives the phone Studio, whose caption bar spans the editor pane but for 12px
+						// a side, so the test would be a no-op here. Leaving it out keeps the
 						// oracle STRICTER than the implementation rather than looser, which is the safe
 						// direction for a ruler: on a hypothetical narrow-caption project it would demand
 						// clearing the helper no longer asks for, and fail loudly, rather than certify a
@@ -338,7 +345,7 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 						// How far the END of the document is from being on screen. `coordsAtPos` is null
 						// when the tail is not rendered at all, and then the distance from the bottom of
 						// the scroll range is the honest measure of how far behind the view is.
-						const off = co ? Math.max(0, co.bottom - visibleBottom, box.top - co.top) : overflow - sc.scrollTop;
+						const off = co ? Math.max(0, co.bottom - visibleBottom, Math.max(box.top, topBand) - co.top) : overflow - sc.scrollTop;
 						w.__tail.samples++;
 						w.__tail.maxOff = Math.max(w.__tail.maxOff, Math.round(off));
 						run = off > slackPx ? run + 1 : 0;
@@ -417,7 +424,8 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	// regression that stopped the stage publishing would blind this oracle and restore the defect
 	// in one stroke, and the arm would go green. That is the exact shape of failure this whole
 	// change is about, so the sampler records whether it ever saw a real band and says so here.
-	expect(tail.chrome, 'the stage never published a chrome inset, so this measured the OLD blind ruler').toBeGreaterThan(0);
+	expect(Math.max(tail.bottomBand, tail.topBand), 'the stage never published where its caption stands, so this measured the OLD blind ruler').toBeGreaterThan(0);
+	if (bottomBand) expect(tail.bottomBand, 'the band at the bottom never reached the page').toBe(bottomBand);
 	// GUARD THE SECOND RULER THE SAME WAY. With a page scale applied the visual viewport MUST have
 	// disagreed with the layout one; if it did not, the engine ignored the override and this arm
 	// quietly re-ran the ordinary case under a different name — worse than not running it at all.
@@ -444,11 +452,15 @@ async function expectTailFollows(page: import('@playwright/test').Page, slack: n
 	// Printed on a PASS too: the headroom this case actually has, so "it still passes" can be read
 	// as a number rather than taken on faith. `vv` is the visual-viewport divergence the run saw —
 	// 0 on every ordinary arm, and the whole subject of the `@vv` one.
-	console.log(`[tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px, visual-viewport divergence ${tail.vv}px`);
+	console.log(`[tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.topBand}px at the top, ${tail.bottomBand}px at the bottom, visual-viewport divergence ${tail.vv}px`);
 }
 
 test('@mobile the editor follows the typing — the tail of the deck stays on screen', async ({ page }) => {
 	await expectTailFollows(page, TAIL_SLACK.chromium);
+});
+
+test('@mobile the editor keeps the line being typed above a caption that stands at the bottom', async ({ page }) => {
+	await expectTailFollows(page, TAIL_SLACK.chromium, undefined, 200);
 });
 
 // THE SAME DRIVE WITH THE VISUAL VIEWPORT GENUINELY SMALLER THAN THE LAYOUT ONE.
@@ -503,7 +515,8 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 	await page.addInitScript(
 		([sustain, slackPx, typingMs]: [number, number, number]) => {
 			const w = window as unknown as { __tail: TailReport };
-			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, chrome: 0, vv: 0 };
+			const band = (edge: string) => Number.parseFloat(document.documentElement.style.getPropertyValue(`--vt-chrome-${edge}`)) || 0;
+			w.__tail = { samples: 0, edits: 0, typed: 0, worst: null, maxOff: 0, maxRun: 0, bottomBand: 0, topBand: 0, vv: 0 };
 			let run = 0;
 			let lastLen = -1;
 			let lastChange = 0;
@@ -542,13 +555,18 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 					const overflow = host ? host.scrollHeight - host.clientHeight : 0;
 					if (host && last && typing && overflow > 60) {
 						const box = host.getBoundingClientRect();
-						const chrome = Number.parseFloat(document.documentElement.style.getPropertyValue('--vt-chrome-bottom')) || 0;
-						w.__tail.chrome = Math.max(w.__tail.chrome, chrome);
+						const chrome = band('bottom');
+						// The caption steps to the top edge when it would stand on the editor. Then the line being typed must be
+						// below it, as it must be above a caption at the bottom.
+						const topBand = band('top');
+						w.__tail.bottomBand = Math.max(w.__tail.bottomBand, chrome);
+						w.__tail.topBand = Math.max(w.__tail.topBand, topBand);
 						// Same frame as the editor sampler above — see its note.
 						const vv = window.visualViewport;
 						const seen = vv && vv.height > 0 ? Math.min(window.innerHeight, vv.offsetTop + vv.height) : window.innerHeight;
 						const visibleBottom = Math.min(box.bottom, window.innerHeight - chrome, seen);
-						const off = Math.max(0, last.getBoundingClientRect().bottom - visibleBottom);
+						const line = last.getBoundingClientRect();
+						const off = Math.max(0, line.bottom - visibleBottom, topBand - line.bottom);
 						w.__tail.samples++;
 						w.__tail.maxOff = Math.max(w.__tail.maxOff, Math.round(off));
 						run = off > slackPx ? run + 1 : 0;
@@ -584,12 +602,12 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 	// Edits, not frames: see the editor sampler's guard above.
 	expect(tail.typed, 'Compose was never both overflowing and being typed into — this proves nothing').toBeGreaterThan(TAIL_TYPED_MIN);
 	expect(tail.samples, 'too few frames sampled while typing to hold one sustained run').toBeGreaterThan(TAIL_SUSTAIN);
-	expect(tail.chrome, 'the stage never published a chrome inset, so this measured a blind ruler').toBeGreaterThan(0);
+	expect(Math.max(tail.bottomBand, tail.topBand), 'the stage never published where its caption stands, so this measured a blind ruler').toBeGreaterThan(0);
 	expect(
 		tail.worst,
 		tail.worst ? `the tail was ${tail.worst.off}px off screen for ${TAIL_SUSTAIN}+ consecutive frames while typing (scrollTop ${tail.worst.scrollTop} of ${tail.worst.overflow})` : '',
 	).toBeNull();
-	console.log(`[compose-tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.chrome}px`);
+	console.log(`[compose-tail] ${tail.typed} characters in ${tail.edits} edits and ${tail.samples} samples while typing, worst instantaneous offset ${tail.maxOff}px (slack ${slack}px), longest run over budget ${tail.maxRun} frames (of ${TAIL_SUSTAIN}), caption band ${tail.topBand}px at the top, ${tail.bottomBand}px at the bottom`);
 }
 
 test('@mobile a tour started in COMPOSE mode follows its typing too', async ({ page }) => {

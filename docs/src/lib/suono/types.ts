@@ -82,6 +82,9 @@ export interface PlayOptions {
 	/** Stereo placement, -1 (left) … 0 (centre, default) … 1 (right). Needs a mono-or-stereo clip and an
 	 *  engine with `createStereoPanner`; elsewhere the clip plays centred. */
 	pan?: number;
+	/** Start this many ms into the clip (default 0). `onStart` then reports the moment the clip's own start WOULD have
+	 *  played, so `clockMs() - onsetMs` is still the place in the clip. */
+	offsetMs?: number;
 }
 
 export interface PlayResult {

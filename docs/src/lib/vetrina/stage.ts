@@ -16,6 +16,7 @@
 // those tokens in CSS (light/dark rides its own cascade — the layer inherits from :root)
 // or via the JS `Theme` convenience (theme.ts writes the tokens onto the layer).
 
+import { clockNow, clockOf, onFrame } from './clock.js';
 import { CAPTION_FADE_MS, type Pacing, resolvePacing } from './pacing.js';
 import type { ResolvedTheme } from './theme.js';
 
@@ -270,10 +271,20 @@ export interface Stage {
 	 *  whole reading budget is spent on a hidden box. True only for `caption:'cursor'` with no
 	 *  voice — a voiced run keeps the caption up, so it can be read whenever. */
 	captionStepsAside?(): boolean;
+	/** Show or clear the paused state: the caption reads `note` (or "Paused") and a line said meanwhile waits behind
+	 *  it; `canContinue` shows the Continue button and `focus` moves the keyboard to it. */
+	setPaused?(on: boolean, o?: { note?: string; canContinue?: boolean; focus?: boolean }): void;
 	/** True if the event target belongs to the stage's own chrome (the Exit button). */
 	contains(node: EventTarget | null): boolean;
 	/** Remove every node. Idempotent; all methods no-op afterward (I6 / interleave safety). */
 	destroy(): void;
+}
+
+/** The chrome of a run that holds stray input (`takeover.onStray: 'pause' | 'ignore'`): a labeled Stop in place of
+ *  the bare ✕, and Pause and Continue when the run can pause. */
+export interface StageControls {
+	onPause?: () => void;
+	onContinue: () => void;
 }
 
 export interface StageOptions {
@@ -281,6 +292,8 @@ export interface StageOptions {
 	root: HTMLElement;
 	/** Called when the viewer clicks the Exit button. */
 	onExit: () => void;
+	/** Set by `run()` when the tour keeps stray input from the app. Without it the chrome is the ✕ alone. */
+	controls?: StageControls;
 	/** Where the overlay mounts (default: the root's document body). Injectable — no hardcode. */
 	portalRoot?: HTMLElement;
 	/** Stacking context for hosts that go higher than the default. */
@@ -301,19 +314,35 @@ export function isAbortError(e: unknown): boolean {
 	return e instanceof Error && e.name === 'AbortError';
 }
 
-/** A cancelable sleep — resolves after `ms`, or rejects `AbortError` if `signal` aborts first. */
+/** A cancelable sleep — resolves after `ms`, or rejects `AbortError` if `signal` aborts first. Inside a run it
+ *  counts the run's own time (./clock): paused, it keeps what it had left. */
 export function wait(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) return reject(new AbortError());
-		const t = window.setTimeout(() => {
-			signal?.removeEventListener('abort', onAbort);
-			resolve();
-		}, ms);
+		const clock = clockOf(signal);
+		let t = 0;
+		let left = ms;
+		let from = 0;
+		const arm = () => {
+			from = performance.now();
+			t = window.setTimeout(() => {
+				off?.();
+				signal?.removeEventListener('abort', onAbort);
+				resolve();
+			}, left);
+		};
+		const off = clock?.watch((paused) => {
+			window.clearTimeout(t);
+			if (paused) left = Math.max(0, left - (performance.now() - from));
+			else arm();
+		});
 		const onAbort = () => {
+			off?.();
 			window.clearTimeout(t);
 			reject(new AbortError());
 		};
 		signal?.addEventListener('abort', onAbort, { once: true });
+		if (!clock?.paused) arm();
 	});
 }
 
@@ -327,7 +356,7 @@ const TOKEN_DEFAULTS: Record<string, string> = {
 	// ghosts through instead of being hidden; `-radius` is the corner shape of the boxed
 	// caption styles (bar/split/progress; raise to 999px for a stadium pill); `-hint` is the
 	// dimmed "take over" fallback text.
-	'--vt-caption-bg': 'rgba(12,14,20,.76)',
+	'--vt-caption-bg': 'rgba(12,14,20,.92)',
 	'--vt-caption-ink': '#f4f6fb',
 	'--vt-caption-hint': 'rgba(244,246,251,.62)',
 	'--vt-caption-radius': '16px',
@@ -614,8 +643,12 @@ function ensureDefaultTokens(doc: Document): void {
 	// the larger hit area is an invisible `::before`, which the browser hit-tests as the button.
 	// Exit is never smaller than its circle, so `max()` keeps a bigger one as it is.
 	const phone =
-		'@media (max-width:699px){:root{--vt-caption-size:15px}' +
-		".vetrina-exit::before{content:'';position:absolute;left:50%;top:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}}";
+		'@media (max-width:699px){:root{--vt-caption-size:15px}}' +
+		// A tablet is a finger too, whatever its width.
+		'@media (max-width:699px),(pointer:coarse){' +
+		".vetrina-pause::before,.vetrina-continue::before,.vetrina-exit::before{content:'';position:absolute;left:50%;top:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}}" +
+		// A frame the guard cannot listen inside (another origin, a sandbox) takes no presses while the run holds the app.
+		'html[data-vetrina-holding] iframe[data-vetrina-sealed]{pointer-events:none}';
 	style.textContent = `@layer vetrina-defaults{:root{${decls}}${phone}}`;
 	doc.head.appendChild(style);
 }
@@ -632,15 +665,33 @@ function ensureDefaultTokens(doc: Document): void {
 //            dark content behind, which is why the Studio demo opts in).
 //   progress the bar, with a beat-progress ring in place of the live dot (fed by stage.progress).
 const HINT = 'click anywhere to take over';
+// What the idle caption says when the run holds stray input, where a press no longer takes over.
+const HINT_PAUSE = 'press anywhere to pause';
+const HINT_STOP = 'press Stop to end';
+const PAUSED = 'Paused';
 const EXIT_ICON =
 	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
 	'stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+const PLAY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>';
+const STOP_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>';
+
+/** How far off the bottom the bar floats, to clear a host's bottom chrome. Less on a short window (a phone on its
+ *  side), where 78px would put it across the middle of the page. */
+const LOW = 'min(78px, 12vh)';
+
+type Side = 'top' | 'bottom' | 'low';
+const insetAt = (side: Side): number => (side === 'bottom' ? 78 : 14);
+/** Where a bar may stand, its usual edge first. */
+const placesFrom = (usual: 'top' | 'bottom'): Side[] => (usual === 'top' ? ['top', 'bottom', 'low'] : ['bottom', 'top', 'low']);
 type CaptionStyle = 'bar' | 'split' | 'scrim' | 'progress' | 'cursor' | 'none';
 interface BuiltDock {
 	dock: HTMLElement;
 	narration: HTMLElement;
 	setNarration: (text: string) => void;
+	/** Show Continue in place of Pause. Present only when the run holds stray input. */
+	setPaused?: (on: boolean, canContinue: boolean) => HTMLElement | null;
 	setProgress: (current: number, total: number) => void;
 	/** Position the dock's caption inside `bounds` (viewport coordinates). Every EDGE style
 	 *  needs this the moment `bounds` is the host's box rather than the viewport: the bar was
@@ -682,6 +733,9 @@ interface BuiltDock {
 	 *  `engineering/decisions/2026-09-14-the-band-is-a-rect.md`. Nothing changed about what a style
 	 *  has to RETURN: every one of them already handed back a full rect. */
 	occludes: () => RectLike | null;
+	/** Stand an edge bar here: at an edge, or (`low`) right down on the bottom one. Absent for a style that is not one
+	 *  box against an edge. */
+	setSide?: (side: Side) => void;
 }
 
 /** How far the caption bubble keeps off the cursor it is anchored to. The cursor glyph is
@@ -752,7 +806,60 @@ export function placeBubble(
 	};
 }
 
-function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bottom', onExit: () => void): BuiltDock {
+/** The way out every style seats somewhere: the ✕, or the group that holds Stop beside Pause and Continue. */
+function buildButtons(doc: Document, onExit: () => void, controls?: StageControls): { exit: HTMLElement; setPaused?: BuiltDock['setPaused']; backing: number; flow: string; text: string } {
+	const button = (cls: string, html: string, go: () => void): HTMLButtonElement => {
+		const b = doc.createElement('button');
+		b.type = 'button';
+		b.className = cls;
+		b.innerHTML = html;
+		b.addEventListener('click', (e) => {
+			e.stopPropagation();
+			go();
+		});
+		return b;
+	};
+	if (!controls) {
+		const exit = button('vetrina-exit', EXIT_ICON, onExit);
+		exit.setAttribute('aria-label', 'Exit the demo');
+		return { exit, backing: 58, flow: '', text: 'auto' };
+	}
+	const exit = doc.createElement('div');
+	exit.className = 'vetrina-controls';
+	exit.setAttribute('role', 'group');
+	exit.setAttribute('aria-label', 'Tour controls');
+	// A dialog that hides the rest of the page from screen readers leaves live regions alone. `off` announces
+	// nothing, and keeps Stop and Continue reachable while the app has a menu or a dialog open.
+	exit.setAttribute('aria-live', 'off');
+	// A press on these buttons leaves the keyboard where it was, so Continue returns to the same place.
+	exit.addEventListener('mousedown', (e) => e.preventDefault());
+	const pill = 'flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;border-radius:16px;font:600 13px/1 system-ui,-apple-system,sans-serif;white-space:nowrap;';
+	const quiet = 'color:var(--vt-exit-ink);background:var(--vt-exit-bg);';
+	const pause = controls.onPause ? button('vetrina-pause', PAUSE_ICON, controls.onPause) : null;
+	const go = button('vetrina-continue', `${PLAY_ICON}<span>Continue</span>`, controls.onContinue);
+	const stop = button('vetrina-exit', `${STOP_ICON}<span>Stop</span>`, onExit);
+	if (pause) {
+		pause.setAttribute('aria-label', 'Pause');
+		pause.style.cssText = `${pill}${quiet}width:32px;`;
+		exit.append(pause);
+	}
+	go.style.cssText = `${pill}padding:0 14px 0 12px;color:var(--vt-caption-bg);background:var(--vt-caption-ink);`;
+	stop.style.cssText = `${pill}${quiet}padding:0 13px 0 11px;`;
+	exit.append(go, stop);
+	// Stop stays last in the bar, whatever stands beside it: it is where the viewer looks for the way out.
+	const setPaused: BuiltDock['setPaused'] = (on, canContinue) => {
+		if (pause) pause.hidden = on;
+		go.hidden = !(on && canContinue);
+		if (pause) pause.style.display = pause.hidden ? 'none' : 'inline-flex';
+		go.style.display = go.hidden ? 'none' : 'inline-flex';
+		return go.hidden ? null : go;
+	};
+	setPaused(false, false);
+	// Beside three buttons a phone leaves the words a column four words wide, so there they take a row of their own.
+	return { exit, setPaused, backing: 90, flow: 'flex-wrap:wrap;justify-content:flex-end;row-gap:6px;', text: 'min(100% - 20px, 300px)' };
+}
+
+function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bottom', onExit: () => void, controls?: StageControls): BuiltDock {
 	// 'none' — a bare POINTER LAYER for a host that owns its own chrome and its own exit (the
 	// Guide rung). An empty, zero-size, inert node keeps every dock-shaped call site
 	// (`say`, the fade-in, `contains`, `emphasizeCaption`'s rect guard) working unchanged
@@ -767,7 +874,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 		dock.appendChild(narration);
 		return { dock, narration, setNarration: () => {}, setProgress: () => {}, layout: () => {}, occludes: () => null };
 	}
-	const top = placement === 'top';
+	let top = placement === 'top';
 	const glass =
 		'background:var(--vt-caption-bg);color:var(--vt-caption-ink);box-shadow:0 10px 34px rgba(0,0,0,.40);' +
 		'backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);';
@@ -780,27 +887,24 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	narration.setAttribute('aria-live', 'polite');
 	narration.setAttribute('aria-atomic', 'true');
 	const setNarration = (text: string): void => {
-		narration.textContent = text || HINT;
+		narration.textContent = text || (controls ? (controls.onPause ? HINT_PAUSE : HINT_STOP) : HINT);
 		narration.style.color = text ? 'var(--vt-caption-ink)' : 'var(--vt-caption-hint)';
 	};
 
 	// Exit — the always-reachable escape, an icon button in every style (aria-label carries the
 	// name; the ✕ glyph is aria-hidden). pointer-events opts back in over the inert layer.
-	const exit = doc.createElement('button');
-	exit.type = 'button';
-	exit.className = 'vetrina-exit';
-	exit.innerHTML = EXIT_ICON;
-	exit.setAttribute('aria-label', 'Exit the demo');
-	exit.addEventListener('click', (e) => {
-		e.stopPropagation();
-		onExit();
-	});
+	// `exit` is what each style below seats: the ✕ itself, or the group that holds Stop beside Pause and Continue.
+	const { exit, setPaused, backing, flow, text: textBasis } = buildButtons(doc, onExit, controls);
 	// `position:relative` anchors the phone's 44px hit area (`ensureDefaultTokens`); the corner
 	// styles append `position:absolute`, which anchors it just as well.
 	const exitCircle = (px: number, bg = 'var(--vt-exit-bg)') =>
-		`flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:grid;place-items:center;width:${px}px;height:${px}px;` +
+		controls
+			? `flex:none;position:relative;pointer-events:none;display:flex;align-items:center;gap:6px;${bg === 'var(--vt-exit-bg)' ? '' : `padding:4px;border-radius:20px;background:${bg};`}`
+			: `flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:grid;place-items:center;width:${px}px;height:${px}px;` +
 		`border-radius:50%;color:var(--vt-exit-ink);background:${bg};`;
 
+	// The corner chip's backing. Labeled buttons over a busy header need it nearly solid; the lone ✕ reads on less.
+	const chip = `color-mix(in srgb, var(--vt-caption-scrim) ${backing}%, transparent)`;
 	const dock = doc.createElement('div');
 	dock.className = 'vetrina-caption';
 	let setProgress: (c: number, t: number) => void = () => {};
@@ -813,6 +917,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	let reveal: BuiltDock['reveal'];
 	// Left unassigned on purpose, exactly like `layout` above: the compiler makes every branch say.
 	let occludes: BuiltDock['occludes'];
+	let setSide: BuiltDock['setSide'];
 
 	// Re-seat an EDGE-anchored caption inside `bounds`. The offsets are the ones each style
 	// already used; what changes is what they are measured FROM. `bounds` and `layer` are both
@@ -872,7 +977,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 		//    and an Exit chip that does not.
 		dock.style.cssText = 'position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .3s ease;';
 		exit.style.cssText =
-			exitCircle(32, 'color-mix(in srgb, var(--vt-caption-scrim) 58%, transparent)') +
+			exitCircle(32, chip) +
 			`position:absolute;right:12px;${top ? 'bottom:12px' : 'top:12px'};backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);`;
 
 		const bubble = doc.createElement('div');
@@ -932,7 +1037,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 		dock.style.cssText = 'position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .3s ease;';
 		// The corner chip's backing derives from the scrim token (themeable), darkened enough to
 		// read over arbitrary host content in the far corner.
-		exit.style.cssText = exitCircle(32, 'color-mix(in srgb, var(--vt-caption-scrim) 58%, transparent)') + `position:absolute;right:12px;${top ? 'bottom:12px' : 'top:12px'};backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);`;
+		exit.style.cssText = exitCircle(32, chip) + `position:absolute;right:12px;${top ? 'bottom:12px' : 'top:12px'};backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);`;
 
 		if (caption === 'split') {
 			const cap = doc.createElement('div');
@@ -972,7 +1077,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 			// The narration overlaps the gradient but is a DIRECT child of the dock, so it stays in
 			// the a11y tree and is announced. It sits ~78px in (clears host bottom chrome) on the
 			// gradient's dark band. Best for SHORT beats — a long multi-line block rides up into the
-			// lighter gradient, so scrim is the Studio's MOBILE choice (dark preview) not desktop.
+			// lighter gradient, so scrim suits a dark page, not a light one.
 			narration.style.cssText =
 				`position:absolute;left:50%;transform:translateX(-50%);${top ? 'top:78px' : 'bottom:78px'};` +
 				'width:min(340px,86%);line-height:1.4;text-align:center;font-size:15px;font-weight:600;' +
@@ -1002,7 +1107,14 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 		// catch-all also claimed `caption: 'cursor'`, whose full-area transparent dock would then
 		// have reported the whole viewport as covered and made every reveal dodge nothing.
 		occludes = () => rectOf(dock);
-		const edge = top ? 'top:14px' : 'bottom:78px';
+		const edge = top ? 'top:14px' : `bottom:${LOW}`;
+		let inset = insetAt(placement);
+		setSide = (side) => {
+			top = side === 'top';
+			inset = insetAt(side);
+			dock.style.top = top ? '14px' : '';
+			dock.style.bottom = top ? '' : side === 'low' ? 'max(14px, env(safe-area-inset-bottom, 0px))' : LOW;
+		};
 		if (caption === 'progress') {
 			dock.style.cssText =
 				`position:absolute;left:50%;transform:translateX(-50%);${edge};z-index:10;max-width:min(90%,380px);` +
@@ -1027,7 +1139,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 				label.textContent = `${c}/${t}`;
 			};
 			layout = (bounds, layerRect) => {
-				seat(dock, bounds, layerRect, top ? 14 : 78);
+				seat(dock, bounds, layerRect, inset);
 				dock.style.maxWidth = `${Math.max(120, Math.min(380, bounds.width * 0.9))}px`;
 			};
 		} else {
@@ -1035,16 +1147,16 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 			// screen (so a desktop host doesn't get a bar stretched across 1400px). One dock, both.
 			dock.style.cssText =
 				`position:absolute;box-sizing:border-box;left:50%;transform:translateX(-50%);${edge};z-index:10;width:calc(100% - 24px);max-width:680px;` +
-				`display:flex;align-items:center;gap:11px;padding:9px 9px 9px 15px;border-radius:var(--vt-caption-radius);${glass}` +
+				`display:flex;align-items:center;gap:11px;padding:9px 9px 9px 15px;border-radius:var(--vt-caption-radius);${flow}${glass}` +
 				'pointer-events:none;opacity:0;transition:opacity .3s ease;';
 			const dot = doc.createElement('span');
 			dot.setAttribute('aria-hidden', 'true');
 			dot.style.cssText = `flex:none;width:9px;height:9px;border-radius:50%;background:${A};box-shadow:0 0 0 0 ${A};animation:vetrinaPulse 1.8s ease-out infinite;`;
-			narration.style.cssText = 'flex:1 1 auto;min-width:0;line-height:1.35;text-align:left;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
+			narration.style.cssText = `flex:1 1 ${textBasis};min-width:0;line-height:1.35;text-align:left;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;`;
 			dock.append(dot, narration, exit);
 			exit.style.cssText += exitCircle(27);
 			layout = (bounds, layerRect) => {
-				seat(dock, bounds, layerRect, top ? 14 : 78);
+				seat(dock, bounds, layerRect, inset);
 				// `100vw` was the bug the containment probe found: a bar sized to the WINDOW is
 				// 704px of caption inside a 642px app, hanging 31px off each side. The width is the
 				// box the tour runs in, less the 24px gutter it always had.
@@ -1062,7 +1174,14 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	}
 
 	setNarration(''); // start on the hint
-	return { dock, narration, setNarration, setProgress, layout, place, reveal, occludes };
+	return { dock, narration, setNarration, setPaused, setProgress, layout, place, reveal, occludes, setSide };
+}
+
+/** A press on the tour's own buttons ends here. An open menu listens on the document for a press or a focus outside
+ *  itself and would close under the lesson that is teaching it. */
+function keepPressesIn(layer: HTMLElement, controls?: StageControls): void {
+	if (!controls) return;
+	for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'focusin', 'focusout', 'keydown', 'keyup']) layer.addEventListener(t, (e) => e.stopPropagation());
 }
 
 export function createStage(opts: StageOptions): Stage {
@@ -1148,7 +1267,7 @@ export function createStage(opts: StageOptions): Stage {
 	// buildDock owns the per-style structure; the `dock` + `narration` it returns stay stable so
 	// say() / the fade-in / contains() are style-agnostic. Exit is always an icon button inside
 	// `.vetrina-caption`, so the take-over guard still reads it as chrome (layer.contains).
-	const { dock, narration, setNarration, setProgress, layout: layoutDock, place: placeBubbleIn, reveal: revealBubble, occludes: dockOccludes } = buildDock(doc, caption, placement, onExit);
+	const { dock, narration, setNarration, setPaused: setDockPaused, setProgress, layout: layoutDock, place: placeBubbleIn, reveal: revealBubble, occludes: dockOccludes, setSide: setDockSide } = buildDock(doc, caption, placement, onExit, opts.controls);
 
 	// One-time keyframes for the live-dot pulse (idempotent — id-guarded).
 	if (!doc.getElementById('vetrina-keyframes')) {
@@ -1161,6 +1280,7 @@ export function createStage(opts: StageOptions): Stage {
 
 	layer.append(dock, cursor);
 	portal.appendChild(layer);
+	keepPressesIn(layer, opts.controls);
 
 	/** The box the chrome is confined to, in viewport coordinates.
 	 *
@@ -1172,10 +1292,9 @@ export function createStage(opts: StageOptions): Stage {
 	 *  difference between a working option and a broken one. A host taller than the window is
 	 *  the ordinary case — a panel in a scrolling page — and seating Exit in the raw host's
 	 *  corner put it 638px above the top of the window or 536px below the bottom, measured. Off
-	 *  screen, Exit cannot be pressed; and Exit is POINTER-ONLY, because the first `Tab` is a
-	 *  keydown that the take-over guard reads as the viewer taking the wheel, which tears the
-	 *  run down before focus can reach the chip. So an off-screen chip is not an inconvenience,
-	 *  it removes the documented escape from the demo.
+	 *  screen it cannot be pressed, and under `onStray: 'end'` it is POINTER-ONLY too (the first
+	 *  `Tab` ends the run before focus can reach it). So an off-screen chip is not an
+	 *  inconvenience, it removes the visible escape from the demo.
 	 *
 	 *  A host scrolled entirely out of view leaves an empty intersection, which is the same
 	 *  degenerate case as a collapsed root: fall back to the window rather than clamp the
@@ -1250,11 +1369,8 @@ export function createStage(opts: StageOptions): Stage {
 	// CAPTURE PHASE, because `scroll` does not bubble: a host inside its own scrolling box would
 	// be invisible to a plain `window` listener. `passive` so it can never delay a scroll.
 	//
-	// WHAT IT DOES NOT COVER, and it is worth knowing before reading the jank numbers as a phone
-	// story: on a touch screen the viewer's own scroll starts with a `pointerdown`, which the
-	// runner's take-over guard reads as the viewer taking the wheel — so a finger scroll ENDS the
-	// run rather than reaching this. What reaches it is a wheel or trackpad scroll, a host that
-	// scrolls its own page, an anchor jump, and momentum still running when a run starts.
+	// A finger scroll reaches this too, except under `onStray: 'end'`, where the `pointerdown` it
+	// starts with has already ended the run.
 	let scrollRaf = 0;
 	let scrollSeats = 0;
 	const reseatForScroll = (): void => {
@@ -1320,10 +1436,64 @@ export function createStage(opts: StageOptions): Stage {
 		// A box scrolled entirely off one side leaves no band at all; reporting `left + right >= vw`
 		// would be an empty band that still reads as "covered" to anything comparing edges.
 		if (left + right >= vw) return zero;
-		// Which edge the chrome is against is `placement`, but the number comes from the box:
+		// Which edge the chrome is against is `side`, but the number comes from the box:
 		// a `bar` grows upward as its text wraps, and the inset has to grow with it.
-		if (placement === 'top') return { top: Math.max(0, Math.min(r2(box).bottom, vh)), bottom: 0, left, right };
+		if (side === 'top') return { top: Math.max(0, Math.min(r2(box).bottom, vh)), bottom: 0, left, right };
 		return { top: 0, bottom: Math.max(0, Math.min(vh - box.top, vh)), left, right };
+	};
+
+	// ── The bar steps aside ──────────────────────────────────────────────────────────────
+	//
+	// A bar at one edge covers whatever the app keeps there, and a tour points at exactly such things: a dock of play
+	// controls, a New slide button, a menu. Scrolling clears a target that can scroll; a fixed one cannot. So each time
+	// the cursor aims, the bar stands at its usual edge if the target is clear there, and at the other edge if it is not.
+	// If neither is clear it may go right down on the bottom edge, where it is over the app's own bottom row. A target too
+	// big to clear anywhere (a whole pane) gets the place that covers least of it, and never the point the cursor stands on
+	// if another place leaves that free.
+	let side: Side = placement;
+	/** How much of `aim` the bar covers where it stands now. Touching edges do not count: a target scrolled clear of the
+	 *  bar ends exactly there. */
+	const covers = (aim: RectLike): number => {
+		const box = dockOccludes?.();
+		if (!box?.height) return 0;
+		const wide = Math.min(box.left + box.width, aim.left + aim.width) - Math.max(box.left, aim.left);
+		const high = Math.min(box.top + box.height, aim.top + aim.height) - Math.max(box.top, aim.top);
+		if (wide <= 1 || high <= 1) return 0;
+		const p = aimAt(aim as DOMRect);
+		const onPoint = p.x >= box.left && p.x <= box.left + box.width && p.y >= box.top && p.y <= box.top + box.height;
+		return wide * high + (onPoint ? 1e9 : 0);
+	};
+	const stand = (at: Side): void => {
+		setDockSide?.(at);
+		relayout();
+	};
+	/** Try each place in turn and measure it there, all before the browser paints. */
+	function stepAside(): void {
+		if (destroyed || !setDockSide) return;
+		const aim = lastAim?.width && lastAim.height ? lastAim : null;
+		let best: Side = placement;
+		let least = Number.POSITIVE_INFINITY;
+		for (const at of placesFrom(placement)) {
+			stand(at);
+			const cost = aim ? covers(aim) : 0;
+			if (cost < least) [best, least] = [at, cost];
+			if (!cost) break;
+		}
+		stand(best);
+		if (best === side) return;
+		side = best;
+		publishChromeInset();
+		// It arrives as itself in the new place. No slide: that would cross the very thing it is clearing.
+		if (!still) dock.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+	}
+
+	/** Lifting a target over half the window clear of the bar pushes its head under the app's own header. For one that
+	 *  tall the bar moves first, and only what it still covers is scrolled. */
+	const roomForTall = (src: RectSource): void => {
+		const r = liveRect(src);
+		if (!r || r.height <= window.innerHeight / 2) return;
+		lastAim = { left: r.left, top: r.top, width: r.width, height: r.height };
+		stepAside();
 	};
 
 	// The published half. Two custom properties, inline on the document element so a host reads
@@ -1389,7 +1559,23 @@ export function createStage(opts: StageOptions): Stage {
 	// host leave room in the wrong place.
 	const onViewportResize = (): void => {
 		relayout();
+		stepAside();
 		publishChromeInset();
+		if (!opts.controls) return;
+		window.clearTimeout(reaimTimer);
+		reaimTimer = window.setTimeout(reaim, 250);
+	};
+	// The app lays itself out again after a resize or a turned phone, and the cursor is left pointing at whatever is
+	// there now. Once the size has settled, and if no movement is under way to correct it, point at the same thing.
+	let reaimTimer = 0;
+	const reaim = (): void => {
+		if (destroyed || performDepth > 0 || lastTarget == null) return;
+		const r = liveRect(resolveSource(lastTarget));
+		if (!r?.width) return;
+		lastAim = { left: r.left, top: r.top, width: r.width, height: r.height };
+		stepAside();
+		const { x, y } = aimAt(r);
+		place(x, y);
 	};
 	window.addEventListener('resize', onViewportResize);
 
@@ -1573,6 +1759,7 @@ export function createStage(opts: StageOptions): Stage {
 		// measurement anyway, since whether a target ends up under the caption is a fact about
 		// where it lands, not where it started.
 		if (!scroll('nearest')) return;
+		roomForTall(src);
 		const ins = chromeInset();
 		const el = src as Partial<Element> & Partial<HTMLElement>;
 		const styled = typeof el.setAttribute === 'function' && typeof el.getAttribute === 'function' && el.style ? (el as HTMLElement) : null;
@@ -1675,7 +1862,7 @@ export function createStage(opts: StageOptions): Stage {
 		const fromX = cx;
 		const fromY = cy;
 		let dest = to() ?? { x: cx, y: cy };
-		const start = performance.now();
+		const start = clockNow(signal);
 		// One phase per movement, so the arc's direction and the tremor's offset differ from glide
 		// to glide the way a real hand's do — and reproduce exactly on a replay of the same run.
 		const phase = handPhase(++moveSeq);
@@ -1738,7 +1925,7 @@ export function createStage(opts: StageOptions): Stage {
 					hy = 0;
 				}
 				place(fromX + dx * e, fromY + dy * e);
-				if (t < 1) requestAnimationFrame(tick);
+				if (t < 1) onFrame(signal, tick);
 				else {
 					// Land clean. The envelope already reaches zero at t=1, but a frame loop can be
 					// cut short by a clamp, and a cursor left permanently a pixel off its logical
@@ -1750,7 +1937,7 @@ export function createStage(opts: StageOptions): Stage {
 					resolve();
 				}
 			};
-			requestAnimationFrame(tick);
+			onFrame(signal, tick);
 		});
 	}
 	/** Tween to a fixed point (the dock, a stored origin) — the thunk form's degenerate case. */
@@ -1814,6 +2001,7 @@ export function createStage(opts: StageOptions): Stage {
 		if (!first) return;
 		const r0 = liveRect(src);
 		if (r0) lastAim = { left: r0.left, top: r0.top, width: r0.width, height: r0.height };
+		stepAside();
 		if (reduced) {
 			place(first.x, first.y);
 			return wait(160, signal);
@@ -2085,7 +2273,7 @@ export function createStage(opts: StageOptions): Stage {
 		// the two cues cannot disagree, because there is one source of geometry for both.
 		const a0 = Math.atan2(cy - (r0.top + r0.height / 2), cx - (r0.left + r0.width / 2));
 		const dur = 1400;
-		const start = performance.now();
+		const start = clockNow(signal);
 		return new Promise((resolve, reject) => {
 			const onAbort = () => {
 				stopTracking();
@@ -2111,13 +2299,13 @@ export function createStage(opts: StageOptions): Stage {
 				// The orbit radius carries `out` too, so a ring drawn with clearance is ORBITED with
 				// clearance — otherwise the ink would clear a small target while the cursor sat on it.
 				place(mx + (Math.min(box.width * 0.42, 260 * u) + (o.left + o.right) / 2) * Math.cos(a), my + (Math.min(box.height * 0.42, 180 * u) + (o.top + o.bottom) / 2) * Math.sin(a));
-				if (t < 1) requestAnimationFrame(tick);
+				if (t < 1) onFrame(signal, tick);
 				else {
 					signal?.removeEventListener('abort', onAbort);
 					resolve();
 				}
 			};
-			requestAnimationFrame(tick);
+			onFrame(signal, tick);
 		});
 	}
 
@@ -2798,6 +2986,7 @@ export function createStage(opts: StageOptions): Stage {
 		// collision this whole placement pass is for.
 		const aim = el && liveRect(el);
 		if (aim) lastAim = { left: aim.left, top: aim.top, width: aim.width, height: aim.height };
+		stepAside();
 		// An explicit rest overrides the gesture's own ending — the host knowing something about
 		// what surrounds the target that the stage cannot (see `gestureRest`). For `circle` it is a
 		// withdrawal AFTER the orbit, because an orbit has no ending to redirect; the deictic four
@@ -2892,6 +3081,8 @@ export function createStage(opts: StageOptions): Stage {
 	 *  wait for, and spending it anyway is a pause the viewer reads as hesitation. */
 	const alreadyAimed = (r: DOMRect | null): boolean => !!r && cx >= r.left && cx <= r.left + r.width && cy >= r.top && cy <= r.top + r.height;
 
+	/** What the cursor was last sent to, so a page that changed shape can be pointed at again. */
+	let lastTarget: Target | null = null;
 	async function point(target: Target, signal?: AbortSignal): Promise<void> {
 		if (destroyed) return;
 		const src = resolveSource(target);
@@ -2900,6 +3091,7 @@ export function createStage(opts: StageOptions): Stage {
 		// the anticipation ping, the register beat's `alreadyAimed`, and the glide's own duration —
 		// and every one of them means the target's CURRENT place, so the scroll has to precede
 		// all three or they describe where it used to be.
+		lastTarget = target;
 		reveal(src);
 		if (!silenced.has('anticipate')) anticipate(src);
 		// The register beat: the pause that lets the viewer's eye reach the target before the
@@ -2907,6 +3099,13 @@ export function createStage(opts: StageOptions): Stage {
 		// hand by another 100–200ms). Zero when the cursor is already there — see `pacing`.
 		await wait(reduced ? 0 : pacing.registerMs(alreadyAimed(liveRect(src))) * pace, signal);
 		await moveToEl(src, signal);
+		// A sheet or a panel may have been sliding in under the glide.
+		const landed = liveRect(src);
+		if (!landed?.width || !landed.height) return; // nowhere on screen: the cursor stayed where it was
+		lastAim = { left: landed.left, top: landed.top, width: landed.width, height: landed.height };
+		stepAside();
+		// For a host or a test that wants to look at what is being pointed at, once the cursor is there.
+		layer.dispatchEvent(new CustomEvent('vetrina:landed', { detail: { target: src } }));
 	}
 
 	/** How long reaching `target` would take from here — the register beat plus the travel. The
@@ -2958,7 +3157,8 @@ export function createStage(opts: StageOptions): Stage {
 	 *  before the words swapped underneath it. Intermittent, because it is a race against a
 	 *  timer — which is why it survived a suite that only ever asked what was on screen at rest. */
 	let sayPending = false;
-	const captionShouldShow = () => captionWanted && !sayPending && (voiced || captionHeld || performDepth === 0);
+	let paused = false;
+	const captionShouldShow = () => paused || (captionWanted && !sayPending && (voiced || captionHeld || performDepth === 0));
 	/** Reveal or hide the bubble, RE-ANCHORING it whenever it comes back.
 	 *
 	 *  Placing it once, when the line is set, is the bug this signature exists to prevent: the
@@ -3005,6 +3205,18 @@ export function createStage(opts: StageOptions): Stage {
 	// Update the narration with a gentle cross-fade (the DOCK itself stays up — Exit must never
 	// blink out). '' reverts to the take-over hint, so the dock is never empty.
 	let sayTimer = 0;
+	let line = '';
+	function setPaused(on: boolean, o: { note?: string; canContinue?: boolean; focus?: boolean } = {}): void {
+		if (destroyed) return;
+		paused = on;
+		window.clearTimeout(sayTimer);
+		sayPending = false;
+		narration.style.opacity = '1';
+		setNarration(on ? (o.note ?? PAUSED) : line);
+		const go = setDockPaused?.(on, !!o.canContinue);
+		if (o.focus) go?.focus({ preventScroll: true });
+		syncCaption(true);
+	}
 	function say(text: string): void {
 		if (destroyed) return;
 		captionWanted = !!text;
@@ -3016,6 +3228,8 @@ export function createStage(opts: StageOptions): Stage {
 		// re-zero. (The cost: a host calling `say` DURING a drag reveals the bubble mid-drag. That
 		// is a cosmetic slip against a caption that never comes back.)
 		if (text) performDepth = 0;
+		line = text;
+		if (paused) return; // it is shown when the run goes on
 		// Only 'still' snaps the caption in place. Under 'legible' the 140ms opacity cross-fade
 		// stays — it is the motion-SAFE swap (Apple HIG cross-fades in place of a slide), not a
 		// vestibular trigger, and it keeps the narration readable rather than flickering.
@@ -3120,6 +3334,7 @@ export function createStage(opts: StageOptions): Stage {
 
 	return {
 		say,
+		setPaused,
 		emphasizeCaption,
 		progress: (current, total) => {
 			if (!destroyed) setProgress(current, total);
@@ -3166,6 +3381,8 @@ export function createStage(opts: StageOptions): Stage {
 		contains: (node) => node instanceof Node && layer.contains(node),
 		destroy: () => {
 			destroyed = true;
+			window.clearTimeout(reaimTimer);
+			window.clearTimeout(sayTimer);
 			window.removeEventListener('resize', onViewportResize);
 			window.removeEventListener('scroll', onViewerScroll, { capture: true }); // no-op when it was never added
 			if (scrollRaf) cancelAnimationFrame(scrollRaf);

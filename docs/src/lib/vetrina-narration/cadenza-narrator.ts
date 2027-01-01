@@ -45,6 +45,9 @@ export interface CadenzaNarratorOptions {
 	cancelRaf?: (h: number) => void;
 }
 
+/** How often a playing line checks that its audio clock is moving. */
+const STALL_MS = 500;
+
 /** Flatten a track's cues into one line-relative word list — the shape Vetrina's port speaks.
  *
  *  Cadenza thinks in cues (one per sentence) because that is the unit a voice measures and
@@ -163,7 +166,7 @@ export function cadenzaNarrator(options: CadenzaNarratorOptions = {}): Narrator 
 				onEnd: finish,
 			});
 
-			const t0 = now();
+			const t0 = now() - (opts.fromMs ?? 0);
 			const frame = (): void => {
 				if (finished) return;
 				const elapsed = now() - t0;
@@ -204,6 +207,8 @@ export function cadenzaNarrator(options: CadenzaNarratorOptions = {}): Narrator 
 // ── The voiced rung ─────────────────────────────────────────────────────────
 
 export interface VoicedNarratorOptions extends CadenzaNarratorOptions {
+	/** The times the host plans with (and so `fromMs`) are places in the clip itself, not in the text estimate. */
+	plansClip?: boolean;
 	/**
 	 * Produce the audio for one line. THE CALLER OWNS THE VOICE — this module fetches nothing,
 	 * holds no key and knows no model, exactly as Suono does not.
@@ -286,6 +291,7 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 
 	return {
 		voiced: true,
+		unlock: () => audio.unlock(),
 		setPan(next: number, glideMs = 450): void {
 			pan = Number.isFinite(next) ? Math.max(-1, Math.min(1, next)) : 0;
 			live?.setPan(pan, glideMs);
@@ -320,12 +326,31 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 				n += cue.words.length;
 			}
 
+			// Where in the clip a place in the line is. Started a breath early, so the first sound is never clipped.
+			const startAt = (fromMs: number, clipMs: number): number => {
+				if (!(fromMs > 0)) return 0;
+				const at = options.plansClip || !estimate.total ? fromMs : (fromMs * clipMs) / estimate.total;
+				return Math.max(0, at - 60);
+			};
 			const ac = new AbortController();
 			const abortAll = () => ac.abort();
 			opts.signal.addEventListener('abort', abortAll, { once: true });
 
 			let raf = 0;
 			let finished = false;
+			// A BROWSER THAT WILL NOT PLAY SOUND DOES NOT SAY SO. Before the first press on a page (a lesson opened from
+			// a link) the context stays suspended: the clip is "playing", its clock stands still, and it never ends. So
+			// once the line's own length has passed with the clock not moving, the line is over and the tour goes on
+			// with its captions.
+			const silence = async (clipMs: number): Promise<void> => {
+				const len = clipMs - startAt(opts.fromMs ?? 0, clipMs);
+				for (let waited = 0, heard = audio.clockMs(); !ac.signal.aborted; waited += STALL_MS) {
+					await new Promise((r) => setTimeout(r, STALL_MS));
+					const now = audio.clockMs();
+					if (now === heard && waited + STALL_MS >= len) return;
+					heard = now;
+				}
+			};
 			const reader = makeReader({
 				track,
 				onWord: (active) => {
@@ -350,6 +375,7 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 					const handle = audio.play(clip, {
 						signal: ac.signal,
 						pan,
+						offsetMs: startAt(opts.fromMs ?? 0, clip.durationMs),
 						onStart: ({ onsetMs, durationMs }) => {
 							base = onsetMs;
 							// THE RE-ANCHOR. One clip per LINE, so the measurement is the whole line's span and
@@ -377,8 +403,10 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 					};
 					raf = requestAnimationFrame(frame);
 					live = handle;
-					await handle.done;
+					await Promise.race(clip.durationMs > 0 ? [handle.done, silence(clip.durationMs)] : [handle.done]);
+					// Still going: it was never heard. Let go of it, or it would speak over a later line.
 					if (live === handle) live = null;
+					ac.abort();
 				} catch {
 					// A voice that fails must not take the tour down: the beat plays on, silently, and the
 					// caption is still on screen for the whole reading budget the storyboard holds it for.

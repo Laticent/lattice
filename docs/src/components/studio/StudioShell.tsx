@@ -205,6 +205,7 @@ import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view'
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
+import { SampleDeckHint } from './sample-deck-hint';
 import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
 import { applyVariant } from './slide-variants';
 import { SPECTRA } from './spectrum-catalog';
@@ -5985,10 +5986,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			runHistoryRef.current(verb);
 		};
 		window.addEventListener('keydown', onKey);
-		window.addEventListener('beforeinput', onBeforeInput, true);
+		// On the document, one step after the window: a running tour stops an edit there, before it gets here, and lets
+		// it through while the app is the user's.
+		document.addEventListener('beforeinput', onBeforeInput, true);
 		return () => {
 			window.removeEventListener('keydown', onKey);
-			window.removeEventListener('beforeinput', onBeforeInput, true);
+			document.removeEventListener('beforeinput', onBeforeInput, true);
 		};
 	}, []);
 
@@ -9080,12 +9083,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    name stays whole either way. */}
 				{effectiveStop === 'read' && (
 					<>
-						{!readHintSeen && (
-							<div className="absolute bottom-[calc(100%+8px)] left-3 z-20 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full border border-border bg-[color-mix(in_srgb,var(--bg-alt)_96%,transparent)] px-3.5 py-1.5 text-[12.5px] text-[var(--text-heading)] shadow-sm backdrop-blur">
-								<span>This sample deck is <b className="font-semibold">yours</b> — tap Edit this slide to change it.</span>
-								<button type="button" onClick={dismissReadHint} aria-label="Dismiss hint" className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-[var(--text-heading)]"><X className="size-3.5" /></button>
-							</div>
-						)}
+						<SampleDeckHint seen={readHintSeen} touring={[demoActive, lessonActive]} onDismiss={dismissReadHint} />
 						<button
 							type="button"
 							aria-label="Edit this slide"

@@ -20,7 +20,7 @@ reference:
     note: The three ways to write a tour, theming, narration, accessibility and recording.
   - label: The runner
     href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina/runner.ts
-    note: How a run starts, how take-over works, and the "your turn" hand-off.
+    note: How a run starts, what a stray press does, and the "your turn" hand-off.
   - label: Worked examples
     href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-exemplars/reference-tour.ts
     note: A complete tour, written the way the README recommends.
@@ -45,11 +45,11 @@ Vetrina separates the **show** from the **substance**.
 
 - **The show is an overlay.** The cursor, the captions and the gestures are drawn on a layer that can't touch your app — it ignores the mouse entirely.
 - **The substance is your code.** Every real change happens because a step calls a function you passed in, such as `save()` or `addNote()`. Vetrina never fakes a click, so it never does anything your app didn't offer.
-- **The first real input wins.** A genuine click or keystroke ends the tour on the spot, and it lands on whatever the viewer aimed at. After that, the functions you passed in stop working for the tour, so it can never change your app again.
+- **A stray tap costs nothing.** A press the tour didn't ask for pauses it and never reaches your app. Continue picks the sentence up again; Stop or Escape ends it. Prefer the old way, where the first touch takes over? Set `onStray: 'end'`.
 - **A tour is a script of steps.** Say a line, point at an element, type, click, run an action, wave or circle something. Write it as a chain, as a plain list of steps, or as an `async` function when you need branches.
 - **It can hand over and wait.** A "your turn" step pauses the tour until the viewer does the expected thing themselves, with a timeout so a distracted viewer can't stall it.
 
-It is accessible by default: the caption is announced to screen readers, the Exit control is reachable by keyboard, and with reduced motion turned on the cursor stops sweeping but the pacing stays readable.
+It is accessible by default: the caption is announced to screen readers, the Pause, Continue and Stop buttons are reachable by keyboard, and with reduced motion turned on the cursor stops sweeping but the pacing stays readable.
 
 ## How to use it
 
@@ -85,7 +85,7 @@ A complete tour over a title field and a Save button:
     run({
       root: document.body, actions, play: tour,
       type: { set: (t) => { title.value = t; }, append: (t) => { title.value += t; } },
-      onStop: (reason) => console.log('tour ended:', reason), // complete, takeover, exit or error
+      onStop: (reason) => console.log('tour ended:', reason), // complete, exit or error
     }));
 </script>
 ```

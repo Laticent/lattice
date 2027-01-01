@@ -84,8 +84,10 @@ adding a slide nobody asked for.
 Vetrina's rule is that the cursor is theater and every real effect comes from an `act` the host
 supplies. A lesson keeps that rule. Its "do it for you" path calls a command from the shared action
 list, or `press(target)`, which calls the real control's `click()`. A programmatic `click()` sends
-no `pointerdown`, so Vetrina's take-over guard does not mistake it for the user. Any other real
-input still ends the lesson at once, exactly as it ends a tour.
+no `pointerdown`, so Vetrina's guard does not mistake it for the user. Any other press is kept
+from the Studio: on the user's turn the lesson says where to press and points again, and while it talks it pauses
+and shows Continue. It ends when it finishes, on Escape, on Stop, and on Back on a phone or tablet
+(2027-01-01; before that, any other press ended it. `2026-07-05-vetrina-walkthrough-library.md` §8.1).
 
 A lesson **never resets the Studio**. A tour clears the shell and builds "My First Deck"; a lesson
 runs on the deck the user has open, because the point is to learn on your own work.

@@ -262,7 +262,7 @@ export function startBoardDemo(name: string, board: HTMLElement, opts: StartOpti
 	};
 	const theme = Object.keys(overrides).length ? overrides : undefined;
 
-	return run<BoardHost>({ root, actions, play: play(), takeover: { scope: 'window' }, theme, onStop: finalize });
+	return run<BoardHost>({ root, actions, play: play(), takeover: { scope: 'window', onStray: 'end' }, theme, onStop: finalize });
 }
 
 /** The demo names the page/e2e dispatch on (bad-accent has no walkthrough — it's a start-time reject). */

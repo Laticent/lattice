@@ -16,6 +16,7 @@ export type PreviewVariant = 'pane' | 'sheet';
 export function usePreviewKeys(onClose: () => void, keys?: (key: string) => void): void {
 	React.useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
+			if (document.documentElement.hasAttribute('data-vetrina-holding')) return; // a tour is running: every key is its own
 			const t = e.target as HTMLElement | null;
 			if (t?.closest?.('input, textarea, [contenteditable="true"], .cm-editor')) return;
 			if (document.querySelector('[role="menu"], [data-radix-popper-content-wrapper]')) return;

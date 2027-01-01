@@ -38,8 +38,10 @@
 // Playground sheets, `MetricDetail`). Desktop and tablet never register, so history stays
 // untouched there, which is what the issue's acceptance check #5 requires.
 //
-// Still genuinely unwired: Present, the guided tour, and dialogs NESTED inside an
-// already-registered sheet (WorkspaceSheet's confirm) — where back closes the sheet
+// A guided tour registers too, with `top`: it goes before any sheet it opened, and only on a
+// touch device (`hasBackGesture`), so a desktop's Back button still leaves the page.
+//
+// Still genuinely unwired: Present, and dialogs NESTED inside an already-registered sheet (WorkspaceSheet's confirm) — where back closes the sheet
 // underneath rather than the dialog on top.
 //
 // THIS PARAGRAPH HAS BEEN WRONG IN THREE CONSECUTIVE COMMITS. It said `MetricDetail` and
@@ -94,7 +96,7 @@
 // ungated, so it rides on this comment.
 import * as React from 'react';
 
-type Entry = { onBack: () => void };
+type Entry = { onBack: () => void; top: boolean };
 
 /** Open overlay levels, innermost LAST. Plain memory — not history entries. */
 let stack: Entry[] = [];
@@ -225,7 +227,7 @@ function onPopState(): void {
 	// The browser has consumed the entry we owned. Pop ONE logical level; whatever
 	// remains open re-arms on the next reconcile.
 	sentinel = false;
-	stack[stack.length - 1]?.onBack();
+	(stack.findLast((e) => e.top) ?? stack[stack.length - 1])?.onBack();
 	schedule();
 	publish();
 }
@@ -256,6 +258,30 @@ function listen(): void {
 	window.addEventListener('popstate', onPopState);
 }
 
+export type OverlayBackOptions = {
+	/** Takes the back gesture ahead of every other level, whenever those opened. A guided tour sets it: the sheets it
+	 *  opens are part of the tour, so Back ends the tour and leaves them as they are. */
+	top?: boolean;
+};
+
+/** `useOverlayBack` for code outside React. Returns the function that takes the level away again. */
+export function pushOverlayBack(onBack: () => void, { top = false }: OverlayBackOptions = {}): () => void {
+	const entry: Entry = { onBack, top };
+	stack.push(entry);
+	generation += 1;
+	listen();
+	schedule();
+	return () => {
+		if (!stack.includes(entry)) return;
+		stack = stack.filter((e) => e !== entry);
+		generation += 1;
+		schedule();
+	};
+}
+
+/** Where a back gesture is a thumb's reach away: a phone, or anything driven by touch. */
+export const hasBackGesture = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse), (max-width: 699px)').matches;
+
 /**
  * Register one overlay level with the back stack.
  *
@@ -263,24 +289,15 @@ function listen(): void {
  * The innermost registered level goes first, so a drawer that has pushed a door pops
  * the door before it closes the drawer.
  */
-export function useOverlayBack(active: boolean, onBack: () => void): void {
+export function useOverlayBack(active: boolean, onBack: () => void, { top = false }: OverlayBackOptions = {}): void {
 	const cb = React.useRef(onBack);
 	// Assigned during render on purpose: the effect must not depend on `onBack`, or
 	// every re-render with a fresh closure would unregister and re-register this level.
 	cb.current = onBack;
 	React.useEffect(() => {
 		if (!active || typeof window === 'undefined') return;
-		const entry: Entry = { onBack: () => cb.current() };
-		stack.push(entry);
-		generation += 1;
-		listen();
-		schedule();
-		return () => {
-			stack = stack.filter((e) => e !== entry);
-			generation += 1;
-			schedule();
-		};
-	}, [active]);
+		return pushOverlayBack(() => cb.current(), { top });
+	}, [active, top]);
 }
 
 /** Test seam — resets module state between cases. Not used by the app. */

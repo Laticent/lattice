@@ -5,9 +5,9 @@
 Vetrina narrates and drives your live app with a fake cursor — pointing, typing,
 gesturing, dragging — while every real change flows through *your own_setters_*.
 It dispatches **no synthetic input**, so the moment the viewer touches something
-for real, that first click or keystroke is an unambiguous **take-over**: the tour
-steps aside and hands them the wheel, mid-sentence, with no "are you still there?"
-modal to dismiss.
+for real, Vetrina knows it was them. By default that press **pauses** the tour,
+mid-sentence, and a **Continue** button picks it up again. The press never reaches
+your app, so a stray tap can't change anything. **Stop** and Escape always end it.
 
 It is **framework-free** (the core imports nothing but the DOM), **zero-config**
 (pass nothing, get the house look), and **buildless-friendly**: it ships a real ESM
@@ -73,9 +73,10 @@ touch your app. Every real effect happens because a step's `act` calls a setter
   it doesn't mark anything done — the `act` did. A `drag`'s drop is **gated on the
   real move succeeding**: if your `act` rejects, the item snaps back and a `cross`
   is honest. The theater never shows a move that didn't happen.
-- **The first real input wins, instantly.** A genuine click/keystroke off the tour
-  chrome aborts the run and falls through to the control the viewer aimed at. After
-  that, the actions bag is inert — driving the app post-take-over is impossible.
+- **The viewer is never trapped, and never pays for a stray tap.** A press off the
+  tour's own buttons pauses the run and goes no further. Escape, Stop and your own
+  `handle.stop()` end it. After that, the actions bag is inert — the tour can't
+  drive your app again. ([Stray input](#stray-input--takeoveronstray) has the details.)
 
 ## Three ways to author, one engine
 
@@ -306,9 +307,9 @@ that moves the host's visible box — its own, a resize, or one the viewer perfo
 for an edge style, the Exit chip for `caption: 'cursor'` (whose balloon is placed per beat and so
 picks up the new geometry on its next show). The viewer's half is rAF-coalesced and compares the
 clamped box before it writes anything, so a scroll of a host that already spans the window — the
-common case — costs two rect reads and no layout. Note that on a touch screen a finger scroll begins
-with a `pointerdown`, which the take-over guard reads as the viewer taking over, so it ends the run
-rather than re-seating anything. And a
+common case — costs two rect reads and no layout. A finger
+scroll is not a press, so it re-seats the chrome and the run carries on (with `onStray: 'end'` the
+`pointerdown` it starts with ends the run). And a
 target clipped by an `overflow: hidden` ancestor *will* be scrolled into view, because a
 programmatic scroll works on a box the viewer cannot scroll; that box then stays scrolled with no
 affordance to put it back.
@@ -319,7 +320,7 @@ affordance to put it back.
 where the two come apart.** `nearest` scrolls the *minimum*, so a target that was below the fold
 lands its bottom edge flush with the window's — and that is the edge Vetrina paints its own
 caption against. With the default `bar` the caption is a dock roughly 120px up from it; with
-`caption: 'scrim'`, the phone choice, it is a 230px gradient reaching 90% opacity exactly there.
+`caption: 'scrim'` it is a 230px gradient reaching 90% opacity exactly there.
 So the cue scrolled to its target and then talked through it.
 
 Measured on the Studio's phone tour, with the caption up and the editor typing: the tail of the
@@ -378,7 +379,7 @@ balloon already places itself out of the way of whatever is being pointed at.
 
 The horizontal pair reads the other way round from the vertical one, and the asymmetry is
 deliberate: the vertical numbers say how much is COVERED, the horizontal ones how much is CLEAR. A
-full-width caption — `scrim`, the phone style — therefore publishes `0px` on both sides, so a
+full-width caption (`scrim`) therefore publishes `0px` on both sides, so a
 consumer that ignores them, or reads a missing property as `0`, reconstructs exactly the full-width
 band that was published before they existed. The covered x-range is
 `[left, innerWidth - right]`. It is worth reading: a centered `progress` pill is capped at 380px and
@@ -436,6 +437,18 @@ the viewport corner. Two other answers are treated the same way, because none of
 place: a rect with a `NaN` in it (one used to poison the layer for the rest of the run), and a
 provider that throws. Anything else is taken literally.
 
+### The bar steps aside
+
+Scrolling clears a target that can scroll. A fixed one (a dock of play controls, a floating button, a
+header menu) can't move, so with `caption: 'bar'` or `'progress'` the bar moves instead. Each time the cursor aims, the bar
+stands at its `placement` edge if the target is clear there, at the other edge if it isn't, and right down on
+the bottom edge if neither is clear. A target too big to clear anywhere, such as a whole pane, gets the place that covers least of it; on a very
+small screen that can still be part of it. For a target over half the window tall the bar moves before anything scrolls, since lifting it
+clear would push its head under your header. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
+
+`'split'` and `'scrim'` stay where they are: their buttons sit in a corner of their own, so check that corner on your
+smallest screen, or use the bar.
+
 ### When you don't always have a target — `setCursorVisible`
 
 ```ts
@@ -468,7 +481,7 @@ No dock, no narration, no Exit — just the cursor and its cues. Use it only whe
 the chrome and the escape, and nothing awaits user input: a stage driven as a pure pointer layer
 over an app that already has its own controls. Feybon's Guide rung is the case it exists for —
 a cursor pointing at the sentence a narrator is currently speaking, inside a presentation overlay
-that already has Pause and Exit. A second Exit button and a "click anywhere to take over" hint
+that already has Pause and Exit. A second Exit button and a "press anywhere to pause" hint
 there would be chrome competing with chrome.
 
 If your run has beats, narration, or an `awaitUser`, you want one of the four docked styles.
@@ -484,16 +497,71 @@ async (ctx) => {
   await ctx.stage.point('#publish');
   await ctx.awaitUser({
     match: (e) => e.target instanceof Element && e.target.closest('#publish') != null,
+    target: '#publish',      // circled again after a wrong press
+    hint: "Not that one. Press Publish, where I'm pointing.",
     timeout: 8000,           // a stalled viewer can't hang the tour
-    onTimeout: 'abort',
+    onTimeout: 'resume',     // or 'abort', to end it there
   });
   ctx.stage.say('Nicely done.');
 }
 ```
 
-The take-over guard stays live throughout: a click that **matches** resumes the
-tour; **any other** real input is still a take-over. There is no way to trap the
-viewer.
+A press that **matches** reaches your app and the tour goes on. Any other press is
+kept from the app (unless `onStray` is `'end'`): the tour stays, circles the target and says the `hint`. Without a
+`target` and a `hint` it pauses instead. A wrong press starts the time again, twice at most, so
+the turn always ends. The options that make a turn forgiving:
+
+| Option | What it does |
+|---|---|
+| `from` | a promise; the time starts when it settles (pass the cursor's arrival) |
+| `allow` | input that reaches the app without finishing the turn, such as arrow keys inside the menu the turn opened |
+| `alive` | is the target still there? After a second and a half of `false` the wait resolves with an event of type `vetrina:gone`, so your script can say so and move on |
+| `keep` | once matched, leave the app with the viewer until the next `handOver` ends, for a turn where they start typing |
+
+`await ctx.handOver(async () => { … })` opens the app to the viewer for the length of a
+beat with no single right press ("keep typing, I'll wait").
+
+## Stray input — `takeover.onStray`
+
+What happens when the viewer presses something the tour did not ask for:
+
+| `onStray` | While the tour talks | Reaches your app? | Ends the run? |
+|---|---|---|---|
+| `'pause'` *(default)* | it stops where it is, voice included, and shows **Continue** | no | no |
+| `'ignore'` | it carries on | no | no |
+| `'end'` | the run ends at once | yes | yes |
+
+```ts
+run({ root, actions, play: tour });                                  // pause
+run({ root, actions, play: tour, takeover: { onStray: 'end' } });    // the first touch takes over
+```
+
+**The promise behind all three: the viewer is never trapped.** In every mode
+Escape, the button in the caption and your own `handle.stop()` end the run at once. And while a run
+keeps input from your app (`'pause'` and `'ignore'`):
+
+- Scrolling, pinch-zoom and browser keys (reload, find, zoom, tab switching, F-keys) work as usual.
+  A scroll or a pinch is not a press: the verdict comes when the finger lifts.
+- Tab moves the keyboard as usual, and the tour's buttons are real, named buttons. A key that
+  pauses the run puts the focus on Continue.
+- Continue repeats the sentence that was cut off. It is a real press, so audio a phone
+  suspended in the meantime can start again.
+
+The run also pauses by itself when the tab is hidden. Your app can do the same:
+
+```ts
+const tour = run({ … });
+tour.pause({ note: 'Turn the phone back to go on.', hold: true }); // no Continue; only you resume
+tour.resume();
+```
+
+While a run keeps input from the app, `<html>` carries `data-vetrina-holding`. An editor that handles
+its own `beforeinput` can check it. Two limits: a frame from another origin can't be listened to, so it takes no presses at
+all during the run; and a listener your app put on `window` in the capture phase *before* the
+run started sees the event first.
+
+`'end'` used to be the only behavior. If your `onStop` handles `'takeover'`, pass `onStray: 'end'`;
+no other mode reports that reason.
 
 ## Theming — CSS-first, JS convenience
 
@@ -518,14 +586,15 @@ control-char value is **rejected** (token values are host-trusted, never
 wire/AI content).
 
 The **narration dock** carries the narration (a polite live region) and an
-always-reachable **Exit** icon. It sits at the bottom by default; move it with
+always-reachable **Stop** button, beside **Pause** or **Continue** (with `onStray: 'end'`, a
+single Exit icon). It sits at the bottom by default; move it with
 `placement: 'top' | 'bottom'`. Its **style** is a curated choice — `caption`:
 
 | `caption` | Look | Best for |
 |---|---|---|
-| `'bar'` *(default)* | full-width bar, leading pulse dot, Exit as a trailing ✕ | legible over **any** ground — the safe default for raw/generic hosts |
+| `'bar'` *(default)* | full-width bar, leading pulse dot, the buttons at its end | legible over **any** ground — the safe default for raw/generic hosts |
 | `'split'` | a clean text-only caption + a separate ✕ chip in the corner | typographic calm |
-| `'scrim'` | no box — a film-subtitle over a soft bottom gradient | busy/dark content (the Studio demo opts into it) |
+| `'scrim'` | no box — a film-subtitle over a soft bottom gradient | busy/dark content with nothing to point at near the bottom |
 | `'progress'` | the bar, with a beat-progress ring in place of the dot | long/kiosk walkthroughs that want a sense of pacing |
 | `'cursor'` | a speech balloon next to the cursor that steps aside while it performs, and takes itself down after. Becomes the `'split'` dock when the narrator is voiced | a tour where the round trip between an edge caption and the thing it is about is the cost you are paying |
 
@@ -640,8 +709,7 @@ spanning the whole window, for a demo confined to one panel, is chrome about the
 It is the **visible part** of `root`, intersected with the window. A host taller than the
 window is the ordinary case — a panel in a scrolling page — and seating the chrome in the raw
 host's corner put Exit 638px above the top of the window, where it cannot be pressed and cannot be
-reached by keyboard either (the first `Tab` is a keydown the take-over guard reads as the viewer
-taking the wheel). A host scrolled entirely out of view falls back to the window.
+reached by keyboard either. A host scrolled entirely out of view falls back to the window.
 
 It is a **clamping box, not a containing block.** The overlay layer stays `position: fixed` and
 click-through; only the chrome's geometry is measured against `root`. Nothing about your CSS has
@@ -863,7 +931,7 @@ before `start()`, because the run itself now begins after an `await`. The Studio
 ## Accessibility & reduced motion
 
 The overlay's decoration is `aria-hidden`, but the **Exit** control reaches the
-accessibility tree (it's the only escape) and the narration caption is a polite
+accessibility tree, as do Pause, Continue and Stop, and the narration caption is a polite
 live region.
 
 Motion is a **three-tier policy** (`theme.motion`, default `'system'`), because
@@ -892,7 +960,9 @@ runner and storyboard gate the typing reveal and default settle on `still`, so
 ```
 vetrina/
   stage.ts       the theater: cursor, cues, chrome, gestures, drag, tokens
-  runner.ts      run() + take-over guard + await-racing + teardown
+  runner.ts      run() + await-racing + turns + teardown
+  guard.ts       what a stray press, key, paste or drop does, and what passes
+  clock.ts       the run's own clock, which stops while it is paused
   storyboard.ts  the Step[] data model → Walkthrough
   scene.ts       the fluent recorder → Step[]
   theme.ts       token defaults + color validation

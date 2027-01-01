@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RunContext } from '../../../lib/vetrina';
 import { LESSONS, loadLesson } from './catalog';
-import { aimsAt, type LessonActions, type LessonEnv, TAKEOVER_LINE, visible, yourTurn } from './lesson-kit';
+import { aimsAt, hintFor, type LessonActions, type LessonEnv, movesToward, TAKEOVER_LINE, visible, yourTurn } from './lesson-kit';
 import { LESSON_LINES } from './lines';
 
 // Lessons answer one question each (2026-10-05-studio-lessons.md). These pin the two contracts the
@@ -42,6 +42,7 @@ function harness(user: 'acts' | 'waits') {
 		actions,
 		signal: new AbortController().signal,
 		type: async () => {},
+		handOver: (body: () => Promise<unknown>) => body(),
 		awaitUser: vi.fn(async () => new Event(user === 'acts' ? 'pointerdown' : 'vetrina:timeout')),
 	} as unknown as RunContext<LessonActions>;
 	return { log, ctx };
@@ -173,7 +174,20 @@ describe('targets', () => {
 		expect(aimsAt(el, new KeyboardEvent('keydown', { key: 'a' }))).toBe(false);
 	});
 
-	it('an arrow key inside the target’s menu counts, so a keyboard user can finish a two-step lesson', () => {
+	it('typing in the field it points at counts; a shortcut there does not', () => {
+		const field = document.createElement('textarea');
+		document.body.appendChild(field);
+		field.focus();
+		expect(aimsAt(field, new KeyboardEvent('keydown', { key: '-' }))).toBe(true);
+		expect(aimsAt(field, new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))).toBe(false);
+	});
+
+	it('a wrong press hears the control by name, short, or a plain sentence', () => {
+		expect(hintFor(onScreen({ 'aria-label': 'Insert bar — Use when comparing amounts' }))).toBe("Not that one. Press Insert bar, where I'm pointing.");
+		expect(hintFor(onScreen({}))).toBe("Not that one. Press where I'm pointing.");
+	});
+
+	it('an arrow key inside the target’s menu is a step toward it, and Enter on another item is not the turn', () => {
 		const menu = document.createElement('div');
 		menu.setAttribute('role', 'menu');
 		const first = document.createElement('div');
@@ -182,8 +196,9 @@ describe('targets', () => {
 		menu.append(first, target);
 		document.body.appendChild(menu);
 		first.focus();
-		expect(aimsAt(target, new KeyboardEvent('keydown', { key: 'ArrowDown' }))).toBe(true);
-		expect(aimsAt(target, new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false);
+		expect(movesToward(target, new KeyboardEvent('keydown', { key: 'ArrowDown' }))).toBe(true);
+		expect(movesToward(target, new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
+		expect(aimsAt(target, new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
 	});
 });
 

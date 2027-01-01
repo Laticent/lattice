@@ -117,6 +117,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 	const voiced = voicedNarrator({
 		pace: PACE,
 		audio,
+		plansClip: true,
 		synthesize: async (text) => {
 			const line = lines.get(text);
 			if (!line) throw new Error('lesson voice: no clip for this line');

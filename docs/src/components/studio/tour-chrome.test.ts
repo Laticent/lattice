@@ -210,6 +210,14 @@ describe('tourChromeOverlap — with a software keyboard up', () => {
 		expect(tourChromeOverlap(scroller(600))).toBe(without);
 	});
 
+	it('clears the keyboard for a tour whose caption stands at the top, covering nothing down here', () => {
+		setInset('0px');
+		setKeyboard(336);
+		expect(tourChromeOverlap(scroller(700))).toBe(336);
+		clearKeyboard();
+		expect(tourChromeOverlap(scroller(700))).toBe(0);
+	});
+
 	it('is still 0 with a keyboard up and NO tour running', () => {
 		// The module's safety property, and it has to survive the keyboard: with no tour there is
 		// no published band, and reserving keyboard room here would double-count against the

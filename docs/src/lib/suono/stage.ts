@@ -355,7 +355,7 @@ export function createStage(opts: StageOptions = {}): Stage {
 		let clockFrozenHere = false;
 		let onsetReported = false;
 		let basisSec = 0; // ctx.currentTime when the CURRENT segment started
-		let consumedSec = 0; // clip time already played BEFORE this segment (accrues across pause/resume)
+		let consumedSec = Math.max(0, Math.min(durSec, (playOpts.offsetMs || 0) / 1000)); // clip time already played BEFORE this segment (accrues across pause/resume)
 		let gen = 0; // bumped on every (re)arm — a stale source's onended must never finish the handle
 		let suspendTimer: ReturnType<typeof setTimeout> | null = null;
 		let resolveDone!: (r: PlayResult) => void;
@@ -509,7 +509,7 @@ export function createStage(opts: StageOptions = {}): Stage {
 				if (onStart && !onsetReported) {
 					onsetReported = true;
 					try {
-						onStart({ onsetMs: playClockMs(), durationMs: clip.durationMs });
+						onStart({ onsetMs: playClockMs() - offsetSec * 1000, durationMs: clip.durationMs });
 					} catch {
 						/* best-effort */
 					}
@@ -617,7 +617,7 @@ export function createStage(opts: StageOptions = {}): Stage {
 		}
 
 		ensureKeepAlive(); // fallback if the caller played without a separate unlock() gesture
-		armSource(0);
+		armSource(consumedSec);
 		function setPan(pan: number, glideMs = 0): void {
 			panValue = clampPan(pan);
 			const p = panNode;

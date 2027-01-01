@@ -54,13 +54,14 @@ export function tourPlay(root: HTMLElement): Walkthrough<TourHost> {
 		stage.say('Your turn — click Finish to complete the tour.');
 		await stage.point('#vt-finish', signal);
 		// Flip to `awaiting` ONLY now, immediately before awaitUser registers its classifier
-		// (synchronously, next line). The flag means "a real interaction is now classified,
-		// not an instant take-over" — set it any earlier and an eager click during the glide
-		// above would still take over. (The e2e keys its interaction off this exact flag.)
+		// (synchronously, next line). Earlier, a press pauses the tour instead. (The e2e keys its
+		// interaction off this exact flag.)
 		actions.setPhase('awaiting');
 		await ctx.awaitUser({
-			// A click on (or inside) Finish resolves; ANY other real input is a take-over.
+			// A click on (or inside) Finish resolves; any other press hears the hint and sees it circled.
 			match: (e) => within(root, '#vt-finish', e.target),
+			target: '#vt-finish',
+			hint: "Not that one. Press Finish, where I'm pointing.",
 			// Without a timeout a stalled viewer would hang — end the tour after 8s.
 			timeout: 8000,
 			onTimeout: 'abort',
@@ -115,7 +116,6 @@ export function startReferenceTour(root: HTMLElement, opts: ReferenceTourOptions
 		actions,
 		type,
 		play: tourPlay(root),
-		takeover: { scope: 'window' },
 		// Pure CSS-first: the tour page defines --vt-accent on :root, so the stage inherits it
 		// (no JS theme). A `var(--vt-accent,…)` accent here would be a no-op self-reference.
 		onStop: (reason) => {

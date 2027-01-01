@@ -509,6 +509,8 @@ const onPhone = async (page: Page) => (await page.getByRole('button', { name: CH
 
 /** Open "Show me", the guided-tour list, from the ☰ menu (a side submenu, or the phone drawer's door). Rows carry `data-tour`. */
 export async function openShowMe(page: Page): Promise<void> {
+	// Read once the button is there: a sheet that is still closing hides the header, and the phone would read as a desktop.
+	await expect(page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first()).toBeVisible();
 	const phone = await onPhone(page);
 	await openStudioMenu(page);
 	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Show me/ }).click();

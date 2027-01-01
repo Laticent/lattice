@@ -138,7 +138,7 @@ test.describe('caption placement — the caption is inside the box the tour runs
 		await expect(page.locator(BUBBLE)).toBeVisible();
 		const app = await page.locator(APP).boundingBox();
 		const bubble = await page.locator(BUBBLE).boundingBox();
-		const exit = await page.locator('button[aria-label="Exit the demo"]').boundingBox();
+		const exit = await page.locator('.vetrina-controls').boundingBox();
 		if (!app || !bubble || !exit) return;
 		expect(bubble.x).toBeGreaterThanOrEqual(app.x - 1);
 		expect(bubble.x + bubble.width).toBeLessThanOrEqual(app.x + app.width + 1);
@@ -172,7 +172,7 @@ test.describe('caption visibility — it steps aside, and Exit does not', () => 
 		await expect(page.locator(`${BUBBLE} .vetrina-narration[role="status"]`)).toHaveCount(1);
 		await expect(page.locator(BUBBLE)).toHaveCSS('display', 'block');
 		// Exit never went with it.
-		await expect(page.locator('button[aria-label="Exit the demo"]')).toBeVisible();
+		await expect(page.locator('.vetrina-exit')).toBeVisible();
 		// The next caption brings the bubble back. Under this rhythm a deictic beat says its line
 		// AFTER the stroke, so the stroke is what to wait for.
 		await waitForPhase(page, 'gesture:underline');

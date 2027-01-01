@@ -2,6 +2,9 @@
 // capture-phase take-over guard, plays a Walkthrough, and routes every terminal path
 // (complete / take-over / exit / unmount / error) through one idempotent `stop()`.
 //
+// WHAT A STRAY PRESS DOES is `takeover.onStray`. By default it pauses the run (./guard keeps it from the app, ./clock
+// stops the time); only `'end'` is the original "first touch takes over", and everything I2 says below is about it.
+//
 // The runner — NOT the consumer — enforces the invariants (I1-I9), so every authoring
 // layer (the raw Walkthrough, storyboard(), scene()) is equally safe:
 //   - I2  take-over: the first real off-stage input aborts + falls through.
@@ -11,7 +14,9 @@
 // There is NO step interpreter here - storyboard()/scene() are library functions that
 // return a Walkthrough.
 
-import { type Narrator, SILENT_NARRATOR } from './narrate.js';
+import { bindClock, createClock } from './clock.js';
+import { type GuardHost, installGuard, type StrayVia, type Verdict } from './guard.js';
+import { type Narrator, pausable, SILENT_NARRATOR } from './narrate.js';
 import { type Pacing, resolvePacing } from './pacing.js';
 import type { TourRecorder } from './recorder.js';
 import { createStage, isAbortError, type Stage, type Target, wait } from './stage.js';
@@ -36,10 +41,22 @@ export type StopReason = 'complete' | 'takeover' | 'exit' | 'error';
 
 /** Cooperative hand-off: suspend take-over for THIS beat, wait for the user's real action. */
 export interface AwaitUserOpts {
-	/** The expected gesture (e.g. a click on #next). A non-match is still a take-over. */
+	/** The expected gesture (e.g. a click on #next). Any other input is a stray press (`takeover.onStray`). */
 	match: (e: Event) => boolean;
-	/** Without a timeout a wrong-input user can hang - supply one. */
+	/** Without a timeout a wrong-input user can hang - supply one. A wrong press starts it again, twice at most. */
 	timeout?: number;
+	/** When the time starts: a promise for the cursor's arrival. Default: now. */
+	from?: Promise<unknown>;
+	/** What the turn points at. With `hint`, a wrong press circles it and says the hint instead of pausing. */
+	target?: Target;
+	/** A few words for a wrong press: "Not that one. Press Share, where I'm pointing." */
+	hint?: string;
+	/** Input that reaches the app without finishing the turn (arrow keys inside the open menu). */
+	allow?: (e: Event) => boolean;
+	/** Is the thing to press still there? False for a second and a half resolves the turn with `vetrina:gone`. */
+	alive?: () => boolean;
+	/** Once matched, leave the app with the user (they started typing) until the next `handOver` ends, or the run. */
+	keep?: boolean;
 	/** What a timeout does (default 'abort'). */
 	onTimeout?: 'abort' | 'resume';
 }
@@ -54,6 +71,8 @@ export interface RunContext<A> {
 	type(target: Target, text: string, opts?: TypeOpts): Promise<void>;
 	/** Cooperative hand-off. Resolves with the user's real event, or per `onTimeout`. */
 	awaitUser(opts: AwaitUserOpts): Promise<Event>;
+	/** While `body` runs, the app is the user's: their input reaches it and is not a stray press. */
+	handOver<T>(body: () => Promise<T>): Promise<T>;
 	/** The run's narrator — the host's, or `SILENT_NARRATOR` when none was wired. Always
 	 *  present, so a beat has one code path: ask, and take the estimate when the answer is
 	 *  "I have no opinion". */
@@ -71,6 +90,12 @@ export interface RunHandle {
 	readonly active: boolean;
 	/** Host-initiated exit; routes through the same teardown as every other terminal path. */
 	stop(): void;
+	readonly paused: boolean;
+	/** Pause the run. Without `hold` it is the viewer's pause, and Continue ends it. With `hold` it is the host's: the
+	 *  caption gives the reason in `note`, there is no Continue, and only `resume()` ends it. */
+	pause(o?: { note?: string; hold?: boolean }): void;
+	/** End the host's hold. A pause the viewer made stays until they press Continue. */
+	resume(): void;
 }
 
 export interface RunOptions<A> {
@@ -100,11 +125,15 @@ export interface RunOptions<A> {
 	onStop?: (reason: StopReason) => void;
 	/** Play the opening flourish (materialize + wave) once at the start. Default true. */
 	intro?: boolean;
-	/** Take-over scope + key policy. */
+	/** What a press, a key or any other input does when the run did not ask for it. */
 	takeover?: {
-		/** 'window' (default - a full-page demo) or 'root' (an embedded consumer). */
+		/** `'pause'` (default): the run stops where it is and shows Continue. `'ignore'`: it carries on. Both keep the
+		 *  input from the app, and end only on Escape, Stop, or the host. `'end'`: the first input ends the run and
+		 *  reaches the app. The viewer is never trapped in any of them: see README, "Stray input". */
+		onStray?: 'pause' | 'ignore' | 'end';
+		/** `'end'` only: 'window' (default - a full-page demo) or 'root' (an embedded consumer). */
 		scope?: 'root' | 'window';
-		/** Don't abort a tutorial on a lone Shift/Ctrl/Alt/Meta or an IME composition key. */
+		/** `'end'` only: don't abort a tutorial on a lone Shift/Ctrl/Alt/Meta or an IME composition key. */
 		ignoreModifierKeys?: boolean;
 	};
 	/** Where the overlay mounts (default: the root's document body). */
@@ -134,13 +163,13 @@ function newAbort(): Error {
 }
 
 /** Wrap the host actions so every method is a no-op once `signal` aborts (I8). Pure — unit-tested. */
-export function guardedActions<A>(actions: A, signal: AbortSignal): A {
+export function guardedActions<A>(actions: A, signal: AbortSignal, around: <T>(fn: () => T) => T = (fn) => fn()): A {
 	if (typeof actions !== 'object' || actions === null) return actions;
 	return new Proxy(actions as object, {
 		get(t, k, r) {
 			const v = Reflect.get(t, k, r);
 			if (typeof v === 'function') {
-				return (...args: unknown[]) => (signal.aborted ? undefined : (v as (...a: unknown[]) => unknown).apply(t, args));
+				return (...args: unknown[]) => (signal.aborted ? undefined : around(() => (v as (...a: unknown[]) => unknown).apply(t, args)));
 			}
 			return v;
 		},
@@ -162,7 +191,11 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 
 	const resolved = resolveTheme(opts.theme); // validates colors up front (throws on url()/invisible)
 
-	const narrator = opts.narrate ?? SILENT_NARRATOR;
+	const onStray = opts.takeover?.onStray ?? 'pause';
+	const holds = onStray !== 'end';
+	const clock = createClock();
+	bindClock(signal, clock);
+	const narrator = pausable(opts.narrate ?? SILENT_NARRATOR, clock);
 
 	// A VOICED RUN DOCKS ITS CAPTION AT THE EDGE, even when the host asked for `'cursor'`.
 	//
@@ -188,6 +221,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	const stage = createStage({
 		root,
 		onExit: () => stop('exit'),
+		controls: holds ? { ...(onStray === 'pause' ? { onPause: () => pauseForUser(false) } : {}), onContinue } : undefined,
 		portalRoot: opts.portalRoot ?? opts.theme?.portalRoot,
 		zIndex: opts.zIndex ?? opts.theme?.zIndex,
 		theme: stageTheme,
@@ -204,7 +238,29 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	const pacing = resolvePacing(resolved.speed, resolved.pacing);
 	let stopped = false;
 	// awaitUser state: when set, the guard classifies input instead of aborting on a match.
-	let awaiting: { match: (e: Event) => boolean; resolve: (e: Event) => void } | null = null;
+	interface Turn {
+		opts: AwaitUserOpts;
+		match: (e: Event) => boolean;
+		resolve: (e: Event) => void;
+		/** Stop the turn's time while a right press is under way, so it cannot run out between press and release. */
+		freeze: () => void;
+		arm: () => void;
+		stray: () => boolean;
+	}
+	let awaiting: Turn | null = null;
+	// The app is the user's: a `handOver` body is running, or a turn matched with `keep`.
+	let handed = 0;
+	let kept = false;
+	// Code the run calls is at work (an action, a keystroke of `type`).
+	let driving = 0;
+	const around = <T>(fn: () => T): T => {
+		driving++;
+		try {
+			return fn();
+		} finally {
+			driving--;
+		}
+	};
 	// After a cooperative resolve, ignore real input briefly (a double-tap's tail).
 	let suppressUntil = 0;
 
@@ -212,6 +268,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	// falls through to the control the viewer aimed at.
 	function onUserInput(e: Event): void {
 		if (stage.contains(e.target)) return; // the demo's own chrome (Exit) - ignore
+		if (handed > 0 || kept) return;
 		if (e.type === 'keydown' && opts.takeover?.ignoreModifierKeys) {
 			const ke = e as KeyboardEvent;
 			if (ke.isComposing || MODIFIER_KEYS.has(ke.key)) return;
@@ -221,11 +278,10 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 			// legitimate take-over. The guard is never blinded.
 			const a = awaiting;
 			if (a.match(e)) {
-				awaiting = null;
-				suppressUntil = performance.now() + SUPPRESS_MS;
-				a.resolve(e);
+				matched(a, e);
 				return;
 			}
+			if (a.opts.allow?.(e)) return;
 			// fall through to take-over
 		} else if (performance.now() < suppressUntil) {
 			return; // the tail of the just-resolved gesture
@@ -233,11 +289,109 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 		stop('takeover');
 	}
 
+	function matched(a: Turn, e: Event): void {
+		if (awaiting === a) awaiting = null;
+		suppressUntil = performance.now() + SUPPRESS_MS;
+		if (a.opts.keep) kept = true;
+		a.resolve(e);
+	}
+
+	// ── Pausing ─────────────────────────────────────────────────────────────────────────
+	// Two reasons to stand still, and either is enough: the viewer paused, or the host holds the run for a reason of
+	// its own (a turned phone). Each ends its own.
+	let userPaused = false;
+	let hold: { note?: string } | null = null;
+	let focusBack: HTMLElement | null = null;
+	// A menu that was closing when the key came hands the focus to its button AFTER Continue took it, and then Enter
+	// does nothing. Continue takes it back, once for each time it was given: never a fight, never a trap.
+	let guardFocus = false;
+	const showPaused = (focus = false) => {
+		const on = userPaused || hold != null;
+		if (on) clock.pause();
+		guardFocus = false;
+		stage.setPaused?.(on, { note: hold?.note, canContinue: userPaused && !hold, focus });
+		guardFocus = on && focus;
+		if (!on) clock.resume();
+	};
+	/** `focus`: the pause came from the keyboard or a screen reader, so Continue takes the focus. */
+	function pauseForUser(focus: boolean): void {
+		if (stopped || userPaused) return;
+		userPaused = true;
+		const at = root.ownerDocument.activeElement as HTMLElement | null;
+		focusBack = focus && at && !stage.contains(at) ? at : null;
+		showPaused(focus);
+	}
+	function onContinue(): void {
+		if (stopped || !userPaused) return;
+		narrator.unlock?.(); // inside the press, before anything asynchronous
+		userPaused = false;
+		guardFocus = false;
+		const back = focusBack;
+		focusBack = null;
+		if (back?.isConnected) back.focus({ preventScroll: true });
+		showPaused();
+	}
+	const onHidden = () => {
+		// Nobody is watching, the browser has stopped the frames, and a phone has stopped the sound.
+		if (onStray === 'pause' && root.ownerDocument.visibilityState === 'hidden') pauseForUser(false);
+	};
+
+	const guardHost: GuardHost = {
+		own: (n) => stage.contains(n),
+		driving: () => driving > 0,
+		judge(e): Verdict {
+			if (clock.paused) return 'hold';
+			if (handed > 0 || kept) return 'pass';
+			if (awaiting) {
+				if (awaiting.match(e)) return 'match';
+				if (awaiting.opts.allow?.(e)) return 'pass';
+			}
+			return performance.now() < suppressUntil ? 'quiet' : 'hold';
+		},
+		began() {
+			awaiting?.freeze();
+			return awaiting;
+		},
+		landed(e, turn) {
+			if (!stopped && awaiting && awaiting === turn) matched(awaiting, e);
+		},
+		slipped: () => awaiting?.arm(),
+		stray(via: StrayVia) {
+			if (stopped) return;
+			if (clock.paused) {
+				// The app may have taken the focus back after the pause (a menu that was still closing). A second key
+				// finds Continue again, so the keyboard is never left somewhere that does nothing.
+				if (userPaused && via !== 'pointer') showPaused(true);
+				return;
+			}
+			if (awaiting?.stray()) return;
+			if (onStray === 'pause') pauseForUser(via !== 'pointer');
+		},
+		focusLeft(to) {
+			if (!guardFocus || stopped) return;
+			focusBack = to;
+			showPaused(true);
+			guardFocus = false;
+		},
+		tabbed() {
+			guardFocus = false;
+		},
+		escape: () => stop('exit'),
+	};
+	let guard: { remove(): void } | null = null;
+
 	function addGuard(): void {
+		if (holds) {
+			guard = installGuard(root.ownerDocument, guardHost);
+			root.ownerDocument.addEventListener('visibilitychange', onHidden);
+			return;
+		}
 		scopeNode.addEventListener('pointerdown', onUserInput, true);
 		scopeNode.addEventListener('keydown', onUserInput, true);
 	}
 	function removeGuard(): void {
+		guard?.remove();
+		root.ownerDocument.removeEventListener('visibilitychange', onHidden);
 		scopeNode.removeEventListener('pointerdown', onUserInput, true);
 		scopeNode.removeEventListener('keydown', onUserInput, true);
 	}
@@ -255,7 +409,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 
 	// The abort-guarded actions proxy (I8): once aborted, every call is a no-op, so
 	// "drive the app after the human took over" is structurally impossible.
-	const actions = guardedActions(opts.actions, signal);
+	const actions = guardedActions(opts.actions, signal, around);
 
 	// Run-scoped typing baseline (I9): shared across every segment + raw beat, keyed per
 	// target, so a composed segment diffs against the LIVE document, not a stale seed.
@@ -272,10 +426,13 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 		return id;
 	};
 
+	/** The host's typing, marked as the tour's own doing and not the user's. */
+	const driven = (host: TypeOps): TypeOps => ({ set: (t) => around(() => host.set(t)), append: (t) => around(() => host.append(t)), ...(host.read ? { read: () => host.read?.() ?? '' } : {}) });
+
 	async function type(target: Target, text: string, o?: TypeOpts): Promise<void> {
 		if (!opts.type) throw new Error('vetrina: this run has no TypeOps, but a beat called type() - wire `type` on run()');
 		if (signal.aborted) throw newAbort();
-		const ops = opts.type;
+		const ops = driven(opts.type);
 		const key = keyOf(target);
 		const current = ops.read ? ops.read() : (typed.get(key) ?? '');
 		if (current === text) return;
@@ -328,50 +485,113 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	function awaitUser(o: AwaitUserOpts): Promise<Event> {
 		return new Promise<Event>((resolve, reject) => {
 			if (signal.aborted) return reject(newAbort());
-			let timer = 0;
-			const onAbort = () => {
-				window.clearTimeout(timer);
-				awaiting = null;
-				reject(newAbort());
+			// Everything the turn itself started (its time, a circle round the target) ends with it.
+			const life = new AbortController();
+			bindClock(life.signal, clock);
+			let settled = false;
+			let arrived = !o.from;
+			let armed = 0;
+			let restarts = 0;
+			const settle = (then: () => void) => {
+				if (settled) return;
+				settled = true;
+				armed++;
+				signal.removeEventListener('abort', onAbort);
+				life.abort();
+				// Only clear the slot if it is still THIS turn's. A host may arm a newer turn before an older one
+				// times out, and clearing the newer one would make the user's correct press a stray one.
+				if (awaiting === mine) awaiting = null;
+				then();
 			};
+			const onAbort = () => settle(() => reject(newAbort()));
 			signal.addEventListener('abort', onAbort, { once: true });
-			const mine = {
+			const mine: Turn = {
+				opts: o,
 				match: o.match,
-				resolve: (e: Event) => {
-					window.clearTimeout(timer);
-					signal.removeEventListener('abort', onAbort);
-					resolve(e);
+				resolve: (e) => settle(() => resolve(e)),
+				freeze: () => void armed++,
+				arm() {
+					const my = ++armed;
+					if (settled || !arrived || o.timeout == null) return;
+					wait(o.timeout, life.signal).then(
+						() => {
+							if (my !== armed) return;
+							if ((o.onTimeout ?? 'abort') === 'resume') return settle(() => resolve(new Event('vetrina:timeout')));
+							settle(() => reject(newAbort()));
+							stop('exit');
+						},
+						() => {},
+					);
+				},
+				stray() {
+					if (!o.hint || o.target == null) return false;
+					stage.say(o.hint);
+					if (!arrived) return true; // the cursor is still on its way there, which is the pointing
+					stage.gesture('circle', o.target, life.signal).catch(() => {});
+					if (restarts < 2) {
+						restarts++;
+						mine.arm();
+					}
+					return true;
 				},
 			};
 			awaiting = mine;
-			if (o.timeout != null) {
-				timer = window.setTimeout(() => {
-					// Only clear the slot if it is still THIS turn's. A host may arm a newer turn before
-					// an older one times out (a lesson races its own window against this timer, then
-					// moves on), and clearing the newer one would turn the user's correct press into a
-					// take-over.
-					if (awaiting === mine) awaiting = null;
-					signal.removeEventListener('abort', onAbort);
-					if ((o.onTimeout ?? 'abort') === 'resume') resolve(new Event('vetrina:timeout'));
-					else {
-						reject(newAbort());
-						stop('exit');
-					}
-				}, o.timeout);
-			}
+			mine.arm();
+			o.from?.then(
+				() => {
+					arrived = true;
+					mine.arm();
+				},
+				() => {}, // the run ended on the way there
+			);
+			if (o.alive) void watchAlive(o.alive, life.signal, () => mine.resolve(new Event('vetrina:gone')));
 		});
+	}
+
+	/** Look a few times a second; a control that only re-rendered is back long before this gives up on it. */
+	async function watchAlive(alive: () => boolean, life: AbortSignal, gone: () => void): Promise<void> {
+		try {
+			for (let misses = 0; misses < 5; misses = alive() ? 0 : misses + 1) await wait(300, life);
+			gone();
+		} catch {
+			// The turn ended first.
+		}
+	}
+
+	async function handOver<T>(body: () => Promise<T>): Promise<T> {
+		handed++;
+		try {
+			return await body();
+		} finally {
+			handed--;
+			if (handed === 0) kept = false;
+		}
 	}
 
 	// The stage still needs to know, so a host that built its own cursor-anchored stage keeps the
 	// don't-step-aside behavior; `run()` itself has already docked the caption above.
 	stage.setVoiced?.(narrator.voiced);
-	const ctx: RunContext<A> = { stage, actions, signal, type, awaitUser, narrator, pacing, ...(opts.record ? { recorder: opts.record } : {}) };
+	const ctx: RunContext<A> = { stage, actions, signal, type, awaitUser, handOver, narrator, pacing, ...(opts.record ? { recorder: opts.record } : {}) };
 
 	const handle: RunHandle = {
 		get active() {
 			return !stopped;
 		},
 		stop: () => stop('exit'),
+		get paused() {
+			return !stopped && clock.paused;
+		},
+		pause(o) {
+			if (stopped) return;
+			if (!o?.hold) return pauseForUser(false);
+			hold = { note: o.note };
+			showPaused();
+		},
+		resume() {
+			if (stopped || !hold) return;
+			hold = null;
+			showPaused();
+		},
 	};
 	activeRun = handle;
 	addGuard();

@@ -224,6 +224,45 @@ describe('voicedNarrator — the rung that speaks', () => {
 		expect(v.plan?.('Now click Publish.')).toEqual(cadenzaNarrator().plan?.('Now click Publish.'));
 	});
 
+	it('a browser that will not play sound costs the sound, not the tour: the line ends after its own length', async () => {
+		const length = 3000;
+		const { stage, playing } = fakeAudio({ decode: async () => ({ durationMs: length }) as never });
+		const v = voicedNarrator({ audio: stage, synthesize: async () => new ArrayBuffer(8) });
+		let over = false;
+		void v.speak('Now click Publish.', { signal: new AbortController().signal }).done.then(() => {
+			over = true;
+		});
+		await playing(); // and then nothing: a suspended context never starts and never ends
+		await vi.advanceTimersByTimeAsync(length - 600);
+		expect(over).toBe(false);
+		await vi.advanceTimersByTimeAsync(1200);
+		expect(over).toBe(true);
+	});
+
+	it('goes on from a sentence: the clip starts there, a breath early, in the clip’s own time', async () => {
+		let offset: number | undefined;
+		const { stage, playing, calls } = fakeAudio({
+			decode: async () => ({ durationMs: 4000 }) as never,
+			play: ((_c: unknown, o: { offsetMs?: number }) => {
+				calls.push('play');
+				offset = o.offsetMs;
+				return { stop: () => {}, done: Promise.resolve({ ok: true }) };
+			}) as never,
+		});
+		const line = 'First sentence here. Second one follows.';
+		const est = voicedNarrator({ audio: stage, synthesize: async () => new ArrayBuffer(8) });
+		const plan = est.plan?.(line);
+		const fromMs = plan?.cues[1].start ?? 0;
+		est.speak(line, { signal: new AbortController().signal, fromMs });
+		await playing();
+		expect(offset).toBeCloseTo((fromMs * 4000) / (plan?.duration ?? 1) - 60, 3);
+		calls.length = 0;
+		const clip = voicedNarrator({ audio: stage, plansClip: true, synthesize: async () => new ArrayBuffer(8) });
+		clip.speak(line, { signal: new AbortController().signal, fromMs: 1500 });
+		await playing();
+		expect(offset).toBe(1440);
+	});
+
 	it('asks the CALLER for the bytes, and hands it the estimate to match', async () => {
 		const { stage, finish, playing } = fakeAudio();
 		// A holder, not a bare `let`: the assignment is inside the callback and control-flow

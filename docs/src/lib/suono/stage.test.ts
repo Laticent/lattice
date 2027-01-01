@@ -228,6 +228,20 @@ describe('createStage — pause/resume (stop + re-arm)', () => {
 		expect(res.aborted).toBeFalsy(); // a natural end, not a stop()/barge-in
 	});
 
+	it('offsetMs starts part way in, and the onset still means the clip’s own start', async () => {
+		const { ctx, sources } = installTrackingAudio();
+		const stage = createStage();
+		const clip = await stage.decode(bytesOfSize(8), 'k'); // duration 1000ms
+		const onStart = vi.fn();
+		const handle = stage.play(clip, { onStart, offsetMs: 300 });
+		expect(sources[0].started[0]).toBeCloseTo(0.3, 5);
+		expect(stage.clockMs() - onStart.mock.calls[0][0].onsetMs).toBeCloseTo(300, 3);
+		ctx.currentTime = 0.2;
+		handle.pause();
+		handle.resume();
+		expect(sources[1].started[0]).toBeCloseTo(0.5, 5); // 300 in, plus the 200 heard
+	});
+
 	it('freezes clockMs() at the pause TAP (not the deferred suspend) and resumes without drift', async () => {
 		const { ctx } = installTrackingAudio();
 		const stage = createStage(); // baseLatency 0 → clockMs is the raw play-clock

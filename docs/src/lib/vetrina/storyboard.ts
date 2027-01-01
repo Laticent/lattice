@@ -6,11 +6,21 @@
 // storyboard(seed, this.toData()) — one interpreter, no drift).
 
 import type { CaptionTrack } from '@laticent/battuta';
+import { clockNow, clockOf } from './clock.js';
 import { findCueWord, type NarrationHandle, type Narrator, SILENT_NARRATOR } from './narrate.js';
 import { CAPTION_FADE_MS, resolvePacing } from './pacing.js';
 import { holdUntil } from './recipes.js';
 import type { RunContext, Walkthrough } from './runner.js';
 import { type Gesture, isAbortError, type Target, wait } from './stage.js';
+
+/** Wait for a moment IN THE SPOKEN LINE. A pause makes the narrator say its sentence again, so the word this waits
+ *  for comes that much later. */
+async function waitOnLine(ms: number, signal: AbortSignal): Promise<void> {
+	const clock = clockOf(signal);
+	const said = clock?.rewound ?? 0;
+	const from = clockNow(signal);
+	for (let left = ms; left > 0; left = ms + ((clock?.rewound ?? 0) - said) - (clockNow(signal) - from)) await wait(left, signal);
+}
 
 export interface Step<A> {
 	say?: string;
@@ -131,7 +141,7 @@ export function storyboard<A>(seed: string, steps: Step<A>[]): Walkthrough<A> {
 		// run plays on, each line as it starts speaking, and each beat that waited. Everything it
 		// writes is derived from those, so a run without one is byte-for-byte the run it was.
 		const recorder = ctx.recorder;
-		recorder?.begin(stage);
+		recorder?.begin(stage, () => clockNow(signal));
 
 		// Progress counts TAUGHT beats only — the `instant` plumbing beats (setup / close / jump)
 		// teach nothing and flash by, so counting them would make the ring lurch on beats the
@@ -236,7 +246,7 @@ export function storyboard<A>(seed: string, steps: Step<A>[]): Walkthrough<A> {
 				const sayLine = async (): Promise<void> => {
 					if (step.say == null) return;
 					stage.say(step.say);
-					saidAt = Date.now();
+					saidAt = clockNow(signal);
 					if (step.say !== '' && !step.instant) {
 						// `done` must never REJECT. The run's own abort plumbing tears a taken-over tour
 						// down; a second AbortError surfacing from whichever beat happened to be mid-
@@ -303,7 +313,7 @@ export function storyboard<A>(seed: string, steps: Step<A>[]): Walkthrough<A> {
 				if (sayAt === 'top') await sayLine();
 
 				// The action's half of the alignment. Zero whenever the line is the one waiting.
-				if (actionDelay > 0) await wait(actionDelay, signal);
+				if (actionDelay > 0) await waitOnLine(actionDelay, signal);
 
 				// INSTANT beat — skip ALL theater (cursor / typing animation / gesture / settle) and
 				// just apply the substance. Positioning + gesture verbs are ignored; `type` is set at
@@ -399,7 +409,7 @@ export function storyboard<A>(seed: string, steps: Step<A>[]): Walkthrough<A> {
 				// (An `instant` beat reaches the `finally` instead: `instant` means no dwell, so its line
 				// lives exactly as long as the beat's substance takes and no longer.)
 				if (transient && !captionDown) {
-					const owed = Math.max(0, readingMs - (Date.now() - saidAt));
+					const owed = Math.max(0, readingMs - (clockNow(signal) - saidAt));
 					if (owed > 0) await wait(owed, signal);
 					stage.dismissCaption?.();
 					captionDown = true;

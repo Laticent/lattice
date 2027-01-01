@@ -22,6 +22,4 @@ export type StudioActions = {
 	setPresent: (open: boolean) => void;
 	setShare: (open: boolean) => void;
 	setPosture: (p: 'read' | 'write' | 'craft') => void;
-	/** Move the caption bar to the other edge for the beats that point at a control it would cover. */
-	captionEdge: (edge: 'top' | 'bottom') => void;
 };

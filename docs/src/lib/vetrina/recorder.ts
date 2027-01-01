@@ -93,7 +93,7 @@ interface Line {
 
 export interface TourRecorder {
 	/** Storyboard hook: the run is starting on this stage. Captures the motion tier and pace. */
-	begin(stage: Pick<Stage, 'still' | 'reduced' | 'pace'>): void;
+	begin(stage: Pick<Stage, 'still' | 'reduced' | 'pace'>, clock?: () => number): void;
 	/** Storyboard hook: beat `beat` starts speaking `text` now. `plan` is the narrator's own track
 	 *  for the line; `cue` the word a `Step.at` named, resolved in it. A line with no plan cannot be
 	 *  placed on a track and is counted in `unplanned` instead. */
@@ -164,7 +164,8 @@ function shifted(plan: CaptionTrack, by: number): CaptionTrack['cues'] {
 }
 
 export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
-	const now = opts.now ?? (() => performance.now());
+	// The run's own clock when the run hands it over, so a pause is not written down as a slow line.
+	let now = opts.now ?? (() => performance.now());
 	const lines: Line[] = [];
 	const waits = new Map<number, FttAfter>();
 	let motion: FttMotion = 'full';
@@ -173,7 +174,8 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 	let finished = false;
 
 	return {
-		begin(stage) {
+		begin(stage, clock) {
+			if (!opts.now && clock) now = clock;
 			motion = motionOf(stage);
 			stagePace = stage.pace;
 		},
