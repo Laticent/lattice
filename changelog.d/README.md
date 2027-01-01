@@ -1,6 +1,6 @@
 # `changelog.d/` — one changelog entry per PR, in its own file (legacy form)
 
-**Prefer a changeset** (`npx changeset`; contract in `.changeset/README.md`). It
+**Prefer a changeset** (`npm run changeset`; contract in `.changeset/README.md`). It
 is HARD RULE #10's native form since the Changesets cutover, and the only form that
 can name a library. A fragment here is **still accepted, unchanged**: the release
 converts it into a changeset for `@laticent/feybon`. Open PRs that already carry

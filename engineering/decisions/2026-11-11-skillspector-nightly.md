@@ -55,8 +55,8 @@ scoped to that file.
   refuses `--baseline` on a `--recursive` scan: the 19 own skills and **every file in the agent
   kit an agent reads or runs**: its skills, the files an agent loads on its own (`repo/CLAUDE.md`,
   `AGENTS.md`, `feybon.mdc`, the plugin manifests), the paste-in folders, the layout catalog
-  (`components/`, `reference/`, `upload/`) and the bundled deck checker (`review/check.mjs`). A coverage floor exits 2 when a group is empty or a
-  named target is missing, so a scan that covered nothing never reads as clean. It uses `--fail-on-findings`, so a finding outside
+  (`layouts/`, `plugins/`, `reference/`, `upload/`) and the bundled deck checker (`review/check.mjs`). A coverage check exits 2 when a group is empty, a
+  named target is missing, or a kit file has no target (§6), so a partial scan never reads as clean. It uses `--fail-on-findings`, so a finding outside
   the baseline counts at any severity, not only above the score threshold of 50.
 - `.github/skillspector-baseline.yaml` uses **rules, not fingerprints**. A fingerprint hashes the
   scanner version and the whole file text, so any edit to a skill or any scanner bump would bring
@@ -95,3 +95,22 @@ step surviving to record it, the SARIF upload "complete", and the job green.
 - The scanner pin does not move on its own; Dependabot cannot see it. Bump it in a PR that
   re-runs `npm run scan:skills` and reviews whatever is new.
 - A baseline rule is an exception a reviewer signs. Keep each one scoped to a file and a phrase.
+
+## 6. Nine nights without a scan (found 2027-01-01)
+
+No night from 2026-12-23 to 31 completed a scan, and every run was green. The rename had turned the kit's `components/` into
+`layouts/`; the script stopped at the first missing target, and the issue comment said only that the scan
+did not complete. `layouts.md`, `plugins/` and `start.md` had joined the kit without a target.
+
+- **The list is checked both ways.** `tools/scan-skills.sh --list` compares it with the kit: a target that is gone and
+  a kit file no target covers are both gaps. `test/unit/tools/agent-kit-structure.test.js` runs it on the built kit, so the PR that
+  changes the kit's folders fails, not a night.
+- **A gap no longer stops the scan.** What exists is scanned, the report names every gap, and the exit is still 2.
+- **Code scanning gets only a complete scan, and only open findings.** The scanner's SARIF also lists what the baseline
+  excuses, marked `suppressions`; code scanning shows those as open alerts, 361 of 369 results on 2027-01-01. They are left out of
+  the upload, and the alerts close by themselves. An incomplete scan uploads nothing, because an upload closes the alerts of
+  whatever it leaves out.
+- **Eight new findings, none hostile.** Seven were fixed at their source: an invisible U+200B in a
+  regular expression in `lib/plugins/math/math.services.js` (now an escape), `npx changeset` in a skill (now an npm script:
+  npm's `changeset` belongs to another publisher), and sentences in the docs that read like "no warning". One is excused: the
+  skill is named `/merge`.

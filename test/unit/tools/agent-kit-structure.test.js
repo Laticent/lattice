@@ -15,6 +15,7 @@
  */
 
 const test = require('node:test');
+const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -49,6 +50,12 @@ test('agent kit structure', { skip }, async (t) => {
 					'the kit claims to answer and does not.',
 			);
 		}
+	});
+
+	await t.test('the nightly skill scan has a target for every kit file', () => {
+		// A renamed folder once stopped that scan for nine nights (tools/scan-skills.sh).
+		const r = spawnSync('bash', [path.join(ROOT, 'tools', 'scan-skills.sh'), KIT, '--list'], { encoding: 'utf8' });
+		assert.equal(r.status, 0, `the target list in tools/scan-skills.sh no longer matches the kit:\n${r.stderr}`);
 	});
 
 	await t.test('every layout the index names has a file', () => {

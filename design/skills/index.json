@@ -179,7 +179,7 @@
       "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1447
+      "tokens": 1448
     },
     {
       "name": "speaker-notes",
