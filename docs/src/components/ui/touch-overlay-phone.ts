@@ -99,7 +99,10 @@ function caretLine(area: HTMLTextAreaElement): { top: number; height: number } |
 	const line = range.getClientRects?.()[0];
 	const from = copy.getBoundingClientRect().top;
 	copy.remove();
-	return line ? { top: line.top - from, height: line.height } : null;
+	if (!line) return null;
+	// The rectangle is as tall as the letters; the line around them is taller.
+	const height = Math.max(line.height, Number.parseFloat(style.lineHeight) || 0);
+	return { top: line.top - from - (height - line.height) / 2, height };
 }
 
 /** Scrolls the field into view in its own scrolling box, inside the dialog. Not `scrollIntoView`: that may scroll every box
@@ -123,19 +126,22 @@ function revealInBox(field: HTMLElement): void {
 	// A long text first shows the line with the caret: it shrank to the box, and a tap low in it put the caret below its edge.
 	let f: { top: number; bottom: number; height: number } = field.getBoundingClientRect();
 	if (line) {
-		const low = line.top + line.height + 2 - field.clientHeight;
+		const spare = Math.max(0, Math.min(2, (field.clientHeight - line.height) / 2)); // none where the field is one line tall
+		const low = line.top + line.height + spare - field.clientHeight;
 		if (field.scrollTop < low) field.scrollTop = low;
-		else if (field.scrollTop > line.top - 2) field.scrollTop = line.top - 2;
+		else if (field.scrollTop > line.top - spare) field.scrollTop = line.top - spare;
 		// Where the field does not fit, that line is what has to show.
 		if (f.height > b.height - pad) {
 			const top = f.top + field.clientTop + line.top - field.scrollTop;
 			f = { top, bottom: top + line.height, height: line.height };
 		}
 	}
-	// Below 0 for a one-line field taller than the box (a phone held sideways): it is centered, so its line of text shows.
-	const edge = Math.min(EDGE, (b.height - pad - f.height) / 2);
-	const above = f.top - b.top - pad - edge;
-	const below = f.bottom - b.bottom + edge;
+	// Below 0 where even one line is taller than the box (a phone held sideways). A field is then centered, so its text shows; a
+	// line of a long text stands on the edge, because Safari moves it down by about 3px with the first letter.
+	const room = b.height - pad - f.height;
+	const foot = f.height === line?.height && room < 0 ? 0 : Math.min(EDGE, room / 2);
+	const above = f.top - b.top - pad - Math.min(EDGE, room - foot);
+	const below = f.bottom - b.bottom + foot;
 	if (above < 0) box.scrollTop += above;
 	else if (below > 0) box.scrollTop += below;
 }

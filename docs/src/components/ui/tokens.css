@@ -279,11 +279,12 @@
 		min-height: 1.5rem;
 	}
 	/* A tall field shrinks to what the keyboard leaves, one line at least, and scrolls inside, or the line being typed would be
-	 * above the strip. */
+	 * above the strip. At one line it has no padding and no room to spare (its two borders are the 2px): Safari scrolls the text
+	 * to the field's end as you type, and 5px of room put the foot of the letters below the edge (iPhone 17 Pro Simulator). */
 	:is(.lx-sheet-bottom, .lx-dialog-motion) textarea:is(:focus, [data-typing-held]) {
 		min-height: 0;
-		max-height: max(calc(var(--vvh) - 4px), calc(1lh + 6px));
-		padding-block: clamp(2px, calc((var(--vvh) - 2.5rem) / 4), 0.5rem);
+		max-height: max(calc(var(--vvh) - 4px), calc(1lh + 2px));
+		padding-block: clamp(0px, calc((var(--vvh) - 2.5rem) / 4), 0.5rem);
 		overflow-y: auto;
 	}
 	/* A bar at the bottom would cover that field, and a dock taller than the strip would hold its own field above it. */
