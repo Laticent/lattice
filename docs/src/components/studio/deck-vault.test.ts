@@ -16,6 +16,7 @@ import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
 import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, sourceToOpen, stageDeckDelete, stagedDecks, textAwaited } from './studio-store';
+import { saveSharedCopy } from './use-deck-wait';
 
 const mem = installMemoryStorage();
 
@@ -1913,6 +1914,15 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 });
 
 describe('saving', () => {
+	it('a live session puts a slide back in this browser’s copy, and it is edited at once: it is there once (#4884)', async () => {
+		await vaultOnDeckA();
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const edited = back.replace('# Two\n', '# Two\n\nA word more.\n');
+		saveSharedCopy('deck-a', back, () => {});
+		saveSource('deck-a', edited, { fromShell: true });
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(edited);
+	});
 	it('a new deck goes to the vault once the tab knows it has one, and reads back after a reload', async () => {
 		mem.set(INDEX, JSON.stringify([{ id: 'n1', title: 'N', builtin: false }]));
 		await decksReady();
