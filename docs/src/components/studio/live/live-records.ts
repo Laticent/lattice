@@ -8,7 +8,7 @@ import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import type { LiveFinish, LiveTheme } from './live-store';
 
-/** Bounds on what a member takes, so one message stays far under Tavola's 4 MB and nothing grows unbounded. */
+/** Bounds on what a member takes, so one message stays far under Tavola's limit and nothing grows unbounded. */
 export const MAX_THEMES = 8;
 export const MAX_THEME_CSS = 128 * 1024;
 export const MAX_FINISHES = 16;

@@ -11,6 +11,7 @@
 import * as Y from 'yjs';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { stripFrontMatter } from '@/lib/front-matter';
+import { yjsAll } from '@/lib/tavola/adapters/yjs';
 import { firstKeys, keyBetween, keyDigits } from './slide-key';
 import { matched, rewritten, staying } from './slide-match';
 import { applied, type Change, lineEdits, type Place, stepsBetween } from './slide-steps';
@@ -120,6 +121,9 @@ export function fitsSession(doc: Y.Doc, update: Uint8Array): boolean {
 		return false;
 	}
 }
+
+/** What `doc` weighs: the one message in which a newcomer gets all of it, with the slides deleted in the session. */
+export const deckBytes = (doc: Y.Doc): number => yjsAll(doc).length;
 
 /** Two people can join two slides both ways round. The one with the smallest id then stands on its own: those are returned. */
 function openRings(ups: Map<string, string>): string[] {
@@ -910,6 +914,16 @@ export class SlideDoc {
 			const { from, to } = mine[k];
 			for (const e of lineEdits(now.source.slice(from, to), next.source.slice(meant[k].from, meant[k].to)).reverse()) this.splice({ from: from + e.from, to: from + e.to, insert: e.insert });
 		}
+	}
+
+	/** What the deck would weigh after `change`, tried on a copy. */
+	sizeAfter(change: (copy: SlideDoc) => void): number {
+		const doc = new Y.Doc();
+		const copy = new SlideDoc(doc);
+		Y.applyUpdate(doc, yjsAll(this.doc));
+		change(copy);
+		copy.destroy();
+		return deckBytes(doc);
 	}
 
 	// ── places that go along with a slide ───────────────────────────────────

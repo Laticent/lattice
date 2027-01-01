@@ -7,6 +7,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
 import { unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
+import { MAX_MESSAGE } from '@/lib/tavola';
 import { yjsAll } from '@/lib/tavola/adapters/yjs';
 import { signHello } from '@/lib/tavola/hostkey';
 import { toBase64Url } from '@/lib/tavola/link';
@@ -366,7 +367,7 @@ describe('LiveController (second-round trio)', () => {
 		expect(shared(g).slides.toString()).toContain(`y${before.slice(0, 20)}`);
 	});
 
-	it('a newcomer whose deck did not arrive is told once, and somebody typing meanwhile never opens an empty one', async () => {
+	it('a newcomer whose deck cannot be taken is told so, and somebody typing meanwhile never opens an empty one', async () => {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
 		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
@@ -374,9 +375,8 @@ describe('LiveController (second-round trio)', () => {
 		shared(h).doc.transact(() => {
 			for (let k = 0; k < 20_001; k++) shared(h).doc.getText('letters').insertEmbed(0, { id: `a${k}`, key: 'm', fresh: true });
 		});
-		const { g, notes } = await guestOf(h, 'Amina');
-		const told = () => notes.filter((n) => n.includes('too large'));
-		await until(() => told().length > 0, h, g);
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.lobby()?.stage === 'too-big', h, g);
 		for (const word of ['one', 'two']) {
 			shared(h).slides.insert(0, word);
 			await drain(h, g);
@@ -384,7 +384,7 @@ describe('LiveController (second-round trio)', () => {
 		// The words reached this browser and wait for the rest.
 		expect(shared(g).doc.store.pendingStructs).not.toBeNull();
 		expect(g.collab()).toBeNull();
-		expect(told()).toEqual(["This session's deck is too large to open here."]);
+		expect(g.lobby()?.stage).toBe('too-big');
 	});
 
 	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
@@ -1277,14 +1277,19 @@ describe('what you share (2026-10-12)', () => {
 			});
 			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2 + 3000));
 			y.delete(0, MAX_DECK_BYTES / 2 + 3000);
+			const tried = vi.fn(() => 0);
+			for (let i = 0; i < 50; i++) expect(fits('A', tried)).toBe(true);
+			expect(measured, 'typing').toBe(0);
+			const some = 'A'.repeat(2000);
 			for (let i = 0; i < 50; i++) {
-				expect(fits('A', () => '')).toBe(true);
-				y.insert(i, 'A');
+				expect(fits(some, tried)).toBe(true);
+				y.insert(i, some);
 			}
 			expect(measured).toBe(1);
+			expect(tried).not.toHaveBeenCalled();
 			const most = 'y'.repeat(MAX_DECK_BYTES - 1000);
-			expect(fits(most, () => '')).toBe(false);
-			expect(fits(most, () => y.toString()), 'in place of all of it').toBe(true);
+			expect(fits(most, () => MAX_DECK_BYTES + 1)).toBe(false);
+			expect(fits(most, () => MAX_DECK_BYTES)).toBe(true);
 		});
 		it('a deleted slide still takes room, so a newcomer always gets the deck', async () => {
 			const t = await typingHost();
@@ -1299,6 +1304,53 @@ describe('what you share (2026-10-12)', () => {
 			const { g } = await guestOf(t.h, 'Amina');
 			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
 			expect((g as any).rt.slides.toString()).toBe(t.y.toString());
+		});
+		const pair = (a: string, b: string, size: number) => `# A\n\n${a.repeat(size)}\n\n---\n\n# B\n\n${b.repeat(size)}`;
+		it.each(['the editor', 'another writer'])('slides replaced by others as large, from %s: the old ones still take room, so it is refused when both are too much', async (from) => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const old = pair('a', 'b', 7_000_000);
+			expect(write?.(t.y.toString(), old)).toBe(true);
+			const view = new EditorView({ state: EditorState.create({ doc: old, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			const put = (insert: string) => {
+				if (from === 'the editor') view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert } });
+				else write?.(t.y.toString(), insert);
+			};
+			// The Studio's own write keeps a slide that is only reworded: here the last one goes, and another comes first.
+			put(from === 'the editor' ? pair('c', 'd', 7_000_000).replaceAll('# ', '# New ') : `# C\n\n${'c'.repeat(7_000_000)}\n\n---\n\n# A\n\n${'a'.repeat(7_000_000)}`);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			expect(t.y.toString() === old).toBe(true);
+			expect(view.state.doc.toString() === old).toBe(true);
+			expect(yjsAll(t.y.doc).length).toBeLessThanOrEqual(MAX_DECK_BYTES);
+			const small = pair('c', 'd', 200_000).replaceAll('# ', '# New ');
+			put(small);
+			expect(t.y.toString() === small, 'there is room for these').toBe(true);
+			view.destroy();
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			expect((g as any).rt.slides.toString() === small).toBe(true);
+		});
+		it('a deck too big to get to a newcomer: their joining screen says so', async () => {
+			const h = new Made(shell().host, deps('host-deck', { source: 'x'.repeat(MAX_MESSAGE) }));
+			h.actions.start('Sam');
+			await until(() => h.view().status === 'live', h);
+			sessionStorage.removeItem('feybon-live-share');
+			const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+			await until(() => g.lobby()?.stage === 'too-big', h, g);
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's session.
+			expect((g as any).rt.gotDoc).toBe(false);
+		});
+		it('a deck that does not arrive, for any other reason: the joining screen says it is opening, until it is here', async () => {
+			const { h } = await hostSession();
+			net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+			const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+			await until(() => g.view().status === 'live', h, g);
+			expect(g.lobby()?.stage).toBe('opening');
+			net.fault = undefined;
+			// The next change shows that something is missing.
+			expect(h.collab()?.write(h.collab()?.seed() ?? '', `${h.collab()?.seed()}more\n`)).toBe(true);
+			await until(() => g.lobby() === null, h, g);
+			expect(g.collab()).not.toBeNull();
 		});
 		it('a deck of 14 MB: a newcomer gets all of it, though the message it came in was lost, and so was one typed meanwhile', async () => {
 			const t = await typingHost();

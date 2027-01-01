@@ -26,6 +26,18 @@ function changeOf(steps: readonly Span[], length: number): ChangeSet {
 	return steps.reduce((all, s) => all.compose(ChangeSet.of(s, all.newLength)), ChangeSet.empty(length));
 }
 
+/** The edits of `changes`, each placed in the text the ones before it left. */
+export function spansOf(changes: ChangeSet): Span[] {
+	const typed: Span[] = [];
+	let moved = 0;
+	changes.iterChanges((from, to, _from, _to, text) => {
+		const insert = text.sliceString(0, text.length, '\n');
+		typed.push({ from: from + moved, to: to + moved, insert });
+		moved += insert.length - (to - from);
+	});
+	return typed;
+}
+
 class Sync implements PluginValue {
 	private typing = false;
 	private readonly slides: SlideDoc;
@@ -46,16 +58,9 @@ class Sync implements PluginValue {
 	};
 	update(u: ViewUpdate): void {
 		if (!u.docChanged || u.transactions.some((t) => t.annotation(fromSession))) return;
-		const typed: Span[] = [];
-		let moved = 0;
-		u.changes.iterChanges((from, to, _from, _to, text) => {
-			const insert = text.sliceString(0, text.length, '\n');
-			typed.push({ from: from + moved, to: to + moved, insert });
-			moved += insert.length - (to - from);
-		});
 		this.typing = true;
 		try {
-			this.slides.type(typed);
+			this.slides.type(spansOf(u.changes));
 		} finally {
 			this.typing = false;
 		}

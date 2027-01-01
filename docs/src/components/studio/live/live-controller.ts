@@ -3,7 +3,7 @@ import { EditorView, type ViewUpdate } from '@codemirror/view';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, MAX_MESSAGE, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { TOURS } from '../tours';
@@ -18,8 +18,8 @@ import { liveTransport } from './live-transport';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, unb64 as fromB64, getHostPrivateKey, putHostPrivateKey, seal, b64 as toB64, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
-import { fitsSession, SlideDoc, type SlideEvent } from './slide-doc';
-import { fromSession, sessionEditor, sessionLink } from './slide-editor';
+import { deckBytes, fitsSession, SlideDoc, type SlideEvent } from './slide-doc';
+import { fromSession, sessionEditor, sessionLink, spansOf } from './slide-editor';
 import { type Known, TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
@@ -117,7 +117,7 @@ const layoutKey = (name: string) => `c:${name}`;
 const LOOK_KEY = 'look';
 const keysOf = (r: LiveRecords) => [...r.themes.map((t) => themeKey(t.name)), ...r.finishes.map((f) => finishKey(f.name)), ...r.components.map(layoutKey)];
 /** All themes in one message, in characters. UTF-8 takes at most 3 bytes a character, so this keeps a
- *  records message near 2.3 MB at worst, under Tavola's 4 MB MAX_MESSAGE, which would drop it whole. */
+ *  records message near 2.3 MB at worst, under Tavola's MAX_MESSAGE, which would drop it whole. */
 const MAX_THEMES_CSS = 768 * 1024;
 /** A member remembers this many gate verdicts, so a theme sent again is not checked again. */
 const VERDICTS_KEPT = 64;
@@ -168,7 +168,8 @@ type Post =
 	| { k: 'line'; line: ChatLine }
 	| { k: 'since'; seq: number }
 	| { k: 'lines'; lines: ChatLine[]; startedAt: number; look?: LiveLook }
-	| { k: 'tip'; seq: number; startedAt: number; look?: LiveLook }
+	/** `big`, to a newcomer: the deck is over what one message carries, so it doesn't come. */
+	| { k: 'tip'; seq: number; startedAt: number; look?: LiveLook; big?: boolean }
 	| { k: 'typing' }
 	| { k: 'bye' }
 	/** host → all: presenting to everyone (`on`) and where (rendered slide `i`, page `p`, lens `l`), or stopped */
@@ -207,24 +208,25 @@ const TOO_BIG = "That's too big for a live session (over 15 MB, with the slides 
 
 const bytes = (text: string) => enc.encode(text).length;
 
-/** What still goes into a deck that is over the limit: typing, not a paste. */
-const TYPED_BYTES = 1000;
-/** Is there room for `put` in place of `gone`? */
-type Fits = (put: string, gone: () => string) => boolean;
+/** What is never refused nor measured: typing, not a paste. The limit leaves a megabyte for it. */
+const TYPED = 1000;
+/** May a change go in that stores no more than `put`? `after`: the size the deck would then have. */
+type Fits = (put: string, after: () => number) => boolean;
 /** What counts is the one message a newcomer gets (`size`). That has the slides deleted in the session too: each is kept, so that it
- *  can come back. Measuring megabytes takes too long to do at every key, so this keeps an upper bound and measures only when that is over the limit. */
-export function roomIn(doc: Y.Doc, size = () => yjsAll(doc).length): Fits {
+ *  can come back. Measuring megabytes takes long, so this keeps an upper bound and measures only when that is over the limit. */
+export function roomIn(doc: Y.Doc, size = () => deckBytes(doc)): Fits {
 	let most = size();
 	doc.on('update', (u: Uint8Array) => {
 		most += u.length;
 	});
-	return (put, gone) => {
-		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
+	return (put, after) => {
+		if (put.length <= TYPED || most + put.length * 3 <= MAX_DECK_BYTES) return true;
+		const more = bytes(put);
 		most = size();
-		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
-		const more = bytes(put) - bytes(gone());
+		if (most + more <= MAX_DECK_BYTES) return true;
+		const then = after();
 		// Over it already: the people in it have been told, and refusing every key would help nobody.
-		return most + more <= MAX_DECK_BYTES || (most > MAX_DECK_BYTES && more <= TYPED_BYTES);
+		return then <= MAX_DECK_BYTES || then - most <= TYPED;
 	};
 }
 
@@ -245,7 +247,8 @@ function guardUndo(um: History, doc: Y.Doc, fits: Fits, refused: () => void): vo
 		const run = um[way].bind(um);
 		um[way] = () => {
 			const step = um[`${way}Stack`].at(-1);
-			if (step && !fits(textOf(doc, step.deletions, true), () => textOf(doc, step.insertions, false))) {
+			const back = step ? textOf(doc, step.deletions, true) : '';
+			if (step && !fits(back, () => deckBytes(doc) + bytes(back) - bytes(textOf(doc, step.insertions, false)))) {
 				refused();
 				// Not "nothing to undo": it is still there, and the person has been told why.
 				return step;
@@ -293,8 +296,8 @@ const dec = new TextDecoder();
 const isColor = (c: unknown): c is LiveColor => c === 1 || c === 2 || c === 3 || c === 4;
 /** A history line from the host, kept only in the shape a line has. */
 // ── History size ─────────────────────────────────────────────────────────────────────────────────────
-// Tavola drops a message past 4 MB, so a history reply that grows past it reaches nobody (checker, slice 5:
-// 160 shared AI turns made a newcomer's `lines` 4.4 MB and the newcomer got no chat at all). Every message
+// Tavola drops a message that is too large (4 MB at the time), so a history reply that grows past it reaches nobody (checker,
+// slice 5: 160 shared AI turns made a newcomer's `lines` 4.4 MB and the newcomer got no chat at all). Every message
 // carrying history is held under a byte budget, newest kept; the sealed save, which a browser's
 // sessionStorage holds beside everything else, under a smaller one.
 const HISTORY_BYTES = 3_000_000;
@@ -525,6 +528,8 @@ type Runtime = {
 	mine: Set<string>;
 	/** The host's document has arrived (a guest may not open the deck before it has). */
 	gotDoc: boolean;
+	/** Guest: the deck is too big to get here. */
+	tooBig?: boolean;
 	disposers: Array<() => void>;
 	/** The host lock (`navigator.locks`), held while this tab hosts. */
 	release: (() => void) | null;
@@ -1217,7 +1222,8 @@ export class LiveController {
 			gap: () => yjsGap(doc),
 			applyRemote: (u: Uint8Array) => {
 				if (!fitsSession(doc, u)) {
-					if (!refused) this.host.notify(rt?.gotDoc ? "Someone's change was too large, so you don't have it." : "This session's deck is too large to open here.");
+					if (rt && !rt.gotDoc) this.takeBig(rt, true);
+					else if (!refused) this.host.notify("Someone's change was too large, so you don't have it.");
 					refused = true;
 					return;
 				}
@@ -1270,18 +1276,12 @@ export class LiveController {
 		});
 		// The binding brings its own undo manager, scoped to THIS browser's changes, in place of
 		// CodeMirror's history (which would put everyone's edits on your undo stack).
-		// Only what is added here is measured: a co-editor's text was, on their side, and taking text out always goes.
+		// Only what is added here is measured: a co-editor's text was, on their side.
 		const fits = roomIn(doc);
 		const refuseTooBig = EditorState.changeFilter.of((tr) => {
-			if (!tr.docChanged || tr.annotation(fromSession) !== undefined || tr.changes.newLength <= tr.changes.length) return true;
-			let put = '';
-			let gone = '';
-			const was = tr.startState.doc;
-			tr.changes.iterChanges((from, to, _c, _d, text) => {
-				put += text.toString();
-				if (to > from) gone += was.sliceString(from, to);
-			});
-			if (fits(put, () => gone)) return true;
+			if (!tr.docChanged || tr.annotation(fromSession) !== undefined) return true;
+			const typed = spansOf(tr.changes);
+			if (fits(typed.map((e) => e.insert).join(''), () => slides.sizeAfter((copy) => copy.type(typed)))) return true;
 			this.host.notify(TOO_BIG);
 			return false;
 		});
@@ -2207,20 +2207,28 @@ export class LiveController {
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
-		if (next.length > on.length && !r.fits(next, () => on)) {
-			this.host.notify(TOO_BIG);
-			return false;
-		}
 		const placed = this.landing ? null : this.place(r, on, next, !who, known);
 		if (!placed) {
 			this.refused(who);
 			return false;
 		}
 		// Made on the newest text, its slides are the deck's own, and `known` counts them.
-		if (on === r.slides.toString()) this.push(r, next, next, known);
-		else this.push(r, r.slides.with(placed.edits), next);
+		const now = r.slides.toString();
+		const [text, which] = on === now ? [next, known] : [r.slides.with(placed.edits), undefined];
+		// What is left of a slide can be stored as a new one, and that again: in 2 million random edits never more than the deck twice.
+		if (!r.fits(text + text, () => r.slides.sizeAfter((copy) => copy.write(text, which)))) {
+			this.host.notify(TOO_BIG);
+			return false;
+		}
+		this.push(r, text, next, which);
 		if (placed.after) this.carry.wrote(who, placed.after);
 		return true;
+	}
+
+	/** Guest: the host said whether the deck is too big to get here. */
+	private takeBig(r: Runtime, big: unknown) {
+		r.tooBig ||= big === true;
+		this.host.rerender();
 	}
 
 	private sayTooBig() {
@@ -2541,7 +2549,7 @@ export class LiveController {
 		this.sendRecords(to);
 		// Every shared comment, before the newcomer can act on any.
 		for (const list of chunksWithin([...this.cmts.values()], HISTORY_BYTES / 2)) this.post({ k: 'cmts', list }, to);
-		this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, ...(this.look ? { look: this.look } : {}) }, to);
+		this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, big: deckBytes(r.doc) > MAX_MESSAGE, ...(this.look ? { look: this.look } : {}) }, to);
 		// A presentation in progress: the newcomer joins it where it is.
 		if (this.presentingToAll) this.post({ k: 'present', on: true, ...transportPost(this.transport) }, to);
 	}
@@ -3229,6 +3237,7 @@ export class LiveController {
 			} else if (p.k === 'tip' && Number.isSafeInteger(p.seq)) {
 				if (typeof p.startedAt === 'number') this.hostStartedAt = p.startedAt;
 				this.takeLook(p.look);
+				this.takeBig(r, p.big);
 				// Ahead OR behind: a host whose number is below ours came back from an old save, and our
 				// `since` is what raises its floor (checker round 3, finding 2).
 				if (p.seq !== this.seq || this.pending.length) this.catchUp();
@@ -3282,7 +3291,7 @@ export class LiveController {
 	lobby(): LobbyView | null {
 		if (!this.lobbyOpen && !this.badLink) return null;
 		const s = this.rt?.session.getState();
-		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: 'connecting', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
+		const map: Record<SessionState['stage'], LobbyView['stage'] | null> = { connecting: 'connecting', lobby: 'ready', waiting: 'waiting', live: this.rt?.tooBig ? 'too-big' : 'opening', 'host-absent': 'host-absent', outdated: 'outdated', denied: 'denied', full: 'full', removed: 'denied', ended: null };
 		const stage = this.badLink ? 'bad-link' : s ? map[s.stage] : 'connecting';
 		if (!stage) return null;
 		return { stage, title: s?.invite?.title ?? null, hostName: s?.invite?.hostName ?? null, slides: s?.invite?.slides ?? null, theme: s?.invite?.theme ?? null, name: this.lobbyName };

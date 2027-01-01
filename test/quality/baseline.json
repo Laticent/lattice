@@ -297,7 +297,7 @@
     "docs/src/components/studio/live/live-controller.ts::update#0": 59,
     "docs/src/components/studio/live/live-controller.ts::view#0": 21,
     "docs/src/components/studio/live/live-controller.ts::wire#0": 25,
-    "docs/src/components/studio/live/LiveLobby.tsx::LiveLobby#0": 20,
+    "docs/src/components/studio/live/LiveLobby.tsx::LiveLobby#0": 16,
     "docs/src/components/studio/live/LivePanel.tsx::LivePanel#0": 24,
     "docs/src/components/studio/live/LivePanel.tsx::PersonRow#0": 28,
     "docs/src/components/studio/live/LivePanel.tsx::YourAudio#0": 24,

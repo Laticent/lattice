@@ -13,6 +13,8 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 	connecting: { title: 'Connecting…', body: 'Finding the host. This usually takes a second or two.' },
 	ready: null,
 	waiting: { title: 'Waiting for the host', body: '' },
+	opening: { title: 'Opening the deck…', body: "You're in. A large deck or a slow connection can take a minute or more. If it doesn't open, cancel and use the link again." },
+	'too-big': { title: 'This deck is too large to open here', body: 'Ask the host to end the session, make the deck smaller and start again.' },
 	denied: { title: "The host didn't let you in", body: 'Ask them to send the link again if this was a mistake.' },
 	'host-absent': { title: 'Nobody answered', body: "Either the host doesn't have the deck open right now, or your network blocks direct browser-to-browser connections. Hotel, office and school wifi often do, especially when both of you are on the same wifi. Ask the host to check that the deck is open and their screen is on, or put one of you on mobile data." },
 	full: { title: 'This session is full', body: 'A live session holds up to 4 people.' },
@@ -20,12 +22,18 @@ const COPY: Record<LobbyView['stage'], { title: string; body: string } | null> =
 	'bad-link': { title: "This link isn't complete", body: 'Part of the link is missing or changed, which often happens when an email or chat app breaks a long link across lines. Ask the host to send it again.' },
 };
 
+/** Something is on its way: a spinner, and Cancel. */
+const WAITS: LobbyView['stage'][] = ['connecting', 'waiting', 'opening'];
+/** Nothing more comes of this visit. */
+const OVER: LobbyView['stage'][] = ['denied', 'too-big', 'full', 'bad-link'];
+
 export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyActions }) {
 	const copy = COPY[view.stage];
 	const nameRef = React.useRef<HTMLInputElement>(null);
 	React.useEffect(() => {
 		if (view.stage === 'ready') nameRef.current?.focus();
 	}, [view.stage]);
+	const busy = WAITS.includes(view.stage);
 	const canKnock = view.stage === 'ready' && view.name.trim().length > 0;
 	return (
 		<div role="dialog" aria-modal="true" aria-labelledby="live-lobby-title" className="fixed inset-0 z-50 grid place-items-center bg-background/85 p-4 backdrop-blur-sm" data-live-lobby>
@@ -46,7 +54,7 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 				{copy ? (
 					<div className="mb-4 rounded-xl border border-border bg-background px-3 py-3" aria-live="polite">
 						<p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-							{(view.stage === 'connecting' || view.stage === 'waiting') && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+							{busy && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
 							{copy.title}
 						</p>
 						<p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
@@ -71,14 +79,14 @@ export function LiveLobby({ view, actions }: { view: LobbyView; actions: LobbyAc
 
 				<div className="flex justify-end gap-2">
 					{view.stage === 'ready' && <Button onClick={actions.knock} disabled={!canKnock}>Ask to join</Button>}
-					{(view.stage === 'connecting' || view.stage === 'waiting') && <Button variant="outline" onClick={actions.cancel}>Cancel</Button>}
+					{busy && <Button variant="outline" onClick={actions.cancel}>Cancel</Button>}
 					{view.stage === 'host-absent' && (
 						<>
 							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>
 							<Button onClick={actions.retry}>Try again</Button>
 						</>
 					)}
-					{(view.stage === 'denied' || view.stage === 'full' || view.stage === 'bad-link') && <Button onClick={actions.cancel}>Open the Studio</Button>}
+					{OVER.includes(view.stage) && <Button onClick={actions.cancel}>Open the Studio</Button>}
 					{view.stage === 'outdated' && (
 						<>
 							<Button variant="ghost" onClick={actions.cancel}>Open the Studio instead</Button>
