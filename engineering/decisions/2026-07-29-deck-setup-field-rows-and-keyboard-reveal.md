@@ -156,6 +156,19 @@ shared row in `panel.tsx`, so pinning is a property of "a settings row" rather t
 file. That is the same near-miss duplication §1 of this note complains about; this change
 fixed one instance of it and left two standing. Tracked separately.
 
+## 3. Later (#4836): every other field is scrolled into its own box
+
+The pinned row helps only a `Field` of one line. The taller fields of Slide settings, and the fields of every other panel, still
+ended up under the keyboard until the first letter (#4872), and a phone held sideways left them no room at all (#4819).
+`keepInView` (`docs/src/components/ui/touch-overlay-phone.ts`) now scrolls a tapped field into the panel's own scrolling box when it
+takes the focus and when the visible height changes.
+
+It is not the hook this note deleted. That hook compared the field with the **screen**, which iOS neither shrinks nor moves. This one
+compares two boxes in the page: the field, and the panel that `useKeyboardInset` has already shortened. A pinned row is left alone.
+CSS scroll snapping was tried first and missed 8 of 150 positions: `proximity` does not catch a field far from the middle.
+
+`docs/e2e/panel-field-in-view.spec.ts` holds it: every field of every panel, from every height, upright and sideways, in three browsers.
+
 ## Verified
 
 - **Layout, on the real built Studio** (`astro build` + `astro preview` + real Chromium) at

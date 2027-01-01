@@ -78,22 +78,55 @@ const finePointer = () => !!window.matchMedia?.('(hover: hover) and (pointer: fi
 const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
 
+/** The room a field gets from the edge of its box: for its focus ring, or the border a search field has around it (10px). */
+const EDGE = 12;
 /** Scrolls the field into view in its own scrolling box, inside the dialog. Not `scrollIntoView`: that may scroll every box
  *  around the field, the page included, which is the move this file exists to stop. */
 function revealInBox(field: HTMLElement): void {
 	let box = field.parentElement;
-	while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) {
-		if (box.matches('[role="dialog"]')) return;
-		box = box.parentElement;
+	for (; box; box = box.parentElement) {
+		const style = getComputedStyle(box);
+		if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(style.overflowY)) break;
+		// A row pinned above the keyboard (ui/panel.tsx PINNED_FIELD_ROW) shows already, and scrolling would not move it.
+		if (style.position === 'fixed' || box.matches('[role="dialog"]')) return;
 	}
 	if (!box) return;
 	const f = field.getBoundingClientRect();
 	const b = box.getBoundingClientRect();
-	const above = f.top - b.top;
-	const below = f.bottom - b.bottom;
-	// A field taller than its box, showing at both edges, stays as it is.
-	if (above < 0 && below < 0) box.scrollTop += Math.max(above, below);
-	else if (above > 0 && below > 0) box.scrollTop += Math.min(above, below);
+	// Text that fills the box, showing at both edges, stays as it is: the caret can be anywhere in it.
+	if (field instanceof HTMLTextAreaElement && f.top < b.top && f.bottom > b.bottom) return;
+	// What is pinned at the box's top edge (a photo over its details) would cover the field, so the field stops below it.
+	const pinned = [...box.querySelectorAll<HTMLElement>('.sticky.top-0')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px');
+	const pad = Math.max(0, ...pinned.map((el) => el.offsetHeight));
+	// Below 0 for a one-line field taller than the box (a phone held sideways): it is centered, so its line of text shows.
+	const edge = Math.min(EDGE, (b.height - pad - f.height) / 2);
+	const above = f.top - b.top - pad - edge;
+	const below = f.bottom - b.bottom + edge;
+	if (above < 0) box.scrollTop += above;
+	else if (below > 0) box.scrollTop += below;
+}
+
+/**
+ * KEEPS THE TAPPED FIELD IN VIEW in every drawer, panel and dialog, upright and sideways (#4872): the keyboard shortens the
+ * surface after the tap, and iOS then leaves the field where it was, below the edge, until the first letter. So it is scrolled
+ * into view as it takes focus and each time the visible height changes. In between a finger scrolls freely. It compares the
+ * field with its box, which the keyboard shortens, and never with the screen, which iOS does not. Not CSS scroll snapping:
+ * `mandatory` holds the panel against a finger, and `proximity` misses a field far from the middle.
+ */
+function keepInView(): () => void {
+	const viewport = window.visualViewport;
+	const reveal = () => {
+		// Not on a zoomed page, where the person chose what to look at.
+		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) revealInBox(document.activeElement as HTMLElement);
+	};
+	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
+	later(); // a field that took focus as the overlay opened
+	document.addEventListener('focusin', later);
+	viewport?.addEventListener('resize', later);
+	return () => {
+		document.removeEventListener('focusin', later);
+		viewport?.removeEventListener('resize', later);
+	};
 }
 
 /**
@@ -105,31 +138,22 @@ function revealInBox(field: HTMLElement): void {
  * the tap's own focus carries no such option and WebKit keeps only one of the two: with the keyboard up it ignores a second
  * focus of the same field, so ours has to come first (`mousedown`); with it down the last one wins (`click`). Neither
  * event is prevented, so the tap still puts the caret where the finger was.
- * `preventScroll` also stops the drawer's own scrolling to the field, so that is done here, now and when the keyboard has
- * changed the drawer's height (not on a zoomed page, where the person chose what to look at). A tap on a label's own
+ * `preventScroll` also stops the drawer's own scrolling to the field, so `keepInView` does that. A tap on a label's own
  * text counts as a tap on its field, at the `click`; a button or a second field inside the label is what was tapped.
  */
 function focusInPlace(): () => void {
-	const viewport = window.visualViewport;
-	const reveal = () => {
-		if ((viewport?.scale ?? 1) <= 1 && typing() && inDialog(document.activeElement)) revealInBox(document.activeElement as HTMLElement);
-	};
-	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
 	const onPress = (e: MouseEvent) => {
 		if (!(e.target instanceof Element)) return;
 		const tapped = e.target.closest<HTMLElement>('input,textarea,select,button,a,[contenteditable]');
 		const field = tapped ?? (e.type === 'click' ? e.target.closest('label')?.control : null);
 		if (!field || !isTextField(field) || !inDialog(field)) return;
 		field.focus({ preventScroll: true });
-		later();
 	};
 	document.addEventListener('mousedown', onPress, true);
 	document.addEventListener('click', onPress, true);
-	viewport?.addEventListener('resize', later);
 	return () => {
 		document.removeEventListener('mousedown', onPress, true);
 		document.removeEventListener('click', onPress, true);
-		viewport?.removeEventListener('resize', later);
 	};
 }
 
@@ -177,7 +201,7 @@ function holdStill(x: number, y: number): () => void {
 
 /** Starts what `useTouchHold` asked for; `x`, `y` is the page's scroll as the overlay opened. Returns the undo. */
 export function hold(what: 'taps' | 'page' | 'both', x: number, y: number): () => void {
-	const undo = [what !== 'page' && holdTaps(), what !== 'taps' && holdStill(x, y)];
+	const undo = [what !== 'page' && holdTaps(), what !== 'taps' && holdStill(x, y), !finePointer() && keepInView()];
 	return () => {
 		for (const stop of undo) if (stop) stop();
 	};

@@ -1,12 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
 import { RENDER_NOTICES } from './storage-pin';
-import { CHROME, expect, gotoStudio, openChat, openLive, openSection, openSettings, openStudioMenu, persistedByPrefix, persistedSource, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openSection, openSettings, persistedByPrefix, persistedSource, test } from './studio-fixture';
 
 // ON A PHONE HELD SIDEWAYS YOU SEE THE FIELD YOU TYPE IN (#4819, the sideways block in ui/tokens.css).
 //
 // The keyboard and Safari's bar over it leave about 60 px of the page there, or 16 px with a second tab open, and a panel's
-// fixed rows (title, tabs, search) took 155 px, so the focused field had 0 px. Each test opens a panel upright, turns the phone, types into a field and measures how much of it
+// fixed rows (title, tabs, search) took 155 px, so the focused field had 0 px. Every panel's every field, upright and sideways, is
+// panel-field-in-view.spec.ts; here are the edits a person makes, the button beside a field, a notice, and the finger. Each test opens a panel upright, turns the phone, types into a field and measures how much of it
 // shows. The keyboard is the visual viewport set by hand, as in sheet-phone-fit.spec.ts: Chromium and WebKit with a
 // phone's viewport and touch, NOT an iPhone.
 //
@@ -92,47 +93,6 @@ const EDITS: { name: string; open: (page: Page) => Promise<void>; field: (page: 
 	{ name: 'Slide settings, the speaker note', open: (page) => openScope(page, 'Slide', CHROME.slideTab.notes), field: (page) => page.getByRole('textbox', { name: 'Speaker notes for this slide' }) },
 ];
 
-const PANELS: { name: string; open: (page: Page) => Promise<unknown>; field: (page: Page) => Locator }[] = [
-	{
-		// As one list, its section headings stick to the top: none may cover the field.
-		name: 'Slide settings as one list',
-		open: async (page) => {
-			await openScope(page, 'Slide', CHROME.slideTab.notes);
-			await sheetOf(page).getByRole('radio', { name: 'List' }).or(sheetOf(page).getByRole('button', { name: /^List/ })).first().click();
-		},
-		field: (page) => page.getByRole('textbox', { name: 'Speaker notes for this slide' }),
-	},
-	{
-		name: 'Slide settings, the last of the notes',
-		open: (page) => openScope(page, 'Slide', CHROME.slideTab.notes),
-		field: (page) => page.getByRole('textbox', { name: 'Handout for this slide' }),
-	},
-	{
-		name: 'Slide settings, a comment',
-		open: (page) => openScope(page, 'Slide', 'Comments'),
-		field: (page) => page.getByRole('textbox', { name: 'New comment for this slide' }),
-	},
-	{ name: 'Chat', open: openChat, field: (page) => page.getByRole('textbox', { name: 'Message Mastro' }) },
-	{
-		name: 'the Library',
-		open: async (page) => {
-			await openStudioMenu(page);
-			await sheetOf(page).getByRole('button', { name: /^Library/ }).click();
-		},
-		field: (page) => page.getByRole('textbox', { name: 'Search library' }),
-	},
-	{ name: 'Settings', open: openSettings, field: (page) => page.getByRole('textbox', { name: 'Search settings' }) },
-	{ name: 'Live', open: openLive, field: (page) => page.getByRole('textbox', { name: 'Your name' }) },
-	{
-		name: 'Feedback',
-		open: async (page) => {
-			await openStudioMenu(page);
-			await sheetOf(page).getByRole('button', { name: 'Send feedback' }).click();
-		},
-		field: (page) => sheetOf(page).getByRole('textbox').first(),
-	},
-];
-
 test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', () => {
 	// Firefox has no phone emulation: a phone's window and touch are what it takes (`isMobile` throws there).
 	test.use({
@@ -155,17 +115,6 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 			// The keyboard's Done: the field lets go of the focus.
 			await field(page).blur();
 			await expect.poll(() => persistedSource(page)).toContain('Board only');
-		});
-	}
-
-	for (const { name, open, field } of PANELS) {
-		test(`${name}: shows the field you type in over the keyboard`, async ({ page }) => {
-			await gotoStudio(page);
-			await open(page);
-			await turn(page);
-			await typeIn(page, field(page));
-			await expectShown(field(page));
-			await expectLineShown(field(page));
 		});
 	}
 

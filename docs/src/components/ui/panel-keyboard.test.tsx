@@ -307,3 +307,73 @@ describe('useTouchHold: taps — the typed-in field counts as focused until the 
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 	});
 });
+
+describe('useTouchHold: the tapped field stays in view when the keyboard shortens the panel', () => {
+	const inner = (el: Element, rect: () => DOMRect) => Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: rect });
+	/** A panel body of `room` px over the keyboard, and a field of `height` px that stands `at` px down in it. jsdom has no layout. */
+	function Panel({ tall, pinned, picture }: { tall?: boolean; pinned?: boolean; picture?: boolean }) {
+		useTouchHold(true);
+		return (
+			<div role="dialog">
+				<div data-testid="body" style={{ overflowY: 'auto' }}>
+					{picture && <div data-testid="picture" className="sticky top-0" style={{ position: 'sticky', top: '0px' }} />}
+					<div style={pinned ? { position: 'fixed' } : undefined}>{tall ? <textarea aria-label="field" /> : <input aria-label="field" />}</div>
+				</div>
+			</div>
+		);
+	}
+	const shorten = async ({ room, height, at, start = 0, ...kind }: { room: number; height: number; at: number; start?: number; tall?: boolean; pinned?: boolean; picture?: boolean }) => {
+		const vv = fakeViewport(700);
+		const coarse = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: !q.includes('hover'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+		const view = render(<Panel {...kind} />);
+		const body = view.getByTestId('body');
+		const field = view.getByLabelText('field');
+		let shown = 600;
+		Object.defineProperty(body, 'scrollHeight', { value: 2000 });
+		Object.defineProperty(body, 'clientHeight', { get: () => shown });
+		inner(body, () => new DOMRect(0, 100, 300, shown));
+		inner(field, () => new DOMRect(0, 100 + at - body.scrollTop, 300, height));
+		const picture = view.queryByTestId('picture');
+		if (picture) Object.defineProperty(picture, 'offsetHeight', { value: 50 });
+		body.scrollTop = start;
+		await touchWork();
+		field.focus();
+		await new Promise(requestAnimationFrame);
+		shown = room;
+		vv.set(330);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		const top = at - body.scrollTop;
+		view.unmount();
+		coarse.mockRestore();
+		return { top, scrolled: body.scrollTop - start };
+	};
+
+	it('from below the new edge, it comes up to 12px above it', async () => {
+		expect((await shorten({ room: 116, height: 80, at: 500 })).top).toBe(116 - 80 - 12);
+	});
+
+	it('from above the top edge, it comes down to 12px below it', async () => {
+		expect((await shorten({ room: 116, height: 80, at: 480, start: 500 })).top).toBe(12);
+	});
+
+	it('under a picture pinned at the top edge, it comes down to 12px below the picture', async () => {
+		expect((await shorten({ room: 200, height: 40, at: 480, start: 460, picture: true })).top).toBe(62);
+	});
+
+	it('a field that shows already does not move', async () => {
+		expect((await shorten({ room: 200, height: 40, at: 60 })).scrolled).toBe(0);
+	});
+
+	it('a one-line field taller than the room is centered, so its text shows', async () => {
+		expect((await shorten({ room: 24, height: 32, at: 500 })).top).toBe(-4);
+	});
+
+	it('a tall text that fills the room stays where its caret is', async () => {
+		expect((await shorten({ room: 100, height: 900, at: 200, start: 300, tall: true })).scrolled).toBe(0);
+	});
+
+	it('a row pinned above the keyboard scrolls nothing', async () => {
+		expect((await shorten({ room: 116, height: 40, at: 500, pinned: true })).scrolled).toBe(0);
+	});
+});

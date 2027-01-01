@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { PanelBody } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
@@ -789,7 +790,7 @@ function StartCard({ actions, defaultName, source }: { actions: LiveActions; def
 		if (name.trim()) actions.start(name);
 	};
 	return (
-		<div className="flex flex-col gap-3 px-3.5 py-4">
+		<PanelBody padded={false} className="flex flex-col gap-3 px-3.5 py-4">
 			<div className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-[12px] leading-relaxed text-muted-foreground">
 				<UsersRound className="mx-auto mb-1.5 size-5 text-[var(--accent)]" />
 				Edit this deck together, live. Share a link; people knock, you let them in, and everyone sees the same deck, carets and slide.
@@ -826,7 +827,7 @@ function StartCard({ actions, defaultName, source }: { actions: LiveActions; def
 			<Button type="button" disabled={!name.trim()} onMouseDown={(e) => e.preventDefault()} onClick={start} className="w-full gap-1.5">
 				<Link2 className="size-4" /> Start live session
 			</Button>
-		</div>
+		</PanelBody>
 	);
 }
 
