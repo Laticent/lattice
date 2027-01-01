@@ -283,6 +283,7 @@ const Foundry = React.lazy(() => {
 // The feedback popup's "Attach the error log" (#4243): lib/error-log.ts loads only when someone ticks it.
 /** Which copy this page is, as its own tag says it (lib/running-build.mjs): for the crash record and the feedback report. */
 const BUILD_TAG = typeof document === 'undefined' ? '' : (document.querySelector<HTMLMetaElement>('meta[name="feybon-build"]')?.content ?? '');
+const versionLine = (app?: string) => (app ? `${BUILD_TAG}, desktop app ${app}` : BUILD_TAG);
 const loadErrorLog = () => import('@/lib/error-log').then((m) => m.formatErrorLog(Date.now()));
 const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
 // The Deleted tab of the version-history sheet (the vault's Trash): loaded only when that tab is shown.
@@ -10296,7 +10297,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion ? `${BUILD_TAG}, desktop app ${appVersion}` : BUILD_TAG }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': versionLine(appVersion) }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}
