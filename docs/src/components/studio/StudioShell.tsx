@@ -2546,6 +2546,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// panels are sheets. (`compact` gates the in-panel scope segment; there is no
 	// desktop scope rail any more — the bar's Slide/Deck icons are the switch.)
 	const desktop = bp === 'desktop';
+	// The desktop layout itself: its panels dock, and its tours run.
+	const desktopDocks = desktop && !mobile;
 	// Docked panel sizes for the resizable workspace (react-resizable-panels).
 	// Settings + Assistant are Panels with px min/max/default — the library enforces
 	// the min constraints itself, so the old narrow-fold budget math (#721: the
@@ -4593,7 +4595,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const tourAfter = nextTour(endTour, bp === 'desktop' && !mobile);
+	const tourAfter = nextTour(endTour, desktopDocks);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;
@@ -4617,7 +4619,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const splitUsable = !mobile && view === 'compose';
 	// What docks beside the panes, each said once for the list of panel ids below and for the markup. On a phone they are all sheets, and
 	// one turned sideways is as wide as a small tablet, so the width alone can't say it.
-	const desktopDocks = desktop && !mobile;
 	const tabletDocks = bp === 'tablet' && !mobile;
 	const craftDocks = desktopDocks && effectiveStop === 'craft';
 	const settingsDocked = craftDocks && inspectorOpen;
