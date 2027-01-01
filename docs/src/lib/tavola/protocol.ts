@@ -85,6 +85,10 @@ export function encodeControl(msg: Control): Uint8Array {
 	return frame(TAG_CONTROL, enc.encode(JSON.stringify(msg)));
 }
 
+/** Messages that are only their name. */
+type Bare = 'removed' | 'end' | 'sync' | 'roster?' | 'heir?' | 'moved' | 'hello?' | 'host?' | 'hold';
+const BARE: ReadonlySet<Bare> = new Set<Bare>(['removed', 'end', 'sync', 'roster?', 'heir?', 'moved', 'hello?', 'host?', 'hold']);
+
 /** The control message in `payload`, or null when it is not one Tavola knows. */
 export function decodeControl(payload: Uint8Array): Control | null {
 	let msg: unknown;
@@ -95,6 +99,7 @@ export function decodeControl(payload: Uint8Array): Control | null {
 	}
 	if (!msg || typeof msg !== 'object') return null;
 	const m = msg as Record<string, unknown>;
+	if (BARE.has(m.t as Bare)) return { t: m.t as Bare };
 	switch (m.t) {
 		case 'hello':
 			// Another version's hello keeps only its version: its shape is not ours to trust.
@@ -108,39 +113,21 @@ export function decodeControl(payload: Uint8Array): Control | null {
 			return (m.role === 'edit' || m.role === 'view') && isColor(m.color) && typeof m.token === 'string' && Array.isArray(m.members) && m.members.every(isMember) ? { t: 'admit', role: m.role, color: m.color, token: m.token, members: m.members as Member[] } : null;
 		case 'deny':
 			return m.reason === 'denied' || m.reason === 'full' ? { t: 'deny', reason: m.reason } : null;
-		case 'hold':
-			return { t: 'hold' };
 		case 'there?':
 		case 'there!':
 			return Number.isSafeInteger(m.n) ? { t: m.t, n: m.n as number } : null;
 		case 'roster':
 			return Array.isArray(m.members) && m.members.every(isMember) && Number.isSafeInteger(m.term) && (m.heir === undefined || typeof m.heir === 'string') ? { t: 'roster', members: m.members as Member[], term: m.term as number, ...(typeof m.heir === 'string' ? { heir: m.heir } : {}) } : null;
-		case 'removed':
-			return { t: 'removed' };
-		case 'end':
-			return { t: 'end' };
-		case 'sync':
-			return { t: 'sync' };
-		case 'roster?':
-			return { t: 'roster?' };
 		case 'ping':
 			return Number.isSafeInteger(m.n) ? { t: 'ping', n: m.n as number } : null;
 		case 'pong':
 			return Number.isSafeInteger(m.n) && typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'pong', n: m.n as number, at: m.at } : null;
-		case 'heir?':
-			return { t: 'heir?' };
 		case 'heir-key':
 			return typeof m.pub === 'string' && m.pub.length <= 120 ? { t: 'heir-key', pub: m.pub } : null;
 		case 'heir':
 			return isChain(m.chain) && Array.isArray(m.tokens) && m.tokens.every(isTokenEntry) && isTokenEntry(m.self) && Array.isArray(m.blocked) && m.blocked.every((b) => typeof b === 'string') && typeof m.autoAdmit === 'boolean' && (m.linkRole === 'edit' || m.linkRole === 'view') && isInvite(m.invite)
 				? { t: 'heir', chain: m.chain, tokens: (m.tokens as TokenEntry[]).map(cleanEntry), self: cleanEntry(m.self), blocked: m.blocked as string[], autoAdmit: m.autoAdmit, linkRole: m.linkRole, invite: cleanInvite(m.invite) }
 				: null;
-		case 'moved':
-			return { t: 'moved' };
-		case 'hello?':
-			return { t: 'hello?' };
-		case 'host?':
-			return { t: 'host?' };
 		case 'host!':
 			return typeof m.up === 'boolean' ? { t: 'host!', up: m.up } : null;
 		case 'handback':

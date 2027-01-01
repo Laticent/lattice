@@ -1995,11 +1995,14 @@ export class LiveController {
 			this.teardown('leave');
 			return;
 		}
-		if (s.stage === 'denied' && s.held) return; // nobody said no: this window keeps its way back in, for Try again or a reload
-		if (s.stage === 'denied' || s.stage === 'full') {
-			clearJoinIntent();
-			this.freeGuest?.();
-		}
+		if (s.stage === 'denied' || s.stage === 'full') this.notLetIn(s);
+	}
+
+	/** The lobby ends here, and the seat is free, unless nobody said no: then this window keeps both, for Try again or a reload. */
+	private notLetIn(s: SessionState) {
+		if (s.stage === 'denied' && s.held) return;
+		clearJoinIntent();
+		this.freeGuest?.();
 	}
 
 	/** A guest opens the linked copy once it is admitted AND the host's document has arrived. */

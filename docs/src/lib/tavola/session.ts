@@ -648,6 +648,15 @@ export function createSession(opts: SessionOptions): Session {
 	const turnAway = (id: PeerId) => {
 		if (stopReturning(id)) sendControl(id, { t: 'deny', reason: 'denied' });
 	};
+	/** `from` waits for `member`'s link to go, and `member` is asked whether it is still there. */
+	const holdFor = (member: PeerId, from: PeerId, tid: string, retry: () => void) => {
+		if (returning.has(from)) return;
+		if (returning.size >= MAX_WAITING) return sendControl(from, { t: 'deny', reason: 'denied' });
+		const n = ++asked;
+		returning.set(from, { tid, n, retry, timer: clock.setTimeout(() => turnAway(from), OLD_LINK_MS) });
+		sendControl(from, { t: 'hold' });
+		sendControl(member, { t: 'there?', n });
+	};
 	/** The link of the member with this token is gone: its newest page takes the seat, and that page is asked about any other. */
 	const letBack = (tid: string | undefined) => {
 		for (const [id, w] of [...returning].reverse()) if (w.tid === tid) stopReturning(id)?.retry();
@@ -675,12 +684,7 @@ export function createSession(opts: SessionOptions): Session {
 			// counts against the cap, and its old color is reused only if still free.
 			const stale = state.members.find((m) => tokenOf.get(m.id) === tid);
 			if (stale && connected.has(stale.id)) {
-				if (returning.has(from)) return;
-				if (returning.size >= MAX_WAITING) return sendControl(from, { t: 'deny', reason: 'denied' });
-				const n = ++asked;
-				returning.set(from, { tid: tid as string, n, retry: () => hostOnKnock(from, name, token, claimed), timer: clock.setTimeout(() => turnAway(from), OLD_LINK_MS) });
-				sendControl(from, { t: 'hold' });
-				sendControl(stale.id, { t: 'there?', n });
+				holdFor(stale.id, from, tid as string, () => hostOnKnock(from, name, token, claimed));
 				return;
 			}
 			const rest = state.members.filter((m) => m.id !== stale?.id);
@@ -866,6 +870,13 @@ export function createSession(opts: SessionOptions): Session {
 			else set({ stage: 'lobby' });
 		} else if (state.stage === 'waiting') sendKnock(pendingName ?? 'Guest');
 	};
+	/** The host chose this browser as its heir, and asks for a key to certify. */
+	const offerHeirKey = async (from: PeerId) => {
+		if (!isLive() || state.me?.role !== 'edit') return;
+		heirKey ??= createHostKey({ extractable: false });
+		const k = await heirKey;
+		if (from === hostId && hostTrusted) sendControl(from, { t: 'heir-key', pub: toBase64Url(k.publicRaw) });
+	};
 	const guestOnControl = async (from: PeerId, msg: Control) => {
 		if (msg.t === 'hello') return guestOnHello(from, msg);
 		if (from !== hostId || !hostTrusted) {
@@ -944,13 +955,8 @@ export function createSession(opts: SessionOptions): Session {
 			case 'sync':
 				if (isLive()) answerSync(from);
 				return;
-			case 'heir?': {
-				if (!isLive() || state.me?.role !== 'edit') return;
-				heirKey ??= createHostKey({ extractable: false });
-				const k = await heirKey;
-				if (from === hostId && hostTrusted) sendControl(from, { t: 'heir-key', pub: toBase64Url(k.publicRaw) });
-				return;
-			}
+			case 'heir?':
+				return offerHeirKey(from);
 			case 'heir': {
 				if (!heirKey || !root || !isLive()) return;
 				const k = await heirKey;
