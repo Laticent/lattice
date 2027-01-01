@@ -124,6 +124,7 @@ import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
+import { readTypedText } from './editor-typed-text';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
 import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
@@ -159,6 +160,7 @@ import { liveColor } from './live/live-model';
 import { liveSourceBridge } from './live/live-source-bridge';
 import { type Click, type LiveCollab, type LiveLook, type LiveRecords, NO_RECORDS, type Placer } from './live/live-store';
 import type { Known } from './live/text-carry';
+import { applyOnto } from './live/text-rebase';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
 import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logoWordOptions, logoWordsOf, parseLogoWords, splitLogoLine } from './logo-words';
@@ -244,6 +246,10 @@ const PLUGIN_TAB_KEYWORDS = ['plugins extensions diagrams import list', ...new S
 
 // A listed plugin's block waits as its afterimage, not its fence source, until the door holds the plugins (D1).
 setWaits({ withWaits, waitMarkup, waitKey });
+
+// Set by the docs build's `define` (astro.config.mjs): true only in the end-to-end build.
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 
 /** A `storage` event that can change this browser's code approvals: the approvals key, or `null`, which is another tab
  *  clearing this browser's storage, approvals with it (#3292). */
@@ -817,6 +823,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  can act: a handler reads `source` from the last committed render, so without this a click on Duplicate, a
 	 *  shortcut or a settings row could act on text missing the last keystrokes. */
 	const catchUpEditor = React.useCallback(() => {
+		readTypedText();
 		const e = editorEchoesRef.current;
 		if (!e.length) return;
 		const newest = e[e.length - 1];
@@ -872,16 +879,23 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!live.write(on, next, who, known) && who) queueMicrotask(() => composeRef.current?.applyHistory(sourceRef.current));
 		return sourceRef.current;
 	}, [shared]);
+	/** A write the editor does not show yet, and the text the editor held when it came. React draws the editor a moment after a
+	 *  write lands, and a letter typed in that moment was made on the old text. */
+	const unshownRef = React.useRef<{ on: string; text: string } | null>(null);
 	/** The Studio holds `text` from now on. With no `intent` it is not this author's change (a collaborator's edit in a live
 	 *  session), so the commit effect reports it to Filo as an outside change rather than as the author's typing. */
 	const landSource = React.useCallback(
 		(text: string, intent?: SourceIntent) => {
 			clearEditorEchoes();
+			const on = unshownRef.current?.text === sourceRef.current ? unshownRef.current.on : sourceRef.current;
+			// Another deck's text takes nothing typed on the one before it, and a live session ties its editor to the shared text.
+			unshownRef.current = intent && intent.kind !== 'load' && !shared() && on !== text ? { on, text } : null;
 			sourceRef.current = text;
 			if (intent) stampIntent(intent, text);
 			setSourceRaw(text);
+			if (E2E_HOOKS) (window as { __feybonLanded?: () => void }).__feybonLanded?.();
 		},
-		[clearEditorEchoes, stampIntent],
+		[clearEditorEchoes, stampIntent, shared],
 	);
 	/** A write that REPLACES the text shown (a load, an AI apply, a settings row, a restore). Bumps
 	 *  the epoch (above). The intent names the change in the undo history. Returns the text the Studio now holds: in a
@@ -904,6 +918,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  carries the editor's own account of the change, so typing is recorded exactly. */
 	const setSourceFromEditor = React.useCallback(
 		(text: string, change?: EditorChange) => {
+			// Typed on the text from before a write the editor does not show yet: the words go into that write's text. On their
+			// own they put the old text back, and an edit from another tab or the assistant was gone for good.
+			const unshown = unshownRef.current;
+			if (change && unshown && unshown.text === sourceRef.current && change.was() === unshown.on) {
+				const both = applyOnto(unshown.on, text, unshown.text);
+				if (both !== null) {
+					// The write is an undo step of its own, before the typing.
+					filoCommitRef.current(unshown.text);
+					landSource(both, { label: change.label ?? 'Typing', origin: change.origin ?? 'markdown' });
+					unshownRef.current = { on: text, text: both };
+					return;
+				}
+			}
 			// No change: the editor's `value` sync echoing the text a shell writer just set. Child effects
 			// run before this shell's commit effect, so a fresh stamp here would relabel that writer's
 			// change ("Rename → …") as typing. Keep the writer's intent when it already names this text.
@@ -927,7 +954,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			filoCommitRef.current(text);
 			React.startTransition(() => setSourceRaw(text));
 		},
-		[stampIntent],
+		[stampIntent, landSource],
 	);
 	/** Filo's own undo or redo landing: Filo already holds the text, so nothing is recorded. */
 	const setSourceFromHistory = React.useCallback(
@@ -5677,6 +5704,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A deck waiting for its text has no history yet: its history starts at that text, so no Undo leads back to nothing.
 		if (wait.waiting) return;
 		if (!isStaleEditorEcho(source)) filoCommit(source);
+		// The editor, whose effects ran before this one, shows it now.
+		if (unshownRef.current?.text === source) unshownRef.current = null;
 		// Caught up with the editor's newest emission: nothing trails any more.
 		const echoes = editorEchoesRef.current;
 		if (echoes.length && echoes[echoes.length - 1] === source) editorEchoesRef.current = [];
