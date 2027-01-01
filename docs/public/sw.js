@@ -8,7 +8,8 @@
  * See engineering/decisions/2026-07-02-docs-pwa.md for the strategy choice.
  *
  * Strategies (GET only; anything else passes straight through):
- *   • Navigations (HTML)      network-first, cache fallback, then /offline/.
+ *   • Navigations (HTML)      network-first, cache fallback, then /offline/. A server
+ *     that stays silent for PAGE_WAIT_MS counts as no network, if the page is saved.
  *     Fresh content always wins when online — a deploy needs no SW version bump.
  *     Query-stringed navigations are served but never cached: Cache Storage
  *     ignores Cache-Control, and the OpenRouter OAuth callback (?code=…) — or
@@ -333,13 +334,34 @@ async function holdPage(request) {
 	return response;
 }
 
-/** Network-first: fresh page when online, cached copy (or offline page) when not. */
+// A SERVER THAT TAKES THE REQUEST AND NEVER ANSWERS. On a dead connection (a train, a lost line that still looks open) no request
+// fails, so a person who has the page saved looked at a blank one for as long as the browser waits, minutes. After PAGE_WAIT_MS
+// without a first word the saved copy opens. The late answer is thrown away: shown, it would replace a page in use; stored, it
+// would be the next offline start, whose own files were never fetched. The next open asks the server as always. A page with
+// no saved copy keeps waiting.
+const PAGE_WAIT_MS = 5000;
+/** The saved page once the server has been silent too long. Never settles when there is none. */
+async function savedWhenSilent(request, late) {
+	await new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS));
+	const saved = !late.answered && (await caches.match(request, { ignoreSearch: true }));
+	if (!saved || late.answered) return new Promise(() => {});
+	late.opened = true;
+	return saved;
+}
+
+/** Network-first: fresh page when online, cached copy (or offline page) when not, or when the server stays silent. */
 async function networkFirst(event) {
 	const held = heldPage;
 	heldPage = null;
 	if (held && held.url === event.request.url.split('#')[0]) return held.response;
+	const late = { answered: false, opened: false };
+	const ask = fetch(event.request).finally(() => (late.answered = true));
 	try {
-		const response = await fetch(event.request);
+		const response = await Promise.race([ask, savedWhenSilent(event.request, late)]);
+		if (late.opened) {
+			ask.then((answer) => answer.body?.cancel()).catch(() => {});
+			return response;
+		}
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
 		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
 		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
