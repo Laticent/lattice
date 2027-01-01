@@ -410,7 +410,7 @@ back for the editor.
 
 | Yjs type | Content |
 |---|---|
-| `Y.Text('source')` | the deck markdown |
+| one `Y.Text` and one `Y.Map` | the letters of the slides with their markers, and the notes on each slide (§6.4). Before 2027-01-01: `Y.Text('source')`, the deck markdown |
 | awareness (not persisted) | name, color, role, active slide, caret, mic/cam/speaking, following |
 
 Chat is not in the document: it travels as Tavola posts (§5.7). Comments stay local for now; syncing them as a `Y.Array` is the comments note's planned
@@ -432,6 +432,15 @@ someone who had not heard of it, brings back a slide that holds only that.
 (the slide panel, Compose, AI, a restore) goes through `write(next)`, which reads the change as slide moves, adds,
 deletes and edits (`slide-match.ts`). The fuzz in `slide-doc.test.ts` holds it to that: the text after a write is
 the text that was written, Undo brings back the exact text, and everyone ends with the same.
+
+**Which slide is which.** Slides that read the same are paired first, a slide that reads the same elsewhere was moved
+there, and only what is left is compared by title and wording. A paste over a whole slide changes only the lines that
+differ when it is the same slide rewritten. When it is another slide, the pasted one is new and the old one is deleted,
+so what someone typed there meanwhile keeps a slide of its own.
+
+**One change is one message.** A move, paste or rewrite is one transaction, so nobody sees the deck in between and every
+caret keeps its slide. New words go in before the ones they replace come out. Yjs would otherwise put them level with
+what someone else types right behind, and the ids of the two browsers would decide the order.
 
 **Undo** tracks one person's own changes and keeps nobody else's letters from standing.
 
