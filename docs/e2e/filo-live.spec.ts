@@ -202,6 +202,14 @@ const openNotesOfTwo = async (page: Page) => {
 	await openSection(page, CHROME.slideTab.notes);
 };
 
+/** `page` starts a live session with its open deck, as Host. */
+async function startSession(page: Page): Promise<void> {
+	await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+	await page.locator('#live-start-name').fill('Host');
+	await page.getByRole('button', { name: 'Start live session' }).click();
+	await expect(page.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+}
+
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
@@ -245,10 +253,7 @@ async function liveSession(
 	const deck = fault.deck ?? DECK;
 	await setEditorContent(host, deck);
 	await expect.poll(() => sourceOf(host)).toBe(deck);
-	await host.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
-	await host.locator('#live-start-name').fill('Host');
-	await host.getByRole('button', { name: 'Start live session' }).click();
-	await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	await startSession(host);
 	if (fault.viewer) {
 		await host.getByRole('button', { name: 'Link permission' }).click();
 		await host.getByRole('menuitem', { name: 'Can view' }).click();
@@ -1631,10 +1636,7 @@ for (const tag of ['@plain', '@webkit-tablet', '@gecko']) test.describe(`a copy 
 		await gotoStudio(page);
 		await setEditorContent(page, DECK);
 		await expect.poll(() => sourceOf(page)).toBe(DECK);
-		await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
-		await page.locator('#live-start-name').fill('Host');
-		await page.getByRole('button', { name: 'Start live session' }).click();
-		await expect(page.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+		await startSession(page);
 		await caretInSource(page, 'Body two.');
 		const letters = 'QRSUVWXYZ';
 		const loaded = page.waitForEvent('load', { timeout: 60_000 });
