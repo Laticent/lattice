@@ -367,8 +367,8 @@ export function yjsHave(doc: Y.Doc): Uint8Array {
 	out.set(vector, DIGEST);
 	return out;
 }
-/** Deleted text stays in `doc` for as long as its undo needs it, and nobody else does. Under this it is not worth taking out. */
-const TRIM_OVER = 1024 * 1024;
+/** Deleted text stays in `doc` for as long as its undo needs it, and nobody else does. Under this it is not worth the time to take out. */
+const TRIM_OVER = 4 * 1024 * 1024;
 /** For `Stream.encodeAll`: all of `doc`, or what `vector` lacks of it, without the text that was deleted. */
 export function yjsAll(doc: Y.Doc, vector?: Uint8Array): Uint8Array {
 	const all = Y.encodeStateAsUpdate(doc, vector);

@@ -7640,7 +7640,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [liveHeaderSlot, setLiveHeaderSlot] = React.useState<HTMLElement | null>(null);
 	const liveBodyWith = (headerSlot?: HTMLElement | null) => (
 		<PanelLoader panel={livePanel} shell={() => <div className="flex min-h-0 flex-1 flex-col" />}>
-			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
+			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: whenOpen(live.actions.start) }} now={live.now} source={source} defaultName={storedLiveName()} headerSlot={headerSlot} />}
 		</PanelLoader>
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (

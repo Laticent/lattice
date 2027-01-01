@@ -337,12 +337,12 @@ describe('yjsAll', () => {
 		const before = Y.encodeStateVector(other);
 		for (const c of 'abc') {
 			text.delete(5, text.length - 5);
-			text.insert(5, c.repeat(1_000_000));
+			text.insert(5, c.repeat(3_000_000));
 		}
-		expect(Y.encodeStateAsUpdate(doc).length, 'witness: the undo holds all three').toBeGreaterThan(3_000_000);
+		expect(Y.encodeStateAsUpdate(doc).length, 'witness: the undo holds all three').toBeGreaterThan(9_000_000);
 		for (const vector of [undefined, before]) {
 			const all = yjsAll(doc, vector);
-			expect(all.length).toBeLessThan(1_001_000);
+			expect(all.length).toBeLessThan(3_001_000);
 			const at = vector ? other : new Y.Doc();
 			Y.applyUpdate(at, all);
 			expect(at.getText('source').toString()).toBe(text.toString());

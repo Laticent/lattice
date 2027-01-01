@@ -4,7 +4,7 @@ import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, MAX_MESSAGE, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
@@ -17,7 +17,7 @@ import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
-import { BIG_IDLE_VIEW, DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
+import { DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight, MAX_DECK_BYTES } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
@@ -220,14 +220,12 @@ type Post =
 /** How long a dropped member shows as reconnecting before the chat says they left. A phone that
  *  backgrounds a tab drops its connection within seconds and comes back when the tab returns. */
 const AWAY_GRACE_MS = 60_000;
-/** How much text a live session holds: a change over it would reach nobody, so it is refused before it goes in (#4874). A newcomer gets all of the text in one message, with what Yjs keeps beside it. */
-export const MAX_DECK_BYTES = MAX_MESSAGE - 1024 * 1024;
 const TOO_BIG = "That's too big for a live session (over 15 MB). It wasn't added.";
 
 const bytes = (text: string) => enc.encode(text).length;
-/** A letter is at most 3 bytes, so a common deck is never measured. */
-const overLimit = (text: string) => text.length * 3 > MAX_DECK_BYTES && bytes(text) > MAX_DECK_BYTES;
 
+/** What still goes into a deck that is over the limit: typing, not a paste. */
+const TYPED_BYTES = 1000;
 /** Is there room for `put` in place of `gone`? */
 type Fits = (put: string, gone: () => string) => boolean;
 /** Measuring megabytes takes too long to do at every key, so this keeps an upper bound and measures only when that is over the limit. */
@@ -239,8 +237,10 @@ export function roomIn(ytext: Y.Text): Fits {
 	return (put, gone) => {
 		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
 		most = bytes(ytext.toString());
+		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
+		const more = bytes(put) - bytes(gone());
 		// Over it already: the people in it have been told, and refusing every key would help nobody.
-		return most > MAX_DECK_BYTES || most + put.length * 3 <= MAX_DECK_BYTES || most + bytes(put) - bytes(gone()) <= MAX_DECK_BYTES;
+		return most + more <= MAX_DECK_BYTES || (most > MAX_DECK_BYTES && more <= TYPED_BYTES);
 	};
 }
 
@@ -262,7 +262,8 @@ function guardUndo(um: Y.UndoManager, doc: Y.Doc, fits: Fits, refused: () => voi
 			const step = um[`${way}Stack`].at(-1);
 			if (step && !fits(textOf(doc, step.deletions, true), () => textOf(doc, step.insertions, false))) {
 				refused();
-				return null;
+				// Not "nothing to undo": it is still there, and the person has been told why.
+				return step;
 			}
 			return run();
 		};
@@ -2216,13 +2217,6 @@ export class LiveController {
 		return true;
 	}
 
-	private measured: { source: string; over: boolean } | null = null;
-	/** Says whether the deck that would be shared is over the limit. Measured once for each text, as this is asked at every render. */
-	private idleView(): LiveView {
-		const { source } = this.deps;
-		if (this.measured?.source !== source) this.measured = { source, over: overLimit(source) };
-		return this.measured.over ? BIG_IDLE_VIEW : IDLE_VIEW;
-	}
 	private sayTooBig() {
 		this.host.notifySticky?.(DECK_TOO_BIG.message, { description: DECK_TOO_BIG.description, type: 'warning' });
 	}
@@ -3251,7 +3245,7 @@ export class LiveController {
 	view(): LiveView {
 		const r = this.rt;
 		const s = r?.session.getState();
-		if (!r || !s || s.stage !== 'live') return this.idleView();
+		if (!r || !s || s.stage !== 'live') return IDLE_VIEW;
 		const byPeer = this.awByPeer();
 		const people: LivePerson[] = s.members.map((m) => {
 			const st = byPeer.get(m.id);

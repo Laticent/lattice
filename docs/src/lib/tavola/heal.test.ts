@@ -404,6 +404,25 @@ describe('what one person can do to another', () => {
 		expect(rest + hello).toBeLessThan(STRANGER_MAX);
 	});
 
+	it('someone who comes back under the same id while an old copy still waits is sent a new one', async () => {
+		const room = new Room();
+		const [host, guest] = await room.open([true, true], KEY);
+		const copies = () => room.sent.filter((m) => m.from === host.t.selfId && isDoc(m)).length;
+		room.fault = (m) => (m.from === host.t.selfId && isDoc(m) ? 'held' : undefined);
+		room.bad = true;
+		room.sent = [];
+		void guest.t.send(new Uint8Array([TAG_CONTROL, ...new TextEncoder().encode('{"t":"sync"}')]), host.t.selfId);
+		await room.pass();
+		expect(copies(), 'witness: one waits').toBe(1);
+		room.net.cut(host.t.selfId, guest.t.selfId);
+		await room.pass();
+		room.sent = [];
+		room.net.heal(host.t.selfId, guest.t.selfId);
+		await room.pass();
+		expect(host.s.getState().members.length, 'witness: back in').toBe(2);
+		expect(copies()).toBeGreaterThan(0);
+	});
+
 	it('only a member may send something large, and nobody more than one message may hold', async () => {
 		const room = new Room();
 		const [host, guest] = await room.open([true, true], KEY);

@@ -440,18 +440,21 @@ export function createSession(opts: SessionOptions): Session {
 	};
 	/** One at a time for each peer: until the last is out, `busy` has it, and `run` says no. */
 	const oneAtATime = () => {
-		const busy = new Set<PeerId>();
-		return (to: PeerId, run: () => void | Promise<boolean>, then?: () => void): boolean => {
+		const busy = new Map<PeerId, Promise<boolean>>();
+		const go = (to: PeerId, run: () => void | Promise<boolean>, then?: () => void): boolean => {
 			if (busy.has(to)) return false;
 			const out = run();
 			if (!out) return true;
-			busy.add(to);
+			busy.set(to, out);
 			void out.then(() => {
+				// One that settles after its peer left and came back is not the one on its way now.
+				if (busy.get(to) !== out) return;
 				busy.delete(to);
 				then?.();
 			});
 			return true;
 		};
+		return { go, forget: (to: PeerId) => void busy.delete(to) };
 	};
 	const heal = createHeal({
 		clock,
@@ -482,7 +485,7 @@ export function createSession(opts: SessionOptions): Session {
 	const copyTo = oneAtATime();
 	/** A copy still on its way will do: what changed since goes out behind it. So asking again and again costs nothing. */
 	const answerSync = (peer: PeerId) => {
-		if (state.me?.role !== 'view') copyTo(peer, () => send(peer, frame(TAG_DOC, opts.doc.encodeAll()), true));
+		if (state.me?.role !== 'view') copyTo.go(peer, () => send(peer, frame(TAG_DOC, opts.doc.encodeAll()), true));
 		sendPresence(peer);
 	};
 	const presenceTo = oneAtATime();
@@ -490,7 +493,7 @@ export function createSession(opts: SessionOptions): Session {
 	/** Only the newest presence counts, so while one waits for a slow line the next ones become one. */
 	const sendPresence = (to: PeerId, update?: Uint8Array) => {
 		if (!opts.awareness) return;
-		const sent = presenceTo(
+		const sent = presenceTo.go(
 			to,
 			() => send(to, frame(TAG_AWARENESS, update ?? (opts.awareness as Stream).encodeAll())),
 			() => {
@@ -503,6 +506,8 @@ export function createSession(opts: SessionOptions): Session {
 		renamedAt.delete(peer);
 		fitsNow(peer);
 		presenceDue.delete(peer);
+		copyTo.forget(peer);
+		presenceTo.forget(peer);
 		heal.forget(peer);
 		opts.doc.forget?.(peer);
 		opts.awareness?.forget?.(peer);

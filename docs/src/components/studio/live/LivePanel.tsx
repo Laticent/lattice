@@ -13,7 +13,7 @@ import { cleanName } from '@/lib/tavola';
 import { cn } from '@/lib/utils';
 import { CHAT_COMPOSER_FIELD, CHAT_COMPOSER_ROW, CHAT_COMPOSER_TOOLS } from '../panel-shells';
 import { LiveAvatar } from './LiveAvatar';
-import { DECK_TOO_BIG, elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, poorLines, qualityLine, SLIDE_REF } from './live-model';
+import { DECK_TOO_BIG, elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, MAX_DECK_BYTES, poorLines, qualityLine, SLIDE_REF } from './live-model';
 import { LIVE_PRIVACY_HREF } from './privacy-link';
 
 // The Live panel — the collaboration PORTAL, not the workspace (§5.2 of
@@ -776,8 +776,12 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => void; onTypi
 	);
 }
 
+/** A letter is at most 3 bytes, so a common deck is never measured. */
+const overLimit = (text: string) => text.length * 3 > MAX_DECK_BYTES && new TextEncoder().encode(text).length > MAX_DECK_BYTES;
+
 /** The panel body before a session: one card, your name, one action. */
-function StartCard({ actions, defaultName, tooBig }: { actions: LiveActions; defaultName: string; tooBig?: boolean }) {
+function StartCard({ actions, defaultName, source }: { actions: LiveActions; defaultName: string; source: string }) {
+	const tooBig = React.useMemo(() => overLimit(source), [source]);
 	const [name, setName] = React.useState(defaultName);
 	// The button keeps the field's focus through the tap (`onMouseDown` preventDefault, the idiom
 	// table-controls uses). On a phone the sheet is 54px taller while a field has focus
@@ -898,7 +902,7 @@ function LivePopoverContent(props: React.ComponentProps<typeof PopoverContent>) 
 	return <PopoverContent container={dialog} {...props} />;
 }
 
-export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: { view: LiveView; actions: LiveActions; now: number; defaultName?: string; headerSlot?: HTMLElement | null }) {
+export function LivePanel({ view, actions, now, source = '', defaultName = '', headerSlot }: { view: LiveView; actions: LiveActions; now: number; source?: string; defaultName?: string; headerSlot?: HTMLElement | null }) {
 	const chatEnd = React.useRef<HTMLLIElement>(null);
 	const chatCount = view.chat.length;
 	React.useEffect(() => {
@@ -912,7 +916,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 		<div ref={setRoot} className="group/live @container/live flex min-h-0 flex-1 flex-col" data-live-panel>
 			{live && headerSlot && createPortal(<SessionMenu view={view} actions={actions} now={now} />, headerSlot)}
 			{!live ? (
-				<StartCard actions={actions} defaultName={defaultName} tooBig={view.deckTooBig} />
+				<StartCard actions={actions} defaultName={defaultName} source={source} />
 			) : (
 				<>
 					{/* The session block scrolls rather than pushing the chat off the sheet, and on a phone it

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { MAX_MESSAGE } from '@/lib/tavola';
 import { LivePanel } from './LivePanel';
 import { LivePill } from './LivePill';
-import { BIG_IDLE_VIEW, DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LivePerson, type LiveView } from './live-model';
+import { DECK_TOO_BIG, IDLE_VIEW, type LiveActions, type LivePerson, type LiveView, MAX_DECK_BYTES } from './live-model';
 
 afterEach(cleanup);
 
@@ -33,10 +34,10 @@ it('says nothing when every line carries, or when the person is away (the row sa
 });
 
 it('a deck over the limit says so on the screen that starts a session, above the button', () => {
-	show(BIG_IDLE_VIEW);
+	expect(MAX_DECK_BYTES).toBe(MAX_MESSAGE - 1024 * 1024);
+	const { rerender } = render(<LivePanel view={IDLE_VIEW} actions={{} as LiveActions} now={0} source={'x'.repeat(MAX_DECK_BYTES + 1)} />);
 	const note = screen.getByText(DECK_TOO_BIG.message);
 	expect(note.compareDocumentPosition(screen.getByRole('button', { name: 'Start live session' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	cleanup();
-	show(IDLE_VIEW);
+	rerender(<LivePanel view={IDLE_VIEW} actions={{} as LiveActions} now={0} source={'x'.repeat(MAX_DECK_BYTES)} />);
 	expect(screen.queryByText(DECK_TOO_BIG.message)).toBeNull();
 });

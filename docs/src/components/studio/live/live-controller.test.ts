@@ -15,6 +15,7 @@ import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
 import { followBus } from './follow-bus';
+import { MAX_DECK_BYTES } from './live-model';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
 import { endSaved, NO_RECORDS, takeLiveIntent } from './live-store';
 import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
@@ -68,7 +69,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 	return { ...real, createSession: (o: Parameters<typeof real.createSession>[0]) => real.createSession({ handoffGraceMs: 300, hostPollMs: 100, ...o }) };
 });
 
-const { LiveController, MAX_DECK_BYTES, roomIn } = await import('./live-controller');
+const { LiveController, roomIn } = await import('./live-controller');
 const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
@@ -1176,16 +1177,14 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.notes.at(-1)).toBe(NOTE);
 			expect(t.h.collab()?.write(before, `${before}small\n`)).toBe(true);
 		});
-		it('a deck that is too big already says so before it is shared, and still starts', async () => {
+		it('a deck that is too big already still starts, and takes typing and shrinking but no paste', async () => {
 			const source = huge + huge.slice(0, 1);
 			const h = new Made(shell().host, deps('host-deck', { source }));
-			expect(h.view().deckTooBig).toBe(true);
-			h.update(deps('host-deck', { source: huge }));
-			expect(h.view().deckTooBig).toBeUndefined();
-			h.update(deps('host-deck', { source }));
 			h.actions.start('Sam');
 			await until(() => h.view().status === 'live', h);
 			expect(h.collab()?.write(source, `${source}y`)).toBe(true);
+			expect(h.collab()?.write(`${source}y`, `${source}y${'z'.repeat(2000)}`), 'a paste').toBe(false);
+			expect(h.collab()?.write(`${source}y`, 'small')).toBe(true);
 		});
 		it('deleted text takes no room: a guest who joins after large edits gets the deck', async () => {
 			const t = await typingHost();
@@ -1208,7 +1207,7 @@ describe('what you share (2026-10-12)', () => {
 			(t.h as any).rt.um.stopCapturing();
 			expect(write?.(a, 'small')).toBe(true);
 			const theirs = t.peer((y) => y.insert(y.length, 'b'.repeat(9_000_000)));
-			expect(t.h.collab()?.undo()).toBe(false);
+			expect(t.h.collab()?.undo(), 'answered: the notice says why, not "nothing to undo"').toBe(true);
 			expect(t.y.toString()).toBe(theirs);
 			expect(t.notes.at(-1)).toBe(NOTE);
 			t.peer((y) => y.delete(5, y.length - 5));
