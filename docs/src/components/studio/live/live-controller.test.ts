@@ -2059,6 +2059,9 @@ describe('LiveController: the session look', () => {
 		await until(() => g.view().status !== 'live', h, g);
 		expect([...up]).toEqual(['The host ended the session, but your copy of the deck stays.']);
 		expect(notes, 'not as a passing notice too').not.toContain('The host ended the session, but your copy of the deck stays.');
+		// Ended just as they got in: the Studio shows the shared deck only now. That is not leaving it.
+		g.update(deps('shared-deck'));
+		expect([...up], 'the join itself closed it').toHaveLength(1);
 		if (what === 'another deck opens') g.update(deps('other-deck', { source: '# Another deck\n' }));
 		else {
 			g.actions.start('Amina');

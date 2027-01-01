@@ -683,6 +683,8 @@ export class LiveController {
 	private offerTimer: ReturnType<typeof setTimeout> | null = null;
 	/** Closes the notice that the last session is over: in a new session, or on another deck, it would read as news about that one. */
 	private closeOver: (() => void) | null = null;
+	/** The deck that notice is about. */
+	private overDeck: string | undefined;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
 	private boundDeck: string | null = null;
@@ -1971,7 +1973,15 @@ export class LiveController {
 	 */
 	private sayOver(message: string) {
 		if (this.unsaved.length || this.host.stickyLive?.() || !this.host.notifySticky) this.host.notify(message);
-		else this.closeOver = this.host.notifySticky(message, {});
+		else {
+			this.overDeck = this.boundDeck ?? this.deps.deckId;
+			this.closeOver = this.host.notifySticky(message, {});
+		}
+	}
+
+	/** Another deck opened after `from`. A guest told just as they got in sees the shared deck open only after the notice: that is not leaving it. */
+	private leftOverDeck(from: string) {
+		if (from === this.overDeck && this.deps.deckId !== from) this.dropOver();
 	}
 
 	private dropOver() {
@@ -2023,7 +2033,7 @@ export class LiveController {
 		}
 		const prev = this.deps;
 		this.deps = deps;
-		if (prev.deckId !== deps.deckId) this.dropOver();
+		this.leftOverDeck(prev.deckId);
 		this.resumeHeldHost();
 		const r = this.rt;
 		const s = r?.session.getState();
