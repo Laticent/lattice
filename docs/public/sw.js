@@ -337,7 +337,8 @@ async function holdPage(request) {
 // A SERVER THAT TAKES THE REQUEST AND NEVER ANSWERS. On a dead connection (a train, a lost line that still looks open) no request
 // fails, so a person who has the page saved looked at a blank one for as long as the browser waits, minutes. After PAGE_WAIT_MS
 // without a first word the saved copy opens. The late answer is thrown away: shown, it would replace a page in use; stored, it
-// would be the next offline start, whose own files were never fetched. The next open asks the server as always.
+// would be the next offline start, whose own files were never fetched. But if it is another version, the next open waits for the
+// server however long it takes, so on a slow line a person sees the older one once and not each time (`newerCame`).
 //
 // ONLY THE STUDIO, AND ONLY WITH ITS OWN FILES. A slow line can be alive, and a server that was published again no longer has the
 // old page's files: without them the page opened with no engine, where waiting showed the new one. What is stored does not say
@@ -408,7 +409,14 @@ async function canStart(url, html) {
  */
 let serverMovedOn = false;
 async function fileGone(url) {
-	if (serverMovedOn || !/\.m?js$/.test(new URL(url).pathname)) return;
+	if (!serverMovedOn && /\.m?js$/.test(new URL(url).pathname)) await forgetStarts();
+}
+/** The late answer to a page that was opened from what is saved: whether it names another engine or other files. */
+async function newerCame(answer, saved) {
+	const files = (html) => `${html.match(HASH_DIR)?.[1]} ${pageFiles(html)}`;
+	if (answer.ok && files(await answer.text()) !== files(await saved.text())) await forgetStarts();
+}
+async function forgetStarts() {
 	serverMovedOn = true;
 	const assets = await caches.open(ASSETS);
 	for (const key of await assets.keys()) if (key.url.includes('/started/')) await assets.delete(key);
@@ -424,7 +432,8 @@ async function networkFirst(event) {
 	try {
 		const response = await Promise.race([ask, savedWhenSilent(event.request, late)]);
 		if (late.opened) {
-			ask.then((answer) => answer.body?.cancel()).catch(() => {});
+			const saved = response.clone();
+			event.waitUntil(ask.then((answer) => newerCame(answer, saved)).catch(() => {}));
 			return response;
 		}
 		serverMovedOn &&= !response.ok; // a page of the server's own: what it starts with is there

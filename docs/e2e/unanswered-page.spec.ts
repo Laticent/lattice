@@ -143,3 +143,25 @@ inEveryBrowser('the saved Studio, opened on a slow line, lacks a part that was n
 		stop(s.server);
 	}
 });
+
+inEveryBrowser('on a line too slow for every page, a saved Studio opens as the older version once, and then as the new one', async ({ page }) => {
+	test.setTimeout(180_000);
+	const s = await site();
+	const newer = page.locator('html[data-newer]');
+	try {
+		await visit(page, s.url);
+		s.line.newer = true;
+		s.line.published = true;
+		s.line.slow = true;
+		await page.goto(s.url);
+		await waitForStudioPaint(page);
+		await expect(newer).toHaveCount(0);
+		// The late answer arrives while the older version is in use, and ends its right to open on silence.
+		await expect.poll(() => page.evaluate(async () => (await (await caches.open('feybon-v1-assets')).keys()).some((key) => key.url.includes('/started/'))), { timeout: 30_000 }).toBe(false);
+		await page.reload();
+		await expect(newer).toHaveCount(1);
+		await waitForStudioPaint(page);
+	} finally {
+		stop(s.server);
+	}
+});

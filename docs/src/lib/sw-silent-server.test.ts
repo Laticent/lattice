@@ -1,6 +1,6 @@
 // @vitest-environment node
 // A page whose server takes the request and says nothing (docs/public/sw.js, PAGE_WAIT_MS): the saved Studio opens after 5 s if it
-// can start from what is stored, and the late answer is neither shown nor stored. In the real browsers:
+// can start from what is stored, and the late answer is neither shown nor stored, but one of another version ends that. In the real browsers:
 // e2e/unanswered-page.spec.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,14 +45,13 @@ function worker() {
 		if (broken.now) throw new Error('the store cannot be read');
 		return (await pages.match(r, opts)) ?? assets.match(r, opts);
 	};
-	const dropped = vi.fn();
 	let answer = (_body?: string, _status?: number) => {};
 	let fail = () => {};
 	const fetch = (r: string | { url: string }) => {
 		if (typeof r === 'string') return Promise.resolve(new Response('fetched'));
 		if (/_astro|\/v\//.test(r.url)) return Promise.resolve(new Response('', { status: gone.has(r.url) ? 404 : 200 }));
 		return new Promise<Response>((resolve, reject) => {
-			answer = (body = 'server', status = 200) => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()), cancel: dropped }), { status }));
+			answer = (body = 'server', status = 200) => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()) }), { status }));
 			fail = () => reject(new TypeError('the line dropped'));
 		});
 	};
@@ -74,12 +73,11 @@ function worker() {
 			await Promise.all(waits);
 		},
 		shown,
-		dropped,
 		answer: (body?: string, status?: number) => answer(body, status),
 		fail: () => fail(),
 		open(url = PAGE) {
 			const request = { url, method: 'GET', mode: 'navigate', cache: 'default', headers: { has: () => false } };
-			handlers.fetch({ request, respondWith: (p: Promise<Response>) => void p.then(async (r) => shown.push(await r.text())), waitUntil: () => {} });
+			handlers.fetch({ request, respondWith: (p: Promise<Response>) => void p.then(async (r) => shown.push(await r.text())), waitUntil: (p: Promise<unknown>) => void p });
 		},
 		/** The page says that it drew a slide. */
 		async started(engine = A, files = ['/_astro/page.css', '/_astro/app.js', '/_astro/later.js']) {
@@ -120,7 +118,38 @@ describe('sw.js: a server that says nothing', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		expect(sw.shown).toEqual([html(A)]);
 		expect(sw.pages.get(PAGE)).toBe(html(A));
-		expect(sw.dropped).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, string]>([
+		['another engine', html('bbbbbbbbbbbb')],
+		['other scripts', html(A, '/_astro/app2.js')],
+	])('opens an older version once: after a late answer with %s the next open waits for the server', async (_, newer) => {
+		const sw = await saved();
+		sw.open();
+		await vi.advanceTimersByTimeAsync(6500);
+		sw.answer(newer);
+		await vi.advanceTimersByTimeAsync(0);
+		await sw.started(); // the older page's own message can come after it
+		sw.open();
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(sw.shown).toEqual([html(A)]);
+		sw.answer(newer);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(sw.shown).toEqual([html(A), newer]);
+	});
+
+	it.each<[string, string, number]>([
+		['the same version', html(A), 200],
+		['an error page', 'down', 503],
+	])('opens it after 5 s again when the late answer was %s', async (_, body, status) => {
+		const sw = await saved();
+		sw.open();
+		await vi.advanceTimersByTimeAsync(6500);
+		sw.answer(body, status);
+		await vi.advanceTimersByTimeAsync(0);
+		sw.open();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(sw.shown).toEqual([html(A), html(A)]);
 	});
 
 	it('takes an answer within 5 s, and stores it', async () => {
