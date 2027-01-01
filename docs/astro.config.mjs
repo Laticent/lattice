@@ -17,6 +17,7 @@ import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
 import drawFrameCors from './src/plugins/vite-draw-frame-cors.mjs';
+import eagerCompileHint, { STUDIO_STARTUP } from './src/plugins/vite-eager-compile-hint.mjs';
 import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 
 // Emits dist/chunk-graph.json: for every CLIENT-environment JS chunk, its
@@ -177,6 +178,7 @@ export default defineConfig({
 			drawFrameCors(),
 			tailwindcss(),
 			chunkGraphPlugin(),
+			eagerCompileHint(STUDIO_STARTUP),
 			viteCjsLibDev(path.resolve(import.meta.dirname, '..')),
 			// Dev only: serves the engine staged under public/ to the site's runtime `import()`,
 			// which the dev server otherwise refuses with a 500. See the plugin's header.

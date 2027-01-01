@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ENTRIES, findEntryChunk, findLazyOnlyLeaks, injectIntoPage, MARKER, processEntry, resolveTransitiveDeps } from './inject-modulepreload.mjs';
+import { findEntryChunk, resolveTransitiveDeps } from '../src/plugins/chunk-graph.mjs';
+import { EAGER_COMPILE_HINT } from '../src/plugins/vite-eager-compile-hint.mjs';
+import { ENTRIES, findLazyOnlyLeaks, injectIntoPage, MARKER, processEntry } from './inject-modulepreload.mjs';
 
 function chunk({ facadeModuleId = null, imports = [], dynamicImports = [], css = [], moduleIds = [] } = {}) {
 	return { facadeModuleId, moduleIds, imports, dynamicImports, css };
@@ -199,6 +201,9 @@ describe('injectIntoPage', () => {
 	});
 });
 
+/** The Studio's second startup module: `@astrojs/react`'s renderer, which nothing in the island imports. */
+const RENDERER = chunk({ facadeModuleId: '/repo/docs/node_modules/@astrojs/react/dist/client.js' });
+
 describe('processEntry', () => {
 	let tmp;
 	beforeEach(() => {
@@ -248,6 +253,20 @@ describe('processEntry', () => {
 		expect(html).toContain('<link rel="modulepreload" href="/_astro/a.js">');
 	});
 
+	it('fails the build when a Studio startup file does not open with the compile hint, the React renderer included, and names it', () => {
+		const studioEntry = ENTRIES.find((e) => e.page === 'studio/index.html');
+		writeDist(studioEntry.page, '<html><head></head><body></body></html>');
+		writeDist('_astro/StudioIsland.js', `${EAGER_COMPILE_HINT}\nx`);
+		writeDist('_astro/shared.js', `const __vite__mapDeps=1;\n${EAGER_COMPILE_HINT}\nx`);
+		writeDist('_astro/client.js', 'x');
+		const graph = {
+			'_astro/client.js': RENDERER,
+			'_astro/StudioIsland.js': chunk({ facadeModuleId: '/repo/src/components/studio/StudioIsland.tsx', imports: ['_astro/shared.js'] }),
+			'_astro/shared.js': chunk(),
+		};
+		expect(() => processEntry(graph, studioEntry, tmp)).toThrow(/2 startup file\(s\).*_astro\/shared\.js, _astro\/client\.js/);
+	});
+
 	it('resolves the real Studio ENTRIES config end to end, and leaves the lint core to load after first paint', () => {
 		const studioEntry = ENTRIES.find((e) => e.page === 'studio/index.html');
 		// The lint core was the one eager-in-practice exception until 2026-10-14; it now loads after
@@ -255,10 +274,12 @@ describe('processEntry', () => {
 		expect(studioEntry.eagerDynamicImportSuffixes).toBeUndefined();
 		expect(studioEntry.lazyOnlySuffixes).toEqual(expect.arrayContaining(['src/playground/authoring-core.generated.js', 'src/playground/authoring-door.js']));
 		writeDist(studioEntry.page, '<html><head></head><body></body></html>');
-		writeDist('_astro/StudioIsland.js', '// entry facade (StrictMode wrapper)');
-		writeDist('_astro/StudioShell.js', '// shell, statically imported by the wrapper');
+		writeDist('_astro/StudioIsland.js', `${EAGER_COMPILE_HINT}\n// entry facade (StrictMode wrapper)`);
+		writeDist('_astro/StudioShell.js', `${EAGER_COMPILE_HINT}\n// shell, statically imported by the wrapper`);
 		writeDist('_astro/lint-kernel.js', '// lint kernel');
+		writeDist('_astro/client.js', `${EAGER_COMPILE_HINT}\n// renderer`);
 		const graph = {
+			'_astro/client.js': RENDERER,
 			'_astro/StudioIsland.js': chunk({ facadeModuleId: '/repo/src/components/studio/StudioIsland.tsx', imports: ['_astro/StudioShell.js'] }),
 			'_astro/StudioShell.js': chunk({ facadeModuleId: '/repo/src/components/studio/StudioShell.tsx', dynamicImports: ['_astro/lint-kernel.js'] }),
 			'_astro/lint-kernel.js': chunk({ facadeModuleId: '/repo/src/playground/authoring-core.generated.js' }),
