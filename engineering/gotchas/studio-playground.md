@@ -2029,9 +2029,9 @@ never turn "passed in headless" into "works on iOS."
 
 ## A button in an open sheet, dialog or menu ignores a tap on an iPhone
 
-- **Symptom** — on the iOS Simulator, with the chat open and the phone sideways, the Library panel's tabs took 0 of 8 taps, on `main` too. `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
+- **Symptom** — on the iOS Simulator, with the chat open and the phone sideways, four controls of the Library panel took 0 of 8 taps, on `main` too. `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
 - **Cause** — `react-remove-scroll`, which Radix puts under every modal sheet, dialog, menu and select, calls `preventDefault` on each `touchmove` that has nothing to scroll under it, inside the overlay as well as outside. Safari on iOS sends no click for such a touch. Rendering a panel inside the sheet does not help: the sheet's own buttons have their moves stopped too.
-- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock sees every move, so the page behind is held as before. `ui/tap-wobble.test.tsx` covers each kind of overlay; `e2e/tap-wobble.spec.ts` the chat sheet.
+- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock hears every move again, but it can only stop a move the browser has not already turned into a scroll: on a page pinched to twice its size, Chromium pans behind the overlay. `ui/tap-wobble.test.tsx` covers each kind of overlay, and that each file brings the rule; `e2e/tap-wobble.spec.ts` the chat sheet.
 - **Triggered by** — a new overlay built on Radix without `ui/sheet.tsx`, `ui/dialog.tsx` or `ui/tap-away.tsx`, which import the rule.
 - **Removable when** — `react-remove-scroll` leaves a move within a tap's reach alone.
 - **Commits** — branch `fix/taps-in-a-locked-sheet`.

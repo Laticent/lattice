@@ -3,8 +3,8 @@ import { connectMockModel, routeMockModel, say } from './mock-model';
 import { expect, gotoStudio, isPhone, openChatAtWidth, test } from './studio-fixture';
 
 // A FINGER THAT MOVES A LITTLE IS STILL TAPPING (ui/tap-wobble.ts). An open sheet locks the page's scroll by stopping touch
-// moves, and Safari on an iPhone sends no click for a tap whose move was stopped. Only an iPhone drops that click: here the
-// browsers show whether the move is stopped, which is its cause. The events are made up, as WebKit here has no touch input.
+// moves, and Safari on iOS sends no click for a tap whose move was stopped. No browser on Linux drops that click, so this
+// reads whether the move is stopped, which is its cause. The events are made up, as WebKit here has no touch input.
 async function stopped(el: Locator, ...places: number[]): Promise<boolean[]> {
 	return el.evaluate((node, downs) => {
 		const r = node.getBoundingClientRect();

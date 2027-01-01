@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,9 +8,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { TAP_WOBBLE } from '@/components/ui/tap-wobble';
 
-// Safari on an iPhone sends no click after a touchmove somebody stopped (tap-wobble.ts), and no other browser shows that.
+// Safari on iOS sends no click after a touchmove somebody stopped (tap-wobble.ts), and no browser on Linux shows that.
 // So these read the thing itself: is the move stopped?
 
 const touches = (x: number, y: number, fingers: number) => Array.from({ length: fingers }, (_, i) => ({ identifier: i, clientX: x + i * 50, clientY: y }));
@@ -37,8 +38,8 @@ describe('a tap that wobbles', () => {
 		render(ui);
 		const el = screen.getByText('Press me');
 		expect(document.body.hasAttribute('data-scroll-locked')).toBe(true);
-		expect(moves(el, [[0, 0], [1, 1], [0, TAP_WOBBLE]])).toEqual([false, false, false]);
-		expect(moves(el, [[0, TAP_WOBBLE + 1], [0, 60]])).toEqual([true, true]);
+		expect(moves(el, [[0, 0], [1, 1], [0, 8]])).toEqual([false, false, false]);
+		expect(moves(el, [[0, 9], [0, 60]])).toEqual([true, true]);
 	});
 	it('a drag that comes back to where it began is not a tap again', () => {
 		render(shown[0][1]);
@@ -52,5 +53,14 @@ describe('a tap that wobbles', () => {
 		moves(screen.getByText('Press me'), [[0, 2]]);
 		document.removeEventListener('touchmove', hear);
 		expect(seen).toEqual(['move']);
+	});
+	// One import anywhere wires the whole page, so the tests above pass with a missing one. A page may load only one of these.
+	it('every file here that opens a locking overlay brings the rule itself', () => {
+		const dir = path.resolve(__dirname);
+		const locking = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.') && /\b(Dialog|AlertDialog|DropdownMenu|ContextMenu|Menubar|Select) as \w+ }? ?.*from "radix-ui"/.test(readFileSync(path.join(dir, f), 'utf8')));
+		// Its dialog is `modal={false}`: no lock.
+		const without = locking.filter((f) => f !== 'persistent-surface.tsx' && !/^import .*"@\/components\/ui\/(tap-wobble|tap-away)"/m.test(readFileSync(path.join(dir, f), 'utf8')));
+		expect(locking).toEqual(expect.arrayContaining(['dialog.tsx', 'dropdown-menu.tsx', 'select.tsx', 'sheet.tsx']));
+		expect(without).toEqual([]);
 	});
 });

@@ -1,16 +1,15 @@
 // A TAP MAY WOBBLE WHILE A SHEET, A DIALOG, A MENU OR A SELECT IS OPEN.
 //
 // Each of them locks the page's scroll through react-remove-scroll (Radix ships it). The lock stops every `touchmove` that
-// has nothing to scroll under it, and Safari on an iPhone sends no `click` for a tap whose `touchmove` was stopped. So a
-// finger that moved a pixel pressed a button and nothing happened: in the iOS Simulator the Library panel's tabs took 0 of 8
-// taps, and took them once the move was left alone (PR #4864, run 53118568613). It is not about what lies outside the lock:
-// the sheet's own buttons have their moves stopped the same way.
+// has nothing to scroll under it, inside the overlay too, and Safari on iOS sends no `click` after a stopped one. In the iOS
+// Simulator, sideways, four controls of the Library panel, opened from the chat's sheet, took 0 of 8 taps; with the move
+// kept from the lock a tap on one of them clicked again (PR #4864, run 53118568613).
 //
-// So a move that is still a tap never reaches the lock. Past `TAP_WOBBLE` the lock sees every move and holds the page as
-// before. This listener must sit on `document` before the lock's own, which is added when an overlay opens: hence at import,
-// by every file that opens one (sheet, dialog, and tap-away for the menus and selects).
+// So a move that is still a tap never reaches the lock. Past `TAP_WOBBLE` the lock hears every move again. This listener
+// must sit on `document` before the lock's own, which is added when an overlay opens: hence at import, by every file that
+// opens one (sheet, dialog, and tap-away for the menus and selects).
 
-/** How far one finger may move and still be tapping, in CSS pixels. iOS starts a scroll at about 10. */
+/** How far one finger may move and still be tapping, in CSS pixels. Under `TAP_SLOP` (sheet.tsx), which ends a tap on a scrim. */
 export const TAP_WOBBLE = 8
 
 /** Wires the rule on `doc` and returns the function that unwires it. */
