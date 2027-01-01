@@ -1664,6 +1664,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				walkRef.current = w;
 				setWalkNotice(null);
 			}
+			planBeforeTurnRef.current = null; // turning back must not bring that plan to this deck either
 			setSource(md);
 			if (turnedFromEditRef.current) exploreSourceRef.current = md; // the turned phone shows the editor's deck
 			saveSource();
@@ -1832,6 +1833,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const loadDeck = React.useCallback(
 		async (id: string, path: string) => {
 			const seq = ++deckPickSeqRef.current;
+			stayInExplore(turnedFromEditRef); // at the tap: the phone may turn back before the deck arrives
 			const viewAtPick = viewRef.current;
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.

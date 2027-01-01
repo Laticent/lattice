@@ -88,6 +88,15 @@ async function editSlideFive(page: Page) {
 	await page.keyboard.type(' EDITED');
 	await expect(page.locator('.cm-line', { hasText: 'Body 5 EDITED' })).toBeVisible();
 }
+/** Opens Galleries beside the editor, upright, and turns the phone sideways. */
+async function galleriesInEditThenTurn(page: Page) {
+	await page.locator('#pg-galleries-trigger').click();
+	const sheet = page.locator('[data-slot="sheet-content"]');
+	await expect(sheet).toBeVisible();
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expect(page.locator('#pg-pane-editor')).toBeHidden();
+	return sheet;
+}
 /** The title of the slide that is whole on the screen. */
 const wholeSlide = (page: Page) =>
 	page.evaluate(() => {
@@ -241,11 +250,7 @@ test('a tour that began in Explore and ends by a turn in its Edit step leaves Ex
 test('a reset while sideways shows the example, and it is in the editor when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
 	test.setTimeout(90_000);
 	await editSlideFive(page);
-	await page.locator('#pg-galleries-trigger').click();
-	const sheet = page.locator('[data-slot="sheet-content"]');
-	await expect(sheet).toBeVisible();
-	await page.setViewportSize({ width: 874, height: 338 });
-	await expect(page.locator('#pg-pane-editor')).toBeHidden();
+	const sheet = await galleriesInEditThenTurn(page);
 	await sheet.getByRole('button', { name: /^Reset to/ }).click();
 	await sheet.getByRole('button', { name: /^Replace your draft/ }).click();
 	await expect(page.frameLocator('#preview').getByText('Body 5 EDITED')).toHaveCount(0);
@@ -255,17 +260,52 @@ test('a reset while sideways shows the example, and it is in the editor when the
 	await expect(page.locator('.cm-content')).not.toContainText('Slide number');
 });
 
+test('a reset while sideways of a layout that was being explored: Explore counts the deck it shows @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await page.goto('/playground/?c=kpi&view=read', { waitUntil: 'domcontentloaded' });
+	const pos = page.locator('.pg-walk-pos');
+	await expect(pos).toHaveText(/^1 \/ \d{2}$/, { timeout: 30_000 });
+	await page.getByRole('tab', { name: 'Edit' }).click();
+	await expect(page.locator('.cm-content')).toBeVisible();
+	const sheet = await galleriesInEditThenTurn(page);
+	await sheet.getByRole('button', { name: /^Reset to/ }).click();
+	await sheet.getByRole('button', { name: /^Replace your draft/ }).click();
+	await expect(sheet).toHaveCount(0);
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await page.getByRole('tab', { name: 'Explore' }).click();
+	await expect(pos).toHaveText('1 / 1');
+	expect(new URL(page.url()).searchParams.get('c')).toBeNull();
+});
+
+test('a gallery that arrives after the phone turned back still opens @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	let send = () => {};
+	const sent = new Promise<void>((resolve) => (send = resolve));
+	await page.route('**/galleries/**/*.md', async (route) => {
+		await sent;
+		await route.continue();
+	});
+	await editSlideFive(page);
+	const sheet = await galleriesInEditThenTurn(page);
+	const asked = page.waitForRequest(/galleries\/.*\.md/);
+	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
+	await asked;
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(page.locator('.pg-bar')).toBeVisible();
+	send();
+	await expect(page.locator('.pg-walk-pos')).toHaveText(/^1 \/ \d{2}$/);
+	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
+});
+
 test('a gallery picked while sideways leaves the deck in the editor alone when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
 	test.setTimeout(90_000);
 	await editSlideFive(page);
 	const draft = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
 	await expect.poll(draft).toContain('EDITED');
 	const before = await draft();
-	await page.locator('#pg-galleries-trigger').click();
-	const sheet = page.locator('[data-slot="sheet-content"]');
-	await expect(sheet).toBeVisible();
-	await page.setViewportSize({ width: 874, height: 338 });
-	await expect(page.locator('#pg-pane-editor')).toBeHidden();
+	const sheet = await galleriesInEditThenTurn(page);
 	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
 	await expect(sheet).toHaveCount(0);
 	await expect(page.locator('.pg-walk-pos')).toHaveText(/^1 \/ \d+$/);
@@ -273,6 +313,7 @@ test('a gallery picked while sideways leaves the deck in the editor alone when t
 	await page.setViewportSize({ width: 402, height: 714 });
 	await expect(page.locator('.pg-bar')).toBeVisible();
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
+	await expect(page.locator('.pg-walk-pos'), 'the slide the caret was in is of the other deck').toHaveText(/^1 \/ \d+$/);
 	expect(await draft()).toBe(before);
 	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
 });
