@@ -480,6 +480,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const exploreSourceRef = React.useRef<string | null>(null);
 	const planBeforeTurnRef = React.useRef<Walk | null>(null);
 	const turnedFromEditRef = React.useRef(false);
+	/** A deck picked while turned from Edit is on its way. If none arrives Edit comes back, unless the person chose a view since. */
+	const pickLeftEditRef = React.useRef(false);
 	const planCacheRef = React.useRef(new Map<string, Plan>());
 	// Components whose plan the server ANSWERED for and that answer was not a plan (a 404 after a deploy, a malformed
 	// file). A thrown fetch never lands here: a reload aborts the fetch in flight, and treating that as "missing" would
@@ -1720,6 +1722,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		(name: string) => {
 			if (!catalog[name]) return;
 			stayInExplore(turnedFromEditRef);
+			pickLeftEditRef.current = false;
 			exploreFlatRef.current = -1; // the caret's slide is of the deck before
 			// A PICK IS A BROWSE ACTION, IN BOTH MODES — it shows you that component. Reported
 			// from a real iPhone as the surprise it was: the same tap walked the component's
@@ -1848,10 +1851,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const loadDeck = React.useCallback(
 		async (id: string, path: string) => {
 			const seq = ++deckPickSeqRef.current;
-			const turned = stayInExplore(turnedFromEditRef); // at the tap: the phone may turn back before the deck arrives
+			if (stayInExplore(turnedFromEditRef)) pickLeftEditRef.current = true; // at the tap: the phone may turn back before the deck arrives
 			const viewAtPick = viewRef.current;
 			const failed = () => {
-				if (turned && seq === deckPickSeqRef.current && viewRef.current === 'read') backFromExplore(turnedFromEditRef, () => setViewModeRef.current('edit'));
+				if (seq !== deckPickSeqRef.current || !pickLeftEditRef.current) return;
+				pickLeftEditRef.current = false;
+				backFromExplore(turnedFromEditRef, () => setViewModeRef.current('edit'));
 			};
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.
@@ -1868,6 +1873,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// Drop the result if the reader picked something else, or left Explore for Edit,
 				// while it was in flight.
 				if (seq !== deckPickSeqRef.current || (viewAtPick === 'read' && viewRef.current !== 'read')) return;
+				pickLeftEditRef.current = false;
 				openGalleryDeck(id, src);
 			} catch {
 				if (seq === deckPickSeqRef.current) setStatusLine('Gallery unavailable.', true);
@@ -2361,6 +2367,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 * re-renders the untouched draft. Read mode never wrote it (invariant). */
 	const setViewMode = React.useCallback(
 		(v: 'read' | 'edit', turned = false) => {
+			pickLeftEditRef.current = false; // the person's own choice stands, whatever a deck on its way does
 			// RE-ENTERING THE MODE YOU ARE ALREADY IN IS A NO-OP, and it has to be said here
 			// rather than at each call site: both branches below COPY ONE SOURCE OVER THE
 			// OTHER, so re-entering destroys work. Clicking the already-active Explore tab

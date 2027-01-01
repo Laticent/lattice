@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, type Route, test } from '@playwright/test';
 import { openWithCutout, underCutout } from './side-cutout';
 
 // A PHONE HELD SIDEWAYS (#4762). The Playground's header, toolbar and walk bar left the slide 26x15 px there. Now the slide
@@ -127,7 +127,7 @@ test('turned sideways in Edit, the slide being edited fills the screen with Prev
 	await page.locator('.cm-line', { hasText: 'Body 5' }).click();
 	await page.keyboard.press('ControlOrMeta+z');
 	await expect(page.locator('.cm-line', { hasText: 'EDITED' })).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
+	expect(await stored(page, 'view')).toBe('edit');
 });
 
 test('turned sideways in Edit on a busy phone, where React draws late, the position still shows @webkit-phone @crosswidth', async ({ page }) => {
@@ -152,7 +152,7 @@ test('turned sideways in Edit on a busy phone, where React draws late, the posit
 
 test("turned sideways in Edit with a layout's own deck, Next stops at its last slide, and upright the editor still holds it @webkit-phone @crosswidth", async ({ page }) => {
 	test.setTimeout(90_000);
-	const text = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
+	const text = () => stored(page, 'source');
 	await page.setViewportSize({ width: 402, height: 714 });
 	await page.goto('/playground/?c=kpi&view=read', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
@@ -241,7 +241,7 @@ test('a tour that began in Explore and ends by a turn in its Edit step leaves Ex
 	await page.setViewportSize({ width: 402, height: 714 });
 	await expect(page.locator('.pg-bar')).toBeVisible();
 	await expect(body).toHaveAttribute('data-view', 'read');
-	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
+	expect(await stored(page, 'view')).toBe('read');
 	// Still the layout's own walk: its name is in the address, and Next can go on to the next layout.
 	await expect.poll(() => new URL(page.url()).searchParams.get('c')).toBe('kpi');
 	await expect(page.locator('#pg-step')).not.toHaveText('—');
@@ -279,65 +279,96 @@ test('a reset while sideways of a layout that was being explored: Explore counts
 	expect(new URL(page.url()).searchParams.get('c')).toBeNull();
 });
 
-test('a gallery that arrives after the phone turned back still opens @webkit-phone @crosswidth', async ({ page }) => {
-	test.setTimeout(90_000);
+/** The galleries' files wait until the returned function is called, then `answer` decides. */
+async function holdGalleries(page: Page, answer: (route: Route) => Promise<void>): Promise<() => void> {
 	let send = () => {};
 	const sent = new Promise<void>((resolve) => (send = resolve));
 	await page.route('**/galleries/**/*.md', async (route) => {
 		await sent;
-		await route.continue();
+		await answer(route);
 	});
+	return () => send();
+}
+const stored = (page: Page, what: 'source' | 'view') => page.evaluate((key) => localStorage.getItem(key), `feybon-docs-pg-${what}`);
+/** The edited deck as it is stored, once it is. */
+async function editedDraft(page: Page) {
 	await editSlideFive(page);
-	const sheet = await galleriesInEditThenTurn(page);
+	await expect.poll(() => stored(page, 'source')).toContain('EDITED');
+	return stored(page, 'source');
+}
+/** Picks a gallery in an open sheet and waits until its file is asked for. */
+async function pickGallery(page: Page, sheet: Locator, n = 0) {
 	const asked = page.waitForRequest(/galleries\/.*\.md/);
-	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
-	await asked;
+	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).nth(n).click();
+	return asked;
+}
+async function turnUpright(page: Page) {
 	await page.setViewportSize({ width: 402, height: 714 });
 	await expect(page.locator('.pg-bar')).toBeVisible();
+}
+
+test('a gallery that arrives after the phone turned back still opens @webkit-phone @crosswidth', async ({ page }) => {
+	test.setTimeout(90_000);
+	const send = await holdGalleries(page, (route) => route.continue());
+	await editSlideFive(page);
+	await pickGallery(page, await galleriesInEditThenTurn(page));
+	await turnUpright(page);
 	send();
 	await expect(page.locator('.pg-walk-pos')).toHaveText(/^1 \/ \d{2}$/);
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
 });
 
-for (const late of [false, true]) {
-	test(`a gallery that cannot load ${late ? 'says so after the phone turned back' : 'while sideways'}, and Edit is back with its deck @webkit-phone @crosswidth`, async ({ page }) => {
-		test.setTimeout(90_000);
-		let send = () => {};
-		const sent = new Promise<void>((resolve) => (send = resolve));
-		await page.route('**/galleries/**/*.md', async (route) => {
-			await sent;
-			await route.fulfill({ status: 500 });
-		});
-		await editSlideFive(page);
-		const draft = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
-		await expect.poll(draft).toContain('EDITED');
-		const before = await draft();
-		const sheet = await galleriesInEditThenTurn(page);
-		const failed = page.waitForResponse(/galleries\/.*\.md/);
-		const asked = page.waitForRequest(/galleries\/.*\.md/);
-		await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
-		await asked;
-		if (!late) {
-			send();
-			await failed;
-			await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
-		}
-		await page.setViewportSize({ width: 402, height: 714 });
-		await expect(page.locator('.pg-bar')).toBeVisible();
+test.describe('a gallery that cannot load', () => {
+	const fail = (route: Route) => route.fulfill({ status: 500 });
+	test.describe.configure({ timeout: 90_000 });
+
+	test('while sideways: upright, Edit is back with its deck @webkit-phone @crosswidth', async ({ page }) => {
+		const send = await holdGalleries(page, fail);
+		const before = await editedDraft(page);
+		await pickGallery(page, await galleriesInEditThenTurn(page));
 		send();
-		await failed;
+		await expect.poll(() => stored(page, 'view')).toBe('edit');
+		await turnUpright(page);
 		await expect(page.locator('body')).toHaveAttribute('data-view', 'edit');
-		expect(await draft()).toBe(before);
-		expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('edit');
+		expect(await stored(page, 'source')).toBe(before);
 	});
-}
+
+	for (const picks of [1, 2]) {
+		test(`after the phone turned back, ${picks} picked: Edit is back with its deck @webkit-phone @crosswidth`, async ({ page }) => {
+			const send = await holdGalleries(page, fail);
+			const before = await editedDraft(page);
+			await pickGallery(page, await galleriesInEditThenTurn(page));
+			await turnUpright(page);
+			if (picks === 2) {
+				await page.locator('#pg-galleries-trigger').click();
+				await pickGallery(page, page.locator('[data-slot="sheet-content"]'), 1);
+			}
+			send();
+			await expect(page.locator('body')).toHaveAttribute('data-view', 'edit');
+			expect(await stored(page, 'source')).toBe(before);
+			expect(await stored(page, 'view')).toBe('edit');
+		});
+	}
+
+	test('leaves the person in Explore if they chose it since @webkit-phone @crosswidth', async ({ page }) => {
+		const send = await holdGalleries(page, fail);
+		await editSlideFive(page);
+		await pickGallery(page, await galleriesInEditThenTurn(page));
+		await turnUpright(page);
+		await page.locator('[data-pg-mode=edit]').click();
+		await page.locator('[data-pg-mode=read]').click();
+		const answered = page.waitForEvent('requestfinished', (r) => /galleries\/.*\.md/.test(r.url()));
+		send();
+		await answered;
+		await expect(page.getByText('Gallery unavailable.').first()).toBeAttached();
+		await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
+		expect(await stored(page, 'view')).toBe('read');
+	});
+});
 
 test('a gallery picked while sideways leaves the deck in the editor alone when the phone turns back @webkit-phone @crosswidth', async ({ page }) => {
 	test.setTimeout(90_000);
-	await editSlideFive(page);
-	const draft = () => page.evaluate(() => localStorage.getItem('feybon-docs-pg-source'));
-	await expect.poll(draft).toContain('EDITED');
-	const before = await draft();
+	const before = await editedDraft(page);
 	const sheet = await galleriesInEditThenTurn(page);
 	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).first().click();
 	await expect(sheet).toHaveCount(0);
@@ -347,8 +378,8 @@ test('a gallery picked while sideways leaves the deck in the editor alone when t
 	await expect(page.locator('.pg-bar')).toBeVisible();
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
 	await expect(page.locator('.pg-walk-pos'), 'the slide the caret was in is of the other deck').toHaveText(/^1 \/ \d+$/);
-	expect(await draft()).toBe(before);
-	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-pg-view'))).toBe('read');
+	expect(await stored(page, 'source')).toBe(before);
+	expect(await stored(page, 'view')).toBe('read');
 });
 
 test('sideways, Prev and Next stand beside the slide, a tap steps one slide, and a long label moves no button @webkit-phone @crosswidth', async ({ page }) => {
