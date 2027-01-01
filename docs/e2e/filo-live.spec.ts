@@ -1152,7 +1152,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 				await host.keyboard.press('Enter');
 			}
 			await expect(host.locator('[data-waiting-words]'), by).toHaveCount(0);
-			expect(await sourceOf(host), by).not.toContain('not wanted');
+			// The slide goes and comes back once more, for both: a save of the words on it would have come before.
+			await deleteTwo(third);
+			await bothHold(pair, (x) => !x.includes('# Two'), 'the slide was not deleted');
+			await studioUndo(third).click();
+			await bothHold(pair, (x) => x.includes('# Two') && !x.includes('not wanted'), `${by}: the discarded words are on the slide`);
 		}
 	});
 

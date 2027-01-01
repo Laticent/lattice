@@ -54,7 +54,7 @@ import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, FINISH_MASKS, finishAxisProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setCanvas, setCardTag, setEyebrow, setFinish, setFinishAxis, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
-import { type Start, type Starter, usePanelWords, WaitingElsewhere, WordsArea, type WriteSlide, wordsFieldsShown } from './slide-words';
+import { type Shared, type Start, type Starter, usePanelWords, WaitingElsewhere, WordsArea, type WriteSlide, wordsFieldsShown } from './slide-words';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -100,6 +100,8 @@ export type SlideContextBodyProps = {
 	onMutate: WriteSlide;
 	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
 	pin?: (source: string, who?: string) => void;
+	/** The live session the deck is in. */
+	shared?: Shared;
 	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
 	unit?: UnitId;
 	/** Where the slide `unit` is in the deck now, or -1 when it was deleted. `start`: where an edit of it began. */
