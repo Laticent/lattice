@@ -131,6 +131,7 @@ export function reset(): void {
 	warnedLost.clear();
 	noFile.clear();
 	awaited.clear();
+	arrivals.clear();
 	if (onEntry) globalThis.removeEventListener?.('storage', onEntry);
 	onEntry = null;
 	undone.clear();
@@ -270,6 +271,28 @@ function landRecords(dv: DeckVault, id: string): void {
 		},
 		true,
 	).catch(() => void (started || taking.delete(id))); // the records stay where they are for the next landing
+}
+/** Waiting for a deck's text to come onto the shelf (`arrives`). */
+const arrivals = new Set<() => void>();
+/** How long a deck that is being opened waits for a page that still holds its text: one that closes lets go within seconds, a
+ *  paused one may never. */
+const ARRIVES_MS = 15_000;
+/** Settles once the text of `id` is on the shelf. A deck with no file whose text waits in a record gets there as soon as the
+ *  page that typed it is gone; at once when nothing waits, or after `ARRIVES_MS`. */
+export async function arrives(id: string): Promise<void> {
+	const dv = await shelfEngine();
+	if (!dv?.recordDecks().includes(id)) return;
+	await new Promise<void>((done) => {
+		const end = () => {
+			arrivals.delete(look);
+			clearTimeout(timer);
+			done();
+		};
+		const look = () => shelfOf().shelf.has(id) && end();
+		const timer = setTimeout(end, ARRIVES_MS);
+		arrivals.add(look);
+		landRecords(dv, id);
+	});
 }
 /** Pages with something waiting that were open when last seen. */
 const awaited = new Set<string>();
@@ -426,6 +449,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	// Also while the shell is not listening yet: its editor still shows `base`, and it hears this once it does (`onDeckMerged`).
 	shelfOf().shelf.set(id, { text, base: active ? base : text });
 	lastSaved.delete(id); // what is on the screen is no save of this tab's
+	for (const look of arrivals) look();
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().announceDeckList();
 	if (active) {

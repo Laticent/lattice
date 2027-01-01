@@ -732,6 +732,13 @@ export function deckLoaded(id: string): boolean {
 	seedBoot();
 	return shelf.has(id);
 }
+/** Settles once deck `id` can be opened, and rejects when the vault could not give it. A deck made just before a reload may
+ *  have no file yet: what was typed in it waits in a record, and is put in first. */
+export async function deckReadable(id: string): Promise<void> {
+	await decksReady();
+	if (!deckLoaded(id)) await ioMod?.arrives(id);
+	if (!deckLoaded(id)) throw new Error('the vault could not give this deck');
+}
 /** Write the shared slot (`raw`, or none when it does not fit). True when it holds the text. */
 function writeSharedSlot(raw: string | null): boolean {
 	const ok = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;

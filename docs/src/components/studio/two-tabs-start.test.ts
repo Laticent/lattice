@@ -1642,6 +1642,19 @@ it.each([['at its end', 'Hello', 'Hello world'], ['ahead of it', 'Title', '# Tit
 	saveOn(b, id, then); await tick(300); await idle(b); await b.close();
 	expect(await finalText(id)).toBe(then);
 });
+it.each(['is gone', 'still closes'])('a deck made with text just before a reload, picked at once from the next page while the old one %s: it opens', async (old) => {
+	const a = await openEd('1'); await idle(a);
+	a.stall('wait');
+	const { id } = a.store.createDeck('Made', '# Made\n\ntyped\n'); await tick(40);
+	if (old === 'is gone') await a.close();
+	const b = await openEd('2', BUILTIN);
+	const open = b.store.deckReadable(id);
+	if (old === 'still closes') { await tick(40); await a.close(); }
+	await open;
+	expect(b.store.loadSource(id)).toBe('# Made\n\ntyped\n');
+	await idle(b); await b.close();
+	expect(await finalText(id)).toBe('# Made\n\ntyped\n');
+});
 it('a line typed on in a second tab before the first one saved it: it stays one line', async () => {
 	const { a, id, go } = await typedAhead('# Title');
 	const b = await openEd('2', id);
