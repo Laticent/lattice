@@ -400,12 +400,14 @@ async function canStart(url, html) {
 	return [...own, ...engineFiles].every((file) => stored.has(file));
 }
 /**
- * The server answers, and a file of the page in use is gone from it: another version is out. A part that was never stored (Present on
- * a phone that fetches nothing ahead) can't open in this page any more, so its Reload has to bring the new one: no saved page
- * opens on silence until a page has started again.
+ * The server answers, and a script of the page in use is gone from it: another version is out. A part that was never stored (Present
+ * on a phone that fetches nothing ahead) can't open in this page any more, so its Reload has to bring the new one: no saved page
+ * opens on silence until a page has started again. Only a script says so. The Studio also asks for files that may not exist, such
+ * as the dark half of a palette that has none (src/lib/theme-fetch.ts).
  */
 let serverMovedOn = false;
-async function fileGone() {
+async function fileGone(url) {
+	if (serverMovedOn || !/\.m?js$/.test(new URL(url).pathname)) return;
 	serverMovedOn = true;
 	const assets = await caches.open(ASSETS);
 	for (const key of await assets.keys()) if (key.url.includes('/started/')) await assets.delete(key);
@@ -424,7 +426,7 @@ async function networkFirst(event) {
 			ask.then((answer) => answer.body?.cancel()).catch(() => {});
 			return response;
 		}
-		serverMovedOn = false; // this page is the server's own
+		serverMovedOn &&= !response.ok; // a page of the server's own: what it starts with is there
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
 		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
 		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
@@ -547,7 +549,7 @@ async function cacheFirst(event, cacheName) {
 		if (read) throw e;
 		return cachedOr(event.request, e);
 	}
-	if (response.status === 404 && cacheName === ASSETS) event.waitUntil(fileGone());
+	if (response.status === 404 && cacheName === ASSETS) event.waitUntil(fileGone(event.request.url));
 	if (!read && !response.ok) return cachedOr(event.request, response);
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
@@ -574,7 +576,7 @@ async function secondTry(event, url) {
 	let answer;
 	try {
 		answer = await fetch(event.request);
-		if (answer.status === 404) event.waitUntil(fileGone());
+		if (answer.status === 404) event.waitUntil(fileGone(url));
 		if (answer.ok) {
 			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
 			return answer;

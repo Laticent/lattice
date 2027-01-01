@@ -43,7 +43,7 @@ function worker() {
 	let fail = () => {};
 	const fetch = (r: string | { url: string }) => {
 		if (typeof r === 'string') return Promise.resolve(new Response('fetched'));
-		if (r.url.includes('/_astro/')) return Promise.resolve(new Response('', { status: gone.has(r.url) ? 404 : 200 }));
+		if (/_astro|\/v\//.test(r.url)) return Promise.resolve(new Response('', { status: gone.has(r.url) ? 404 : 200 }));
 		return new Promise<Response>((resolve, reject) => {
 			answer = (body = 'server') => resolve(new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(body)), c.close()), cancel: dropped })));
 			fail = () => reject(new TypeError('the line dropped'));
@@ -193,6 +193,30 @@ describe('sw.js: a server that says nothing', () => {
 		sw.answer();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(sw.shown).toEqual(['server']);
+	});
+
+	it('still opens it after a file that never existed: the dark half of a palette that has none', async () => {
+		const sw = await saved();
+		const dark = engineFile(A, 'palettes/a11y-deuteranopia-dark.css');
+		sw.gone.add(dark);
+		await sw.file(dark);
+		sw.open();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(sw.shown).toEqual([html(A)]);
+	});
+
+	it('opens it again once the new version has come and started', async () => {
+		const sw = await saved();
+		const present = `${SITE}/_astro/present.js`;
+		sw.gone.add(present);
+		await sw.file(present);
+		sw.open();
+		sw.answer(html(A));
+		await vi.advanceTimersByTimeAsync(0);
+		await sw.started();
+		sw.open();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(sw.shown).toEqual([html(A), html(A)]);
 	});
 
 	it.each<[string, string, string[] | undefined]>([
