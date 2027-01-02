@@ -1,4 +1,4 @@
-studio: +1600
+studio: +1650
 playground: +1350
 home: +350
 components: +350
