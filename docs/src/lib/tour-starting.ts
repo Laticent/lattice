@@ -8,26 +8,27 @@ import { hasBackGesture, pushOverlayBack } from './overlay-back';
 /** Files that are already here start the tour sooner than this, and a sign that only flashes says nothing. */
 export const SHOW_AFTER_MS = 150;
 
-let endShown: (() => void) | null = null;
+let stopShown: (() => void) | null = null;
 
 /**
  * Say that `what` is starting, until the returned function is called. Stop, Escape and (with `back`) the Back gesture
- * call `onStop` and take the sign away. There is one at a time: a new one replaces the last.
+ * call `onStop` and take the sign away. There is one at a time: a new start
+ * stops the one before it, or that one would still come after Stop had taken away the only sign there was.
  */
 export function showStarting(what: 'tour' | 'lesson', onStop: () => void, { back = false }: { back?: boolean } = {}): () => void {
-	endShown?.();
 	const life = new AbortController();
 	const end = () => life.abort();
-	endShown = end;
 	const stop = () => {
 		if (life.signal.aborted) return;
 		end();
 		onStop();
 	};
+	stopShown?.();
+	stopShown = stop;
 	const timer = setTimeout(() => draw(what, stop, back, life.signal), SHOW_AFTER_MS);
 	life.signal.addEventListener('abort', () => {
 		clearTimeout(timer);
-		if (endShown === end) endShown = null;
+		if (stopShown === stop) stopShown = null;
 	});
 	const onKey = (e: KeyboardEvent) => {
 		if (e.key !== 'Escape' || e.isComposing) return;
@@ -53,7 +54,7 @@ function draw(what: string, stop: () => void, back: boolean, gone: AbortSignal):
 	const button = document.createElement('button');
 	button.type = 'button';
 	button.textContent = 'Stop';
-	button.style.cssText = 'flex:none;position:relative;height:32px;padding:0 14px;border:0;border-radius:16px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;';
+	button.style.cssText = 'pointer-events:auto;flex:none;position:relative;height:32px;padding:0 14px;border:0;border-radius:16px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;';
 	// A finger gets 44 px, as on the tour's own Stop.
 	const reach = document.createElement('span');
 	reach.style.cssText = 'position:absolute;inset:-6px;';

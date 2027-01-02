@@ -90,3 +90,46 @@ for (const [name, words, start] of STARTS) {
 			expect(await cameAnyway(page)).toBe(false);
 		});
 }
+
+test('Back while a lesson is starting calls it off and stays in the Studio', async ({ page }, info) => {
+	test.skip(!info.project.use.hasTouch, 'Back stops a tour on a touch device only');
+	const release = await hold(page);
+	await gotoStudio(page, { query: '?lesson=present' });
+	await expect(page.locator(SIGN)).toBeVisible();
+	await page.goBack();
+	await expect(page.locator(SIGN)).toHaveCount(0);
+	await release();
+	expect(await cameAnyway(page)).toBe(false);
+	expect(new URL(page.url()).pathname).toBe('/studio/');
+});
+
+test('Stop after a tour took the place of a lesson still starting calls off both', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'the command menu is opened by keyboard');
+	const release = await hold(page);
+	await gotoStudio(page, { query: '?lesson=present' });
+	await expect(page.locator(SIGN)).toContainText('Starting the lesson');
+	await page.keyboard.press('ControlOrMeta+k');
+	await page.keyboard.type('watch demo');
+	await page.getByRole('option').filter({ hasText: 'Watch demo' }).first().click();
+	await expect(page.locator(SIGN)).toContainText('Starting the tour');
+	await page.locator(SIGN).getByRole('button', { name: 'Stop' }).click();
+	await expect(page.locator(SIGN)).toHaveCount(0);
+	await release();
+	expect(await cameAnyway(page)).toBe(false);
+});
+
+test('Stop after the Playground tour was started twice calls off both @crosswidth', async ({ page }) => {
+	const release = await hold(page);
+	await page.goto('/playground/?tour=1');
+	const start = page.getByRole('button', { name: 'Start without sound' });
+	await start.click({ timeout: 30_000 });
+	await expect(page.locator(SIGN)).toBeVisible();
+	await page.evaluate(() => document.dispatchEvent(new CustomEvent('pg-tour-offer'))); // what the Tour button sends
+	await start.click();
+	await expect(start).toHaveCount(0);
+	await expect(page.locator(SIGN)).toBeVisible();
+	await page.locator(SIGN).getByRole('button', { name: 'Stop' }).click();
+	await expect(page.locator(SIGN)).toHaveCount(0);
+	await release();
+	expect(await cameAnyway(page)).toBe(false);
+});

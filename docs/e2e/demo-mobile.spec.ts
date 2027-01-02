@@ -566,7 +566,8 @@ async function expectComposeTailFollows(page: import('@playwright/test').Page, s
 						const seen = vv && vv.height > 0 ? Math.min(window.innerHeight, vv.offsetTop + vv.height) : window.innerHeight;
 						const visibleBottom = Math.min(box.bottom, window.innerHeight - chrome, seen);
 						const line = last.getBoundingClientRect();
-						const off = Math.max(0, line.bottom - visibleBottom, topBand - line.bottom);
+						const lineHeight = Number.parseFloat(getComputedStyle(last).lineHeight) || 24;
+						const off = Math.max(0, line.bottom - visibleBottom, topBand - (line.bottom - lineHeight)); // the whole last line, not only its foot
 						w.__tail.samples++;
 						w.__tail.maxOff = Math.max(w.__tail.maxOff, Math.round(off));
 						run = off > slackPx ? run + 1 : 0;

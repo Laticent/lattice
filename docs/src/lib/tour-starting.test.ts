@@ -40,10 +40,13 @@ describe('showStarting', () => {
 		expect(sign()).toBeNull();
 	});
 
-	it('a second start replaces the sign, and the first one ending late leaves it there', () => {
-		const first = showStarting('tour', () => {});
+	it('a second start calls the first one off and takes its sign, and the first one ending late leaves it there', () => {
+		const offFirst = vi.fn();
+		const offSecond = vi.fn();
+		const first = showStarting('tour', offFirst);
 		vi.advanceTimersByTime(SHOW_AFTER_MS);
-		end = showStarting('lesson', () => {});
+		end = showStarting('lesson', offSecond);
+		expect([offFirst.mock.calls.length, offSecond.mock.calls.length]).toEqual([1, 0]);
 		vi.advanceTimersByTime(SHOW_AFTER_MS);
 		first();
 		expect(document.querySelectorAll('.tour-starting')).toHaveLength(1);

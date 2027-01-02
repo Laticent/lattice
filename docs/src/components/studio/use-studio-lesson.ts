@@ -116,8 +116,8 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 	bindRef.current = bindings;
 	// The loaded script and its id, set just before `start()` so the configure closure can read them.
 	const pending = React.useRef<{ id: string; play: Walkthrough<LessonActions>; aim: typeof import('./lessons/lesson-kit').aim; narrate: ClipNarrator | undefined } | null>(null);
-	// The id of the most recent start request; a slow `import()` for an older request must not run.
-	const latest = React.useRef('');
+	// The most recent start request; a slow `import()` for an older or stopped request must not run.
+	const latest = React.useRef<object | null>(null);
 
 	const lesson = useLazyWalkthrough<LessonActions>(
 		rootRef,
@@ -176,17 +176,18 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 
 	const startLesson = React.useCallback(
 		(id: string) => {
-			latest.current = id;
 			bindRef.current.stopDemo();
 			lesson.stop();
 			const started = showStarting(
 				'lesson',
 				() => {
-					latest.current = '';
+					latest.current = null;
 					lesson.stop();
 				},
 				{ back: true },
 			);
+			const mine = {};
+			latest.current = mine; // after the sign: a lesson it takes the place of clears this
 			const b = bindRef.current;
 			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c) };
 			// Inside the gesture when the module is already here (search was open): build or unlock now.
@@ -210,7 +211,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			// next lesson finds it ready; this lesson simply runs silent.
 			Promise.all([loadLesson(id), import('./lessons/lesson-kit'), voice]).then(
 				([build, kit, narrate]) => {
-					if (!build || latest.current !== id) return started();
+					if (!build || latest.current !== mine) return started();
 					pending.current = { id, play: build(env), aim: kit.aim, narrate };
 					// A tour started while this lesson was loading holds Vetrina's one run, and
 					// `start()` rejects for a second. The tour wins; the lesson does not start.
