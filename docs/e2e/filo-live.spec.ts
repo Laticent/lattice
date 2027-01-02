@@ -16,7 +16,7 @@ import { fakeKey } from '../src/test/fake-key';
 import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
 import { storagePin } from './storage-pin';
-import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, noNotice, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose, waitForStudioPaint } from './studio-fixture';
 import { onVault, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
@@ -1154,6 +1154,34 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await openNotesOfTwo(page);
 		// On its slide when the last save took it along, and waiting beside the field when it did not.
 		await expect.poll(async () => (await say.inputValue()) || (await page.getByLabel(/^Say \(voice.*, not saved$/).first().inputValue().catch(() => '')), { timeout: 30_000 }).toBe('about two');
+	});
+
+	// The browser answers "does another tab have these words?" only after the deck has opened. A check that did not wait for the
+	// answer said that saved words were not on their slide.
+	for (const who of ['host reloads', 'guest closes the tab and comes back alone'] as const) test(`the ${who}: words that are on their slide are not called missing`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		let page = who === 'host reloads' ? pair.host : pair.guest;
+		const context = page.context();
+		await openNotesOfTwo(page);
+		await page.getByLabel(/^Say \(voice.* for this slide$/).click();
+		await page.keyboard.insertText('about two');
+		const aside = () => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('about two')));
+		await expect.poll(aside, { message: 'the pause did not keep the words' }).toBe(true);
+		if (who === 'host reloads') await page.reload();
+		else {
+			const url = new URL(page.url());
+			await Promise.all([page.waitForEvent('close'), page.close({ runBeforeUnload: true })]);
+			page = await context.newPage();
+			await page.goto(url.origin + url.pathname + url.search);
+		}
+		await waitForStudioPaint(page);
+		await expect.poll(async () => (await sourceOf(page)).includes('Body two'), { timeout: 30_000 }).toBe(true);
+		const there = (await sourceOf(page)).includes('@say{about two}');
+		const said = async () => !(await noNotice(page, 'Words not on your slide yet'));
+		// Kept, and said, exactly when the slide does not have them.
+		await expect.poll(async () => [await aside(), await said()], { message: `on their slide: ${there}` }).toEqual([!there, !there]);
+		await openNotesOfTwo(page);
+		await expect(page.getByLabel(/^Say \(voice.*, not saved$/)).toHaveCount(there ? 0 : 1);
 	});
 
 	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {

@@ -846,12 +846,18 @@ describe('a field left open in a live session', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('never takes a guest’s words for saved because this copy of the deck has them', async () => {
+	it('never takes a guest’s words for saved while the session can come back', async () => {
+		window.location.hash = '#live=room';
 		const done = `${mine}\n\n<!-- @say{TBD} -->`;
 		keepWords('', { id: 'w1', field: 'say', text: 'TBD', slide: mine, was: '', guest: true });
 		const p = await live(false);
 		p.show(done, 1, done);
 		expect(waitingWords('')).toHaveLength(1);
+		window.location.hash = '';
+		cleanup();
+		const alone = await live(false);
+		alone.show(done, 1, done);
+		expect(waitingWords('')).toEqual([]);
 	});
 
 	it('keeps the space before the next word when the page was hidden at it', async () => {

@@ -1,0 +1,2 @@
+studio: +1700
+Words typed in a box of the Studio are saved when the page is hidden, closed or reloaded (#4929): one listener tells the box last typed in that it was left, and that has to be there before the page can go. Coming back, the Studio says which words are not on a slide yet, and asks the browser whether another tab still has them. Kept out of the start: the check of whether words reached their slide, which loads only when some are kept, and the boxes themselves, which load with their panel.
