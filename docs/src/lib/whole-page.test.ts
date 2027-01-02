@@ -16,8 +16,9 @@ function page(heights = {}) {
 		performance: { getEntriesByType: () => files },
 		setInterval,
 		clearInterval,
+		innerHeight: 800,
 		...heights,
-		getComputedStyle: () => ({ visibility: 'visible' }),
+		getComputedStyle: () => ({ visibility: 'visible', bottom: '12px' }),
 	};
 	installWholePage(win as unknown as Window & typeof globalThis);
 	return {
@@ -70,34 +71,39 @@ describe('installWholePage', () => {
 		expect(p.reload).not.toHaveBeenCalled();
 	});
 
-	// A screen 800 px high, the card 62 px high and 12 px from its foot, a button at 700 to 744.
+	// A screen 800 px high, the card 62 px high and 12 px from its foot, and buttons at these heights.
 	const rect = (top: number, height: number) => ({ left: 0, right: 300, width: 300, top, height, bottom: top + height }) as DOMRect;
-	const withButton = async (cardTop: (up: number) => number, heights = {}) => {
+	const among = async (tops: number[], heights = {}, long = 800) => {
 		const p = page(heights);
-		for (const what of ['clientHeight', 'scrollHeight']) Object.defineProperty(p.root, what, { value: 800 });
-		p.root.ownerDocument.body.insertAdjacentHTML('beforeend', '<button>Next</button>');
-		const next = p.root.querySelector('button') as HTMLButtonElement;
-		next.getBoundingClientRect = () => rect(700, 44);
-		await second(8);
+		for (const [what, value] of Object.entries({ clientHeight: 800, scrollHeight: long })) Object.defineProperty(p.root, what, { value });
 		const at = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-			return rect(cardTop(Number.parseFloat(this.style.marginBottom)), 62);
+			const top = this.dataset.top;
+			return top ? rect(Number(top), 44) : rect(726 - (Number.parseFloat(this.style.marginBottom) || 0), 62);
 		});
-		await second(2);
-		const raised = (p.line() as HTMLElement).style.marginBottom;
+		p.root.ownerDocument.body.insertAdjacentHTML('beforeend', tops.map((top) => `<button data-top="${top}">Next</button>`).join(''));
+		await second(12);
 		at.mockRestore();
-		return raised;
+		const card = p.line() as HTMLElement;
+		return { card, up: card.style.marginBottom || '0px', room: p.root.style.paddingBottom, root: p.root };
 	};
 
 	it('stands clear of a button that would lie under it, and of its bar', async () => {
-		expect(await withButton((up) => 726 - up)).toBe('109px');
+		expect(await among([700])).toMatchObject({ up: '109px', room: '' });
 	});
 
 	it('stands clear of it on a page pinched larger too, which says it is less high than it is', async () => {
-		expect(await withButton((up) => 726 - up, { scrollY: 0, innerHeight: 615 })).toBe('109px');
+		expect(await among([700], { scrollY: 0, innerHeight: 615 })).toMatchObject({ up: '109px', room: '' });
 	});
 
-	it('goes back to the foot, and never hangs, where nothing it does moves it clear', async () => {
-		expect(await withButton(() => 726)).toBe('0px');
+	it('stays at the foot where no place is free', async () => {
+		expect(await among(Array.from({ length: 16 }, (_, i) => i * 50))).toMatchObject({ up: '0px', room: '' });
+	});
+
+	it('stays at the foot of a page that scrolls, which gets room at its end until the card is closed', async () => {
+		const { card, up, room, root } = await among([700], {}, 3000);
+		expect([up, room]).toEqual(['0px', '86px']);
+		card.querySelectorAll('button')[1]?.click();
+		expect(root.style.paddingBottom).toBe('');
 	});
 
 	it('says nothing on a page that keeps arriving, however slowly, or whose files do', async () => {

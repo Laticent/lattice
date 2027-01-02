@@ -139,6 +139,28 @@ test('@crosswidth @gecko @webkit-tablet the line lies on no button, upright or s
 	}
 });
 
+test('@crosswidth @gecko @webkit-tablet a page that scrolls can be scrolled clear of the line, and is as long as before once it is closed', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await site(markEnd, true);
+	try {
+		await page.setViewportSize({ width: 874, height: 338 });
+		await visit(page, `${origin}/`);
+		await expect(line(page)).toBeVisible({ timeout: 120_000 });
+		const long = () => page.evaluate(() => document.documentElement.scrollHeight);
+		const before = await long();
+		await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+		const github = page.locator('footer a', { hasText: 'GitHub' });
+		const [card, last] = [await line(page).boundingBox(), await github.boundingBox()];
+		expect(card && last && last.y + last.height < card.y).toBe(true);
+		// At the foot, not climbing over the links.
+		expect(card && card.y + card.height).toBeGreaterThan(300);
+		await page.getByRole('button', { name: 'Close' }).click();
+		expect(before - (await long())).toBeGreaterThan(60);
+	} finally {
+		stop(server);
+	}
+});
+
 test('@crosswidth @gecko @webkit-tablet the home page shows the line while its last scripts wait for the end, and it leaves when they run', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { server, origin, release } = await site(markEnd, true);
