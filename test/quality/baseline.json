@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2222,
-      "complexOver15": 375,
+      "complexOver15": 374,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45106,
+      "clones": 2547,
+      "duplicatedLines": 45068,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -414,7 +414,6 @@
     "docs/src/components/studio/workspace-media.ts::restoreMedia#0": 89,
     "docs/src/components/studio/WorkspaceSheet.tsx::WorkspaceSheet#0": 131,
     "docs/src/components/ui/panel.tsx::PanelHeader#0": 19,
-    "docs/src/components/ui/panel.tsx::PanelSheet#0": 17,
     "docs/src/components/ui/pill-tabs.tsx::PillTabs#0": 16,
     "docs/src/components/ui/use-resizable-split.ts::sync#0": 24,
     "docs/src/lib/anima/backends/svg-paint.ts::mount#0": 20,
