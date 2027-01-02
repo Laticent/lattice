@@ -9,7 +9,7 @@
 
 ## Changelog entries — one file per PR (`.changeset/`)
 
-**Record the change in a changeset: `npx changeset`, or a file in `.changeset/` by
+**Record the change in a changeset: `npm run changeset`, or a file in `.changeset/` by
 hand. Never edit a `CHANGELOG.md`.** This is HARD RULE #10; the full contract
 (front matter, bumps, the first-line rule, which packages may be named) is in
 `.changeset/README.md`, and the reasoning is
@@ -38,7 +38,7 @@ hours. Two PRs never write the same changeset file, so the conflict cannot occur
 --prepare`: it converts the pending fragments, runs `changeset version` (which
 bumps each named package, writes each package's `CHANGELOG.md`, and deletes the
 changesets), and commits that as the release PR, serialized behind the `release`
-concurrency group. `npx changeset status --verbose` previews the bumps at any
+concurrency group. `npm run release:status` previews the bumps at any
 time. The first release, 1.0.0, bumps nothing and archives what is pending; see
 `RELEASE.md`.
 

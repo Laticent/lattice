@@ -127,6 +127,23 @@ export async function checkForUpdate() {
 }
 
 /**
+ * The desktop app's own version, which is not the engine's (`desktop/package.json`). `null` in a
+ * browser, or when the app does not answer. This is the command behind Tauri's own
+ * `getVersion()`: a built-in one the window's `core:default` permission allows, so it needs no command of ours.
+ * @returns {Promise<string | null>}
+ */
+export async function appVersion() {
+	const host = tauri();
+	if (!host) return null;
+	try {
+		return String(await host.invoke('plugin:app|version'));
+	} catch (err) {
+		console.warn('[platform] the app version could not be read', err);
+		return null;
+	}
+}
+
+/**
  * Download the update `checkForUpdate` found, verify its signature, install it and restart
  * the app. Resolves `false` if any step failed; on success the app restarts before it resolves.
  * @returns {Promise<boolean>}

@@ -19,13 +19,15 @@
 //     current and a flood cannot run every peer's handlers. Awareness resends only on a
 //     change or every 15 s, so dropping a final update would leave a follower stale for up to 15 s.
 //
-// This is the ONLY production file in Tavola that imports Yjs's awareness protocol (and lib0, its byte
+// This is the ONLY production file in Tavola that imports Yjs, its awareness protocol and lib0 (its byte
 // codec): the core stays free of Yjs (checkTavolaBoundary). Yjs and y-protocols are optional peer
 // dependencies of the package.
 
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
+import { digest } from 'lib0/hash/sha256';
 import { type Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
+import * as Y from 'yjs';
 import type { Member, PeerId, Stream } from '../types.js';
 import { type AnyViewKeys, cleanView } from '../view.js';
 
@@ -354,3 +356,33 @@ export function yjsAwareness(aw: Awareness, o: YjsAwarenessOptions): YjsAwarenes
 		},
 	};
 }
+
+const DIGEST = 8;
+/** What `doc` has, for `Stream.have`: a digest of everything, then the state vector. The vector alone does not show a deletion
+ *  that is missing; the digest does, and only says that something differs. */
+export function yjsHave(doc: Y.Doc): Uint8Array {
+	const vector = Y.encodeStateVector(doc);
+	const out = new Uint8Array(DIGEST + vector.length);
+	out.set(digest(Y.encodeSnapshot(Y.snapshot(doc))).subarray(0, DIGEST));
+	out.set(vector, DIGEST);
+	return out;
+}
+/** Deleted text stays in `doc` for as long as its undo needs it, and nobody else does. Under this it is not worth the time to take out. */
+const TRIM_OVER = 4 * 1024 * 1024;
+/** For `Stream.encodeAll`: all of `doc`, or what `vector` lacks of it, without the text that was deleted. */
+export function yjsAll(doc: Y.Doc, vector?: Uint8Array): Uint8Array {
+	const all = Y.encodeStateAsUpdate(doc, vector);
+	if (all.length < TRIM_OVER) return all;
+	const trimmed = new Y.Doc();
+	Y.applyUpdate(trimmed, vector ? Y.encodeStateAsUpdate(doc) : all);
+	const out = Y.encodeStateAsUpdate(trimmed, vector);
+	trimmed.destroy();
+	return out;
+}
+/** For `Stream.since`: what `have` lacks of `doc`, or null when both are equal. Every deletion goes with it. */
+export function yjsSince(doc: Y.Doc, have: Uint8Array): Uint8Array | null {
+	const mine = yjsHave(doc);
+	return mine.length === have.length && mine.every((b, i) => b === have[i]) ? null : yjsAll(doc, have.subarray(DIGEST));
+}
+/** For `Stream.gap`: Yjs holds back a change until the ones before it are here. */
+export const yjsGap = (doc: Y.Doc): boolean => doc.store.pendingStructs !== null || doc.store.pendingDs !== null;

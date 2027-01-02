@@ -19,21 +19,24 @@ const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const release = require('../../../tools/release.js');
-const { PUBLISH_SET, IGNORED, ENGINE, LOCKSTEP, publishSetProblems } = require('../../../tools/release-packages.js');
+const { PUBLISH_SET, IGNORED, ENGINE, LOCKSTEP, publishable, publishSetProblems } = require('../../../tools/release-packages.js');
 const { changesetProblems } = require('../../../tools/changesets.js');
 const { fragmentProblems } = require('../../../tools/changelog.js');
+
+/** A workspace that never publishes, as `@laticent/cenno` is private in the real tree. */
+const UNPUBLISHED = '@laticent/cenno';
 
 const short = (name) => name.replace('@laticent/', '');
 const dirOf = (name) => (name === ENGINE ? 'packages/feybon' : LOCKSTEP[name] ? `packages/${name}-alias` : `libs/${short(name)}`);
 
 /**
- * A workspace shaped like this repository: all fourteen publish-set packages and the six held
- * back, the real `.changeset/config.json` (its formatter path made absolute), `changelog.d/` and
+ * A workspace shaped like this repository: every publish-set package, any library held back (none
+ * today) and a private one (`@laticent/cenno`), the real `.changeset/config.json` (its formatter path made absolute), `changelog.d/` and
  * `.changeset/` with their READMEs, the archive, and the curated 1.0.0 notes.
  */
 function fixture(t, { engineVersion = '1.0.0', privateLibs = [] } = {}) {
   const { dir, git } = scratchRepo('changesets-release-', { t, identity: false });
-  const all = [...PUBLISH_SET, ...IGNORED];
+  const all = [...PUBLISH_SET, ...IGNORED, UNPUBLISHED];
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
@@ -44,7 +47,7 @@ function fixture(t, { engineVersion = '1.0.0', privateLibs = [] } = {}) {
   for (const name of all) {
     const pkg = { name, version: name === ENGINE || LOCKSTEP[name] ? engineVersion : '0.1.0' };
     if (LOCKSTEP[name]) pkg.dependencies = { [LOCKSTEP[name]]: engineVersion };
-    if (privateLibs.includes(name)) pkg.private = true;
+    if (name === UNPUBLISHED || privateLibs.includes(name)) pkg.private = true;
     if (name === '@laticent/cadenza') pkg.dependencies = { '@laticent/battuta': '^0.1.0' };
     if (name === ENGINE) pkg.dependencies = { '@laticent/cadenza': '^0.1.0', '@laticent/battuta': '^0.1.0' };
     write(`${dirOf(name)}/package.json`, `${JSON.stringify(pkg, null, 2)}\n`);
@@ -122,8 +125,41 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
     assert.equal(f.version('@laticent/battuta'), '0.2.0');
     assert.equal(f.version('@laticent/cadenza'), '0.1.1', 'cadenza depends on battuta ^0.1.0, which 0.2.0 leaves');
     assert.equal(f.version(ENGINE), '1.0.1', 'the fragment (patch) plus the dependency update');
-    assert.equal(f.version('@laticent/vetrina'), '0.1.0', 'an ignored library never moves');
+    assert.equal(f.version(UNPUBLISHED), '0.1.0', 'a library that does not publish never moves');
     assert.match(f.read('libs/battuta/CHANGELOG.md'), /^- FTT files can now declare a schema version\.$/m);
+  });
+
+  test('a library that joins the publish set gets its first CHANGELOG section and version from its changeset', (t) => {
+    // Without the changeset the library is planned but has no section, and --publish refuses the whole run.
+    const f = fixture(t);
+    const log = path.join(f.dir, 'libs/vetrina/CHANGELOG.md');
+    f.write('.changeset/engine.md', '---\n"@laticent/feybon": patch\n---\n\nA fix.\n');
+    f.write('.changeset/joins.md', '---\n"@laticent/vetrina": minor\n---\n\nVetrina is on npm.\n');
+    release.versionPrepare(f.dir, { dry: false, date: '2027-01-01', engine: { version: '1.0.0' }, lock: false });
+    assert.equal(f.version('@laticent/vetrina'), '0.2.0');
+    assert.match(fs.readFileSync(log, 'utf8'), /^## 0\.2\.0$/m);
+    assert.equal(f.version('@laticent/veduta'), '0.1.0', 'one without a changeset stays');
+    assert.ok(!fs.existsSync(path.join(f.dir, 'libs/veduta/CHANGELOG.md')), 'and gets no section');
+  });
+
+  test('a public library outside the publish set is not publishable, and the release says so', (t) => {
+    const f = fixture(t);
+    const file = 'libs/cenno/package.json';
+    const { private: _, ...open } = JSON.parse(f.read(file));
+    f.write(file, JSON.stringify(open, null, 2));
+    assert.ok(!publishable(f.dir).some((p) => p.name === UNPUBLISHED), 'the list decides, not the missing `private` flag');
+    assert.ok(publishSetProblems({ strict: true, root: f.dir }).some((p) => p.includes(UNPUBLISHED)), 'and the strict check names it');
+  });
+
+  test('every library that publishes carries its changelog, and its README imports nothing by a local path', () => {
+    // A version goes out once: a file missing from it, or an example that cannot resolve, stays wrong for good.
+    for (const p of publishable().filter((x) => !LOCKSTEP[x.name] && x.name !== ENGINE)) {
+      const { files } = JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8'));
+      assert.ok(files.includes('CHANGELOG.md'), `${p.name}: "files" leaves out CHANGELOG.md`);
+      const readme = fs.readFileSync(path.join(p.dir, 'README.md'), 'utf8');
+      // A file of the reader's own (`./cadenza-narrator`) is fine; this package's source or build, by path, is not.
+      assert.doesNotMatch(readme, /(from |import\()['"](…|@\/|\.{1,2}\/(?!node_modules\/)([^'"]*\/)?(index|react|dist)\b)/, `${p.name}: a README example imports from this repository's folders`);
+    }
   });
 
   test('nothing pending is refused, not released empty', (t) => {
@@ -155,7 +191,7 @@ describe('constraint 2: the first release bumps nothing', () => {
     assert.deepEqual(fs.readdirSync(path.join(f.dir, '.changeset')).sort(), ['README.md', 'config.json']);
     assert.match(f.read('packages/feybon/CHANGELOG.md'), /Intro paragraph\.\n\n## 1\.0\.0\n\n- First release on npm\. .*release-notes\/1\.0\.0\.md/);
     assert.match(f.read('libs/battuta/CHANGELOG.md'), /^# @laticent\/battuta\n\n## 0\.1\.0\n\n- First release on npm\.\n$/);
-    assert.ok(!fs.existsSync(path.join(f.dir, 'libs/vetrina/CHANGELOG.md')), 'an ignored library gets no changelog');
+    assert.ok(!fs.existsSync(path.join(f.dir, 'libs/cenno/CHANGELOG.md')), 'a library that does not publish gets no changelog');
   });
 
   test('the bootstrap refuses without its curated notes', (t) => {
@@ -192,7 +228,7 @@ describe('constraint 3: the publish phase', () => {
     assert.ok(names.includes('@laticent/calco'), 'on npm but untagged: tag only');
     assert.equal(plan.find((p) => p.name === '@laticent/calco').onNpm, true);
     assert.equal(names.length, PUBLISH_SET.length - 1);
-    assert.ok(!names.some((n) => IGNORED.includes(n)), 'an ignored library is never planned');
+    assert.ok(!names.some((n) => n === UNPUBLISHED || IGNORED.includes(n)), 'a library that does not publish is never planned');
   });
 
   test('refuses before anything reaches npm while the August v1.0.0 tag exists', (t) => {
@@ -764,7 +800,7 @@ describe('the publish set', () => {
     assert.match(publishSetProblems({ root: f.dir }).join('\n'), /@laticent\/stray .* is public but in neither PUBLISH_SET nor IGNORED/);
   });
 
-  test('the real tree passes the release\'s strict check: all thirteen exist and are public', () => {
+  test('the real tree passes the release\'s strict check: every package in the set exists and is public', () => {
     assert.deepEqual(publishSetProblems({ strict: true }), []);
   });
 
@@ -788,21 +824,21 @@ describe('the publish set', () => {
   test('the ignore list in .changeset/config.json and IGNORED move together', (t) => {
     const f = fixture(t);
     const config = JSON.parse(f.read('.changeset/config.json'));
-    config.ignore = config.ignore.filter((n) => n !== '@laticent/veduta');
+    config.ignore = [...config.ignore, '@laticent/veduta'];
     f.write('.changeset/config.json', JSON.stringify(config));
     assert.match(publishSetProblems({ root: f.dir }).join('\n'), /differs from IGNORED/);
   });
 
   test('a changeset that names a package outside the publish set fails the gate', (t) => {
     const f = fixture(t);
-    f.write('.changeset/bad.md', '---\n"@laticent/vetrina": minor\n---\n\nVetrina tours can loop.\n');
+    f.write('.changeset/bad.md', `---\n"${UNPUBLISHED}": minor\n---\n\nCenno lights can dim.\n`);
     f.write('.changeset/bullet.md', '---\n"@laticent/battuta": patch\n---\n\n- A bullet first line.\n');
     f.write('.changeset/unquoted.md', '---\n@laticent/feybon: minor\n---\n\nUnquoted scope.\n');
     f.write('.changeset/readme.md', '---\n"@laticent/battuta": patch\n---\n\nA fix Changesets would never read.\n');
     f.write('.changeset/zero-major.md', '---\n"@laticent/battuta": major\n---\n\nFTT drops the packed encoding.\n');
     const problems = changesetProblems(path.join(f.dir, '.changeset')).join('\n');
     assert.match(problems, /zero-major\.md: `major` for @laticent\/battuta \(0\.1\.0\) would release it as 1\.0\.0/);
-    assert.match(problems, /bad\.md: names @laticent\/vetrina, which does not publish/);
+    assert.match(problems, /bad\.md: names @laticent\/cenno, which does not publish/);
     assert.match(problems, /unquoted\.md: Changesets cannot read it/, 'the gate reads a changeset the way `changeset version` will');
     assert.match(problems, /readme\.md: Changesets skips a file with this name/, '`@changesets/read` ignores README.md in any case');
     assert.match(problems, /bullet\.md: the first line .* is a heading, bullet or quote/);

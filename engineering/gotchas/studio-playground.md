@@ -2027,6 +2027,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — Radix arms the outside-tap listener synchronously at mount.
 - **Commits** — #3418 (branch `claude/sheet-scrim-first-frame`), ported from #3278's `39b54851d`.
 
+## A button in an open sheet, dialog or menu ignores a tap on an iPhone
+
+- **Symptom** — in the iOS Simulator, in every sheet, dialog, menu and select, a tap whose finger moved 3 px did nothing (0 of 13; 6 px, 0 of 17). Near the top edge, with the phone sideways, a still finger did nothing either: Safari reports a move of 0 px there (run 53131069867). `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
+- **Cause** — `react-remove-scroll`, which Radix puts under every modal sheet, dialog, menu and select, calls `preventDefault` on each `touchmove` that has nothing to scroll under it, inside the overlay as well as outside. Safari on iOS sends no click for such a touch. Rendering a panel inside the sheet does not help: the sheet's own buttons have their moves stopped too.
+- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock hears every move again. The 8 px are the screen's, so a pinched page divides them by its zoom: with 8 CSS px at twice the size, Chromium had begun to pan before the lock heard a move, and the page behind moved with a slow drag. `ui/tap-wobble.test.tsx` covers each kind of overlay, and that each file brings the rule; `e2e/tap-wobble.spec.ts` the chat sheet and the pinched page.
+- **Triggered by** — a new overlay built on Radix without `ui/sheet.tsx`, `ui/dialog.tsx` or `ui/tap-away.tsx`, which import the rule.
+- **Removable when** — `react-remove-scroll` leaves a move within a tap's reach alone.
+- **Commits** — branch `fix/taps-in-a-locked-sheet`.
+
 ## The Playground's Explore tab shows a layout gallery, or reloads the preview, instead of the deck being edited
 
 - **Symptom** — a phone reader edits, taps Explore, sees their slide, and a moment later the preview is rewritten: with the `actors` gallery, or with their own deck from the top after a blank. `e2e/playground-tab-switch.spec.ts` read a replaced document on WebKit (3 to 4 runs in 16).

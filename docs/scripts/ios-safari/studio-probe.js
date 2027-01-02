@@ -61,21 +61,11 @@ async function feybonStudioProbe() {
 	};
 	const narrow = innerWidth <= 699;
 
-	/** Replace the deck source the way a person pasting does: one insertText into the focused editor. */
+	/** Replace the deck source the way a person pasting does: one edit in the focused editor (show-editor.js `feybonReplaceDeck`). */
 	const setDeck = async (text) => {
 		// Re-taps the Markdown source pane until the editor shows, and never taps the inert skeleton (show-editor.js, #2911).
 		const el = await feybonShowDeckEditor();
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) {
-			el.select();
-			if (!document.execCommand('insertText', false, text)) {
-				el.value = text;
-				el.dispatchEvent(new Event('input', { bubbles: true }));
-			}
-		} else {
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, text);
-		}
+		feybonReplaceDeck(el, text);
 		if (narrow) {
 			// Back to the Preview pane, and make sure the tap took: re-tap every 2 s until the button reads pressed. One tap,
 			// unchecked, is the pattern behind #2911's editor timeouts; an iPhone run then waited 60 s on a preview it never showed.

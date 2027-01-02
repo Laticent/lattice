@@ -9,6 +9,7 @@ type Peer = {
 	id: PeerId;
 	key: string;
 	onMessage: (data: Uint8Array, from: PeerId) => void;
+	onOffer: (bytes: number, from: PeerId) => boolean;
 	onJoin: (id: PeerId) => void;
 	onLeave: (id: PeerId) => void;
 	onTrack: (track: MediaStreamTrack, stream: MediaStream, from: PeerId) => void;
@@ -23,6 +24,8 @@ export type MemoryNetwork = {
 	settle(): Promise<void>;
 	/** Deliveries still queued. */
 	pending(): number;
+	move(): void;
+	release(): void;
 	/** Drop a peer as if its network vanished (no goodbye), for host-away tests. */
 	drop(id: PeerId): void;
 	/** Break the direct link between two peers (each sees the other leave) until `heal`. */
@@ -34,12 +37,18 @@ export type MemoryNetwork = {
 	announce(to: PeerId, peer: PeerId, kind: 'join' | 'leave'): void;
 };
 
-export function createMemoryNetwork(): MemoryNetwork {
+/** What a bad line does to one message: lose it without a word, give it up and say so, deliver it twice, after others, or
+ *  hold it until `release` (`move` says that the held ones are getting through). */
+export type Fault = 'lost' | 'failed' | 'twice' | 'late' | 'held';
+
+/** `fault` decides for each message what goes wrong with it, if anything. */
+export function createMemoryNetwork(fault: (data: Uint8Array, from: PeerId, to: PeerId) => Fault | undefined = () => undefined): MemoryNetwork {
 	const peers: Peer[] = [];
 	const cuts = new Set<string>();
 	const pair = (a: PeerId, b: PeerId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 	const linked = (a: Peer, b: Peer) => !cuts.has(pair(a.id, b.id));
 	const queue: Array<() => void> = [];
+	const held: Array<{ go: () => void; moved?: () => void }> = [];
 	let n = 0;
 	const later = (fn: () => void) => queue.push(fn);
 
@@ -54,7 +63,7 @@ export function createMemoryNetwork(): MemoryNetwork {
 			if (reuse !== undefined && peers.some((q) => q.id === reuse && !q.gone)) throw new Error(`memory: ${reuse} is still connected`);
 			const id = reuse ?? `peer${++n}`;
 			const key = `${room}\u0000${secret}`;
-			const me: Peer = { id, key, onMessage: () => {}, onJoin: () => {}, onLeave: () => {}, onTrack: () => {}, gone: false };
+			const me: Peer = { id, key, onMessage: () => {}, onOffer: () => true, onJoin: () => {}, onLeave: () => {}, onTrack: () => {}, gone: false };
 			// Peers see each other once both have registered handlers, so announce on the next tick.
 			later(() => {
 				for (const q of peers) {
@@ -66,17 +75,37 @@ export function createMemoryNetwork(): MemoryNetwork {
 			peers.push(me);
 			return {
 				selfId: id,
-				send(data, to) {
+				send(data, to, moved) {
 					if (me.gone) return;
 					const target = peers.find((q) => q.id === to && !q.gone && q.key === key);
 					if (!target || !linked(me, target)) return;
+					if (!target.onOffer(data.length, me.id)) return Promise.resolve(false);
 					const copy = data.slice();
-					later(() => {
+					const wrong = fault(copy, me.id, to);
+					if (wrong === 'failed') return Promise.resolve(false);
+					const deliver = () => {
 						if (!target.gone && !me.gone) target.onMessage(copy, me.id);
-					});
+					};
+					if (wrong === 'held')
+						return new Promise((done) => {
+							held.push({
+								go: () => {
+									later(deliver);
+									done(true);
+								},
+								...(moved ? { moved } : {}),
+							});
+						});
+					if (wrong === 'late') later(() => later(() => later(deliver)));
+					else if (wrong !== 'lost') later(deliver);
+					if (wrong === 'twice') later(deliver);
+					return Promise.resolve(true);
 				},
 				onMessage(cb) {
 					me.onMessage = cb;
+				},
+				onOffer(cb) {
+					me.onOffer = cb;
 				},
 				// Media: the track object itself is handed over (tests pass stand-ins), with the same
 				// queued delivery as data.
@@ -118,6 +147,12 @@ export function createMemoryNetwork(): MemoryNetwork {
 			}
 		},
 		pending: () => queue.length,
+		move() {
+			for (const h of held) h.moved?.();
+		},
+		release() {
+			for (const h of held.splice(0)) h.go();
+		},
 		drop(id) {
 			const p = peers.find((q) => q.id === id && !q.gone);
 			if (p) depart(p);

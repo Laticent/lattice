@@ -37,7 +37,7 @@ const MANIFEST = path.join(PKG_DIR, 'package.json');
  * `files` entries the publish folder owns and commits itself, so they are neither staged from the
  * root nor removed by `--clean`. `CHANGELOG.md` is the engine's own changelog, which
  * `changeset version` writes into this folder (decision 2026-10-07-first-npm-release §11); the
- * root CHANGELOG.md is an index of all fourteen packages' changelogs and does not ship.
+ * root CHANGELOG.md is an index of all the packages' changelogs and does not ship.
  */
 const NATIVE = new Set(['CHANGELOG.md']);
 /**

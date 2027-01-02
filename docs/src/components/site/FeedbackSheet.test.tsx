@@ -62,8 +62,8 @@ describe('Attach the error log', () => {
 	});
 
 	it('names what goes along: the surface\'s own context lines, and the log only if attached', () => {
-		render(<FeedbackSheet open onOpenChange={() => {}} area="Studio" context={{ Deck: 'Q3 plan', Theme: 'cuoio' }} errorLog={async () => LOG} />);
-		expect(screen.getByText(/with the deck and theme names, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
+		render(<FeedbackSheet open onOpenChange={() => {}} area="Studio" context={{ 'Deck name': 'Q3 plan', 'Theme name': 'cuoio', 'App version': '1.0.0 96eab81 2027-01-01' }} errorLog={async () => LOG} />);
+		expect(screen.getByText(/with the deck name, theme name and app version, and the error log if you attach it\. GitHub shows all of it before you post\./)).toBeTruthy();
 	});
 
 	it('a typed message too long for the link says where the full text is, not a Copy report this popup lacks', () => {

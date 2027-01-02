@@ -45,29 +45,22 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   every cell (in dark it moves none, so dark has no arm).
 - **Removable when:** Chrome serializes pending-substitution shorthands losslessly.
 
-## A Studio PowerPoint export from WebKit has no pictures and says "PowerPoint ready."
+## The first export of a page is missing pictures, and nothing says so
 
-- **Symptom:** In WebKit (the engine behind Safari), the Studio's PowerPoint export, and every other capture in
-  `deck-export.js` (the image set, the chart PNG, the PDF fallback lanes, the editable Office lane), produces slide
-  pictures with the text and none of the photos, and no warning. Chromium and Firefox keep the photos. A 300x300
-  picture survives; a 640x360 one does not.
-- **Cause:** html-to-image draws the slide as an SVG `<foreignObject>` loaded into an `<img>`, with every picture
-  inside as a base64 `data:` URL, and calls `drawImage` once. WebKit decodes any nested picture over about 100,000
-  pixels only after the FIRST draw of the SVG, so that one draw is blank where the pictures go. No event and no
-  `img.decode()` says when the decode is done, and waiting before the first draw changes nothing. WebKit does keep
-  the decode: the same `data:` URL drawn at its natural size in one SVG draws at once in the next. A scaled-down draw
-  does not fill that cache.
-- **Fix:** every capture in `deck-export.js` draws through `settledCanvas`
-  (`docs/src/components/studio/export/settled-canvas.js`). On an engine a one-time probe shows decodes late, it warms
-  each large picture alone (its own SVG, drawn at natural size into a 1x1 canvas) until a pixel comes back opaque,
-  draws the slide, then re-checks each picture and redraws if the cache dropped one; bounded at 5 s a slide, and a
-  picture that never arrives raises the "could not load every image" toast. Other engines take html-to-image's
-  `toCanvas` unchanged. Do not "simplify" this into comparing picture boxes on the drawn slide: a logo inside a
-  photo's box passed that test with the photo still missing, and a `data:` SVG logo stalled every slide 5 s.
-- **Triggered by:** `docs/e2e/library-images-export.spec.ts` on `webkit-tablet` (photo share 0 before the fix).
-  Playwright's WebKit is not Safari; real Safari on macOS and iOS is unverified.
-- **Removable when:** WebKit decodes an SVG image's nested pictures before its `load` event, or the export stops
-  drawing slides through an SVG image.
+- **Symptom:** a page's FIRST export ships slides with some pictures blank; a second export has them. Which ones depends on the browser: every
+  SVG logo on a logo wall in Firefox, a logo whose SVG holds a PNG or JPEG in Chromium, a PNG or WebP over about 100,000 pixels in WebKit.
+- **Cause:** the camera draws a slide as an SVG loaded into an `<img>`, with each picture inside as a `data:` URL, and the browsers disagree about
+  when such a picture can be drawn. `img.decode()` answers before Firefox has the drawings inside ready. A picture inside a drawing inside
+  the slide (two levels down) can be late in all three. WebKit starts to decode a large bitmap only when it is first drawn.
+- **Fix:** `lib/core/whole-draw.mjs`, one path for every browser: the image is waited for by its `load` event, and a strip under the slide holds a proof
+  of every picture, those inside an SVG too. The strip is drawn on each frame until all are there, and only then is the slide painted. A late picture always
+  comes when the SAME image is drawn again. One that never comes is named in the export's notice. Why, with numbers:
+  `engineering/decisions/2026-12-30-whole-draw.md`.
+- **Do not** check a picture in an image of its own: WebKit keeps one decode per picture and use, so that check dropped the mask it had proved.
+- **Triggered by:** `docs/e2e/export-first-drawing.spec.ts`: 16 kinds of picture in 4 uses at 2 sizes, each fresh to the page, and
+  `docs/e2e/photo-in-logo.spec.ts`: a photo inside an SVG in 10 uses, some that barely show, and one held back on purpose.
+  Playwright's WebKit is not Safari.
+- **Removable when:** the export stops drawing slides through an SVG image.
 
 ## A Studio export from WebKit cuts a card's shadow short, or draws it as a gray block
 

@@ -125,9 +125,8 @@ export default function DeletedList({
 		if (n === readSeq.current) setItems(list);
 	}, [deps]);
 	React.useEffect(() => {
-		// The list reads at once, and again once this tab's deck work has landed: a window's end clears the stage, then moves
-		// the deck's files to the Trash a moment later. A read in between finds the deck in neither, so it reads again after.
-		// The first read does the same: the list can open in that gap, after the stage's event and before the files land.
+		// The list reads at once, and again once this tab's deck work has landed: a window's end moves
+		// the deck's files to the Trash, then ends its stage, so its row is then the Trash's.
 		const readTwice = () => {
 			void reload()
 				.then(() => deps())

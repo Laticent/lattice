@@ -63,11 +63,13 @@ export interface SlideRailProps {
 	onPick: (unit: UnitId, section: number, via?: { key: boolean }) => void;
 	/** The slide menu and its doors (components/studio/strip-actions), on the full view only; absent, the strip only navigates. */
 	actions?: StripActions;
+	/** A phone is held sideways, which hides the row this strip is in. From the render that hides it, so both change at once. */
+	sideways?: boolean;
 	/** An empty deck's one tile, "+ Add your first slide", where the strip edits. */
 	onAddFirst?: () => void;
 }
 
-export const SlideRail = React.memo(function SlideRail({ hub, index, view, readLabels, liveBySlide, onPick, actions, onAddFirst }: SlideRailProps) {
+export const SlideRail = React.memo(function SlideRail({ hub, index, view, readLabels, liveBySlide, onPick, actions, onAddFirst, sideways }: SlideRailProps) {
 	const flat = useFocus(hub, (f) => f.flat);
 	// Every engine slide's class in deck order, so a slide that only inherits a running `class:` is named by it (PR #3239).
 	const deckClasses = React.useMemo(() => {
@@ -129,9 +131,8 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		nav.scrollTo({ left: Math.max(0, Math.min(left, nav.scrollWidth - nav.clientWidth)), behavior: animate && !reduce ? 'smooth' : 'auto' });
 	}, []);
-	// A rail that MOUNTS (back from the article view, a phone rotated back from landscape)
-	// starts at scrollLeft 0: center it at once, without animating — and, if it has no width
-	// yet, the first time it gets one. Never again on a resize, which would fight a reader who
+	// A rail that MOUNTS (back from the article view) starts at scrollLeft 0: center it at
+	// once, without animating — and, if it has no width yet, the first time it gets one. Never again on a resize, which would fight a reader who
 	// has scrolled the rail by hand.
 	const observerRef = React.useRef<ResizeObserver | null>(null);
 	const wheelOffRef = React.useRef<(() => void) | null>(null);
@@ -166,6 +167,12 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	React.useLayoutEffect(() => {
 		center(navRef.current, true);
 	}, [flat, pills.length, readLabels]);
+	// A phone turned back upright: for a moment the rail was as wide as the sideways screen, all its pills fitted, and the
+	// browser moved it to its start. Then its row was hidden. Center it again, without animating.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the turn IS the trigger; the body reads the DOM.
+	React.useLayoutEffect(() => {
+		center(navRef.current, false);
+	}, [sideways]);
 	// A menu opening on a pill near the strip's edge brings its ⋯ into view, so the menu never hangs off a button the
 	// strip has scrolled away. The strip's own scroll, which never closes the menu.
 	const menuOpen = !!actions?.menu;
