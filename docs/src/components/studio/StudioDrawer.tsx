@@ -43,6 +43,7 @@ import { FeedbackIcon, LensIcon } from './icons';
 import { ScrollFade } from './scroll-fade';
 import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
 import type { TourMeta } from './tours';
+import { useWarmTours } from './tours/use-warm-tours';
 
 type Level = 'index' | 'show-me';
 
@@ -245,6 +246,7 @@ export function StudioDrawer({
 	useKeyboardInset(open);
 	useTouchHold(open);
 	const [level, setLevel] = React.useState<Level>('index');
+	useWarmTours(level === 'show-me', tours);
 	const backRef = React.useRef<HTMLButtonElement>(null);
 	const doorRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
 

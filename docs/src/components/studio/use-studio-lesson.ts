@@ -185,13 +185,15 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			const early = voiceModule ? ensureNarrator(voiceModule) : null;
 			// The kit loads with the lesson, not with the Studio: only `press` needs it at run time,
 			// and it was the bulk of the Studio bundle's growth (route budget, #2529).
-			// The voice never holds a lesson back: a module that fails or hangs, or a voice list that is
-			// slow, costs the sound and nothing else — the lesson starts on captions within VOICE_WAIT_MS.
+			// The voice never holds a lesson back: a module that fails or hangs costs the sound and nothing else,
+			// and the lesson starts on captions within VOICE_WAIT_MS. Its lists may still be on the way then: the
+			// caption shows, and the line is spoken when they arrive (lesson-voice.ts, LIST_WAIT_MS).
 			const voice = Promise.race([
 				importVoice().then(async (m) => {
 					const n = early ?? ensureNarrator(m);
 					if (!early && narratorLife) unlockOnNextGesture(n, narratorLife.signal);
-					await Promise.all([n.load(m.SHARED_VOICE_DIR), n.load(id)]);
+					void n.load(m.SHARED_VOICE_DIR);
+					void n.load(id);
 					return n;
 				}),
 				new Promise<undefined>((r) => setTimeout(r, VOICE_WAIT_MS)),

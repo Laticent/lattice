@@ -7,15 +7,22 @@ import { DIST, serveDist } from './serve-dist';
 
 const line = (page: Page) => page.getByRole('alert').filter({ hasText: 'Part of this page is still missing. If nothing changes, reload it.' });
 
-/** `cut` gives the byte where a page stops, or null for a whole one; `late` keeps the connection open there, until `release`. */
+/** `cut` gives the byte where a page stops, or null for a whole one; `late` keeps the connection open there, until `release`.
+ *  Otherwise it closes once the browser asks for a file that the page names, so once it has read what came: cut in the same
+ *  moment as the answer, Chromium can throw all of it away and show a blank page. */
 async function site(cut: (body: Buffer) => number | null, late = false) {
 	const held: (() => void)[] = [];
+	const broken: ServerResponse[] = [];
 	const { server, origin } = await serveDist(DIST, undefined, {
-		gone: () => false,
+		gone(url) {
+			if (url.pathname.startsWith('/_astro/')) for (const res of broken.splice(0)) res.socket?.end();
+			return false;
+		},
 		sends(res: ServerResponse, body: Buffer) {
 			const at = cut(body);
 			if (at === null) return false;
-			res.write(body.subarray(0, at), () => !late && res.socket?.end());
+			res.write(body.subarray(0, at));
+			if (!late) broken.push(res);
 			held.push(() => late && res.end(body.subarray(at)));
 			return true;
 		},
