@@ -49,15 +49,18 @@ test('a Compose slide delete asks nothing, and the toast’s Undo brings the sli
 	await expect.poll(() => savedDeck(page)).toBe(DECK);
 });
 
-test('@smoke a sticky notice stays until its close button is pressed', async ({ page }) => {
-	// A full localStorage refuses the deck write (deck-save-failure.spec.ts): the Studio says so in a sticky notice.
-	await page.addInitScript(() => {
+/** A full localStorage refuses the deck write (deck-save-failure.spec.ts): the Studio says so in a sticky notice. */
+const fillStorage = (page: import('@playwright/test').Page) =>
+	page.addInitScript(() => {
 		const setItem = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
 			if (key.startsWith('feybon-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
 			return setItem.call(this, key, value);
 		};
 	});
+
+test('@smoke a sticky notice stays until its close button is pressed', async ({ page }) => {
+	await fillStorage(page);
 	await page.clock.install();
 	await gotoStudio(page);
 	await appendToEditor(page, '\n\nAn edit that will not fit');
@@ -67,6 +70,29 @@ test('@smoke a sticky notice stays until its close button is pressed', async ({ 
 	await page.clock.runFor(10_000);
 	await expect(sticky).toBeVisible();
 	await sticky.getByRole('button', { name: 'Close toast', exact: true }).click();
+	await expect(sticky).toHaveCount(0);
+});
+
+// #4914: on an iPhone nothing closed a sticky. The X's icon took the press, and Sonner starts a swipe on anything but a
+// BUTTON. Playwright's WebKit clicks through that, so this reads what a press lands on. By touch the X is 44px, not 24.
+test('@smoke @webkit-phone a press on a sticky notice’s X lands on its button, and by touch beside it too', async ({ page, hasTouch }) => {
+	await page.setViewportSize({ width: 1180, height: 703 }); // the Source editor and the preview side by side
+	await fillStorage(page);
+	await gotoStudio(page);
+	await appendToEditor(page, '\n\nAn edit that will not fit');
+	const sticky = pill(page, "Couldn't save a deck: this browser's storage is full.");
+	await expect(sticky).toHaveCSS('opacity', '1');
+	const box = await sticky.getByRole('button', { name: 'Close toast', exact: true }).boundingBox();
+	if (!box) throw new Error('the X has no box');
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	const reach = hasTouch ? 20 : 10;
+	const landed = await page.evaluate(
+		([x, y, r]) => [[0, 0], [0, -r], [0, r], [r, 0], [5 - r, 0]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.hasAttribute('data-close-button')),
+		[x, y, reach],
+	);
+	expect(landed, 'the middle, above, below, right and left').toEqual([true, true, true, true, true]);
+	if (hasTouch) await page.touchscreen.tap(x, y - reach);
+	else await page.mouse.click(x, y);
 	await expect(sticky).toHaveCount(0);
 });
 
