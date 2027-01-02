@@ -23,6 +23,7 @@
  *   PROBE=player-charts node scripts/ios-safari/probe.selftest.mjs   # chart cards in an exported player, opened and closed by taps
  *   PROBE=logo-wall node scripts/ios-safari/probe.selftest.mjs   # a logo wall's first paint: never the unpacked grid
  *   PROBE=menu-open node scripts/ios-safari/probe.selftest.mjs   # the ☰ menu opened at first render shows Library and stays open
+ *   PROBE=new-deck-keyboard node scripts/ios-safari/probe.selftest.mjs   # its pages and proxy: New deck focuses Compose in the tap (no keyboard here)
  *   PROBE=gallery-memory [BASELINE_URL=http://localhost:4341] node scripts/ios-safari/probe.selftest.mjs   # Add slide reopens rewrite no kept frame
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   ONLY=compose-probe.js FAIL_ARM=keep-decks node scripts/ios-safari/probe.selftest.mjs   # a reset that leaves decks behind: the probe must FAIL on the wrong deck
@@ -873,6 +874,55 @@ if (process.env.PROBE === 'gallery-memory') {
 				await context.close();
 			}
 		}
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+}
+if (process.env.PROBE === 'new-deck-keyboard') {
+	// Everything of new-deck-keyboard.mjs but the UI test: the proxy, the pages and what they report. WebKit on Linux has no
+	// on-screen keyboard, so this reads what the keyboard follows on iOS: whether the focus landed inside the tap.
+	const { OPENING, RUNS, TYPED, readyToTap, reported, startCaseProxy } = await import('./new-deck-keyboard.mjs');
+	for (const run of RUNS) {
+		const context = await browser.newContext(devices[run.turn === 'sideways' ? 'iPhone 15 Pro landscape' : 'iPhone 15 Pro']);
+		const page = await context.newPage();
+		const proxy = await startCaseProxy(BASE, run.key);
+		await page.goto(proxy.start, { waitUntil: 'commit' });
+		const steps = [];
+		const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail });
+		const ready = await readyToTap(proxy.at, run);
+		step('the page is ready for the tap', ready.hit, JSON.stringify(ready.state));
+		if (ready.hit && run.control) {
+			await page.getByRole('button', { name: 'ND control' }).tap();
+			step('the field takes the focus', (await reported(proxy.at, (s) => s.focused, 10000)).hit);
+		} else if (ready.hit && run.wants) {
+			await page.getByRole('button', { name: 'ND switcher' }).tap();
+			await page.getByRole('menuitem', { name: 'New deck' }).tap();
+			const got = await reported(proxy.at, (s) => s.started && s.inCompose, 20000);
+			step('New deck opens with the focus in Compose', got.hit, JSON.stringify(got.state));
+			step('the focus landed inside the tap', /^compose@(pointerup|touchend|mouseup|click)$/.test(got.state?.focus?.find((f) => f.startsWith('compose@')) ?? ''));
+		} else if (ready.hit) {
+			step('the page offers no New deck', !ready.state.switcher);
+			// At the words, as a finger lands: they pass their touches to the pane behind them, so an element tap is refused.
+			const at = await page.getByText(OPENING, { exact: true }).boundingBox();
+			await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+			step('the page has nothing to type into', (await page.locator('[contenteditable="true"], textarea, input').filter({ visible: true }).count()) === 0);
+			// The runner reads the page after the phone is upright again, where the switcher is back.
+			await reported(proxy.at, () => proxy.at.taps > 0, 3000);
+			const { width, height } = page.viewportSize();
+			await page.setViewportSize({ width: height, height: width });
+			step('upright again, the page offers New deck', (await reported(proxy.at, (s) => s.switcher, 10000)).hit);
+			step('and at the tap it offered none', proxy.at.tapped?.switcher === false);
+		}
+		if (ready.hit && (run.wants || run.control)) {
+			await page.keyboard.type(TYPED);
+			step('the page sees what is typed', (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 10000)).hit);
+		}
+		// The runner takes a tap the page never saw as one that was not made.
+		if (ready.hit) step('the page counts the taps', (await reported(proxy.at, () => proxy.at.taps >= (run.wants && !run.control ? 2 : 1), 3000)).hit);
+		const bad = steps.find((s) => !s.pass);
+		report(`iPhone, ${run.turn}`, run.key, { ok: !bad, error: bad?.name, width: page.viewportSize().width, steps });
+		proxy.close();
+		await context.close();
 	}
 	await browser.close();
 	process.exit(failed ? 1 : 0);

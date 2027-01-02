@@ -2381,10 +2381,17 @@ never turn "passed in headless" into "works on iOS."
   (2026-11-23, iOS 26.5 runtime, iPhone 17 Pro type): the same touch did not press a Studio button either, and the
   gallery opened only by a script `click()`; the tap on the search field then raised no keyboard. iOS raises the
   keyboard only for a real gesture, so this runner cannot show any layout that depends on the keyboard being up.
-- **Fix** — none in CI today. Verify keyboard layouts on a real iPhone (the PR preview link works; the owner's
-  screenshots closed #3484), and keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with
-  the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does. Do not spend another harness round
-  trying: the probe is in #3484's history (`ef8c977` to `a3df11e`) if a future runner can raise the keyboard.
+- **Fix** — do not spend another harness round on WebDriver taps (that probe is in #3484's history, `ef8c977` to
+  `a3df11e`). `PROBE=new-deck-keyboard` (`docs/scripts/ios-safari/new-deck-keyboard.mjs`) taps with XCTest instead: its
+  touches are real gestures, and it reads the keyboard on the device, with a plain field as its control. The keyboard
+  came up for those taps on `macos-26` (run 52479041560, iOS 26.5, iPhone, upright and sideways). A cold Simulator can
+  miss the first tap, so the probe throws one away, and a later tap can go missing too (run 52522087272: XCTest
+  reported it, the page recorded no `pointerup` or `click`); and a page opened while the phone is sideways can stay behind the tab
+  in front (run 52492040344), so each case ends upright and counts only a tap its own page reported.
+  XCTest's own app, a black screen under the status bar, can also stay in front of Safari for a whole run: every tap
+  lands on it while XCTest reports each one as made (run 52592965453). The test now asks for Safari twice and reports
+  `front=`; when no warm-up tap arrives, the probe restarts the Simulator once, then stops with one NOT TESTED line.
+  Keep the in-browser half (`:has(input:focus)`, `--kb`, `--vvh`) under Playwright with the keyboard height set by hand, as `docs/e2e/slide-picker-fit.spec.ts` does.
 
 ## A click on a row near the end of a long Studio select chooses nothing, on Gecko
 

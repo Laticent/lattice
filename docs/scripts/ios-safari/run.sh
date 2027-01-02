@@ -18,6 +18,8 @@
 # LT_STUDIO=1 holds a link in the Studio's preview and Present instead;
 # with LT_HID=xcui (and LT_XCTESTRUN from building xcui/ with XcodeGen) the hold is a REAL iOS press through XCTest, which
 # runs iOS's own long-press recognizer that WebDriver touches never reach: the link-safety deck, slide 3, pinched to 400%.
+# PROBE=new-deck-keyboard taps New deck on an iPhone while a deck is opening, or could not be read, with XCTest's real touches, and
+# checks that iOS's on-screen keyboard comes up, upright and sideways (new-deck-keyboard.mjs, #4742; warm harness, not a registered suite).
 # PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js).
 # PROBE=present-lifecycle opens Present, turns it with two touch swipes, closes it and opens it again, on an iPad and an iPhone (present-lifecycle-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
@@ -167,11 +169,13 @@ email_form_off() {
   sudo killall -HUP mDNSResponder || true
   rm -rf "${EMAIL_FORM_CERT_DIR:-}"
 }
+# The New deck keyboard probe disconnects the Simulator's hardware keyboard; the next job on a warm harness gets it back.
+hardware_keyboard_back() { [ "$PROBE" != new-deck-keyboard ] || defaults delete com.apple.iphonesimulator ConnectHardwareKeyboard 2>/dev/null || true; }
 # The server runs in a subshell (`(cd docs && node …) &`), so `$server` is the subshell: kill its children too, or the
 # Node server outlives the job and holds the port for the next one.
 # `set -e` holds inside the trap too: a server that already died leaves pkill nothing to find, and without its `|| true` the rest never ran.
 # The email form's mapping goes last, once no Safari is open on a filled form.
-trap 'pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true; email_form_off' EXIT
+trap 'pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true; email_form_off; hardware_keyboard_back' EXIT
 if [ "$PROBE" = email-form ]; then
   EMAIL_FORM_CERT_DIR=$(mktemp -d)
   export EMAIL_FORM_CERT_DIR
@@ -195,6 +199,21 @@ families='iPad iPhone'
 [ "$PROBE" = office ] && families='iPhone'
 # The deck-delete probe (deck-delete.mjs, #4457): the deck menu's touch trash and the Deleted list, on the phone.
 [ "$PROBE" = deck-delete ] && families='iPhone'
+# The New deck keyboard probe (new-deck-keyboard.mjs, #4742): an iPhone, upright and sideways. Its taps are XCTest's, so the
+# UI test is built here, and the on-screen keyboard needs the Simulator's hardware keyboard disconnected before the boot.
+if [ "$PROBE" = new-deck-keyboard ]; then
+  families='iPhone'
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+  if [ -z "${LT_XCTESTRUN:-}" ]; then
+    command -v xcodegen >/dev/null || brew install xcodegen >/dev/null
+    products="$RUNNER_TEMP/new-deck-keyboard-xcui"
+    (cd docs/scripts/ios-safari/xcui && xcodegen generate -q && xcodebuild build-for-testing -scheme Press \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath "$products" CODE_SIGNING_ALLOWED=NO) > "$OUT/xcui-build.log" 2>&1 \
+      || { grep -E 'error:|BUILD FAILED' "$OUT/xcui-build.log" | head -20 >&2; exit 1; }
+    LT_XCTESTRUN=$(find "$products/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
+    export LT_XCTESTRUN
+  fi
+fi
 # The Present memory probe stands in for the owner's iPhone, where Present on a deck of photos reloaded the tab (#3148).
 [ "$PROBE" = present-memory ] && families='iPhone'
 # The email form probe (#4751) stands in for a visitor's iPhone, upright and sideways.
@@ -281,6 +300,8 @@ for family in $families; do
   done
   # Trust the email form probe's throwaway root on this simulator only, never in the Mac's own keychain.
   [ "$PROBE" = email-form ] && xcrun simctl keychain "$udid" add-root-cert "$EMAIL_FORM_CERT_DIR/root.crt"
+  # iOS shows a one-time "slide to type" card over the first keyboard; mark it as seen, so the keyboard itself comes up.
+  [ "$PROBE" = new-deck-keyboard ] && { xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true; }
   # The office probe shows each file in QLProbe and captures the screen: no WebDriver session, no Safari
   # (docs/scripts/ios-safari/office-capture.mjs says why).
   if [ "$PROBE" = office ]; then
