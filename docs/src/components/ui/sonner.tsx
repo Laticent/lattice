@@ -218,12 +218,8 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
           actionButton:
             "!bg-[var(--accent)] hover:!opacity-90 !text-[var(--on-accent)] !rounded-md !px-2.5 !h-7 !text-[12px] !font-semibold transition-opacity",
           // The close button sits inside the card's corner, not on its edge, so the card stays a plain rectangle.
-          // (10) A PRESS ON THE X IS A PRESS ON ITS BUTTON. On any target that is not a BUTTON, Sonner starts a swipe, and
-          // the X's icon was one: on an iPhone neither a tap nor a click closed the notice (#4914). The icon now lets the
-          // press through, as in every other button here. By touch it takes 44px: the card leaves
-          // 10px or more on every side of it.
           closeButton:
-            "!relative !inset-auto [&_svg]:!pointer-events-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 !order-last ![transform:none] !size-6 !shrink-0 !border-0 !bg-transparent !text-[var(--text-muted)] hover:!text-[var(--text-heading)] hover:!bg-[color-mix(in_srgb,var(--text-heading)_8%,transparent)] !rounded-md",
+            "!static !order-last ![transform:none] !size-6 !shrink-0 !border-0 !bg-transparent !text-[var(--text-muted)] hover:!text-[var(--text-heading)] hover:!bg-[color-mix(in_srgb,var(--text-heading)_8%,transparent)] !rounded-md",
         },
       }}
       {...props}
