@@ -318,6 +318,40 @@ test('the Palette CSS field completes CSS properties and the token names @crossw
 	await expect(menu(page).getByRole('option', { name: /^--fs-body\b/ }).first()).toBeVisible();
 });
 
+// A busy processor can stall while the last letter is handled. CodeMirror then stops parsing after its 20 ms and leaves the
+// rest for an idle moment; the CSS source found no CSS at the caret, and the menu never opened. The stall is made here: the
+// clock jumps at every read while the letter is handled, and the browser has no idle moment after it.
+test('a stall on the last letter still opens the CSS menu @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	await gotoStudioPage(page);
+	await page.getByRole('button', { name: 'Workspace launcher' }).click();
+	await page.getByRole('menuitem', { name: 'Foundry' }).click();
+	await page.getByRole('button', { name: 'CSS', exact: true }).click();
+	const field = page.locator('.cm-content[aria-label="Palette CSS"]');
+	await expect(field).toBeVisible();
+	await field.click();
+	await toFieldEnd(page);
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('section { backg');
+	// A menu that is open already would only be filtered by the next letter. Closed, it has to be asked for anew.
+	await expect(menu(page)).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(menu(page)).toHaveCount(0);
+	await page.evaluate(() => {
+		const real = Date.now;
+		let ahead = 0;
+		window.requestIdleCallback = () => 0;
+		const stall = () => {
+			Date.now = () => real() + (ahead += 30);
+			setTimeout(() => {
+				Date.now = real;
+			}, 0);
+		};
+		addEventListener('keydown', stall, { capture: true, once: true });
+	});
+	await page.keyboard.type('r');
+	await expect(menu(page).getByRole('option', { name: /^background-color/ })).toBeVisible();
+});
+
 // Found while driving the test above on Firefox: typing at full speed into the Theme CSS field lost letters, with or
 // without completion (`main` lost one in 4 of 5 runs). CodeField replaced its document with the parent's re-render of
 // an OLDER text it had emitted itself; it now knows its own echoes (CodeField.tsx). Typed at Playwright's full speed on
