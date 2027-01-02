@@ -303,14 +303,15 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	let hold: { note?: string } | null = null;
 	let focusBack: HTMLElement | null = null;
 	// A menu that was closing when the key came hands the focus to its button AFTER Continue took it, and then Enter
-	// does nothing. Continue takes it back, once for each time it was given: never a fight, never a trap.
-	let guardFocus = false;
+	// does nothing. Continue takes it back, twice for each time it was given (the menu's own button, then the page's):
+	// never a fight, never a trap.
+	let takeBacks = 0;
 	const showPaused = (focus = false) => {
 		const on = userPaused || hold != null;
 		if (on) clock.pause();
-		guardFocus = false;
+		takeBacks = 0;
 		stage.setPaused?.(on, { note: hold?.note, canContinue: userPaused && !hold, focus });
-		guardFocus = on && focus;
+		takeBacks = on && focus ? 2 : 0;
 		if (!on) clock.resume();
 	};
 	/** `focus`: the pause came from the keyboard or a screen reader, so Continue takes the focus. */
@@ -325,7 +326,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 		if (stopped || !userPaused) return;
 		narrator.unlock?.(); // inside the press, before anything asynchronous
 		userPaused = false;
-		guardFocus = false;
+		takeBacks = 0;
 		const back = focusBack;
 		focusBack = null;
 		if (back?.isConnected) back.focus({ preventScroll: true });
@@ -368,13 +369,14 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 			if (onStray === 'pause') pauseForUser(via !== 'pointer');
 		},
 		focusLeft(to) {
-			if (!guardFocus || stopped) return;
+			if (!takeBacks || stopped) return;
+			const left = takeBacks - 1;
 			focusBack = to;
 			showPaused(true);
-			guardFocus = false;
+			takeBacks = left;
 		},
 		tabbed() {
-			guardFocus = false;
+			takeBacks = 0;
 		},
 		escape: () => stop('exit'),
 	};

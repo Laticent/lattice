@@ -169,6 +169,17 @@ describe('a stray press while the tour talks', () => {
 		expect(document.activeElement).toBe(app);
 	});
 
+	it('takes the focus back twice, for a menu and then the page, and then lets it go', async () => {
+		start(forever);
+		await step(400);
+		key('j');
+		app.focus();
+		app.focus();
+		expect(document.activeElement).toBe(cont());
+		app.focus();
+		expect(document.activeElement).toBe(app);
+	});
+
 	it('Tab leaves Continue for the app, and is not pulled back', async () => {
 		start(forever);
 		await step(400);
