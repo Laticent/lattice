@@ -205,6 +205,7 @@ function watch(): void {
 	);
 	let last = { x: Number.NaN, y: Number.NaN };
 	let before = performance.now();
+	let seen = { say: '', key: '', article: false };
 	// `closed` is a sheet or menu on its way out: it is leaving, not left open.
 	const shown = (e: Element) => e.getClientRects().length > 0 && !e.closest('[inert], .vetrina-stage, [data-state="closed"]');
 	const names = (el: Element | null) => {
@@ -219,8 +220,9 @@ function watch(): void {
 	const title = (e: Element) => (e.querySelector('[aria-label="Exit present"]') ? 'Present' : e.getAttribute('role') === 'menu' ? (e.querySelector('[data-demo="mode-dark"]') ? 'Menu' : '') : (e.querySelector('h2')?.textContent ?? e.getAttribute('aria-label') ?? '').trim().replace(/^Share “.*/, 'Share'));
 	setInterval(() => {
 		const now = performance.now();
-		// A page that froze says nothing about the time it was frozen.
-		const since = Math.min(now - before, 250);
+		// A page that froze says nothing about the time it was frozen, except that what was up before and after was up all along.
+		const gap = now - before;
+		const since = Math.min(gap, 250);
 		before = now;
 		const stage = document.querySelector('.vetrina-stage');
 		const say = stage?.querySelector('.vetrina-narration')?.textContent?.trim() ?? '';
@@ -258,9 +260,11 @@ function watch(): void {
 		});
 		if (resting && titleWords.some((t) => t.width && x < t.right && x + 14 > t.left && y < t.bottom && y + 18 > t.top)) line.titleUnderCursor += since;
 		if (resting && (x < 0 || y < 0 || x > innerWidth || y > innerHeight)) line.away += since;
-		if (document.querySelector('.st-read-article')) line.article += since;
 		const key = [...new Set(open)].sort().join(' + ');
-		line.open[key] = (line.open[key] ?? 0) + since;
+		const article = !!document.querySelector('.st-read-article');
+		line.open[key] = (line.open[key] ?? 0) + (seen.say === say && seen.key === key ? gap : since);
+		if (article) line.article += seen.say === say && seen.article ? gap : since;
+		seen = { say, key, article };
 		const inPresent = [...document.querySelectorAll('[role="dialog"]')].find((e) => e.querySelector('[aria-label="Exit present"]'));
 		const slide = inPresent ? Number(inPresent.textContent?.match(/(\d+)\s*\/\s*\d+/)?.[1]) : Number(document.querySelector('[aria-label="Slide navigator"] [aria-current="true"]')?.getAttribute('aria-label')?.match(/^Slide (\d+)/)?.[1]);
 		if (slide && !line.slides.includes(slide)) line.slides.push(slide);
@@ -287,7 +291,8 @@ function faults(rows: Row[], log: Seen[], oneSlot: boolean): string[] {
 		if (row.at) for (const r of line.rests) if (r.covered && r.ms > 1000) out.push(`${where}: the caption lay over the cursor on "${r.at}" for ${Math.round(r.ms)} ms`);
 		// Only where the line opens the panel: a line about a row low in it may put the caption over the title.
 		if (row.open !== rows[i - 1]?.open && line.titleCovered > 1000) out.push(`${where}: the caption lay over the panel's title for ${Math.round(line.titleCovered)} ms`);
-		if (line.titleUnderCursor > 1000) out.push(`${where}: the cursor rested on the words of the panel's title for ${Math.round(line.titleUnderCursor)} ms`);
+		// A sheet may slide in under the cursor that opened it; the cursor has to leave, and a slow machine takes up to 1.5 s.
+		if (line.titleUnderCursor > 2500) out.push(`${where}: the cursor rested on the words of the panel's title for ${Math.round(line.titleUnderCursor)} ms`);
 		if (line.away > 1000) out.push(`${where}: the cursor was off the screen for ${Math.round(line.away)} ms`);
 		if (row.article && line.article < 1000) out.push(`${where}: the article was there for ${Math.round(line.article)} ms`);
 		if (row.open && (line.open[row.open] ?? 0) < (row.part ? 500 : EXPLAINED_MS)) out.push(`${where}: "${row.open}" should be open alone, and what was open is ${JSON.stringify(line.open)}`);
