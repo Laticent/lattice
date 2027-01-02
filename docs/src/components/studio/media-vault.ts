@@ -22,7 +22,7 @@
 // This module is itself loaded on first use (media-store, asset-store, governance import it dynamically), and the
 // vault behind it is imported on first use again, so the Studio's eager bundle carries none of either
 // (check:route-budget, studio eagerJsGz).
-import { defaultLocks } from '@/lib/vault/backing';
+import { defaultLocks, VAULT_LOCK } from '@/lib/vault/backing';
 import { pinSharedVault, sharedVault } from '@/lib/vault/shared';
 
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
@@ -103,18 +103,25 @@ export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise
  *  delete that removes one (`deleteAsset`) apart, so a delete never takes a file a new record is about to name. */
 const mediaFileLocks = defaultLocks();
 export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
-	return mediaFileLocks.request('feybon-media-files', 'exclusive', async () => {
-		heldHere++;
-		try {
-			return await fn();
-		} finally {
-			heldHere--;
-		}
-	});
+	return mediaFileLocks.request(MEDIA_FILES_LOCK, 'exclusive', fn);
 }
-/** Does this tab hold that lock? When a save waits for it and this tab does not, another tab does. */
-export const mediaFilesHeldHere = (): boolean => heldHere > 0;
-let heldHere = 0;
+const MEDIA_FILES_LOCK = 'feybon-media-files';
+
+/** Is this tab waiting for a lock of the photo files or of the vault that ANOTHER tab holds? Asked when a save was given
+ *  up, to name that tab. False where the browser has no Web Locks or does not say. */
+export async function anotherTabHolds(): Promise<boolean> {
+	const locks = globalThis.navigator?.locks;
+	if (!locks?.query) return false;
+	// A lock nobody else asks for, held while we look: its holder's id is this tab's own.
+	const mine = `feybon-who-am-i:${Math.random()}`;
+	const look = async () => {
+		const { held = [], pending = [] } = await locks.request(mine, () => locks.query());
+		const me = held.find((l) => l.name === mine)?.clientId;
+		const ours = (name = '') => name === MEDIA_FILES_LOCK || name === VAULT_LOCK || name.startsWith(`${VAULT_LOCK}:`);
+		return pending.some((p) => p.clientId === me && ours(p.name) && held.some((h) => h.name === p.name && h.clientId !== me));
+	};
+	return Promise.race([look().catch(() => false), new Promise<boolean>((r) => setTimeout(r, 2000, false))]);
+}
 
 /**
  * A deleted photo's files (asset-store `deleteAsset`, after its row is gone). Its bytes go unless another record still

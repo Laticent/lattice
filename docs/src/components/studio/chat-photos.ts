@@ -14,7 +14,7 @@
 import { MAX_VIDEO_BYTES, VISION_EDGE, videoRefusal, videoWireType } from './chat-photo-parts';
 import { classifyMedia, importImage, importVideo, MediaImportError } from './media-import';
 import { refusalLine, refuse } from './media-import-batch';
-import { deleteMedia, listMedia, namesOf, saveMedia, uniqueName } from './media-store';
+import { deleteMedia, listMedia, saveMedia, takenNames, uniqueName } from './media-store';
 import { askToKeepStorage } from './storage-durability';
 import type { ChatPhoto, ChatVideo } from './studio-store';
 
@@ -33,9 +33,10 @@ export async function addChatPhotos(files: FileList | File[] | null, deckId: str
 	const picked = Array.from(files ?? []);
 	const out: AddedPhotos = { photos: [], failed: [], renamed: [] };
 	if (!picked.length) return out;
-	const taken = new Set((await listMedia()).flatMap(namesOf));
+	let taken: Set<string> | undefined;
 	for (const [i, file] of picked.entries()) {
 		try {
+			taken ??= await takenNames();
 			if (classifyMedia(file) !== 'image') throw new MediaImportError(`${file.name} isn't an image.`);
 			const rec = await importImage(file, deckId);
 			const wanted = rec.name;
@@ -106,7 +107,7 @@ export async function addChatVideo(file: File, deckId: string): Promise<{ video:
 		const rec = await importVideo(file, deckId);
 		const refusal = videoRefusal((rec.durationMs ?? 0) / 1000, rec.bytes);
 		if (refusal) return { error: refusal };
-		const taken = new Set((await listMedia()).map((a) => a.name));
+		const taken = await takenNames();
 		// A random suffix, not just a free name: the thread names its clip, and a clip deleted from the Library
 		// and a new `video.mp4` attached later must not be mistaken for the old turn's clip on Regenerate.
 		rec.name = uniqueName(`${rec.name.slice(0, 40)}-${Math.random().toString(36).slice(2, 7)}`, taken);

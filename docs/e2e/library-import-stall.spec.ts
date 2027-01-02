@@ -11,7 +11,11 @@ const ADDED = /Added 1 image to all decks/;
 
 async function open(page: Page) {
 	await gotoStudio(page);
-	await page.getByRole('button', { name: CHROME.library }).click();
+	if ((page.viewportSize()?.width ?? 1440) >= 1100) await page.getByRole('button', { name: CHROME.library }).click();
+	else {
+		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
+		await page.getByRole('button', { name: /^Library/ }).click();
+	}
 	await page.getByRole('tab', { name: 'Media', exact: true }).click();
 }
 async function add(page: Page) {
@@ -66,35 +70,56 @@ test(`a photo the browser never opens is let go in words, and goes in on a secon
 	expect(await saved(page)).toEqual(['hero']);
 });
 
-test(`a second tab that holds the Library is named, and the photo goes in once it is closed ${where}`, async ({ page, context }) => {
-	// The clock is the whole context's: set before the second tab exists, since Firefox can lose it in a tab already open.
+// The photo files' own lock (a save waits 180 s for its turn), and the vault's, which a save takes inside it as one of its steps (61 s).
+for (const [lock, limit] of [
+	['feybon-media-files', 180],
+	['feybon-vault', 61],
+] as const)
+	test(`a second tab that holds ${lock} is named, and the photo goes in once it is closed ${where}`, async ({ page, context }) => {
+		// The clock is the whole context's: set before the second tab exists, since Firefox can lose it in a tab already open.
+		await page.clock.install();
+		const other = await context.newPage();
+		await other.goto('/');
+		await page.bringToFront();
+		await open(page);
+		await other.evaluate(
+			(name) =>
+				new Promise<void>((held) => {
+					void navigator.locks.request(name, () => {
+						held();
+						return new Promise(() => {});
+					});
+				}),
+			lock,
+		);
+		await add(page);
+		await expect(page.getByText('Adding…')).toBeVisible();
+		const waiting = () => page.evaluate(async (name) => (await navigator.locks.query()).pending?.some((l) => l.name === name) ?? false, lock);
+		await expect.poll(waiting, 'the save waits for its turn').toBe(true);
+		// Past the limit, and short of the 2 s the browser then has to say which tab holds the lock: that answer takes real time.
+		await page.clock.runFor(limit * 1000 + 500);
+		await expectNotice(page, /hero\.png was not added: another Feybon tab is busy with the Library and has not finished\. Close that tab, then try again\./);
+		await expect(page.getByText('Adding…')).toBeHidden();
+
+		await other.close();
+		await expect.poll(waiting, 'the save given up has had its turn').toBe(false);
+		expect(await saved(page), 'and did not land late').toEqual([]);
+		await add(page);
+		await expectNotice(page, ADDED);
+		expect(await saved(page)).toEqual(['hero']);
+	});
+}
+
+test('on a phone, the photo the browser never opens is let go in words', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.clock.install();
-	const other = await context.newPage();
-	await other.goto('/');
-	await other.evaluate(
-		() =>
-			new Promise<void>((held) => {
-				void navigator.locks.request('feybon-media-files', () => {
-					held();
-					return new Promise(() => {});
-				});
-			}),
-	);
-	await page.bringToFront();
 	await open(page);
+	await page.evaluate(() => {
+		window.createImageBitmap = (() => new Promise(() => {})) as typeof window.createImageBitmap;
+	});
 	await add(page);
 	await expect(page.getByText('Adding…')).toBeVisible();
-	const waiting = () => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'feybon-media-files') ?? false);
-	await expect.poll(waiting, 'the save waits for its turn').toBe(true);
-	await page.clock.runFor(62_000);
-	await expectNotice(page, /Can't add — another Feybon tab is busy with the Library and has not finished\. Close that tab, then try again\./);
+	await page.clock.runFor(121_000);
+	await expectNotice(page, /hero\.png was not added: the browser stopped answering/);
 	await expect(page.getByText('Adding…')).toBeHidden();
-
-	await other.close();
-	await expect.poll(waiting, 'the save given up has had its turn').toBe(false);
-	expect(await saved(page), 'and did not land late').toEqual([]);
-	await add(page);
-	await expectNotice(page, ADDED);
-	expect(await saved(page)).toEqual(['hero']);
 });
-}

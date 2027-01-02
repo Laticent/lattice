@@ -35,6 +35,7 @@ import { addReply, chatLoaded, hydrateChat, readChat, subscribeChat } from './ch
 import { holdWarmUps } from './first-slide';
 import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, currentGeneration, currentStudioModel, listStudioModels, useMastroStatus } from './mastro';
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
+import { showSaved } from './media-import-batch';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
 import { CHAT_BAR_TOOLS, CHAT_COMPOSER_BAR, CHAT_COMPOSER_STACK, CHAT_COMPOSER_TEXT, CHAT_ICON, CHAT_MODE_WORD, ChatEmptyCard } from './panel-shells';
@@ -1074,8 +1075,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 				const res = await addChatPhotos(images.slice(0, room), forDeck);
 				if (res.photos.length) {
 					// The preview, the Library and the editor's completion learn of the new shelf entry.
-					await setActiveAssetDeck(forDeck);
-					await refreshAssetUrls();
+					await showSaved(setActiveAssetDeck(forDeck).then(() => refreshAssetUrls())).catch((e: Error) => notify(e.message));
 					// Only if the author is still on the deck the photo was saved for.
 					if (deckIdRef.current === forDeck) setPendingPhotos((cur) => [...cur, ...res.photos].slice(0, MAX_CHAT_PHOTOS));
 				}

@@ -3,8 +3,9 @@
 // re-encode to the chosen format (none: the importer's picture policy), name it against the shelf and against its own batch, save it.
 // A failure costs that file, never the batch. followups.d/2846-p3.
 
-import { classifyMedia, importImage, MediaImportError, MediaStalledError, type PhotoFormat, uniqueName } from './media-import';
-import { listMedia, MEDIA_REFUSAL_PREFIX, MediaStorageStalledError, namesOf, saveMedia } from './media-store';
+import { answerWithin } from '@/lib/answer-within';
+import { classifyMedia, importImage, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
+import { MEDIA_REFUSAL_PREFIX, MediaStalledError, saveMedia, takenNames } from './media-store';
 
 export interface PhotoBatchResult {
 	/** The names the saved photos took, in the order the files were given. */
@@ -19,24 +20,30 @@ export interface PhotoBatchResult {
 
 /** A file that could not be added, as one line a person can act on: our own refusal as it is, anything else by the file's name. */
 export function refusalLine(e: unknown, file: File): string {
+	if (e instanceof MediaStalledError) return e.about(file.name);
 	const msg = String((e as Error)?.message ?? '');
 	return e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`;
 }
 
-/** Note that file in `failed`. True when the batch must stop: the browser went silent, and it is silent for the next file
- *  too, so the line also counts the `left` files it never reached. */
+/** Note that file in `failed`. True when the batch must stop, because the browser went silent: that line also counts the
+ *  `left` files never reached, and goes first, since a caller shows only the first two. */
 export function refuse(failed: string[], e: unknown, file: File, left: number): boolean {
-	const stop = e instanceof MediaStalledError || e instanceof MediaStorageStalledError;
-	failed.push(refusalLine(e, file) + (stop && left > 0 ? ` ${left} more ${left === 1 ? 'was' : 'were'} not added either.` : ''));
+	const stop = e instanceof MediaStalledError;
+	if (stop) failed.unshift(refusalLine(e, file) + (left > 0 ? ` ${left} more ${left === 1 ? 'was' : 'were'} not added either.` : ''));
+	else failed.push(refusalLine(e, file));
 	return stop;
 }
 
+/** What shows a photo just saved (the decks' addresses for it). The photo is in by then, so a silence here says that. */
+export const showSaved = <T,>(work: Promise<T>): Promise<T> => answerWithin(work, 60, () => new Error('The photo is in your Library, but this browser stopped answering before it could be shown. Reload the page to see it.'));
+
 /** `webSource`: for a picture imported from another site, the address it came from (MediaRecord `webSource`). */
 export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat | undefined, opts: { webSource?: (file: File) => string | undefined } = {}): Promise<PhotoBatchResult> {
-	const taken = new Set((await listMedia()).flatMap(namesOf));
+	let taken: Set<string> | undefined;
 	const out: PhotoBatchResult = { saved: [], renamed: [], failed: [], described: 0 };
 	for (const [i, file] of files.entries()) {
 		try {
+			taken ??= await takenNames();
 			if (classifyMedia(file) !== 'image') throw new MediaImportError(`${file.name} isn't an image.`);
 			const rec = await importImage(file, scope, format);
 			const wanted = rec.name;

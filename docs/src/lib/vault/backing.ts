@@ -68,6 +68,9 @@ export interface IndexStore {
 	close(): void;
 }
 
+/** The lock the vault's own work takes (core.ts); its other locks start with this name and a colon. */
+export const VAULT_LOCK = 'feybon-vault';
+
 export type LockMode = 'shared' | 'exclusive';
 
 /** The subset of the Web Locks API the vault uses. */

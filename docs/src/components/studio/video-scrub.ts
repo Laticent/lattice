@@ -170,8 +170,8 @@ export function applyPatchesToBlob(blob: Blob, patches: Patch[]): Blob {
 }
 
 /** An MP4 or QuickTime clip with its metadata boxes cleared, or null when it cannot be read as one. */
-export async function scrubVideoBlob(blob: Blob): Promise<Blob | null> {
-	const patches = await planVideoScrub(async (o, n) => new Uint8Array(await blob.slice(o, o + n).arrayBuffer()), blob.size);
+export async function scrubVideoBlob(blob: Blob, read: (part: Blob) => Promise<ArrayBuffer> = (part) => part.arrayBuffer()): Promise<Blob | null> {
+	const patches = await planVideoScrub(async (o, n) => new Uint8Array(await read(blob.slice(o, o + n))), blob.size);
 	return patches ? applyPatchesToBlob(blob, patches) : null;
 }
 

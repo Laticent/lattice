@@ -150,10 +150,28 @@ export type NewMedia = Omit<MediaRecord, 'id' | 'addedAt' | 'vault' | 'vaultId'>
 
 export const KINDS: MediaKind[] = ['image', 'video'];
 
-/** How long one step of a save may take: its turn at the files, or a write. A minute, and a second more for each megabyte. */
-const SAVE_STEP_SECONDS = (bytes: number) => 60 + Math.ceil(bytes / 1_048_576);
-/** The browser's storage went silent on a save: another tab holds the files and is stuck, or a write never came back. */
-export class MediaStorageStalledError extends Error {}
+/** How long one step of a save may take (a file's write above all): a minute, and a second more for each megabyte. */
+const saveStepSeconds = (bytes: number) => 60 + Math.ceil(bytes / 1_048_576);
+/** How long a save waits for its turn at the files. Longer than one step of the largest file, which may be the one ahead of it. */
+const TURN_SECONDS = 180;
+
+/** The browser went silent while a file was added. The caller stops the batch here: what held this one holds the next one
+ *  too. `about` says it with the file's name, which the step that stalled does not always know. */
+export class MediaStalledError extends Error {
+	constructor(readonly why: string) {
+		super(`The file was not added: ${why}`);
+	}
+	about(fileName: string): string {
+		return `${fileName} was not added: ${this.why}`;
+	}
+}
+export const TRY_AGAIN = 'Try again. If it happens again, reload the page first.';
+const storageSilent = () => new MediaStalledError(`this browser's storage stopped answering. ${TRY_AGAIN}`);
+
+/** Every name the saved photos and videos answer to, for naming a new one. Read from the records alone, never the photos. */
+export async function takenNames(): Promise<Set<string>> {
+	return new Set((await answerWithin(listMediaRows(), 60, storageSilent)).flatMap(namesOf));
+}
 
 /** The opening words of a refusal this module raised — the UI shows it as is. */
 export const MEDIA_REFUSAL_PREFIX = "Can't add —";
@@ -226,30 +244,38 @@ function newId(): string {
  * The check and the write share one readwrite transaction.
  */
 export async function saveMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
-	const save: SaveRun = { gaveUp: false, waiting: false, moved: () => {} };
-	const work = (moved: () => void) => {
-		save.moved = moved;
-		const storing = storeMedia(input, addedAt, save);
-		// Given up, a save must not land later: the person was told it did not, and adds the file again. `storeMedia` asks
-		// before each step it has not begun; a record whose write was already under way is taken out again here.
-		storing.then((late) => (save.gaveUp ? deleteMedia(late.id) : undefined)).catch(() => {});
-		return storing;
+	const save: SaveRun = { gaveUp: false, moved: () => {}, undo: () => {} };
+	const step = saveStepSeconds(input.blob.size);
+	const work = (moved: (next?: number) => void) => {
+		let next = step;
+		save.moved = (waiting) => {
+			next = waiting ? TURN_SECONDS : step;
+			moved(next);
+			// A save behind this one is not stuck while this one moves.
+			for (const other of saves) if (other !== save) other.ahead?.();
+		};
+		save.ahead = () => moved(next);
+		saves.add(save);
+		return storeMedia(input, addedAt, save).finally(() => saves.delete(save));
 	};
-	const { mediaFilesHeldHere } = await mediaVault();
-	const saved = await answerWithin(work, SAVE_STEP_SECONDS(input.blob.size), () => {
+	const saved = await answerWithin(work, step, async () => {
+		// Given up, it must not land later: the person is told it did not, and adds the file again.
 		save.gaveUp = true;
-		return new MediaStorageStalledError(
-			save.waiting && !mediaFilesHeldHere()
-				? `${MEDIA_REFUSAL_PREFIX} another Feybon tab is busy with the Library and has not finished. Close that tab, then try again.`
-				: `${MEDIA_REFUSAL_PREFIX} this browser's storage stopped answering, so nothing was saved. Try again. If it happens again, reload the page first.`,
-		);
+		save.undo();
+		const { anotherTabHolds } = await mediaVault();
+		return (await anotherTabHolds()) ? new MediaStalledError('another Feybon tab is busy with the Library and has not finished. Close that tab, then try again.') : storageSilent();
 	});
 	tellMediaChanged();
 	return saved;
 }
 
-/** One save as it runs: given up by the person's side, waiting for its turn at the files, and how it says a step is done. */
-type SaveRun = { gaveUp: boolean; waiting: boolean; moved: () => void };
+/** One save as it runs. `gaveUp`: the person was told it failed, so it asks before each step and stops. `undo`: takes back
+ *  the record being written. `moved`: a step is done; `ahead`: a save before it in this tab did one. */
+type SaveRun = { gaveUp: boolean; moved: (waiting?: boolean) => void; ahead?: () => void; undo: () => void };
+const saves = new Set<SaveRun>();
+const giveUp = (save: SaveRun) => {
+	if (save.gaveUp) throw new Error('saveMedia: given up');
+};
 
 async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Promise<MediaRecord> {
 	if (!isMediaName(input.name)) {
@@ -266,11 +292,10 @@ async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Prom
 		// ONE FILE, MANY NAMES: the same bytes already in the Library (the same photo added twice, under two names) are
 		// not stored again; the new record names the file that holds them, so sync uploads them once. Under the media
 		// files lock, so a delete never removes that file between this check and the row (`deleteAsset`).
-		save.waiting = true;
+		save.moved(true);
 		return withMediaFiles(async () => {
-			save.waiting = false;
 			save.moved();
-			if (save.gaveUp) throw new Error('saveMedia: given up while it waited for its turn');
+			giveUp(save);
 			const twin = await sameBytes(vault, input.kind, input.mime, input.blob);
 			save.moved();
 			const path = twin?.path ?? mediaPath(id, input.kind, input.mime);
@@ -283,8 +308,7 @@ async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Prom
 			}
 			try {
 				save.moved();
-				if (save.gaveUp) throw new Error('saveMedia: given up while the file was written');
-				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
+				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId }, save);
 			} catch (err) {
 				// No record ever named it, and a quota refusal is often why: erased at once, never held in the Trash.
 				if (!twin) await removeVaultFile(path, { trash: false }).catch(() => {});
@@ -295,7 +319,7 @@ async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Prom
 		});
 	}
 	try {
-		return await putMedia(input, id, addedAt, 'blob');
+		return await putMedia(input, id, addedAt, 'blob', save);
 	} catch (first) {
 		// A refusal of ours (a name clash) is the author's to fix: never retried, never reworded.
 		if (isRefusal(first)) throw first;
@@ -308,7 +332,8 @@ async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Prom
 		// into a Blob on the way out. A Blob stays the first choice: IndexedDB hands it back file-backed, so
 		// a shelf of photos is not held in memory, and an ArrayBuffer is.
 		try {
-			return await putMedia(input, id, addedAt, 'buffer');
+			giveUp(save);
+			return await putMedia(input, id, addedAt, 'buffer', save);
 		} catch (second) {
 			if (isRefusal(second)) throw second;
 			if (isQuota(second)) throw roomless();
@@ -341,12 +366,20 @@ const isQuota = (e: unknown): boolean => (e as { name?: string } | null)?.name =
 
 /** One attempt: the name check and the write share one readwrite transaction. The bytes go in as a Blob, as
  *  an ArrayBuffer (`data`), or not at all when they are already in the vault (`{ vault }` names the file). */
-async function putMedia(input: NewMedia, id: string, addedAt: number, bytes: 'blob' | 'buffer' | { vault: string; vaultId: string }): Promise<MediaRecord> {
+async function putMedia(input: NewMedia, id: string, addedAt: number, bytes: 'blob' | 'buffer' | { vault: string; vaultId: string }, save: SaveRun): Promise<MediaRecord> {
 	const asBuffer = bytes === 'buffer';
 	const data = asBuffer ? await input.blob.arrayBuffer() : null;
 	const db = await openDB();
-	return new Promise<MediaRecord>((resolve, reject) => {
+	giveUp(save);
+	const put = await new Promise<MediaRecord>((resolve, reject) => {
 		const t = db.transaction(ASSET_STORE, 'readwrite');
+		save.undo = () => {
+			try {
+				t.abort();
+			} catch {
+				/* past the point of undoing: the record is taken out below */
+			}
+		};
 		const store = t.objectStore(ASSET_STORE);
 		let refusal: Error | null = null;
 		let stored: MediaRecord | null = null;
@@ -385,6 +418,11 @@ async function putMedia(input: NewMedia, id: string, addedAt: number, bytes: 'bl
 		};
 		read(0);
 	});
+	if (save.gaveUp) {
+		await reqAsPromise(db.transaction(ASSET_STORE, 'readwrite').objectStore(ASSET_STORE).delete(id));
+		giveUp(save);
+	}
+	return put;
 }
 
 /** A stored photo's bytes copied into a Blob that lives in MEMORY, or null when the row holds its bytes as a buffer (nothing to detach).

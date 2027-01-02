@@ -8,7 +8,7 @@
 import { cleanAsync, jpegQuality, readImage } from '@laticent/lastra';
 import { answerWithin } from '@/lib/answer-within';
 import { type FileMeta, readFileMeta } from './media-exif';
-import { isIsoVideo, MAX_MEDIA_FILE_BYTES, type MediaKind, mediaNameFromFile, type NewMedia, sniffImageMime, sniffVideoMime, uniqueName } from './media-store';
+import { isIsoVideo, MAX_MEDIA_FILE_BYTES, type MediaKind, MediaStalledError, mediaNameFromFile, type NewMedia, sniffImageMime, sniffVideoMime, TRY_AGAIN, uniqueName } from './media-store';
 
 /** The long edge a stored photo is capped to. A slide shows at most ~1920 px wide, so pixels
  *  past this cost storage quota and buy nothing a viewer can see. */
@@ -135,20 +135,17 @@ export function planImage(mime: string, width: number, height: number): ImagePla
 /** Thrown for a file the importer cannot use; the message is shown to the person as is. */
 export class MediaImportError extends Error {}
 
-/** The browser went silent on a file. The caller stops the batch here: whatever held this one holds the next one too. */
-export class MediaStalledError extends MediaImportError {}
-
 /** How long one browser step may take. The slowest measured is 38 s: the decode of a 200-megapixel, 44 MB photo in a
  *  browser squeezed onto one busy core. A 48-megapixel photo takes under 2 s a step otherwise (2027-01-02). */
 const STEP_SECONDS = 120;
-const stalled = (name: string, what: string) => () => new MediaStalledError(`${name} was not added: the browser stopped answering while it ${what}. Try again. If it happens again, reload the page first.`);
-/** A picked file's bytes. */
-const bytesOf = (file: File, part: Blob = file) => answerWithin(part.arrayBuffer(), STEP_SECONDS, stalled(file.name, 'read the file'));
+const stalled = (what: string) => () => new MediaStalledError(`the browser stopped answering while it ${what}. ${TRY_AGAIN}`);
+/** The bytes of a picked file, or of a part of it. */
+const bytesOf = (b: Blob) => answerWithin(b.arrayBuffer(), STEP_SECONDS, stalled('read the file'));
 
 async function decode(file: File): Promise<ImageBitmap> {
 	try {
 		// 'from-image' applies the EXIF Orientation, so a portrait phone photo is upright.
-		return await answerWithin(createImageBitmap(file, { imageOrientation: 'from-image' }), STEP_SECONDS, stalled(file.name, 'opened the photo'));
+		return await answerWithin(createImageBitmap(file, { imageOrientation: 'from-image' }), STEP_SECONDS, stalled('opened the photo'));
 	} catch (e) {
 		if (e instanceof MediaStalledError) throw e;
 		const heic = /heic|heif/.test(mimeOf(file));
@@ -175,7 +172,7 @@ function encodeCanvas(canvas: HTMLCanvasElement, mime: string, quality?: number)
 	const made = new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob((b) => (b ? resolve(b) : reject(new MediaImportError('The browser could not encode that image.'))), mime, quality);
 	});
-	return answerWithin(made, STEP_SECONDS, stalled('The photo', 'converted it'));
+	return answerWithin(made, STEP_SECONDS, stalled('converted the photo'));
 }
 
 /**
@@ -206,7 +203,7 @@ export async function encodeAtMostQuality(encode: (setting: number) => Promise<B
 	return best ?? encode(lo);
 }
 
-const readQuality = async (b: Blob) => jpegQuality(new Uint8Array(await answerWithin(b.arrayBuffer(), STEP_SECONDS, stalled('The photo', 'converted it'))));
+const readQuality = async (b: Blob) => jpegQuality(new Uint8Array(await answerWithin(b.arrayBuffer(), STEP_SECONDS, stalled('converted the photo'))));
 
 /** `jpegQ` is the JPEG quality on the libjpeg scale (`jpegTargetQuality`), held there by `encodeAtMostQuality`; a PNG or WebP ignores it. */
 function toBlob(canvas: HTMLCanvasElement, mime: string, jpegQ: number = JPEG_QUALITY_CAP): Promise<Blob> {
@@ -241,7 +238,7 @@ async function rasterizeSvg(file: File): Promise<{ blob: Blob; width: number; he
 		const img = new Image();
 		img.src = url;
 		try {
-			await answerWithin(img.decode(), STEP_SECONDS, stalled(file.name, 'opened the picture'));
+			await answerWithin(img.decode(), STEP_SECONDS, stalled('opened the picture'));
 		} catch (e) {
 			if (e instanceof MediaStalledError) throw e;
 			throw new MediaImportError(`${file.name} isn't an SVG this browser can draw.`);
@@ -272,7 +269,7 @@ async function rasterizeSvg(file: File): Promise<{ blob: Blob; width: number; he
 export async function fileMetaFields(file: File, mime: string): Promise<Pick<NewMedia, 'credit' | 'taken' | 'fileCaption' | 'hadLocation'>> {
 	let meta: FileMeta = {};
 	try {
-		const buf = JPEG_LIKE.has(mime) ? await bytesOf(file, file.slice(0, 2 * 1_048_576)) : mime === 'image/png' || mime === 'image/webp' ? await bytesOf(file) : null;
+		const buf = JPEG_LIKE.has(mime) ? await bytesOf(file.slice(0, 2 * 1_048_576)) : mime === 'image/png' || mime === 'image/webp' ? await bytesOf(file) : null;
 		if (buf) meta = readFileMeta(new Uint8Array(buf));
 	} catch (e) {
 		if (e instanceof MediaStalledError) throw e;
@@ -332,7 +329,7 @@ const SNIFF_BYTES = 64;
 
 /** The type the bytes say a file is, as the importer reads it. */
 async function sniffedMime(file: File): Promise<string> {
-	return sniffImageMime(new Uint8Array(await bytesOf(file, file.slice(0, SNIFF_BYTES)))) ?? mimeOf(file);
+	return sniffImageMime(new Uint8Array(await bytesOf(file.slice(0, SNIFF_BYTES)))) ?? mimeOf(file);
 }
 
 /** A camera photo: lossy, and never see-through. Re-saved as PNG it keeps every compression artifact exactly and gains
@@ -386,8 +383,9 @@ export async function measureFormats(files: File[], isCanceled: () => boolean = 
 			}
 			sampleBytes += file.size;
 			sampled++;
-		} catch {
+		} catch (e) {
 			skipped++;
+			if (e instanceof MediaStalledError) break; // it is silent for the next photo too
 		} finally {
 			bitmap?.close();
 		}
@@ -406,7 +404,7 @@ export async function importImage(file: File, scope: string, format?: PhotoForma
 	if (file.size > MAX_MEDIA_FILE_BYTES) throw new MediaImportError(`${file.name} is ${Math.round(file.size / 1_048_576)} MB; a photo may be at most ${Math.floor(MAX_MEDIA_FILE_BYTES / 1_048_576)} MB.`);
 	// The bytes decide what a file is, not its extension: a JPEG named `.png` carries the phone's GPS and
 	// would otherwise skip the re-encode that removes it.
-	const sniffed = sniffImageMime(new Uint8Array(await bytesOf(file, file.slice(0, SNIFF_BYTES))));
+	const sniffed = sniffImageMime(new Uint8Array(await bytesOf(file.slice(0, SNIFF_BYTES))));
 	const mime = sniffed ?? mimeOf(file);
 	if (mime === 'image/gif') throw new MediaImportError(gifRefusal(file.name));
 	if (mime === 'image/svg+xml') {
@@ -509,13 +507,16 @@ export async function probeVideo(blob: Blob): Promise<{ durationMs: number; widt
  *  stores, when its structure cannot be read to be cleaned, or when this browser cannot play it. */
 export async function importVideo(file: File, scope: string): Promise<NewMedia> {
 	if (file.size > MAX_MEDIA_FILE_BYTES) throw new MediaImportError(`${file.name} is ${Math.round(file.size / 1_048_576)} MB; a video may be at most ${Math.floor(MAX_MEDIA_FILE_BYTES / 1_048_576)} MB.`);
-	const mime = sniffVideoMime(new Uint8Array(await bytesOf(file, file.slice(0, 16))));
+	const mime = sniffVideoMime(new Uint8Array(await bytesOf(file.slice(0, 16))));
 	if (!mime) throw new MediaImportError(`${file.name} isn't an MP4, MOV or WebM video.`);
 	// Cleaned BEFORE it is probed or stored: nothing downstream ever holds the clip with its location in it.
 	let source: Blob = file;
 	if (isIsoVideo(mime)) {
 		// Loaded when a clip is added, not at start: the scrubber is only ever needed here, so it stays out of the Studio's startup bundle.
-		const cleaned = await import('./video-scrub').then((m) => m.scrubVideoBlob(file)).catch(() => null);
+		const cleaned = await answerWithin(import('./video-scrub'), STEP_SECONDS, stalled('read the file')).then((m) => m.scrubVideoBlob(file, bytesOf)).catch((e) => {
+			if (e instanceof MediaStalledError) throw e;
+			return null;
+		});
 		if (!cleaned) throw new MediaImportError(`${file.name} couldn't be checked for location data, so it was not added. Export it again from your camera app and try again.`);
 		source = cleaned;
 	}
