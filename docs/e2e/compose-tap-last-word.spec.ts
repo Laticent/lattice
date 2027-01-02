@@ -159,7 +159,8 @@ test('@webkit-phone a tap on another slide leaves the text where it is, without 
 		if (proto) delete proto.overflowAnchor;
 	});
 	await openDeckInCompose(page, DECK);
-	expect(await page.evaluate(() => document.body.style.overflowAnchor), 'the browser as Safari 26 is').toBeUndefined();
+	expect(await page.evaluate(() => document.body.style.overflowAnchor), 'what ProseMirror asks the browser').toBeUndefined();
+	await page.addStyleTag({ content: '* { overflow-anchor: none !important }' });
 	await caretAfter(page, 'The plan is done.');
 	for (const text of ['Read it.', 'Ten.']) {
 		const at = await lastChar(page, text, 3, 0.5);
@@ -171,6 +172,11 @@ test('@webkit-phone a tap on another slide leaves the text where it is, without 
 			pane.scrollTop += slide.getBoundingClientRect().top - pane.getBoundingClientRect().top - 120;
 			return was - pane.scrollTop;
 		}, [EDITOR, text] as const);
+		const stuck = await page.locator(`${EDITOR} > .cs-slide-active > .cs-slide-bar`).evaluate((bar) => {
+			const top = (bar.closest('.cs-host') as Element).getBoundingClientRect().top;
+			return [Math.round(bar.getBoundingClientRect().top - top), (bar.parentElement as Element).getBoundingClientRect().top < top - 50];
+		});
+		expect(stuck, "the old slide's bar sticks to the top, its slide starts above").toEqual([0, true]);
 		const stands = () => page.evaluate(([editor, text]) => [...document.querySelectorAll(`${editor} :is(p,td)`)].find((b) => b.textContent === text)?.getBoundingClientRect().top, [EDITOR, text] as const);
 		const before = (await stands()) as number;
 		await page.touchscreen.tap(at.x, at.y);

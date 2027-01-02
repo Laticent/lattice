@@ -4469,7 +4469,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					updateHoldingSlide(view, next, tr, () => updateKeepingSlides(view, next, repaintPillsRef.current));
+					updateHoldingSlide(view, next, () => updateKeepingSlides(view, next, repaintPillsRef.current));
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
