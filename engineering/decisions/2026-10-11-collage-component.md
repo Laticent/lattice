@@ -214,7 +214,7 @@ Written after the first build. Where this section and an earlier one disagree, t
 | Mixed from common shapes | 5.4% | 0.9% |
 | Random crops | 0.64% | 0.48% |
 
-Of those 1,200 slides one changes at all against the old packer. Real files move more, because a camera's 3:2 is rarely exact (3000 × 1999, 1024 × 683): of 2,700 slides made from sixteen common camera, phone and screen sizes, 371 rearrange. **Every one of the 371 takes the arrangement the old packer already gave those photos when their shapes were exactly equal.** 36 come out fuller by over 5 points and 23 emptier, the worst by 50. The packer chose each of the 23 for more even photos, or for a `hero` that is no longer smaller than another photo. Some of them look worse all the same: three photos with a `hero` can end in one thin column, and in 2 of the 23 no photo got larger. None of this repository's 29 collage slides changes by a byte.
+Of those 1,200 slides one changes at all against the old packer. Real files move more, because a camera's 3:2 is rarely exact (3000 × 1999, 1024 × 683): of 2,700 slides made from sixteen common camera, phone and screen sizes, 371 rearrange. **Every one of the 371 takes the arrangement the old packer already gave those photos when their shapes were exactly equal.** 36 came out fuller by over 5 points and 23 emptier, the worst by 50, and some of those looked worse. The owner did not accept that, so section 13 changes how an arrangement is chosen. The table above is with that change in.
 
 **What cannot reach zero.** The old packer gave 3000 × 2000 and 3000 × 1999 two different slides. A steady rule gives them one, so one of the two has to change, and the one that changes is the accident: its cuts just missed each other, so the better-scored layout was refused.
 
@@ -223,3 +223,37 @@ Between any two arrangements there is a point where the choice turns, and a crop
 **Rejected.** Cropping every photo to its rounded shape (the first version of this change): up to 1% of a photo, with nothing gained over drawing the exact shapes. Lines at every cut with no CSS `gap`: nothing cropped, but the gutters stretch with a `bleed` slide. A stricter `hero` rule: it rearranges 45% of the slides whose photos are alike. Rounding every shape to a grid: two equal photos can fall on two sides of a grid line.
 
 `logo-wall` has the same weakness: one mark a pixel off changes the row breaks of a wall of equal marks 13% of the time. The logo tiles (#4871) replace that layout with equal tiles, so it is not fixed here.
+
+## 13. The score reads what a viewer sees (2027-01-02, #4887)
+
+**Why.** With the shapes steady (section 12), 23 of the 2,700 camera slides came out clearly emptier than before, one of them three photos in a thin column with 63% of the slide empty. The owner: "we fix this now before the release! no jank!"
+
+**Cause, for each of the 23 at equal shapes.** None was refused. 22 were outscored. One was dropped as a duplicate.
+
+- *The score compared photos only with each other.* `smallTile` is the smallest tile against the largest. A layout that shrinks every photo is perfectly even, pays nothing, and wins with half the slide empty.
+- *A `hero` that only ties counted as the largest.*
+- *The search kept one of two mirror images and could then refuse it.* The gutters of a mirror image fall in other places, so one of the two can have cuts that nearly meet while the other can be drawn. Of 540 sets of five photos, 9 missed the best-scored layout for this reason.
+
+**What changed.**
+
+- mosaico's `tree` tries a layout that no grid can hold with its sides swapped at each join before it gives it up. Every tile keeps its size, so the score is the same. Only the free order does this.
+- Two weights, both 0 unless asked for. `share` is the mean over the photos of `2 · (1/√(n · share) − 1)`, a photo's share being its part of the whole stage, the `hero` counting twice: an even layout of small photos now pays. It uses a square root, which every engine rounds alike, and no logarithm or power, which they may not. `tiedHero` is added when the `hero` leads by less than 2%.
+- A collage asks for `empty` 1.5, `share` 0.3 and `tiedHero` 0.2. `bleed` keeps its own weights, where empty space is crop, with `tiedHero` 0.1.
+- Photos of one shape with no `hero` keep the plain score: they are equals, and even tiles are the calm choice.
+
+**Against the released packer,** counted by what shows: empty space, the smallest photo, the lead photo. Never by the score itself. The first set is the known one; the weights were not tuned on the other two, and the third has six more slide kinds.
+
+| Slides | 2,700 | 2,700 more | 4,500 with more kinds |
+|---|---|---|---|
+| Visibly different | 363 | 392 | 673 |
+| At least 5 points fuller | 214 | 235 | 471 |
+| At least 5 points emptier | 18 | 19 | 40 |
+| Better in some way, worse in none | 144 | 163 | 229 |
+| Better in one way, worse in another | 145 | 141 | 345 |
+| Worse in some way, better in none | 4 | 4 | 11 |
+
+"Worse" and "better" mean 5 points of empty space, or a fifth off and a quarter more for the smallest or the lead photo, or a lead lost or gained. In the first set each of the 18 has a larger smallest photo or a larger lead to show for its space, and none of the 4 is emptier. Slides whose shapes are exact change too. Of this repository's 29, 10 change, to 6 different arrangements, each fuller: 41% empty to 5%, 19% to 3%, 18% to 5%, 9% to none.
+
+**Cost.** Packing six photos took a median of 9.6 ms against 7.8 ms, and 22.9 ms against 16.4 ms at the 95th percentile.
+
+**Tried and dropped.** Drawing nearly meeting cuts as one: up to 4.8% of a photo cropped, and the counts did not improve. More weight on empty space: fewer emptier slides, and many more with a much smaller smallest photo. A `tiedHero` of 0.3: 24 fewer lost leads, and more emptier slides than the change the owner turned down. Scoring `bleed` with `share`: more cropping.

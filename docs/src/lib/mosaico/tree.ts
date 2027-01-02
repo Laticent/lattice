@@ -19,9 +19,12 @@
  *   Within a run it tries splits in the order the subset loop did, longest prefix first, because
  *   the dedupe keeps the first node it sees and a different order could keep a different one.
  * - Checking the roots skips a root as soon as a lower bound on its score already loses to the
- *   best so far: first `empty` and `crop` (known before any layout), then the full score
- *   (before the two track passes). A skipped root could never have been chosen, so the winner
- *   is the same root the full check picked.
+ *   best so far: first `empty`, `crop` and the least `share` can be (known before any layout), then
+ *   the full score (before the two track passes). A skipped root could never have been chosen, so
+ *   the winner is the same root the full check picked.
+ *
+ * The dedupe keeps one of two mirror images, and their gutters fall in different places. So a root
+ * that leaves a zero-size track is tried with its sides swapped before it is given up (`drawable`).
  */
 
 import type { Rect, TreeJoin, TreeLeaf, TreeNode, TreeWeights } from './types.js';
@@ -38,7 +41,14 @@ export const DEFAULT_TREE_WEIGHTS: Readonly<Required<TreeWeights>> = Object.free
   smallTile: 1.5,
   smallTileFloor: 0.4,
   hero: 0.5,
+  tiedHero: 0,
+  share: 0,
 });
+
+const HERO_SHARE = 2; // the hero's share of the container counts this many times in `share`
+const HERO_SHARE_ROOT = 1.5874010519681994; // HERO_SHARE ** (2/3), written out: engines may round a power differently
+const CLEAR_LEAD = 1.02; // a hero this much larger than every other tile leads; with less it ties
+const MAX_LEAD = 2; // a hero larger by more than this scores the same, so the dedupe need not tell them apart
 
 const popcount = (m: number): number => {
   let c = 0;
@@ -119,16 +129,15 @@ interface Mirror {
 // same signature score the same wherever they sit, so keeping one is lossless; keying on (p, q)
 // alone dropped the layout a hero needed (a 53% empty result where another leaves 6%).
 // Both terms are rounded to 1e-4, so the pair packs into one number; anything not finite keeps
-// the string the key was always built from.
-function signature(cut: 'V' | 'H', l: TreeNode, r: TreeNode, p: number, q: number, m: number, gx: number, gy: number, hero: number, buf: Float64Array): number | string {
-  rawSignature(cut, l, r, p, q, m, gx, gy, hero, buf);
-  return packSignature(RAW[0], RAW[1]);
-}
+// the string the key was always built from. When the score reads each tile's own share (`fine`),
+// a second pair tells those apart: the `share` sum, and how far the hero leads.
+type Signature = number | string;
 
-// The two signature terms before rounding (×1e4), written to RAW.
-const RAW = new Float64Array(2);
-function rawSignature(cut: 'V' | 'H', l: TreeNode, r: TreeNode, p: number, q: number, m: number, gx: number, gy: number, hero: number, buf: Float64Array): void {
+// The four signature terms before rounding (×1e4), written to RAW.
+const RAW = new Float64Array(4);
+function rawSignature(cut: 'V' | 'H', l: TreeNode, r: TreeNode, p: number, q: number, m: number, gx: number, gy: number, hero: number, fine: boolean, buf: Float64Array): void {
   areasOfJoin(cut, l, r, p + q, 1, gx, gy, buf);
+  const all = m;
   let lo = Infinity;
   let hi = 0;
   let sum = 0;
@@ -144,7 +153,26 @@ function rawSignature(cut: 'V' | 'H', l: TreeNode, r: TreeNode, p: number, q: nu
   }
   RAW[0] = (lo / hi) * 1e4;
   RAW[1] = hero >= 0 ? (own / sum) * 1e4 : 0;
+  RAW[2] = fine ? shareSum(all, sum, hero, buf) * 1e4 : 0;
+  RAW[3] = fine && own ? leadOf(all, hero, buf) * 1e4 : 0;
 }
+
+// Σ weight / √(tile / total) over the tiles in `m`: what the `share` term sums.
+function shareSum(m: number, total: number, hero: number, areas: ArrayLike<number>): number {
+  let out = 0;
+  for (let i = 0; m; m >>>= 1, i++) if (m & 1) out += (i === hero ? HERO_SHARE : 1) / Math.sqrt(areas[i] / total);
+  return out;
+}
+
+// How many times the largest other tile the hero is, up to MAX_LEAD.
+function leadOf(m: number, hero: number, areas: ArrayLike<number>): number {
+  let other = 0;
+  for (let i = 0; m; m >>>= 1, i++) if (m & 1 && i !== hero) other = Math.max(other, areas[i]);
+  return Math.min(MAX_LEAD, areas[hero] / other);
+}
+
+// Does any signature term sit on a rounding boundary (see NEAR_HALF)?
+const onBoundary = (): boolean => nearHalf(RAW[0]) || nearHalf(RAW[1]) || nearHalf(RAW[2]) || nearHalf(RAW[3]);
 
 function packSignature(rawBalance: number, rawShare: number): number | string {
   const balance = Math.round(rawBalance);
@@ -178,7 +206,7 @@ const isRun = (m: number): boolean => {
 };
 
 /** Every arrangement of all items; one kept per distinct outer shape and score signature. */
-export function enumerate(aspects: number[], ordered: boolean, gx: number, gy: number, hero: number): TreeNode[] {
+export function enumerate(aspects: number[], ordered: boolean, gx: number, gy: number, hero: number, fine = false): TreeNode[] {
   const n = aspects.length;
   const full = (1 << n) - 1;
   const memo: TreeNode[][] = new Array(full + 1);
@@ -200,29 +228,30 @@ export function enumerate(aspects: number[], ordered: boolean, gx: number, gy: n
     // A group is one node until a second node shares its line, then an array.
     const groups = new Map<number | string, TreeJoin | TreeJoin[]>();
     const out: TreeNode[] = [];
-    const sigOf = (node: TreeJoin): number | string => {
-      if (node.s === undefined) node.s = signature(node.cut, node.l, node.r, node.p, node.q, node.m, gx, gy, hero, buf);
-      return node.s;
+    const sign = (node: TreeJoin): void => {
+      if (node.s !== undefined) return;
+      rawSignature(node.cut, node.l, node.r, node.p, node.q, node.m, gx, gy, hero, fine, buf);
+      node.s = packSignature(RAW[0], RAW[1]);
+      node.s2 = packSignature(RAW[2], RAW[3]);
     };
-    const offer = (cut: 'V' | 'H', L: TreeNode, R: TreeNode, p: number, q: number, sig?: number | string): void => {
+    // A dropped candidate allocates nothing. `s` and `s2`: its signature, when the caller has it.
+    const offer = (cut: 'V' | 'H', L: TreeNode, R: TreeNode, p: number, q: number, s?: Signature, s2?: Signature): void => {
       const k = lineKey(cut, p, q);
       const group = groups.get(k);
-      let node: TreeJoin;
-      if (group === undefined) {
-        node = { leaf: false, cut, l: L, r: R, m, p, q, s: sig };
-        groups.set(k, node);
-      } else {
-        if (sig === undefined) sig = signature(cut, L, R, p, q, m, gx, gy, hero, buf);
-        if (Array.isArray(group)) {
-          for (const kept of group) if (sigOf(kept) === sig) return;
-          node = { leaf: false, cut, l: L, r: R, m, p, q, s: sig };
-          group.push(node);
-        } else {
-          if (sigOf(group) === sig) return;
-          node = { leaf: false, cut, l: L, r: R, m, p, q, s: sig };
-          groups.set(k, [group, node]);
-        }
+      if (group !== undefined && s === undefined) {
+        rawSignature(cut, L, R, p, q, m, gx, gy, hero, fine, buf);
+        s = packSignature(RAW[0], RAW[1]);
+        s2 = packSignature(RAW[2], RAW[3]);
       }
+      const same = (kept: TreeJoin): boolean => {
+        sign(kept);
+        return kept.s === s && kept.s2 === s2;
+      };
+      if (group !== undefined && (Array.isArray(group) ? group.some(same) : same(group))) return;
+      const node: TreeJoin = { leaf: false, cut, l: L, r: R, m, p, q, s, s2 };
+      if (group === undefined) groups.set(k, node);
+      else if (Array.isArray(group)) group.push(node);
+      else groups.set(k, [group, node]);
       out.push(node);
     };
     // free: a split and its mirror (B beside A for A beside B) give nodes with the same outer line
@@ -257,12 +286,12 @@ export function enumerate(aspects: number[], ordered: boolean, gx: number, gy: n
             offer('H', L, R, ph, qh);
             continue;
           }
-          rawSignature('V', L, R, pv, qv, m, gx, gy, hero, buf);
-          if (allMirrors || nearHalf(RAW[0]) || (hero >= 0 && nearHalf(RAW[1]))) mirrors.push({ t, iR, iL, cut: 0, L, R });
-          offer('V', L, R, pv, qv, packSignature(RAW[0], RAW[1]));
-          rawSignature('H', L, R, ph, qh, m, gx, gy, hero, buf);
-          if (allMirrors || nearHalf(RAW[0]) || (hero >= 0 && nearHalf(RAW[1]))) mirrors.push({ t, iR, iL, cut: 1, L, R });
-          offer('H', L, R, ph, qh, packSignature(RAW[0], RAW[1]));
+          rawSignature('V', L, R, pv, qv, m, gx, gy, hero, fine, buf);
+          if (allMirrors || onBoundary()) mirrors.push({ t, iR, iL, cut: 0, L, R });
+          offer('V', L, R, pv, qv, packSignature(RAW[0], RAW[1]), packSignature(RAW[2], RAW[3]));
+          rawSignature('H', L, R, ph, qh, m, gx, gy, hero, fine, buf);
+          if (allMirrors || onBoundary()) mirrors.push({ t, iR, iL, cut: 1, L, R });
+          offer('H', L, R, ph, qh, packSignature(RAW[0], RAW[1]), packSignature(RAW[2], RAW[3]));
         }
       }
     }
@@ -336,6 +365,58 @@ export interface TreeChoice {
   work: { arrangements: number; scored: number };
 }
 
+const drawn = (rects: Rect[], gx: number, gy: number): boolean => tracksValid(rects, gx, 'x') && tracksValid(rects, gy, 'y');
+
+/** `node` with the sides swapped at the joins `swaps` has a bit for, counted from the root down, left first. */
+function swapped(node: TreeNode, swaps: number, at = { i: 0 }): TreeNode {
+  if (node.leaf) return node;
+  const swap = (swaps >> at.i++) & 1;
+  const l = swapped(node.l, swaps, at);
+  const r = swapped(node.r, swaps, at);
+  return { leaf: false, cut: node.cut, m: node.m, p: node.p, q: node.q, l: swap ? r : l, r: swap ? l : r };
+}
+
+/**
+ * The root and its rects when a grid can hold it, else the first of its mirror images that one can: sides swapped at some
+ * joins, so every tile keeps its size and the score is the same. Null when there is none, or when the order is given.
+ */
+function drawable(node: TreeNode, rects: Rect[], ordered: boolean, gx: number, gy: number): { node: TreeNode; rects: Rect[] } | null {
+  if (drawn(rects, gx, gy)) return { node, rects };
+  if (ordered) return null;
+  for (let swaps = 1; swaps < 1 << (rects.length - 1); swaps++) {
+    const other = swapped(node, swaps);
+    const at: Rect[] = [];
+    layout(other, 0, 0, node.p + node.q, 1, gx, gy, at);
+    if (drawn(at, gx, gy)) return { node: other, rects: at };
+  }
+  return null;
+}
+
+/**
+ * The part of the score that reads each tile's own share of the container, `areas` being `all` of it less what is empty: 0 when
+ * every item has 1/n of the container, more as tiles shrink. An even layout of small tiles pays here, and not in `smallTile`.
+ */
+function shareTerm(areas: number[], all: number, empty: number, hero: number): number {
+  const n = areas.length;
+  const weight = hero >= 0 && hero < n ? n - 1 + HERO_SHARE : n;
+  return 2 * (shareSum((1 << n) - 1, all / (1 - empty), hero, areas) / (weight * Math.sqrt(n)) - 1);
+}
+
+/** The least `shareTerm` can be with this much empty: every tile's area in proportion to its weight ** (2/3). */
+function leastShare(n: number, empty: number, hero: number): number {
+  const led = hero >= 0 && hero < n;
+  const s = led ? n - 1 + HERO_SHARE_ROOT : n;
+  const weight = led ? n - 1 + HERO_SHARE : n;
+  return 2 * ((s * Math.sqrt(s)) / (weight * Math.sqrt(n * (1 - empty))) - 1);
+}
+
+/** What a hero that does not lead costs: all of `hero` when another tile is larger, `tiedHero` when it only ties. */
+function heroTerm(areas: number[], hi: number, hero: number, W: Required<TreeWeights>): number {
+  if (!(hero >= 0 && hero < areas.length)) return 0;
+  const ties = W.tiedHero > 0 && areas.length > 1 && leadOf((1 << areas.length) - 1, hero, areas) < CLEAR_LEAD;
+  return (areas[hero] < hi - 1e-9 ? W.hero : 0) + (ties ? W.tiedHero : 0);
+}
+
 /**
  * Pick the best-scoring valid root, or null when every root leaves a zero-size track or, wider
  * than the box, no height for its items once its gutters span the box's width.
@@ -347,10 +428,12 @@ export function chooseTree(
 ): TreeChoice | null {
   const { ordered, fit, stretch, columnGap: gx, rowGap: gy, hero, weights: W } = opts;
   const n = aspects.length;
-  const roots = enumerate(aspects, ordered, gx, gy, hero);
+  const roots = enumerate(aspects, ordered, gx, gy, hero, W.share > 0 || W.tiedHero > 0);
   const first = roots.map((node) => {
     const { empty, crop } = fitStats(node.p + node.q, F, fit, stretch);
-    return { node, empty, crop };
+    // Every other term is ≥ 0, so this bounds the score from below.
+    const least = W.empty * empty + crop + (W.share > 0 ? W.share * leastShare(n, empty, hero) : 0);
+    return { node, empty, crop, least };
   });
   first.sort((x, y) => x.empty - y.empty || (canon(x.node) < canon(y.node) ? -1 : 1));
 
@@ -358,8 +441,7 @@ export function chooseTree(
   let scored = 0;
   const areas = new Array<number>(n);
   for (const c of first) {
-    // Every term after these two is ≥ 0, so they bound the score from below.
-    if (best && W.empty * c.empty + c.crop - best.score > SKIP_MARGIN) continue;
+    if (best && c.least - best.score > SKIP_MARGIN) continue;
     scored++;
     const A = c.node.p + c.node.q;
     const rects: Rect[] = [];
@@ -374,18 +456,20 @@ export function chooseTree(
     }
     const ratio = lo / hi;
     let score = W.empty * c.empty + c.crop + W.smallTile * Math.max(0, W.smallTileFloor - ratio);
-    if (hero >= 0 && hero < n && areas[hero] < hi - 1e-9) score += W.hero;
+    score += heroTerm(areas, hi, hero, W);
+    if (W.share > 0) score += W.share * shareTerm(areas, A, c.empty, hero);
     if (best && score - best.score > SKIP_MARGIN) continue;
-    if (!tracksValid(rects, gx, 'x') || !tracksValid(rects, gy, 'y')) continue;
     // A layout wider than the box is drawn at the box's width, which shortens it while every
     // gutter keeps its size. Gutters as wide as the box leave its items no height there.
     if (A > F) {
       const h = (F - c.node.q) / c.node.p;
       if (!(h > 0)) continue;
     }
-    const tree = canon(c.node);
+    const held = drawable(c.node, rects, ordered, gx, gy);
+    if (!held) continue;
+    const tree = canon(held.node);
     if (!best || score < best.score - TIE || (Math.abs(score - best.score) <= TIE && tree < best.tree)) {
-      best = { node: c.node, A, rects, ratio, empty: c.empty, crop: c.crop, score, tree, work: { arrangements: 0, scored: 0 } };
+      best = { node: held.node, A, rects: held.rects, ratio, empty: c.empty, crop: c.crop, score, tree, work: { arrangements: 0, scored: 0 } };
     }
   }
   if (best) best.work = { arrangements: roots.length, scored };

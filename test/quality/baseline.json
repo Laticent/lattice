@@ -110,22 +110,22 @@
     "studio": {
       "clones": 107,
       "duplicatedLines": 1940,
-      "complexOver15": 207,
+      "complexOver15": 206,
       "worstComplexity": 479,
       "cycles": 0,
       "hubModules": 16
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45106,
+      "clones": 2547,
+      "duplicatedLines": 45070,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 371,
-      "duplicatedLines": 7201,
+      "clones": 370,
+      "duplicatedLines": 7155,
       "complexOver15": 402,
       "worstComplexity": 105,
       "cycles": 0,
@@ -602,8 +602,8 @@
     "docs/src/lib/mosaico/region.ts::largestWithin#0": 15,
     "docs/src/lib/mosaico/region.ts::leafRegion#0": 15,
     "docs/src/lib/mosaico/template.ts::shareOut#0": 15,
-    "docs/src/lib/mosaico/tree.ts::chooseTree#0": 21,
-    "docs/src/lib/mosaico/tree.ts::enumerate#0": 25,
+    "docs/src/lib/mosaico/tree.ts::chooseTree#0": 19,
+    "docs/src/lib/mosaico/tree.ts::enumerate#0": 21,
     "docs/src/lib/old-browser-notice.es5.js::advice#0": 15,
     "docs/src/lib/old-browser-notice.es5.js::identify#0": 15,
     "docs/src/lib/old-browser-notice.es5.js::show#0": 19,
