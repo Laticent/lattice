@@ -101,7 +101,9 @@ async function saveOffline() {
 	try {
 		const html = await (await pages.match(OFFLINE_URL)).text();
 		const assets = await caches.open(ASSETS);
-		for (const [, font] of html.matchAll(/href="(\/_astro\/[^"]+\.woff2)"/g)) if (!(await assets.match(font))) await assets.add(font);
+		const fonts = [...html.matchAll(/href="(\/_astro\/[^"]+\.woff2)"/g)].map((m) => m[1]);
+		// Each on its own: one that fails leaves the other, and the page falls back to the device's fonts.
+		await Promise.allSettled(fonts.map(async (font) => (await assets.match(font)) || assets.add(font)));
 	} catch {
 		// The page falls back to the device's own fonts.
 	}
