@@ -15,9 +15,11 @@
 // `saveMedia` checks both kinds and both scopes inside the same transaction as the write
 // (the reasoning in `asset-store.js` `putAsset` applies: a React snapshot goes stale, a
 // transaction does not). A clash is REFUSED, never resolved by overwriting.
+
 import { IMAGE_MIME, imageFormat } from '@laticent/lastra';
 import { ASSET_STORE, openDB, reqAsPromise } from '@/components/studio/library/asset-db.js';
 import { deleteAsset } from '@/components/studio/library/asset-store.js';
+import { answerWithin } from '@/lib/answer-within';
 // A DEFAULT import: a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import limits from '../../../../lib/packages/limits.js';
 import { cleanCaption } from './agent-assets';
@@ -148,6 +150,11 @@ export type NewMedia = Omit<MediaRecord, 'id' | 'addedAt' | 'vault' | 'vaultId'>
 
 export const KINDS: MediaKind[] = ['image', 'video'];
 
+/** How long one step of a save may take: its turn at the files, or a write. A minute, and a second more for each megabyte. */
+const SAVE_STEP_SECONDS = (bytes: number) => 60 + Math.ceil(bytes / 1_048_576);
+/** The browser's storage went silent on a save: another tab holds the files and is stuck, or a write never came back. */
+export class MediaStorageStalledError extends Error {}
+
 /** The opening words of a refusal this module raised — the UI shows it as is. */
 export const MEDIA_REFUSAL_PREFIX = "Can't add —";
 
@@ -219,12 +226,32 @@ function newId(): string {
  * The check and the write share one readwrite transaction.
  */
 export async function saveMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
-	const saved = await storeMedia(input, addedAt);
+	const save: SaveRun = { gaveUp: false, waiting: false, moved: () => {} };
+	const work = (moved: () => void) => {
+		save.moved = moved;
+		const storing = storeMedia(input, addedAt, save);
+		// Given up, a save must not land later: the person was told it did not, and adds the file again. `storeMedia` asks
+		// before each step it has not begun; a record whose write was already under way is taken out again here.
+		storing.then((late) => (save.gaveUp ? deleteMedia(late.id) : undefined)).catch(() => {});
+		return storing;
+	};
+	const { mediaFilesHeldHere } = await mediaVault();
+	const saved = await answerWithin(work, SAVE_STEP_SECONDS(input.blob.size), () => {
+		save.gaveUp = true;
+		return new MediaStorageStalledError(
+			save.waiting && !mediaFilesHeldHere()
+				? `${MEDIA_REFUSAL_PREFIX} another Feybon tab is busy with the Library and has not finished. Close that tab, then try again.`
+				: `${MEDIA_REFUSAL_PREFIX} this browser's storage stopped answering, so nothing was saved. Try again. If it happens again, reload the page first.`,
+		);
+	});
 	tellMediaChanged();
 	return saved;
 }
 
-async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord> {
+/** One save as it runs: given up by the person's side, waiting for its turn at the files, and how it says a step is done. */
+type SaveRun = { gaveUp: boolean; waiting: boolean; moved: () => void };
+
+async function storeMedia(input: NewMedia, addedAt: number, save: SaveRun): Promise<MediaRecord> {
 	if (!isMediaName(input.name)) {
 		throw new Error(`${MEDIA_REFUSAL_PREFIX} “${input.name}” isn't a usable asset name. Use lowercase letters, digits, - and _.`);
 	}
@@ -239,8 +266,13 @@ async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord
 		// ONE FILE, MANY NAMES: the same bytes already in the Library (the same photo added twice, under two names) are
 		// not stored again; the new record names the file that holds them, so sync uploads them once. Under the media
 		// files lock, so a delete never removes that file between this check and the row (`deleteAsset`).
+		save.waiting = true;
 		return withMediaFiles(async () => {
+			save.waiting = false;
+			save.moved();
+			if (save.gaveUp) throw new Error('saveMedia: given up while it waited for its turn');
 			const twin = await sameBytes(vault, input.kind, input.mime, input.blob);
+			save.moved();
 			const path = twin?.path ?? mediaPath(id, input.kind, input.mime);
 			let entryId: string;
 			try {
@@ -250,6 +282,8 @@ async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord
 				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Feybon in a normal window.`);
 			}
 			try {
+				save.moved();
+				if (save.gaveUp) throw new Error('saveMedia: given up while the file was written');
 				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
 			} catch (err) {
 				// No record ever named it, and a quota refusal is often why: erased at once, never held in the Trash.

@@ -3,8 +3,8 @@
 // re-encode to the chosen format (none: the importer's picture policy), name it against the shelf and against its own batch, save it.
 // A failure costs that file, never the batch. followups.d/2846-p3.
 
-import { classifyMedia, importImage, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
-import { listMedia, MEDIA_REFUSAL_PREFIX, namesOf, saveMedia } from './media-store';
+import { classifyMedia, importImage, MediaImportError, MediaStalledError, type PhotoFormat, uniqueName } from './media-import';
+import { listMedia, MEDIA_REFUSAL_PREFIX, MediaStorageStalledError, namesOf, saveMedia } from './media-store';
 
 export interface PhotoBatchResult {
 	/** The names the saved photos took, in the order the files were given. */
@@ -17,11 +17,25 @@ export interface PhotoBatchResult {
 	described: number;
 }
 
+/** A file that could not be added, as one line a person can act on: our own refusal as it is, anything else by the file's name. */
+export function refusalLine(e: unknown, file: File): string {
+	const msg = String((e as Error)?.message ?? '');
+	return e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`;
+}
+
+/** Note that file in `failed`. True when the batch must stop: the browser went silent, and it is silent for the next file
+ *  too, so the line also counts the `left` files it never reached. */
+export function refuse(failed: string[], e: unknown, file: File, left: number): boolean {
+	const stop = e instanceof MediaStalledError || e instanceof MediaStorageStalledError;
+	failed.push(refusalLine(e, file) + (stop && left > 0 ? ` ${left} more ${left === 1 ? 'was' : 'were'} not added either.` : ''));
+	return stop;
+}
+
 /** `webSource`: for a picture imported from another site, the address it came from (MediaRecord `webSource`). */
 export async function importPhotoBatch(files: File[], scope: string, format: PhotoFormat | undefined, opts: { webSource?: (file: File) => string | undefined } = {}): Promise<PhotoBatchResult> {
 	const taken = new Set((await listMedia()).flatMap(namesOf));
 	const out: PhotoBatchResult = { saved: [], renamed: [], failed: [], described: 0 };
-	for (const file of files) {
+	for (const [i, file] of files.entries()) {
 		try {
 			if (classifyMedia(file) !== 'image') throw new MediaImportError(`${file.name} isn't an image.`);
 			const rec = await importImage(file, scope, format);
@@ -37,8 +51,7 @@ export async function importPhotoBatch(files: File[], scope: string, format: Pho
 			// The person is told by the caller; the cause goes to the console for whoever has to debug a browser
 			// that refuses (a private window, a full quota, an engine that cannot store a Blob).
 			console.warn('feybon: could not add an image', file.name, e);
-			const msg = String((e as Error)?.message ?? '');
-			out.failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
+			if (refuse(out.failed, e, file, files.length - i - 1)) break;
 		}
 	}
 	return out;

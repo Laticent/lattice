@@ -13,7 +13,8 @@
 
 import { MAX_VIDEO_BYTES, VISION_EDGE, videoRefusal, videoWireType } from './chat-photo-parts';
 import { classifyMedia, importImage, importVideo, MediaImportError } from './media-import';
-import { deleteMedia, listMedia, MEDIA_REFUSAL_PREFIX, namesOf, saveMedia, uniqueName } from './media-store';
+import { refusalLine, refuse } from './media-import-batch';
+import { deleteMedia, listMedia, namesOf, saveMedia, uniqueName } from './media-store';
 import { askToKeepStorage } from './storage-durability';
 import type { ChatPhoto, ChatVideo } from './studio-store';
 
@@ -33,7 +34,7 @@ export async function addChatPhotos(files: FileList | File[] | null, deckId: str
 	const out: AddedPhotos = { photos: [], failed: [], renamed: [] };
 	if (!picked.length) return out;
 	const taken = new Set((await listMedia()).flatMap(namesOf));
-	for (const file of picked) {
+	for (const [i, file] of picked.entries()) {
 		try {
 			if (classifyMedia(file) !== 'image') throw new MediaImportError(`${file.name} isn't an image.`);
 			const rec = await importImage(file, deckId);
@@ -45,8 +46,7 @@ export async function addChatPhotos(files: FileList | File[] | null, deckId: str
 			out.photos.push({ name: rec.name, width: rec.width, height: rec.height });
 		} catch (e) {
 			console.warn('feybon: could not add a chat photo', file.name, e);
-			const msg = String((e as Error)?.message ?? '');
-			out.failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
+			if (refuse(out.failed, e, file, picked.length - i - 1)) break;
 		}
 	}
 	// Browsers may evict a site's storage under pressure; ask to keep it. A refusal is reported at the next boot, never mid-add.
@@ -115,8 +115,7 @@ export async function addChatVideo(file: File, deckId: string): Promise<{ video:
 		return { video: { name: rec.name, durationMs: rec.durationMs ?? 0 } };
 	} catch (e) {
 		console.warn('feybon: could not add a chat video', file.name, e);
-		const msg = String((e as Error)?.message ?? '');
-		return { error: e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.` };
+		return { error: refusalLine(e, file) };
 	}
 }
 

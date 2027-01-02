@@ -210,6 +210,20 @@ holds the default, and a remembered choice still wins. The cost is storage: a ph
 1 MB, so a deck of them reaches the 128 MB `.feybon` cap at about 25 to 40 photos. Whether that cap should rise is open
 (`followups.d/`, recorded with the PR that made this change). The chat's own intake keeps the automatic policy above.
 
+### 3b. When the browser stops answering (added 2027-01-02)
+
+A decode, a canvas write, a file read or the storage lock can go silent and never settle. The Library then stood at
+"Adding…" until the page was reloaded (seen once on an iPhone Simulator, #4830). Each step now has a limit
+(`docs/src/lib/answer-within.ts`), counted from the last step that finished, so slow work that still moves is never cut short.
+
+- **The limits.** 120 s for a step of the import; 60 s and a second per megabyte for a step of the save. The slowest step
+  measured was 38 s: a 200-megapixel, 44 MB photo in a browser squeezed onto one busy core.
+- **What the person reads.** Which photo, what the browser was doing, and to try again. When another tab holds the
+  files' lock, that tab is named.
+- **Nothing lands late.** A save given up stops at its next step, and a record already being written is taken out again.
+- **The batch stops.** What held one file holds the next one too, so the rest are counted in the same notice.
+- **What it can't do.** A page whose main thread is frozen runs no clock either.
+
 ### 4. Quotas and limits
 
 Numbers below are **proposals**, to be confirmed or changed by the owner; none are measured

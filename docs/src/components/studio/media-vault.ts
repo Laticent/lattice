@@ -103,8 +103,18 @@ export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise
  *  delete that removes one (`deleteAsset`) apart, so a delete never takes a file a new record is about to name. */
 const mediaFileLocks = defaultLocks();
 export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
-	return mediaFileLocks.request('feybon-media-files', 'exclusive', fn);
+	return mediaFileLocks.request('feybon-media-files', 'exclusive', async () => {
+		heldHere++;
+		try {
+			return await fn();
+		} finally {
+			heldHere--;
+		}
+	});
 }
+/** Does this tab hold that lock? When a save waits for it and this tab does not, another tab does. */
+export const mediaFilesHeldHere = (): boolean => heldHere > 0;
+let heldHere = 0;
 
 /**
  * A deleted photo's files (asset-store `deleteAsset`, after its row is gone). Its bytes go unless another record still
