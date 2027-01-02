@@ -238,7 +238,7 @@ function watch(): void {
 		before = now;
 		const stage = document.querySelector('.vetrina-stage');
 		const say = stage?.querySelector('.vetrina-narration')?.textContent?.trim() ?? '';
-		if (!stage || !say || /^(click|press) anywhere/.test(say)) return;
+		if (!stage || !say || /^(click|press) anywhere/i.test(say)) return;
 		let line = log.at(-1);
 		if (line?.say !== say) {
 			line = { say, rests: [], titleCovered: 0, titleUnderCursor: 0, article: 0, away: 0, open: {}, slides: [], drawn: '', lost: 0 };
