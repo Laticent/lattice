@@ -228,6 +228,16 @@ describe('createStage — pause/resume (stop + re-arm)', () => {
 		expect(res.aborted).toBeFalsy(); // a natural end, not a stop()/barge-in
 	});
 
+	it('a clip whose signal is already aborted starts no sound and reports no onset', async () => {
+		const { sources } = installTrackingAudio();
+		const stage = createStage();
+		const onStart = vi.fn();
+		const handle = stage.play(await stage.decode(bytesOfSize(8), 'k'), { onStart, signal: AbortSignal.abort() });
+		expect((await handle.done).aborted).toBe(true);
+		expect(sources.flatMap((s) => s.started)).toEqual([]);
+		expect(onStart).not.toHaveBeenCalled();
+	});
+
 	it('offsetMs starts part way in, and the onset still means the clip’s own start', async () => {
 		const { ctx, sources } = installTrackingAudio();
 		const stage = createStage();
@@ -391,6 +401,37 @@ describe('createStage — keep-alive route-warmer (Bluetooth / CarPlay anti-chop
 		const clip = await stage.decode(bytesOfSize(8), 'k');
 		stage.play(clip);
 		expect(oscillators.length).toBe(1);
+	});
+
+	it('a clip started part way in leaves the tone and the clock exactly as a whole clip does', async () => {
+		vi.useFakeTimers();
+		// The same life twice: play, pause, resume, end, then the idle release. Only the offset differs.
+		const life = async (offsetMs?: number) => {
+			const { ctx, clipSources, oscillators } = installKeepAliveAudio();
+			const stage = createStage({ keepAliveIdleMs: 30000 });
+			const seen: unknown[] = [];
+			const note = (what: string) => seen.push([what, stage.clockMs(), oscillators.length, oscillators[0]?.started, oscillators[0]?.stopped]);
+			const handle = stage.play(await stage.decode(bytesOfSize(8), 'k'), { offsetMs });
+			note('playing');
+			ctx.currentTime = 0.2;
+			note('later');
+			handle.pause();
+			note('paused');
+			handle.resume();
+			ctx.currentTime = 0.4;
+			note('resumed');
+			clipSources.at(-1)?.onended?.();
+			await handle.done;
+			vi.advanceTimersByTime(29999);
+			note('just before the release');
+			vi.advanceTimersByTime(1);
+			note('released');
+			return seen;
+		};
+		const whole = await life();
+		expect(whole.at(-2)).toEqual(['just before the release', 400, 1, true, false]);
+		expect(whole.at(-1)).toEqual(['released', 400, 1, true, true]);
+		expect(await life(300)).toEqual(whole);
 	});
 
 	it('keepAlive:false suppresses it entirely', () => {

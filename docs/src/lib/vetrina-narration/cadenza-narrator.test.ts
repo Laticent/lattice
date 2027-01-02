@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTrack } from '@/lib/cadenza';
 import type { Stage as AudioStage } from '@/lib/suono';
 import { findCueWord, SILENT_NARRATOR } from '@/lib/vetrina';
+import { createClock } from '@/lib/vetrina/clock';
+import { pausable } from '@/lib/vetrina/narrate';
 import { buildReadAlong } from '../../../../lib/core/read-along-build.js';
 import { cadenzaNarrator, trackToWords, voicedNarrator } from './cadenza-narrator';
 
@@ -300,6 +302,35 @@ describe('voicedNarrator — the rung that speaks', () => {
 		finish();
 		await h.done;
 		expect(done).toBe(true);
+	});
+
+	it.each(['synthesize', 'decode'] as const)('a pause while the clip is still in %s: it never plays, until Continue', async (slow) => {
+		let land: () => void = () => {};
+		const held = new Promise<void>((r) => {
+			land = r;
+		});
+		// A clip handed over with its signal already aborted starts no sound (suono/stage.test.ts), so only a live one counts.
+		const live: boolean[] = [];
+		const play: AudioStage['play'] = (_clip, o) => {
+			live.push(!o?.signal?.aborted);
+			return { stop: () => {}, done: new Promise(() => {}) } as never;
+		};
+		const { stage } = fakeAudio({ play, ...(slow === 'decode' ? { decode: () => held.then(() => ({ durationMs: 1000 }) as never) } : {}) });
+		const synthesize = vi.fn(async () => {
+			if (slow === 'synthesize') await held;
+			return new ArrayBuffer(8);
+		});
+		const clock = createClock();
+		pausable(voicedNarrator({ audio: stage, synthesize }), clock).speak('Now click Publish.', { signal: new AbortController().signal });
+		await vi.advanceTimersByTimeAsync(50);
+		expect(synthesize).toHaveBeenCalledTimes(1);
+		clock.pause();
+		land();
+		await vi.advanceTimersByTimeAsync(500);
+		expect(live).not.toContain(true);
+		clock.resume();
+		await vi.advanceTimersByTimeAsync(50);
+		expect(live.filter(Boolean)).toHaveLength(1);
 	});
 
 	it('a voice that fails does not take the tour down', async () => {
