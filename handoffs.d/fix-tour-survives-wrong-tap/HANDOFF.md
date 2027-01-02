@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-tour-survives-wrong-tap
 state: working
-updated: 2027-01-02T04:25:30Z
+updated: 2027-01-02T06:14:23Z
 budget: 0 agent runs (Opus)
 goal: A tour or lesson ends only when it finishes, on Escape, on Stop, or on Back on a phone. A wrong tap never ends it and never changes a deck.
 waits_on: none
