@@ -136,6 +136,8 @@ export function createUndoDoorbell(opts: { canUndo: () => boolean; doc?: Documen
 			try {
 				const el = ensureBell();
 				if ((el.textContent ?? '').length > MAX_BELL_TEXT) el.textContent = '';
+				// With the phone held sideways the editor asks for no keyboard (use-turn-hold.ts), and the bell must not bring it back.
+				el.setAttribute('inputmode', active.getAttribute('inputmode') ?? '');
 				el.focus({ preventScroll: true });
 				const s = doc.getSelection();
 				s?.selectAllChildren(el);

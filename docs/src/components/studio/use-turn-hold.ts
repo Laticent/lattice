@@ -2,6 +2,7 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { isTextField } from '@/components/ui/focus-return';
 import { whenTypingSettles } from '@/lib/typing-settles';
+import { isIOSLike } from './ios-like';
 
 // A PHONE TURNED WHILE SOMEONE TYPES (#4792). Sideways the phone shows the slide alone. The letters already on their way go to the element
 // that has the focus, so the editor keeps the focus, hidden behind the slide, or iOS drops them: `main` lost 95 of 150 on the Simulator.
@@ -10,11 +11,46 @@ import { whenTypingSettles } from '@/lib/typing-settles';
 // `inputmode="none"` does both without letting go of the focus. That matters: letting go loses whatever comes after a pause that only
 // looked like the end, and `focus()` alone does not bring the keyboard back on iOS. Measured on #4792, 2026-12-30.
 
+/** Safari on iOS reads `inputmode` for certain only when a field gets the focus: changed later, the keyboard stayed over the slide in 18 of
+ *  24 turns on the Simulator. Leaving the field and coming straight back changes nothing either. By way of another field it went 7 of 7.
+ *  No code of ours hears of it: the events stop here, so a note isn't closed and no menu reacts. */
+function focusAgain(field: HTMLElement) {
+	const caret = field.isContentEditable ? getSelection() : null;
+	const { anchorNode = null, anchorOffset = 0, focusNode = null, focusOffset = 0 } = caret ?? {};
+	const other = document.createElement('input');
+	other.setAttribute('inputmode', 'none');
+	other.setAttribute('aria-hidden', 'true');
+	other.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;font-size:16px;opacity:0;';
+	const unheard = (e: Event) => e.stopImmediatePropagation();
+	const types = ['focus', 'blur', 'focusin', 'focusout'];
+	for (const type of types) window.addEventListener(type, unheard, true);
+	// Behind the slide, an editor without the focus is hidden (studio.astro), and a hidden one can't take it back.
+	const { visibility } = field.style;
+	field.style.visibility = 'visible';
+	document.body.append(other);
+	other.focus({ preventScroll: true });
+	field.focus({ preventScroll: true });
+	field.style.visibility = visibility;
+	if (anchorNode && focusNode) caret?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+	other.remove();
+	for (const type of types) window.removeEventListener(type, unheard, true);
+}
+
 /** Send the software keyboard away from the field that has the focus, and leave it the focus. Returns what brings the keyboard back. */
-function sendKeyboardAway(field: Element): () => void {
+function sendKeyboardAway(field: HTMLElement, composing: boolean): () => void {
 	const was = field.getAttribute('inputmode');
 	field.setAttribute('inputmode', 'none');
+	let stopWaiting = () => {};
+	const again = () => field === document.activeElement && focusAgain(field);
+	const later = () => {
+		stopWaiting = whenTypingSettles(again);
+	};
+	// A word an input method is still composing would be cut off.
+	if (isIOSLike() && composing) field.addEventListener('compositionend', later, { once: true });
+	else if (isIOSLike()) again();
 	return () => {
+		field.removeEventListener('compositionend', later);
+		stopWaiting();
 		if (was === null) field.removeAttribute('inputmode');
 		else field.setAttribute('inputmode', was);
 	};
@@ -74,6 +110,18 @@ export function useTurnHold(sideways: boolean, pane: React.RefObject<HTMLElement
 	React.useEffect(() => {
 		if (sideways && pane.current) closeMenusOf(pane.current);
 	}, [sideways, pane]);
+	const composing = React.useRef(false);
+	React.useEffect(() => {
+		const el = pane.current;
+		const read = (e: Event) => {
+			composing.current = e.type === 'compositionstart';
+		};
+		const types = ['compositionstart', 'compositionend', 'focusout'];
+		for (const type of types) el?.addEventListener(type, read);
+		return () => {
+			for (const type of types) el?.removeEventListener(type, read);
+		};
+	}, [pane]);
 	React.useLayoutEffect(() => {
 		if (!held) return;
 		let bringBack: (() => void) | null = null;
@@ -85,7 +133,7 @@ export function useTurnHold(sideways: boolean, pane: React.RefObject<HTMLElement
 				settled = true;
 				const field = typedIn();
 				writeNote(field);
-				if (field && !bringBack) bringBack = sendKeyboardAway(field);
+				if (field && !bringBack) bringBack = sendKeyboardAway(field, composing.current);
 			});
 		};
 		writeNote(typedIn());
