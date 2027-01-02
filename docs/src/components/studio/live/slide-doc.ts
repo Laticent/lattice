@@ -514,10 +514,26 @@ export class SlideDoc {
 		this.doc.transact((tr) => {
 			this.own.add(tr);
 			// The new words first: put in after the old ones are gone, they tie with what someone typed right behind those.
-			if (insert) this.letters.insert(at, insert);
+			if (insert) this.putLetters(tr, at, insert);
 			if (to > from) this.letters.delete(at + insert.length, to - from);
 			this.changed(k, { from, to, insert });
 		});
+	}
+	/** What someone adds to a line stands right behind that line's last letter. `Y.Text.insert` puts it behind what was deleted there as
+	 *  well: when somebody moves a slide to the deck's end its last blank line goes, and their Undo would bring that back inside a word. */
+	private putLetters(tr: Y.Transaction, at: number, insert: string): void {
+		const before = at ? Y.createRelativePositionFromTypeIndex(this.letters, at, -1).item : null;
+		const left = before && Y.getItemCleanEnd(tr, this.doc.store, before);
+		const right = left?.right;
+		if (!(left?.content instanceof Y.ContentString) || left.content.str.endsWith('\n') || !right?.deleted) {
+			this.letters.insert(at, insert);
+			return;
+		}
+		const id = Y.createID(this.doc.clientID, Y.getState(this.doc.store, this.doc.clientID));
+		new Y.Item(id, left, left.lastId, right, right.id, this.letters, null, new Y.ContentString(insert)).integrate(tr, 0);
+		// Yjs remembers places it looked up, and counts on for its own inserts only. It empties the list like this for a change from outside.
+		const { _searchMarker: known } = this.letters as unknown as { _searchMarker: unknown[] | null };
+		if (known) known.length = 0;
 	}
 	/** Someone works on slide `id`, which stands in the deck. If it was deleted and came back, or is what is left of a cut that was
 	 *  taken back, it is a slide like any other from now on, whatever becomes of the words that kept it there. */

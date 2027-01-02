@@ -173,6 +173,82 @@ it.each([[1, 2], [2, 1], [1, 0], [2, 0]])('words saved on slide %i in the very m
 	}
 });
 
+it.each(['typed in Source', 'saved by Compose'])('a word %s stays in one piece when somebody else moves its slide to the end and takes the move back', (how) => {
+	const was = ['One', 'Two', 'Three'].map((n) => `# ${n}\n\nBody ${n}.`).join('\n\n---\n\n');
+	// How many letters come before the writer has heard of the move, and after.
+	for (const [early, late] of [[0, 1], [0, 3], [2, 1], [2, 3]]) {
+		const { decks: [mover, writer], sync } = people(was, 2);
+		let line = 'Body Two.';
+		const letters = (n: number) => {
+			for (let k = 0; k < n; k++) {
+				const at = writer.toString().indexOf(line) + line.length;
+				const c = 'abcdef'[line.length - 'Body Two.'.length];
+				if (how === 'typed in Source') writer.type([{ from: at, to: at, insert: c }]);
+				else writer.write(writer.toString().slice(0, at) + c + writer.toString().slice(at));
+				line += c;
+			}
+		};
+		const moved = moveSlide(was, 1, 2);
+		mover.write(moved.source, { slide: moved.active, moved: moved.moved });
+		letters(early);
+		sync();
+		letters(late);
+		sync();
+		mover.history.undo();
+		sync();
+		const want = was.replace('Body Two.', line);
+		expect([mover, writer].map(String), `${early} letters before, ${late} after`).toEqual([want, want]);
+	}
+});
+
+it('a word typed letter by letter stays in one piece, whatever others do to its slide and take back', () => {
+	let whole = 0;
+	for (let seed = 1; seed <= RUNS; seed++) {
+		const r = seeded(seed);
+		const { decks, pass, sync } = people(['One', 'Two', 'Three'].map((n) => `# ${n}\n\nBody ${n}.`).join('\n\n---\n\n'), 3);
+		const log: string[] = [];
+		const writer = decks[0];
+		let word = '.w';
+		writer.type([{ from: writer.toString().indexOf('Body Two.') + 9, to: writer.toString().indexOf('Body Two.') + 9, insert: 'w' }]);
+		for (let k = 0; k < 24; k++) {
+			const what = r(6);
+			if (what < 2 && word.length < 15) {
+				const at = writer.toString().indexOf(word);
+				if (at < 0) break;
+				const c = 'abcdefghijklm'[word.length - 2];
+				writer.type([{ from: at + word.length, to: at + word.length, insert: c }]);
+				word += c;
+				log.push(c);
+			} else if (what < 4) {
+				const i = 1 + r(2);
+				const was = decks[i].toString();
+				const n = buildDeckIndex(was).units.length;
+				if (n < 2) continue;
+				const [s, kind] = [r(n), r(4)];
+				const x = kind === 0 ? deleteSlide(was, s) : kind === 1 ? addSlideAfter(was, s, '# N\n\nnew') : moveSlide(was, s, (s + 1 + r(n - 1)) % n);
+				decks[i].history.stopCapturing();
+				decks[i].write(x.source, { slide: x.active, moved: x.moved });
+				log.push(`${i} ${['delete', 'add', 'move', 'move'][kind]} ${s}`);
+			} else if (what === 4) {
+				const i = 1 + r(2);
+				const back = r(3) ? 'undo' : 'redo';
+				decks[i].history[back]();
+				log.push(`${i} ${back}`);
+			} else {
+				const [a, b] = [r(3), r(2)];
+				pass(a, (a + 1 + b) % 3);
+				log.push(`${a}>${(a + 1 + b) % 3}`);
+			}
+		}
+		sync();
+		const text = writer.toString();
+		// Gone with a slide that was deleted after its writer was heard is fine. In pieces is not.
+		if (text.includes('.w')) expect(text, `seed ${seed}: ${log.join('; ')}`).toContain(word);
+		if (text.includes(word) && word.length > 3) whole++;
+	}
+	expect(whole).toBeGreaterThan(RUNS / 2);
+}, 600_000);
+
 it('a break typed, undone, typed higher up, undone and typed again leaves every paragraph in its place', () => {
 	const { decks: [d, other], sync } = people('# Plan\n\nAlpha one.\n\nBeta two.\n\n---\n\n# End\n\nbye\n', 2);
 	const was = d.toString();

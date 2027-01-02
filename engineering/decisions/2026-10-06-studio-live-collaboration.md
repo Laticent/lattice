@@ -460,6 +460,10 @@ that an Undo here brought back count as theirs, though Yjs writes them anew unde
 are two notes (`back`, `gone`): Yjs cannot bring a note back once another was written over it. Which step is taken back is read from Yjs's own lists,
 never from a letter's number: a letter that an Undo brought back has a new one.
 
+What someone adds to a line stands right behind that line's last letter (`putLetters`). Yjs would put it behind everything
+deleted there as well. A slide moved to the deck's end loses its last blank line, so the mover's Undo brought that line back in
+the middle of the word a co-editor had typed since.
+
 **The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
 new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows
 yet cannot leave an editor showing other text than the deck.
