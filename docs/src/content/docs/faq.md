@@ -71,8 +71,8 @@ modes:
   that deletes slides or rewrites most of the deck still waits for Apply.
 
 It can't export, share, present, or change your settings, and it can't create a deck without
-your confirmation. It runs on your own AI account or on a model you download to your device;
-switch it off and nothing else in the Studio changes.
+your confirmation. It runs on your own AI account or on a model you download to your device.
+Set up neither and no AI runs: you can still write, check, present and export your deck.
 
 ### Will the AI make up numbers or break my brand?
 

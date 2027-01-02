@@ -420,15 +420,24 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 					Start a deck, free <ArrowRight aria-hidden="true" className="cl-arrow" />
 				</a>
 			</Button>
-			<p className="cl-fine text-[13px] text-muted-foreground">Free and open source. Nothing to install.</p>
+			<div className="cl-fine text-[13px] text-muted-foreground">
+				<p>Free and open source. Nothing to install.</p>
+				<p>
+					Building with code? <a href={url('getting-started/#for-developers-and-ci')}>Use the command line</a>, or{' '}
+					<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
+						hand your AI agent our instructions
+					</a>
+					.
+				</p>
+			</div>
 		</div>
 	);
 }
 
 // ── Footer doors ──────────────────────────────────────────────────────────────
-// What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
-// command line, the comparison, and the agent entry the discovery gate requires on this page,
-// home-agent-entry.mjs), and the email list for release and feature news.
+// What the main scroll no longer answers in passing: three FAQ answers and the email list for
+// release and feature news. The developer door is the close's last line (`Close`), and it carries the agent entry
+// the discovery gate requires on this page (home-agent-entry.mjs).
 export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
 		<div className="wrap st-footdoors lx-ui">
@@ -437,14 +446,6 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 				<a href={url('faq/#where-are-my-decks-kept')}>Where your decks are kept</a>
 				<a href={url('faq/#can-i-bring-in-a-powerpoint-or-a-pdf')}>Bringing in PowerPoint</a>
 				<a href={url('faq/#what-does-the-ai-do-and-what-cant-it-do')}>What the assistant can touch</a>
-			</p>
-			<p className="st-quiet">
-				<span>Building with code:</span>
-				<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
-					Instructions for your agent
-				</a>
-				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
 			<WaitlistForm url={url} />
 		</div>

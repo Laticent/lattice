@@ -21,8 +21,8 @@ export function HeroCopy() {
 }
 
 // The hero's two doors, a separate grid child so a phone keeps both buttons on the first
-// screen, above the demo. Install and command-line talk live in the footer's "Building with
-// code" row (#3763: "drop the install and download talk").
+// screen, above the demo. Install and command-line talk live under the last button, in the
+// close (#3763: "drop the install and download talk").
 export function HeroActions({ studioHref, deckHref }: { studioHref: string; deckHref: string }) {
 	return (
 		<div className="lx-ui min-w-0">
@@ -48,7 +48,7 @@ export function HeroActions({ studioHref, deckHref }: { studioHref: string; deck
 export function HeroFine() {
 	return (
 		<p className="lx-ui m-0 max-w-[46ch] text-pretty text-[13px] text-muted-foreground">
-			Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.
+			Free and open source. Nothing to install. Your decks are kept in your browser, and export to PowerPoint and PDF. No AI needed: Feybon does the design, and the assistant helps only when you ask.
 		</p>
 	);
 }
