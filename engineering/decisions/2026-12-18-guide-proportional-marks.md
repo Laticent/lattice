@@ -226,9 +226,32 @@ marker rule (a marker skips growth by its own argument). The room still clamps t
 eyebrow is a declared handle, so the stat block and "Part 01" keep their growth. Neither §6
 follow-up is this defect: one is the hand's footprint, the other the clamp's edges.
 
+## 5c. The check's box is the drawn hand's (2026-12-31, #4853)
+
+On an upright phone the hand stopped on the last agenda line it had read. The resolver checked a box
+hanging down and to the right of the hand's point; the stage centers the hand on that point. Every
+check was off by half a hand, about 2% of a phone slide's width. `boxAt` now centers the box, and each position
+`pointerAnchor` tries moved by the same half, so the gaps are the ones it was written for.
+
+With only that fixed, a dot in a quadrant chart with a label on every side sent the hand to the slide's
+margin, up to 700 px away. So `pointerAnchor` tries the four corners too.
+
+The hand's box, worked out by the Guide's own functions on rendered slides, over 20 decks and 1,471
+gestures at each width (a sample, not the whole corpus; text hidden for screen readers is not counted):
+
+| Slide width | Covers words, before | After | Partly off the slide, before | After | Over 60 px from its target, before | After |
+|---|---|---|---|---|---|---|
+| 361 px (phone) | 283 | 1 | 326 | 0 | 42 | 27 |
+| 760 px | 83 | 0 | 7 | 0 | 6 | 2 |
+| 1100 px | 71 | 0 | 1 | 0 | 5 | 1 |
+
+No gesture changed, and no hand that was clear now covers a word. The one left, on a small line set close
+above a heading (`examples/coda-everywhere.md` slide 3), covered words before too. Of the 30 hands still far
+from their target, 29 already were; one covered its label and now stands at the slide's edge (the 760 px "Per-team weighting UI" dot in the gallery's quadrant).
+The unit tests had the same wrong box, so they passed. One now reads the hand's size and centering off
+the stage, and `docs/e2e/present-guide-hand.spec.ts` watches the drawn hand in Present.
+
 ## 6. Not changed here, logged
 
-The resolver models the hand as hanging down-right of its tip while the stage centers it
-(`followups.d/4303-p3-guide-hand-footprint-offset.md`). Older than this note. Four edges of the
-ink room the second checker found, one of them the bullet ripple, are in
+Four edges of the ink room the second checker found, one of them the bullet ripple, are in
 `followups.d/4303-p3-guide-ink-room-edges.md`.
