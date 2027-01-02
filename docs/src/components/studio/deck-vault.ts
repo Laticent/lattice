@@ -209,6 +209,8 @@ export class DeckVault {
 	private orphansAt = Number.NEGATIVE_INFINITY;
 	/** Timer promotions in flight: tests wait for none before they move their clock (HARD RULE #32). */
 	private promoting = 0;
+	/** Decks this page typed in, since `remove` last looked. */
+	private readonly typedIn = new Set<string>();
 	/** Per deck, the other pages' records this page has taken in, by key: the text it saw, so one is not worked through twice. */
 	private readonly taken = new Map<string, Map<string, string>>();
 	private readonly records: TypedRecords | undefined;
@@ -772,6 +774,7 @@ export class DeckVault {
 	 *  already waiting for it (`first`: ahead of them, for one typed before this page). Nothing is written to the vault
 	 *  (`land` does). True when it is in the doc. */
 	edit(id: string, e: Edit, first = false): boolean {
+		this.typedIn.add(id);
 		const open = this.opened.get(id);
 		if (!open?.ready || (!open.seen.size && !open.own.length) || this.early.has(id)) {
 			this.wait(id, [e], first);
@@ -975,7 +978,9 @@ export class DeckVault {
 	private async promoteOpen(id: string, open: Open, me: Me): Promise<void> {
 		if (this.opened.get(id) !== open || !open.own.length) return;
 		const mine = this.pendingPath(id, me);
+		const typed = this.typed(open);
 		await this.catchUp(id, open, mine);
+		if (typed) this.once(id, open, typed.update); // as a landing does
 		if (open.behind) await this.landLocked(id, open, mine);
 		if (open.own.length) await this.promoteLocked(id, open, me.device, mine);
 	}
@@ -1082,8 +1087,8 @@ export class DeckVault {
 		const mine = this.pendingPath(id, await this.me());
 		return this.withDeckLock(id, async () => {
 			if (unless?.()) return;
-			const waits = (open = this.opened.get(id)) => (options.elsewhere && open?.ready && open.behind ? open : undefined);
-			const waited = waits(); // landed below, it goes with the files
+			const behind = this.opened.get(id)?.behind;
+			this.typedIn.delete(id);
 			// What pages typed and could not save goes to the Trash with the deck. A disk that is full must not keep the deck.
 			const theirs = this.records?.others(id) ?? [];
 			if (options.trash !== false && theirs.length) await this.landAll(id, mine).catch(() => {});
@@ -1094,8 +1099,9 @@ export class DeckVault {
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
 			// Only now: a remove the vault refuses leaves the deck whole in Deleted, with what was typed in it and not saved.
 			const early = this.early.get(id) ?? [];
-			// Asked again: a save goes on while the files move.
-			const typed = waited ?? waits();
+			// What this page had waiting, or typed since: `landAll` can have put it in files that are gone now.
+			const open = this.opened.get(id);
+			const typed = options.elsewhere && open?.ready && (behind || this.typedIn.has(id)) ? open : undefined;
 			this.forget(id, true);
 			this.records?.clear(id, theirs);
 			// Deleted on another device while text typed here waits: the whole text starts the deck again with the next landing.

@@ -900,6 +900,35 @@ it('a line typed here and in a page that saved it and closed, its record still t
 	await a.dv.land('deck-a');
 	expect(await text()).toBe(`${on}- same\n`);
 });
+it('deleted on another device, and typed here while that saves what a closed page left: the line is kept', async () => {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	const on = `${T}- a0\n`;
+	await a.dv.save('deck-a', T, on);
+	b.dv.edit('deck-a', { base: on, next: `${on}- theirs\n` });
+	await b.close();
+	const read = vault.read.bind(vault);
+	let saved: Promise<unknown> | undefined;
+	vault.read = (async (...x: Parameters<typeof read>) => {
+		saved ??= a.dv.save('deck-a', on, `${on}- mine\n`);
+		await turns(10);
+		return read(...x);
+	}) as never;
+	await a.dv.syncRemove('deck-a');
+	vault.read = read;
+	expect(saved, 'typed while the delete reads').toBeDefined();
+	await saved;
+	expect(await text()).toContain('- mine\n');
+});
+it('the same line typed here and saved by another page, then put in the files by the timer: it is there once', async () => {
+	const [a, b] = [await other('aaa', 8, () => false), await other('bbb', 9, () => false)];
+	const on = `${T}- a0\n`;
+	await a.dv.save('deck-a', T, on);
+	await b.dv.save('deck-a', on, `${on}- b0\n`);
+	b.dv.edit('deck-a', { base: `${on}- b0\n`, next: `${on}- b0\n- same\n` });
+	await a.dv.save('deck-a', `${on}- b0\n`, `${on}- b0\n- same\n`);
+	await b.dv.promoteAll();
+	expect(await text()).toBe(`${on}- b0\n- same\n`);
+});
 it('a closed page’s last line shows here late: taking in what shows already does not write over it', async () => {
 	const key = `${EARLY_PREFIX}zzz-deck-a`;
 	const entry = (steps: Step[]) => JSON.stringify({ v: 1, at: Date.now(), sum: '', list: [{ on: { text: T }, runs: [{ by: 2 ** 40, steps }], from: sumOf(T) }] });

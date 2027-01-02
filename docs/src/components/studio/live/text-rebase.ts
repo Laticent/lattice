@@ -71,6 +71,24 @@ export function applyOnto(base: string, next: string, cur: string): string | nul
 	return edit ? cur.slice(0, edit.from) + edit.insert + cur.slice(edit.to) : null;
 }
 
+/** Of `add`, the words the session does not have, whole, each with what stands between it and the next one; and of what stands behind
+ *  a word it has, what it lacks: a slide break, say. `missing`: what it lacks of a stretch of `add`. */
+function lacking(add: string, missing: (from: number, to: number) => string): string {
+	let text = '';
+	let at = 0;
+	let fresh = false; // the word before goes in
+	const parts = add.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) ?? [];
+	for (const [n, part] of parts.entries()) {
+		const gone = missing(at, at + part.length);
+		const next = parts[n + 1];
+		at += part.length;
+		if (/^[\p{L}\p{N}]/u.test(part)) fresh = !!gone;
+		if (fresh) text += part;
+		else if (!/^[\p{L}\p{N}]/u.test(part)) text += gone || (next && missing(at, at + next.length) ? part : '');
+	}
+	return text;
+}
+
 /** Type into the session's `text` what its `deck` got since both were `left`. Another tab can have saved there what the session has
  *  by now, or the start of it. What the deck lacks stays: it can be older than the session was. */
 export function typeIn(text: Y.Text, left: string, deck: string): void {
@@ -85,11 +103,7 @@ export function typeIn(text: Y.Text, left: string, deck: string): void {
 	const saved = lined(deck);
 	const lacks = stepsOf(there, saved);
 	for (const [at, out, add] of stepsOf(was, saved)) {
-		// Of what the deck got here, the words the session does not have, each with the space after it.
-		const fresh = add.replace(/(^[^\p{L}\p{N}]+)?([\p{L}\p{N}]+|$)[^\p{L}\p{N}]*/gu, (part, lead: string | undefined, word: string, i: number) => {
-			const from = at + i + (word && lead ? lead.length : 0);
-			return lacks.some(([p, , more]) => p < from + (word || part).length && from < p + more.length) ? part : '';
-		});
+		const fresh = lacking(add, (i, j) => lacks.map(([p, , more]) => saved.slice(Math.max(at + i, p), Math.min(at + j, p + more.length))).join(''));
 		if (fresh || (out && add)) mine = stepped(mine, [at + kept - short, out, fresh]);
 		else kept += out;
 		short += add.length - fresh.length;

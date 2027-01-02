@@ -277,7 +277,7 @@ export function sameStretch(a: string, b: string): { length: number; from: 'star
 }
 /** How much of `a` and `b`, typed at one place, is one text, which one side had more of than the other: a page that stood still while
  *  a live session went on, say. Two people can start with the same letters, so it ends with a word, or is long. */
-function oneIsMore(a: string, b: string): number {
+export function oneIsMore(a: string, b: string): number {
 	const [less, more] = a.length < b.length ? [a, b] : [b, a];
 	return more.startsWith(less) && hasWord(less) && (less.length > 7 || !hasWord(less.slice(-1)) || !hasWord(more[less.length])) ? less.length : 0;
 }

@@ -22,7 +22,7 @@
  */
 import * as Y from 'yjs';
 import { unsliced } from '../filo/patch';
-import { bothTyped, cutsId, diffOf, idFor, markId, newPageId, type Step, sameStretch, stepped, stepsOf } from './text-steps';
+import { bothTyped, cutsId, diffOf, idFor, markId, newPageId, oneIsMore, type Step, sameStretch, stepped, stepsOf } from './text-steps';
 
 /** The deck's text. */
 export const DECK_TEXT = 'source';
@@ -403,7 +403,7 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 	const { from, to } = Y.parseUpdateMeta(update);
 	const isOwn = (id: Y.ID | null) => !!id && !isBreak(id) && id.clock >= (from.get(id.client) ?? Number.POSITIVE_INFINITY) && id.clock < (to.get(id.client) ?? 0);
 	const text = doc.getText(DECK_TEXT);
-	return changeOf(doc, (tr) => {
+	const cut = changeOf(doc, (tr) => {
 		for (const [client, clock] of from) if (Y.getState(doc.store, client) > clock) Y.getItemCleanStart(tr, Y.createID(client, clock));
 		/** Letters side by side, `at` a place in the text; `first`: what was put in there before any was typed in between, and `places`: where
 		 *  that is. */
@@ -437,24 +437,42 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 			at += s.length;
 		}
 		end();
-		/** The last letter of the live copy of `gone`, when that went as the second of two: the same letters, put in at the same place.
-		 *  What was typed after the one stands after the other. */
-		const twinOf = (gone: Y.Item, side: 'left' | 'right'): Y.ID | null => {
-			const letters = side === 'left' && gone.deleted && (gone.content as { str?: string }).str;
-			for (let i = letters ? gone.left : null; i && !Y.compareIDs(i.lastId, gone.origin); i = i.left) {
-				if (isOwn(i.id) || !stringOf(i).startsWith(letters as string) || !Y.compareIDs(i.origin, gone.origin) || !Y.compareIDs(i.rightOrigin, gone.rightOrigin)) continue;
-				return Y.getItemCleanEnd(tr, doc.store, Y.createID(i.id.client, i.id.clock + gone.length - 1)).lastId; // typed on behind it, in one go
+		/** What `client` put in from `clock` on, `length` letters; what was typed in between is not in it. */
+		const putIn = ({ client, clock }: Y.ID, length: number): string => {
+			let s = '';
+			for (let at = clock; at < clock + length && at < Y.getState(doc.store, client); ) {
+				const i = Y.getItem(doc.store, Y.createID(client, at));
+				s += ((i.content as { str?: string }).str ?? '\0').slice(at - i.id.clock);
+				at = i.id.clock + i.length;
 			}
-			return null;
+			return s.slice(0, length);
+		};
+		/** The place `i` was put in at, on its `side`; and the letter of `i` that is next to what stands on its other side. */
+		const edgeOf = (i: Y.Item, side: 'left' | 'right') => (side === 'left' ? i.origin : i.rightOrigin);
+		const endOf = (i: Y.Item, side: 'left' | 'right') => (side === 'left' ? i.lastId : i.id);
+		/** Where what was typed next to `gone` stands, seen to `side`, when `gone` went as the second of two: next to the other copy, the same
+		 *  letters put in at the same place, or where both were put in when that one is on the other side. Undefined when it is no copy. */
+		const standsAt = (gone: Y.Item, side: 'left' | 'right'): Y.ID | null | undefined => {
+			const letters = gone.deleted && (gone.content as { str?: string }).str;
+			if (!letters) return undefined;
+			for (const way of ['left', 'right'] as const) {
+				for (let i = gone[way]; i && !Y.compareIDs(endOf(i, way), edgeOf(gone, way)); i = i[way]) {
+					if (isOwn(i.id) || !Y.compareIDs(i.origin, gone.origin) || !Y.compareIDs(i.rightOrigin, gone.rightOrigin) || putIn(i.id, gone.length) !== letters) continue;
+					if (way !== side) return edgeOf(gone, side);
+					return side === 'right' ? i.id : Y.getItemCleanEnd(tr, doc.store, Y.createID(i.id.client, i.id.clock + gone.length - 1)).lastId;
+				}
+			}
+			return undefined;
 		};
 		/** What others put in next to `run` that it was typed without, and the break a merge put between them. */
 		const beside = ({ items, at, text }: Run, side: 'left' | 'right'): { theirs: Run; between: Run['places'] } => {
 			const start = side === 'left' ? items[0] : (items.at(-1) as Y.Item);
-			let stop = side === 'left' ? start.origin : start.rightOrigin;
+			let stop: Y.ID | null | undefined = edgeOf(start, side);
 			const found: Y.Item[] = [];
 			let parted = 0;
 			for (let i = start[side]; i; i = i[side]) {
-				if (Y.compareIDs(side === 'left' ? i.lastId : i.id, stop) && !(stop = twinOf(i, side))) break;
+				if (Y.compareIDs(endOf(i, side), stop)) stop = standsAt(i, side);
+				if (stop === undefined) break;
 				if (!stringOf(i)) continue; // a mark, or letters that went
 				if (isBreak(i.id) && !found.length) parted = 1;
 				else if ([i.id, i.origin, i.rightOrigin].some(isOwn)) break;
@@ -469,11 +487,12 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 		for (const run of runs) {
 			for (const side of ['left', 'right'] as const) {
 				const { theirs, between } = beside(run, side);
-				if (theirs.first === run.first) {
+				const more = oneIsMore(run.text, theirs.text);
+				const { length, from: end } = more ? { length: more, from: 'start' } : sameStretch(run.text, theirs.text);
+				if (theirs.first === run.first && length <= run.first.length) {
 					cuts.push(...(theirs.text === theirs.first && run.text !== run.first ? theirs : run).places, ...between);
 					break;
 				}
-				const { length, from: end } = sameStretch(run.text, theirs.text);
 				if (!length) continue;
 				// Of the same start the later one goes, of the same end the earlier: what is left of both stays in its order.
 				const { at, text } = length === run.text.length || (end === 'start') === (side === 'left') ? run : theirs;
@@ -483,6 +502,9 @@ export function onlyOnce(doc: Y.Doc, update: Uint8Array): Uint8Array | null {
 		}
 		for (const [p, n] of cuts.sort((a, b) => b[0] - a[0])) text.delete(p, n);
 	});
+	// Once more: what is next to it now can be another page's copy of what is left.
+	const more = cut && onlyOnce(doc, update);
+	return more ? Y.mergeUpdates([cut, more]) : cut;
 }
 
 /** Whether `doc` holds everything `update` was typed on. Tried on a copy: an update that does not fit stays parked in a doc. */

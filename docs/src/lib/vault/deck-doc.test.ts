@@ -773,26 +773,59 @@ describe('two pages’ saves of one deck, neither having seen the other', () => 
 	});
 });
 
-it('a line typed behind a copy that went, and the same one behind the copy that stayed, is there once', () => {
-	const at = '# A\n- two\n'.indexOf('- two');
-	const base = withText(1, '# A\n- two\n');
-	const page = (id: number) => {
+describe('the same lines typed in two pages are there once (onlyOnce)', () => {
+	const TEXT = '# A\n- two\n';
+	const base = withText(1, TEXT);
+	/** Page `id`, which has `docs`, puts `add` in front of `before`: its doc, and its update alone. */
+	const page = (id: number, docs: Y.Doc[], ...adds: [add: string, before: string][]) => {
 		const d = deckDoc(id);
-		Y.applyUpdate(d, encodeDoc(base));
-		return d;
+		for (const other of docs) Y.applyUpdate(d, encodeDoc(other));
+		const had = Y.encodeStateVector(d);
+		for (const [add, before] of adds) d.getText(DECK_TEXT).insert(docText(d).lastIndexOf(before), add);
+		return { d, typed: Y.encodeStateAsUpdate(d, had) };
 	};
-	const [a, b] = [page(2), page(3)];
-	for (const d of [a, b]) d.getText(DECK_TEXT).insert(at, '- one\n');
-	// `a` stays; `b`, typed on behind its own, hears that that one went.
-	const gone = page(4);
-	for (const d of [a, b]) Y.applyUpdate(gone, encodeDoc(d));
-	gone.getText(DECK_TEXT).delete(docText(gone).lastIndexOf('- one'), 6);
-	const [first, last] = gone.getText(DECK_TEXT).toString() === '# A\n- one\n- two\n' ? [a, b] : [b, a];
-	const before = Y.encodeStateVector(last);
-	for (const d of [first, last]) d.getText(DECK_TEXT).insert(docText(d).indexOf('- two'), '- new\n');
-	const typed = Y.encodeStateAsUpdate(last, before);
-	for (const u of [encodeDoc(gone), encodeDoc(first), typed]) Y.applyUpdate(gone, u);
-	expect(docText(gone)).toBe('# A\n- one\n- new\n- new\n- two\n');
-	expect(onlyOnce(gone, typed)).not.toBeNull();
-	expect(docText(gone)).toBe('# A\n- one\n- new\n- two\n');
+	/** Two pages typed `- one`, and the one further down went. Then a page that had only page `on` typed `- new` in front of `before`, and
+	 *  one that had only the other typed the same. */
+	const newOn = (on: 2 | 3, before: string) => {
+		const pages = [2, 3].map((id) => page(id, [base], ['- one\n', '- two']).d);
+		const both = page(4, pages).d;
+		both.getText(DECK_TEXT).delete(docText(both).lastIndexOf('- one'), 6);
+		const first = page(5, [pages[on - 2]], ['- new\n', before]);
+		const last = page(6, [pages[3 - on]], ['- new\n', before]);
+		for (const u of [encodeDoc(first.d), last.typed]) Y.applyUpdate(both, u);
+		expect(docText(both).split('- new')).toHaveLength(3);
+		onlyOnce(both, last.typed);
+		return docText(both);
+	};
+	it.each([2, 3] as const)('a line behind a copy that went, and the same one behind the copy that stayed, page %i first', (on) => {
+		expect(newOn(on, '- two')).toBe('# A\n- one\n- new\n- two\n');
+	});
+	// Not when the page with the copy that stayed takes the other's in: the line is there twice then (#4693: none in 2,000 random runs).
+	it('a line in front of a copy that went, and the same one in front of the copy that stayed', () => {
+		expect(newOn(2, '- one')).toBe('# A\n- new\n- one\n- two\n');
+	});
+	it('three lines, one of them typed in another page and one in a third', () => {
+		const one = page(2, [base], ['- one\n', '- two']).d;
+		const both = page(9, [one, page(3, [base], ['- one\n- next\n', '- two']).d]).d;
+		onlyOnce(both, page(3, [base], ['- one\n- next\n', '- two']).typed);
+		const last = page(4, [base], ['- one\n- next\n', '- two'], ['- new\n', '- one']);
+		Y.applyUpdate(both, last.typed);
+		onlyOnce(both, last.typed);
+		expect(docText(both)).toBe('# A\n- new\n- one\n- next\n- two\n');
+	});
+	it('two lines, the second in front of the first', () => {
+		const add: [string, string][] = [['- one\n', '- two'], ['- new\n', '- one']];
+		const { d } = page(2, [base], ...add);
+		const last = page(3, [base], ...add);
+		Y.applyUpdate(d, last.typed);
+		onlyOnce(d, last.typed);
+		expect(docText(d)).toBe('# A\n- new\n- one\n- two\n');
+	});
+	it('words in a line, where the other page has typed on', () => {
+		const { d } = page(2, [base], ['next ', 'two']);
+		const last = page(3, [base], ['next word ', 'two']);
+		Y.applyUpdate(d, last.typed);
+		onlyOnce(d, last.typed);
+		expect(docText(d)).toBe('# A\n- next word two\n');
+	});
 });
