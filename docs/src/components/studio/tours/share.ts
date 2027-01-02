@@ -27,7 +27,6 @@ export function shareSteps(): TourStep[] {
 			settle: 900,
 		}),
 		row(L.live, 'Collaborate live'),
-		row(L.link, 'Present link'),
 		row(L.pdf, 'PDF'),
 		row(L.office, 'PowerPoint'),
 		row(L.images, 'Images'),

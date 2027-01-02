@@ -12,7 +12,7 @@ export const SHARE_HEADER = {
 	title: (deckTitle: string) => `Share “${deckTitle}”`,
 } as const;
 
-export type ShareRowId = 'live' | 'present' | 'pdf' | 'pptx' | 'odp' | 'images' | 'print' | 'html' | 'captions' | 'feybon' | 'md' | 'marp' | 'printsrc';
+export type ShareRowId = 'live' | 'pdf' | 'pptx' | 'odp' | 'images' | 'print' | 'html' | 'captions' | 'feybon' | 'md' | 'marp' | 'printsrc';
 
 type ShareRowDef = { id: ShareRowId; icon: React.ReactNode; title: string; desc: string; dev?: boolean };
 
@@ -26,7 +26,6 @@ export const SHARE_MENU: ReadonlyArray<{ label: string; blurb: string; rows: Rea
 		label: 'Hand off the deck',
 		blurb: 'The rendered, paginated deck — for your audience.',
 		rows: [
-			{ id: 'present', icon: <Link2 className="size-4" />, title: 'Present link', desc: 'A live, themed link that opens in Present' },
 			{ id: 'pdf', icon: <Download className="size-4" />, title: 'PDF', desc: 'One slide per page — choose what rides along' },
 			{ id: 'pptx', icon: <Monitor className="size-4" />, title: 'PowerPoint', desc: 'PPTX — pictures or editable text' },
 			{ id: 'odp', icon: <Presentation className="size-4" />, title: 'LibreOffice', desc: 'ODP for Impress — pictures or editable text' },
@@ -56,9 +55,9 @@ export const SHARE_MENU: ReadonlyArray<{ label: string; blurb: string; rows: Rea
 export function ShareRow({ icon, title, desc, dev, busy, status, pending, onClick, demo }: { icon: React.ReactNode; title: string; desc: string; dev?: boolean; busy?: boolean; status?: string | null; pending?: boolean; onClick?: () => void; demo?: string }) {
 	return (
 		<button type="button" data-demo={demo} disabled={busy} onClick={onClick} className="flex w-full items-center gap-3 rounded-xl border border-border bg-background px-3 py-3 text-left hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] hover:bg-[var(--accent-soft)] disabled:opacity-60">
-			<span className={`grid size-9 place-items-center rounded-lg ${dev ? 'bg-card text-muted-foreground' : 'bg-[var(--accent-soft)] text-[var(--accent)]'}`}>{icon}</span>
+			<span className={`grid size-9 shrink-0 place-items-center rounded-lg ${dev ? 'bg-card text-muted-foreground' : 'bg-[var(--accent-soft)] text-[var(--accent)]'}`}>{icon}</span>
 			<span className="min-w-0"><span className="block text-[13.5px] font-semibold text-[var(--text-heading)]">{title}</span><span className={`block truncate text-[11.5px] ${busy && status ? 'text-[var(--accent)]' : 'text-muted-foreground'}`}>{busy && status ? status : desc}</span></span>
-			{busy ? <Loader2 className="ml-auto size-4 animate-spin text-[var(--accent)]" /> : pending ? <Loader2 className="ml-auto size-4 animate-spin text-muted-foreground" /> : <ChevronRight className="ml-auto size-4 text-muted-foreground" />}
+			{busy ? <Loader2 className="ml-auto size-4 shrink-0 animate-spin text-[var(--accent)]" /> : pending ? <Loader2 className="ml-auto size-4 shrink-0 animate-spin text-muted-foreground" /> : <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />}
 		</button>
 	);
 }

@@ -127,7 +127,6 @@ export const SHARE_VOICE_DIR = 'tour-share';
 export const SHARE_LINES = {
 	intro: 'Share is where a deck leaves the building. Everything you can send lives in this one panel.',
 	live: 'Collaborate live shares a link. People knock, you let them in, and you edit together.',
-	link: 'Present link is a live, themed link that opens straight into Present.',
 	pdf: 'PDF gives you one slide per page, and you choose what rides along.',
 	office: 'PowerPoint and LibreOffice export either pictures or editable text.',
 	images: 'Images gives you one picture per slide, as PNG, JPEG or WebP.',

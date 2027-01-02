@@ -143,7 +143,6 @@ function shareRows({ narrow }: Layout): Row[] {
 	return [
 		{ ...row('Share is where', /^Share/), menu: narrow },
 		row('Collaborate live', /^Collaborate live/),
-		row('Present link', /^Present link/),
 		row('PDF gives', /^PDF/),
 		row('PowerPoint and', /^PowerPoint/),
 		row('Images gives', /^Images/),

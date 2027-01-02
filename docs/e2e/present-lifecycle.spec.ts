@@ -24,14 +24,6 @@ const DOORS: Door[] = [
 		},
 	},
 	{
-		name: 'the Share sheet',
-		width: 1440,
-		open: async (page) => {
-			await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
-			await page.getByRole('dialog').getByRole('button', { name: /Present link/ }).click();
-		},
-	},
-	{
 		name: 'the menu, where the toolbar has no room for Present',
 		width: 720,
 		open: async (page) => {

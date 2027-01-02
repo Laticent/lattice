@@ -131,11 +131,11 @@ The arrows move. F fills the screen, and S opens the Stage, the window the roomÂ
 
 ## Share hands the deck off in the format they open.
 
-A present link, PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
+PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
 
-![The Share sheet: collaborate live, then present link, PDF, PowerPoint and more](media/getting-started/share.jpg)
+![The Share sheet: collaborate live, then PDF, PowerPoint and more](media/getting-started/share.jpg)
 
-`@callout{[{Edit it together, x=73-99.5, y=12-20.6, snap}, {"Present link, PDF and more", x=73-99.5, y=26-91.5, snap}]}`
+`@callout{[{Edit it together, x=66.5-99.2, y=9.6-26.9}, {"PDF, PowerPoint and more", x=66.5-99.2, y=28.9-97.3}]}`
 
 ---
 
