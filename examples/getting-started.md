@@ -44,11 +44,11 @@ No Feybon account and nothing to install. The editor sits on the left, the live 
 
 ![The Studio on first open: the editor beside the live preview of the Welcome deck](media/getting-started/write.jpg)
 
-`@callout{[{The editor, x=1-45.5, y=12-60}, {The live slide, x=47-99, y=25-77}]}`
+`@callout{[{The editor, x=0.4-45.4, y=8-55.9}, {The live slide, x=47-99, y=25-77}]}`
 
 ---
 
-<!-- @meta{image, class=split} -->
+<!-- @meta{image, class=split no-pagination} -->
 
 `Step 2 · Write`
 
@@ -58,7 +58,7 @@ Click the layout name above a slide. Its looks and the layouts that fit the same
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
 
-`@callout{[{The layout name, x=34.7-66.9, y=4.4-10.3}, {Its looks, x=3-90, y=33.3-75.5, snap}]}`
+`@callout{[{The layout name, x=28-56.5, y=2.8-7.1}, {Its looks, x=3.3-88.2, y=28.6-72.2}]}`
 
 ---
 
@@ -72,7 +72,7 @@ Search by name or by what you want to say. The slide lands after the one you are
 
 ![The New slide gallery: a search field, the job filters, and a picture of each layout](media/getting-started/newslide.jpg)
 
-`@callout{[{Search, x=15-85, y=13.3-19.9, snap}, {Its jobs, x=15.5-63, y=20-25, snap}]}`
+`@callout{[{Search, x=7.8-92.2, y=16-21.9}, {Its jobs, x=7.8-67.7, y=23-28.1}]}`
 
 ---
 
@@ -121,11 +121,11 @@ The arrows move. F fills the screen, and S opens the Stage, the window the room�
 
 ![Present mode showing the Welcome deck's cover, with its controls along the bottom](media/getting-started/present.jpg)
 
-`@callout{[{Fullscreen and Stage, x=3.95-18.4, y=0.55-6.4}]}`
+`@callout{[{Fullscreen and Stage, x=12.3-29.5, y=1.5-7.2}]}`
 
 ---
 
-<!-- @meta{image, class=full-bleed image-card-bottom-left image-card-sm} -->
+<!-- @meta{image, class=full-bleed image-card-bottom-left image-card-sm no-pagination} -->
 
 `Step 7 · Share`
 
@@ -135,7 +135,7 @@ PDF, PowerPoint, a webpage or images. Or a live link, to edit it together.
 
 ![The Share sheet: collaborate live, then PDF, PowerPoint and more](media/getting-started/share.jpg)
 
-`@callout{[{Edit it together, x=66.5-99.2, y=9.6-26.9}, {"PDF, PowerPoint and more", x=66.5-99.2, y=28.9-97.3}]}`
+`@callout{[{Edit it together, x=69.38-99.1, y=8.89-24.93}, {"PDF, PowerPoint and more", x=69.38-99.1, y=26.25-99.03}]}`
 
 ---
 
