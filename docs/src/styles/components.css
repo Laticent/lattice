@@ -9,12 +9,21 @@
  * the live Specimen, which stays vanilla this phase. Reuses landing.css for
  * tokens, reset, fonts, the topbar. Palette-blind: every color is var(--token). */
 
+/* The page draws to the screen's edges (viewport-fit=cover). On a phone held sideways, text and controls stay clear of the
+ * camera cutout; the grounds still reach the edge. The insets are 0 everywhere else. */
+.cbody {
+	--cut-left: env(safe-area-inset-left, 0px);
+	--cut-right: env(safe-area-inset-right, 0px);
+	--side-left: max(16px, var(--cut-left));
+	--side-right: max(16px, var(--cut-right));
+}
+
 /* ── Sub-bar (mobile nav drawer toggle) ─────────────────────────────────── */
 .csub {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 8px 16px;
+	padding: 8px var(--side-right) 8px var(--side-left);
 	border-bottom: 1px solid var(--border);
 	background: var(--bg-alt);
 }
@@ -59,7 +68,7 @@
 /* ── Layout: left nav | main ────────────────────────────────────────────── */
 .clayout {
 	display: grid;
-	grid-template-columns: 280px minmax(0, 1fr);
+	grid-template-columns: calc(280px + var(--cut-left)) minmax(0, 1fr);
 	align-items: start;
 }
 .clayout-nav {
@@ -67,6 +76,7 @@
 	top: 0;
 	align-self: start;
 	height: calc(100vh - 60px - 41px); /* topbar (SiteHeader, 3.75rem) + sub-bar */
+	padding-left: var(--cut-left);
 	border-right: 1px solid var(--border);
 	background: var(--bg-alt);
 	overflow: hidden;
@@ -75,7 +85,7 @@
 }
 .clayout-main {
 	min-width: 0;
-	padding: 32px clamp(20px, 4vw, 56px) 80px;
+	padding: 32px max(clamp(20px, 4vw, 56px), var(--cut-right)) 80px clamp(20px, 4vw, 56px);
 }
 .cnav-scrim {
 	display: none;
@@ -328,15 +338,16 @@
 		top: 0;
 		left: 0;
 		z-index: 50;
-		width: 300px;
+		width: calc(300px + var(--cut-left));
 		max-width: 84vw;
 		height: 100vh;
 		transform: translateX(-100%);
 		transition: transform 0.2s ease;
-		box-shadow: var(--shadow-lg);
 	}
+	/* The shadow only while it is open: closed, the list waits just past the edge and would shade the page. */
 	body.cnav-open .clayout-nav {
 		transform: translateX(0);
+		box-shadow: var(--shadow-lg);
 	}
 	body.cnav-open .cnav-scrim {
 		display: block;
@@ -346,6 +357,6 @@
 		background: rgba(0, 0, 0, 0.4);
 	}
 	.clayout-main {
-		padding: 24px 18px 64px;
+		padding: 24px max(18px, var(--cut-right)) 64px max(18px, var(--cut-left));
 	}
 }

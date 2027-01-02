@@ -100,6 +100,8 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			.beat .bt { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0 0 2px; }
 			.beat .bd { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.45; }
 			.beat .api { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+			/* A phone held sideways: the camera's room narrows the cards, and a wide font would push this line out of its card. */
+			@media (max-height: 500px) { .beat .api { overflow-wrap: anywhere; } }
 
 			.foot { margin-top: 26px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 			.foot code { font-family: var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
