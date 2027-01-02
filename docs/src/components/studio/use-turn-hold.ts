@@ -12,7 +12,7 @@ import { isIOSLike } from './ios-like';
 // looked like the end, and `focus()` alone does not bring the keyboard back on iOS. Measured on #4792, 2026-12-30.
 
 /** Safari on iOS reads `inputmode` for certain only when a field gets the focus: changed later, the keyboard stayed over the slide in 18 of
- *  24 turns on the Simulator. Leaving the field and coming straight back changes nothing either. By way of another field it went 7 of 7.
+ *  24 turns on the Simulator. Leaving the field and coming straight back changes nothing either. By way of another field it went 6 of 6.
  *  No code of ours hears of it: the events stop here, so a note isn't closed and no menu reacts. */
 function focusAgain(field: HTMLElement) {
 	const caret = field.isContentEditable ? getSelection() : null;
