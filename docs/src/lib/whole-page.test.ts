@@ -99,10 +99,11 @@ describe('installWholePage', () => {
 			await second(1);
 			seen.push(`${card().style.marginBottom || '0px'} ${room()}`);
 		}
-		for (const y of [0, 86]) {
+		// A little larger, and five times with its foot in view: nearly all of the page is above that.
+		for (const [y, scale, offsetTop] of [[0, 1.27, 81], [86, 1.27, 81], [0, 5, 640], [86, 5, 640]]) {
 			scrolled = long > 800 || room() ? y : 0;
-			shifted = 81;
-			Object.assign(p.view, { scale: 1.27, offsetTop: 81 });
+			shifted = offsetTop;
+			Object.assign(p.view, { scale, offsetTop });
 			await second(3);
 			seen.push(`${card().style.marginBottom || '0px'} ${room()}`);
 		}

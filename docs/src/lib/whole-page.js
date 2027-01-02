@@ -34,10 +34,9 @@ export function installWholePage(win) {
 		// A page cut off in its head has no body yet, and no button the card could lie on.
 		if (!doc.body) return;
 		// Pinched larger, or moved up by its keyboard, iPhone Safari counts every height from the part in view, and how far the page is scrolled
-		// can't be told from that. A page that has its room keeps it until then. One without has nothing to scroll.
+		// can't be told from that. A page that got its room only for want of a free place keeps it until then. One without has nothing to scroll.
 		const { scale, offsetTop } = win.visualViewport;
 		const part = scale > 1 || offsetTop > 0;
-		if (part && end) return;
 		const at = box(line);
 		const gone = -box(root).top;
 		const scrolled = part ? 0 : gone;
@@ -46,6 +45,7 @@ export function installWholePage(win) {
 		// How long the page is without the room: asked of the body, which doesn't hold it.
 		const long = Math.max(view, Math.ceil(box(doc.body).top + gone + doc.body.scrollHeight));
 		let full = long > view + 1;
+		if (part && end && !full) return;
 		let up = 0;
 		if (!full) {
 			const buttons = [...doc.querySelectorAll('a[href],button,input,select,textarea')].filter((b) => !line.contains(b) && win.getComputedStyle(b).visibility === 'visible').map(box);
@@ -55,7 +55,7 @@ export function installWholePage(win) {
 				const tops = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top < bottom && b.bottom > bottom - at.height).map((b) => b.top);
 				if (!tops.length) break;
 				const top = Math.min(...tops);
-				if (top + scrolled - at.height < 33) {
+				if (top + gone - at.height < 33) {
 					full = true;
 					up = 0;
 					break;
