@@ -256,7 +256,9 @@ for (const turn of [
 			else expect(t.right, `${message}: beside the bar`).toBeLessThanOrEqual(132);
 			const undo = await page.locator('[data-sonner-toast] [data-button]').first().boundingBox();
 			expect((undo?.y ?? 99) + (undo?.height ?? 99), `${message}: Undo in full`).toBeLessThanOrEqual(t.bottom);
-			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(28);
+			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(24);
+			// Only what is visible takes a touch. Undo under the words could be seen, and a finger on it did nothing (Simulator, run 53281840800).
+			expect((undo?.y ?? 99) + (undo?.height ?? 99) / 2, `${message}: the middle of Undo is in the 16 px`).toBeLessThan(slid + 16);
 			// What is open under it makes room, or the notice would take the taps of what stands there.
 			await expect.poll(async () => {
 				const f = await field.boundingBox();

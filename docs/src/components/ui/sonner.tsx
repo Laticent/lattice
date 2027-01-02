@@ -66,16 +66,19 @@ import { TOAST_PHONE_QUERY, TOAST_SIDEWAYS_QUERY, useToastReach } from "@/compon
 // (11) A PHONE HELD SIDEWAYS WITH THE KEYBOARD UP: NARROW, BESIDE SAFARI'S BAR (#4833). Wider than a phone's 600 px, it kept
 //     its bottom-right place, all of it under the keys. About 85 px of the page still show, and Safari's own bar (the arrows
 //     and the check mark) floats over the middle of them: x 132 to 742 of 874 on an iPhone 17 Pro. So the notice stands at
-//     one end, narrow, words over button, without its icon, on the end away from the camera. From the top, not the keys: Safari
+//     one end, narrow, its buttons over its words, without its icon, on the end away from the camera. From the top, not the keys: Safari
 //     takes its bar out of the visible height, which then reads 16 px, so `--kb` ends above the bar. Decided by the keyboard covering the page,
 //     not by focus, so a hardware keyboard leaves the notice in its corner.
+//
+//     The buttons come first because only what is visible takes a touch: below it the notice shows, and a touch goes to Safari's
+//     bar. With a second tab open that is the top 16 px, and Undo under the words could be seen and not pressed (Simulator).
 //
 //     One fits, so all stand in the same place and one shows. A notice with a button that leaves on its own (Undo) comes first: hidden,
 //     its time would run out unseen. Then a plain one. Then a sticky, which waits. The others are clear, not gone, so they are still
 //     read out.
 const NARROW_WIDTH = 120
 const NARROW_CARD =
-  "!grid !grid-cols-[1fr_auto] !items-start !gap-x-0 !gap-y-1 !p-1.5 !text-[12px] ![--y:translateY(0)] [&_[data-icon]]:!hidden [&_[data-description]]:sr-only [&_[data-title]]:line-clamp-2 [&_[data-button]]:!m-0 [&_[data-button]]:!col-span-2 [&_[data-button]]:!row-start-2 [&_[data-button]]:!justify-center [&_[data-close-button]]:!col-start-2 [&_[data-close-button]]:!row-start-1"
+  "!grid !grid-cols-[1fr_auto] !items-start !gap-x-0 !gap-y-1 !p-1.5 !pt-[clamp(1px,calc(var(--vvh)-34px),5px)] !text-[12px] ![--y:translateY(0)] [&_[data-icon]]:!hidden [&_[data-description]]:sr-only [&_[data-title]]:line-clamp-2 [&_[data-content]]:!col-span-2 [&_[data-content]]:!row-start-2 [&_[data-button]]:!m-0 [&_[data-button]]:!h-6 [&_[data-button]]:!justify-center [&_[data-close-button]]:!col-start-2 [&_[data-close-button]]:!row-start-1"
 // Only a sticky has a close button, and Sonner draws it before the words and the button.
 const leaves = (part: string) => `.toaster:has([data-removed=false] > ${part}:not([data-close-button] ~ ${part}))`
 const NARROW_ONE = `
@@ -204,7 +207,7 @@ const Toaster = ({ mobileOffset, offset, ...props }: ToasterProps) => {
       // Studio's startup (2026-12-27-studio-phone-ready-freeze.md). The attribute is what sets it on every page we ship.
       dir={typeof document !== "undefined" && document.documentElement.getAttribute("dir") === "rtl" ? "rtl" : "ltr"}
       position={position}
-      offset={narrow ? { top: "calc(6px + var(--vv-top, 0px))", left: 6, right: 6 } : offset}
+      offset={narrow ? { top: "calc(clamp(0px, var(--vvh) - 34px, 4px) + var(--vv-top, 0px))", left: 6, right: 6 } : offset}
       // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
       // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.
       mobileOffset={

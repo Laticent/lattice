@@ -164,6 +164,38 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 		await expect(toast).toHaveAttribute('data-y-position', 'bottom');
 	});
 
+	test('the X of a notice that stays is pressed where the page takes a touch, 16 px visible', async ({ page }) => {
+		// Full storage refuses the deck, and the Studio says so in a notice that stays.
+		await page.addInitScript(() => {
+			const setItem = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+				if (key.startsWith('feybon-studio-src-') && !sessionStorage.getItem('room')) throw new DOMException('quota', 'QuotaExceededError');
+				return setItem.call(this, key, value);
+			};
+		});
+		await gotoStudio(page);
+		await EDITS[0].open(page);
+		const field = EDITS[0].field(page);
+		await typeIn(page, field);
+		await field.pressSequentially('Board only');
+		await field.blur();
+		const toast = page.locator('[data-sonner-toast]', { hasText: 'storage is full' });
+		await expect(toast).toBeVisible();
+		await page.evaluate(() => sessionStorage.setItem('room', '1')); // the next save works, so the notice does not come back
+		await field.focus();
+		await setVisible(page, TWO_TABS);
+		// The notice that says what changed stands in front of one that stays. Its button puts it away.
+		const other = page.locator('[data-sonner-toast]', { has: page.locator('[data-button]') });
+		if (await other.count()) await other.first().locator('[data-button]').tap();
+		await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
+		const x = toast.getByRole('button', { name: 'Close toast', exact: true });
+		await expect.poll(async () => { const b = await x.boundingBox(); return b && b.y >= 0 && b.y + b.height / 2 < TWO_TABS; }, 'the middle of the X is in what is visible').toBe(true);
+		const b = (await x.boundingBox()) as { x: number; y: number; width: number; height: number };
+		await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+		await expect(toast).toHaveCount(0);
+		await expect(field).toBeFocused();
+	});
+
 	test('with a notice up, the field ends beside it and shows in full, keyboard down and up', async ({ page }) => {
 		await gotoStudio(page);
 		await openScope(page, 'Slide', CHROME.slideTab.notes);
