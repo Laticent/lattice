@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T06:47:17Z
+updated: 2027-01-02T06:57:58Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -17,7 +17,7 @@ unblocks: 1.0.0 (#3449)
 
 ## Where it stands
 All six Studio tours have a phone and a tablet version, and one test runs every tour on phone, tablet and desktop, both ways up. Everything is pushed.
-The Playground tour has a step test too: 6 of 6 with #4907 merged in, and it fails when the palette line points at the hidden control. The getting-started callouts frame their targets; the label's own width is an engine fault, for its own PR once the owner picks an option. The Present link row is gone from Share, with its tour line, slide and pictures (owner, event e718ced9). With #4907 at `bcc36ef` merged in, Welcome, Craft and Share passed 18 of 18 in WebKit on a busy machine, and the WebKit practice of the iPhone and iPad script passed 14 of 14. Main is merged in with the new voice (#4909). This branch's own caption mover is gone, so until #4907 lands the caption covers what sits at the bottom of a phone.
+The Playground tour has a step test too: 6 of 6 with #4907 merged in, and it fails when the palette line points at the hidden control. The Welcome line is changed (owner, event b0ffd309) and its four pictures retaken. The getting-started callouts frame their targets; the label's own width is an engine fault, for its own PR once the owner picks an option. The Present link row is gone from Share, with its tour line, slide and pictures (owner, event e718ced9). With #4907 at `bcc36ef` merged in, Welcome, Craft and Share passed 18 of 18 in WebKit on a busy machine, and the WebKit practice of the iPhone and iPad script passed 14 of 14. Main is merged in with the new voice (#4909). This branch's own caption mover is gone, so until #4907 lands the caption covers what sits at the bottom of a phone.
 Unverified: the iPhone and iPad Simulator, and real devices.
 
 ## Open questions
