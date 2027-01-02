@@ -1,4 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
+import { turnedClear } from './side-cutout';
 import { headerReady } from './site-header';
 import { expect, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
 
@@ -143,6 +144,14 @@ test.describe('descriptions a screen reader hears', () => {
 		const bareTyped = typed.filter((n) => !n.desc).map((n) => n.name);
 		expect(bareTyped, `rows with no description after a query: ${bareTyped.join(', ')}`).toEqual([]);
 		expect(typed.filter((n) => /&#?\w+;/.test(n.desc)).map((n) => n.desc), 'no raw HTML entity is read aloud').toEqual([]);
+	});
+
+	test('a destructive confirm keeps clear of the camera of a phone held sideways', async ({ page }) => {
+		await gotoStudio(page);
+		await openSettings(page);
+		await settingsSection(page, 'Storage and backup');
+		await page.getByRole('button', { name: /^Delete everything/ }).click();
+		await turnedClear(page, '[role=alertdialog]');
 	});
 
 	test('@crosswidth a destructive confirm is an alertdialog that reads its warning', async ({ page }) => {

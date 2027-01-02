@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { motionSettled } from './barriers';
-import { expectCutout, reserveCutout, SIDE_INSET } from './side-cutout';
+import { expectCutout, reserveCutout, SIDE_INSET, turnedClear } from './side-cutout';
 import { CHROME, deckSwitcher, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, openSettings, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
@@ -1085,6 +1085,11 @@ async function openHarbourDetails(page: Page, size?: { width: number; height: nu
 	await motionSettled(page, '[role="dialog"]');
 	return page.locator('[data-media-detail="harbour"]');
 }
+
+test('the details of a photo keep clear of a sideways phone camera', async ({ page }) => {
+	await openHarbourDetails(page, { width: 390, height: 700 });
+	await turnedClear(page, '[data-media-detail="harbour"]');
+});
 
 // Held sideways, the black runs to every edge, and the picture and the close button stay out of the camera's strips.
 test('the full-screen picture and its close button keep clear of a sideways phone camera', async ({ page }) => {

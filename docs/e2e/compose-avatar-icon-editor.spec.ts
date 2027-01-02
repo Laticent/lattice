@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { layoutSettled, motionSettled } from './barriers';
 import { insertVia, openDeckInCompose, savedDeck } from './compose-insert';
+import { turnedClear } from './side-cutout';
 import { expect, studioUndo, test } from './studio-fixture';
 import { witnessTap } from './tap-witness';
 
@@ -228,6 +229,14 @@ test.describe('compose avatar and icon editors', () => {
 		await page.getByRole('button', { name: /^server/ }).first().click();
 		await expect.poll(() => savedDeck(page)).toContain('^{server, c4, etch}');
 		await expect(editor(page)).toBeVisible();
+	});
+
+	test('the icon grid keeps clear of the camera of a phone held sideways', async ({ page }) => {
+		await openDeckInCompose(page, DECK);
+		await iconButton(page).click();
+		await editor(page).getByRole('button', { name: 'Change icon' }).click();
+		await expect(page.getByRole('button', { name: /^server/ }).first()).toBeVisible();
+		await turnedClear(page, '[role=dialog][data-state=open]:has([placeholder^="Search"], [aria-label="Search icons"])');
 	});
 
 	test('the doors put a new avatar and a new icon at the caret and open their editors', async ({ page }) => {

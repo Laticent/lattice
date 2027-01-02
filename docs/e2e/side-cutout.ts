@@ -63,3 +63,13 @@ export function underCutout(page: Page, root: string) {
 		return { read, covered };
 	}, SIDE_INSET);
 }
+
+/** Turn the phone with a panel open: nothing in `panel` may lie in the strips, on either side. `least`: how much it must show at all. */
+export async function turnedClear(page: Page, panel: string, least = 4) {
+	await reserveCutout(page);
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expectCutout(page);
+	await expect(page.locator(panel)).toBeVisible();
+	await expect.poll(async () => (await underCutout(page, panel)).covered, { message: `${panel} keeps clear of the camera` }).toEqual([]);
+	expect((await underCutout(page, panel)).read).toBeGreaterThanOrEqual(least);
+}

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addLibraryPhoto, composeDeck, insertVia, openDeckInCompose, savedDeck } from './compose-insert';
+import { turnedClear } from './side-cutout';
 import { CHROME, expect, gotoStudio, livePreview, studioUndo, test } from './studio-fixture';
 
 /**
@@ -104,6 +105,14 @@ test.describe('compose images', () => {
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('![A harbor at dawn](asset:harbor)', '![Boats in the harbor](asset:harbor)'));
 		// The panel follows the write.
 		await expect(page.getByRole('button', { name: 'Edit image: Boats in the harbor' })).toBeVisible();
+	});
+
+	test('the photo picker keeps clear of the camera of a phone held sideways', async ({ page }) => {
+		await openWithPhotos(page);
+		await page.getByRole('button', { name: 'Edit image: A harbor at dawn' }).click();
+		await panel(page).getByRole('button', { name: 'Replace photo' }).click();
+		await expect(picker(page).getByRole('button', { name: 'Photo forest' }).locator('img')).toBeVisible();
+		await turnedClear(page, '[role=dialog][data-state=open]:has(h2:text("Choose a photo"))');
 	});
 
 	test('Replace photo opens the picker, shows the photos as pictures, and a pick writes the source only', async ({ page }) => {
