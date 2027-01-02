@@ -4588,10 +4588,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		t = window.setTimeout(show, 2500);
 		return () => window.clearTimeout(t);
 	}, []);
-	// Both cards preload the voice: Start and Next build the narrator inside their click.
-	React.useEffect(() => {
-		if (welcomeMode) loadTourVoice().catch(() => {});
-	}, [welcomeMode, loadTourVoice]);
 	const closeWelcome = React.useCallback(() => {
 		markWelcomed();
 		setWelcomeMode(null);
@@ -4609,6 +4605,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
 	const tourAfter = nextTour(endTour, desktopDocks);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
+	// Both cards preload the voice and the clip list of the tour they start: Start and Next build the narrator inside their
+	// click, and the first line has its voice at once.
+	React.useEffect(() => {
+		if (welcomeMode) loadTourVoice().then((m) => (welcomeMode === 'start' ? m.warmTourVoice() : tourAfter && m.warmTourVoice(tourAfter.dir))).catch(() => {});
+	}, [welcomeMode, tourAfter, loadTourVoice]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
