@@ -94,14 +94,14 @@ and the owner's sign-off. Do not add Puppeteer to a new file.
   plus `webkit-phone`, `webkit-tablet` and `gecko`. WebKit and Firefox install themselves when a
   selected project needs them (`docs/scripts/e2e-ensure-browsers.mjs`). Per PR, CI runs only the
   `@smoke` subset on `desktop` (`studio-smoke`) and the `@phone-smoke` subset on `webkit-phone`
-  (`studio-smoke-phone`, `npm run test:e2e:smoke:phone`); the full suite runs in the Studio E2E nightly. In the merge queue,
+  (`studio-smoke-phone`, `npm run test:e2e:smoke:phone`); the critical specs (`// @critical:`) run in the Studio E2E nightly and the rest on Sundays (`engineering/development/docs-site.md`). In the merge queue,
   `studio-journeys` (BLOCKING) runs every test tagged `@journey-<n>` on `desktop` and `webkit-phone`: one or two
   tests for each of the 13 core journeys in `docs/e2e-live/journeys.ts`, and the typed-text invariants.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
   on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
   header says how to undo it): no pull request or nightly runs them, and a suite never sets a card's grade.
-- **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
+- **Nightlies** (`.github/workflows/*-nightly.yml`): the critical e2e specs (the rest weekly), integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
 
 **Invariants, not only paths.** A path test checks that one action works ("delete works"). An invariant test

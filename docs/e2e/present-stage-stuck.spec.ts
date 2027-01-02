@@ -1,3 +1,4 @@
+// @critical: present
 import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // A STAGE WHOSE DECK HAS NOT SAID `ready` GIVES THE CONSOLE ITS CAPTIONS AND RAIL BACK. The console lets go of the

@@ -1,3 +1,4 @@
+// @critical: present
 import { currentSlide, enterPresent, expect, gotoStudio, railButtons, setEditorContent, test } from '../studio-fixture';
 
 // Journey: author → present. One continuous flow — draft a deck from scratch,

@@ -12,7 +12,7 @@
  *
  * THE ENFORCEMENT LABEL IS DERIVED, NEVER DECLARED. Each test or check is matched to the CI lane
  * that runs it, using the lane's own globs read out of package.json and docs/vitest.config.ts. A
- * requirement is Gated when one of its tests runs in a job the `ci` gate needs, Nightly when the
+ * requirement is Gated when one of its tests runs in a job the `ci` gate needs, Nightly or Weekly when the
  * best it has is a scheduled run that reports, and Documented when no CI lane runs anything for
  * it. `unverified:` marks a claim that needs a surface CI can't reach (a real device). So the page
  * can't say "gated" for a test CI never runs.
@@ -28,6 +28,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
+const { isCritical } = require('../docs/e2e/shard-plan.mjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = 'engineering/requirements/requirements.yml';
@@ -37,9 +38,9 @@ const TRUST_DIR = path.join(ROOT, 'docs/src/content/docs/trust');
 const REQ_PAGE = '/reference/requirements/';
 const REPO = 'https://github.com/Laticent/feybon/blob/main/';
 
-const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
-const NIGHTLY_GAP = 'Runs nightly and reports. A failure does not block a merge.';
-const RANK = { gated: 3, nightly: 2, documented: 1 };
+const LABEL = { gated: 'Gated', nightly: 'Nightly', weekly: 'Weekly', documented: 'Documented', unverified: 'Unverified' };
+const SCHEDULED_GAP = (cls) => `Runs ${cls} and reports. A failure does not block a merge.`;
+const RANK = { gated: 4, nightly: 3, weekly: 2, documented: 1 };
 const ID_RE = /^(N?FR)-([A-Z0-9]+)-(\d{3})$/;
 const VALUE_RE = /\{\{([^#}]+)#([^}]+)\}\}/g;
 
@@ -133,15 +134,16 @@ function lanes(io) {
     // Every root script the integration nightly runs (`npm run regress`, `npm run contrast:player`, …), by the files they run.
     { id: 'nightly-scripts', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'regress', files: workflowScriptFiles(pkg, io.read('.github/workflows/integration-nightly.yml')) },
     { id: 'integration-nightly', cls: 'nightly', workflow: 'integration-nightly.yml', script: 'test:integration:nightly', globs: scriptGlobs(pkg, 'test:integration:nightly') },
-    // The Studio e2e nightly runs every spec except the tags its `--grep-invert` names (read from the workflow).
-    {
-      id: 'e2e-nightly',
-      cls: 'nightly',
+    // The Studio e2e workflow runs the critical specs every night and the rest on Sundays, except the tags its
+    // `--grep-invert` names (read from the workflow).
+    ...['nightly', 'weekly'].map((cls) => ({
+      id: `e2e-${cls}`,
+      cls,
       workflow: 'studio-e2e-nightly.yml',
       script: 'test:e2e',
       globs: ['docs/e2e/**/*.spec.ts'],
-      accept: (title) => !inverted || !new RegExp(inverted).test(title),
-    },
+      accept: (title, text) => isCritical(text) === (cls === 'nightly') && (!inverted || !new RegExp(inverted).test(title)),
+    })),
     // The perf nightly runs the @perf specs.
     {
       id: 'perf-nightly',
@@ -165,7 +167,7 @@ function laneFor(file, ls, io = realFs, name = '') {
   };
   for (const l of ls) {
     if (l.files?.includes(file)) return l;
-    if (l.globs?.some((g) => path.matchesGlob(file, g)) && (!l.accept || l.accept(tagged()))) return l;
+    if (l.globs?.some((g) => path.matchesGlob(file, g)) && (!l.accept || l.accept(tagged(), io.exists(file) ? io.read(file) : ''))) return l;
   }
   return null;
 }
@@ -182,7 +184,7 @@ function laneProblems(ls, io) {
     if (l.cls === 'gated' && !needs.includes(l.job)) errors.push(`lane ${l.id}: job "${l.job}" is not in the ci gate's needs`);
     if (l.cls === 'gated' && !scope) errors.push(`lane ${l.id}: ${l.workflow} has no job "${l.job}"`);
     else if (!l.runs.test(scope)) errors.push(`lane ${l.id}: ${l.cls === 'gated' ? `job "${l.job}"` : l.workflow} no longer runs \`${l.label}\``);
-    if (l.cls === 'nightly' && !/^\s*schedule:/m.test(raw)) errors.push(`lane ${l.id}: ${l.workflow} has no schedule`);
+    if (l.cls !== 'gated' && !/^\s*schedule:/m.test(raw)) errors.push(`lane ${l.id}: ${l.workflow} has no schedule`);
     if (l.globs && !l.globs.length) errors.push(`lane ${l.id}: no globs found`);
   }
   return errors;
@@ -319,7 +321,7 @@ function findNamed(text, name, kind, file) {
   return { found: skipped ? 'skipped' : 'missing' };
 }
 
-/** gated | nightly | documented | unverified, from the evidence alone. */
+/** gated | nightly | weekly | documented | unverified, from the evidence alone. */
 function enforcementOf(r, ls, io = realFs) {
   if (r.unverified) return 'unverified';
   let best = 'documented';
@@ -449,7 +451,7 @@ function evidenceLines(r, ls, io = realFs) {
   for (const e of evidenceOf(r, ls, io)) {
     if (seen.has(e.file)) continue; // one link per file; the YAML names each test it relies on
     seen.add(e.file);
-    const where = e.lane ? (e.lane.cls === 'gated' ? `\`${e.lane.job}\` job` : 'nightly') : 'not in CI';
+    const where = e.lane ? (e.lane.cls === 'gated' ? `\`${e.lane.job}\` job` : e.lane.cls) : 'not in CI';
     out.push(`${e.kind === 'test' ? 'Test' : 'Check'} (${where}): ${fileLink(e.file)}`);
   }
   for (const s of r.sources || []) out.push(`Source: ${sourceLink(s)}`);
@@ -463,7 +465,7 @@ function graded(io = realFs) {
   return { data, ls, reqs: data.requirements.map((r) => ({ ...r, enf: enforcementOf(r, ls, io) })) };
 }
 
-const missingOf = (r) => (r.enf === 'nightly' && !r.gap ? NIGHTLY_GAP : [r.unverified, r.gap].filter(Boolean).join(' '));
+const missingOf = (r) => (['nightly', 'weekly'].includes(r.enf) && !r.gap ? SCHEDULED_GAP(r.enf) : [r.unverified, r.gap].filter(Boolean).join(' '));
 const HEADER = '<!-- GENERATED by tools/build-requirements.js from engineering/requirements/requirements.yml. Do not edit: change the YAML and run `npm run build`. -->';
 
 /**
@@ -518,14 +520,15 @@ function generated(io = realFs, g = graded(io)) {
   L.push('| Enforced | Meaning |', '|---|---|');
   for (const [k, label] of Object.entries(LABEL)) L.push(`| **${label}** | ${cell(p.enforcement[k])} |`);
   L.push('', '## Summary', '');
-  L.push('| Category | Total | Gated | Nightly | Documented | Unverified |', '|---|---:|---:|---:|---:|---:|');
+  const labels = Object.keys(LABEL);
+  L.push(`| Category | Total | ${Object.values(LABEL).join(' | ')} |`, `|---|---:|${'---:|'.repeat(labels.length)}`);
   for (const kind of ['functional', 'non-functional']) {
     for (const c of data.categories.filter((x) => x.kind === kind)) {
       const rs = byCat(c.id);
-      L.push(`| [${c.title}](#${anchor(c)}) | ${rs.length} | ${count(rs, 'gated')} | ${count(rs, 'nightly')} | ${count(rs, 'documented')} | ${count(rs, 'unverified')} |`);
+      L.push(`| [${c.title}](#${anchor(c)}) | ${rs.length} | ${labels.map((k) => count(rs, k)).join(' | ')} |`);
     }
   }
-  L.push(`| **Total** | **${count(reqs)}** | **${count(reqs, 'gated')}** | **${count(reqs, 'nightly')}** | **${count(reqs, 'documented')}** | **${count(reqs, 'unverified')}** |`, '');
+  L.push(`| **Total** | **${count(reqs)}** | ${labels.map((k) => `**${count(reqs, k)}**`).join(' | ')} |`, '');
   for (const [kind, heading] of [['functional', 'Functional requirements'], ['non-functional', 'Non-functional requirements']]) {
     L.push(`## ${heading}`, '');
     for (const c of data.categories.filter((x) => x.kind === kind)) {
@@ -609,4 +612,4 @@ if (require.main === module) {
   if (stale) process.exit(1);
 }
 
-module.exports = { cell, findNamed, generated, pages, trustPage, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT, TRUST_DIR };
+module.exports = { LABEL, cell, findNamed, generated, pages, trustPage, validate, load, lanes, laneFor, enforcementOf, resolveValue, realFs, OUT, TRUST_DIR };

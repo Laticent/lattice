@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { CHROME, expect, expectNotice, gotoStudio, openInspector, test } from './studio-fixture';
 
 // ── #1458 channel 1: an IMPORTED theme's CSS reaches the preview's `<style>` ───────────

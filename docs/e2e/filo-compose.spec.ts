@@ -1,3 +1,4 @@
+// @critical: two tabs
 // Compose on Filo, on the real Studio (HARD RULE #23): slice 4 of
 // engineering/decisions/2026-10-27-filo-undo-history.md (§3.3). Compose keeps no undo of its own;
 // ⌘Z with focus in Compose goes to the deck's one history and lands AT ONCE (never parked until

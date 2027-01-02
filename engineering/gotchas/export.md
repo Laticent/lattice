@@ -85,7 +85,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   before the fix, 2% after). In Mobile Safari on the iPhone and iPad simulators (PR 3241, dispatch 43811508778, a
   temporary probe) the probe answered yes, the fixed camera's shadow started 1.8% along the card, and the old path drew
   none of the bottom edge. Safari on a Mac and a physical device are unverified. The e2e spec is not in
-  `test:e2e:smoke`, so per-PR CI does not run it; the nightly `studio-e2e-nightly.yml` runs the whole suite.
+  `test:e2e:smoke`, so per-PR CI does not run it; `studio-e2e-nightly.yml` runs it on Sundays.
 - **Removable when:** WebKit draws a negative-spread box-shadow inside a foreignObject SVG under a scaled canvas.
 
 ## Chromium PDF output of CSS `mask-image` renders inconsistently across viewers

@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { enterPresent, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 

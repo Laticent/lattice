@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 // Gemini's locale voices behind a language filter (followups 3079-p3-gemini-locale-voices): the Gemini
 // voice panel in Workspace › AI starts its Language menu on the deck's `lang:`, keeps the 30 named,
 // multilingual voices first, and adds that language's locale voices grouped by region. Gemini is

@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { expect, type Page, test } from '@playwright/test';
 import { clearFocusLog, deckSwitcher, expectComposeFocusedInTap, gotoStudio, persistedSource, recordFocus, tapNewDeck, typeDeck } from './studio-fixture';
 

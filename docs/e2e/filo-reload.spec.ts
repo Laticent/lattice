@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 // Undo survives a reload, on the real Studio (HARD RULE #23): Filo slice 5,
 // engineering/decisions/2026-10-27-filo-undo-history.md §5. The three acceptance tests of §5:
 // edit, reload, ⌘Z; a page killed between the Studio's source write and Filo's IndexedDB write;

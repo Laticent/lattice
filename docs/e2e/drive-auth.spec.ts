@@ -1,3 +1,4 @@
+// @critical: Google Drive sync
 import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import { GOOGLE_CLIENT_ID } from '../src/lib/drive-auth/config';
 import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-helper';

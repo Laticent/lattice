@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { expect, test } from '@playwright/test';
 
 // The privacy page is reachable from the email form and from each hand-built footer. Followed from the keyboard: the

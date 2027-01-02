@@ -46,6 +46,16 @@ export function listSpecs(dir) {
 	return out.sort();
 }
 
+/** A spec that runs every night says so on a line of its own: `// @critical: <what a person does>`. Any other spec is weekly. */
+export const isCritical = (text) => /^\/\/ @critical: \S/m.test(text);
+
+/** The specs of one scope: `nightly` holds the critical ones, `weekly` the rest, `all` (or none given) both. */
+export function scopeSpecs(specs, scope, read) {
+	if (!scope || scope === 'all') return specs;
+	if (scope !== 'nightly' && scope !== 'weekly') throw new Error(`E2E_SCOPE must be nightly, weekly or all, got "${scope}"`);
+	return specs.filter((s) => isCritical(read(s)) === (scope === 'nightly'));
+}
+
 /** FNV-1a over the key, so an unweighted pair's leg never depends on what else exists. */
 export function hashLeg(key, n) {
 	let h = 0x811c9dc5;
@@ -125,14 +135,14 @@ export function specsRegExp(specs) {
  * The projects for leg `shard` ("K/N"): each one's testMatch becomes the spec files it runs
  * in that leg. Everything else about a project (grep, use, ...) is left alone.
  */
-export function shardProjects(projects, shard, { testDir, weightsFile }) {
+export function shardProjects(projects, shard, { testDir, weightsFile, scope }) {
 	let s = null;
 	try {
 		s = parseShard(shard);
 	} catch {}
 	if (!s) throw new Error(`E2E_SHARD must be K/N with 1 <= K <= N, got "${shard}"`);
 	const weights = JSON.parse(fs.readFileSync(weightsFile, 'utf8'));
-	const legs = planLegs({ projects, specs: listSpecs(testDir), weights, n: s.n, testDir });
+	const legs = planLegs({ projects, specs: scopeSpecs(listSpecs(testDir), scope, (f) => fs.readFileSync(path.join(testDir, f), 'utf8')), weights, n: s.n, testDir });
 	const mine = legs[s.k - 1].keys;
 	return projects.map((p) => {
 		const specs = mine.filter((k) => k.startsWith(`${p.name}|`)).map((k) => k.slice(p.name.length + 1 + 'e2e/'.length));

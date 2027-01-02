@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { documentSettled } from './barriers';
 import { enterPresent, expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 

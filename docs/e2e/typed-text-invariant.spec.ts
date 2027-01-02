@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';

@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import { CHROME, expect, expectAddedNote, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
 
 // The add-slide gallery over the layout catalog: open, search, insert → a new

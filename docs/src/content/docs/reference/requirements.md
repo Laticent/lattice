@@ -26,27 +26,28 @@ each category by how it is enforced.
 |---|---|
 | **Gated** | A test or check runs on every change, and a change that breaks it can't merge. |
 | **Nightly** | A test checks it every night and reports a failure, but a failure does not block a merge. |
+| **Weekly** | A test checks it every Sunday and reports a failure, but a failure does not block a merge. |
 | **Documented** | Built and documented, but no test in CI checks it yet. |
 | **Unverified** | Needs a device or system CI doesn't run on, such as a real iPhone or a Windows machine. Not yet confirmed there. |
 
 ## Summary
 
-| Category | Total | Gated | Nightly | Documented | Unverified |
-|---|---:|---:|---:|---:|---:|
-| [Authoring](#fr-auth-authoring) | 5 | 5 | 0 | 0 | 0 |
-| [Rendering](#fr-rnd-rendering) | 5 | 4 | 1 | 0 | 0 |
-| [Export](#fr-exp-export) | 7 | 7 | 0 | 0 | 0 |
-| [Studio](#fr-stu-studio) | 3 | 2 | 0 | 1 | 0 |
-| [Command line](#fr-cli-command-line) | 5 | 5 | 0 | 0 | 0 |
-| [Plugins](#fr-plg-plugins) | 4 | 4 | 0 | 0 | 0 |
-| [Performance](#nfr-perf-performance) | 3 | 1 | 1 | 1 | 0 |
-| [Security](#nfr-sec-security) | 5 | 4 | 1 | 0 | 0 |
-| [Privacy](#nfr-priv-privacy) | 3 | 2 | 0 | 1 | 0 |
-| [Accessibility](#nfr-a11y-accessibility) | 6 | 4 | 2 | 0 | 0 |
-| [Compatibility](#nfr-compat-compatibility) | 3 | 2 | 0 | 0 | 1 |
-| [Offline](#nfr-offl-offline) | 3 | 1 | 2 | 0 | 0 |
-| [Reliability](#nfr-rel-reliability) | 3 | 2 | 1 | 0 | 0 |
-| **Total** | **55** | **43** | **8** | **3** | **1** |
+| Category | Total | Gated | Nightly | Weekly | Documented | Unverified |
+|---|---:|---:|---:|---:|---:|---:|
+| [Authoring](#fr-auth-authoring) | 5 | 5 | 0 | 0 | 0 | 0 |
+| [Rendering](#fr-rnd-rendering) | 5 | 4 | 1 | 0 | 0 | 0 |
+| [Export](#fr-exp-export) | 7 | 7 | 0 | 0 | 0 | 0 |
+| [Studio](#fr-stu-studio) | 3 | 2 | 0 | 0 | 1 | 0 |
+| [Command line](#fr-cli-command-line) | 5 | 5 | 0 | 0 | 0 | 0 |
+| [Plugins](#fr-plg-plugins) | 4 | 4 | 0 | 0 | 0 | 0 |
+| [Performance](#nfr-perf-performance) | 3 | 1 | 1 | 0 | 1 | 0 |
+| [Security](#nfr-sec-security) | 5 | 4 | 1 | 0 | 0 | 0 |
+| [Privacy](#nfr-priv-privacy) | 3 | 2 | 0 | 0 | 1 | 0 |
+| [Accessibility](#nfr-a11y-accessibility) | 6 | 4 | 1 | 1 | 0 | 0 |
+| [Compatibility](#nfr-compat-compatibility) | 3 | 2 | 0 | 0 | 0 | 1 |
+| [Offline](#nfr-offl-offline) | 3 | 1 | 2 | 0 | 0 | 0 |
+| [Reliability](#nfr-rel-reliability) | 3 | 2 | 1 | 0 | 0 | 0 |
+| **Total** | **55** | **43** | **7** | **1** | **3** | **1** |
 
 ## Functional requirements
 
@@ -486,7 +487,7 @@ Decks, the Studio and the website for readers with disabilities.
 | [NFR-A11Y-003](#nfr-a11y-003) Text contrast on exported slides is watched | Nightly |
 | [NFR-A11Y-004](#nfr-a11y-004) Screen readers can read every chart | Gated |
 | [NFR-A11Y-005](#nfr-a11y-005) The color audit covers all four kinds of color blindness | Gated |
-| [NFR-A11Y-006](#nfr-a11y-006) Key website pages pass automated accessibility checks | Nightly |
+| [NFR-A11Y-006](#nfr-a11y-006) Key website pages pass automated accessibility checks | Weekly |
 
 #### <span id="nfr-a11y-001">NFR-A11Y-001</span> Exported HTML passes automated accessibility checks
 
@@ -533,8 +534,8 @@ The color audit simulates all four kinds of color blindness, protanopia, deutera
 Key website pages pass axe at three widths, in light and dark, outside declared exemptions. The open site menu is checked too.
 
 - **Value:** WCAG 2.2 AA at 1440, 820 and 390 px
-- **Enforced:** Nightly
-- **Evidence:** Test (nightly): [axe-site.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/axe-site.spec.ts); Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md)
+- **Enforced:** Weekly
+- **Evidence:** Test (weekly): [axe-site.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/axe-site.spec.ts); Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md)
 
 ### NFR-COMPAT Compatibility
 
@@ -652,7 +653,7 @@ Each says what is missing.
 | [NFR-SEC-004](#nfr-sec-004) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-PRIV-003](#nfr-priv-003) | Documented | No test pins the empty relay list or the encryption. |
 | [NFR-A11Y-003](#nfr-a11y-003) | Nightly | Runs nightly and reports. The misses are real, so not every rendered slide meets AA today. |
-| [NFR-A11Y-006](#nfr-a11y-006) | Nightly | Runs nightly and reports. A failure does not block a merge. |
+| [NFR-A11Y-006](#nfr-a11y-006) | Weekly | Runs weekly and reports. A failure does not block a merge. |
 | [NFR-COMPAT-003](#nfr-compat-003) | Unverified | The suites run only when someone starts them by hand. No scheduled or merge-blocking run on these platforms. |
 | [NFR-OFFL-002](#nfr-offl-002) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-OFFL-003](#nfr-offl-003) | Nightly | Runs nightly and reports. A failure does not block a merge. |

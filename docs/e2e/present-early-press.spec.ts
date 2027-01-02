@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import type { Page, Route } from '@playwright/test';
 import { cardWaitsFor, deckToRead, early, hold, LEAVING, middleOf, openLoading, pauseLateBar, pressedWithoutStorage, pressNothing, reloadLoading } from './early-press-page';
 import { pressAt } from './press-at';

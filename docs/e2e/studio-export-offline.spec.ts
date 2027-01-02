@@ -1,3 +1,4 @@
+// @critical: export a PDF
 import fs from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { cutNetwork, serveDist, workerInControl } from './serve-dist';

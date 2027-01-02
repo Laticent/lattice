@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 
 // What Present keeps drawn, held on real engines. On a 4K deck WebKit sizes a frame's compositing layers by the frame's

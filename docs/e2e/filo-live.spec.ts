@@ -1,3 +1,4 @@
+// @critical: live session
 // Undo in a live session, two browsers, on the real Studio (HARD RULE #23): the Filo note's §6.2
 // (engineering/decisions/2026-10-27-filo-undo-history.md). While a deck is shared, every undo goes
 // to the session's Y.UndoManager, which holds only this browser's own changes. The Studio's own

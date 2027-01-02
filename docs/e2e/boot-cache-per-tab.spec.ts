@@ -1,3 +1,4 @@
+// @critical: two tabs
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { gotoStudio, setEditorContent } from './studio-fixture';
 import { appendLine, deckEditorText, newDeck, onVault, openVaultStudio, pinFullTier, saved, sha, storedDecks, switchDeck, test } from './vault-profile';

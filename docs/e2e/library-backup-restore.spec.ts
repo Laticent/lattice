@@ -1,3 +1,4 @@
+// @critical: versions, backup and restore
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';

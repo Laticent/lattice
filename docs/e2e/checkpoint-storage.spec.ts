@@ -1,3 +1,4 @@
+// @critical: versions, backup and restore
 // Version history storage on the real Studio (HARD RULE #23): checkpoints live in IndexedDB,
 // legacy localStorage lists migrate, a saved version survives a reload, and a save that fails
 // is REPORTED instead of vanishing (checkpoint-store.ts; slice 0 of

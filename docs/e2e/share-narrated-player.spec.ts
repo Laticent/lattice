@@ -1,3 +1,4 @@
+// @critical: export PowerPoint or a web page, share
 // The Studio's narrated webpage export, PLAYED. share-emphasis.spec.ts reads the exported bytes;
 // this opens the downloaded file from disk, offline, and presses Play. It is the one test that
 // runs the player the production Studio bundle assembled — its FTT kernels inlined from the

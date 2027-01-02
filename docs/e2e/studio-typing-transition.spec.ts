@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import type { Page } from '@playwright/test';
 import { CHROME, expect, gotoStudio, openInspector, openSection, openStripMenu, persistedSource, setEditorContent, test } from './studio-fixture';
 

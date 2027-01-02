@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { pauseFrames } from './frame-clock';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 

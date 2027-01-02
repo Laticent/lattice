@@ -1,3 +1,4 @@
+// @critical: export a PDF
 import { currentSlide, expect, expectNotice, gotoStudio, railButtons, setEditorContent, shareExport, test } from '../studio-fixture';
 
 // Journey: author → export. Draft a deck, then hand it off through Share. The

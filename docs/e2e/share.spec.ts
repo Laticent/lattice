@@ -1,3 +1,4 @@
+// @critical: export PowerPoint or a web page, share
 import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 
 // The Share sheet — the deck's export path (PDF / PowerPoint / Markdown / Marp).

@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
 
 // PRESENT STEPS THROUGH A SPLIT PANES SLIDE (docs/src/components/studio/PresentOverlay.tsx).

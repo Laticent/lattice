@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { currentSlide, expect, gotoStudio, railButtons, slideCount, test } from './studio-fixture';
 
 test('@smoke studio loads: shell mounts and the engine paints the seeded deck @journey-1', async ({ page }) => {

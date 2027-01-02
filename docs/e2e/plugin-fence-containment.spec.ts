@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { ganttZip } from './plugin-fence-fixture';
 import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 

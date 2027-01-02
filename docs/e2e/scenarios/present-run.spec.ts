@@ -1,3 +1,4 @@
+// @critical: present
 import { expect, gotoStudio, setEditorContent, slideCount, test } from '../studio-fixture';
 
 // Persona: a presenter delivering a deck. Goal: load the deck, enter Present,

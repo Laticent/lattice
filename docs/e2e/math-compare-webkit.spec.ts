@@ -72,7 +72,7 @@ import { expect, gotoStudio, livePreview, railButtons, setEditorContent, test } 
 // ink. Candidate origins are the column x-positions give or take a few px,
 // since a fragment lands at a column start.
 //
-// Tagged `@webkit-tablet` so the nightly runs it — see playwright.config.ts. A
+// Tagged `@webkit-tablet` so the weekly run takes it — see playwright.config.ts. A
 // Chromium pass proves nothing here, which is precisely why the defect shipped:
 // no `@webkit-*` spec covered this layout.
 //

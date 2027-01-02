@@ -1,3 +1,4 @@
+// @critical: live session
 import { localRelay } from './live-relay';
 import { deckSwitcher, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 

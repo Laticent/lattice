@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 // The FREE, KEYLESS path to a narrated webpage export: no OpenRouter key, only the on-device
 // (Kokoro) voice. #2423's follow-up recorded it as unreachable (record: engineering/decisions/
 // 2026-08-04-shared-deck-narration-audio.md §10); driving the real panel with a real Kokoro load found why. The panel read voice

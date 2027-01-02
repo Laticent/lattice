@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import type { Page } from '@playwright/test';
 import { FRAME_MS, pauseFrames, stepFrame, stepFramesUntil } from './frame-clock';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';

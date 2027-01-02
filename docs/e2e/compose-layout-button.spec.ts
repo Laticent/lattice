@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 // THE LAYOUT BUTTON — Compose names each slide's layout on its bar and changes it from a menu
 // (engineering/decisions/2026-11-15-compose-layout-button.md). Driven on the real Studio: the button
 // on every slide, a look applied live, a layout that keeps the text, one that asks before replacing

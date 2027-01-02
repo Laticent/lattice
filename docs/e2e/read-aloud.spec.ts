@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 // Read-aloud transport-edge regression test (NIGHTLY — real WebAudio, so it can't run per-PR/jsdom).
 //
 // WHY a bespoke harness and not the real Present UI: these edges exercise the read-aloud HOOK's

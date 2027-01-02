@@ -15,7 +15,7 @@
 // the unit tests assert the gate's ANSWER, and this asserts the PAINTED result.
 //
 // Deliberately NOT `@smoke`: `studio-smoke` is advisory (ci.yml keeps it out of `ci.needs`)
-// and the smoke set stays lean, so this runs in the nightly suite. It costs ~5s.
+// and the smoke set stays lean, so this runs in the weekly suite. It costs ~5s.
 import { expect, gotoStudio, slideCount, test } from './studio-fixture';
 
 const PROOF_SLIDE = (n: number) => `<!-- @meta{layout=split-panel, class=proof} -->

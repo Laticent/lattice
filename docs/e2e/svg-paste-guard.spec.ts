@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { expect, test } from '@playwright/test';
 // The REAL config, imported from the single source of truth (HARD RULE #1) rather than retyped —
 // a copy here would pass while the shipped guard drifted.

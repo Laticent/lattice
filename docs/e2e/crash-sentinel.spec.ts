@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { RECORD_VERSION } from '../src/lib/crash-sentinel';
 import { expect, gotoStudio, noticeTexts, openSettings, settingsSection, test } from './studio-fixture';
 

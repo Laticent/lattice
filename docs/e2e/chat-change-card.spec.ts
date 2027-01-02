@@ -1,3 +1,4 @@
+// @critical: a core journey
 import type { Locator, Page } from '@playwright/test';
 import { checkpointLabels, expect, gotoStudio, openChatAtWidth, persistedSource, setEditorContent, setMode, test } from './studio-fixture';
 

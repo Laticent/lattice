@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, type Page, test } from '@playwright/test';
 import { FRAME_MS, pauseFrames, stepFramesUntil } from './frame-clock';
 

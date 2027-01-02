@@ -1,3 +1,4 @@
+// @critical: type and keep the text
 import type { Page } from '@playwright/test';
 import { closeSettings, editorText, expect, gotoStudio, keepNotices, keptNotices, openSettings, setEditorContent, settingsSection, test, typeInEditor, waitForStudioPaint } from './studio-fixture';
 

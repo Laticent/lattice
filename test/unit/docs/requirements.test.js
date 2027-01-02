@@ -296,9 +296,15 @@ test('an e2e spec tagged for a different nightly takes that nightly, not the Stu
   const perf = { id: 'NFR-PERF-001', tests: [{ file: 'docs/e2e/p.spec.ts', name: '@perf preview stays fast' }] };
   const studio = { id: 'NFR-OFFL-001', tests: [{ file: 'docs/e2e/a.spec.ts', name: 'studio opens' }] };
   assert.equal(laneFor('docs/e2e/p.spec.ts', ls, io, '@perf preview stays fast').id, 'perf-nightly');
-  assert.equal(laneFor('docs/e2e/a.spec.ts', ls, io, 'studio opens').id, 'e2e-nightly');
+  assert.equal(laneFor('docs/e2e/a.spec.ts', ls, io, 'studio opens').id, 'e2e-weekly');
   assert.equal(enforcementOf(perf, ls, io), 'nightly');
-  assert.equal(enforcementOf(studio, ls, io), 'nightly');
+  assert.equal(enforcementOf(studio, ls, io), 'weekly');
+});
+
+test('an e2e spec is Nightly with the critical line and Weekly without it', () => {
+  const { io } = fixture({ files: { 'docs/e2e/a.spec.ts': "// @critical: open the Studio\ntest('studio opens', () => {});" } });
+  const studio = { id: 'NFR-OFFL-001', tests: [{ file: 'docs/e2e/a.spec.ts', name: 'studio opens' }] };
+  assert.equal(enforcementOf(studio, lanes(io), io), 'nightly');
 });
 
 test('the CLI exits 1 under --check when any one page is stale, and 0 when all are fresh', () => {
@@ -366,7 +372,7 @@ test('a check name inside a block comment does not count', () => {
 test('an e2e lane reads the cited test title, so a tag in a comment never moves a spec', () => {
   const files = { 'docs/e2e/c.spec.ts': "// a heavy spec, kept out of @perf on purpose\ntest('compose stays usable', () => {});" };
   const { io } = fixture({ files });
-  assert.equal(laneFor('docs/e2e/c.spec.ts', lanes(io), io, 'compose stays usable').id, 'e2e-nightly');
+  assert.equal(laneFor('docs/e2e/c.spec.ts', lanes(io), io, 'compose stays usable').id, 'e2e-weekly');
   assert.equal(laneFor('docs/e2e/p.spec.ts', lanes(io), io, '@perf preview stays fast').id, 'perf-nightly');
 });
 

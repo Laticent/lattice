@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, persistedSource, test, typeDeck } from './studio-fixture';
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are

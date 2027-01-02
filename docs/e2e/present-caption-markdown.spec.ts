@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // An author's `say:` line is read as the words it says, on the real Present overlay

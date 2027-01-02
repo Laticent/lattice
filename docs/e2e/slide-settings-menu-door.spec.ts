@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import { layoutSettled } from './barriers';
 import { CHROME, expect, gotoStudio, test } from './studio-fixture';
 

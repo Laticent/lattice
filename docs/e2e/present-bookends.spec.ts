@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // THE GREETING AND THE CLOSING, on the real Present overlay

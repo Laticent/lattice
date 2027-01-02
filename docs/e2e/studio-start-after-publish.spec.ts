@@ -1,3 +1,4 @@
+// @critical: open the Studio
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, Server } from 'node:http';
 import { join } from 'node:path';

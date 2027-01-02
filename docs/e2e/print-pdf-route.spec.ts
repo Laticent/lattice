@@ -1,3 +1,4 @@
+// @critical: export a PDF
 /**
  * Print on a phone and in Firefox: a real PDF in two taps, never the print dialog (PR #3148).
  *

@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import { CHROME, currentSlide, expect, gotoStudio, test } from './studio-fixture';
 
 // Responsive behavior at mobile width (390): the studio collapses to a single

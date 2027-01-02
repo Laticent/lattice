@@ -1,3 +1,4 @@
+// @critical: security and privacy
 import { documentSettled, requestsFlushed } from './barriers';
 import { expect, test } from './studio-fixture';
 

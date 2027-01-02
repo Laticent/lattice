@@ -1,3 +1,4 @@
+// @critical: deck and slide settings
 import { expect, gotoStudio, pickTheme, readStorage, test } from './studio-fixture';
 
 // Palette / theme selection. The persisted slug + the `html[data-palette]`

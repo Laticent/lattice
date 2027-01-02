@@ -12,7 +12,7 @@
 // If the supply path breaks, every slide silently reads "1" again: the original bug, reintroduced
 // by the optimization meant to be free.
 //
-// Not `@smoke` (studio-smoke is advisory and the smoke set stays lean) — this runs nightly, ~5s.
+// Not `@smoke` (studio-smoke is advisory and the smoke set stays lean) — this runs weekly, ~5s.
 import { expect, gotoStudio, slideCount, test } from './studio-fixture';
 
 test('a paginated deck paints its true page number on the slice path', async ({ page }) => {

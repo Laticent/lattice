@@ -1,3 +1,4 @@
+// @critical: versions, backup and restore
 import { createHash } from 'node:crypto';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { DECKS } from '../src/components/studio/decks';

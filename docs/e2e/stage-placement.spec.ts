@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 import { expect, gotoStudio, slideCount, test } from './studio-fixture';
 
 // ── THE PROJECTOR PATH ───────────────────────────────────────────────────────

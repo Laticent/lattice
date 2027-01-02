@@ -1,3 +1,4 @@
+// @critical: present: details and narration
 // A narrated webpage export on a CLOUD voice, against a provider that rate-limits part-way through. It drives the voice
 // scheduler (docs/src/playground/voice-scheduler.js) through the real Studio export, end to end
 // (2026-11-11-voice-synthesis-spine.md §3.3, the raise loop on PR #3140).
