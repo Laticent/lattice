@@ -1205,6 +1205,18 @@ describe('what you share (2026-10-12)', () => {
 		return { ...t, copies };
 	}
 
+	it('Undo of a slide that someone else has written in leaves it there, and says so', async () => {
+		const t = await typingHost();
+		const was = t.y.toString();
+		const added = `${was}\n\n---\n\n# New\n\nmine`;
+		expect(t.h.collab()?.write(was, added)).toBe(true);
+		const both = t.peer((slides) => slides.insert(slides.length, ' and hers'));
+		expect(both).toContain('mine and hers');
+		expect(t.h.collab()?.undo()).toBe(true);
+		expect(t.y.toString()).toContain('\n\n---\n\n# New\n\nmine and hers');
+		expect(t.notes.at(-1)).toBe('Slide kept: someone else wrote on it.');
+	});
+
 	// #4874: a change over the limit went to nobody, nor did anything built on it. It is refused before it goes in.
 	describe('a change that is too big for the session', () => {
 		const NOTE = "That's too big for a live session (over 15 MB, with the slides deleted in it). It wasn't added.";
@@ -1380,6 +1392,36 @@ describe('what you share (2026-10-12)', () => {
 				g.lobbyActions.cancel();
 				expect(g.lobby()).toBeNull();
 			});
+			it('two people are opening it, and nobody has it: both are told', async () => {
+				const { h, g } = await emptyHanded(false);
+				const ben = await enter(h, shell(), 'Ben', deps('ben-deck', {}));
+				await until(() => ben.view().status === 'live', h, g, ben);
+				gone(h);
+				await until(() => g.view().isHost, g, ben);
+				await tick(10_000);
+				await until(() => g.lobby()?.stage === 'no-deck', g, ben);
+				for (let k = 0; k < 12 && ben.lobby()?.stage !== 'no-deck'; k++) {
+					await tick(10_000);
+					await settle(ben);
+				}
+				expect(ben.lobby()?.stage).toBe('no-deck');
+			});
+			it('who is opening it may only view: they are told, but not while the host can still come back', async () => {
+				const { h } = await hostSession();
+				net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+				const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+				await until(() => g.view().status === 'live', h, g);
+				h.actions.setRole(h.view().people.find((p) => p.name === 'Amina')?.id ?? '', 'view');
+				await settle(h, g);
+				gone(h);
+				await settle(g); // the news gets to them
+				await tick(50_000);
+				await settle(g);
+				expect(g.lobby()?.stage).toBe('opening');
+				await tick(12_000);
+				await until(() => g.lobby()?.stage === 'no-deck', g);
+				expect(g.view().status).not.toBe('live');
+			});
 			it('someone else who edits has it: it comes from them', async () => {
 				const { h, g } = await emptyHanded(false);
 				// biome-ignore lint/suspicious/noExplicitAny: her address.
@@ -1410,12 +1452,12 @@ describe('what you share (2026-10-12)', () => {
 		it('very many tiny slides: each stores more than its words, and that counts', async () => {
 			const t = await typingHost();
 			const write = t.h.collab()?.write;
-			const full = `# A\n\n${'a'.repeat(MAX_DECK_BYTES - 60_000)}\n`;
+			const full = `# A\n\n${'a'.repeat(MAX_DECK_BYTES - 20_000)}\n`;
 			expect(write?.(t.y.toString(), full)).toBe(true);
-			expect(write?.(full, full + '\n---\n\nx\n'.repeat(1000))).toBe(false);
+			expect(write?.(full, full + '\n---\n\nx\n'.repeat(150))).toBe(false);
 			expect(t.notes.at(-1)).toBe(NOTE);
 			const view = new EditorView({ state: EditorState.create({ doc: full, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
-			view.dispatch({ changes: { from: full.length, insert: '\n---\n\nx\n'.repeat(1000) } });
+			view.dispatch({ changes: { from: full.length, insert: '\n---\n\nx\n'.repeat(150) } });
 			expect(t.y.toString() === full).toBe(true);
 			view.destroy();
 		});

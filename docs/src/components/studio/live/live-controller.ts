@@ -207,6 +207,8 @@ const AWAY_GRACE_MS = 60_000;
 const TOO_BIG = "That's too big for a live session (over 15 MB, with the slides deleted in it). It wasn't added.";
 
 const bytes = (text: string) => enc.encode(text).length;
+/** Undo of a slide someone added. */
+const STAYS = 'Slide kept: someone else wrote on it.';
 
 /** What is never refused nor measured: typing, not a paste. The limit leaves a megabyte for it. */
 const TYPED = 1000;
@@ -238,23 +240,24 @@ export function roomIn(doc: Y.Doc, size = () => deckBytes(doc)): Fits {
 
 type History = SlideDoc['history'];
 type Step = History['undoStack'][number];
-const textOf = (doc: Y.Doc, ds: Step['deletions'], deleted: boolean): string => {
+const textOf = (doc: Y.Doc, ds: Step['deletions']): string => {
 	let out = '';
 	doc.transact((tr) =>
 		Y.iterateDeletedStructs(tr, ds, (s) => {
-			if (s instanceof Y.Item && s.deleted === deleted && s.content instanceof Y.ContentString) out += s.content.str;
+			if (s instanceof Y.Item && s.deleted && s.content instanceof Y.ContentString) out += s.content.str;
 		}),
 	);
 	return out;
 };
 /** Undo brings back text that others may have filled the room of meanwhile. */
-function guardUndo(um: History, doc: Y.Doc, text: () => string, fits: Fits, refused: () => void): void {
+function guardUndo(slides: SlideDoc, text: () => string, fits: Fits, refused: () => void): void {
+	const { history: um, doc } = slides;
 	for (const way of ['undo', 'redo'] as const) {
 		const run = um[way].bind(um);
 		um[way] = () => {
 			const step = um[`${way}Stack`].at(-1);
-			const back = step ? textOf(doc, step.deletions, true) : '';
-			if (step && !fits(back, text, () => deckBytes(doc) + bytes(back) - bytes(textOf(doc, step.insertions, false)))) {
+			const back = step ? textOf(doc, step.deletions) : '';
+			if (step && !fits(back, text, () => deckBytes(doc) + bytes(back) - bytes(slides.freedBy(step)))) {
 				refused();
 				// Not "nothing to undo": it is still there, and the person has been told why.
 				return step;
@@ -295,8 +298,9 @@ const newSid = (room: string): { sid: string; mine: Set<string> } => {
 const CLASH = "Your change clashed with another edit. Check and try again.";
 /** A member re-sends waiting lines this often, whatever else happens (inversion round 3, item 3). */
 const RESEND_MS = 15_000;
-/** How long a browser that hosts without the deck waits for somebody who has it. */
-const DECK_WAIT_MS = 10_000;
+/** How long a browser without the deck waits for somebody who has it, while it hosts itself and while the host is away. That one can
+ *  be back after a reload, or somebody else takes over. */
+const [DECK_WAIT_MS, HOST_WAIT_MS] = [10_000, 60_000];
 /** Seconds between reads of the network path to each member. */
 const PATHS_EVERY = 5;
 const enc = new TextEncoder();
@@ -405,7 +409,7 @@ function holdHostLock(room: string): Promise<(() => void) | null> {
 			.catch(() => resolve(() => {}));
 	});
 }
-type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
+type AwState = { deck?: boolean; peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
 /** The panels and views presence may name (live-model.ts types them; the lists live here, with the lazy code). */
 const LIVE_PANELS: readonly LiveDoing['panel'][] = ['coach', 'lenses', 'library', 'live'];
 const LIVE_VIEWS: readonly LiveDoing['view'][] = ['compose', 'foundry', 'article'];
@@ -538,6 +542,7 @@ type Runtime = {
 	gotDoc: boolean;
 	/** Guest: the deck is too big to get here. */
 	tooBig?: boolean;
+	deckTimer?: ReturnType<typeof setTimeout>;
 	disposers: Array<() => void>;
 	/** The host lock (`navigator.locks`), held while this tab hosts. */
 	release: (() => void) | null;
@@ -573,6 +578,7 @@ export function cleanRelPos(x: unknown): Record<string, unknown> | null {
 const AWARENESS_FIELDS: Readonly<Record<string, FieldCleaner>> = {
 	slide: (v) => (Number.isInteger(v) && (v as number) >= 0 ? v : undefined),
 	slideHidden: (v) => (v === true ? true : undefined),
+	deck: (v) => (v === true ? true : undefined),
 	editingAt: (v) => (typeof v === 'number' ? v : undefined),
 	summon: (v, sender) => {
 		const sm = v as { slide?: unknown; n?: unknown } | undefined;
@@ -1208,6 +1214,8 @@ export class LiveController {
 		// `setLocalStateField`. A field they have turned off never reaches the awareness state, so it never
 		// reaches anyone (the receiving side rebuilds each state from a whitelist, so it cannot be forged either).
 		const setField = aw.setLocalStateField.bind(aw);
+		// Whether this browser has the deck, so that somebody without it knows if anyone can send it.
+		setField('deck', !!args.host);
 		aw.setLocalStateField = (field: string, value: unknown) => {
 			if (field === 'cursor' && !this.share.cursor) return;
 			if (field === 'editingAt' && !this.share.typing) return;
@@ -1239,6 +1247,7 @@ export class LiveController {
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc && slides.arrived) {
 					rt.gotDoc = true;
+					aw.setLocalStateField('deck', true);
 					this.maybeOpenShared();
 				}
 			},
@@ -1295,7 +1304,8 @@ export class LiveController {
 			this.host.notify(TOO_BIG);
 			return false;
 		});
-		guardUndo(slides.history, doc, text, fits, () => this.host.notify(TOO_BIG));
+		slides.onStays = () => this.host.notify(STAYS);
+		guardUndo(slides, text, fits, () => this.host.notify(TOO_BIG));
 		const ext = [refuseTooBig, sessionEditor(slides, aw), EditorView.updateListener.of((u) => this.checkLink(u))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
@@ -1431,6 +1441,7 @@ export class LiveController {
 						() => {},
 					);
 				}
+				if (s.isHost !== prev.isHost || s.hostAway !== prev.hostAway) this.awaitDeck(r);
 				if (prev.stage === 'live' && s.stage === 'live') {
 					if (!prev.isHost && s.isHost) this.onTookOver(r);
 					else if (prev.isHost && !s.isHost) this.onSteppedDown(r);
@@ -1482,7 +1493,7 @@ export class LiveController {
 			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.guarded(mine ? 'typing' : 'text', () => this.host.setSource(next));
 		};
 		slides.observe(mirror);
-		r.disposers.push(() => slides.destroy());
+		r.disposers.push(() => slides.destroy(), () => clearTimeout(r.deckTimer));
 		// My typing, for the "editing" mark.
 		let lastEdit = 0;
 		const onLocalEdit = ({ by }: SlideEvent) => {
@@ -1902,8 +1913,7 @@ export class LiveController {
 		clearJoinIntent();
 		void this.saveHost();
 		this.sys('The host left, so you are hosting now');
-		if (!r.gotDoc) return this.awaitDeck(r);
-		this.host.notify('The host left, so you are hosting the session now.');
+		if (r.gotDoc) this.host.notify('The host left, so you are hosting the session now.');
 	}
 
 	/** A reload of this tab joins the session again. */
@@ -2236,18 +2246,20 @@ export class LiveController {
 		return true;
 	}
 
-	/** Hosting, since the host went away, without the deck: someone else who edits sends it (who only views sends nothing). While
-	 *  nobody does, this session is over. Right after the takeover nobody is listed: the others come back one by one. */
+	/** The host is away, or this browser took over, before the deck was here. Someone else who edits sends it once the line to them works
+	 *  (who only views sends nothing). If nobody has it, the joining screen says so and this browser leaves. */
 	private awaitDeck(r: Runtime) {
-		const timer = setTimeout(() => {
-			const s = r.session.getState();
-			if (this.rt !== r || !s.isHost || r.gotDoc) return;
-			if (s.members.some((m) => m.role === 'edit')) return this.awaitDeck(r);
+		clearTimeout(r.deckTimer);
+		const { isHost, hostAway } = r.session.getState();
+		if (r.gotDoc || !(isHost || hostAway)) return;
+		r.deckTimer = setTimeout(() => {
+			if (this.rt !== r || r.gotDoc) return;
+			const edits = new Set(r.session.getState().members.flatMap((m) => (m.role === 'edit' ? [m.id] : [])));
+			if ([...r.aw.getStates()].some(([client, st]) => (st as AwState).deck && edits.has(r.owner.get(client) ?? ''))) return this.awaitDeck(r);
 			this.teardown('leave');
 			this.over = 'no-deck';
 			this.host.rerender();
-		}, DECK_WAIT_MS);
-		r.disposers.push(() => clearTimeout(timer));
+		}, isHost ? DECK_WAIT_MS : HOST_WAIT_MS);
 	}
 
 	/** Guest: the host said whether the deck is too big to get here. */

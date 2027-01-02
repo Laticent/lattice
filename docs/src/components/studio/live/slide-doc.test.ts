@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
@@ -214,6 +214,64 @@ it('a slide someone adds stays whole when that is taken back, once somebody else
 	const { ann, ben, sync } = withNew('# New\n\nhers');
 	put(ben, 'hers', ' and his');
 	sync();
+	const told = vi.fn();
+	ann.onStays = told;
+	const kept = DECK.replace('# Two', '# New\n\nhers and his\n\n---\n\n# Two');
+	ann.history.undo();
+	expect(told).toHaveBeenCalledTimes(1);
+	agree(sync, [ann, ben], kept);
+	ann.history.redo();
+	ann.history.undo();
+	agree(sync, [ann, ben], kept);
+});
+
+it('words of somebody else that an Undo brought back still count as theirs', () => {
+	for (const [me, other] of [[0, 1], [1, 0]]) {
+		for (const times of [1, 2]) {
+			const { decks, sync } = people(DECK, 2);
+			const [ann, ben] = [decks[me], decks[other]];
+			ann.history.captureTimeout = 0;
+			const x = addSlideAfter(DECK, 0, '# New\n\nhers');
+			ann.write(x.source, { slide: x.active, moved: x.moved });
+			sync();
+			put(ben, 'hers', '\n- HIS point');
+			sync();
+			const was = ann.toString();
+			for (let k = 0; k < times; k++) {
+				ann.write(ann.toString().replace('\n- HIS point', ''));
+				sync();
+				ann.history.undo();
+				agree(sync, [ann, ben], was);
+			}
+			ann.history.undo();
+			agree(sync, [ann, ben], was);
+		}
+	}
+});
+
+it('an Undo frees the room of words typed in a slide, and none of a new slide', () => {
+	const { decks: [ann] } = people(DECK, 1);
+	const last = () => ann.freedBy(ann.history.undoStack.at(-1) as (typeof ann.history.undoStack)[number]);
+	put(ann, 'line b', ' more');
+	expect(last()).toBe(' more');
+	ann.history.stopCapturing();
+	const x = addSlideAfter(ann.toString(), 0, '# New\n\nhers');
+	ann.write(x.source, { slide: x.active, moved: x.moved });
+	expect(last().trim()).toBe('');
+});
+
+it('after a slide that stays, the next Undo takes back the step before it', () => {
+	const { decks: [ann, ben], sync } = people(DECK, 2);
+	ann.history.captureTimeout = 0;
+	put(ann, 'line b', ' ann');
+	const before = ann.toString();
+	const x = addSlideAfter(before, 0, '# New\n\nhers');
+	ann.write(x.source, { slide: x.active, moved: x.moved });
+	sync();
+	put(ben, 'hers', ' and his');
+	sync();
+	ann.history.undo();
+	expect(ann.toString()).toContain('line b ann');
 	ann.history.undo();
 	agree(sync, [ann, ben], DECK.replace('# Two', '# New\n\nhers and his\n\n---\n\n# Two'));
 });
@@ -224,6 +282,7 @@ it('a slide someone adds goes when that is taken back, with the breaks somebody 
 		if (typed) put(ben, 'hers', typed);
 		sync();
 		const was = ann.toString();
+		ann.onStays = () => expect.unreachable('it goes');
 		ann.history.undo();
 		agree(sync, [ann, ben], DECK);
 		ann.history.redo();
