@@ -710,6 +710,8 @@ const STOP_ICON = icon('<rect x="5" y="5" width="14" height="14" rx="1.5"/>');
 const LOW = 'min(78px, 12vh)';
 
 type Side = 'top' | 'bottom' | 'low';
+/** The `bottom` of a bar at each place it can stand. */
+const BOTTOM: Record<Side, string> = { top: '', bottom: LOW, low: 'max(14px, env(safe-area-inset-bottom, 0px))' };
 const insetAt = (side: Side): number => (side === 'bottom' ? 78 : 14);
 /** Where a bar may stand, its usual edge first. */
 const placesFrom = (usual: 'top' | 'bottom'): Side[] => (usual === 'top' ? ['top', 'bottom', 'low'] : ['bottom', 'top', 'low']);
@@ -919,6 +921,60 @@ function buildButtons(doc: Document, onExit: () => void, controls?: StageControl
 	return { exit, setPaused, backing: 90 };
 }
 
+/** What the caption says while it has nothing to say: how to stop, pause or take over. */
+function hintFor(controls?: StageControls): string {
+	if (!controls) return HINT;
+	return controls.onPause ? HINT_PAUSE : HINT_STOP;
+}
+
+/** The lone ✕ is a circle of its own; the group of buttons is a row, with a backing when it stands in a corner. */
+function exitStyle(group: boolean, px: number, bg?: string): string {
+	if (!group) {
+		return (
+			`flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:grid;place-items:center;width:${px}px;height:${px}px;` +
+			`border-radius:50%;color:var(--vt-exit-ink);background:${bg ?? 'var(--vt-exit-bg)'};`
+		);
+	}
+	const row = 'flex:none;position:relative;pointer-events:none;display:flex;align-items:center;gap:4px;';
+	return bg ? `${row}padding:4px;border-radius:calc(var(--vt-control-radius) + 4px);background:${bg};` : row;
+}
+
+const barShape = (controls?: StageControls): string => (controls ? 'gap:10px;padding:6px 9px 6px 14px;' : 'align-items:center;gap:11px;padding:9px 9px 9px 15px;');
+
+/** The buttons stand at the edge the bar stands on, so a longer line grows the bar away from them. */
+function pinButtons(dock: HTMLElement, top: boolean, controls?: StageControls): void {
+	if (controls) dock.style.alignItems = top ? 'flex-start' : 'flex-end';
+}
+
+/** The words of a bar: the pulse dot, which belongs to their first line however many follow, and what Play and Stop do
+ *  while the tour is paused. */
+function barWords(doc: Document, narration: HTMLElement, setButtons: BuiltDock['setPaused']): { el: HTMLElement; setPaused: BuiltDock['setPaused'] } {
+	const el = doc.createElement('div');
+	el.style.cssText = 'flex:1 1 0;min-width:0;align-self:center;position:relative;padding-left:20px;line-height:1.35;font-size:var(--vt-caption-size,13.5px);';
+	const dot = doc.createElement('span');
+	dot.setAttribute('aria-hidden', 'true');
+	dot.style.cssText = `position:absolute;left:0;top:calc(.675em - 4.5px);width:9px;height:9px;border-radius:50%;background:${A};box-shadow:0 0 0 0 ${A};animation:vetrinaPulse 1.8s ease-out infinite;`;
+	narration.style.cssText = 'font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
+	const help = doc.createElement('small');
+	help.setAttribute('aria-hidden', 'true'); // the buttons' own names say it
+	help.textContent = PAUSED_HELP;
+	help.style.cssText = 'font-size:.9em;color:var(--vt-caption-hint);';
+	const show = (on: boolean) => {
+		help.hidden = !on;
+		help.style.display = on ? 'block' : 'none';
+	};
+	show(false);
+	el.append(dot, narration, help);
+	if (!setButtons) return { el, setPaused: undefined };
+	return {
+		el,
+		setPaused: (on, canContinue) => {
+			show(on && canContinue);
+			return setButtons(on, canContinue);
+		},
+	};
+}
+
 function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bottom', onExit: () => void, controls?: StageControls): BuiltDock {
 	// 'none' — a bare POINTER LAYER for a host that owns its own chrome and its own exit (the
 	// Guide rung). An empty, zero-size, inert node keeps every dock-shaped call site
@@ -947,7 +1003,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	narration.setAttribute('aria-live', 'polite');
 	narration.setAttribute('aria-atomic', 'true');
 	const setNarration = (text: string): void => {
-		narration.textContent = text || (controls ? (controls.onPause ? HINT_PAUSE : HINT_STOP) : HINT);
+		narration.textContent = text || hintFor(controls);
 		narration.style.color = text ? 'var(--vt-caption-ink)' : 'var(--vt-caption-hint)';
 	};
 
@@ -957,11 +1013,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	const { exit, setPaused: setButtons, backing } = buildButtons(doc, onExit, controls);
 	// `position:relative` anchors the phone's 44px hit area (`ensureDefaultTokens`); the corner
 	// styles append `position:absolute`, which anchors it just as well.
-	const exitCircle = (px: number, bg = 'var(--vt-exit-bg)') =>
-		controls
-			? `flex:none;position:relative;pointer-events:none;display:flex;align-items:center;gap:4px;${bg === 'var(--vt-exit-bg)' ? '' : `padding:4px;border-radius:calc(var(--vt-control-radius) + 4px);background:${bg};`}`
-			: `flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:grid;place-items:center;width:${px}px;height:${px}px;` +
-		`border-radius:50%;color:var(--vt-exit-ink);background:${bg};`;
+	const exitCircle = (px: number, bg?: string) => exitStyle(!!controls, px, bg);
 
 	let setPaused = setButtons;
 
@@ -1175,7 +1227,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 			top = side === 'top';
 			inset = insetAt(side);
 			dock.style.top = top ? '14px' : '';
-			dock.style.bottom = top ? '' : side === 'low' ? 'max(14px, env(safe-area-inset-bottom, 0px))' : LOW;
+			dock.style.bottom = BOTTOM[side];
 		};
 		if (caption === 'progress') {
 			dock.style.cssText =
@@ -1211,39 +1263,17 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 			// With the tour's buttons its height has a floor: three lines of text on an upright phone, where most lines are
 			// two or three long, and one row of buttons elsewhere. So it stays one size from line to line, and the buttons are
 			// pinned to the edge the bar stands on: when a line is longer than that, the bar grows away from them.
-			const shape = controls ? `gap:10px;padding:6px 9px 6px 14px;${glass}` : `align-items:center;gap:11px;padding:9px 9px 9px 15px;${glass}`;
 			dock.style.cssText =
 				`position:absolute;box-sizing:border-box;left:50%;transform:translateX(-50%);${edge};z-index:10;width:calc(100% - 24px);max-width:680px;` +
-				`display:flex;border-radius:var(--vt-caption-radius);${shape}` +
+				`display:flex;border-radius:var(--vt-caption-radius);${barShape(controls)}${glass}` +
 				'pointer-events:none;opacity:0;transition:opacity .3s ease;';
-			// The dot belongs to the first line of the text, however many follow.
-			const words = doc.createElement('div');
-			words.style.cssText = 'flex:1 1 0;min-width:0;align-self:center;position:relative;padding-left:20px;line-height:1.35;font-size:var(--vt-caption-size,13.5px);';
-			const dot = doc.createElement('span');
-			dot.setAttribute('aria-hidden', 'true');
-			dot.style.cssText = `position:absolute;left:0;top:calc(.675em - 4.5px);width:9px;height:9px;border-radius:50%;background:${A};box-shadow:0 0 0 0 ${A};animation:vetrinaPulse 1.8s ease-out infinite;`;
-			narration.style.cssText = 'font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
-			const help = doc.createElement('small');
-			help.setAttribute('aria-hidden', 'true'); // the buttons' own names say it
-			help.textContent = PAUSED_HELP;
-			help.hidden = true;
-			help.style.cssText = 'font-size:.9em;color:var(--vt-caption-hint);';
-			words.append(dot, narration, help);
-			dock.append(words, exit);
+			const words = barWords(doc, narration, setButtons);
+			dock.append(words.el, exit);
 			exit.style.cssText += exitCircle(27);
-			setPaused =
-				setButtons &&
-				((on, canContinue) => {
-					help.hidden = !(on && canContinue);
-					help.style.display = help.hidden ? 'none' : 'block';
-					return setButtons(on, canContinue);
-				});
-			setPaused?.(false, false);
-			const toEdge = () => {
-				if (controls) dock.style.alignItems = top ? 'flex-start' : 'flex-end';
-			};
+			setPaused = words.setPaused;
+			const toEdge = () => pinButtons(dock, top, controls);
 			toEdge();
-			if (controls) dock.classList.add('vetrina-bar'); // its height and the buttons' arrangement: `ensureDefaultTokens`
+			dock.classList.toggle('vetrina-bar', !!controls); // its height and the buttons' arrangement: `ensureDefaultTokens`
 			const moveTo = setSide;
 			setSide = (side) => {
 				moveTo?.(side);
@@ -1276,6 +1306,45 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 function keepPressesIn(layer: HTMLElement, controls?: StageControls): void {
 	if (!controls) return;
 	for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'focusin', 'focusout', 'keydown', 'keyup']) layer.addEventListener(t, (e) => e.stopPropagation());
+}
+
+/** A bar that leaves from under a finger takes the press with it: the browser sends the click to what is there now. So
+ *  while one of its buttons is pressed, and until the click that follows, `held` is true; then `free` runs. */
+function holdWhilePressed(dock: HTMLElement, free: () => void): { held: () => boolean; end: () => void } {
+	const buttons = dock.querySelector('.vetrina-controls');
+	let pressed = false;
+	let letGo = 0;
+	const releaseIn = (ms: number): void => {
+		window.clearTimeout(letGo);
+		letGo = window.setTimeout(() => {
+			if (!pressed) return;
+			pressed = false;
+			free();
+		}, ms);
+	};
+	const onLifted = (): void => {
+		if (pressed) releaseIn(CLICK_DUE_MS);
+	};
+	const life = new AbortController();
+	const listen = { capture: true, signal: life.signal };
+	buttons?.addEventListener(
+		'pointerdown',
+		() => {
+			pressed = true;
+			releaseIn(8000); // in case the finger is lifted where nobody tells us
+		},
+		listen,
+	);
+	buttons?.addEventListener('click', () => releaseIn(0), listen);
+	window.addEventListener('pointerup', onLifted, listen);
+	window.addEventListener('pointercancel', onLifted, listen);
+	return {
+		held: () => pressed,
+		end: () => {
+			window.clearTimeout(letGo);
+			life.abort();
+		},
+	};
 }
 
 export function createStage(opts: StageOptions): Stage {
@@ -1561,36 +1630,10 @@ export function createStage(opts: StageOptions): Stage {
 		setDockSide?.(at);
 		relayout();
 	};
-	// A bar that leaves from under a finger takes the press with it: the browser sends the click to what is there now.
-	// So while one of its buttons is pressed, and until the click that follows, the bar stays where it is.
-	let pressed = false;
-	let letGo = 0;
-	const release = (): void => {
-		window.clearTimeout(letGo);
-		if (!pressed) return;
-		pressed = false;
-		stepAside();
-	};
-	const releaseIn = (ms: number): void => {
-		window.clearTimeout(letGo);
-		letGo = window.setTimeout(release, ms);
-	};
-	const onLifted = (): void => {
-		if (pressed) releaseIn(CLICK_DUE_MS);
-	};
-	const buttons = setDockSide && dock.querySelector('.vetrina-controls');
-	if (buttons) {
-		buttons.addEventListener('pointerdown', () => {
-			pressed = true;
-			releaseIn(8000); // in case the finger is lifted where nobody tells us
-		});
-		buttons.addEventListener('click', () => releaseIn(0), { capture: true });
-		window.addEventListener('pointerup', onLifted, { capture: true });
-		window.addEventListener('pointercancel', onLifted, { capture: true });
-	}
+	const finger = holdWhilePressed(dock, () => stepAside());
 	/** Try each place in turn and measure it there, all before the browser paints. */
 	function stepAside(): void {
-		if (destroyed || pressed || !setDockSide) return;
+		if (destroyed || finger.held() || !setDockSide) return;
 		const aim = lastAim?.width && lastAim.height ? lastAim : null;
 		const own = opts.theme?.keepClear?.()?.getBoundingClientRect();
 		let best: Side = placement;
@@ -3507,9 +3550,7 @@ export function createStage(opts: StageOptions): Stage {
 			destroyed = true;
 			window.clearTimeout(reaimTimer);
 			window.clearTimeout(sayTimer);
-			window.clearTimeout(letGo);
-			window.removeEventListener('pointerup', onLifted, { capture: true });
-			window.removeEventListener('pointercancel', onLifted, { capture: true });
+			finger.end();
 			window.removeEventListener('resize', onViewportResize);
 			window.removeEventListener('scroll', onViewerScroll, { capture: true }); // no-op when it was never added
 			if (scrollRaf) cancelAnimationFrame(scrollRaf);

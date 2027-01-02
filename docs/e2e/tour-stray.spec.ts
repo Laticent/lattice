@@ -308,7 +308,12 @@ async function flail(page: Page, times: number, over: () => Promise<boolean>): P
 		// The tour's own buttons are the one place a press should do something.
 		if (await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('.vetrina-stage'), [x, y])) continue;
 		if (rand() < 0.5) await press(page, x, y);
-		else await page.keyboard.press(KEYS[Math.floor(rand() * KEYS.length)]);
+		else {
+			const key = KEYS[Math.floor(rand() * KEYS.length)];
+			// Tab can reach those buttons too, and Space or Enter on Stop is a way to end the tour, not a stray key.
+			if (/Enter$|^ $/.test(key) && (await page.evaluate(() => !!document.activeElement?.closest('.vetrina-stage')))) continue;
+			await page.keyboard.press(key);
+		}
 		done++;
 	}
 	return done;
