@@ -370,6 +370,47 @@ describe('useTouchHold: the tapped field stays in view when the keyboard shorten
 		coarse.mockRestore();
 	});
 
+	it('a row above that grows brings the field back at once, unless a finger has scrolled the panel', async () => {
+		const seen: { grow: () => void; rows: Set<Element> }[] = [];
+		vi.stubGlobal('ResizeObserver', class {
+			rows = new Set<Element>();
+			grow: () => void;
+			constructor(grow: () => void) { this.grow = grow; seen.push(this); }
+			observe(row: Element) { this.rows.add(row); }
+			unobserve() {}
+			disconnect() { this.rows.clear(); }
+		});
+		fakeViewport(700);
+		const coarse = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: !q.includes('hover'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+		const view = render(<Panel picture />);
+		const body = view.getByTestId('body');
+		const row = view.getByTestId('picture');
+		const field = view.getByLabelText('field');
+		let above = 0;
+		Object.defineProperty(body, 'scrollHeight', { value: 2000 });
+		Object.defineProperty(body, 'clientHeight', { value: 200 });
+		inner(body, () => new DOMRect(0, 100, 300, 200));
+		inner(field, () => new DOMRect(0, 150 + above - body.scrollTop, 300, 40));
+		await touchWork();
+		field.focus();
+		await new Promise(requestAnimationFrame);
+		expect(body.scrollTop).toBe(0);
+		const grow = (px: number) => {
+			above += px;
+			for (const o of seen) if (o.rows.has(row)) o.grow();
+			return body.scrollTop;
+		};
+		expect(grow(300)).toBe(150 + 300 + 40 + 12 - 300);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 0;
+		expect(grow(50)).toBe(0);
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(grow(50)).toBe(150 + 400 + 40 + 12 - 300);
+		view.unmount();
+		expect(seen.every((o) => !o.rows.size)).toBe(true);
+		coarse.mockRestore();
+	});
+
 	it('of a text taller than the room, the line with the caret comes up to 12px above the edge', async () => {
 		// jsdom measures nothing: the caret's line is 500px down in the text, and the field shows all of it.
 		Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [new DOMRect(0, 500, 1, 20)] });

@@ -3,8 +3,8 @@
 // The loading screen (studio.astro #studio-ssr-shell) draws the app's own buttons and is inert, so a press on it used to be
 // lost. On a phone that is the first few seconds of every visit.
 //
-//   installEarlyPress   runs inline in studio.astro, before any module. It is serialized with toString(), so it closes
-//                       over nothing.
+//   installEarlyPress   runs inline in studio.astro, AHEAD of the loading screen, so no button is ever on screen before it
+//                       listens. It looks the screen up at each press. It is serialized with toString(), so it closes over nothing.
 //   window.__studioEarly   what it kept: the button's NAME, its `aria-label` or the `data-demo` value the app's button carries.
 //   pressEarly          the app's half: presses its visible button of that name, once.
 //
@@ -51,11 +51,10 @@ export function pressEarly(name: string): void {
 }
 
 export function installEarlyPress(skip: string[], liveKeys: string[]): void {
-	const shell = document.getElementById('studio-ssr-shell');
 	const cover = document.getElementById('studio-early');
 	const cancel = cover?.querySelector('button');
 	const say = cover?.nextElementSibling;
-	if (!shell || !cover || !cancel) return;
+	if (!cover || !cancel) return;
 	const stop = new AbortController();
 	let down = '';
 	let from = { x: 0, y: 0, at: 0 };
@@ -96,8 +95,9 @@ export function installEarlyPress(skip: string[], liveKeys: string[]): void {
 	/** The kept button under this pointer. The screen is inert, so a press on it lands on the page itself,
 	 *  or on the layer that catches taps while a press waits. */
 	const at = (e: PointerEvent) => {
+		const shell = document.getElementById('studio-ssr-shell');
 		const onPage = e.target === document.body || e.target === document.documentElement || e.target === say;
-		if (!onPage || !e.isPrimary || e.button > 0 || late || shell.dataset.handoff || spokenFor()) return;
+		if (!shell || !onPage || !e.isPrimary || e.button > 0 || late || shell.dataset.handoff || spokenFor()) return;
 		return [...shell.querySelectorAll<HTMLElement>('button:enabled')].find((b) => !skip.includes(nameOf(b)) && covers(b, e));
 	};
 	const on = (type: string, run: (e: never) => void, target: EventTarget = document) => target.addEventListener(type, run as EventListener, { capture: true, signal: stop.signal });

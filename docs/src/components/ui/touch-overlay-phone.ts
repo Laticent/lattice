@@ -150,7 +150,8 @@ function revealInBox(field: HTMLElement): void {
  * surface after the tap, and iOS then leaves the field where it was, below the edge, until the first letter. So it is scrolled
  * into view as it takes focus, at a tap in it, and each time the visible height changes. In between a finger scrolls freely, and
  * once it has, a small change (Safari's bar, the keyboard's row of suggestions) leaves the panel where the person put it, until
- * the next tap or letter. It compares the
+ * the next tap or letter. A row above the field that grows meanwhile (a notice, a picture that arrives) would push it below the
+ * edge with nothing else to bring it back, so a change of size around it counts as well. It compares the
  * field with its box, which the keyboard shortens, and never with the screen, which iOS does not. Not CSS scroll snapping:
  * `mandatory` holds the panel against a finger, and `proximity` misses a field far from the middle.
  */
@@ -169,9 +170,19 @@ function keepInView(): () => void {
 	const onType = () => {
 		scrolledAt = 0;
 	};
+	// It answers before the frame is drawn, so the field is never seen to leave. Sizes and not the field's own place: a screen
+	// reader scrolls the panel without a touch, and the field must not pull it back.
+	const sizes = new ResizeObserver(() => {
+		if (!scrolledAt) reveal();
+	});
 	const onFocus = () => {
 		scrolledAt = 0;
 		later();
+		sizes.disconnect();
+		if (!typing()) return;
+		for (let el = document.activeElement; el?.parentElement && !el.matches(DIALOG); el = el.parentElement) {
+			for (const row of el.parentElement.children) sizes.observe(row);
+		}
 	};
 	// The caret is where the finger was only now: the focus came first. A tap on a button that leaves the focus is not one.
 	const onClick = (e: MouseEvent) => {
@@ -183,13 +194,14 @@ function keepInView(): () => void {
 		if (!scrolledAt || scrolledAt - height > KEYBOARD_MIN) onFocus();
 		else if (height - scrolledAt > KEYBOARD_MIN) scrolledAt = height; // it went away: the next one counts from here
 	};
-	later(); // a field that took focus as the overlay opened
+	onFocus(); // a field that took focus as the overlay opened
 	document.addEventListener('focusin', onFocus);
 	document.addEventListener('click', onClick);
 	document.addEventListener('input', onType);
 	document.addEventListener('touchmove', onScroll, { passive: true });
 	viewport?.addEventListener('resize', onResize);
 	return () => {
+		sizes.disconnect();
 		document.removeEventListener('focusin', onFocus);
 		document.removeEventListener('click', onClick);
 		document.removeEventListener('input', onType);
