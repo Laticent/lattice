@@ -139,7 +139,6 @@ test('where the runtime places the labels, a font that lands after the labels ar
   const fonts = [];
   const html = fs
     .readFileSync(OUT, 'utf8')
-    .replace(/<script\b[\s\S]*?<\/script>/g, '')
     .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/gi, '')
     .replace(/url\((["']?)data:(?:font|application)[^)"',]*,([^)"']+)\1\)/g, (_m, _q, data) => `url(/font/${fonts.push(Buffer.from(data, 'base64')) - 1})`)
     // In the page itself: a browser opens six connections to a host, and the held fonts take them all.
@@ -154,6 +153,8 @@ test('where the runtime places the labels, a font that lands after the labels ar
       res.setHeader('content-type', 'font/woff2');
       return res.end(fonts[Number(req.url.slice(6))]);
     }
+    // The export's own script places the labels too: the browser runs none of the page's scripts, only the test's.
+    res.setHeader('content-security-policy', "script-src 'none'");
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.end(html);
   });
@@ -162,7 +163,8 @@ test('where the runtime places the labels, a font that lands after the labels ar
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
     await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
-    await page.addScriptTag({ content: placer });
+    await page.evaluate(`${placer};globalThis.placer = placer;`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('ol.picture-callouts[data-placed]').length), 0, 'nothing is placed yet');
     // One pass and no more: the whole runtime can run a second one of its own, which would hide a placer that never looks again.
     await page.evaluate(() => globalThis.placer.applyToDom(document));
     const chip = () => page.evaluate(() => document.querySelector('ol.picture-callouts[data-style="chip"] li').style.width);
