@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { dismissNotice, type NoticeHandle, notifySticky } from '@/lib/notify';
-import { dropWords, inAnotherTab, onWaitingWords, waitingWords } from './waiting-words';
+import { dropWords, inAnotherTab, onWaitingWords, type WaitingWords, waitingWords } from './waiting-words';
 
 const NOT_ON_SLIDE = 'Words not on your slide yet are waiting in Slide settings.';
 
@@ -22,6 +22,15 @@ function goToBox(id: string): void {
 		box?.focus({ preventScroll: true });
 	};
 	look();
+}
+
+/** What to say about the words that wait, and whose box Show goes to. `missing`: those that are not on their slide. */
+function notice(gone: WaitingWords | undefined, missing: readonly WaitingWords[], said: string): { words: string; at?: string } {
+	if (gone) return { words: 'Your words for a deleted slide are kept in Slide settings.', at: gone.id };
+	const first = missing.find((w) => said === NOT_ON_SLIDE || !told.has(w.id));
+	if (!first) return { words: '' };
+	for (const w of missing) told.add(w.id);
+	return { words: NOT_ON_SLIDE, at: first.id };
 }
 
 /**
@@ -50,6 +59,16 @@ export function useWaitingWordsNotice(deckId: string, shown: boolean, open: () =
 			now.current.open();
 			goToBox(id);
 		};
+		/** Judge each of them once, and drop the first that is on its slide, then or now. */
+		const dropArrived = (kept: readonly WaitingWords[], reached: NonNullable<typeof arrived>): boolean => {
+			for (const w of kept.filter((k) => !judged.has(k.id))) {
+				judged.add(w.id);
+				if (!reached(w, opened) && !reached(w, now.current.slides)) continue;
+				dropWords(deckId, w.id);
+				return true;
+			}
+			return false;
+		};
 		const say = () => {
 			if (over) return;
 			const list = waitingWords(deckId);
@@ -61,19 +80,16 @@ export function useWaitingWordsNotice(deckId: string, shown: boolean, open: () =
 					say();
 				});
 			}
-			for (const w of arrived ? kept.filter((k) => !judged.has(k.id)) : []) {
-				judged.add(w.id);
-				// Dropping them runs this again, on what is left.
-				if (arrived?.(w, opened) || arrived?.(w, now.current.slides)) return dropWords(deckId, w.id);
-			}
-			const gone = list.find((w) => w.gone);
-			const first = arrived && kept.find((w) => said === NOT_ON_SLIDE || !told.has(w.id));
-			const words = gone ? 'Your words for a deleted slide are kept in Slide settings.' : first ? NOT_ON_SLIDE : '';
+			// Dropping words runs this again, on what is left.
+			if (arrived && dropArrived(kept, arrived)) return;
+			const { words, at } = notice(
+				list.find((w) => w.gone),
+				arrived ? kept : [],
+				said,
+			);
 			if (words === said) return;
 			said = words;
-			if (first && !gone) for (const w of kept) told.add(w.id);
 			if (up !== null) dismissNotice(up);
-			const at = (gone ?? first)?.id;
 			up = at ? notifySticky(words, { label: 'Show', onClick: () => show(at) }) : null;
 		};
 		say();

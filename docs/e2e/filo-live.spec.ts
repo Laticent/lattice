@@ -1137,15 +1137,20 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await bothHold(pair, (x) => x.includes('@say{about two theirs\n\nabout two mine}'), "one side's words were lost");
 	});
 
+	const aside = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('about two')));
+	/** Type a note on slide two, don't leave its field, and wait until the pause has kept the words. */
+	const keptAtAPause = async (page: Page) => {
+		await openNotesOfTwo(page);
+		await page.getByLabel(/^Say \(voice.* for this slide$/).click();
+		await page.keyboard.insertText('about two');
+		await expect.poll(() => aside(page), { message: 'the pause did not keep the words' }).toBe(true);
+	};
+
 	for (const who of ['host', 'guest'] as const) test(`a note the ${who} typed in a session and did not leave is there after a reload, and the shared deck was not written at the pause`, async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const [page, other] = who === 'host' ? [pair.host, pair.guest] : [pair.guest, pair.host];
-		await openNotesOfTwo(page);
+		await keptAtAPause(page);
 		const say = page.getByLabel(/^Say \(voice.* for this slide$/);
-		await say.click();
-		await page.keyboard.insertText('about two');
-		const aside = () => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('about two')));
-		await expect.poll(aside, { message: 'the pause did not keep the words' }).toBe(true);
 		// A pause writes nothing into the shared deck: a co-editor can be moving this very slide.
 		expect(await sourceOf(page)).not.toContain('about two');
 		expect(await sourceOf(other)).not.toContain('about two');
@@ -1162,11 +1167,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		let page = who === 'host reloads' ? pair.host : pair.guest;
 		const context = page.context();
-		await openNotesOfTwo(page);
-		await page.getByLabel(/^Say \(voice.* for this slide$/).click();
-		await page.keyboard.insertText('about two');
-		const aside = () => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('about two')));
-		await expect.poll(aside, { message: 'the pause did not keep the words' }).toBe(true);
+		await keptAtAPause(page);
 		if (who === 'host reloads') await page.reload();
 		else {
 			const url = new URL(page.url());
@@ -1179,7 +1180,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		const there = (await sourceOf(page)).includes('@say{about two}');
 		const said = async () => !(await noNotice(page, 'Words not on your slide yet'));
 		// Kept, and said, exactly when the slide does not have them.
-		await expect.poll(async () => [await aside(), await said()], { message: `on their slide: ${there}` }).toEqual([!there, !there]);
+		await expect.poll(async () => [await aside(page), await said()], { message: `on their slide: ${there}` }).toEqual([!there, !there]);
 		await openNotesOfTwo(page);
 		await expect(page.getByLabel(/^Say \(voice.*, not saved$/)).toHaveCount(there ? 0 : 1);
 	});
