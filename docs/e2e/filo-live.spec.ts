@@ -16,7 +16,7 @@ import { fakeKey } from '../src/test/fake-key';
 import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
 import { storagePin } from './storage-pin';
-import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose, waitForStudioPaint } from './studio-fixture';
 import { onVault, savedText, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
@@ -1135,6 +1135,25 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expect(say).toHaveValue('about two theirs');
 		await host.getByRole('button', { name: 'Put on slide 2' }).click();
 		await bothHold(pair, (x) => x.includes('@say{about two theirs\n\nabout two mine}'), "one side's words were lost");
+	});
+
+	test('a note typed in a session and not left is there after a reload, and the shared deck was not written at the pause', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openNotesOfTwo(host);
+		const say = host.getByLabel(/^Say \(voice.* for this slide$/);
+		await say.click();
+		await host.keyboard.insertText('about two');
+		const aside = () => host.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('about two')));
+		await expect.poll(aside, { message: 'the pause did not keep the words' }).toBe(true);
+		// A pause writes nothing into the shared deck: a co-editor can be moving this very slide.
+		expect(await sourceOf(host)).not.toContain('about two');
+		expect(await sourceOf(guest)).not.toContain('about two');
+		await host.reload();
+		await waitForStudioPaint(host);
+		await openNotesOfTwo(host);
+		// On its slide when the last save took it along, and waiting beside the field when it did not.
+		await expect.poll(async () => (await say.inputValue()) || (await host.getByLabel(/^Say \(voice.*, not saved$/).first().inputValue().catch(() => '')), { timeout: 30_000 }).toBe('about two');
 	});
 
 	test('words typed for a slide that a co-editor deletes wait for their author', async ({ browser }, info) => {

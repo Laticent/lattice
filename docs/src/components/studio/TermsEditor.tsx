@@ -16,6 +16,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { TermEntry } from '../../lib/front-matter';
+import { useSaveOnClose } from './save-fields';
 
 /** A registry entry as the reader returns it (`termEntries`). */
 export type TermRecord = TermEntry;
@@ -132,6 +133,7 @@ export function TermsEditor({
 	const remove = (id: string) => setAndCommit(rows.filter((r) => r.id !== id));
 	const add = () => setRows((rs) => [...rs, { id: `t${ROW_SEQ++}`, term: '', pronounce: '', expansion: '', definition: '', silent: false }]);
 	const commitCurrent = () => commit(rows);
+	useSaveOnClose(commitCurrent);
 	const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === 'Enter') e.currentTarget.blur();
 	};

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { PINNED_FIELD_ROW } from '@/components/ui/panel';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
+import { useSaveOnClose } from './save-fields';
 
 /** The selected look for a toggle item: the repo's chip-row pattern (SlideContext.tsx), so the pressed one is plain to see. */
 export const ITEM =
@@ -151,15 +152,7 @@ export function TextRow({ id, value, placeholder, disabled, onCommit, label }: {
 	};
 	// A panel dismissed while the author is still in the field (Escape, a click outside, a swipe on the phone's sheet) unmounts the
 	// input with no blur before it, which would drop what they typed. What was typed is written then, as it is on blur.
-	const latest = React.useRef({ text, value, onCommit });
-	latest.current = { text, value, onCommit };
-	React.useEffect(
-		() => () => {
-			const { text: t, value: v, onCommit: c } = latest.current;
-			if (t !== v) c(t);
-		},
-		[],
-	);
+	useSaveOnClose(() => text !== value && onCommit(text));
 	return (
 		<Input
 			ref={ref}

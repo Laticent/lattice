@@ -96,6 +96,8 @@ export type SlideContextBodyProps = {
 	savedFinish?: SavedFinishMenuEntry[];
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
 	onMutate: WriteSlide;
+	/** The author left a note they were typing. */
+	onWordsDone?: () => void;
 	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
 	pin?: (source: string, who?: string) => void;
 	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
@@ -328,9 +330,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const axes = vocab.exclusiveAxes || {};
 
 	// The four notes (engineering/decisions/2026-11-20-four-notes.md), each a local draft so typing doesn't rewrite
-	// the source per keystroke, committed on blur against the freshest chunk. Each writes its own `<!-- @name{…} -->`
+	// the source per keystroke, saved at each pause and on blur against the freshest chunk. Each writes its own `<!-- @name{…} -->`
 	// (slide-notes.ts) and never touches the slide's other comments.
-	//   @note     speaker notes: Present, the PDF/PPTX notes field
+	//   @note     speaker notes: Present, and the exports that have a place for them (the hint at the field lists them)
 	//   @say      the voice and the captions; it replaces the narration generated from the slide
 	//   @alt      alt text, for someone who cannot see the slide
 	//   @handout  the handout PDF and the player's read view
@@ -825,7 +827,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			{noteHead(<Presentation className="size-3.5 text-[var(--accent)]" />, 'Speaker notes', 'for you, while you present')}
 			{/* Yours alone: the note is not a narration source. It used to be (it outranked the slide's own content),
 			    which is how a private remark reached a recipient's caption track; see narration-resolve.ts. */}
-			{noteHint(<>Shown beside the slide in Present and exported to the PDF and PPTX notes field. Never read aloud, never in the captions. Written as <code className="font-mono">@note{'{…}'}</code>.</>)}
+			{noteHint(<>Shown beside the slide in Present, never read aloud, never in the captions. When you share, notes go into a webpage, a LibreOffice file and an editable PowerPoint, unless you turn on Strip speaker notes. They also go into any file that carries the whole deck. A plain PDF has none. Written as <code className="font-mono">@note{'{…}'}</code>.</>)}
 			<WordsArea
 				words={note}
 				waiting={waiting}

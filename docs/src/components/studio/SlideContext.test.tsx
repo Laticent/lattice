@@ -672,12 +672,12 @@ describe('SlideContextBody controls', () => {
 describe('a field left open in a live session', () => {
 	const SAY = 'Say (voice and captions) for this slide';
 	const [mine, theirs] = ['# Mine', '# Theirs'];
-	async function live() {
+	async function live(shared = true) {
 		const onMutate = vi.fn();
 		const pin = vi.fn();
 		const onResetChange = vi.fn();
 		const at = (chunk: string, slideNumber: number, source: string, unit = chunk.split('\n')[0]) => (
-			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} placeOf={(u, start) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u ?? start?.slide)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={shared ? pin : undefined} placeOf={(u, start) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u ?? start?.slide)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
 		);
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
@@ -727,6 +727,90 @@ describe('a field left open in a live session', () => {
 		fireEvent.click(p.say());
 		fireEvent.blur(p.say());
 		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: both, at: 1, slide: mine }));
+	});
+
+	/** The panel after a pause in the typing: the words are on their slide, and the field is still the author's. */
+	async function paused() {
+		const p = await live(false);
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine ' } });
+		await vi.waitFor(() => expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined, true));
+		const saved = (p.onMutate.mock.lastCall?.[0] as (c: string) => string)(mine);
+		expect(saved).toContain('@say{about mine}');
+		p.show(saved, 1, saved);
+		expect(p.say().value).toBe('about mine ');
+		return { ...p, saved };
+	}
+
+	it('keeps words that a pause has saved in their field when its slide is deleted in another tab', async () => {
+		const p = await paused();
+		p.show(theirs, 1, theirs);
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .* for a deleted slide$/ }).value).toBe('about mine ');
+	});
+
+	it('goes on with a slide that another tab moved after a pause, not with the one shown in its place', async () => {
+		const p = await paused();
+		const now = `${theirs}\n\n---\n\n${p.saved}`;
+		p.show(theirs, 1, now);
+		expect(p.say().value).toBe('about mine ');
+		fireEvent.change(p.say(), { target: { value: 'about mine, and more' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenLastCalledWith(expect.any(Function), expect.objectContaining({ on: now, at: 1 }));
+		expect(p.say().value).toBe('');
+	});
+
+	it('stops saving at pauses once one was refused, and the words wait when the author leaves', async () => {
+		const p = await live(false);
+		p.onMutate.mockReturnValue(false);
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'one' } });
+		await vi.waitFor(() => expect(p.onMutate).toHaveBeenCalledTimes(1));
+		vi.useFakeTimers();
+		fireEvent.change(p.say(), { target: { value: 'one two' } });
+		vi.advanceTimersByTime(5000);
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		fireEvent.blur(p.say());
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('one two');
+	});
+
+	it('keeps words aside at a pause in a live session, and writes them once, when the author leaves', async () => {
+		const p = await live();
+		const aside = () => localStorage.getItem('feybon-studio-words-') ?? '';
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(p.onMutate).not.toHaveBeenCalled();
+		expect(aside()).toContain('about mine');
+		expect(screen.queryByRole('textbox', { name: /^Say .*, not saved$/ })).toBeNull(); // they are in the field
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		expect(aside()).not.toContain('about mine');
+	});
+
+	it('does not save half a composed word', async () => {
+		const p = await live(false);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.compositionStart(p.say());
+		fireEvent.change(p.say(), { target: { value: 'にほn' } });
+		vi.advanceTimersByTime(5000);
+		expect(p.onMutate).not.toHaveBeenCalled();
+		fireEvent.change(p.say(), { target: { value: '日本' } });
+		fireEvent.compositionEnd(p.say());
+		vi.advanceTimersByTime(1000);
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
 	});
 
 	it('has nothing to reset on the slide that took the place of a deleted one', async () => {

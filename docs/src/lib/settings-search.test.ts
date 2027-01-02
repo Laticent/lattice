@@ -19,7 +19,7 @@ const ROWS = {
 	headlineAlign: 'Headline alignment Auto — Layout Auto, or pin left / center / right.',
 	typeScale: 'Type scale M L XL 2XL Sizes all the text on this slide together.',
 	slideFinish: 'Finish None The finish behind this slide.',
-	speakerNote: 'Speaker notes for you, while you present Shown beside the slide in Present and exported to the PDF and PPTX notes field. Never read aloud, never in the captions.',
+	speakerNote: 'Speaker notes for you, while you present Shown beside the slide in Present, never read aloud, never in the captions. When you share, notes go into a webpage, a LibreOffice file and an editable PowerPoint, unless you turn on Strip speaker notes. They also go into any file that carries the whole deck. A plain PDF has none.',
 	caption: 'Say voice and captions The exact words this slide speaks. caption',
 	claim: 'Claim Framed How much frame content sits inside.',
 	stampShape: 'Stamp shape Default — tab The shape a state badge renders in.',

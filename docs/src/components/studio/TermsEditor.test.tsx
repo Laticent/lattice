@@ -36,6 +36,14 @@ describe('TermsEditor', () => {
 		expect(onChange).toHaveBeenCalledWith([['EBITDA', { expansion: 'earnings before interest', pronounce: 'ee bit dah' }]], '');
 	});
 
+	it('saves a term when its panel closes with the caret still in the field', () => {
+		const onChange = vi.fn();
+		const { unmount } = render(<TermsEditor terms={map({ Derby: { pronounce: 'Dar' } })} deck="" onChange={onChange} />);
+		fireEvent.change(screen.getByLabelText('Say it as'), { target: { value: 'Darby' } });
+		unmount();
+		expect(onChange).toHaveBeenCalledExactlyOnceWith([['Derby', { pronounce: 'Darby' }]], '');
+	});
+
 	it('adds a term with a definition', () => {
 		const onChange = vi.fn();
 		render(<TermsEditor terms={new Map()} deck="" onChange={onChange} />);

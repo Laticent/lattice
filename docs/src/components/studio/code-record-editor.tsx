@@ -24,6 +24,7 @@ import { currentFenceTag } from '@/lib/compose/code-commands';
 import { type CodeRecordEdit, type CodeRecordFields, type CodeRecordKernel, fenceRecord, frontMatterOf, setFenceRecord } from '@/lib/compose/code-record';
 import { cn } from '@/lib/utils';
 import { ITEM } from './PillEditor';
+import { useSaveOnClose } from './save-fields';
 
 const HEAD = 'font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
 
@@ -65,6 +66,7 @@ function FieldInput({ label, value, placeholder, onCommit, inputMode, mono }: { 
 	const commit = () => {
 		if (text.trim() !== value) onCommit(text.trim());
 	};
+	useSaveOnClose(commit);
 	return (
 		<div className="flex flex-col gap-1">
 			<label htmlFor={id} className={HEAD}>
@@ -245,7 +247,7 @@ export function CodeRecordButton({ view, source, kernel }: { view: EditorView; s
 					defaults={defaults}
 					lang={lang}
 					kernel={kernel}
-					onWrite={(text) => setFenceRecord(text)(view.state, view.dispatch)}
+					onWrite={(text) => !view.isDestroyed && setFenceRecord(text)(view.state, view.dispatch)}
 				/>
 			</PopoverContent>
 		</Popover>
