@@ -67,6 +67,14 @@ function loadsOf(page: Page) {
 
 const waitIs = (page: Page, state: string) => expect(page.locator('html')).toHaveAttribute('data-start-wait', state, { timeout: 30_000 });
 
+/** Ten minutes of looking. Each look sets the timer of the next one, so the clock goes on in steps until the page stops. */
+async function tenMinutes(page: Page) {
+	await expect(async () => {
+		await page.clock.fastForward(30_000);
+		expect(await page.locator('html').getAttribute('data-start-wait')).toBe('stopped');
+	}).toPass({ timeout: 60_000, intervals: [100] });
+}
+
 /** Each case runs in Chromium and Firefox, and in WebKit, whose module loader remembers a failure until the page goes. */
 type Args = Pick<PlaywrightTestArgs & PlaywrightWorkerArgs & PlaywrightWorkerOptions, 'page' | 'playwright' | 'browserName'>;
 function inEveryBrowser(title: string, body: (args: Args, info: TestInfo) => Promise<void>) {
@@ -145,8 +153,7 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 		await page.clock.install();
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		await waitIs(page, 'waiting');
-		await page.clock.fastForward(600_000);
-		await waitIs(page, 'stopped');
+		await tenMinutes(page);
 		const asked = site.times(MAIN);
 		await page.clock.fastForward(60_000);
 		// The bar comes up 20 s after the page did, by a CSS delay the clock above does not move.
@@ -217,14 +224,15 @@ inEveryBrowser('an old page still moves to the new one at once', async ({ page }
 
 // feybon.studio, 2027-01-02: for some seconds one server answered with the old page and the new one in turn. The old page started
 // from files the browser kept, its editor was a 404, and the Studio stayed on its error card until a press on Reload.
-// Here the server has the old page until it was asked `LOOKS` times for a fresh one, which is about 20 s.
+// Here the server answers old, new, old, new, old and new to the first `LOOKS` questions for a fresh page, which takes about
+// 20 s, and has only the new one after that.
 const LOOKS = 6;
 const OLD = MAIN.replace('.', '.OLD');
 function oldThenNew() {
 	const state = { looks: 0, isNew: () => state.looks > LOOKS };
 	const page = (_html: string, url: URL) => {
 		if (url.searchParams.has('__fresh')) state.looks++;
-		return state.isNew() ? PAGE : PAGE.replaceAll(MAIN, OLD);
+		return state.isNew() || (state.looks > 0 && state.looks % 2 === 0) ? PAGE : PAGE.replaceAll(MAIN, OLD);
 	};
 	return { state, page };
 }
@@ -237,14 +245,14 @@ inEveryBrowser('an old page whose editor is gone goes to the new one by itself, 
 	const loads = loadsOf(page);
 	try {
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
-		const card = page.getByRole('alert').filter({ hasText: "couldn't load part of the app" });
-		await expect(card).toBeVisible({ timeout: 15_000 });
-		// The picture of the start goes, or it lies over the card. It takes no press, so a press on the button cannot tell.
+		const line = page.getByRole('status').filter({ hasText: 'getting a complete copy' });
+		await expect(line).toBeVisible({ timeout: 15_000 });
+		// The picture of the start goes, or it lies over that line. It takes no press, so a press on the button cannot tell.
 		await expect(page.locator('#studio-ssr-shell')).toBeHidden();
 		await waitForStudioPaint(page);
 		expect(state.isNew(), 'it waited for the new build').toBe(true);
 		expect(loads.n).toBe(2);
-		await expect(card).toHaveCount(0);
+		await expect(line).toHaveCount(0);
 	} finally {
 		stop(site.server);
 	}
@@ -323,8 +331,7 @@ ${at}
 			const loads = loadsOf(page);
 			await waitIs(page, 'waiting');
 			await expect.poll(() => askWorker<number>(page, {}), { timeout: 30_000 }).toBeGreaterThan(0);
-			await page.clock.fastForward(600_000);
-			await waitIs(page, 'stopped');
+			await tenMinutes(page);
 			expect(loads.n).toBe(0);
 		} finally {
 			stop(site.server);

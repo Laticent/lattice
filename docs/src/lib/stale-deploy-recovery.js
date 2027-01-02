@@ -58,10 +58,11 @@
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for too, and
 //     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one, from what it stored. Only the server can.
 //   - The page that check brings is the one that opens: the worker holds it, so the new page cannot break off halfway.
-//   - This build again, only once in 10 minutes: a release that never starts must not reload for ever.
+//   - This build again, only once in an hour: a release that never starts must not reload for ever. The hour is longer than
+//     the ten minutes of looking on purpose: when both were ten minutes, the last look of each page found the limit over.
 //   - ONE SERVER CAN ANSWER WITH BOTH BUILDS IN TURN. Measured on feybon.studio, 2027-01-02: old, new, old, new, old page
 //     within 9 s, 6 to 15 s after a publish. So another build counts only after three looks in a row that found it, and two
-//     more for each move of the last 10 minutes, because a move can still land on the old page. Five moves at most.
+//     more for each move of the last hour, because a move can still land on the old page. Five moves at most.
 //
 // WHEN A PART DID NOT LOAD. An old page can start from files the browser kept and then miss the next one, as it did that day:
 // the editor was a 404, and the whole Studio was the card "couldn't load part of the app". Nothing can be typed there, so the
@@ -213,24 +214,25 @@ export function installStaleDeployRecovery(win, opts) {
 
 	win.addEventListener('error', onError, true);
 
-	// The moves to another build in the last 10 minutes, as times. Without storage: null, and no move.
+	// The moves to another build in the last hour, as times. Without storage: null, and no move.
 	const MOVES = guardKeyOf('#moves');
 	function movesLately() {
 		try {
-			return JSON.parse(win.sessionStorage.getItem(MOVES) || '[]').filter((t) => Date.now() - t < 600000);
+			return JSON.parse(win.sessionStorage.getItem(MOVES) || '[]').filter((t) => Date.now() - t < 3600000);
 		} catch (_) {
 			return null;
 		}
 	}
 
 	let standing = false;
-	/** Look until a page can start, this one or another build's, and go there. `tag`: which of this build's two tries it is. */
-	function standBy(tag, words, first) {
+	/** Look until a page can start, this one or another build's, and go there. Says whether it looks. */
+	function standBy(words, first) {
 		const el = islandOf();
-		if (standing || !el || !movesLately()) return;
+		if (standing) return true;
+		if (!el || !movesLately()) return false;
 		standing = true;
 		const main = new URL(el.getAttribute('component-url'), loc.href).pathname;
-		const guard = guardKeyOf(tag + main);
+		const guard = guardKeyOf('#same' + main);
 		let others = 0; // looks in a row that found another build
 		const own = [main, el.getAttribute('renderer-url')];
 		for (const link of doc.querySelectorAll('link[rel=modulepreload]')) own.push(link.getAttribute('href'));
@@ -254,16 +256,17 @@ export function installStaleDeployRecovery(win, opts) {
 				}),
 			).then(() => files.every((file) => !file || here.has(file)));
 		const say = (state) => doc.documentElement.setAttribute('data-start-wait', state);
-		const since = Date.now();
+		// Looks, not clock time: a phone that slept still gets all of them. Without a network none is used up.
+		let looks = 0;
 		const look = () => {
-			const age = Date.now() - since;
+			if (win.navigator.onLine !== false) looks++;
 			(win.navigator.onLine === false
 				? Promise.resolve(false)
 				: bring(own).then((whole) =>
 						askPage().then(([fresh, html]) => {
 							if (html.includes(main)) {
 								others = 0;
-								return whole && !swappedWithin(tag + main, 600000) && note(guard, String(Date.now())) && go(fresh);
+								return whole && !swappedWithin('#same' + main, 3600000) && note(guard, String(Date.now())) && go(fresh);
 							}
 							const files = html.match(/\/_astro\/[\w.-]+\.js(?=")/g);
 							const moves = movesLately();
@@ -275,24 +278,26 @@ export function installStaleDeployRecovery(win, opts) {
 				.catch(() => false)
 				.then((going) => {
 					if (going) return;
-					if (age >= 600000) say('stopped');
-					else win.setTimeout(look, age < 60000 ? 3000 : 30000);
+					// 20 waits of 3 s, then 18 of 30 s: ten minutes.
+					if (looks > 38) say('stopped');
+					else win.setTimeout(look, looks < 21 ? 3000 : 30000);
 				});
 		};
 		say('waiting');
 		if (first) win.setTimeout(look, first);
 		else look();
+		return true;
 	}
 
 	function onStartFailed(ev) {
 		const words = ev.detail?.error?.message;
 		// Only a script that did not load (each browser's words for it, chunk-load.ts). One that throws would throw again.
 		if (ev.target !== islandOf() || !/dynamically imported module|importing a module script/i.test(words)) return;
-		if (win.navigator.onLine !== false) standBy('#start', words, 0);
+		if (win.navigator.onLine !== false) standBy(words, 0);
 	}
 	if (opts.waitForStart) {
 		win.addEventListener('astro:hydration-error', onStartFailed);
-		win.__feybonPartFailed = (words) => standBy('#part', words, 3000);
+		win.__feybonPartFailed = (words) => standBy(words, 3000);
 	}
 
 	// The post-hydration hook (see AFTER HYDRATION above). `markers` are same-origin paths this page

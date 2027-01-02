@@ -254,7 +254,8 @@ Studio stayed on "couldn't load part of the app" until a press on Reload. The sa
 
 Since then a page whose start or whose part failed asks the server every 3 s for a minute and every 30 s for nine more
 (`standBy` in `docs/src/lib/stale-deploy-recovery.js`). It moves to another build after three looks in a row that found
-it, once that build's files are here. That ends the empty page. It does not keep the old files: a tab open since before a
+it, once that build's files are here. The limits last an hour, longer than the ten minutes of looking, or the last look of
+each page would reload it again for ever. That ends the empty page. It does not keep the old files: a tab open since before a
 publish still loses a Studio panel, an export or a palette that it had not loaded yet, so retention stays open.
 
 ## What this note DID change

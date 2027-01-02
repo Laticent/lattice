@@ -370,7 +370,7 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
-	it('asks for longer before each further move, and moves five times in 10 minutes at most', async () => {
+	it('asks for longer before each further move, and moves five times in an hour at most', async () => {
 		const f = failedStart({ missing: [MAIN], html: OTHER });
 		const waits: number[] = [];
 		for (let n = 1; n <= 5; n++) {
@@ -412,7 +412,7 @@ describe('waitForStart', () => {
 			expect(f.replace).toHaveBeenCalledOnce();
 		});
 
-		it('loads this build anew once in 10 minutes when the browser does not name the file', async () => {
+		it('loads this build anew once in an hour when the browser does not name the file', async () => {
 			const f = failedStart();
 			f.install();
 			part(f, 'Importing a module script failed.');
@@ -428,8 +428,9 @@ describe('waitForStart', () => {
 			const f = failedStart({ online: false });
 			f.install();
 			part(f);
-			await vi.advanceTimersByTimeAsync(20_000);
+			await vi.advanceTimersByTimeAsync(1_200_000);
 			expect(f.fetch).not.toHaveBeenCalled();
+			expect(f.replace).not.toHaveBeenCalled();
 			(f.win.navigator as { onLine: boolean }).onLine = true;
 			await vi.advanceTimersByTimeAsync(3000);
 			expect(f.replace).toHaveBeenCalledOnce();
@@ -519,7 +520,7 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
-	it('does not load the same build again within 10 minutes of a reload that did not help, but still takes a new one', async () => {
+	it('does not load the same build again within an hour of a reload that did not help, but still takes a new one', async () => {
 		const f = failedStart();
 		f.install();
 		f.fail();
@@ -532,6 +533,35 @@ describe('waitForStart', () => {
 		f.site.html = OTHER;
 		await vi.advanceTimersByTimeAsync(91_000);
 		expect(f.replace).toHaveBeenCalledTimes(2);
+	});
+
+	it('a release that never works reloads once in the two hours after it, whichever way it fails', async () => {
+		const f = failedStart();
+		const part = () => (f.win as unknown as { __feybonPartFailed: (words: string) => void }).__feybonPartFailed('Importing a module script failed.');
+		f.install();
+		f.fail();
+		// Every page it loads fails again, at the start or later, by turns.
+		let pages = 0;
+		for (let minute = 0; minute < 120; minute++) {
+			await vi.advanceTimersByTimeAsync(60_000);
+			while (pages < f.replace.mock.calls.length) {
+				f.install();
+				if (pages++ % 2) f.fail();
+				else part();
+			}
+		}
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('a phone that slept for an hour still finds the new build', async () => {
+		const f = failedStart({ missing: [MAIN], html: `<astro-island component-url="${MAIN}">` });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(5000);
+		vi.setSystemTime(Date.now() + 3_600_000);
+		f.site.html = OTHER;
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
 	it('does nothing for a script that throws, another island, no network, no sessionStorage, or a page that did not ask for it', async () => {

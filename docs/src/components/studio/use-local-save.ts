@@ -182,6 +182,11 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 			document.removeEventListener('visibilitychange', onVisibility);
 		};
 	}, [flushActiveDeck]);
+	// The Studio going down (a part of it did not load) clears the pending save above, and the last words typed with it.
+	// A layout effect: its cleanup runs before PartMissing.tsx asks whether everything is saved.
+	const flushLatest = React.useRef(flushActiveDeck);
+	flushLatest.current = flushActiveDeck;
+	React.useLayoutEffect(() => () => flushLatest.current(), []);
 	// Before the preview swaps this tab onto a newer deploy (DeckPreview `beforeReload`): save the deck now and wait
 	// until the vault holds it. `pagehide` alone starts that write, and a navigation can cut an async write short.
 	const flushForReload = React.useCallback(async () => {

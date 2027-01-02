@@ -2,14 +2,15 @@ import * as React from 'react';
 import type { DraftRender } from './ChatDraftPreview';
 import type { ChatDraft } from './change-card-types';
 import type { LensFile } from './LensFilePreview';
+import { lazyPart } from './lazy-part';
 
 // THE READ-ONLY PREVIEWS OVER THE STUDIO, placed in one spot each: the chat's draft (ChatDraftPreview) and the reader's
 // file of a view (LensFilePreview). `where="pane"` is inside the preview pane, for the previews that lie over it;
 // `where="root"` is at the shell's root, for those that open as a sheet. A draft wins over a file: both are what the
 // author asked to see last, and the draft carries an Apply. Each module loads on its first use.
 
-const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
-const LensFilePreview = React.lazy(() => import('./LensFilePreview').then((m) => ({ default: m.LensFilePreview })));
+const ChatDraftPreview = lazyPart(() => import('./ChatDraftPreview').then((m) => ({ default: m.ChatDraftPreview })));
+const LensFilePreview = lazyPart(() => import('./LensFilePreview').then((m) => ({ default: m.LensFilePreview })));
 
 export function PreviewOverlays({ where, chatDraft, lensFile, source, chatSheet, fileSheet, render, frameStyle, onCloseChat, onCloseFile }: {
 	where: 'pane' | 'root';

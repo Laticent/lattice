@@ -1,13 +1,13 @@
 import './studio-boot';
 import { type ComponentProps, StrictMode, useMemo } from 'react';
-import { isChunkLoadError, savedInTime } from '@/lib/chunk-load';
+import { isChunkLoadError } from '@/lib/chunk-load';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
-import { ErrorBoundary } from '../ErrorBoundary.tsx';
+import { DefaultFallback, ErrorBoundary } from '../ErrorBoundary.tsx';
 import { afterFirstSlideAndPause, firstSlideShown } from './first-slide';
 import { withUnpackedNames } from './lint-vocab-names';
+import { PartMissing } from './PartMissing.tsx';
 import StudioShell from './StudioShell.tsx';
-import { deckVaultSettled } from './studio-store';
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
 // ANCESTOR of the shell. That matters: StrictMode only double-invokes the
@@ -28,11 +28,6 @@ function onShellDown(err: unknown): void {
 	// The saved slide of the start lies over the page until the preview draws, which now never happens. It would cover the card.
 	document.getElementById('studio-ssr-shell')?.setAttribute('data-preview', 'crashed');
 	noteError(err, 'studio boundary');
-	// Part of the app did not load: once the last save is in the vault, the page looks for one that can start and goes there by
-	// itself (lib/stale-deploy-recovery.js). If the save does not finish, the card stays and the person decides.
-	if (!isChunkLoadError(err)) return;
-	const look = () => (window as { __feybonPartFailed?: (words: string) => void }).__feybonPartFailed?.(String((err as Error)?.message ?? err));
-	void savedInTime(deckVaultSettled).then(look, () => {});
 }
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
@@ -51,7 +46,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    reaches `window.onerror`, so the recorder would otherwise have no idea
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
-			<ErrorBoundary label="Feybon Studio" onError={onShellDown}>
+			<ErrorBoundary onError={onShellDown} fallback={(err, reset) => (isChunkLoadError(err) ? <PartMissing error={err} /> : <DefaultFallback error={err} reset={reset} label="Feybon Studio" />)}>
 				<StudioShell {...props} lintVocab={lintVocab} />
 			</ErrorBoundary>
 		</StrictMode>

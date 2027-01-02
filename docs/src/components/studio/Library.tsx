@@ -23,6 +23,7 @@ import { downloadBlob, saveReportsItself } from './download';
 import { generateSwatch } from './finish-generate';
 import { listStudioFinishes, type StudioFinish } from './finish-library';
 import type { ImportRefusal } from './import-gate';
+import { lazyPart } from './lazy-part';
 import { listAllAssetVersions, pruneOrphanVersions } from './library/asset-history.js';
 import { listAssets } from './library/asset-store.js';
 import { deckIdsOf, landingAfterSave } from './library-decks';
@@ -49,8 +50,8 @@ import { listStudioThemes, type StudioTheme } from './theme-library';
 // Backup and restore (design §7) loads the first time it is opened, for the same reason.
 const BackupRestoreDialog = React.lazy(() => import('./BackupRestoreDialog').then((m) => ({ default: m.BackupRestoreDialog })));
 // The Google Drive account chip (slice 5): loaded only when the Drive flag is on (`driveFlagOn`).
-const AccountChip = React.lazy(() => import('./AccountChip').then((m) => ({ default: m.AccountChip })));
-const MediaDetailDialog = React.lazy(() => import('./MediaDetailDialog').then((m) => ({ default: m.MediaDetailDialog })));
+const AccountChip = lazyPart(() => import('./AccountChip').then((m) => ({ default: m.AccountChip })));
+const MediaDetailDialog = lazyPart(() => import('./MediaDetailDialog').then((m) => ({ default: m.MediaDetailDialog })));
 
 // The unified Library — one shelf for every saved theme + component + finish + the
 // user's reference docs (#651), with a consistent apply/insert · share · manage flow

@@ -63,6 +63,7 @@ import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
+import { lazyPart } from './lazy-part';
 import type { Known } from './live/text-carry';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
@@ -76,11 +77,11 @@ import { tourChromeOverlap } from './tour-chrome';
 import { useRailLayout, useVisualViewport } from './use-visual-viewport';
 
 // The inline object editor is lazy, like IconGrid: none of it is in the Studio's startup JavaScript.
-const InlineObjectEditorHost = React.lazy(() => import('./InlineObjectEditor'));
+const InlineObjectEditorHost = lazyPart(() => import('./InlineObjectEditor'));
 // The Library photo picker loads the first time the Image door is used, as the icon grid does.
-const PhotoPicker = React.lazy(() => import('./PhotoPicker'));
+const PhotoPicker = lazyPart(() => import('./PhotoPicker'));
 // The link panel loads the first time a link is opened or added.
-const LinkPanel = React.lazy(() => import('./LinkPanel'));
+const LinkPanel = lazyPart(() => import('./LinkPanel'));
 
 const { stateClassesFor } = stateMarks;
 

@@ -10,9 +10,10 @@ import { type FenceOption, fenceAdvice, fenceGroups, type HljsManifest } from '@
 import { composePaneBoundary } from '@/lib/compose/pane-boundary';
 import { loadHljsManifest } from '@/lib/ensure-hljs-language';
 import { cn } from '@/lib/utils';
+import { lazyPart } from './lazy-part';
 
 // The fence's options panel, in its own chunk: it loads the first time the caret enters a fence.
-const CodeRecordButton = React.lazy(() => import('./code-record-editor').then((m) => ({ default: m.CodeRecordButton })));
+const CodeRecordButton = lazyPart(() => import('./code-record-editor').then((m) => ({ default: m.CodeRecordButton })));
 
 // The fence LANGUAGE PICKER — one component, mounted in two places (the design's
 // Axis B): the chip on the code block itself, and the slide divider's pill while the

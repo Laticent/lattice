@@ -77,6 +77,15 @@ describe('useLocalSave', () => {
 		expect(saved()).toEqual(['d1:# AB']);
 	});
 
+	it('saves words typed a moment before the Studio goes down, and nothing for a deck nobody edited', () => {
+		const edited = setup({ deckId: 'd1', source: '# A' }, { strict: true });
+		edited.type('# AB');
+		edited.unmount();
+		expect(saved()).toEqual(['d1:# AB']);
+		setup({ deckId: 'd2', source: '# B' }, { strict: true }).unmount();
+		expect(saved()).toEqual(['d1:# AB']);
+	});
+
 	it('writes nothing for a deck nobody edited: not on flush, not after the debounce', () => {
 		const { result } = setup({ deckId: 'd1', source: '# A' });
 		act(() => result.current.flushActiveDeck());

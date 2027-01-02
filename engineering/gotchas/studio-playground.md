@@ -1568,8 +1568,10 @@ never turn "passed in headless" into "works on iOS."
   Not covered: a request that hangs with no answer, and the Playground.
 - **The old page that starts and then lacks a part (2027-01-02)** — one server can answer with both
   builds in turn for some seconds, so an old page starts from files the browser kept and its editor is
-  a 404. The Studio's error card now makes the same look (`__feybonPartFailed`, called by
-  `StudioIsland.tsx`): it moves to another build after three looks in a row that found it.
+  a 404. When a missing part takes the Studio down, `PartMissing.tsx` waits for the last save and starts
+  the same look (`__feybonPartFailed`): the page moves to another build after three looks in a row that
+  found it. While someone presents, is in a live session or exports, the part waits instead
+  (`lazy-part.ts`), so give a new lazy part `lazyPart`, not `React.lazy`, or a boundary of its own.
 - **Not fixed** — the window itself. Keeping the previous deploy's `/_astro/` files would
   close it for every page and every lazy chunk; that is the retention option in
   `engineering/decisions/2026-09-15-playground-asset-retention.md`, a deploy-workflow change
