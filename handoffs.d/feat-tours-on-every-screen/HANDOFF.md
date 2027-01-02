@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T03:43:21Z
+updated: 2027-01-02T03:59:43Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -17,7 +17,7 @@ unblocks: 1.0.0 (#3449)
 
 ## Where it stands
 All six Studio tours have a phone and a tablet version, and one test runs every tour on phone, tablet and desktop, both ways up. Everything is pushed.
-With #4907 at `bcc36ef` merged in, Welcome, Craft and Share passed 18 of 18 in WebKit on a busy machine, and the WebKit practice of the iPhone and iPad script passed 14 of 14. Main is merged in with the new voice (#4909). This branch's own caption mover is gone, so until #4907 lands the caption covers what sits at the bottom of a phone.
+The Playground tour has a step test too: 6 of 6 with #4907 merged in, and it fails when the palette line points at the hidden control. With #4907 at `bcc36ef` merged in, Welcome, Craft and Share passed 18 of 18 in WebKit on a busy machine, and the WebKit practice of the iPhone and iPad script passed 14 of 14. Main is merged in with the new voice (#4909). This branch's own caption mover is gone, so until #4907 lands the caption covers what sits at the bottom of a phone.
 Unverified: the iPhone and iPad Simulator, and real devices.
 
 ## Open questions
@@ -38,7 +38,7 @@ None.
    - verify: every row prints pass
 3. **P1 · Record the 20 corrected lines, then the card**
    - why: reworded after the fact check.
-   - where: `tours/lines.ts`; the Tours desk records.
+   - where: `tours/lines.ts`; the Tours desk records after the owner's yes.
    - done when: `--check` is clean and the card is posted.
    - evidence: the check's output.
    - verify: `npm run queue:precheck`
