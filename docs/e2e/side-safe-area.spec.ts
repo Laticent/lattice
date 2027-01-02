@@ -66,12 +66,13 @@ for (const route of ['/', '/features/', '/comparison/', '/plugins/', '/libraries
 	test(`@smoke ${route} keeps its text and controls clear of the cutout on a phone held sideways`, async ({ page }) => {
 		await openSideways(page, route);
 		if (route === '/') {
-			// Two scenes draw only in the browser: the page is whole once both have. Only a drawn scene holds a slide's
+			// The live demos draw only in the browser: the page is whole once each has. Only a drawn one holds a slide's
 			// frame; the box that keeps its place until then does not.
-			for (const scene of ['VenueDemoLive', 'CloseScreensLive']) {
-				const island = page.locator(`astro-island[component-export="${scene}"]`);
-				await island.scrollIntoViewIfNeeded();
-				await expect(island.locator('iframe').first(), `${scene} drew`).toBeAttached({ timeout: 30_000 });
+			const demos = page.locator('astro-island[component-export$="Live"]');
+			expect(await demos.count(), 'the live demos').toBeGreaterThan(1);
+			for (const demo of await demos.all()) {
+				await demo.locator('..').scrollIntoViewIfNeeded(); // the island itself has no box
+				await expect(demo.locator('iframe').first(), `${await demo.getAttribute('component-export')} drew`).toBeAttached({ timeout: 30_000 });
 			}
 		}
 		const { read, covered } = await underCutout(page, 'body');
