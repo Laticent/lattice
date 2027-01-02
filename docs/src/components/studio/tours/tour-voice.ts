@@ -14,15 +14,13 @@
 
 import { findCueWord } from '../../../lib/vetrina/index.js';
 import { cadenzaNarrator } from '../../../lib/vetrina-narration/cadenza-narrator';
-import { type ClipNarrator, clipNarrator } from '../lessons/lesson-voice';
+import { type ClipNarrator, clipNarrator, warmVoiceList } from '../lessons/lesson-voice';
 import { TOUR_LINES, TOUR_VOICE_DIR } from './lines';
 
 /** How far the voice leans toward the cursor: a lean, never one ear. */
 export const TOUR_PAN_STRENGTH = 0.5;
 
 let voice: ClipNarrator | null = null;
-/** Folders already asked for: the shared test line's, plus a tour's own. */
-const folders = new Map<string, Promise<void>>();
 
 /** Build the page's tour narrator if it is not built yet, and unlock audio. Call inside a gesture.
  *  `dir` names a tour's own clip folder, fetched alongside the shared test line. */
@@ -36,13 +34,19 @@ export function prepareTourVoice(dir?: string): ClipNarrator {
 	// Only the folder asked for. The welcome folder holds the sound-test line and the welcome tour; a tour
 	// that is not the welcome tour must not fetch its 16 clips (about 600 KB) to speak. The sound test asks
 	// for that folder itself (`tourVoiceReady()` with no folder).
-	const d = dir ?? TOUR_VOICE_DIR;
-	if (!folders.has(d)) folders.set(d, voice.load(d));
+	// Asked every time: the narrator fetches a list once, and again only if it failed.
+	void voice.load(dir ?? TOUR_VOICE_DIR);
 	return voice;
 }
 
+/** Fetch the clip lists of these folders (the welcome folder when none is named) before anyone presses start. Call it
+ *  when a tour's button comes on screen. */
+export function warmTourVoice(...dirs: string[]): void {
+	for (const d of dirs.length ? dirs : [TOUR_VOICE_DIR]) warmVoiceList(d);
+}
+
 /** Resolves once the clip list of `dir` (the welcome folder when omitted) has been read. Never rejects. */
-export const tourVoiceReady = (dir?: string): Promise<void> => (prepareTourVoice(dir), folders.get(dir ?? TOUR_VOICE_DIR) ?? Promise.resolve());
+export const tourVoiceReady = (dir?: string): Promise<void> => prepareTourVoice(dir).load(dir ?? TOUR_VOICE_DIR);
 
 /** The narrator the tour runs with: the recorded voice, or the silent one (captions and timing only). */
 export function tourNarrator(sound: boolean, dir?: string) {
@@ -81,5 +85,4 @@ export async function testTourSound(): Promise<boolean> {
 export function disposeTourVoice(): void {
 	voice?.dispose?.();
 	voice = null;
-	folders.clear();
 }

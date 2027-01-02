@@ -9,9 +9,9 @@
 // Design record: engineering/decisions/2026-10-20-first-run-onboarding.md.
 
 
-/** The voice every tour and every lesson is recorded in: the Gemini voice the owner picked from the
- *  featured roster (2026-10-20). One voice across the whole Studio, so a visitor never hears two. */
-export const TOUR_VOICE = { engine: 'gemini', model: 'google/gemini-3.1-flash-tts-preview', voice: 'Schedar' } as const;
+/** The voice every tour and every lesson is recorded in: the Gemini voice the owner picked on
+ *  2027-01-01 (it replaced `Schedar`, 2026-10-20). One voice across the whole Studio, so a visitor never hears two. */
+export const TOUR_VOICE = { engine: 'gemini', model: 'google/gemini-3.8-flash-lite-tts', voice: 'Zephyr' } as const;
 
 /** The folder under docs/public/lesson-voice/ the tour's clips live in. */
 

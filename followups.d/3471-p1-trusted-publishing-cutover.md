@@ -8,7 +8,7 @@ swimlane: RELEASE.md § Trusted publishing: the owner's npmjs.com steps
 deferred: blocked — a trusted publisher can be attached only to a package already on npm, and it proves itself only in a real release from main; no PR can run it
 source: https://github.com/Laticent/feybon/pull/4575
 ---
-# Move all fourteen packages to trusted publishing, then retire NPM_TOKEN
+# Move all twenty-two packages to trusted publishing, then retire NPM_TOKEN
 
 why now   — release-publish.yml now upgrades npm to 11.21.3 (PR #4575), so OIDC can publish. The bootstrap
             token is a granular token with an expiry that publishes without 2FA; until each package has a

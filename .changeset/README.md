@@ -27,7 +27,7 @@ every series rendered in its light color. It now reads the palette after.
 
 - **The front matter** names each package that changed and its bump: `patch`
   (a fix), `minor` (something new, or a change that breaks nothing), `major` (it
-  breaks a deck or a caller). Only the sixteen packages that publish can be named
+  breaks a deck or a caller). Only the twenty-two packages that publish can be named
   (`tools/release-packages.js` `PUBLISH_SET`); the gate rejects any other.
 - **A library is `0.x`, so a break in one is `minor`.** Changesets would take a
   `major` on `0.1.0` to `1.0.0`, ending the library's `0.x` line, so the gate rejects

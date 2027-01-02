@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 40032,
+	"bytes": 36576,
 	"lines": [
 		{
-			"key": "07e1f6ca00f4",
+			"key": "1f861aa092e8",
 			"text": "No rush — I’ll do this one for you.",
-			"file": "07e1f6ca00f4.mp3",
+			"file": "1f861aa092e8.mp3",
 			"bytes": 12384,
-			"speechMs": 2010,
+			"speechMs": 2009,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -31,13 +31,13 @@
 								"display": "rush",
 								"spoken": "rush",
 								"start": 182,
-								"end": 365,
+								"end": 364,
 								"charOffset": 3
 							},
 							{
 								"display": "—",
 								"spoken": "—",
-								"start": 365,
+								"start": 364,
 								"end": 547,
 								"charOffset": 8
 							},
@@ -52,20 +52,20 @@
 								"display": "do",
 								"spoken": "do",
 								"start": 729,
-								"end": 912,
+								"end": 911,
 								"charOffset": 15
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 912,
-								"end": 1094,
+								"start": 911,
+								"end": 1093,
 								"charOffset": 18
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 1094,
+								"start": 1093,
 								"end": 1276,
 								"charOffset": 23
 							},
@@ -73,31 +73,31 @@
 								"display": "for",
 								"spoken": "for",
 								"start": 1276,
-								"end": 1459,
+								"end": 1458,
 								"charOffset": 27
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1459,
-								"end": 1668,
+								"start": 1458,
+								"end": 1667,
 								"charOffset": 31
 							}
 						],
 						"start": 0,
-						"end": 2010,
+						"end": 2009,
 						"charOffset": 0
 					}
 				],
-				"duration": 2010
+				"duration": 2009
 			}
 		},
 		{
-			"key": "737d2c1cf38c",
+			"key": "83e0df717876",
 			"text": "Then click After. Before would put it ahead of this slide.",
-			"file": "737d2c1cf38c.mp3",
-			"bytes": 27648,
-			"speechMs": 4559,
+			"file": "83e0df717876.mp3",
+			"bytes": 24192,
+			"speechMs": 3970,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -108,26 +108,26 @@
 								"display": "Then",
 								"spoken": "Then",
 								"start": 0,
-								"end": 242,
+								"end": 211,
 								"charOffset": 0
 							},
 							{
 								"display": "click",
 								"spoken": "click",
-								"start": 242,
-								"end": 484,
+								"start": 211,
+								"end": 421,
 								"charOffset": 5
 							},
 							{
 								"display": "After.",
 								"spoken": "After.",
-								"start": 484,
-								"end": 1003,
+								"start": 421,
+								"end": 873,
 								"charOffset": 11
 							}
 						],
 						"start": 0,
-						"end": 1457,
+						"end": 1269,
 						"charOffset": 0
 					},
 					{
@@ -136,66 +136,66 @@
 							{
 								"display": "Before",
 								"spoken": "Before",
-								"start": 1651,
-								"end": 2135,
+								"start": 1438,
+								"end": 1859,
 								"charOffset": 18
 							},
 							{
 								"display": "would",
 								"spoken": "would",
-								"start": 2135,
-								"end": 2377,
+								"start": 1859,
+								"end": 2070,
 								"charOffset": 25
 							},
 							{
 								"display": "put",
 								"spoken": "put",
-								"start": 2377,
-								"end": 2619,
+								"start": 2070,
+								"end": 2280,
 								"charOffset": 31
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 2619,
-								"end": 2860,
+								"start": 2280,
+								"end": 2491,
 								"charOffset": 35
 							},
 							{
 								"display": "ahead",
 								"spoken": "ahead",
-								"start": 2860,
-								"end": 3344,
+								"start": 2491,
+								"end": 2912,
 								"charOffset": 38
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 3344,
-								"end": 3586,
+								"start": 2912,
+								"end": 3123,
 								"charOffset": 44
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 3586,
-								"end": 3828,
+								"start": 3123,
+								"end": 3333,
 								"charOffset": 47
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 3828,
-								"end": 4105,
+								"start": 3333,
+								"end": 3575,
 								"charOffset": 52
 							}
 						],
-						"start": 1651,
-						"end": 4559,
+						"start": 1438,
+						"end": 3970,
 						"charOffset": 18
 					}
 				],
-				"duration": 4559
+				"duration": 3970
 			}
 		}
 	]

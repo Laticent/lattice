@@ -14,6 +14,12 @@ describe('toastLift', () => {
 	});
 });
 
+describe('a bar that stands beside the page, as tall as the window', () => {
+	it('lifts nothing: a toast above it would be out of view', () => {
+		expect(toastLift({ top: 0, height: 338, width: 92 }, 338)).toBeNull();
+	});
+});
+
 describe('liftToastsOver', () => {
 	const root = () => document.documentElement.style.getPropertyValue(TOAST_LIFT_VAR);
 	const box = (rect: { top: number; height: number; width: number }) => {

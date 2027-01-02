@@ -66,6 +66,7 @@ import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
+import { BUILD_TAG, useVersionLine } from '@/lib/use-app-version';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
@@ -124,6 +125,7 @@ import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
+import { readTypedText } from './editor-typed-text';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
 import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
@@ -244,6 +246,10 @@ const PLUGIN_TAB_KEYWORDS = ['plugins extensions diagrams import list', ...new S
 
 // A listed plugin's block waits as its afterimage, not its fence source, until the door holds the plugins (D1).
 setWaits({ withWaits, waitMarkup, waitKey });
+
+// Set by the docs build's `define` (astro.config.mjs): true only in the end-to-end build.
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 
 /** A `storage` event that can change this browser's code approvals: the approvals key, or `null`, which is another tab
  *  clearing this browser's storage, approvals with it (#3292). */
@@ -817,6 +823,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  can act: a handler reads `source` from the last committed render, so without this a click on Duplicate, a
 	 *  shortcut or a settings row could act on text missing the last keystrokes. */
 	const catchUpEditor = React.useCallback(() => {
+		readTypedText();
 		const e = editorEchoesRef.current;
 		if (!e.length) return;
 		const newest = e[e.length - 1];
@@ -872,16 +879,24 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!live.write(on, next, who, known) && who) queueMicrotask(() => composeRef.current?.applyHistory(sourceRef.current));
 		return sourceRef.current;
 	}, [shared]);
+	/** A write the editor does not show yet, and the text the editor held when it came. React draws the editor a moment after a
+	 *  write lands, and a letter typed in that moment was made on the old text. `load`: the write put another deck there. */
+	const unshownRef = React.useRef<{ on: string; text: string; load: boolean } | null>(null);
 	/** The Studio holds `text` from now on. With no `intent` it is not this author's change (a collaborator's edit in a live
 	 *  session), so the commit effect reports it to Filo as an outside change rather than as the author's typing. */
 	const landSource = React.useCallback(
 		(text: string, intent?: SourceIntent) => {
 			clearEditorEchoes();
+			const held = unshownRef.current?.text === sourceRef.current ? unshownRef.current : null;
+			const on = held?.on ?? sourceRef.current;
+			// A live session ties its editor to the shared text, so nothing is ever unshown there.
+			unshownRef.current = intent && !shared() && on !== text ? { on, text, load: intent.kind === 'load' || !!held?.load } : null;
 			sourceRef.current = text;
 			if (intent) stampIntent(intent, text);
 			setSourceRaw(text);
+			if (E2E_HOOKS) (window as { __feybonLanded?: () => void }).__feybonLanded?.();
 		},
-		[clearEditorEchoes, stampIntent],
+		[clearEditorEchoes, stampIntent, shared],
 	);
 	/** A write that REPLACES the text shown (a load, an AI apply, a settings row, a restore). Bumps
 	 *  the epoch (above). The intent names the change in the undo history. Returns the text the Studio now holds: in a
@@ -904,6 +919,25 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *  carries the editor's own account of the change, so typing is recorded exactly. */
 	const setSourceFromEditor = React.useCallback(
 		(text: string, change?: EditorChange) => {
+			// Typed on the text from before a write the editor does not show yet: the words go into that write's text. On their
+			// own they put the old text back, and an edit from another tab or the assistant was gone for good.
+			const unshown = unshownRef.current;
+			if (change && unshown && unshown.text === sourceRef.current && change.was() === unshown.on) {
+				// Another deck opened under that letter. It belongs to neither: taken, it put the old deck's text in the new deck.
+				if (unshown.load) {
+					unshown.on = text; // the editor shows it until the new deck is drawn, and the next letter comes on top
+					return;
+				}
+				// The write is an undo step of its own, before the typing. Where the two touch the same words the typing stays, and
+				// Undo brings the write back.
+				filoCommitRef.current(unshown.text);
+				const both = change.onto(unshown.text);
+				if (both !== null) {
+					landSource(both, { label: change.label ?? 'Typing', origin: change.origin ?? 'markdown' });
+					unshownRef.current = { on: text, text: both, load: false };
+					return;
+				}
+			}
 			// No change: the editor's `value` sync echoing the text a shell writer just set. Child effects
 			// run before this shell's commit effect, so a fresh stamp here would relabel that writer's
 			// change ("Rename → …") as typing. Keep the writer's intent when it already names this text.
@@ -927,7 +961,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			filoCommitRef.current(text);
 			React.startTransition(() => setSourceRaw(text));
 		},
-		[stampIntent],
+		[stampIntent, landSource],
 	);
 	/** Filo's own undo or redo landing: Filo already holds the text, so nothing is recorded. */
 	const setSourceFromHistory = React.useCallback(
@@ -2914,6 +2948,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because this text is what a user is invited to paste into a public issue.
 	// Deck SIZE earns its place: a heavy deck is the leading suspect in an
 	// out-of-memory report, and it is invisible from any other field.
+	// Which copy died: the next start may already be a newer one.
 	React.useEffect(() => {
 		setCrashContext({
 			Deck: deckTitle,
@@ -2921,6 +2956,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			'Deck size': `${Math.round(source.length / 1024)} KB`,
 			Stop: effectiveStop,
 			Palette: palette,
+			Version: BUILD_TAG,
 		});
 	}, [deckTitle, viewSlides.length, source.length, effectiveStop, palette]);
 	// A deck SWITCH is a breadcrumb; typing inside one is not (it would flood the ring
@@ -4585,10 +4621,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		t = window.setTimeout(show, 2500);
 		return () => window.clearTimeout(t);
 	}, []);
-	// Both cards preload the voice: Start and Next build the narrator inside their click.
-	React.useEffect(() => {
-		if (welcomeMode) loadTourVoice().catch(() => {});
-	}, [welcomeMode, loadTourVoice]);
 	const closeWelcome = React.useCallback(() => {
 		markWelcomed();
 		setWelcomeMode(null);
@@ -4606,6 +4638,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
 	const tourAfter = nextTour(endTour, desktopDocks);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
+	// Both cards preload the voice and the clip list of the tour they start: Start and Next build the narrator inside their
+	// click, and the first line has its voice at once.
+	React.useEffect(() => {
+		if (welcomeMode) loadTourVoice().then((m) => (welcomeMode === 'start' ? m.warmTourVoice() : tourAfter && m.warmTourVoice(tourAfter.dir))).catch(() => {});
+	}, [welcomeMode, tourAfter, loadTourVoice]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
@@ -5670,17 +5707,20 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		[filo, filoPersist, shared],
 	);
 	filoCommitRef.current = filoCommit;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `filoDoc` IS a trigger — a tour's practice deck switches documents with no source change of its own.
+	// `filoDoc` is a trigger too: a tour's practice deck switches documents with no source change of its own.
 	React.useEffect(() => {
 		// A render of text the editor has typed past was committed when it was typed; committing it again
-		// here would record a step backwards.
+		// here would record a step backwards. So would a write that typing already went past (`setSourceFromEditor`).
 		// A deck waiting for its text has no history yet: its history starts at that text, so no Undo leads back to nothing.
 		if (wait.waiting) return;
-		if (!isStaleEditorEcho(source)) filoCommit(source);
+		const past = source !== sourceRef.current && filo.active?.doc === filoDoc && filo.active.text === sourceRef.current;
+		if (!past && !isStaleEditorEcho(source)) filoCommit(source);
+		// The editor, whose effects ran before this one, shows it now.
+		if (unshownRef.current?.text === source) unshownRef.current = null;
 		// Caught up with the editor's newest emission: nothing trails any more.
 		const echoes = editorEchoesRef.current;
 		if (echoes.length && echoes[echoes.length - 1] === source) editorEchoesRef.current = [];
-	}, [source, filoDoc, filoCommit, isStaleEditorEcho, wait.waiting]);
+	}, [source, filo, filoDoc, filoCommit, isStaleEditorEcho, wait.waiting]);
 	// A deck deleted takes its history with it (§6.4). "Clear all" reloads the Studio, which empties
 	// every in-memory history.
 	const filoDropDeck = React.useCallback(
@@ -7077,6 +7117,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!open) setPaneReq(null);
 	};
 	const feedbackMounted = useLatch(feedbackOpen);
+	const appVersion = useVersionLine();
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
 	const cmdMounted = useLatch(cmdOpen);
@@ -10290,7 +10331,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}

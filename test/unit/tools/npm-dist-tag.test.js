@@ -98,7 +98,7 @@ test('the engine group is the engine and its lockstep names, all in PUBLISH_SET'
   for (const p of ENGINE_GROUP_MEMBERS) assert.ok(PUBLISH_SET.includes(p), p);
   assert.deepEqual(targetsFor(ENGINE_GROUP), ENGINE_GROUP_MEMBERS);
   for (const p of PUBLISH_SET) assert.deepEqual(targetsFor(p), [p]);
-  assert.throws(() => targetsFor('@laticent/vetrina'), /not in PUBLISH_SET/);
+  assert.throws(() => targetsFor('@laticent/cenno'), /not in PUBLISH_SET/);
   assert.throws(() => targetsFor('left-pad'), /not in PUBLISH_SET/);
 });
 
@@ -244,7 +244,7 @@ test('the guards refuse before npm is called at all', () => {
     [{ pkg: ENGINE_GROUP, version: RC2, tag: 'x' }, /semver range/],
     [{ pkg: ENGINE_GROUP, version: RC2, tag: '1.0.0' }, /must start with a letter/],
     [{ pkg: ENGINE_GROUP, version: RC2, tag: 'latest; rm -rf /' }, /must start with a letter/],
-    [{ pkg: '@laticent/vetrina', version: RC2 }, /not in PUBLISH_SET/],
+    [{ pkg: '@laticent/cenno', version: RC2 }, /not in PUBLISH_SET/],
   ];
   for (const [opts, want] of cases) {
     const fake = fakeNpm();

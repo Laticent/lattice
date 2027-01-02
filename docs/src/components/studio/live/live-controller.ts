@@ -6,6 +6,7 @@ import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, MAX_MESSAGE, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
+import { readTypedText } from '../editor-typed-text';
 import { TOURS } from '../tours';
 import { DECK_TOO_BIG, MAX_DECK_BYTES } from './deck-size';
 import { followBus, type PresentPlace } from './follow-bus';
@@ -1238,6 +1239,7 @@ export class LiveController {
 			since: (have: Uint8Array) => yjsSince(doc, have),
 			gap: () => yjsGap(doc),
 			applyRemote: (u: Uint8Array) => {
+				readTypedText();
 				if (!fitsSession(doc, u)) {
 					if (rt && !rt.gotDoc) this.takeBig(rt, true);
 					else if (!refused) this.host.notify("Someone's change was too large, so you don't have it.");
@@ -2225,6 +2227,7 @@ export class LiveController {
 	 * the slide it put in, took out or moved.
 	 */
 	private write(on: string, next: string, who = '', known?: Known): boolean {
+		readTypedText();
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
@@ -2493,7 +2496,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.slides.toString(), isPeer: (tr) => tr.annotation(fromSession) !== undefined, look: this.look, records: this.received, undo: () => !!r.slides.history.undo(), redo: () => !!r.slides.history.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.slides.toString(), isPeer: (tr) => tr.annotation(fromSession) !== undefined, look: this.look, records: this.received, undo: () => (readTypedText(), !!r.slides.history.undo()), redo: () => (readTypedText(), !!r.slides.history.redo()), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the
