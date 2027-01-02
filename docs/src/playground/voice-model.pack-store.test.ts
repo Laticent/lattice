@@ -28,6 +28,8 @@ type Clip = { size: number; type: string; arrayBuffer: () => Promise<ArrayBuffer
 type V = {
 	synthOne: (o: { text: string }) => Promise<unknown>;
 	peekClip: (text: string) => Promise<Clip | null>;
+	makingClip: (text: string) => boolean;
+	warm: (texts: string[]) => void;
 	__setKokoroInference: (fn: (a: { text: string }) => Promise<unknown>) => void;
 };
 
@@ -100,4 +102,24 @@ describe('packForStore', () => {
 		await v.synthOne({ text: 'No packer configured.' });
 		await vi.waitFor(() => expect(storedTypes()).toEqual(['audio/wav']));
 	});
+});
+
+it('says a clip is being made from the ask until it is there, in line or not, and never for one nobody asked for', async () => {
+	const done: Record<string, () => void> = {};
+	const v = model(clip('audio/mpeg'));
+	v.__setKokoroInference(({ text }) => new Promise((r) => (done[text] = () => r(clip('audio/mpeg')))));
+	const texts = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.', 'Eight.'];
+	v.warm(texts);
+	expect(texts.map((t) => v.makingClip(t))).toEqual(texts.map(() => true));
+	expect(v.makingClip('Nobody asked.')).toBe(false);
+	// The queue picks its own order, so answer whichever sentence it is on.
+	const left = new Set(texts);
+	while (left.size) {
+		const t = await vi.waitFor(() => [...left].find((x) => done[x]) ?? Promise.reject(new Error('nothing was asked for')));
+		expect([...left].every((x) => v.makingClip(x))).toBe(true);
+		done[t]();
+		await vi.waitFor(async () => expect(await v.peekClip(t)).not.toBeNull());
+		await vi.waitFor(() => expect(v.makingClip(t)).toBe(false));
+		left.delete(t);
+	}
 });

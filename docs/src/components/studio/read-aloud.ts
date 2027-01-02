@@ -194,6 +194,10 @@ export type ReadAloudState = {
 	debugLive: ReadAloudDebugLive | null;
 	play: () => void;
 	pause: () => void;
+	/** Stopped partway by `pause`: the next `play` goes on from there. */
+	paused: () => boolean;
+	/** Call inside a tap whose Play will start later: unlocks sound and starts getting the voice ready. */
+	prime: () => void;
 	toggle: () => void;
 	stop: () => void;
 };
@@ -229,6 +233,7 @@ type VoiceModel = {
 	rung: () => string;
 	/** A clip this device already holds for the sentence under the active voice, or null. Never synthesizes. */
 	peekClip?: (text: string) => Promise<Bytes | null>;
+	makingClip?: (text: string) => boolean;
 	// The config surface the Workspace TTS settings panel drives (below) — same
 	// instance as playback, so a pick there takes effect immediately.
 	availability: () => VoiceAvailability;
@@ -299,6 +304,9 @@ let voicePromise: Promise<VoiceModel | null> | null = null;
 const CLOCKED_RUNGS = new Set(['openrouter-tts', 'gemini-tts', 'kokoro']);
 /** How long a read waits for the selected voice to be ready before reading the slide on captions alone. */
 export const PREPARE_WAIT_MS = 2500;
+/** The longest a sentence waits for the presenter's clip, counted from when it was asked for, ahead of its turn. The live
+ *  session ends every wait itself, one sentence after another, so this is only the backstop. */
+const ROOM_CLIP_WAIT_MS = 300_000;
 /** Voices whose preparation outlasted PREPARE_WAIT_MS and is still pending. A later slide skips the wait for them,
  *  instead of freezing its first word for another 2.5 s each time (#3333's maker-checker, F3). Keyed by the voice
  *  object, so a fresh voice (and every test's stub) starts clean; an entry is dropped when preparation settles. */
@@ -329,6 +337,7 @@ function roomVoice(real: VoiceModel | null, src: RoomClipSource): VoiceModel {
 		latencyKey: () => 'room',
 		warm: none,
 		peekClip: undefined,
+		makingClip: undefined,
 		prepareSelectedVoice: undefined,
 		selectVoice: undefined,
 		speakThis: none,
@@ -423,6 +432,12 @@ export async function narrationClipFor(spoken: string): Promise<Bytes | null> {
 	if (roomClips) return null;
 	const v = await getVoice();
 	return (await v?.peekClip?.(spoken)) ?? null;
+}
+
+/** Whether this device's own voice is still making the clip of a sentence it does not hold yet. */
+export async function narrationClipComing(spoken: string): Promise<boolean> {
+	if (roomClips) return false;
+	return (await getVoice())?.makingClip?.(spoken) ?? false;
 }
 
 /** Whether this device's own voice is a clocked one (a key, or on-device Kokoro) that can make clips. */
@@ -843,7 +858,9 @@ export function useReadAloud(
 			// measured onset re-anchors its cue through reader.align(): the timeline moves to meet
 			// the real audio, so a hold can never leave the highlight permanently behind.
 			if (bufferingRef.current && audioBaseRef.current != null) {
-				// hold: elapsedRef keeps its last value
+				// hold: elapsedRef keeps its last value, and the wait is taken out of the clock. Left in, a sentence given up on
+				// (no clip, so no onset to re-anchor by) let the clock land the whole wait later, past the end, and the read stopped.
+				audioBaseRef.current = stage.clockMs() + SYNC_LEAD_MS - elapsedRef.current;
 			} else {
 				// Never below the hold: the base is the first sentence's SPEECH onset, so the clock runs
 				// short of it through that clip's silent head, where the first word stays lit.
@@ -984,6 +1001,9 @@ export function useReadAloud(
 				cacheLimit: 12,
 				items: spoken,
 				// Pass the PINNED identity, never let synthOne re-resolve it per sentence (see effVoice above).
+				// The room's voice comes from the presenter's computer, one sentence at a time, so a later sentence can
+				// rightly take longer than the library's 20 s. The live session ends a wait that has gone quiet itself.
+				...(r === 'room' ? { produceTimeoutMs: ROOM_CLIP_WAIT_MS } : {}),
 				produce: async (s, { signal }) => (await voice.synthOne({ text: s, voice: effVoice, speed: effSpeed, rung: r, signal }))?.bytes ?? null,
 				keyOf: (s) => `${keyPrefix}|${s}`,
 				// The inter-clip breath: the boundary pause minus the clip's own sentence-final silence —
@@ -1406,6 +1426,20 @@ export function useReadAloud(
 
 	playRef.current = play;
 
+	const paused = React.useCallback(() => pausedRef.current, []);
+	/**
+	 * A Play that will start later (present-play-wait.ts), called INSIDE the tap: iPhone lets sound start only from there.
+	 * The voice starts getting ready now too, so its own wait (`PREPARE_WAIT_MS`) runs beside this one, not after it.
+	 */
+	const prime = React.useCallback(() => {
+		try {
+			getStage().unlock();
+		} catch {
+			/* best-effort */
+		}
+		if (!mutedRef.current) void getVoice().then((v) => v?.prepareSelectedVoice?.()).catch(() => {});
+	}, []);
+
 	const toggle = React.useCallback(() => {
 		if (playingRef.current) pause();
 		else play();
@@ -1475,7 +1509,7 @@ export function useReadAloud(
 		resumeClockedFromCurrentRef.current();
 	}, [mutedProp, clearBuffering]);
 
-	return { playing, track, active, guideCue, reportGuidePaint, progress, rung, buffering, debugEvents, debugLive, play, pause, toggle, stop };
+	return { playing, track, active, guideCue, reportGuidePaint, progress, rung, buffering, debugEvents, debugLive, play, pause, paused, prime, toggle, stop };
 }
 
 // ── TTS settings bridge (the Workspace AI-tab TTS section) ──────────────────

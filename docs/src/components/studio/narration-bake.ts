@@ -46,7 +46,7 @@ import { splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
 import { packPoolSize, sharedNarrationPacker } from './narration-pack-pool.js';
 import { applyChartNarration, type NarrationDeck, narrationDeck, resolveNarration } from './narration-resolve';
-import { type BakeVoice, bakeClipKeys, narrationClipFor, slideToSpeech, synthBakeClip } from './read-aloud';
+import { type BakeVoice, bakeClipKeys, narrationClipComing, narrationClipFor, slideToSpeech, synthBakeClip } from './read-aloud';
 import { engineForModel, returnsUncompressed } from './tts-voice-catalog';
 
 /** One spoken sentence, as it ships. */
@@ -941,9 +941,11 @@ export function formatDuration(seconds: number): string {
 /** The presenter's clip for a spoken sentence, compressed for the wire (Present together, §7.3). It lives here,
  *  with the one other place that compresses, because the compressed bytes are sent and never stored: what it already holds (never
  *  synthesized here), as mp3 at the bake's bitrate when it is not already compressed. */
-export async function narrationClipForRoom(spoken: string): Promise<{ bytes: Uint8Array; mime: string; lead?: number } | null> {
+export async function narrationClipForRoom(spoken: string): Promise<{ bytes: Uint8Array; mime: string; lead?: number } | 'making' | null> {
 	// The store keeps raw-audio narration as Ogg Opus; a member is sent MP3, so decode it back to WAV first.
-	const held = await storedClipAsWav((await narrationClipFor(spoken)) as Blob | null);
+	const stored = (await narrationClipFor(spoken)) as Blob | null;
+	if (!stored) return (await narrationClipComing(spoken)) ? 'making' : null;
+	const held = await storedClipAsWav(stored);
 	if (!held) return null;
 	const packed = (await compressClip(held as Blob, narrationBitrate()).catch(() => null)) ?? (held as Blob & { leadMs?: number });
 	// Raw WAV is about 3 KB a character: far past what a member accepts, and a dead encoder would have the

@@ -75,6 +75,7 @@ import { mergeReadiness, readinessWindow } from './readiness-window';
 import { SlideOverview } from './SlideOverview';
 import { hasDrawnFence } from './slide-thumb';
 import { buildStageDocument } from './studio-stage';
+import { usePlayWait, usePlayWaitRelease } from './use-play-wait';
 
 // Present = a verb (plan §17): a full-screen takeover you ENTER and exit, with a
 // reader-facing lens switch that actually RESHAPES the deck (meet the reader where
@@ -122,6 +123,36 @@ function VoiceLoadRing({ progress }: { progress: number | null }) {
 		</svg>
 	);
 }
+/** How long a wait goes on before it brings faded controls back. Shorter than their own fade (2.8 s), so they stay. */
+const WAIT_SHOWN_MS = 1500;
+/** What the ring says it waits for, or null for no ring. A listener waits for the presenter's sound only while it is read to them aloud. */
+const waitWords = (held: string | null, listening: boolean, muted: boolean, reader: { playing: boolean; buffering: boolean }) => {
+	if (held) return 'Getting the slide ready';
+	return listening && !muted && reader.playing && reader.buffering ? 'Waiting for the sound' : null;
+};
+/** A held Play (present-play-wait.ts), or a presenter's sound still on its way: a ring round the transport, an arc that turns, or a still one where motion is reduced. */
+function PlayWaitMark({ on }: { on: string | null }) {
+	return (
+		<>
+			{on && (
+				<svg aria-hidden="true" data-play-ring="" viewBox="0 0 52 52" className="pointer-events-none absolute -inset-1 size-[calc(100%+8px)] animate-spin fill-none motion-reduce:animate-none">
+					<circle cx="26" cy="26" r="25" className="stroke-[var(--border)]" strokeWidth={1.5} />
+					<circle cx="26" cy="26" r="25" pathLength={100} strokeDasharray="28 100" className="stroke-[var(--accent)]" strokeWidth={2} strokeLinecap="round" />
+				</svg>
+			)}
+			<span role="status" className="sr-only">
+				{on ?? ''}
+			</span>
+		</>
+	);
+}
+/** Whether one of these used the key, asked in order. */
+const takenBy = (e: KeyboardEvent, ...owners: ({ handleKey: (e: KeyboardEvent) => boolean } | null)[]) => owners.some((o) => o?.handleKey(e));
+/** Refuse a full reading with another number of slides: its texts would sit on the wrong ones. */
+const oneEach = (count: number) => <T,>(scripts: T[]): T[] => {
+	if (scripts.length !== count) throw new Error('not one reading for each slide');
+	return scripts;
+};
 const EMPTY_SENTENCES_N: number[] = [];
 /** Cheap elementwise compare, so an unchanged readiness poll keeps its array identity. */
 function sameFractions(a: number[], b: number[]): boolean {
@@ -205,7 +236,7 @@ export type PresentLive = {
 	onPlace?: (p: { idx: number; page: number; lens: string; hash: string; step?: number } | null) => void;
 	/** This browser presents to everyone with Voice on: how it answers a member's request for one sentence's clip.
 	 *  It serves only what this device already holds. Called with null when it stops. */
-	serveClips?: (serve: ((hash: string) => Promise<{ bytes: Uint8Array; mime: string; lead?: number } | null>) | null) => void;
+	serveClips?: (serve: ((hash: string) => Promise<{ bytes: Uint8Array; mime: string; lead?: number } | 'making' | null>) | null) => void;
 	/** This browser follows a presentation that has narration and is not hearing it on the call: the presenter's
 	 *  clip for a sentence, by the hash of its text. While set, this Present's voice is the presenter's, never its own. */
 	clips?: ((hash: string, textLen: number, signal?: AbortSignal) => Promise<{ bytes: Uint8Array; mime: string } | null>) | null;
@@ -639,19 +670,25 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		emphasis: [],
 		refs: [],
 	});
+	// The set no start waits for any more: its full reading failed, or a start has already waited its longest (present-play-wait.ts).
+	const [unwaited, setUnwaited] = React.useState<string[] | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: recompute on presented SET or theme change; extraTheme keyed by name (its content hash).
 	React.useEffect(() => {
 		if (!open) return;
 		let canceled = false;
+		setUnwaited(null);
 		const target = set; // the reference this render's projection belongs to
 		const source = frontMatter + target.join(SLIDE_SEP);
 		import('./narration-projection')
 			.then(({ projectDeckScript }) => projectDeckScript(options, source, paletteOverride, extraTheme, extraCss, modeOverride))
+			.then(oneEach(target.length))
 			.then((scripts) => {
-				if (canceled || scripts.length !== target.length) return;
+				if (canceled) return;
 				setProjected({ set: target, texts: scripts.map((x) => x.text), emphasis: scripts.map((x) => x.emphasis), refs: scripts.map((x) => x.refs) });
 			})
-			.catch(() => {});
+			.catch(() => {
+				if (!canceled) setUnwaited(target);
+			});
 		return () => { canceled = true; };
 	}, [open, set, frontMatter, paletteOverride, extraTheme?.name, modeOverride, extraCss, options]);
 
@@ -672,14 +709,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// stale lens's narration.
 	const chartDeck = React.useMemo(() => narrationDeck(frontMatter, deckPluginsOff(frontMatter)), [frontMatter]);
 	const narrationAt = React.useCallback(
-		(i: number): { text: string; emphasis?: EmphasisSpans; refs?: readonly SceneRef[] } => {
+		(i: number): { text: string; emphasis?: EmphasisSpans; refs?: readonly SceneRef[]; ownWords: boolean } => {
 			const md = set[i] ?? '';
 			const aligned = projected.set === set;
 			// The deck's switches (`callout: off`, the host's plugin switch) live in its front matter, which
 			// `set[i]` does not carry; the narrator reads them from here (narration-resolve.ts `narrationDeck`).
 			const script = narrateChartScript(md, chartDeck);
+			const say = slideNote(md, 'say');
 			const text = resolveNarration({
-				say: slideNote(md, 'say'),
+				say,
 				// NO NOTE RUNG. A note is the presenter's, and it reaches the presenter's own
 				// panel below — never this, which is what the room hears and reads.
 				chart: script?.text ?? null,
@@ -696,7 +734,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// (headings, paragraphs, items, rows), are character spans over THEIR text, so they hold only
 			// while that is the text being read (a caption replaces it).
 			const refs = script?.refs.length && text === script.text ? script.refs : isProjected && projected.refs[i]?.length ? projected.refs[i] : undefined;
-			return { text, emphasis, refs };
+			return { text, emphasis, refs, ownWords: [say, script?.text].some((t) => t?.trim()) };
 		},
 		[set, projected, chartDeck],
 	);
@@ -810,9 +848,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// and tear the reader down WITHOUT firing onFinish, hanging the chain — the #904
 	// regression. Every navigation already adopts projection text via the effect above
 	// once `projected` has landed, so autoplay loses nothing by skipping the in-place swap.
+	// Nor on a slide PAUSED partway: the swap rebuilds its track, and the slide would start over.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: projection-landing upgrade; reads clamped/narrationAt/intent via refs by design.
 	React.useEffect(() => {
-		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current) return;
+		if (playingRef.current || autoplayRef.current || autoAdvanceRef.current || readerRef.current.paused()) return;
 		setNarrationText(narrationAtRef.current(clamped));
 	}, [projected]);
 
@@ -1257,6 +1296,31 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			},
 		},
 	);
+	// HOLDING A START FOR THE FULL READING: the rule and the reason are in present-play-wait.ts.
+	const startPresentationRef = React.useRef(() => {});
+	const playWait = usePlayWait({
+		open,
+		slide: clamped,
+		resolve: narrationAt,
+		record: narration,
+		set,
+		projectedSet: projected.set,
+		unwaitedSet: unwaited,
+		giveUp: setUnwaited,
+		reader,
+		bookend: !!bookend,
+		greeting: !!bookends.greeting,
+		greeted: greetedRef.current,
+		listening: roomVoiceOn,
+		muted,
+		following,
+		start: () => startPresentationRef.current(),
+		stopDeck: () => {
+			playForRef.current = null;
+			setAutoplay(false);
+		},
+	});
+	const waitVerbs = playWait.verbs;
 	// A member listening to the presenter's narration reads whichever slide the presenter is on, as it comes
 	// up. This is not autoplay: it never advances (the presenter moves everyone), so it cannot detach them.
 	// Each slide is started once; a slide that has finished is not read again, and a stop (mute) forgets it.
@@ -1268,7 +1332,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			listenedRef.current = -1;
 			return;
 		}
-		if (bookend || narration.idx !== clamped || listenedRef.current === clamped) return;
+		// The last test: a Play of their own is held, or the reading is not final yet. This runs again when it is.
+		// A Play of their own makes the slide theirs, read or taken back: it is not read to them again.
+		const theirs = () => {
+			arrivedRef.current = clamped;
+			listenedRef.current = clamped;
+		};
+		if (bookend || narration.idx !== clamped || listenedRef.current === clamped || waitVerbs.keepsRoomWaiting(theirs)) return;
 		const r = readerRef.current;
 		if (r.track.cues.length === 0) return;
 		// On the render that brings a new slide, a playing flag is the old slide's, still winding down. On any
@@ -1281,7 +1351,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		}
 		listenedRef.current = clamped;
 		r.play();
-	}, [roomVoiceOn, muted, bookend, narration.idx, clamped, reader.track, reader.playing]);
+	}, [roomVoiceOn, muted, bookend, narration.idx, clamped, reader.track, reader.playing, playWait.final, playWait.kind]);
 	// After an autoplay advance, start the NEW slide's reader. Keyed on the NARRATION RECORD,
 	// NOT on `clamped` and no longer on `reader.track`.
 	//
@@ -1322,8 +1392,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const step = playClaimStep(want, { narrationIdx: narration.idx, clamped, track: reader.track, playing: reader.playing, autoplay: autoplayRef.current, handOff: autoAdvanceRef.current || holdingRef.current });
 		if (step === 'wait') return;
 		playForRef.current = null;
-		if (step === 'replay') readerRef.current.play();
-	}, [narration, clamped, reader.playing, reader.track]);
+		if (step === 'replay') waitVerbs.playSlide();
+	}, [narration, clamped, reader.playing, reader.track, waitVerbs]);
+	usePlayWaitRelease(playWait, { open, slide: clamped, record: narration, reader, adopt: () => setNarrationText(narrationAtRef.current(clamped)), start: () => startPresentationRef.current(), running: () => autoplayRef.current });
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
@@ -1428,6 +1499,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// until a later move; by then the presenter may have paused, and Pause must win.
 		const manual = manualArrivalRef.current;
 		manualArrivalRef.current = false;
+		waitVerbs.arrive();
 		if (!autoplayRef.current) return;
 		// A SILENT slide the presenter moved to mid-play is HELD — shown for a moment, then the deck moves on — rather than
 		// skipped at once, which made Previous onto a silent title bounce straight back. The hold is this beat, stretched:
@@ -1470,7 +1542,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const beat = beatForArrivalRef.current();
 		if (beat <= 0) {
 			setHolding(false); // a leave beat may have handed the hold over
-			readerRef.current.play();
+			waitVerbs.playSlide();
 			return;
 		}
 		setHolding(true);
@@ -1486,7 +1558,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// tap SET `autoplay`, so on autoplay alone it would fire a second, non-resume
 			// play() — which is a barge-in: abort, reset, back to word one, cutting off the
 			// sentence already sounding (red team, #1352).
-			if (autoplayRef.current && !readerRef.current.playing) readerRef.current.play();
+			if (autoplayRef.current && !readerRef.current.playing) waitVerbs.playSlide();
 		}, beat);
 		beatTimerRef.current = id;
 		return () => {
@@ -1507,7 +1579,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (!cue) return;
 		// A silent slide has nothing to play: the skip below takes it once the gap is over.
 		const go = () => {
-			if (autoplayRef.current && !readerRef.current.playing && readerRef.current.track.cues.length > 0) readerRef.current.play();
+			if (autoplayRef.current && !readerRef.current.playing && readerRef.current.track.cues.length > 0) waitVerbs.playSlide();
 		};
 		if (cue.waitMs <= 0) {
 			go();
@@ -2047,6 +2119,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// non-resume play() — a barge-in that cut the sentence and restarted from word one. So a
 	// beat is paused by CANCELING it, not by pausing a reader that isn't running yet.
 	const togglePresentation = React.useCallback(() => {
+		if (waitVerbs.takeBack()) return; // a press on a start still held takes it back
 		// PAUSED IN THE LEAVE BEAT: the slide was finished, so Play goes on to the next one rather
 		// than reading this one again from the top.
 		if (leaveTimerRef.current) {
@@ -2088,36 +2161,37 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			readerRef.current.pause();
 			setAutoplay(false); // pausing stops the chain; resume re-enables it. Prevents the empty-slide
 			// auto-skip from resurrecting playback when you navigate onto a divider after Pause.
-		} else {
-			setAutoplay(true);
-			// Narration reads the whole slide, so Play shows the whole slide: a build part-way through its walk (step 0 after
-			// a jump or a next, D2/S2) comes to rest, every point shown, as each slide autoplay reaches does (`rest`).
-			setStepAt((p) => (p.idx === clampedRef.current && p.step !== null ? { ...p, step: null } : p));
-			// THE GREETING: only on the first Play of this Present session, and only from slide 1.
-			// Starting anywhere else uses it up, so a presenter who began mid-deck is never greeted
-			// later. The salutation is the presenter's local hour, read now.
-			if (!greetedRef.current) {
-				greetedRef.current = true;
-				const g = bookendsRef.current.greeting;
-				if (g && clampedRef.current === 0 && anyNarrationRef.current() && !alreadyGreets(narrationAtRef.current(0).text)) {
-					bookendCueRef.current = { waitMs: 0 };
-					setBookend({ kind: 'greeting', text: greetingText(g.template, greetingPeriod(new Date().getHours())) });
-					playForRef.current = null; // the greeting owns the start; no older claim may replay inside it
-					return;
-				}
+		} else waitVerbs.press();
+	}, [advanceFrom, waitVerbs]);
+	startPresentationRef.current = () => {
+		setAutoplay(true);
+		// Narration reads the whole slide, so Play shows the whole slide: a build part-way through its walk (step 0 after
+		// a jump or a next, D2/S2) comes to rest, every point shown, as each slide autoplay reaches does (`rest`).
+		setStepAt((p) => (p.idx === clampedRef.current && p.step !== null ? { ...p, step: null } : p));
+		// THE GREETING: only on the first Play of this Present session, and only from slide 1.
+		// Starting anywhere else uses it up, so a presenter who began mid-deck is never greeted
+		// later. The salutation is the presenter's local hour, read now.
+		if (!greetedRef.current) {
+			greetedRef.current = true;
+			const g = bookendsRef.current.greeting;
+			if (g && clampedRef.current === 0 && anyNarrationRef.current() && !alreadyGreets(narrationAtRef.current(0).text)) {
+				bookendCueRef.current = { waitMs: 0 };
+				setBookend({ kind: 'greeting', text: greetingText(g.template, greetingPeriod(new Date().getHours())) });
+				playForRef.current = null; // the greeting owns the start; no older claim may replay inside it
+				return;
 			}
-			// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
-			// record (and the reader rebuilt for it), and a click can even run before the move commits at
-			// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
-			// tears down without a finish: no caption, the button back on Play. The same happens on ONE
-			// slide when its projection lands a frame before the click: the swap's new text commits with
-			// the Play and rebuilds the reader under it. So remember which record and which track this
-			// Play was for; the effect after the reader replays it if either is replaced first (#904).
-			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track, live: false };
-			if (narrationIdxRef.current !== clampedRef.current) return;
-			readerRef.current.play();
 		}
-	}, [advanceFrom]);
+		// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
+		// record (and the reader rebuilt for it), and a click can even run before the move commits at
+		// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
+		// tears down without a finish: no caption, the button back on Play. The same happens on ONE
+		// slide when its projection lands a frame before the click: the swap's new text commits with
+		// the Play and rebuilds the reader under it. So remember which record and which track this
+		// Play was for; the effect after the reader replays it if either is replaced first (#904).
+		playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track, live: false };
+		if (narrationIdxRef.current !== clampedRef.current) return;
+		readerRef.current.play();
+	};
 	// The pill names the SELECTED voice (model spine) — the one this read speaks in, or is waiting
 	// for: "Loading voice… n%" while it warms, then its name. The room's voice is the presenter's.
 	const selectedVoice = useSelectedVoiceLabel();
@@ -2233,6 +2307,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	}
 	function toggleRehearse() {
 		reader.stop(); // read-aloud and rehearsal are mutually exclusive transports
+		waitVerbs.clear();
 		if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
 		leaveTimerRef.current = 0;
 		leavePendingRef.current = false;
@@ -2253,7 +2328,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Leaving a deck on the projector after the presenter has walked back into the editor
 	// is the one failure mode of a second window that a room actually notices.
 	React.useEffect(() => {
-		if (!open) { playForRef.current = null; setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
+		if (!open) { playForRef.current = null; waitVerbs.clear(); setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
 		// LEAVING PRESENT SILENCES IT. This component stays mounted across close and reopen (it renders nothing while
 		// closed), so the reader — and the narration it is sounding — would play on over the editor. Stop it, and drop
 		// any beat still waiting to start the next slide.
@@ -2277,7 +2352,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			bookendCueRef.current = null;
 			setBookend(null);
 		}
-	}, [open]);
+	}, [open, waitVerbs]);
 	// THE TALK CLOCK. It counts from the moment the deck starts being delivered, which is
 	// what the retired second window's clock was for and is not the same instrument as the
 	// rehearsal clock above (that one measures a practice run against a plan, and stops when
@@ -2429,6 +2504,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			keeper.keep(false);
 		};
 	}, [open]);
+	// DELIVERING = "the deck is mid-presentation", which is NOT the same as "a reader is
+	// sounding". Between two slides the previous reader has ended and the next has not started,
+	// yet the deck is plainly still presenting — so the transport must read Pause and the
+	// caption band must stay reserved. Keying either on `reader.playing` alone made the primary
+	// control flip to Play for 0.8–4s at every single slide transition.
+	// A held Play counts too: that is how the press shows at once.
+	const delivering = reader.playing || holding || playWait.kind !== null;
 	// The OS media controls — lock screen, Control Center, headset buttons — drive the same verbs as the transport, and
 	// the audio session is marked as media playback (present/present-media.ts). Read through a ref so the binding is
 	// made once per open, not once per render.
@@ -2436,7 +2518,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const mediaRef = React.useRef({ toggle: togglePresentation, next: goNext, prev: goPrev, delivering: false });
 	mediaRef.current = rehearse
 		? { toggle: () => setPlaying((v) => !v), next: goNext, prev: goPrev, delivering: playing }
-		: { toggle: togglePresentation, next: goNext, prev: goPrev, delivering: reader.playing || holding };
+		: { toggle: togglePresentation, next: goNext, prev: goPrev, delivering };
 	const deckTitle = React.useMemo(() => /^title:\s*["']?(.+?)["']?\s*$/m.exec(frontMatter)?.[1] ?? '', [frontMatter]);
 	React.useEffect(() => {
 		if (!open) return;
@@ -2452,8 +2534,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		);
 	}, [open, deckTitle]);
 	React.useEffect(() => {
-		if (open) setPresentPlaybackState(reader.playing || holding);
-	}, [open, reader.playing, holding]);
+		if (open) setPresentPlaybackState(delivering);
+	}, [open, delivering]);
 	// A frame that never reports its walk (a lost `load` on iOS, a failed render) must not leave the verbs dead: after
 	// a short wait an unmeasured slide counts as one with no steps. The queue is DROPPED, not replayed: a press made
 	// while a slow slide was still measuring was meant for its steps, and replaying it as "leave the slide" would skip
@@ -2514,6 +2596,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		window.addEventListener('pointermove', onMove, { passive: true });
 		return () => window.removeEventListener('pointermove', onMove);
 	}, [open, immersive, wake]);
+	// A WAIT IS NEVER HIDDEN. The ring that says so sits on the controls, so a wait past a moment brings them back and keeps them.
+	const waitingFor = waitWords(playWait.kind, roomVoiceOn, muted, reader);
+	React.useEffect(() => {
+		if (!open || !immersive || !waitingFor) return;
+		const t = window.setInterval(wake, WAIT_SHOWN_MS);
+		return () => window.clearInterval(t);
+	}, [open, immersive, waitingFor, wake]);
 
 
 	// Swipe (touch) + wheel (mouse or trackpad) navigation, alongside the keyboard. Both
@@ -2666,8 +2755,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// would go stale on the first one of those.
 	React.useEffect(() => {
 		setCanFull(fullscreenSupported());
-		return watchFullscreen(setFull);
-	}, []);
+		return watchFullscreen((on) => {
+			setFull(on);
+			waitVerbs.fullChanged(on);
+		});
+	}, [waitVerbs]);
 	// A REFUSAL IS REPORTED, never silent. The browser can decline — a permissions
 	// policy, an enterprise setting, an OS that says no — and to the reader every one
 	// of those is a button that did nothing, which is the exact dead affordance the
@@ -2677,6 +2769,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const toggleFull = React.useCallback(() => {
 		// Only a refused ENTRY falls back to immersive; a failed exit must not switch it on.
 		const entering = !isFullscreen();
+		waitVerbs.leaveFull(!entering);
 		void toggleFullscreen().then(({ ok, reason, fatal }) => {
 			if (ok || !entering) return;
 			// A FATAL refusal retires the control. `fullscreenEnabled` can say yes for a
@@ -2691,7 +2784,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			setFocusMode(true);
 			notify(fatal ? 'This browser can’t go full screen, so the controls hid.' : reason ? `Full screen unavailable (${reason}), so the controls hid.` : 'Your browser refused full screen, so the controls hid.', { description: 'Tap the slide to bring them back.' });
 		});
-	}, []);
+	}, [waitVerbs]);
 	// The Fullscreen control is offered EVERYWHERE now: real fullscreen where the browser grants it, immersive where it
 	// cannot. So it is never a dead button, which is what the old hidden-where-absent rule was protecting against.
 	const toggleWhole = React.useCallback(() => {
@@ -2771,8 +2864,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			}
 			// Chart-detail reveal FIRST: number keys (1–9 → mark, 0 clears) and an Escape that only
 			// dismisses an OPEN popover get consumed here (handleKey returns true); an Escape with no
-			// open popover returns false and falls through to close Present.
-			if (chartDetailRef.current?.handleKey(e)) {
+			// open popover returns false and falls through to close Present. A Play still waiting takes an Escape next.
+			if (takenBy(e, chartDetailRef.current, waitVerbs)) {
 				e.preventDefault();
 				return;
 			}
@@ -2846,7 +2939,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			}
 		};
 		keyRef.current = onKey;
-	}, [open, onClose, NAV, overviewOpen, wake, toggleWhole, notesPill, openStage]);
+	}, [open, onClose, NAV, overviewOpen, wake, toggleWhole, notesPill, openStage, waitVerbs]);
 	React.useLayoutEffect(() => {
 		if (!open) return;
 		const onKey = (e: KeyboardEvent) => keyRef.current(e);
@@ -2870,19 +2963,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		return () => window.removeEventListener('resize', measure);
 	}, [open, immersive, revealed]);
 	if (!open) return null;
-	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.fey-cc-band`), playing
-	// or paused, so Play and Pause never resize the slide: `showCaption` only fades the crawl in and out. Turning CC on or
-	// off adds or removes the band in one step, one resize. It used to reserve space only while crawling, so every Play
-	// shrank the slide and every Pause grew it back, rescaling the slide frame each time. On an iPhone, with Guide on,
-	// that rescale of a 4K deck reloaded the tab (2026-11-20).
-	// The crawl stays shown through the between-slide beat (`holding`), not just while the voice is sounding: during
-	// the hold it shows the new slide's opening line unhighlighted, so the audience reads it, then the voice starts.
-	// DELIVERING = "the deck is mid-presentation", which is NOT the same as "a reader is
-	// sounding". Between two slides the previous reader has ended and the next has not started,
-	// yet the deck is plainly still presenting — so the transport must read Pause and the
-	// caption band must stay reserved. Keying either on `reader.playing` alone made the primary
-	// control flip to Play for 0.8–4s at every single slide transition.
-	const delivering = reader.playing || holding;
 	// Immersive chrome that has faded: invisible AND untouchable, so a tap anywhere reaches the slide and brings it back.
 	// The immersive slide row keeps the Studio's landscape preview framing (`py-3`, the cinema morph's holder) so the
 	// slide does not butt against Safari's toolbar, and the bottom clears the home indicator as well.
@@ -2924,6 +3004,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		} else wake();
 	};
 	const fadeCls = immersive ? cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100') : '';
+	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.fey-cc-band`), playing
+	// or paused, so Play and Pause never resize the slide: `showCaption` only fades the crawl in and out. Turning CC on or
+	// off adds or removes the band in one step, one resize. It used to reserve space only while crawling, so every Play
+	// shrank the slide and every Pause grew it back, rescaling the slide frame each time. On an iPhone, with Guide on,
+	// that rescale of a 4K deck reloaded the tab (2026-11-20).
+	// The crawl stays shown through the between-slide beat (`holding`), not just while the voice is sounding: during
+	// the hold it shows the new slide's opening line unhighlighted, so the audience reads it, then the voice starts.
 	const showCaption = !rehearse && captionsOn && delivering && reader.track.cues.length > 0;
 	// Faint-persistent flanking arrows: never fully gone (mouse-presenter "back" safety),
 	// dim when the slide edge is reached, full on reveal.
@@ -2978,7 +3065,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// transparent when there is nothing to show, so a caption fading in never moves the slide.
 	const captionBand = (
 		<div className="fey-cc-band" data-reserved={captionsOn && !rehearse ? '1' : '0'} data-shown={showCaption ? '1' : '0'}>
-			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'fey-cc--still' : undefined} />}
+			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} waiting={playWait.kind !== null} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'fey-cc--still' : undefined} />}
 		</div>
 	);
 	const railBar = <PresentRail sections={sections} current={clamped} frac={rehearse ? 0 : reader.progress} prefetchFront={rehearse ? 0 : prefetchFront} ready={rehearse ? undefined : readyFractions} onJump={setIdx} />;
@@ -3055,20 +3142,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				// measures the wrong window. This is the same trick the Vetrina tour uses for its
 				// own oracles (`data-vt-phase`): publish the state rather than infer it.
 				data-beat={holding ? 'hold' : undefined}
+				data-play-wait={playWait.kind}
 				data-settling={settling ? '' : undefined}
 				data-wake={wakeState}
 				// WHICH TEXT the captions read, as observable state: `projected` once the DOM projection for
 				// this set has landed AND the reader has adopted its resolution for this slide (it alone carries
-				// the emphasis spans and the scene refs), `flatten` until then. The projection renders the deck
+				// the emphasis spans and the scene refs), `landed` while it has landed and this slide keeps the quick
+				// reading it began on, `flatten` until then. The projection renders the deck
 				// asynchronously and the adoption is a later effect (the debug overlay's "landed, not adopted"),
 				// so a test that presses Play first can time the flatten's cues and see no emphasis hold at all
 				// (present-emphasis.spec.ts, 1 in 10 under 4 workers). Publish it rather than guess, as `data-beat` does.
-				data-narration={(() => {
-					// The text AND its emphasis: a landing projection can resolve the same string as the flatten,
-					// with spans the flatten lacks (the comparison `narrationEmphasis` above makes for the same reason).
-					const at = narrationAt(clamped);
-					return projected.set === set && narrationText === at.text && narrationEmphasis === at.emphasis ? 'projected' : 'flatten';
-				})()}
+				data-narration={playWait.text}
 				className="lx-ui pointer-events-none fixed inset-0 z-[102] flex flex-col items-center overflow-x-hidden"
 			>
 			<div
@@ -3087,7 +3171,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					</span>
 				)}
 				{follow && (detached ? (
-					<button type="button" onClick={() => { reader.stop(); setAutoplay(false); setPlaying(false); setDetached(false); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent)]" data-live-rejoin>
+					<button type="button" onClick={() => { reader.stop(); waitVerbs.clear(); setAutoplay(false); setPlaying(false); setDetached(false); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent)]" data-live-rejoin>
 						Rejoin {follow.by}
 					</button>
 				) : (
@@ -3383,7 +3467,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				<div data-smoke="pill" className={cn('flex max-w-full flex-wrap items-center justify-center gap-2', fadeCls)}>
 					<div data-smoke="flat" className="flex items-center gap-2.5 rounded-full border border-border bg-card px-3 py-2 shadow-[0_8px_24px_rgba(10,22,40,.10)] sm:gap-3">
 						<button type="button" onClick={goPrev} disabled={atStart} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Previous slide"><ChevronLeft className="size-5" /></button>
-						<button type="button" onClick={() => (rehearse ? setPlaying((v) => !v) : togglePresentation())} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-label={rehearse ? (playing ? 'Pause rehearsal' : 'Start rehearsal') : delivering ? 'Pause' : 'Play the presentation'}>{(rehearse ? playing : delivering) ? <Pause className="size-5" /> : <Play className="size-5" />}</button>
+						{/* The ring sits beside the button, not in it: the immersive look sizes every icon in a button (present/smoke.js). */}
+						<span className="relative grid shrink-0">
+							<button type="button" onClick={() => (rehearse ? setPlaying((v) => !v) : togglePresentation())} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-label={rehearse ? (playing ? 'Pause rehearsal' : 'Start rehearsal') : delivering ? 'Pause' : 'Play the presentation'}>{(rehearse ? playing : delivering) ? <Pause className="size-5" /> : <Play className="size-5" />}</button>
+							<PlayWaitMark on={waitingFor} />
+						</span>
 						<button type="button" onClick={goNext} disabled={atEnd} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Next slide"><ChevronRight className="size-5" /></button>
 						<span className="h-5 w-px shrink-0 bg-border" />
 						<span className="shrink-0 whitespace-nowrap font-mono text-[12px] font-semibold tabular-nums text-[var(--text-heading)]">{clamped + 1} / {count}</span>

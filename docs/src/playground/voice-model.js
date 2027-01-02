@@ -1630,6 +1630,13 @@ export function createVoiceModel({ getOpenRouterKey, getSettings, fetchImpl, all
     return null;
   }
 
+  /** Whether the active voice is making this sentence's clip now, or has it in line: a miss in `peekClip` that will end. */
+  function makingClip(text) {
+    if (!text) return false;
+    const key = clipKey(text);
+    return liveRequests.has(key) || inFlightSynths.has(key) || warmQueue.some((q) => q.text === text && !q.signal?.aborted);
+  }
+
   function speakViaSpeech(text, signal, lang) {
     return new Promise((resolve) => {
       if (typeof speechSynthesis === 'undefined') { resolve(); return; }
@@ -2003,6 +2010,7 @@ export function createVoiceModel({ getOpenRouterKey, getSettings, fetchImpl, all
     latencyKey,
     clipKey,
     peekClip,
+    makingClip,
     rung() { return pickRung().name },
     kokoroSupported,
     availability() {

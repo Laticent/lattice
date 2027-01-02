@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // raw-audio narration (Gemini, Kokoro) as Ogg Opus, which that path used to refuse, so every member got captions only.
 // This pins the room path end to end on a stored Ogg clip: it is decoded back to WAV and sent as MP3 with its lead.
 
-const held: { clip: Blob | null } = { clip: null };
-vi.mock('./read-aloud', async (orig) => ({ ...(await orig<object>()), narrationClipFor: async () => held.clip }));
+const held: { clip: Blob | null; coming: boolean } = { clip: null, coming: false };
+vi.mock('./read-aloud', async (orig) => ({ ...(await orig<object>()), narrationClipFor: async () => held.clip, narrationClipComing: async () => held.coming }));
 
 /** A stand-in offline audio context: "decodes" any bytes to a second of 440 Hz after 120 ms of silence, at its own rate. */
 class FakeOfflineAudioContext {
@@ -27,6 +27,7 @@ class FakeOfflineAudioContext {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	held.clip = null;
+	held.coming = false;
 });
 
 describe('narrationClipForRoom', () => {
@@ -35,6 +36,7 @@ describe('narrationClipForRoom', () => {
 		held.clip = new Blob([new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 2])], { type: 'audio/ogg; codecs=opus' });
 		const { narrationClipForRoom } = await import('./narration-bake');
 		const out = await narrationClipForRoom('A sentence the presenter already read.');
+		if (out === 'making') throw new Error('the clip is held, so it is not being made');
 		expect(out?.mime).toBe('audio/mpeg');
 		expect(out?.bytes.byteLength).toBeGreaterThan(1000);
 		// The 120 ms of silence before the tone is measured from the decoded PCM and travels as the clip's lead.
@@ -44,5 +46,11 @@ describe('narrationClipForRoom', () => {
 	it('has nothing to send when no clip is held', async () => {
 		const { narrationClipForRoom } = await import('./narration-bake');
 		expect(await narrationClipForRoom('Never read.')).toBeNull();
+	});
+
+	it('says so while the voice is still making the clip', async () => {
+		held.coming = true;
+		const { narrationClipForRoom } = await import('./narration-bake');
+		expect(await narrationClipForRoom('On its way.')).toBe('making');
 	});
 });
