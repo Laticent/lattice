@@ -67,16 +67,16 @@ describe('a round trip', () => {
 
 	it('leaves out one photo the browser cannot read, names it, and still writes the rest', async () => {
 		await saveMedia(photo({ name: 'fine' }), 1);
-		await saveMedia(photo({ name: 'lost' }, OTHER), 2);
+		await saveMedia(photo({ name: 'lost', blob: new Blob([WEBP as BlobPart], { type: 'image/webp' }), mime: 'image/webp' }), 2);
 		const real = Blob.prototype.arrayBuffer;
-		let reads = 0;
 		Blob.prototype.arrayBuffer = function (this: Blob) {
-			// The shelf lists newest first, so `lost` (saved second) is read first.
-			return ++reads === 1 ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
+			// `lost` is the one WebP here: known by its type, never by its turn, which a read from elsewhere would shift.
+			return this.type === 'image/webp' ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
 		};
 		const z = new JSZip();
 		let out: Awaited<ReturnType<typeof packMedia>>;
 		try {
+			void new Blob(['a save']).arrayBuffer(); // a read from elsewhere, as a save makes one
 			out = await packMedia(z);
 		} finally {
 			Blob.prototype.arrayBuffer = real;
