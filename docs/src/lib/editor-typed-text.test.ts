@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { history, undo } from '@codemirror/commands';
 import { EditorView, keymap } from '@codemirror/view';
@@ -76,7 +76,7 @@ describe('readTypedText', () => {
 
 // EVERY WAY TEXT GETS INTO AN EDITOR, by list. A new one fails here until it takes the typing first and is added.
 describe('every way in takes the typed text first', () => {
-	const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');
+	const read = (file: string) => readFileSync(join(__dirname, '../components/studio', file), 'utf8');
 
 	it('the Studio: each writer of the deck text (tools/check-ownership.js keeps them all in this block)', () => {
 		const shell = read('StudioShell.tsx');
@@ -117,14 +117,8 @@ describe('every way in takes the typed text first', () => {
 		expect(session).toContain('redo: () => (readTypedText(), !!r.um.redo())');
 	});
 
-	it('each CodeMirror editor is one that `readTypedText` reads', () => {
-		const src = join(__dirname, '../..');
-		const made = readdirSync(src, { recursive: true, encoding: 'utf8' })
-			.filter((f) => /\.(?:ts|tsx|js|mjs)$/.test(f) && !/\.test\./.test(f))
-			.map((f) => ({ f: f.replaceAll('\\', '/'), text: readFileSync(join(src, f), 'utf8') }))
-			.filter(({ text }) => /from '@codemirror\/view'/.test(text) && /new EditorView\(/.test(text));
-		expect(made.map(({ f }) => f).sort()).toEqual(['components/studio/CodeField.tsx', 'components/studio/Editor.tsx', 'playground/editor.js']);
-		// The Playground has one tab, no session and no assistant: text comes in only when its one author presses something.
-		for (const { f, text } of made) expect(text.includes('typedTextFirst'), f).toBe(f !== 'playground/editor.js');
+	// tools/check-ownership.js lets no other file make one.
+	it('each CodeMirror editor is one that `readTypedText` reads: `newEditor` makes them all', () => {
+		expect(readFileSync(join(__dirname, 'new-editor.ts'), 'utf8')).toMatch(/extensions: \[.*\btypedTextFirst\]/);
 	});
 });

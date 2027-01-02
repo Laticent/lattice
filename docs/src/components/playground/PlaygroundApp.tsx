@@ -478,6 +478,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	walkRef.current = walk;
 	const exploreSourceRef = React.useRef<string | null>(null);
 	const planBeforeTurnRef = React.useRef<Walk | null>(null);
+	/** The layout that was walked before the turn is walked again, at the step it was on, with its Step list, its address and the way to the next one. */
+	const walkPlanBeforeTurnRef = React.useRef(() => {
+		const before = planBeforeTurnRef.current;
+		planBeforeTurnRef.current = null;
+		if (before?.kind === 'plan') void startWalkRef.current(before.plan.name, before.plan.slides[before.index]?.kind ?? null);
+	});
 	const turnedFromEditRef = React.useRef(false);
 	/** A deck picked while turned from Edit is on its way. If none arrives Edit comes back, unless the person chose a view since. */
 	const pickLeftEditRef = React.useRef(false);
@@ -1853,7 +1859,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			if (stayInExplore(turnedFromEditRef)) pickLeftEditRef.current = true; // at the tap: the phone may turn back before the deck arrives
 			const viewAtPick = viewRef.current;
 			const failed = () => {
-				if (seq !== deckPickSeqRef.current || !pickLeftEditRef.current) return;
+				if (seq !== deckPickSeqRef.current) return;
+				// The person chose Explore meanwhile: a layout's own deck is walked again, with its Step list and its address.
+				if (!pickLeftEditRef.current) {
+					if (viewRef.current === 'read') walkPlanBeforeTurnRef.current();
+					return;
+				}
 				pickLeftEditRef.current = false;
 				backFromExplore(turnedFromEditRef, () => setViewModeRef.current('edit'));
 			};
@@ -2765,10 +2776,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			const v = (e as CustomEvent).detail;
 			if ((v === 'read' || v === 'edit') && v !== viewRef.current) setViewMode(v);
 			else if (v === 'read' && stayInExplore(turnedFromEditRef)) {
-				// The layout is walked again, at the step it was on, with its Step list, its address and the way to the next one.
-				const before = planBeforeTurnRef.current;
-				planBeforeTurnRef.current = null;
-				if (before?.kind === 'plan') void startWalkRef.current(before.plan.name, before.plan.slides[before.index]?.kind ?? null);
+				walkPlanBeforeTurnRef.current();
 			}
 		};
 		document.addEventListener('pg-set-view', onSetView);

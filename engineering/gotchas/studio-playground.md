@@ -1045,6 +1045,17 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by:** the lint-popup redesign,
   `engineering/decisions/2026-08-16-lint-popup-finding-card.md`.
 
+## On a phone, what you type goes to the top of the deck instead of where you tapped
+
+**Symptom.** The first tap into an editor opens the keyboard, and the letters land before the front matter. A second tap works.
+
+**Cause.** The tap moves the page's caret at once, and CodeMirror hears of it later. About 10 ms after the focus it refreshes
+its view and writes its own caret, still the old one, back to the page. On a busy phone that refresh can come first.
+
+**Fix.** `docs/src/lib/editor-tap-caret.ts` tells CodeMirror about the new caret on the tap's own click. Make every editor with `newEditor`
+(`docs/src/lib/new-editor.ts`), which adds it: the Playground's editor was made by hand and lacked it. `check:ownership` fails on
+a `new EditorView` anywhere else.
+
 ## Select-all in the Playground editor paints a light lavender slab
 
 - **RESOLVED AT THE ROOT (2026-09-13) — `drawSelection()` is gone.** Everything below
@@ -2262,7 +2273,8 @@ never turn "passed in headless" into "works on iOS."
 - **Fix** — `StudioShell.tsx` remembers a text the editor does not show yet (`unshownRef`) and puts the typing into it.
   Where both changed the same words the typing stays and one Undo brings the other text back. A letter typed on the deck
   that was open before is dropped.
-  `editor-typed-text.ts` `readTypedText()` reads what waits before any outside text is taken in. Every editor takes the
+  `editor-typed-text.ts` `readTypedText()` reads what waits before any outside text is taken in. Both files are in
+  `docs/src/lib/`. `newEditor` gives every editor the
   `typedTextFirst` extension (`editor-typed-text-first.ts`; the other file is loaded at start-up, so it imports only types
   from CodeMirror). `editor-typed-text.test.ts` lists every way in, and a new one fails there until it does the
   same. Browser tests: `typed-text-arriving.spec.ts`, and "keeps the step that waits" in `filo-live.spec.ts`.

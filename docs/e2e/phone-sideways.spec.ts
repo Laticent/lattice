@@ -153,9 +153,7 @@ test('turned sideways in Edit on a busy phone, where React draws late, the posit
 test("turned sideways in Edit with a layout's own deck, Next stops at its last slide, and upright the editor still holds it @webkit-phone @crosswidth", async ({ page }) => {
 	test.setTimeout(90_000);
 	const text = () => stored(page, 'source');
-	await page.setViewportSize({ width: 402, height: 714 });
-	await page.goto('/playground/?c=kpi&view=read', { waitUntil: 'domcontentloaded' });
-	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	await open(page, 'read', [402, 714]);
 	await page.locator('[data-pg-mode=edit]').click();
 	await expect(page.locator('.cm-content')).toBeVisible();
 	await expect.poll(text).toContain('kpi');
@@ -349,6 +347,20 @@ test.describe('a gallery that cannot load', () => {
 			expect(await stored(page, 'view')).toBe('edit');
 		});
 	}
+
+	test("with a layout's own deck in the editor: pressing Explore again brings its Step list back @webkit-phone @crosswidth", async ({ page }) => {
+		const send = await holdGalleries(page, fail);
+		await open(page, 'read', [402, 714]);
+		await expect(page.locator('#pg-step')).not.toHaveText('—');
+		await page.locator('[data-pg-mode=edit]').click();
+		await pickGallery(page, await galleriesInEditThenTurn(page));
+		await turnUpright(page);
+		await page.locator('[data-pg-mode=read]').click();
+		expect(new URL(page.url()).searchParams.get('c')).toBeNull();
+		send();
+		await expect.poll(() => new URL(page.url()).searchParams.get('c')).toBe('kpi');
+		await expect(page.locator('#pg-step')).not.toHaveText('—');
+	});
 
 	test('leaves the person in Explore if they chose it since @webkit-phone @crosswidth', async ({ page }) => {
 		const send = await holdGalleries(page, fail);

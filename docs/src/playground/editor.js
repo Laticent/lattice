@@ -21,7 +21,7 @@ import { yaml } from '@codemirror/lang-yaml';
 import { bracketMatching, HighlightStyle, indentOnInput, LanguageDescription, LanguageSupport, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
-import { Compartment, EditorSelection, EditorState, StateEffect, Transaction } from '@codemirror/state';
+import { Compartment, EditorSelection, StateEffect, Transaction } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, scrollPastEnd } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
 import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
@@ -30,6 +30,7 @@ import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } fro
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
 import { guardFireOnce, onceDiagnostics } from '../lib/fire-once.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
+import { newEditor } from '../lib/new-editor';
 import { feybonAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
 import { typeaheadContext } from './slide-context.js';
@@ -693,71 +694,68 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	let bandWanted = null;
 	// Every lint fix button in this page fires once (fire-once.js), the same guard the Studio's editor installs.
 	guardFireOnce(parent.ownerDocument);
-	const view = new EditorView({
-		parent,
-		state: EditorState.create({
-			doc,
-			extensions: [
-				lineNumbers(),
-				highlightActiveLine(),
-				highlightActiveLineGutter(),
-				// Marks the editor while any range is non-empty, so the theme can stand the
-				// active-line band down for the duration (see the rule in `feybonTheme`). A
-				// computed facet rather than a ViewPlugin: it is a pure function of the
-				// selection, and `compute(['selection'], …)` re-runs exactly when that changes.
-				EditorView.editorAttributes.compute(['selection'], (state) =>
-					state.selection.ranges.some((r) => !r.empty) ? { class: 'cm-has-selection' } : {},
-				),
-				history(),
-				indentOnInput(),
-				bracketMatching(),
-				syntaxHighlighting(feybonHighlight),
-				markdown({
-					base: markdownLanguage,
-					// Eager (immediate) languages first, then the full lazy-loaded set
-					// from language-data as a fallback for anything else.
-					codeLanguages: [...EAGER_LANGUAGES, ...languages],
-				}),
-				EditorView.lineWrapping,
-				// Deck-grammar autocomplete — layout names + modifiers inside
-				// `_class:` directives, theme names in front matter, slot skeletons,
-				// and region names inside map slides (static vocab, from the page's
-				// catalog/vocab/themes or the baked basemaps). All deterministic, no
-				// model call; inert outside its context. In a Compartment so the
-				// workspace preference can switch it off/on live.
-				autocompleteComp.of(autocomplete ? autocompleteExt : []),
-				// Inline validation (deck-grammar findings as underlines + hover) + a
-				// severity gutter (click a marker for the same tooltip + quick-fix). Inert
-				// without a vocab; self-gated per deck by the `validate:` front-matter key.
-				// `needsRefresh`: the host changing its plugin defaults is a reason to re-lint with no
-				// edit (see `relint` below) — CodeMirror's `forceLinting` only flushes a lint an edit
-				// already scheduled, so on its own it re-ran nothing (the real page showed it).
-				vocab
-					? [linter(lintSource, { delay: 350, needsRefresh: (u) => u.transactions.some((tr) => tr.effects.some((e) => e.is(admissionChanged))) }), lintGutter()]
-					: [],
-				bandSlot.of([]),
-				// The Studio's markdown editor scrolls past its last line, so the end of a deck is not pinned to the
-				// bottom edge (and a slide can be centered). The Playground matches it; a fixed-height specimen
-				// (`autoHeight`) has no scroller to scroll in.
-				...(autoHeight ? [] : [scrollPastEnd()]),
-				feybonTheme,
-				...(autoHeight ? [autoHeightTheme] : []),
-				// lintKeymap: F8 / Shift-F8 cycle findings, Ctrl-Shift-M opens the lint
-				// panel (where each finding's Quick fix is one click). Alt-Shift-F applies
-				// every autofixable finding at once. Harmless when validation is off.
-				keymap.of([
-					{ key: 'Alt-Shift-f', run: fixAllCommand },
-					{ key: 'ArrowDown', run: stepFromUnrenderedCaret(1, false), shift: stepFromUnrenderedCaret(1, true) },
-					{ key: 'ArrowUp', run: stepFromUnrenderedCaret(-1, false), shift: stepFromUnrenderedCaret(-1, true) },
-					indentWithTab,
-					...defaultKeymap,
-					...historyKeymap,
-					...lintKeymap,
-				]),
-				listener,
-				typeaheadListener,
-			],
-		}),
+	const view = newEditor(parent, {
+		doc,
+		extensions: [
+			lineNumbers(),
+			highlightActiveLine(),
+			highlightActiveLineGutter(),
+			// Marks the editor while any range is non-empty, so the theme can stand the
+			// active-line band down for the duration (see the rule in `feybonTheme`). A
+			// computed facet rather than a ViewPlugin: it is a pure function of the
+			// selection, and `compute(['selection'], …)` re-runs exactly when that changes.
+			EditorView.editorAttributes.compute(['selection'], (state) =>
+				state.selection.ranges.some((r) => !r.empty) ? { class: 'cm-has-selection' } : {},
+			),
+			history(),
+			indentOnInput(),
+			bracketMatching(),
+			syntaxHighlighting(feybonHighlight),
+			markdown({
+				base: markdownLanguage,
+				// Eager (immediate) languages first, then the full lazy-loaded set
+				// from language-data as a fallback for anything else.
+				codeLanguages: [...EAGER_LANGUAGES, ...languages],
+			}),
+			EditorView.lineWrapping,
+			// Deck-grammar autocomplete — layout names + modifiers inside
+			// `_class:` directives, theme names in front matter, slot skeletons,
+			// and region names inside map slides (static vocab, from the page's
+			// catalog/vocab/themes or the baked basemaps). All deterministic, no
+			// model call; inert outside its context. In a Compartment so the
+			// workspace preference can switch it off/on live.
+			autocompleteComp.of(autocomplete ? autocompleteExt : []),
+			// Inline validation (deck-grammar findings as underlines + hover) + a
+			// severity gutter (click a marker for the same tooltip + quick-fix). Inert
+			// without a vocab; self-gated per deck by the `validate:` front-matter key.
+			// `needsRefresh`: the host changing its plugin defaults is a reason to re-lint with no
+			// edit (see `relint` below) — CodeMirror's `forceLinting` only flushes a lint an edit
+			// already scheduled, so on its own it re-ran nothing (the real page showed it).
+			vocab
+				? [linter(lintSource, { delay: 350, needsRefresh: (u) => u.transactions.some((tr) => tr.effects.some((e) => e.is(admissionChanged))) }), lintGutter()]
+				: [],
+			bandSlot.of([]),
+			// The Studio's markdown editor scrolls past its last line, so the end of a deck is not pinned to the
+			// bottom edge (and a slide can be centered). The Playground matches it; a fixed-height specimen
+			// (`autoHeight`) has no scroller to scroll in.
+			...(autoHeight ? [] : [scrollPastEnd()]),
+			feybonTheme,
+			...(autoHeight ? [autoHeightTheme] : []),
+			// lintKeymap: F8 / Shift-F8 cycle findings, Ctrl-Shift-M opens the lint
+			// panel (where each finding's Quick fix is one click). Alt-Shift-F applies
+			// every autofixable finding at once. Harmless when validation is off.
+			keymap.of([
+				{ key: 'Alt-Shift-f', run: fixAllCommand },
+				{ key: 'ArrowDown', run: stepFromUnrenderedCaret(1, false), shift: stepFromUnrenderedCaret(1, true) },
+				{ key: 'ArrowUp', run: stepFromUnrenderedCaret(-1, false), shift: stepFromUnrenderedCaret(-1, true) },
+				indentWithTab,
+				...defaultKeymap,
+				...historyKeymap,
+				...lintKeymap,
+			]),
+			listener,
+			typeaheadListener,
+		],
 	});
 	let layoutMemo = null;
 	// The reader scrolling the editor (a wheel, the scrollbar, a key) and a host scrolling it both arrive here;

@@ -10,12 +10,14 @@ import { deckMarkdown } from '@/lib/deck-language/deck-language';
 import { buildDeckIndex, deckEditableOffset } from '@/lib/deck-outline';
 import { type CarriedColumn, lineOffsetIn, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { externalInlineKinds, externalPluginsVersion, findingsToDiagnostics, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
+import { readTypedText } from '@/lib/editor-typed-text';
 import { type FormatResult, formatCode, wantsFormat } from '@/lib/ensure-code-format';
 import { cmFindExtension, cmFindTarget } from '@/lib/find-replace';
 import type { FindTarget } from '@/lib/find-types';
 import { guardFireOnce, onceDiagnostics } from '@/lib/fire-once.js';
 import type { Focus, FocusHub } from '@/lib/fuoco/hub';
 import { type Outline, partAt, unitAt } from '@/lib/fuoco/outline';
+import { newEditor } from '@/lib/new-editor';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
 import { followReader, type ReadingLayout } from '@/lib/reading-follow';
@@ -25,10 +27,7 @@ import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './de
 import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
-import { tapKeepsCaret } from './editor-tap-caret';
 import { editorTheme, studioHighlight } from './editor-theme';
-import { readTypedText } from './editor-typed-text';
-import { typedTextFirst } from './editor-typed-text-first';
 import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
@@ -1286,9 +1285,6 @@ export const Editor = React.forwardRef<EditorHandle, {
 						payloadFold(),
 						// A large typed insertion (an IME commit, a drop, dictation) is applied as one transaction, as a paste is.
 						largeInsert(),
-						// A tap that focuses the editor keeps its caret on a busy phone (#4744).
-						tapKeepsCaret(),
-						typedTextFirst,
 						EditorView.contentAttributes.of({ 'aria-label': 'Deck source' }),
 						// FORMAT ON LEAVING THE EDITOR, for the blocks that ask (`@code{format}`, or the
 						// deck's `code: format`). The Studio autosaves on every keystroke, so leaving the
@@ -1376,7 +1372,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 						}),
 					],
 			};
-			const view = new EditorView({ parent: hostRef.current, state: EditorState.create(seed) });
+			const view = newEditor(hostRef.current, seed);
 			// Every lint fix button in this page fires once (lib/fire-once.js): idempotent, so each new view may call it.
 			guardFireOnce(view.dom.ownerDocument);
 			viewRef.current = view;

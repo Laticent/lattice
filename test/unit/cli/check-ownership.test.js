@@ -100,6 +100,7 @@ const {
   checkOrditoBoundary,
   checkSegnoLanguagesBoundary,
   checkFiloCommitPath,
+  checkEditorsMadeInOnePlace,
   checkMosaicoBoundary,
   checkLastraBoundary,
   checkFluidoBoundary,
@@ -2498,6 +2499,42 @@ describe('check-ownership', () => {
     });
     test('a triple-slash reference is an ambient dependency, and is caught', () => {
       assert.equal(run({ 'core.ts': '/// <reference types="node" />\nexport const x = 1;' }).length, 1);
+    });
+  });
+
+  // Every CodeMirror editor on the site comes from docs/src/lib/new-editor.ts, which adds the tap's caret guard (#4744).
+  describe('one place makes the editors', () => {
+    const run = (files) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-editor-gate-'));
+      try {
+        for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
+        const errors = [];
+        checkEditorsMadeInOnePlace(errors, { root: dir, maker: path.join(dir, 'new-editor.ts') });
+        return errors.length;
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    test('the live tree is clean', () => {
+      const errors = [];
+      checkEditorsMadeInOnePlace(errors);
+      assert.deepEqual(errors, [], errors.join('\n'));
+    });
+    test('an editor made anywhere else is caught, under any name', () => {
+      assert.equal(run({ 'A.tsx': "import { EditorView } from '@codemirror/view';\nconst v = new EditorView({ parent });\n" }), 1);
+      assert.equal(run({ 'b.js': "import * as cm from '@codemirror/view';\nconst v = new cm.EditorView({ parent });\n" }), 1);
+      assert.equal(run({ 'c.js': "import { EditorView as View } from '@codemirror/view';\nconst v = new View({ parent });\n" }), 1);
+    });
+    test('the maker may, a comment may, and ProseMirror may', () => {
+      assert.equal(run({ 'new-editor.ts': "import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [tapKeepsCaret(), typedTextFirst] });\n" }), 0);
+      assert.equal(run({ 'd.ts': "import { EditorView } from '@codemirror/view';\n// never new EditorView( here\n" }), 0);
+      assert.equal(run({ 'e.ts': "import { EditorView } from 'prosemirror-view';\nnew EditorView(host, {});\n" }), 0);
+    });
+    test('the maker without either guard is caught', () => {
+      const maker = (extensions) => run({ 'new-editor.ts': `import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [${extensions}] });\n` });
+      assert.equal(maker('typedTextFirst'), 1);
+      assert.equal(maker('tapKeepsCaret()'), 1);
+      assert.equal(maker(''), 2);
     });
   });
 
