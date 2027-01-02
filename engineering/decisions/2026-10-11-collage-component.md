@@ -210,11 +210,11 @@ Written after the first build. Where this section and an earlier one disagree, t
 | One photo 1 or 2 pixels off, each way; 300 slides a row, 43,200 tries | Another arrangement, before | After |
 |---|---|---|
 | Photos alike | 49% | 0% |
-| Alike, small ones included (150 to 500 pixels) | 52% | 6.6% |
+| Alike, small ones included (150 to 500 pixels) | 52% | 6.7% |
 | Mixed from common shapes | 5.4% | 0.9% |
-| Random crops | 0.64% | 0.48% |
+| Random crops | 0.64% | 0.56% |
 
-Of those 1,200 slides one changes at all against the old packer. Real files move more, because a camera's 3:2 is rarely exact (3000 × 1999, 1024 × 683): of 2,700 slides made from sixteen common camera, phone and screen sizes, 371 rearrange. **Every one of the 371 takes the arrangement the old packer already gave those photos when their shapes were exactly equal.** 36 came out fuller by over 5 points and 23 emptier, the worst by 50, and some of those looked worse. The owner did not accept that, so section 13 changes how an arrangement is chosen. The table above is with that change in.
+Of those 1,200 slides 118 change against the old packer, nearly all for section 13. Real files move more, because a camera's 3:2 is rarely exact (3000 × 1999, 1024 × 683): of 2,700 slides made from sixteen common camera, phone and screen sizes, 371 rearranged. **Every one of the 371 takes the arrangement the old packer already gave those photos when their shapes were exactly equal.** 36 came out fuller by over 5 points and 23 emptier, the worst by 50, and some of those looked worse. The owner did not accept that, so section 13 changes how an arrangement is chosen. The table above is with that change in.
 
 **What cannot reach zero.** The old packer gave 3000 × 2000 and 3000 × 1999 two different slides. A steady rule gives them one, so one of the two has to change, and the one that changes is the accident: its cuts just missed each other, so the better-scored layout was refused.
 
@@ -241,19 +241,25 @@ Between any two arrangements there is a point where the choice turns, and a crop
 - A collage asks for `empty` 1.5, `share` 0.3 and `tiedHero` 0.2. `bleed` keeps its own weights, where empty space is crop, with `tiedHero` 0.1.
 - Photos of one shape with no `hero` keep the plain score: they are equals, and even tiles are the calm choice.
 
-**Against the released packer,** counted by what shows: empty space, the smallest photo, the lead photo. Never by the score itself. The first set is the known one; the weights were not tuned on the other two, and the third has six more slide kinds.
+**Against the released packer,** counted by what shows: empty space, the smallest photo, the lead photo. Never by the score itself. Three random sets of 2,700 slides (the first is section 12's) and three of 4,500 with six more slide kinds.
 
-| Slides | 2,700 | 2,700 more | 4,500 with more kinds |
+| Slides | 2,700, first set | 2,700, two more | 4,500, three sets |
 |---|---|---|---|
-| Visibly different | 363 | 392 | 673 |
-| At least 5 points fuller | 214 | 235 | 471 |
-| At least 5 points emptier | 18 | 19 | 40 |
-| Better in some way, worse in none | 144 | 163 | 229 |
-| Better in one way, worse in another | 145 | 141 | 345 |
-| Worse in some way, better in none | 4 | 4 | 11 |
+| Visibly different | 363 | 392 and 420 | 670 to 673 |
+| At least 5 points fuller | 214 | 235 and 240 | 453 to 471 |
+| At least 5 points emptier | 18 | 19 and 34 | 36 to 48 |
+| A clear lead gained | 74 | 76 and 97 | 87 to 97 |
+| A clear lead lost | 53 | 55 and 57 | 104 to 138 |
+| Better in some way, worse in none | 144 | 163 and 155 | 197 to 229 |
+| Better in one way, worse in another | 145 | 141 and 176 | 345 to 376 |
+| Worse in some way, better in none | 4 | 4 and 10 | 11 to 14 |
 
-"Worse" and "better" mean 5 points of empty space, or a fifth off and a quarter more for the smallest or the lead photo, or a lead lost or gained. In the first set each of the 18 has a larger smallest photo or a larger lead to show for its space, and none of the 4 is emptier. Slides whose shapes are exact change too. Of this repository's 29, 10 change, to 6 different arrangements, each fuller: 41% empty to 5%, 19% to 3%, 18% to 5%, 9% to none.
+"Worse" and "better" mean 5 points of empty space, or a fifth off and a quarter more for the smallest or the lead photo, or a lead lost or gained.
+
+**What is still worse than before.** Of the 23 slides the owner turned down, 15 are now as full as with the released packer or fuller, and 8 are still at least 5 points emptier. In the first set each of the 18 emptier slides has a larger smallest photo or a larger lead to show for its space, and none of the 4 is emptier. Two of the 18 lose their lead: a `fill` slide of two 3:2 and two 16:9 photos goes from one large lead over three small photos to two by two, and from 1% empty to 7%.
+
+Slides whose shapes are exact change too. Of this repository's 29, 10 change, to 6 different arrangements, each fuller: 41% empty to 5%, 19% to 3%, 18% to 5%, 9% to none.
 
 **Cost.** Packing six photos took a median of 9.6 ms against 7.8 ms, and 22.9 ms against 16.4 ms at the 95th percentile.
 
-**Tried and dropped.** Drawing nearly meeting cuts as one: up to 4.8% of a photo cropped, and the counts did not improve. More weight on empty space: fewer emptier slides, and many more with a much smaller smallest photo. A `tiedHero` of 0.3: in the first set 11 fewer lost leads and 5 more emptier slides; nearly every lead lost at 0.2 is lost on a slide that comes out fuller. Scoring `bleed` with `share`: more cropping.
+**Tried and dropped.** Drawing nearly meeting cuts as one: up to 4.8% of a photo cropped, and the counts did not improve. More weight on empty space: fewer emptier slides, and many more with a much smaller smallest photo. A `tiedHero` of 0.3: in the first set 11 fewer lost leads and 5 more emptier slides; nearly every lead lost at 0.2 is lost on a slide that comes out fuller. Scoring `bleed` with `share`: more cropping. A `tiedHero` of 0.2 on `bleed` too: over 3,900 slides, 6 fewer leads lost and 60 more gained, for 30 more slides cropped by 5 points or more. Two ways to keep the lead on those two `fill` slides: counting a clear lead at half its size in `smallTile` did not, and gave 33 emptier slides; rewarding a layout both full and led did, and doubled the slides whose smallest photo gets much smaller (84 to 169).

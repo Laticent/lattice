@@ -3,10 +3,12 @@
  * an SVG that states no size, which Firefox sized 300 x 188 where its file says 800 x 500, and a photo that came after the
  * 4-second cap, which left the even grid for good. The wanted slide is the command line's own plan for the exact shapes.
  */
-import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
-const collage = createRequire(import.meta.url)('../../lib/layouts/imagery/collage/collage.transform.js');
+const COLLAGE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../lib/layouts/imagery/collage/collage.transform.js');
 
 const svg = (size: string) => `<!-- <svg width="1" height="9"> --><svg xmlns="http://www.w3.org/2000/svg" ${size}><rect width="100%" height="100%" fill="teal"/></svg>`;
 const SIZED = svg('width="800" height="500"');
@@ -14,11 +16,14 @@ const UNSIZED = svg('viewBox="0 0 800 500"');
 
 const deck = (files: string[]) => `---\nmarp: true\n---\n\n<!-- @meta{layout=collage} -->\n\n## Four of one shape.\n\n${files.map((f) => `- ![Photo](/e2e-collage/${f})`).join('\n')}\n`;
 
-/** Where the command line puts each photo. */
-const places = (shapes: number[]): string[] =>
-	collage
-		.planStamp(shapes, shapes.map(() => null), shapes.map(() => false), collage.optionsFromClass('collage'), 'landscape', 16 / 9)
-		.tileStyles.map((s: string) => (/grid-area:([^;]*)/.exec(s) as RegExpExecArray)[1]);
+/** Where the command line puts each photo. Asked in a plain Node process: Playwright's own loader cannot `require` the engine's ES modules. */
+const places = (shapes: number[]): string[] => {
+	const ask = `const c = require(${JSON.stringify(COLLAGE)}); const a = ${JSON.stringify(shapes)};
+		const plan = c.planStamp(a, a.map(() => null), a.map(() => false), c.optionsFromClass('collage'), 'landscape', 16 / 9);
+		console.log(JSON.stringify(plan.tileStyles));`;
+	const styles: string[] = JSON.parse(execFileSync(process.execPath, ['-e', ask], { encoding: 'utf8' }));
+	return styles.map((s) => (/grid-area:([^;]*)/.exec(s) as RegExpExecArray)[1]);
+};
 
 test('an SVG with no size of its own, and a photo past the cap, land where the command line puts them @webkit-tablet @gecko', async ({ page }) => {
 	let release: () => void = () => {};
