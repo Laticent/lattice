@@ -110,10 +110,19 @@ const sheetOpen = (): boolean => !!visible('[role="dialog"], [role="menu"]')();
 export const openMenu: TourStep = { point: visible(MENU), click: true, act: (a) => a.setMenu(true), until: () => menuRow('Settings')() !== null, settle: 300 };
 /** Close whatever a tour opened, and wait until it has left the screen. */
 export const close: TourStep = { instant: true, act: (a) => a.closeAll(), until: () => !sheetOpen(), settle: 300 };
-/** The panel is open and has stopped sliding in: a stroke drawn sooner ends where its title was, off the screen. */
-export const arrived = (title: string | RegExp) => (): boolean => {
-	const el = panelTitle(title)();
-	return !!el && !(el.closest('[role="dialog"]')?.getAnimations() ?? []).some((a) => a.playState === 'running');
+/** The panel is open and has stopped sliding in: a stroke drawn sooner ends where its title was, off the screen. A slide can be
+ *  due and not yet running, so the title must also be on screen, and in the same place as when last asked. */
+export const arrived = (title: string | RegExp) => {
+	let last = '';
+	return (): boolean => {
+		const el = panelTitle(title)();
+		const { left, top, right, bottom } = el?.getBoundingClientRect() ?? new DOMRect();
+		const now = el ? `${left} ${top}` : '';
+		const still = now !== '' && now === last;
+		last = now;
+		const inside = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+		return still && inside && !(el?.closest('[role="dialog"]')?.getAnimations() ?? []).some((a) => a.playState === 'running');
+	};
 };
 /** The words of a panel's title. Its box can run the width of the header, and a stroke under that would leave the cursor far from them. */
 export const titleWords = (title: string | RegExp) => () => {
@@ -130,10 +139,12 @@ export const titleWords = (title: string | RegExp) => () => {
 		},
 	};
 };
+/** How long a panel stays once its title is underlined, so one that opened late on a slow phone is still seen. */
+const SEEN_MS = 1800;
 /** Press a panel's own button on the word that names it, then underline the panel's title, and rest
  *  beside it, while the line explains it. Left
  *  out when its button is not there: a tablet turned on its side mid-tour has other rows in its menu. */
-export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: arrived(title), gesture: { kind: 'underline', target: titleWords(title) }, settle: 700 });
+export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: arrived(title), gesture: { kind: 'underline', target: titleWords(title) }, settle: SEEN_MS });
 /** A beat about a control the header drops on the narrowest tablets (under 768 px), where its row in the ☰ stands in for it. */
 export const reach = (find: () => HTMLElement | null, row: string, step: TourStep): TourStep[] => [
 	{ ...openMenu, when: () => find() === null },
