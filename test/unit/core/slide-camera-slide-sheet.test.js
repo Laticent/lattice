@@ -193,3 +193,21 @@ test('a caller done with its slides can let the parsed sheet go', async () => {
 	// Bytes for each rule: about 600 when the tree goes, about 110 when it stays.
 	assert.ok(freed > 300, `${Math.round(freed)} bytes a rule were let go`);
 });
+
+// Parsed and matched in one task, the engine's sheet froze the page for the first slide of an export (#4597).
+test('the sheet is parsed in a task of its own, once: the page gets a turn before its rules are matched', async () => {
+	const { forgetRules, readRulesAhead } = await import('../../../lib/core/slide-camera.mjs');
+	forgetRules();
+	const doc = pageWith().ownerDocument;
+	doc.querySelector('style').textContent = 'section.cards li{color:red}';
+	const turns = async () => {
+		let turn = false;
+		setTimeout(() => {
+			turn = true;
+		});
+		await readRulesAhead(doc);
+		return turn;
+	};
+	assert.equal(await turns(), true, 'the first slide gives the page a turn');
+	assert.equal(await turns(), false, 'the next one, its sheet already parsed, waits for nothing');
+});
