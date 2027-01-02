@@ -156,7 +156,7 @@ test('a space typed in the footer before the app is left is there for the next w
 	await expect(box).toHaveValue('Board pack');
 });
 
-test('coming back to a comment that was not added says where it waits, and Show goes to its box @gecko @webkit-phone', async ({ page }) => {
+test('coming back to a comment that was not added says where it waits, and Show goes to its box @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	// On a phone the panel is a sheet, and is not open on the way back: nothing but the notice says where the comment is.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await open(page);
@@ -251,7 +251,7 @@ async function pausedComment(page: Page) {
 	return { box, kept };
 }
 
-test('a comment is kept at a pause, with the page in front, until it is added @gecko @webkit-phone', async ({ page }) => {
+test('a comment is kept at a pause, with the page in front, until it is added @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	const { box, kept } = await pausedComment(page);
 	await expect(box).toBeFocused();
 	await expect(page.getByRole('textbox', { name: 'New comment, not saved' })).toHaveCount(0);
@@ -260,7 +260,7 @@ test('a comment is kept at a pause, with the page in front, until it is added @g
 	await expect.poll(kept).toBe(false);
 });
 
-test('a comment its author deleted does not come back after a reload @gecko @webkit-phone', async ({ page }) => {
+test('a comment its author deleted does not come back after a reload @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	const { box, kept } = await pausedComment(page);
 	for (let i = 0; i < 'Check this'.length; i++) await page.keyboard.press('Backspace');
 	await expect(box).toHaveValue('');
@@ -279,9 +279,16 @@ const reloaded = async (page: Page) => {
 	await waitForStudioPaint(page);
 };
 
-test('a footer is kept @gecko', async ({ page }) => {
+/** A section of the deck's settings, by the door this screen has. A phone's door opens on the slide, so Deck is pressed next. */
+async function deckSection(page: Page, tab: 'chrome' | 'speech') {
+	const width = page.viewportSize()?.width ?? 1440;
+	if (width < 1200) await openDeckSettingsAt(page, width);
+	await openInspectorTab(page, tab);
+}
+
+test('a footer is kept @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	await open(page);
-	await openInspectorTab(page, 'chrome');
+	await deckSection(page, 'chrome');
 	const box = page.getByRole('textbox', { name: /^Footer/ }).first();
 	await box.click();
 	await expect(box).toBeFocused();
@@ -290,7 +297,7 @@ test('a footer is kept @gecko', async ({ page }) => {
 	expect(await text(page)).toMatch(/^footer: "?Board pack/m);
 });
 
-test('the name of a deck is kept @gecko', async ({ page }) => {
+test('the name of a deck is kept @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	await open(page);
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: /^Rename/ }).click();
@@ -301,9 +308,9 @@ test('the name of a deck is kept @gecko', async ({ page }) => {
 	expect(await text(page)).toContain('Board pack');
 });
 
-test('a term is kept @gecko', async ({ page }) => {
+test('a term is kept @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	await open(page);
-	await openInspectorTab(page, 'speech');
+	await deckSection(page, 'speech');
 	await page.getByRole('button', { name: /^Add (a )?term/ }).click();
 	await page.getByLabel('Term', { exact: true }).fill('EBITDA');
 	await page.getByLabel('Say it as').click();
@@ -312,7 +319,7 @@ test('a term is kept @gecko', async ({ page }) => {
 	expect(await text(page)).toContain('ee bit dah');
 });
 
-test('a formula in its panel is kept @gecko', async ({ page }) => {
+test('a formula in its panel is kept @gecko @webkit-phone @crosswidth', async ({ page }) => {
 	await open(page);
 	await composeDeck(page, '# One\n\nThe area is $A = 1$ here.\n');
 	await expect.poll(() => text(page)).toContain('$A = 1$');
