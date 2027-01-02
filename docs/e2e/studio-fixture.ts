@@ -1948,3 +1948,12 @@ export async function pressAcrossPopoverClose(page: Page, panel: Locator, close:
 	await page.mouse.up();
 	await page.keyboard.type(text);
 }
+
+/** A popover lies under the panel it opened: its plane is read on the wrapper Radix places it with. */
+export async function expectUnder(popover: Locator, panel: Locator): Promise<void> {
+	const plane = (el: Element) => Number(getComputedStyle(el).zIndex);
+	await expect(panel).toBeVisible();
+	const top = await panel.evaluate(plane);
+	expect(top).toBeGreaterThan(0);
+	await expect.poll(() => popover.locator('xpath=..').evaluate(plane)).toBeLessThan(top);
+}

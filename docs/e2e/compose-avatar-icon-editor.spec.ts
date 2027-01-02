@@ -265,8 +265,22 @@ test.describe('compose avatar and icon editors', () => {
 					return { seen: icons.length > 8, covered: covered.map((b) => b.textContent) };
 				});
 			await expect.poll(look).toEqual({ seen: true, covered: [] });
+			// While the grid slides away the editor stays under it: the first frame of its leaving says so.
+			await grid.evaluate((sheet) => {
+				const wrapper = document.querySelector('[data-slot="popover-content"]')?.parentElement as HTMLElement;
+				const seen: { first: 'over' | 'under' | null } = { first: null };
+				(window as unknown as { __leaving: typeof seen }).__leaving = seen;
+				const read = () => {
+					if (!sheet.isConnected) return;
+					if (sheet.getAttribute('data-state') !== 'closed') return void requestAnimationFrame(read);
+					seen.first = Number(getComputedStyle(wrapper).zIndex) > Number(getComputedStyle(sheet).zIndex) ? 'over' : 'under';
+				};
+				read();
+			});
 			await page.keyboard.press('Escape');
 			await expect(grid).toHaveCount(0);
+			const leaving = await page.evaluate(() => (window as unknown as { __leaving: { first: string | null } }).__leaving);
+			expect(leaving.first, 'the editor, as the grid starts to leave').toBe('under');
 			// A real press: it lands only when nothing lies over the editor.
 			await back.click();
 			await expect(grid).toBeVisible();

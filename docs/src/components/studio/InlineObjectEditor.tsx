@@ -140,9 +140,12 @@ export function InlineObjectEditorHost({
 		held.current = v;
 		// A popover stands above every panel, so this one covered the edge of the picker it had opened: at 820 px, the grid's
 		// first column of icons. While a picker is open it lies under it and its dimming. Radix reads the plane once, as the
-		// popover mounts, and keeps it on the box's wrapper, so it is set there.
+		// popover mounts, and keeps it on the box's wrapper, so it is set there. It comes back up once the picker has slid away.
 		const box = boxRef.current;
-		if (box?.parentElement) box.parentElement.style.zIndex = v ? 'calc(var(--z-modal) - 1)' : getComputedStyle(box).zIndex;
+		const wrapper = box?.parentElement;
+		if (!box || !wrapper) return;
+		wrapper.style.transition = v ? '' : 'z-index 0s var(--dur-sheet)';
+		wrapper.style.zIndex = v ? 'calc(var(--z-modal) - 1)' : getComputedStyle(box).zIndex;
 	}, []);
 	const openRef = React.useRef(open);
 	openRef.current = open;
