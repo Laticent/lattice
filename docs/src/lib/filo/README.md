@@ -12,7 +12,13 @@ per document**, records each change as a small invertible patch, and hands back 
 apply when the author presses ⌘Z. It is framework-free with zero dependencies, and it knows nothing
 about what the document is.
 
-Design and measurements: `engineering/decisions/2026-10-27-filo-undo-history.md`. This folder is
+## Install
+
+```sh
+npm i @laticent/filo
+```
+
+Design and measurements: [`engineering/decisions/2026-10-27-filo-undo-history.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-27-filo-undo-history.md). This folder is
 the in-memory core (slice 2) and its storage (slice 5): `snapshot.ts` turns a history into plain
 data and back (functions, not methods, so an app that keeps history in memory only never loads them), `store.ts` keeps one per document in IndexedDB, and `narrow.ts`
 shrinks broad steps before they are stored. The host decides where the heavy work runs.
@@ -36,7 +42,7 @@ undo through `docs/src/lib/compose/filo-history.ts`, changing only the slides th
 ## Sixty-second start
 
 ```ts
-import { createFilo } from './index';
+import { createFilo } from '@laticent/filo';
 
 const filo = createFilo({ limits: { entries: 100 } }); // default 100 steps, at most 500
 const h = filo.load('deck:abc', text); // one history per document; this one is now active

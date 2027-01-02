@@ -40,7 +40,9 @@ Studio's Live panel. It knows **peers and bytes**; the app knows **screens**. It
   rejoin tokens only by id (`tokenId`, SHA-256), so it can check a knock but never knock with
   one. `state.heir` names the heir everywhere; `state.minTerm` is the floor a guest persists;
   a host carries `succession()` across its own reload; one that comes back only to `end()` sets `yields`,
-  so that it leaves the session to a regent who took it over;
+  so that it leaves the session to a regent who took it over. `end()` also reaches
+  members whose link is down right then: it stays in the room for up to `END_WAIT_MS` to tell each as they come
+  back (`{ wait: 0 }` tells only who is there);
 - **media** — `session.setMedia(stream, { maxBitrate })` sends a stream's tracks (a call's microphone),
   capped at `maxBitrate` bits per second when given, to every admitted member and to each one admitted later, never to a stranger; `SessionOptions.media` gets
   a member's stream (`add`) and its end (`drop`), and a stream from a peer that is not admitted yet

@@ -237,11 +237,11 @@ describe('a dialog on a touch screen', () => {
 			Object.defineProperty(box, 'scrollHeight', { value: 900 });
 			Object.defineProperty(box, 'clientHeight', { value: 300 });
 			box.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
-			low.getBoundingClientRect = () => new DOMRect(0, 460, 300, 40);
+			low.getBoundingClientRect = () => new DOMRect(0, 460 - box.scrollTop, 300, 40);
 			let asked = 0;
 			low.scrollIntoView = () => void asked++;
 			low.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-			await waitFor(() => expect(box.scrollTop).toBe(100));
+			await waitFor(() => expect(box.scrollTop).toBe(112)); // its lower edge, and 12px for the focus ring
 			expect([asked, page.top]).toEqual([0, 600]);
 			unmount();
 		}));

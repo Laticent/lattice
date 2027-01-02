@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(typed('toast'), { info: typed('i
 // This file tests what the kernel hands Sonner, so its toasts are not recorded (src/test/notices.ts).
 const { renderNotices } = await import('@/test/notices');
 renderNotices();
-const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } = await import('./notify');
+const { ACTION_DURATION, NOTICE_ID_PREFIX, STATUS_DURATION, __resetNotify, actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky, stickyRaise } = await import('./notify');
 
 /** The options object from the nth call (0-based). */
 function opts(n: number): Record<string, unknown> {
@@ -223,6 +223,30 @@ describe('dismissActionNotice — withdraw only your own action pill', () => {
 		(opts(0).onAutoClose as () => void)();
 		dismissActionNotice(id, raise);
 		expect(toast.dismiss).not.toHaveBeenCalled();
+	});
+});
+
+describe('stickyRaise — which sticky is up', () => {
+	beforeEach(() => {
+		toast.mockClear();
+		__resetNotify();
+	});
+
+	it('is 0 until one is raised, and again once it is closed; a status notice does not count', () => {
+		expect(stickyRaise()).toBe(0);
+		notify('Saved.');
+		expect(stickyRaise()).toBe(0);
+		notifySticky("Couldn't save a deck to this browser.", {});
+		expect(stickyRaise()).toBeGreaterThan(0);
+		(opts(1).onDismiss as () => void)();
+		expect(stickyRaise()).toBe(0);
+	});
+
+	it('tells a later sticky from the one it replaced, though it stands on the same id', () => {
+		const first = notifySticky('The host ended the session.', {});
+		const raise = stickyRaise();
+		expect(notifySticky('Copy your text now.', { label: 'Copy', onClick: () => {} }), 'witness: one slot, one id').toBe(first);
+		expect(stickyRaise()).not.toBe(raise);
 	});
 });
 

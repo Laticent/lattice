@@ -22,6 +22,7 @@ const TAILWIND = read(path.join(ROOT, 'docs/src/styles/tailwind.css'));
 const PACKAGE_VARS = {
 	'--offset': 'sonner: a toast\'s place in its stack',
 	'--lift': 'sonner: how far a toast rises as the stack grows',
+	'--tw-leading': 'tailwind: the line height a `leading-*` class gives an element, unset without one',
 };
 
 /** The site's own `.lx-ui` rules in tailwind.css, beside the kit's reset. Exact. */

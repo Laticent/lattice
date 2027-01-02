@@ -60,6 +60,7 @@ import {
 	truncateCodePoints,
 } from './studio-store';
 import { type SavedTheme, themeSelectGroups } from './ThemePicker';
+import { VersionGroup } from './VersionGroup';
 import { downloadBlob } from './workspace-backup-meta';
 
 
@@ -1361,6 +1362,7 @@ export function WorkspaceSheet({
 									<p className="text-[11px] leading-relaxed text-muted-foreground">Your browser installs from its own menu — look for “Install app” or “Add to Home Screen”.</p>
 								)}
 							</div>
+							<VersionGroup />
 							{(onOpenShortcuts && !phone) || onOpenFeedback ? (
 								<div className="flex flex-wrap gap-2">
 									{onOpenShortcuts && !phone ? <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onOpenShortcuts(); }}>Keyboard shortcuts</Button> : null}

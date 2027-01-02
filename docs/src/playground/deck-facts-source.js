@@ -7,7 +7,8 @@
 // vitest swaps this file for deck-facts-source.vitest.js (docs/vitest.config.ts): the same entry, from the source.
 
 import { chunkLoadMessage } from '@/lib/chunk-load';
-import { engineBase, sameOriginAsset } from '@/lib/engine-base';
+import { sameOriginAsset } from '@/lib/engine-base';
+import { engineModuleBase, withSecondFolder } from '@/lib/engine-module';
 import { preloadEntry } from '@/lib/ensure-charts';
 
 /* global __FEYBON_ASSET_BASE__ */
@@ -22,12 +23,12 @@ let loading = null;
  */
 export function loadDeckFacts() {
 	loading ??= (async () => {
-		const base = engineBase() ?? __FEYBON_ASSET_BASE__;
+		const base = engineModuleBase() ?? __FEYBON_ASSET_BASE__;
 		const url = sameOriginAsset(base, 'esm/deck-facts.js');
 		try {
 			if (!url) throw new Error(`the deck facts are not an asset of this page: ${base}esm/deck-facts.js`);
 			void preloadEntry(base, 'deck-facts.js');
-			return await import(/* @vite-ignore */ url.href);
+			return await withSecondFolder(url.href, (href) => import(/* @vite-ignore */ href));
 		} catch (cause) {
 			loading = null;
 			const err = new Error(chunkLoadMessage(), { cause });

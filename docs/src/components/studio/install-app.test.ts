@@ -6,6 +6,7 @@ type ParkedWindow = Window & { __feybonInstallPrompt?: unknown };
 afterEach(() => {
 	(window as ParkedWindow).__feybonInstallPrompt = null;
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 function mockStandalone(matches: boolean) {
@@ -23,6 +24,12 @@ describe('install-app — state ladder', () => {
 		mockStandalone(false);
 		(window as ParkedWindow).__feybonInstallPrompt = { prompt: vi.fn() };
 		expect(installState()).toBe('promptable');
+	});
+
+	it('the desktop app is already installed', () => {
+		mockStandalone(false);
+		vi.stubGlobal('__TAURI_INTERNALS__', { invoke: vi.fn() });
+		expect(installState()).toBe('installed');
 	});
 
 	it('no prompt and no iOS → unsupported (jsdom UA)', () => {

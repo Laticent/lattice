@@ -36,6 +36,9 @@ import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
 import EngineWarm from '../components/site/EngineWarm.astro';
 // The webfont files the PRE-PAINT SHELL's top bar paints with, imported with `?url` so
 import { joinBase } from '../lib/base-url.mjs';
+import { buildCommit } from '../lib/build-commit.mjs';
+import { BUILD_META, buildContent } from '../lib/running-build.mjs';
+import enginePkg from '../../../packages/feybon/package.json' with { type: 'json' };
 import { buildStudioCatalog } from '../lib/studio-catalog.mjs';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { PREPARED_PREVIEW_FILE } from '../lib/theme-font-urls.mjs';
@@ -58,6 +61,8 @@ import { join } from 'node:path';
 const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
 const pg = assetBase();
+// Which copy this page is, for Settings (lib/running-build.mjs). The dev server serves files that change under it, so it names no commit.
+const build = buildContent({ version: enginePkg.version, ...(import.meta.env.DEV ? { commit: '', date: '', changed: false } : buildCommit(join(process.cwd(), '..'))) });
 
 // THE NEWCOMER BAKE (scripts/bake-studio-newcomer.mjs bakes it after the build): the parts of the live
 // preview's first write for a first-time visitor, the welcome deck's first slide in cuoio, one file per
@@ -616,6 +621,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
 		<PageMeta canonical={STUDIO_URL} title="Feybon Studio — one workspace" description="Write a deck like a memo, in your browser. Feybon designs each slide; present it, or export PowerPoint and PDF. No Feybon account, nothing to install." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+		<meta name={BUILD_META} content={build} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
 			/* How far the Studio's toasts rise over the slide strip; the strip sets it inline while it is

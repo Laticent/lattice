@@ -1,5 +1,6 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeViewport } from '@/test/fake-viewport';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset } from './panel';
 import { touchWork, useTouchHold } from './touch-overlay';
 
@@ -17,44 +18,6 @@ import { touchWork, useTouchHold } from './touch-overlay';
  * keyboard through visualViewport, and does the sheet resize under a thumb) is owed
  * on a phone and tracked in #1216 — this is the wiring, not the verification.
  */
-
-// `visualViewport` is absent in jsdom; install a controllable fake.
-//
-// Keyed by EVENT TYPE, not just by function. `useKeyboardInset` registers the same callback
-// for `resize` and `scroll`, so a plain Set of functions collapses them to one and cannot
-// tell "subscribed to both" from "subscribed to one" — and `scroll` is the event that fires
-// when iOS shifts the visible band without resizing it.
-function fakeViewport(height: number) {
-	const listeners = new Map<string, Set<() => void>>();
-	const bucket = (type: string) => {
-		let set = listeners.get(type);
-		if (!set) listeners.set(type, (set = new Set()));
-		return set;
-	};
-	const vv = {
-		height,
-		offsetTop: 0,
-		addEventListener: (type: string, fn: () => void) => bucket(type).add(fn),
-		removeEventListener: (type: string, fn: () => void) => bucket(type).delete(fn),
-		/** Raise or dismiss the keyboard: the visual viewport shrinks, innerHeight doesn't. */
-		set(h: number) {
-			vv.height = h;
-			vv.fire();
-		},
-		/** Notify every subscriber, whatever type it subscribed under — the browser fires
-		 *  resize and scroll together as the keyboard settles. */
-		fire() {
-			for (const set of listeners.values()) for (const fn of [...set]) fn();
-		},
-		get listenerCount() {
-			let n = 0;
-			for (const set of listeners.values()) n += set.size;
-			return n;
-		},
-	};
-	Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true, writable: true });
-	return vv;
-}
 
 function Probe({ active }: { active: boolean }) {
 	useKeyboardInset(active);
@@ -305,5 +268,128 @@ describe('useTouchHold: taps — the typed-in field counts as focused until the 
 		press(button, 'pointerdown');
 		unmount();
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
+	});
+});
+
+describe('useTouchHold: the tapped field stays in view when the keyboard shortens the panel', () => {
+	const inner = (el: Element, rect: () => DOMRect) => Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: rect });
+	/** A panel body of `room` px over the keyboard, and a field of `height` px that stands `at` px down in it. jsdom has no layout. */
+	function Panel({ tall, pinned, picture }: { tall?: boolean; pinned?: boolean; picture?: boolean }) {
+		useTouchHold(true);
+		return (
+			<div role="dialog">
+				<div data-testid="body" style={{ overflowY: 'auto' }}>
+					{picture && <div data-testid="picture" className="sticky top-0" style={{ position: 'sticky', top: '0px' }} />}
+					<div style={pinned ? { position: 'fixed' } : undefined}>{tall ? <textarea aria-label="field" /> : <input aria-label="field" />}</div>
+				</div>
+			</div>
+		);
+	}
+	const shorten = async ({ room, height, at, start = 0, ...kind }: { room: number; height: number; at: number; start?: number; tall?: boolean; pinned?: boolean; picture?: boolean }) => {
+		const vv = fakeViewport(700);
+		const coarse = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: !q.includes('hover'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+		const view = render(<Panel {...kind} />);
+		const body = view.getByTestId('body');
+		const field = view.getByLabelText('field');
+		let shown = 600;
+		Object.defineProperty(body, 'scrollHeight', { value: 2000 });
+		Object.defineProperty(body, 'clientHeight', { get: () => shown });
+		inner(body, () => new DOMRect(0, 100, 300, shown));
+		inner(field, () => new DOMRect(0, 100 + at - body.scrollTop, 300, height));
+		const picture = view.queryByTestId('picture');
+		if (picture) Object.defineProperty(picture, 'offsetHeight', { value: 50 });
+		body.scrollTop = start;
+		await touchWork();
+		field.focus();
+		await new Promise(requestAnimationFrame);
+		shown = room;
+		vv.set(330);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		const top = at - body.scrollTop;
+		view.unmount();
+		coarse.mockRestore();
+		return { top, scrolled: body.scrollTop - start };
+	};
+
+	it('from below the new edge, it comes up to 12px above it', async () => {
+		expect((await shorten({ room: 116, height: 80, at: 500 })).top).toBe(116 - 80 - 12);
+	});
+
+	it('from above the top edge, it comes down to 12px below it', async () => {
+		expect((await shorten({ room: 116, height: 80, at: 480, start: 500 })).top).toBe(12);
+	});
+
+	it('under a picture pinned at the top edge, it comes down to 12px below the picture', async () => {
+		expect((await shorten({ room: 200, height: 40, at: 480, start: 460, picture: true })).top).toBe(62);
+	});
+
+	it('a field that shows already does not move', async () => {
+		expect((await shorten({ room: 200, height: 40, at: 60 })).scrolled).toBe(0);
+	});
+
+	it('a one-line field taller than the room is centered, so its text shows', async () => {
+		expect((await shorten({ room: 24, height: 32, at: 500 })).top).toBe(-4);
+	});
+
+	it('a finger that scrolled the panel keeps it there through a small change, and a new keyboard finds the field again', async () => {
+		const vv = fakeViewport(700);
+		const coarse = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: !q.includes('hover'), addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+		const view = render(<Panel />);
+		const body = view.getByTestId('body');
+		const field = view.getByLabelText('field');
+		Object.defineProperty(body, 'scrollHeight', { value: 2000 });
+		Object.defineProperty(body, 'clientHeight', { value: 200 });
+		inner(body, () => new DOMRect(0, 100, 300, 200));
+		inner(field, () => new DOMRect(0, 600 - body.scrollTop, 300, 40));
+		const at = async (height: number) => {
+			vv.set(height);
+			for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+			return body.scrollTop;
+		};
+		await touchWork();
+		field.focus();
+		const shown = await at(330);
+		expect(shown).toBe(600 + 40 + 12 - 300);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(322)).toBe(900);
+		expect(await at(366)).toBe(900);
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(await at(322)).toBe(600 - 100 - 12);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(200)).toBe(600 - 100 - 12);
+		// The keyboard goes, which moves nothing, and comes back as tall as it was.
+		await at(330);
+		body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		body.scrollTop = 900;
+		expect(await at(700)).toBe(900);
+		expect(await at(330)).toBe(600 - 100 - 12);
+		view.unmount();
+		coarse.mockRestore();
+	});
+
+	it('of a text taller than the room, the line with the caret comes up to 12px above the edge', async () => {
+		// jsdom measures nothing: the caret's line is 500px down in the text, and the field shows all of it.
+		Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [new DOMRect(0, 500, 1, 20)] });
+		Object.defineProperty(HTMLTextAreaElement.prototype, 'clientHeight', { configurable: true, get: () => 900 });
+		expect((await shorten({ room: 100, height: 900, at: 200, start: 300, tall: true })).top + 500).toBe(100 - 20 - 12);
+		Reflect.deleteProperty(Range.prototype, 'getClientRects');
+		Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'clientHeight');
+	});
+
+	it('measuring a text area comes before the positions: Safari moves the panel during it', async () => {
+		const append = vi.spyOn(document.body, 'append').mockImplementation((...nodes) => {
+			Element.prototype.append.apply(document.body, nodes);
+			const body = document.querySelector('[data-testid="body"]');
+			if (body?.scrollTop) body.scrollTop -= 16;
+		});
+		expect((await shorten({ room: 116, height: 80, at: 500, start: 300, tall: true })).top).toBe(116 - 80 - 12);
+		append.mockRestore();
+	});
+
+	it('a row pinned above the keyboard scrolls nothing', async () => {
+		expect((await shorten({ room: 116, height: 40, at: 500, pinned: true })).scrolled).toBe(0);
 	});
 });
