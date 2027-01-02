@@ -8,7 +8,7 @@ import {
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
-import { TOAST_PHONE_QUERY, useToastReach } from "@/components/ui/toast-reach"
+import { TOAST_PHONE_QUERY, TOAST_SIDEWAYS_QUERY, useToastReach } from "@/components/ui/toast-reach"
 
 // The one toast primitive. Scaffolded from the canonical shadcn CLI
 // (`shadcn add sonner`, style new-york) and adapted to this repo's stack — only
@@ -62,18 +62,42 @@ import { TOAST_PHONE_QUERY, useToastReach } from "@/components/ui/toast-reach"
 //     end above the toast (the checker's repro, 2026-12-18: Undo dropped onto Share's "Webpage" row). Moving the toast to
 //     the top while a sheet was open was rejected (owner, 2026-12-18, event 3da5ccef). The Studio's and Playground's
 //     toasts rise over what sits at the bottom (studio/toast-lift.ts).
-function usePhone(): boolean {
-  // Read at first render, so a toast raised at boot on a phone (a storage sticky) starts bottom-center, not bottom-right.
-  const [phone, setPhone] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(TOAST_PHONE_QUERY).matches)
+//
+// (11) A PHONE HELD SIDEWAYS WITH THE KEYBOARD UP: NARROW, BESIDE SAFARI'S BAR (#4833). Wider than a phone's 600 px, it kept
+//     its bottom-right place, all of it under the keys. About 85 px of the page still show, and Safari's own bar (the arrows
+//     and the check mark) floats over the middle of them: x 132 to 742 of 874 on an iPhone 17 Pro. So the notice stands at
+//     one end, narrow, its buttons over its words, without its icon, on the end away from the camera. From the top, not the keys: Safari
+//     takes its bar out of the visible height, which then reads 16 px, so `--kb` ends above the bar. Decided by the keyboard covering the page,
+//     not by focus, so a hardware keyboard leaves the notice in its corner.
+//
+//     The buttons come first because only what is visible takes a touch: below it the notice shows, and a touch goes to Safari's
+//     bar. With a second tab open that is the top 16 px, and Undo under the words could be seen and not pressed (Simulator).
+//
+//     One fits, so all stand in the same place and one shows. A notice with a button that leaves on its own (Undo) comes first: hidden,
+//     its time would run out unseen. Then a plain one. Then a sticky, which waits. The others are clear, not gone, so they are still
+//     read out.
+const NARROW_WIDTH = 120
+const NARROW_CARD =
+  "!grid !grid-cols-[1fr_auto] !items-start !gap-x-0 !gap-y-1 !p-1.5 !pt-[clamp(1px,calc(var(--vvh)-34px),5px)] !text-[12px] ![--y:translateY(0)] [&_[data-icon]]:!hidden [&_[data-description]]:sr-only [&_[data-title]]:line-clamp-2 [&_[data-content]]:!col-span-2 [&_[data-content]]:!row-start-2 [&_[data-button]]:!m-0 [&_[data-button]]:!h-6 [&_[data-button]]:!justify-center [&_[data-close-button]]:!col-start-2 [&_[data-close-button]]:!row-start-1"
+// Only a sticky has a close button, and Sonner draws it before the words and the button.
+const leaves = (part: string) => `.toaster:has([data-removed=false] > ${part}:not([data-close-button] ~ ${part}))`
+const NARROW_ONE = `
+  ${leaves("[data-button]")} [data-sonner-toast]:not(:has([data-button])),
+  ${leaves("[data-content]")} [data-sonner-toast]:has([data-close-button]) { opacity: 0; pointer-events: none; }`
+
+/** Whether `query` holds, kept up to date. Read at first render, so a toast raised at boot on a phone (a storage sticky) starts
+ *  bottom-center, not bottom-right. */
+function useMedia(query: string): boolean {
+  const [holds, setHolds] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches)
   React.useEffect(() => {
-    const mq = window.matchMedia?.(TOAST_PHONE_QUERY)
+    const mq = window.matchMedia?.(query)
     if (!mq) return
-    const read = () => setPhone(mq.matches)
+    const read = () => setHolds(mq.matches)
     read()
     mq.addEventListener("change", read)
     return () => mq.removeEventListener("change", read)
-  }, [])
-  return phone
+  }, [query])
+  return holds
 }
 
 /** A text field, a text area or editable content has focus: the only time a phone shows its keyboard. */
@@ -89,17 +113,27 @@ function useTyping(active: boolean): boolean {
     // `focusout` fires before focus lands elsewhere, so read on the next task, when `activeElement` is settled. The
     // pending read is cleared on cleanup: one that landed after a width change would turn the reading back on.
     let pending = 0
-    const read = () => {
+    const read = (wait = 0) => {
       clearTimeout(pending)
-      pending = window.setTimeout(() => setTyping(editing(document.activeElement)))
+      // A press on a panel's button that ended the typing is not over yet (`data-typing-held`, ui/touch-overlay-phone.ts). The
+      // panel keeps its layout until it is, and so does the toast: moving, it would move the button from under the finger.
+      pending = window.setTimeout(() => (document.querySelector("[data-typing-held]") ? read(50) : setTyping(editing(document.activeElement))), wait)
     }
     read()
-    document.addEventListener("focusin", read)
-    document.addEventListener("focusout", read)
+    const moved = () => read()
+    document.addEventListener("focusin", moved)
+    document.addEventListener("focusout", moved)
+    // A press on a toast leaves the field its focus. Taking it (WebKit does) closes the keyboard, the toast moves away under the
+    // finger, and the press is lost.
+    const keep = (e: MouseEvent) => {
+      if (editing(document.activeElement) && (e.target as Element).closest?.("[data-sonner-toast]")) e.preventDefault()
+    }
+    document.addEventListener("mousedown", keep)
     return () => {
       clearTimeout(pending)
-      document.removeEventListener("focusin", read)
-      document.removeEventListener("focusout", read)
+      document.removeEventListener("mousedown", keep)
+      document.removeEventListener("focusin", moved)
+      document.removeEventListener("focusout", moved)
     }
   }, [active])
   return typing
@@ -118,23 +152,62 @@ function useMode(): "light" | "dark" {
   return mode
 }
 
-const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
-  const mode = useMode() // (1) data-mode, not next-themes
-  const phone = usePhone()
-  useToastReach()
+// (10) THE REGION IS NEVER EMPTY. An iPhone's VoiceOver reads the empty region once, and then misses the first notice put
+// into it: it is on screen, and its Undo cannot be reached (iPhone Simulator, iOS 26.5, #4814). An empty box in it from the
+// start is enough. It says nothing, and the region stays live, so a notice is still announced.
+const neverEmpty = (region: HTMLElement | null) => region?.append(document.createElement("div"))
+
+/** The keyboard covers the bottom of the page now, as ui/keyboard-inset.ts measures it. False with a hardware keyboard. */
+function useKeyboardOver(active: boolean): boolean {
+  const [over, setOver] = React.useState(false)
+  React.useEffect(() => {
+    const vv = window.visualViewport
+    if (!active || !vv) return setOver(false)
+    // Runs after `useKeyboardInset`'s own listener, which writes `--vvh` for the same event. Not `--kb`: that is 0 once iOS has
+    // slid the view down to a field at the page's end.
+    const root = document.documentElement
+    const read = () => setOver(root.clientHeight - (Number.parseFloat(root.style.getPropertyValue("--vvh")) || root.clientHeight) > 60)
+    read()
+    vv.addEventListener("resize", read)
+    return () => vv.removeEventListener("resize", read)
+  }, [active])
+  return over
+}
+
+/** A phone turned so its camera is at the right (`angle` 270): the free end of the strip is then the left one. */
+const cameraAtRight = () => typeof screen !== "undefined" && screen.orientation?.angle === 270
+
+/** Where the toasts stand: (5), and `narrow` is (11). */
+function usePlace(): { position: NonNullable<ToasterProps["position"]>; narrow: boolean } {
+  const phone = useMedia(TOAST_PHONE_QUERY)
+  const sideways = useMedia(TOAST_SIDEWAYS_QUERY) && !phone
   // A phone shows its keyboard only while a field has focus, so focus is the keyboard.
-  const keyboard = useTyping(phone)
+  const keyboard = useTyping(phone || sideways)
   useKeyboardInset(keyboard)
+  const narrow = useKeyboardOver(sideways && keyboard)
+  if (phone) return { position: keyboard ? "top-center" : "bottom-center", narrow }
+  if (narrow) return { position: cameraAtRight() ? "top-left" : "top-right", narrow }
+  return { position: "bottom-right", narrow }
+}
+
+const Toaster = ({ mobileOffset, offset, ...props }: ToasterProps) => {
+  const mode = useMode() // (1) data-mode, not next-themes
+  const { position, narrow } = usePlace()
+  useToastReach()
 
   return (
+    <>
+    {narrow && <style>{NARROW_ONE}</style>}
     <Sonner
+      ref={neverEmpty} // (10)
       theme={mode}
       className="toaster group lx-ui"
       // (9) THE DIRECTION, READ WITHOUT LAYOUT. Left out, Sonner asks `getComputedStyle(<html>).direction` on every render of
       // this component, which makes the browser style and lay out everything changed so far: 0.1-0.25 s on a phone inside the
       // Studio's startup (2026-12-27-studio-phone-ready-freeze.md). The attribute is what sets it on every page we ship.
       dir={typeof document !== "undefined" && document.documentElement.getAttribute("dir") === "rtl" ? "rtl" : "ltr"}
-      position={phone ? (keyboard ? "top-center" : "bottom-center") : "bottom-right"} // (5)
+      position={position}
+      offset={narrow ? { top: "calc(clamp(0px, var(--vvh) - 34px, 4px) + var(--vv-top, 0px))", left: 6, right: 6 } : offset}
       // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
       // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.
       mobileOffset={
@@ -193,6 +266,7 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
           // and ignored every tap — measured on the iOS "<file> is ready · Save" toast
           // over the Share sheet (download-ios.js), where the tap fell through to the sheet.
           pointerEvents: "auto",
+          ...(narrow && { "--width": `${NARROW_WIDTH}px` }), // (11)
         } as React.CSSProperties
       }
       toastOptions={{
@@ -204,7 +278,7 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
           // way, and that path crossed the New slide door at 1440, 820 and 390 for 8 to 10 frames while the settled toast
           // stood clear of it (e2e/toast-clearance.spec.ts). So `--y` is the settled place in every state: a toast fades
           // in and out where it will stand, and still moves when the stack shifts (`--offset`) or a finger swipes it.
-          toast: "group/toast !gap-2.5 !px-3.5 !py-3 !text-[13px] !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)] ![--y:translateY(calc(var(--lift)*var(--offset)))]",
+          toast: `group/toast ${narrow ? NARROW_CARD : "!gap-2.5 !px-3.5 !py-3 !text-[13px]"} !shadow-[0_6px_20px_color-mix(in_srgb,var(--text-heading)_14%,transparent)] ${narrow ? "" : "![--y:translateY(calc(var(--lift)*var(--offset)))]"}`,
           title: "!font-medium !leading-snug",
           // Sonner paints the description a hardcoded `#3f3f3f` (`#e8e8e8` under its dark theme); the theme's muted
           // ink reads on `--bg` in every palette. `whitespace-pre-line` keeps a multi-line description's lines:
@@ -224,6 +298,7 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
       }}
       {...props}
     />
+    </>
   )
 }
 

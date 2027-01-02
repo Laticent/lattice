@@ -29,6 +29,9 @@ export function toastBoxes(): ToastBox[] {
 /** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). Kept here, beside the
  *  toast's geometry, so the toaster and app code (playground/WalkBar.tsx) read one value. */
 export const TOAST_PHONE_QUERY = '(max-width: 600px)';
+/** A phone held sideways (ui/sonner.tsx (11)). The app's own words for it, `LANDSCAPE_PHONE_QUERY` in lib/use-breakpoint.ts, which a
+ *  published kit file cannot read; toast-reach.test.ts holds the two together. */
+export const TOAST_SIDEWAYS_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /** The gap between a toast and the sheet content it stands over: the toaster's own 16 px phone inset. */
 export const TOAST_REACH_GAP = 16;
@@ -40,6 +43,16 @@ export function toastReach(boxes: ToastBox[], viewportHeight: number): number {
 	let top = viewportHeight;
 	for (const b of boxes) if (b.bottom > viewportHeight / 2) top = Math.min(top, b.top);
 	return top < viewportHeight ? Math.ceil(viewportHeight - top + TOAST_REACH_GAP) : 0;
+}
+
+/** On <html> while a notice stands narrow at one end of the strip over a sideways phone's keyboard (ui/sonner.tsx (11)): `left` or
+ *  `right`. What is open under it ends beside it (ui/tokens.css). */
+export const TOAST_SIDE_ATTR = 'data-toast-side';
+
+/** The end of the strip where a notice stands, or null with none there. */
+export function toastSide(): string | null {
+	const toast = document.querySelector<HTMLElement>('[data-sonner-toast][data-y-position="top"]:is([data-x-position="left"], [data-x-position="right"]):not([data-removed="true"])');
+	return toast?.dataset.xPosition ?? null;
 }
 
 /** An open sheet: a Radix one (ui/sheet.tsx) or a persistent one (ui/persistent-surface.tsx, the Share sheet). */
@@ -91,7 +104,14 @@ export function useToastReach(): void {
 			pressed = e.target instanceof Element ? e.target : null;
 		};
 		document.addEventListener('pointerdown', press, { capture: true, passive: true });
+		let side: string | null = null;
 		const read = () => {
+			const now = toastSide();
+			if (now !== side) {
+				side = now;
+				if (now) root.setAttribute(TOAST_SIDE_ATTR, now);
+				else root.removeAttribute(TOAST_SIDE_ATTR);
+			}
 			const reach = toastReach(toastBoxes(), layer.getBoundingClientRect().bottom);
 			if (reach === last) return;
 			const grew = reach > Math.max(last, 0);
@@ -114,7 +134,7 @@ export function useToastReach(): void {
 			if (records.some((r) => r.type === 'childList')) watch();
 			read();
 		});
-		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed'] });
+		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed', 'data-x-position', 'data-y-position'] });
 		// The toaster's own offsets move the toasts with no toast changing: the lift (studio/toast-lift.ts) and the
 		// keyboard's top (`--vv-top`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
 		// strip and dropped the toast 150 px, and a reach read before it left that much dead band in the sheet. This
@@ -132,6 +152,7 @@ export function useToastReach(): void {
 			ro?.disconnect();
 			window.removeEventListener('resize', read);
 			root.style.removeProperty(TOAST_REACH_VAR);
+			root.removeAttribute(TOAST_SIDE_ATTR);
 		};
 	}, []);
 }

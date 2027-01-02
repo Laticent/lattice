@@ -56,6 +56,8 @@
     "--text-heading",
     "--text-muted",
     "--vv-top",
+    "--vvh",
+    "--width",
     "--y"
   ],
   "themeColors": [],
@@ -63,7 +65,7 @@
     {
       "name": "…ToasterProps",
       "type": "Sonner props",
-      "description": "Every Sonner Toaster prop passes through. It opens bottom-right on desktop and tablet; on a phone, bottom-center, or top-center while the software keyboard is up. Three toasts show at once."
+      "description": "Every Sonner Toaster prop passes through. It opens bottom-right on desktop and tablet; on a phone, bottom-center, or top-center while the software keyboard is up. On a phone held sideways with the keyboard up it stands at the top of one side, 120 px wide, one at a time: a notice with a button that leaves on its own first, a sticky last. Otherwise three toasts show at once."
     }
   ],
   "a11y": {

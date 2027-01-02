@@ -77,6 +77,27 @@ async function openScope(page: Page, scope: 'Deck' | 'Slide', section: string): 
 	await openSection(page, section);
 }
 
+/** A notice that stays until the test ends, raised the way the app raises one. */
+const raiseNotice = (page: Page) =>
+	page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'Slide deleted', opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+
+/** A comment typed into the Slide settings, not added yet, and the button that adds it. */
+async function typeComment(page: Page, height: number): Promise<{ field: Locator; add: Locator }> {
+	await gotoStudio(page);
+	await openScope(page, 'Slide', 'Comments');
+	const field = page.getByRole('textbox', { name: 'New comment for this slide' });
+	await typeIn(page, field);
+	await field.pressSequentially('Check this number');
+	await setVisible(page, height);
+	return { field, add: sheetOf(page).getByRole('button', { name: 'Add comment', exact: true }) };
+}
+
+/** The comment is saved, and the field is empty for the next one. */
+async function expectAdded(page: Page, field: Locator): Promise<void> {
+	await expect(field).toHaveValue('');
+	await expect.poll(() => persistedByPrefix(page, 'comments')).toContain('Check this number');
+}
+
 /** The two everyday edits a person makes in settings: each is typed over the keyboard and has to reach the saved deck. */
 const EDITS: { name: string; open: (page: Page) => Promise<void>; field: (page: Page) => Locator }[] = [
 	{ name: 'Deck settings, the footer', open: (page) => openScope(page, 'Deck', CHROME.deckTab.chrome), field: (page) => page.getByPlaceholder('e.g. Confidential') },
@@ -110,45 +131,94 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 
 	for (const height of [ONE_TAB, TWO_TABS]) {
 		test(`a button next to the field takes the first tap while you type, ${height} px visible`, async ({ page }) => {
-			await gotoStudio(page);
-			await openScope(page, 'Slide', 'Comments');
-			const field = page.getByRole('textbox', { name: 'New comment for this slide' });
-			await typeIn(page, field);
-			await field.pressSequentially('Check this number');
-			await setVisible(page, height);
-			const add = sheetOf(page).getByRole('button', { name: 'Add comment', exact: true });
+			const { field, add } = await typeComment(page, height);
 			await add.scrollIntoViewIfNeeded();
 			// One tap where the button stands now, with no second try: a tap that misses is the bug.
 			const box = (await add.boundingBox()) as { x: number; y: number; width: number; height: number };
 			const y = (Math.max(box.y, 0) + Math.min(box.y + box.height, Math.max(height, ONE_LINE))) / 2;
 			expect(y).toBeLessThan(Math.max(height, ONE_LINE));
 			await page.touchscreen.tap(box.x + box.width / 2, y);
-			await expect(field).toHaveValue('');
-			await expect.poll(() => persistedByPrefix(page, 'comments')).toContain('Check this number');
+			await expectAdded(page, field);
 		});
 	}
+
+	// The press takes the focus from the field. Nothing may move under the finger before it lets go: not the panel, and not the notice.
+	test('with a notice up, a button next to the field takes a slow first press', async ({ page }) => {
+		const { field, add } = await typeComment(page, ONE_TAB);
+		await raiseNotice(page);
+		const toast = page.locator('[data-sonner-toast]').first();
+		await expect(toast).toHaveAttribute('data-y-position', 'top');
+		await add.scrollIntoViewIfNeeded();
+		const place = async () => [await add.boundingBox(), await toast.boundingBox()];
+		let was = await place();
+		// Settled: the panel has made its room.
+		await expect.poll(async () => { const now = await place(); const same = JSON.stringify(now) === JSON.stringify(was); was = now; return same; }, { intervals: [300] }).toBe(true);
+		const box = was[0] as { x: number; y: number; width: number; height: number };
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		// Two drawn frames and every task before them.
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300)))));
+		expect(await place()).toEqual(was);
+		await page.mouse.up();
+		await expectAdded(page, field);
+		await expect(toast).toHaveAttribute('data-y-position', 'bottom');
+	});
+
+	test('the X of a notice that stays is pressed where the page takes a touch, 16 px visible', async ({ page }) => {
+		// Full storage refuses the deck, and the Studio says so in a notice that stays.
+		await page.addInitScript(() => {
+			const setItem = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+				if (key.startsWith('feybon-studio-src-') && !sessionStorage.getItem('room')) throw new DOMException('quota', 'QuotaExceededError');
+				return setItem.call(this, key, value);
+			};
+		});
+		await gotoStudio(page);
+		await EDITS[0].open(page);
+		const field = EDITS[0].field(page);
+		await typeIn(page, field);
+		await field.pressSequentially('Board only');
+		await field.blur();
+		const toast = page.locator('[data-sonner-toast]', { hasText: 'storage is full' });
+		await expect(toast).toBeVisible();
+		await page.evaluate(() => sessionStorage.setItem('room', '1')); // the next save works, so the notice does not come back
+		await field.focus();
+		await setVisible(page, TWO_TABS);
+		// The notice that says what changed stands in front of one that stays. Its button puts it away.
+		const other = page.locator('[data-sonner-toast]', { has: page.locator('[data-button]') });
+		if (await other.count()) await other.first().locator('[data-button]').tap();
+		await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
+		const x = toast.getByRole('button', { name: 'Close toast', exact: true });
+		await expect.poll(async () => { const b = await x.boundingBox(); return b && b.y >= 0 && b.y + b.height / 2 < TWO_TABS; }, 'the middle of the X is in what is visible').toBe(true);
+		const b = (await x.boundingBox()) as { x: number; y: number; width: number; height: number };
+		await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+		await expect(toast).toHaveCount(0);
+		await expect(field).toBeFocused();
+	});
 
 	test('with a notice up, the field ends beside it and shows in full, keyboard down and up', async ({ page }) => {
 		await gotoStudio(page);
 		await openScope(page, 'Slide', CHROME.slideTab.notes);
 		const field = page.getByRole('textbox', { name: 'Handout for this slide' });
 		await expect(field).toBeVisible();
-		// A notice that stays until the test ends, raised the way the app raises one.
-		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'Slide deleted', opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		await raiseNotice(page);
 		await field.tap();
 		const toast = page.locator('[data-sonner-toast]').first();
 		await expect(toast).toBeVisible();
 		await expectShown(field);
-		await expect
-			.poll(async () => {
-				const [f, t] = [await field.boundingBox(), await toast.boundingBox()];
-				return f && t ? f.x + f.width <= t.x : null;
-			})
-			.toBe(true);
-		// While you type, the notice is behind the keyboard (#4833), and the field is not.
+		const beside = () =>
+			expect
+				.poll(async () => {
+					const [f, t] = [await field.boundingBox(), await toast.boundingBox()];
+					return f && t ? f.x + f.width <= t.x || t.x + t.width <= f.x : null;
+				})
+				.toBe(true);
+		await beside();
+		// Over the keyboard the notice is narrow and at one end, above the keys (#4833), and the field is beside it there too.
 		await setVisible(page, ONE_TAB);
 		await expectShown(field);
 		await expectLineShown(field);
+		await beside();
 	});
 
 	// Settings pages with long lines of text: each stays as wide as the phone.

@@ -2,7 +2,7 @@ import { type Browser, expect, type Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
 import { revealComposeStack } from './quick-scroll-reveal';
 import { RENDER_NOTICES } from './storage-pin';
-import { gotoStudio, test } from './studio-fixture';
+import { CHROME, gotoStudio, openSection, test } from './studio-fixture';
 
 // A TOAST NEVER COVERS A CONTROL (owner, 2026-12-18: "the toast position should be bottom right like vscode on desktop
 // and tablet. on phone/mobile the toast should be bottom center or bottom left. maybe we lift the new slide button
@@ -67,7 +67,7 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 						if (b) out.push({ name: 'New slide', box: b });
 					}
 					// An open modal's own buttons: Present's bars and dock, a sheet's rows.
-					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="sheet-content"][data-state="open"] button')) {
+					for (const el of document.querySelectorAll('[role="dialog"][aria-modal="true"] button, [data-slot="persistent-surface-box"][role="dialog"] button, [data-slot="sheet-content"][data-state="open"] button')) {
 						const b = tappable(el);
 						if (b) out.push({ name: `dialog button "${el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 24)}"`, box: b });
 					}
@@ -101,6 +101,9 @@ async function film(page: Page, message: string | null): Promise<Frame[]> {
 		{ type: NOTIFY_ACTION_EVENT, message },
 	);
 }
+
+/** The words of the toasts a reader can see now. */
+const shownToasts = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-sonner-toast][data-removed=false]')].filter((t) => getComputedStyle(t).opacity === '1').map((t) => t.textContent));
 
 const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -206,6 +209,140 @@ test('@crosswidth @webkit-phone @gecko phone (390px): with the keyboard up the t
 	await page.context().close();
 });
 
+/** The Studio on an upright phone that says it is turned by `angle` once it is held sideways. Firefox has no phone mode. */
+async function phoneThatTurns(browser: Browser, angle: number) {
+	const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, ...(browser.browserType().name() !== 'firefox' && { isMobile: true }) });
+	const page = await ctx.newPage();
+	await page.addInitScript((a) => Object.defineProperty(screen, 'orientation', { configurable: true, value: { angle: a } }), angle);
+	await gotoStudio(page);
+	return { ctx, page };
+}
+
+// A phone held sideways is wider than 600 px, so its toast kept the desktop's corner, all of it under the keys, and was gone
+// with its Undo after 6 s (#4833). The sizes are the iPhone 17 Pro Simulator's picture (iOS 26.5, run 52873589241): 874 x 292
+// px of page, 85 of them above the keys, and Safari's own bar over x 132 to 742 of those. Safari takes the bar out of the
+// visible height, so the page reads 16 px, and nothing says where the bar's ends are: they are written down here. `main` fails: the toast's top is below the 85 px.
+for (const turn of [
+	{ name: 'camera at the left', angle: 90, side: 'right' },
+	{ name: 'camera at the right', angle: 270, side: 'left' },
+] as const) {
+	test(`@crosswidth @webkit-phone @gecko phone held sideways, ${turn.name}: with the keyboard up the whole toast can be seen, beside Safari's bar`, async ({ browser }, testInfo) => {
+		const { ctx, page } = await phoneThatTurns(browser, turn.angle);
+		// Sideways the Studio only shows the deck, so the panel is opened upright, and then the phone is turned.
+		await page.getByRole('button', { name: /^New slide$/ }).first().click();
+		await page.getByRole('button', { name: /^New slide after$/ }).first().click();
+		const field = page.locator('[data-slot="sheet-content"] input:visible, [data-slot="persistent-surface-box"] input:visible').first();
+		await expect(field).toBeVisible();
+		await page.setViewportSize({ width: 874, height: 292 });
+		await field.focus();
+		// The field has focus and no keyboard covers the page, as with a hardware keyboard: the toast keeps its corner.
+		const corner = (await film(page, 'Slide deleted.')).at(-1)?.toasts[0] as Box;
+		expect(corner.bottom, 'no keyboard on screen: the bottom corner').toBeGreaterThan(200);
+		// iOS has slid the view as far as it goes at the second angle: the toast goes along.
+		const slid = turn.angle === 270 ? 276 : 0;
+		await page.evaluate((top) => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 16 });
+			Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => top });
+			vv.dispatchEvent(new Event('resize'));
+		}, slid);
+		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'the toast up already moves too' }).toBe('top');
+		for (const message of ['Slide deleted.', 'Version from 12:04 restored, with every slide in it.']) {
+			const t = (await film(page, message)).at(-1)?.toasts[0] as Box;
+			await page.screenshot({ path: testInfo.outputPath(`toast-sideways-${turn.side}-${message.length}.png`) });
+			expect(t.top, message).toBeGreaterThanOrEqual(slid);
+			expect(t.bottom, `${message}: all of it above the keys`).toBeLessThanOrEqual(slid + 85);
+			if (turn.side === 'right') expect(t.left, `${message}: beside the bar`).toBeGreaterThanOrEqual(742);
+			else expect(t.right, `${message}: beside the bar`).toBeLessThanOrEqual(132);
+			const undo = await page.locator('[data-sonner-toast] [data-button]').first().boundingBox();
+			expect((undo?.y ?? 99) + (undo?.height ?? 99), `${message}: Undo in full`).toBeLessThanOrEqual(t.bottom);
+			expect(undo?.height, `${message}: Undo keeps its size`).toBeGreaterThanOrEqual(24);
+			// Only what is visible takes a touch. Undo under the words could be seen, and a finger on it did nothing (Simulator, run 53281840800).
+			expect((undo?.y ?? 99) + (undo?.height ?? 99) / 2, `${message}: the middle of Undo is in the 16 px`).toBeLessThan(slid + 16);
+			// What is open under it makes room, or the notice would take the taps of what stands there.
+			await expect.poll(async () => {
+				const f = await field.boundingBox();
+				return f && (turn.side === 'right' ? f.x + f.width <= t.left : f.x >= t.right);
+			}, { message: `${message}: the field ends beside the notice` }).toBe(true);
+			const dimmed = () => page.evaluate(() => [...document.querySelectorAll('.fixed.inset-0.lx-dialog-motion')].map((el) => el.getBoundingClientRect().width));
+			await expect.poll(dimmed, { message: `${message}: the page is dimmed from edge to edge` }).toEqual([874]);
+		}
+		// One fits. A plain notice that comes after must not cover Undo, whose time runs on.
+		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'PDF ready.', opts: { duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		await expect.poll(() => shownToasts(page), { message: 'Undo stays in front of a later notice' }).toEqual(['Version from 12:04 restored, with every slide in it.Undo']);
+		// Slid, the page only says so here, and a real press would miss.
+		if (slid) await page.locator('[data-sonner-toast] [data-button]').evaluate((el) => (el as HTMLElement).click());
+		else await page.locator('[data-sonner-toast] [data-button]').click();
+		await expect(field, 'the press leaves the field its focus, so the keyboard stays').toBeFocused();
+		await expect.poll(() => shownToasts(page), { message: 'the notice behind it is next' }).toEqual(['PDF ready.']);
+		await field.evaluate((el) => (el as HTMLElement).blur());
+		await expect.poll(() => page.evaluate(() => document.querySelector('[data-sonner-toast]')?.getAttribute('data-y-position')), { message: 'typing over: back in its corner' }).toBe('bottom');
+		await ctx.close();
+	});
+}
+
+// The same for a drawer: the Studio's panels are drawers on a phone. (The dialog above is the slide picker.) Firefox runs it for
+// how it draws anew: a `:has` rule for this matched there and did nothing.
+for (const turn of [{ angle: 90, side: 'right' }, { angle: 270, side: 'left' }] as const) {
+	test(`@crosswidth @webkit-phone @gecko phone held sideways: a panel ends beside the notice at the ${turn.side}`, async ({ browser }) => {
+		const { ctx, page } = await phoneThatTurns(browser, turn.angle);
+		await page.getByRole('button', { name: CHROME.deckSettingsAt.mobileButton, exact: true }).first().click();
+		const scope = page.getByRole('button', { name: 'Slide scope' });
+		if ((await scope.getAttribute('aria-pressed')) !== 'true') await scope.click();
+		await page.setViewportSize({ width: 874, height: 292 });
+		await openSection(page, 'Comments');
+		const field = page.getByRole('textbox', { name: 'New comment for this slide' });
+		await field.focus();
+		await page.evaluate(() => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 60 });
+			vv.dispatchEvent(new Event('resize'));
+		});
+		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'Slide deleted.', opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		await expect(page.locator('[data-sonner-toast]').first()).toHaveAttribute('data-x-position', turn.side);
+		// Every control of the panel, not only the field: each would lose its taps to the notice.
+		await expect.poll(() => page.evaluate(() => {
+			const t = document.querySelector('[data-sonner-toast]')?.getBoundingClientRect();
+			return [...document.querySelectorAll('.lx-sheet-bottom :is(button, input, textarea, [role="switch"], [role="combobox"])')].filter((el) => {
+				const r = el.getBoundingClientRect();
+				return t && r.width && r.right > t.left && r.left < t.right;
+			}).map((el) => el.getAttribute('aria-label') ?? el.textContent);
+		}), { message: 'controls in the column where the notice stands' }).toEqual([]);
+		await ctx.close();
+	});
+}
+
+// A notice that stays has a close button too, and both must be above the keys. The page's own: a plan that is gone says "out of date".
+test('@crosswidth @webkit-phone phone held sideways: a notice that stays shows its button and its close button above the keys', async ({ browser }, testInfo) => {
+	const ctx = await browser.newContext({ viewport: { width: 402, height: 714 }, storageState: RENDER_NOTICES, hasTouch: true, isMobile: true });
+	const page = await ctx.newPage();
+	await page.route(/\/plans\/.*\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
+	await page.goto('/playground/?view=read');
+	await expect(page.locator('[data-sonner-toast] [data-close-button]')).toBeVisible({ timeout: 30_000 });
+	await page.evaluate(() => {
+		const field = document.body.appendChild(document.createElement('input'));
+		field.style.cssText = 'position:fixed;top:0;left:0';
+		field.focus();
+	});
+	await page.setViewportSize({ width: 874, height: 292 });
+	await page.evaluate(() => {
+		const vv = window.visualViewport as VisualViewport;
+		Object.defineProperty(vv, 'height', { configurable: true, get: () => 16 });
+		vv.dispatchEvent(new Event('resize'));
+	});
+	await expect(page.locator('[data-sonner-toast]')).toHaveAttribute('data-y-position', 'top');
+	const [toast, button, close] = await Promise.all(['', ' [data-button]', ' [data-close-button]'].map((part) => page.locator(`[data-sonner-toast]${part}`).boundingBox()));
+	await page.screenshot({ path: testInfo.outputPath('toast-sideways-stays.png') });
+	for (const [name, box] of Object.entries({ toast, button, close })) {
+		expect((box?.y ?? 99) + (box?.height ?? 99), `${name}: all of it above the keys`).toBeLessThanOrEqual(85);
+		expect(box?.x, `${name}: beside Safari's bar`).toBeGreaterThanOrEqual(742);
+	}
+	expect(close?.height, 'the close button keeps its size').toBeGreaterThanOrEqual(24);
+	await page.locator('[data-sonner-toast] [data-close-button]').click();
+	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+	await ctx.close();
+});
+
 // The Playground's toaster rises over its walk bar (WalkBar registers it): on a phone the bar is the bottom of the screen.
 for (const size of [SIZES[0], SIZES[2]]) {
 	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}Playground ${size.width}px: the toast never covers the walk bar`, async ({ browser }, testInfo) => {
@@ -236,7 +373,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
 		// The toast must outlive opening Share; film() keeps it up until the test ends.
 		await film(page, 'Slide deleted');
 		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
-		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
+		await expect(page.locator('[data-slot="persistent-surface-box"][role="dialog"]').first()).toBeVisible();
 		// The sheet slides in: its rows are read where they stand, once its entrance has finished (a signal, not a
 		// duration: HARD RULE #32).
 		const sheet = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');

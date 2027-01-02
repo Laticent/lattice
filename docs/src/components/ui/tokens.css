@@ -191,6 +191,15 @@
 .lx-sheet[data-swiping] {
 	transition: none;
 }
+/* Over the keyboard of a phone held sideways, a notice stands narrow at one end of the strip (ui/sonner.tsx (11)), and would take
+ * the taps of what is under it. So a drawer ends beside it: 120 px, 6 px from the edge, and a gap of 6. A dialog stands in the
+ * middle, so it leaves that much at both ends. The toaster says so on <html> (ui/toast-reach.ts): a `:has` that looks for the
+ * notice matched in Firefox, and the panel was not drawn anew. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) and (pointer: coarse) {
+	:root[data-toast-side="right"] .lx-sheet-bottom.p-0 { padding-right: 132px; }
+	:root[data-toast-side="left"] .lx-sheet-bottom.p-0 { padding-left: 132px; }
+	:root[data-toast-side] .lx-dialog-motion:not(.inset-0) { max-width: calc(100% - 264px); }
+}
 /* A phone drawer standing on the keyboard also paints the space below it: iOS draws the keyboard's own bar on a clear
  * strip there, and the page showed through it (the owner's iPhone, #4421). Copies of the box, one under the other: a
  * shadow is not clipped by the drawer's own scrolling, and the drawer's size and place do not change.
@@ -244,7 +253,7 @@
  * `[data-typing-held]` counts as focus in all of it (ui/touch-overlay-phone.ts): a tap on a button takes the focus first, and
  * without it the field grew back and the button moved away before the click.
  * A notice stands at the bottom right at this width (356 px, ui/sonner.tsx), so the room for it comes off a panel's right side:
- * off the bottom it left no row at all. While you type, a notice behind the keyboard needs none. */
+ * off the bottom it left no row at all. Over the keyboard it is narrow and at one end, with a room of its own ([data-toast-side], above). */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
 	.lx-sheet-bottom {
 		--sheet-scrolls: 1; /* read by ui/swipe-dismiss.ts: there a finger on the title scrolls before it closes */
@@ -321,9 +330,6 @@
 		.lx-sheet-bottom.p-0 {
 			padding-right: min(var(--toast-reach) * 100, 396px);
 			padding-bottom: env(safe-area-inset-bottom);
-		}
-		.lx-sheet-bottom.p-0:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
-			padding-right: min(max(0px, var(--toast-reach) - var(--kb)) * 100, 396px);
 		}
 	}
 }
