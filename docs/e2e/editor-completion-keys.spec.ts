@@ -332,6 +332,10 @@ test('a stall on the last letter still opens the CSS menu @crosswidth @webkit-ph
 	await toFieldEnd(page);
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('section { backg');
+	// A menu that is open already would only be filtered by the next letter. Closed, it has to be asked for anew.
+	await expect(menu(page)).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(menu(page)).toHaveCount(0);
 	await page.evaluate(() => {
 		const real = Date.now;
 		let ahead = 0;

@@ -1,6 +1,6 @@
 import { CompletionContext } from '@codemirror/autocomplete';
 import { css } from '@codemirror/lang-css';
-import { syntaxTreeAvailable } from '@codemirror/language';
+import { syntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -33,9 +33,9 @@ describe('parseToCaret', () => {
 		view.dispatch({ changes: { from: view.state.doc.length, insert: 'r' } });
 		clock.mockRestore();
 		const end = view.state.doc.length;
-		expect(syntaxTreeAvailable(view.state, end)).toBe(false);
+		expect(syntaxTree(view.state).length).toBeLessThan(end);
 		expect(parseToCaret(new CompletionContext(view.state, end, false, view))).toBeNull();
-		expect(syntaxTreeAvailable(view.state, end)).toBe(true);
+		expect(syntaxTree(view.state).length).toBe(end);
 		view.destroy();
 	});
 });

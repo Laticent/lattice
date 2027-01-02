@@ -1,6 +1,6 @@
 // The suggestion sources a code field (CodeField.tsx) adds beside its language's own.
 import type { CompletionContext, CompletionResult, CompletionSource } from '@codemirror/autocomplete';
-import { forceParsing, syntaxTreeAvailable } from '@codemirror/language';
+import { forceParsing } from '@codemirror/language';
 import { EditorState, type Extension } from '@codemirror/state';
 import { cssTokenCompletion } from './css-token-complete';
 
@@ -10,10 +10,11 @@ import { cssTokenCompletion } from './css-token-complete';
  * short when the suggestions are asked for; the language's own source then finds no CSS at the caret and answers
  * "nothing", and nobody asks again, so the menu never opened until the next letter. It has to come FIRST: CodeMirror
  * asks the sources in order, each with the editor's state at that moment. No time limit, because a parse that is cut
- * off again is the same fault; only what is missing up to the caret is parsed.
+ * off again is the same fault; only what is missing up to the caret is parsed. A whole
+ * tree the parser has already finished but not yet handed over is handed over here.
  */
-export const parseToCaret: CompletionSource = ({ state, pos, view }) => {
-	if (view && !syntaxTreeAvailable(state, pos)) forceParsing(view, pos, Number.POSITIVE_INFINITY);
+export const parseToCaret: CompletionSource = ({ pos, view }) => {
+	if (view) forceParsing(view, pos, Number.POSITIVE_INFINITY);
 	return null;
 };
 
