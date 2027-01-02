@@ -7,7 +7,8 @@ name: Page-count canary
 # Without this, counting stops in silence when Cloudflare retires the pinned file or moves the report host
 # (engineering/decisions/2026-12-26-web-analytics.md §5). The owner approved this job, 2026-12-26.
 #
-# WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by hand.
+# WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by hand. Never
+# after "Publish the test Studio": we count nothing there.
 # ALERT. Same shape as model-guard-nightly.yml: report-only, opens or appends ONE rolling issue, and closes it on a
 # measured green run. The check is absolute (the live sites against this checkout), so there is no baseline to bless.
 on:
@@ -34,11 +35,12 @@ env:
 
 jobs:
   check:
-    # After a deploy, only a successful one of a push to main: a failed deploy left the old site up, and the daily run
-    # checks it.
+    # After a deploy, only a successful one on main: a failed deploy left the old site up, and the daily run checks it. The
+    # site deploys on a push; the Studio on a release (`workflow_run`) or by hand.
     if: >-
       github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+      contains(fromJSON('["push", "workflow_run", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

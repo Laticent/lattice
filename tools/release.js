@@ -577,14 +577,63 @@ function countVersionSections(file) {
   return (fs.readFileSync(file, 'utf8').match(/^## \d+\.\d+/gm) || []).length;
 }
 
-function versionPrepare(root, { dry, date, engine, lock = true, candidate = null }) {
+/**
+ * What feybon.studio is built from: the paths whose push publishes the test Studio (.github/workflows/studio-test-publish.yml;
+ * studio-publish.workflow.test.js holds the two lists together). Left out: what no one sees there, which is site pages
+ * (feybon.com follows main), tests, and notes under docs/. A Markdown file elsewhere counts: the chat reads the design skills.
+ */
+const STUDIO_SOURCES = [
+  'docs', 'lib', 'palettes', 'assets/fonts', 'exemplars', 'examples/media', 'feybon.js', 'package-lock.json',
+  'design/skills', 'design/kit', 'design/editorial.md', 'design/design-principles.md',
+  'tools/build-*-core.js', 'tools/lib/share-esm.js', 'tools/lib/lastra-closure.js', 'tools/prepare.js',
+];
+const NOT_STUDIO = [
+  ':!docs/src/content', ':!docs/src/test', ':!docs/scripts/ios-safari', ':!docs/e2e*', ':!docs/route-budget*', ':!docs/*.md',
+  ':!*.test.*', ':!*package.json',
+];
+
+/**
+ * feybon.studio changes only when the engine's version does, and a Studio change names no package (.changeset/README.md).
+ * So when the Studio changed since the engine's tag and no pending entry names the engine, this release would leave it old
+ * without a word. Then a patch goes along. Returns the changed files, [] when nothing has to be added.
+ *
+ * Not while a release candidate is out: a patch would promote it to the release (checkPromotion). Nothing is lost there,
+ * because the next candidate or the release itself takes everything along.
+ */
+function studioLeftBehind(root, engine, bumps) {
+  if (bumps.has(rp.ENGINE)) return [];
+  const tag = `v${engine.version}`;
+  if (!tagExists(tag, root)) throw new Error(`no tag ${tag}, so this cannot tell whether the Studio changed since the last release. Fetch the tags (git fetch --tags).`);
+  return git(['diff', '--name-only', tag, 'HEAD', '--', ...STUDIO_SOURCES, ...NOT_STUDIO], { cwd: root }).split('\n').filter(Boolean);
+}
+
+/** The engine patch that takes the Studio along; '' when none is needed. Prints why. */
+function studioPatch(root, engine, bumps) {
+  const changed = studioLeftBehind(root, engine, bumps);
+  if (!changed.length) return '';
+  const what = `${changed.length} file(s) of the Studio changed since v${engine.version} (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''})`;
+  if (isPrerelease(engine.version)) {
+    console.warn(`warning: ${what}. This release has no new engine version, so feybon.studio stays as it is until the next candidate or ${rcTarget(engine.version) ?? 'the release'}.`);
+    return '';
+  }
+  console.log(`  ${what}, and no entry names ${rp.ENGINE}. feybon.studio changes only with a new engine version, so a patch goes along.`);
+  return `---\n"${rp.ENGINE}": patch\n---\n\nThe Studio at feybon.studio gets its latest fixes and improvements.\n`;
+}
+
+/** What this release takes: the pending fragments and changesets, and the engine patch that brings the Studio, if any. */
+function pendingEntries(root, { engine, candidate }) {
   const fragments = cl.readFragments(path.join(root, cl.FRAGMENT_DIRNAME)).filter((f) => f.body.trim());
   const changesets = cs.readChangesets(path.join(root, cs.CHANGESET_DIRNAME))
     .filter((c) => (cs.parseChangeset(c.text).releases || []).length);
+  const patch = candidate ? '' : studioPatch(root, engine, declaredBumps(changesets, fragments));
+  const any = Boolean(fragments.length || changesets.length || patch);
   // A candidate always has something to release: the engine itself, moved by hand.
-  if (!fragments.length && !changesets.length && !candidate) {
-    throw new Error('nothing to release: no pending changeset in .changeset/ and no fragment in changelog.d/.');
-  }
+  if (!any && !candidate) throw new Error('nothing to release: no pending changeset in .changeset/ and no fragment in changelog.d/.');
+  return { fragments, changesets, patch, any };
+}
+
+function versionPrepare(root, { dry, date, engine, lock = true, candidate = null }) {
+  const { fragments, changesets, patch, any } = pendingEntries(root, { engine, candidate });
   const group = candidate ? engineGroup(root) : [];
   printPlan(root, { changesets, fragments, candidate, group });
   if (dry) {
@@ -593,7 +642,8 @@ function versionPrepare(root, { dry, date, engine, lock = true, candidate = null
   }
   const before = new Map(rp.workspacePackages(root).map((p) => [p.name, p.version]));
   cs.convertFragments({ fragmentDir: path.join(root, cl.FRAGMENT_DIRNAME), changesetDir: path.join(root, cs.CHANGESET_DIRNAME) });
-  if (fragments.length || changesets.length) run(CHANGESET_BIN, ['version'], { cwd: root });
+  if (patch) fs.writeFileSync(path.join(root, cs.CHANGESET_DIRNAME, 'the-studio-goes-along.md'), patch);
+  if (any) run(CHANGESET_BIN, ['version'], { cwd: root });
   if (candidate) pinCandidate(root, candidate, group, before);
   if (lock) run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: root });
   const afterAll = rp.workspacePackages(root);
@@ -952,6 +1002,7 @@ module.exports = {
   awaitOnNpm,
   bootstrapPrepare,
   versionPrepare,
+  STUDIO_SOURCES,
   pinCandidate,
   engineGroup,
   prepare,

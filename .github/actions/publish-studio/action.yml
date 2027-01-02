@@ -1,0 +1,68 @@
+name: Build and publish the Studio
+description: >-
+  Builds the docs site, stages it for the Studio's own origin and deploys it to the feybon-studio Cloudflare Pages
+  project. studio-publish.yml sends a release to feybon.studio with it, studio-test-publish.yml sends main to the test
+  address. One recipe, so what we try on test is built the way a release is. The caller checks out the commit first, with
+  its full history (the sitemap's dates and the page's build tag read it).
+inputs:
+  target:
+    description: "`release` for feybon.studio, `test` for the test address"
+    required: true
+  cloudflare-token:
+    description: The CLOUDFLARE_API_TOKEN secret
+    required: true
+runs:
+  using: composite
+  steps:
+    # A typo here must not reach feybon.studio, so only the two words pass.
+    - name: Where to?
+      id: to
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        case "$TARGET" in
+          release) echo "branch=main" >> "$GITHUB_OUTPUT"; echo "flag=" >> "$GITHUB_OUTPUT" ;;
+          test) echo "branch=test" >> "$GITHUB_OUTPUT"; echo "flag=--test" >> "$GITHUB_OUTPUT" ;;
+          *) echo "::error::publish-studio: target must be release or test"; exit 1 ;;
+        esac
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          docs/package-lock.json
+
+    # The same build docs.yml runs: root deps and bundles (the SSG instant-shell loads the engine), then the docs site.
+    - name: Install root deps and build the generated bundles
+      shell: bash
+      env:
+        PUPPETEER_SKIP_DOWNLOAD: '1'
+      run: |
+        npm ci
+        npm run build
+
+    - name: Build docs site
+      shell: bash
+      working-directory: docs
+      run: |
+        npm ci
+        npm run build
+
+    - name: Stage the Studio's origin
+      shell: bash
+      env:
+        FLAG: ${{ steps.to.outputs.flag }}
+      run: node docs/scripts/stage-studio-origin.mjs $FLAG
+
+    # `main` is the project's production branch, so `--branch=main` is feybon.studio. Any other branch is a separate
+    # deployment at https://<branch>.feybon-studio.pages.dev, and leaves feybon.studio alone.
+    - name: Publish to Cloudflare Pages
+      uses: cloudflare/wrangler-action@v3
+      with:
+        apiToken: ${{ inputs.cloudflare-token }}
+        # Not a secret: the account id is visible in the project's dashboard URL.
+        accountId: 8545f0383e6ec803f5518a048f9ae266
+        command: pages deploy docs/.studio-origin/dist --project-name=feybon-studio --branch=${{ steps.to.outputs.branch }}

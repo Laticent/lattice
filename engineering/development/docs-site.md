@@ -240,10 +240,19 @@ the manifest launches `/` under the name "Feybon Studio", tapping the icon
 focuses a running Studio rather than opening a second copy, and the icon
 carries a New deck shortcut.
 
+**feybon.studio changes only with a release.** A push to `main` publishes the
+Studio to the test address, https://test.feybon.studio (also
+https://test.feybon-studio.pages.dev; `studio-test-publish.yml`). It is the same
+build, marked by `stage-studio-origin.mjs --test`: a "Test" label on the logo,
+the name "Feybon Test", `+test` in the version, and `noindex`. Its decks are its
+own. A release publishes its tag to feybon.studio (`studio-publish.yml`; RELEASE.md
+§ The Studio). feybon.com still follows `main`. To stage the test copy locally:
+`node docs/scripts/stage-studio-origin.mjs --test` after the build.
+
 **Two origins, one build.** `npm run build` writes the whole site, `/studio/`
 included, and two staging scripts cut it for its two hosts:
 `docs/scripts/stage-studio-origin.mjs` makes feybon.studio's copy (the Studio
-page at `/`, every other page a 301 to feybon.com; `studio-publish.yml`), and
+page at `/`, every other page a 301 to feybon.com), and
 `docs/scripts/stage-site-origin.mjs` makes feybon.com's (`docs.yml`): it drops
 `studio/`, the Studio's newcomer bake and every `_astro/` file only the Studio
 reaches, so feybon.com/studio/ is a plain 404 with no forward. It fails when a

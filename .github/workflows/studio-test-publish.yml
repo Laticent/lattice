@@ -1,0 +1,87 @@
+name: Publish the test Studio
+
+# Every push to main that changes the Studio goes to the TEST address, https://test.feybon.studio (the same build answers
+# at https://test.feybon-studio.pages.dev). feybon.studio changes only with a release: studio-publish.yml
+# (engineering/decisions/2027-01-01-app-updates.md §2, the owner, 2027-01-02).
+#
+# Both are the `feybon-studio` Cloudflare Pages project: this deploys its `test` branch, which cannot touch the production
+# deployment feybon.studio serves. Browsers keep each address's storage apart, so its decks are its own.
+
+on:
+  push:
+    branches: [main]
+    # What the Studio is built from: docs.yml's trigger set, and what the chat and the samples read. Release (prepare)
+    # reads the same list to see whether the Studio changed (tools/release.js, STUDIO_SOURCES).
+    paths:
+      - 'docs/**'
+      - 'dist/**'
+      - 'palettes/**'
+      - 'lib/**'
+      - 'assets/fonts/**'
+      - 'exemplars/**'
+      - 'examples/media/**'
+      - 'feybon.js'
+      - 'package-lock.json'
+      - 'design/skills/**'
+      - 'design/kit/**'
+      - 'design/editorial.md'
+      - 'design/design-principles.md'
+      # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
+      - 'tools/build-*-core.js'
+      - 'tools/lib/share-esm.js'
+      - 'tools/lib/lastra-closure.js'
+      - 'tools/prepare.js'
+      # Settings shows this file's version, and the PR that sets a version may change nothing else above (#4915).
+      - 'packages/feybon/package.json'
+      - '.github/workflows/studio-test-publish.yml'
+      - '.github/actions/publish-studio/**'
+  workflow_dispatch:
+
+# One publish at a time; let an in-progress one finish, as docs.yml does. Its own group: a push to main must never
+# replace a release that waits for its turn in studio-publish.yml's.
+concurrency:
+  group: studio-test-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # A stalled or crawling checkout fetch aborts after 60 s under 1 MB/s; actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  publish:
+    # A run by hand from another branch would put unmerged code on the address people try.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      # Skip, but SAY SO, as docs-preview.yml does: without the token nothing can publish, and the
+      # warning plus the run summary make a lost secret visible. A boolean over a secret is allowed
+      # in an expression and never exposes its value.
+      - name: Check for Cloudflare token
+        id: guard
+        run: |
+          HAVE='${{ secrets.CLOUDFLARE_API_TOKEN != '' }}'
+          echo "have=$HAVE" >> "$GITHUB_OUTPUT"
+          if [ "$HAVE" != 'true' ]; then
+            MSG='CLOUDFLARE_API_TOKEN is not available to this run: the test Studio was not published.'
+            echo "::warning title=Test Studio publish skipped::$MSG"
+            echo "### Test Studio publish skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Full history without file contents, as docs.yml: the build's sitemap lastmod needs it.
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.have == 'true'
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/publish-studio
+        if: steps.guard.outputs.have == 'true'
+        with:
+          target: test
+          cloudflare-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}

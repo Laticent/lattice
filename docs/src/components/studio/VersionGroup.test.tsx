@@ -23,6 +23,17 @@ describe('Settings › Version', () => {
 		expect(screen.getByTestId('version')).toHaveTextContent(/^Feybon 1\.0\.0Build 96eab81, January 1, 2027$/);
 	});
 
+	it('says so on the test address, and nowhere else', () => {
+		page('1.0.0-rc.2+test 96eab81 2027-01-01');
+		const { unmount } = render(<VersionGroup />);
+		expect(screen.getByTestId('version')).toHaveTextContent(/^Feybon 1\.0\.0-rc\.2\+testBuild 96eab81, January 1, 2027This is the test version\./);
+		unmount();
+		document.head.querySelector(`meta[name="${BUILD_META}"]`)?.remove();
+		page('1.0.0-rc.2 96eab81 2027-01-01');
+		render(<VersionGroup />);
+		expect(screen.queryByText(/test version/)).toBeNull();
+	});
+
 	it("adds the desktop app's own version, which is the one its update prompt names", async () => {
 		page('1.0.0 96eab81 2027-01-01');
 		const invoke = vi.fn(async () => '0.1.0');

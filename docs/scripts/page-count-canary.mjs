@@ -6,6 +6,8 @@
  *
  * Per counted site (SITE_TOKENS) it checks:
  *   loader  the page carries exactly one current loader (LOADER_TAG): the build step ran and the deploy shipped it;
+ *           feybon.studio serves the last RELEASE while main moves on, so its loader is held to itself: our site's token,
+ *           and the beacon file the page itself names (releasedPageProblems);
  *   policy  the page's own policy lets the loader run (its sha256) and admits exactly what BEACONS names;
  *   then, once:
  *   beacon  the pinned file still answers 200, with CORS, and its bytes still match BEACON_SRI;
@@ -32,13 +34,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BEACONS, sha256 } from './csp.mjs';
-import { BEACON_SRC, BEACON_SRI, loaderSource, loaderState, REPORT_ORIGIN } from './web-analytics.mjs';
+import { BEACON_SRC, BEACON_SRI, loaderSource, loaderState, loadersIn, REPORT_ORIGIN, SITE_TOKENS } from './web-analytics.mjs';
 
 /** The pages read on each counted site: the docs home and one docs page; the Studio's one page. */
 export const PAGES = Object.freeze({
 	'feybon.com': ['/', '/privacy/'],
 	'feybon.studio': ['/'],
 });
+
+/** The site that changes with a release, not with main (engineering/decisions/2027-01-01-app-updates.md §2). */
+const RELEASED_SITE = 'feybon.studio';
 
 const REPORT_URL = `${REPORT_ORIGIN}/cdn-cgi/rum`;
 const GRAPHQL_URL = 'https://api.cloudflare.com/client/v4/graphql';
@@ -78,10 +83,29 @@ export function pageProblems(html) {
 	return problems;
 }
 
-/** The problems with the pinned beacon file, [] when it would load. `sri` is a parameter for the tests only. */
-export async function beaconProblems(get = timedFetch, sri = BEACON_SRI) {
-	const res = await get(BEACON_SRC);
-	if (res.status !== 200) return [`beacon: ${BEACON_SRC} answered ${res.status}`];
+/** The beacon file a loader starts, and the integrity hash it asks for. PURE. */
+export const beaconOf = (loader) => ({ src: /\.src="([^"]+)"/.exec(loader)?.[1], sri: /\.integrity="([^"]+)"/.exec(loader)?.[1] });
+
+/** The problems with a page built from an older commit than this checkout, [] when it would count: it is held to its own
+ *  loader, not to main's. PURE. */
+export function releasedPageProblems(html, site) {
+	const loaders = loadersIn(html);
+	if (loaders.length !== 1) return [`loader: ${loaders.length} on the page (want exactly one)`];
+	const { src, sri } = beaconOf(loaders[0]);
+	const problems = [];
+	if (!loaders[0].includes(SITE_TOKENS[site])) problems.push(`loader: it lacks the token of ${site}`);
+	if (!src || !sri) problems.push('loader: it names no beacon file with an integrity hash');
+	const policy = policyOf(html);
+	if (!policy) return [...problems, 'policy: the page has none'];
+	const wants = [['script-src', sha256(loaders[0]), 'the loader’s hash, so the loader cannot run'], ['script-src', src, src], ['connect-src', REPORT_ORIGIN, REPORT_ORIGIN]];
+	for (const [directive, source, what] of wants) if (!policy[directive]?.has(source)) problems.push(`policy: ${directive} lacks ${what}`);
+	return problems;
+}
+
+/** The problems with a beacon file, [] when it would load: main's pinned one, or the one a released page names. */
+export async function beaconProblems(get = timedFetch, sri = BEACON_SRI, src = BEACON_SRC) {
+	const res = await get(src);
+	if (res.status !== 200) return [`beacon: ${src} answered ${res.status}`];
 	const problems = [];
 	if (!res.headers.get('access-control-allow-origin')) problems.push('beacon: no access-control-allow-origin, so the integrity check refuses it');
 	const got = `sha512-${createHash('sha512').update(Buffer.from(await res.arrayBuffer())).digest('base64')}`;
@@ -139,7 +163,11 @@ export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), 
 			await attempt(url, async () => {
 				const res = await get(url);
 				if (res.status !== 200) return [`page: answered ${res.status}`];
-				return pageProblems(await res.text());
+				const html = await res.text();
+				if (site !== RELEASED_SITE) return pageProblems(html);
+				const own = beaconOf(loadersIn(html)[0] ?? '');
+				const other = own.src && own.sri && (own.src !== BEACON_SRC || own.sri !== BEACON_SRI);
+				return [...releasedPageProblems(html, site), ...(other ? await beaconProblems(get, own.sri, own.src) : [])];
 			});
 		}
 		await attempt(`report for ${site}`, () => reportProblems(site, get));
