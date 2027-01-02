@@ -239,6 +239,39 @@ test.describe('compose avatar and icon editors', () => {
 		await turnedClear(page, '[role=dialog][data-state=open]:has([placeholder^="Search"], [aria-label="Search icons"])');
 	});
 
+	// A tablet held upright, and its neighbors: the editor stood over the grid it had opened and hid the first column of icons.
+	for (const [width, height] of [[768, 1024], [820, 1180], [1024, 768]] as const)
+		test(`at ${width}px the editor lies under the icon grid it opens, and comes back on top after it`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await openDeckInCompose(page, DECK);
+			await iconButton(page).click();
+			const back = editor(page).getByRole('button', { name: 'Change icon' });
+			await back.click();
+			const grid = page.getByRole('dialog', { name: 'Insert an icon' });
+			await motionSettled(page, '[role="dialog"]');
+			// What lies on top for the EYE: an editor behind an open picker takes no presses, so the hit test would look through it.
+			await editor(page).evaluate((box) => box.style.setProperty('pointer-events', 'auto', 'important'));
+			/** The icons on the screen, and those another thing lies over at any of four points. */
+			const look = () =>
+				grid.evaluate((panel) => {
+					const icons = [...panel.querySelectorAll('button')].filter((b) => {
+						const r = b.getBoundingClientRect();
+						return r.width > 40 && r.top > 130 && r.bottom < innerHeight;
+					});
+					const covered = icons.filter((b) => {
+						const r = b.getBoundingClientRect();
+						return [0.1, 0.4, 0.6, 0.9].some((x) => !b.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)));
+					});
+					return { seen: icons.length > 8, covered: covered.map((b) => b.textContent) };
+				});
+			await expect.poll(look).toEqual({ seen: true, covered: [] });
+			await page.keyboard.press('Escape');
+			await expect(grid).toHaveCount(0);
+			// A real press: it lands only when nothing lies over the editor.
+			await back.click();
+			await expect(grid).toBeVisible();
+		});
+
 	test('the doors put a new avatar and a new icon at the caret and open their editors', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-slide-content p').nth(1).click();
