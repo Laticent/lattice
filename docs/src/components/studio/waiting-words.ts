@@ -20,6 +20,10 @@ export type WaitingWords = {
 	was?: string;
 	/** Their slide was deleted. Otherwise the panel closed on words that were not saved. */
 	gone?: boolean;
+	/** Still in their author's field: the name of the lock their tab holds while they are (`holdWords`). */
+	tab?: string;
+	/** Typed by a guest of a live session. */
+	guest?: boolean;
 };
 
 const isWaiting = (x: unknown): x is WaitingWords => {
@@ -29,6 +33,40 @@ const isWaiting = (x: unknown): x is WaitingWords => {
 
 // What the browser refused to store (it is full) stays in memory, so the words live as long as the tab.
 const unsaved = new Map<string, WaitingWords[]>();
+
+// WORDS KEPT ASIDE WHILE THEY ARE IN A FIELD belong to that field, so no other tab offers them. A tab holds a lock for as long as
+// it has such words, and the browser gives the lock up with the tab, however it ends.
+let holds = 0;
+const PAGE = `feybon-words-${Math.random().toString(36).slice(2)}`;
+const locks = () => (typeof navigator === 'undefined' ? undefined : navigator.locks);
+
+/** Hold the words of one field, under `name`, until `release`. */
+export function holdWords(): { name: string; release: () => void } {
+	const name = `${PAGE}-${holds++}`;
+	let release = () => {};
+	const held = new Promise<void>((done) => {
+		release = done;
+	});
+	void locks()?.request(name, () => held).catch(() => {});
+	return { name, release };
+}
+
+const asked = new Set<string>();
+const free = new Set<string>();
+/** Whether another tab has these words in a field. `changed` listeners hear when that is over. */
+export function inAnotherTab({ tab }: WaitingWords, deckId: string): boolean {
+	const all = locks();
+	if (!tab || tab.startsWith(PAGE) || free.has(tab) || !all) return false;
+	if (!asked.has(tab)) {
+		asked.add(tab);
+		const over = () => {
+			free.add(tab);
+			window.dispatchEvent(new CustomEvent(WORDS_EVENT, { detail: deckId }));
+		};
+		void all.request(tab, { mode: 'shared' }, over).catch(over);
+	}
+	return true;
+}
 
 /** Whether this deck's waiting words live only as long as the tab: the browser's storage is full. */
 export const onlyInThisTab = (deckId: string): boolean => unsaved.has(deckId);

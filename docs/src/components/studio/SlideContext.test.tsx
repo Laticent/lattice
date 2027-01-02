@@ -7,7 +7,7 @@ import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
 import { listComments } from './slide-comments';
-import { waitingWords } from './waiting-words';
+import { keepWords, waitingWords } from './waiting-words';
 
 // The module under test reads the lint core synchronously; in the app, its loader awaits this first.
 beforeAll(() => loadAuthoring());
@@ -672,17 +672,17 @@ describe('SlideContextBody controls', () => {
 describe('a field left open in a live session', () => {
 	const SAY = 'Say (voice and captions) for this slide';
 	const [mine, theirs] = ['# Mine', '# Theirs'];
-	async function live() {
+	async function live(shared = true) {
 		const onMutate = vi.fn();
 		const pin = vi.fn();
 		const onResetChange = vi.fn();
 		const at = (chunk: string, slideNumber: number, source: string, unit = chunk.split('\n')[0]) => (
-			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} placeOf={(u, start) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u ?? start?.slide)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={shared ? pin : undefined} placeOf={(u, start) => source.split('\n\n---\n\n').findIndex((x) => x.startsWith(String(u ?? start?.slide)))} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
 		);
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
 		const say = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: SAY });
-		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
+		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)), ended: () => { shared = false; } };
 	}
 	const both = `${theirs}\n\n---\n\n${mine}`;
 
@@ -727,6 +727,195 @@ describe('a field left open in a live session', () => {
 		fireEvent.click(p.say());
 		fireEvent.blur(p.say());
 		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: both, at: 1, slide: mine }));
+	});
+
+	/** The panel after a pause in the typing: the words are on their slide, and the field is still the author's. */
+	async function paused() {
+		const p = await live(false);
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine ' } });
+		await vi.waitFor(() => expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined, true));
+		const saved = (p.onMutate.mock.lastCall?.[0] as (c: string) => string)(mine);
+		expect(saved).toContain('@say{about mine}');
+		p.show(saved, 1, saved);
+		expect(p.say().value).toBe('about mine ');
+		return { ...p, saved };
+	}
+
+	it('keeps words that a pause has saved in their field when its slide is deleted in another tab', async () => {
+		const p = await paused();
+		p.show(theirs, 1, theirs);
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .* for a deleted slide$/ }).value).toBe('about mine ');
+	});
+
+	it('goes on with a slide that another tab moved after a pause, not with the one shown in its place', async () => {
+		const p = await paused();
+		const now = `${theirs}\n\n---\n\n${p.saved}`;
+		p.show(theirs, 1, now);
+		expect(p.say().value).toBe('about mine ');
+		fireEvent.change(p.say(), { target: { value: 'about mine, and more' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenLastCalledWith(expect.any(Function), expect.objectContaining({ on: now, at: 1 }));
+		expect(p.say().value).toBe('');
+	});
+
+	it('stops saving at pauses once one was refused, and the words wait when the author leaves', async () => {
+		const p = await live(false);
+		p.onMutate.mockReturnValue(false);
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'one' } });
+		await vi.waitFor(() => expect(p.onMutate).toHaveBeenCalledTimes(1));
+		vi.useFakeTimers();
+		fireEvent.change(p.say(), { target: { value: 'one two' } });
+		vi.advanceTimersByTime(5000);
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		fireEvent.blur(p.say());
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('one two');
+	});
+
+	it('keeps words aside at a pause in a live session, and writes them once, when the author leaves', async () => {
+		const p = await live();
+		const aside = () => localStorage.getItem('feybon-studio-words-') ?? '';
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(p.onMutate).not.toHaveBeenCalled();
+		expect(aside()).toContain('about mine');
+		expect(screen.queryByRole('textbox', { name: /^Say .*, not saved$/ })).toBeNull(); // they are in the field
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		expect(aside()).not.toContain('about mine');
+	});
+
+	it('leaves no old words behind when the session ends while the author types', async () => {
+		const p = await live();
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'abc' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		expect(waitingWords('')).toHaveLength(1);
+		p.ended();
+		p.show(mine, 1, mine);
+		fireEvent.change(p.say(), { target: { value: 'abc def' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		expect(waitingWords('')).toEqual([]);
+	});
+
+	it('keeps nothing of a note its author put back as it was', async () => {
+		const had = `${mine}\n\n<!-- @say{old} -->`;
+		const p = await live();
+		p.show(had, 1, had);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'old new' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords('')).toHaveLength(1);
+		fireEvent.change(p.say(), { target: { value: 'old' } });
+		fireEvent(window, new Event('pagehide'));
+		expect(waitingWords('')).toEqual([]);
+	});
+
+	it('keeps the words a pause set aside when a co-editor saves the same field', async () => {
+		const p = await live();
+		p.show(mine, 1, mine);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'my words' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		const now = `${mine}\n\n<!-- @say{theirs} -->`;
+		p.show(now, 1, now);
+		expect(p.say().value).toBe('theirs');
+		expect(waitingWords('').map((w) => w.text)).toEqual(['my words']);
+	});
+
+	it('keeps waiting words when only another slide has the same ones, and drops them when their own slide does', async () => {
+		const other = `${theirs}\n\n<!-- @say{TBD} -->`;
+		const words = { id: 'w1', field: 'say' as const, text: 'TBD', slide: mine, was: '' };
+		keepWords('', words);
+		const p = await live(false);
+		p.show(mine, 2, `${other}\n\n---\n\n${mine}`);
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('TBD');
+		expect(waitingWords('')).toHaveLength(1);
+		const done = `${mine}\n\n<!-- @say{TBD} -->`;
+		p.show(done, 2, `${other}\n\n---\n\n${done}`);
+		await waitFor(() => expect(waitingWords('')).toEqual([]));
+	});
+
+	it('leaves another tab its words until that tab is gone', async () => {
+		let gone = () => {};
+		const request = vi.fn((name: string, _o: unknown, over: () => void) => new Promise<void>((done) => {
+			if (name === 'feybon-words-other-0') gone = () => { over(); done(); };
+		}));
+		vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: { request } } }));
+		keepWords('', { id: 'w1', field: 'say', text: 'half a th', slide: mine, was: '', tab: 'feybon-words-other-0' });
+		const p = await live(false);
+		p.show(mine, 1, mine);
+		expect(screen.queryByRole('textbox', { name: /^Say .*, not saved$/ })).toBeNull();
+		act(() => gone());
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('half a th');
+		vi.unstubAllGlobals();
+	});
+
+	it('never takes a guest’s words for saved while the session can come back', async () => {
+		window.location.hash = '#live=room';
+		const done = `${mine}\n\n<!-- @say{TBD} -->`;
+		keepWords('', { id: 'w1', field: 'say', text: 'TBD', slide: mine, was: '', guest: true });
+		const p = await live(false);
+		p.show(done, 1, done);
+		expect(waitingWords('')).toHaveLength(1);
+		window.location.hash = '';
+		cleanup();
+		const alone = await live(false);
+		alone.show(done, 1, done);
+		expect(waitingWords('')).toEqual([]);
+	});
+
+	it('keeps the space before the next word when the page was hidden at it', async () => {
+		const p = await live(false);
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		act(() => p.say().focus());
+		fireEvent.change(p.say(), { target: { value: 'Thank the ' } });
+		fireEvent.blur(p.say()); // told it was left; the caret is still there
+		const saved = `${mine}\n\n<!-- @say{Thank the} -->`;
+		p.show(saved, 1, saved);
+		expect(p.say().value).toBe('Thank the ');
+	});
+
+	it('does not save half a composed word', async () => {
+		const p = await live(false);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.compositionStart(p.say());
+		fireEvent.change(p.say(), { target: { value: 'にほn' } });
+		vi.advanceTimersByTime(5000);
+		expect(p.onMutate).not.toHaveBeenCalled();
+		fireEvent.change(p.say(), { target: { value: '日本' } });
+		fireEvent.compositionEnd(p.say());
+		vi.advanceTimersByTime(1000);
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
 	});
 
 	it('has nothing to reset on the slide that took the place of a deleted one', async () => {
@@ -884,13 +1073,40 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(d.slides()[1]).toContain('@say{A and B}');
 	});
 
+	it('keeps a comment at a pause, for the slide its author is on, and not once it is added', () => {
+		vi.useFakeTimers();
+		const d = deck();
+		type('New comment for this slide', 'about two');
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords(DECK).map((w) => w.text)).toEqual(['about two']);
+		expect(screen.queryByText(/These words aren't on slide/)).toBeNull();
+		d.show(2);
+		expect(waitingWords(DECK).map((w) => w.slide)).toEqual([three]);
+		fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
+		expect(waitingWords(DECK)).toEqual([]);
+		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[3, 'about two']]);
+	});
+
+	it('keeps nothing of a comment its author deleted', () => {
+		vi.useFakeTimers();
+		deck();
+		type('New comment for this slide', 'about two');
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords(DECK)).toHaveLength(1);
+		type('New comment for this slide', '');
+		fireEvent(window, new Event('pagehide'));
+		expect(waitingWords(DECK)).toEqual([]);
+	});
+
 	it('does not say a slide was deleted when a comment was only not added yet', () => {
 		const d = deck();
 		type('New comment for this slide', 'about two');
 		d.close();
 		d.reopen();
 		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
-		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		expect(screen.getByText(/These words aren't on slide 2 yet/)).toBeTruthy();
 		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[2, 'about two']]);
 	});
@@ -928,7 +1144,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type('Say (voice and captions) for this slide', 'about two');
 		d.refuse(true);
 		fireEvent.blur(box('Say (voice and captions) for this slide'));
-		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		expect(screen.getByText(/These words aren't on slide 2 yet/)).toBeTruthy();
 		d.close();
 		d.reopen();
 		expect(box('Say (voice and captions), not saved').value).toBe('about two');

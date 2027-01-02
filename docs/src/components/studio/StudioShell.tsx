@@ -186,6 +186,7 @@ import { ReshapePicker } from './ReshapePicker';
 import type { LayoutEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
 import { StudioMenuBody } from './StudioMenuBody';
+import { saveFieldsOnHide, useSaveOnClose } from './save-fields';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -240,6 +241,9 @@ import type { WebImageSummary } from './web-images';
 import { markWelcomed, shouldAutoWelcome } from './welcome-state';
 import { takeRestoreReport } from './workspace-backup-meta';
 import { workspaceLensConfig } from './workspace-lenses';
+
+/** A slide's note as it is typed: its own undo step, apart from the settings. */
+const WORDS_ORIGIN = 'words';
 
 // The Plugins tab is found by what it covers: every fence plugin's name and its fence's label, from the manifests.
 const PLUGIN_TAB_KEYWORDS = ['plugins extensions diagrams import list', ...new Set(STUDIO_FENCES.flatMap((f) => [f.plugin.replace(/-/g, ' '), f.label.toLowerCase()]))].join(' ');
@@ -2497,8 +2501,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const deckPaneLiveRef = React.useRef(false);
 	// `outside`: a write from somewhere OTHER than the Deck settings pane (the Share sheet's export options,
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
-	// `loose`: see `click`.
-	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string }) => {
+	// `loose`: see `click`. `typing`: a pause in a slide's note, which says nothing until its author leaves (`wordsDone`).
+	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string; typing?: boolean }) => {
 		if (stillOpening()) return false;
 		const prev = sourceRef.current;
 		const next = click(updater, opts?.loose, opts?.on); // updaters are pure string→string
@@ -2508,8 +2512,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A Slide-panel edit is labelled "This slide", not by row: the row in focus is the one being edited.
 		const changedRow = rowIdOf(label.split(' → ')[0]) ?? (label === 'This slide' ? followBus.getLocal('focus') : null);
 		if (changedRow) followBus.setLocal('changed', { what: changedRow, n: ++changedCountRef.current });
-		const now = setSource(next, { label, origin: 'settings', on: prev });
-		if (now !== prev) showUndo(opts?.toast ?? label);
+		const now = setSource(next, { label, origin: opts?.typing ? WORDS_ORIGIN : 'settings', on: prev });
+		if (now !== prev && !opts?.typing) showUndo(opts?.toast ?? label);
 		return now !== prev; // false: the write was refused
 	}, [showUndo, setSource, click, stillOpening]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
@@ -2534,6 +2538,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// See 2026-07-20-landscape-phone-preview-lock.md §Real-device fix.
 	renderedLayoutRef.current = { bp, landscapePhone };
 	const compact = bp !== 'desktop'; // tablet + mobile: panels become sheets
+	React.useEffect(() => saveFieldsOnHide(), []);
 	const mobile = bp === 'mobile' || landscapePhone; // single swappable pane
 	// The tablet and desktop ☰ does not exist on the phone layout: crossing into it closes the menu, so coming
 	// back does not reopen it (H4). The menu was uncontrolled, and unmounting closed it, until it had to wait
@@ -5851,12 +5856,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (pending && pending.kind !== 'load' && pending.seq > seenSeqRef.current) filoCommit(pending.text);
 	}, [filoCommit]);
 	const panelSession = React.useCallback(
-		(label: string): PanelEditSession | null => {
+		(label: string, origin = 'panel'): PanelEditSession | null => {
 			if (shared()) return null;
 			flushPendingCommit();
 			const h = filo.active;
 			if (!h) return null;
-			const s = h.begin(label, 'panel');
+			const s = h.begin(label, origin);
 			return {
 				done: () => {
 					flushPendingCommit();
@@ -7046,13 +7051,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the wrong slide. The Inspector's slide scope owns the note + class controls (SlideContextBody),
 	// and its writes route through the Undo funnel (a user tuning a slide). The demo's plain,
 	// toast-free twin of this left with the tours that used it (2026-10-05-studio-lessons.md).
-	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) =>
-		settingsWrite('This slide', (s, now) => {
+	// A note is saved at each pause in the typing. All of it, until its author leaves the field, is one undo step with one toast.
+	const wordsStep = React.useRef<{ edit: PanelEditSession | null; wrote: boolean } | null>(null);
+	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }, typing?: boolean) => {
+		if (typing) wordsStep.current ??= { edit: panelSession('This slide', WORDS_ORIGIN), wrote: false };
+		const step = wordsStep.current;
+		const was = sourceRef.current;
+		const landed = settingsWrite('This slide', (s, now) => {
 			const at = now(from?.at ?? activeFullIndex);
 			const chunk = splitSlides(stripFrontMatter(s))[at];
 			return chunk == null ? s : replaceSlide(s, at, fn(chunk)).source;
-		}, from),
-	[settingsWrite, activeFullIndex]);
+		}, { on: from?.on, typing: !!step });
+		if (step && sourceRef.current !== was) step.wrote = true;
+		return landed;
+	}, [settingsWrite, activeFullIndex, panelSession]);
+	const wordsDone = React.useCallback(() => {
+		const step = wordsStep.current;
+		wordsStep.current = null;
+		step?.edit?.done();
+		if (step?.wrote) showUndo('This slide');
+	}, [showUndo]);
 
 	/** Where a slide the panel's words were typed for is now, or -1 when it was deleted. A slide a co-editor moved can come back
 	 *  under a new id: the session still finds it. */
@@ -8339,7 +8357,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				</Field>
 				<InspGroup icon={<BookMarked className="size-3.5" />} label="Terms" desc="How a word, name, acronym or symbol is said, what it stands for, and a glossary definition. The slide keeps the word as written." last>
 					<React.Suspense fallback={null}>
-						<TermsEditor key={deck.id} terms={terms} deck={source} onChange={setTerms} lang={deckLang || undefined} />
+						<TermsEditor key={deck.id} terms={terms} deck={source} onChange={(entries, on) => (deckIdRef.current === deck.id ? setTerms(entries, on) : on)} lang={deckLang || undefined} />
 					</React.Suspense>
 				</InspGroup>
 			</div>
@@ -8389,7 +8407,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// render, so no frame ever reads the old visit.
 	const deckVisitKey = `${deckShows}|${deck.id}`;
 	const deckPaneLive = settingsShown && inspectorScope === 'deck';
-	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); });
+	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }, slides, !wait.waiting);
 	if (deckPaneLive && deckVisit?.key !== deckVisitKey) setDeckVisit({ key: deckVisitKey, base: source, touched: new Set() });
 	const liveVisit = deckVisit?.key === deckVisitKey ? deckVisit : null;
 	deckVisitRef.current = liveVisit;
@@ -8613,7 +8631,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} onWordsDone={wordsDone} pin={live.collab?.pin} guest={!!live.collab && !live.view.isHost} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
@@ -10760,10 +10778,14 @@ function TextRow({ label, setting, desc, help, find, value, placeholder, suggest
 	// Re-sync when the stored value changes underneath us (deck switch, restore,
 	// AI edit). Value only moves on our own commit during normal typing, so this
 	// never fights the author mid-keystroke.
-	React.useEffect(() => { setDraft(value); }, [value]);
+	// Not while the caret is here and only the spaces around the words differ: the page was hidden in the middle of typing.
+	const field = React.useRef<HTMLInputElement>(null);
+	React.useEffect(() => { setDraft((d) => (document.activeElement === field.current && d.trim() === value ? d : value)); }, [value]);
+	useSaveOnClose(() => { if (!prefilled.current && draft !== value) onCommit(draft); });
 	return (
 		<Field label={label} setting={setting} desc={desc} help={help} find={find} htmlFor={id} descId={desc ? descId : undefined}>
 			<Input
+				ref={field}
 				id={id}
 				aria-describedby={desc ? descId : undefined}
 				value={draft}

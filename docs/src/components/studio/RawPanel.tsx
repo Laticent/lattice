@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { displayTexOf, displayTextFor, inlineTexProblem, type RawObjectKind, rawBlockProblem } from '@/lib/compose/raw-objects';
 import { drawTyped, onTypedReady, typedReady } from '@/lib/compose/typed-draw';
 import { Field, PanelFooter } from './object-controls';
+import { useSaveOnClose } from './save-fields';
 
 export interface RawPanelProps {
 	kind: RawObjectKind;
@@ -54,15 +55,7 @@ function AreaRow({ id, label, value, rows, mono, onType, onCommit }: { id: strin
 		if (document.activeElement !== ref.current) setText(value);
 	}, [value]);
 	// A panel dismissed with the author still in the field unmounts it with no blur: what was typed is written then (TextRow does the same).
-	const latest = React.useRef({ text, value, onCommit });
-	latest.current = { text, value, onCommit };
-	React.useEffect(
-		() => () => {
-			const { text: t, value: v, onCommit: c } = latest.current;
-			if (t !== v) c(t);
-		},
-		[],
-	);
+	useSaveOnClose(() => text !== value && onCommit(text));
 	return (
 		<textarea
 			ref={ref}

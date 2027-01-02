@@ -17,7 +17,7 @@ import type { Known } from './live/text-carry';
 /** What a writer says about the change it is making. */
 export interface SourceIntent {
 	readonly label: string;
-	/** 'markdown' | 'compose' | 'settings' | 'preview' | 'rail' | 'ai' | 'lint' | 'restore' | 'import' | 'studio' */
+	/** 'markdown' | 'compose' | 'settings' | 'preview' | 'rail' | 'ai' | 'lint' | 'restore' | 'import' | 'studio' | 'panel' | 'words' */
 	readonly origin: string;
 	/** The precise change, when the writer has one (CodeMirror's ChangeSet), against the text the
 	 *  writer started from. Checked before use: edits that do not produce the new text are dropped

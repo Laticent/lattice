@@ -22,7 +22,7 @@ function sendKeyboardAway(field: Element): () => void {
 
 /** Compose's note field writes to the deck only when it is left. Held, it isn't left, so ask it to write: a reload would lose the note.
  *  An empty note would close instead, and take the focus with it. */
-function writeNote(field: Element | null) {
+export function writeNote(field: Element | null) {
 	if (field instanceof HTMLTextAreaElement && field.value.trim()) field.dispatchEvent(new CustomEvent('cs-note-commit', { detail: { dirty: false } }));
 }
 
