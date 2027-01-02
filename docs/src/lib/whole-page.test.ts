@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installWholePage } from './whole-page.js';
 
@@ -18,6 +19,7 @@ function page() {
 	};
 	installWholePage(win as unknown as Window & typeof globalThis);
 	return {
+		root: doc.documentElement,
 		reload: win.location.reload,
 		line: () => doc.querySelector('[role=alert]'),
 		more: () => doc.body.append('more'),
@@ -30,6 +32,17 @@ function page() {
 describe('installWholePage', () => {
 	beforeEach(() => void vi.useFakeTimers());
 	afterEach(() => void vi.useRealTimers());
+
+	// The line keeps the house look when the style sheet never came, so what it falls back to must be what the sheet says.
+	it.each(['light', 'dark'])('falls back to the palette of the site, in %s', async (mode) => {
+		const p = page();
+		p.root.setAttribute('data-mode', mode);
+		await second(9);
+		const sheet = readFileSync('src/styles/feybon-tokens.generated.css', 'utf8').split('\n').find((l) => l.startsWith(`html[data-palette="cuoio"][data-mode="${mode}"]`));
+		const used = [...(p.line()?.outerHTML.matchAll(/var\(--([a-z-]+),(#\w+)\)/g) ?? [])];
+		expect(new Set(used.map(([, name]) => name))).toEqual(new Set(['bg', 'text-heading', 'border', 'accent', 'on-accent']));
+		for (const [, name, value] of used) expect(sheet).toContain(`--${name}:${value};`);
+	});
 
 	it('shows one line once nothing new came for 8 s, and only its button reloads', async () => {
 		const p = page();

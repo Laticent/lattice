@@ -37,11 +37,18 @@ export function installWholePage(win) {
 		if (now - last < Math.max(8, 5 * last)) return;
 		line = doc.createElement('div');
 		line.setAttribute('role', 'alert');
-		line.style =
-			'position:fixed;inset:auto 0 0;z-index:9999;display:flex;gap:8px;align-items:center;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));background:Canvas;color:CanvasText;border-top:1px solid;font:16px system-ui';
+		// The house look through the page's own tokens. Each carries cuoio's value, for a page whose style sheet never came.
+		const dark = doc.documentElement.getAttribute('data-mode') === 'dark';
+		const token = (name, light, night) => `var(--${name},${dark ? night : light})`;
+		const bg = token('bg', '#FAF7F2', '#15110D');
+		const ink = token('text-heading', '#1E1A15', '#FAF7F2');
+		const edge = `1px solid ${token('border', '#8F887D', '#716454')}`;
+		const accent = token('accent', '#7A5A10', '#C8A040');
+		const side = (name) => `max(16px,env(safe-area-inset-${name}))`;
+		line.style = `position:fixed;inset:auto 0 0;z-index:9999;display:flex;flex-wrap:wrap;gap:12px 8px;align-items:center;padding:12px ${side('right')} max(12px,env(safe-area-inset-bottom)) ${side('left')};background:${bg};color:${ink};border-top:${edge};font:500 14px/1.45 var(--font-body,Outfit,system-ui,sans-serif)`;
 		doc.documentElement.append(line);
-		const button = (name) => `<button style="font:inherit;padding:8px 14px">${name}</button>`;
-		line.innerHTML = `<span>Part of this page is still missing. If nothing changes, reload it.</span> ${button('Reload')} ${button('Close')}`;
+		const button = (name, look) => `<button style="font:inherit;min-height:44px;padding:0 16px;border-radius:6px;cursor:pointer;${look}">${name}</button>`;
+		line.innerHTML = `<span style="margin-right:8px;text-wrap:balance">Part of this page is still missing. If nothing changes, reload it.</span> ${button('Reload', `background:${accent};color:${token('on-accent', '#FFFFFF', '#1E1A15')};border:1px solid ${accent}`)} ${button('Close', `background:${bg};color:${ink};border:${edge}`)}`;
 		const [, reload, close] = line.children;
 		reload.onclick = () => win.location.reload();
 		// It lies over the foot of what did arrive. Once closed it stays away.
