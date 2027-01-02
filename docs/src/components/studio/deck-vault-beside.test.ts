@@ -6,12 +6,13 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { newPageId, type Step, stepsOf } from '@/lib/vault/text-steps';
 import { installMemoryStorage } from '@/test/memory-storage';
+import { endPageTimers } from '@/test/page-timers';
 import { random } from '@/test/seeded';
 import { shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckMetaDir, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, stageDeckDelete } from './studio-store';
+import { acceptDeckText, createDeck, deckSourceFor, decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
 import { EARLY_PREFIX, earlyTyped, sumOf } from './typed-early';
 import { typedRecords } from './typed-records';
 import { saveSharedCopy } from './use-deck-wait';
@@ -20,6 +21,7 @@ import { saveSharedCopy } from './use-deck-wait';
 vi.mock('@/lib/vault/path', async (real) => (await import('@/test/hash-now')).hashNow(real));
 
 const mem = installMemoryStorage();
+const stopTimers = endPageTimers();
 const T = '# Alpha\n\n- one\n- two\n';
 const T2 = '# Beta\n\n- three\n';
 let vault: VaultHandle;
@@ -925,6 +927,7 @@ it('the same line typed here and saved by another page, then put in the files by
 	await a.dv.save('deck-a', T, on);
 	await b.dv.save('deck-a', on, `${on}- b0\n`);
 	b.dv.edit('deck-a', { base: `${on}- b0\n`, next: `${on}- b0\n- same\n` });
+	await a.dv.hear('deck-a'); // it shows `- b0`, so what is typed next goes under it
 	await a.dv.save('deck-a', `${on}- b0\n`, `${on}- b0\n- same\n`);
 	await b.dv.promoteAll();
 	expect(await text()).toBe(`${on}- b0\n- same\n`);
@@ -1089,6 +1092,17 @@ it('a deck that is not listed (deleted) is not made again from a closed page’s
 	expect(loadSource('deck-n')).toBeNull();
 });
 
+it('a deck deleted while a closed page’s record of it lands is not taken for a deck on the list: Deleted keeps its name', async () => {
+	unsaved('deck-n', { gone: ['', NEW] });
+	load();
+	await decksReady();
+	expect(stageDeckDelete('deck-n')).toBe(true);
+	await deckVaultSettled();
+	expect(await text('deck-n'), 'the landing ran').toBe(NEW);
+	expect(shelfInternals.isVaultDeck('deck-n')).toBe(false);
+	expect(stagedDecks().map((d) => d.name)).toEqual(['New']);
+});
+
 // ── Any order of what a person does here, another tab's saves, hiding, a delete and its Undo, with slow or refused writes ──
 /** This page on a vault whose every step waits for `step`, with the shell's part played by `ed`, the editor's text. */
 async function slowPage() {
@@ -1175,6 +1189,7 @@ it.each([false, true])('no order of events loses a typed line, brings a deleted 
 	const bad: string[] = [];
 	for (const seed of ORDERS) {
 		const r = random(seed * 2 + (refusing ? 1 : 0) + 991);
+		stopTimers();
 		mem.clear();
 		held = new Map();
 		vault = await openMemoryVault();

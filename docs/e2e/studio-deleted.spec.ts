@@ -551,6 +551,9 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		});
 		await step('delete a deck in the first tab', () => deleteAnotherVaultDeck(page, 'Shared deck', 'keep me', { inWindow: true }));
 		const [id] = await stagedIds(page);
+		// A tab that heard of the new deck while its text was on its way saves it as well. Held up by the lock below, that would hold
+		// up the tab's own Restore.
+		await expect.poll(() => page.evaluate(async (name) => Object.values(await navigator.locks.query()).flat().some((l) => l.name === name), `feybon-deck-doc:${id}`)).toBe(false);
 		await holdVaultLock(page);
 		await step('open Deleted in the second tab', async () => {
 			await openDeletedFromSwitcher(other);

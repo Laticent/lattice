@@ -5,9 +5,10 @@
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
+import { type LockMode, memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
 import { noticeTexts } from '@/test/notices';
+import { endPageTimers } from '@/test/page-timers';
 import { deckUndoSettled, hydrate, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault, settleStorage } from './deck-vault-move';
@@ -19,6 +20,7 @@ import { BOOT_SRC_LS, clearAllDecks, createDeck, DECK_DIRECTION_KEY, deckLoaded,
 import { saveSharedCopy } from './use-deck-wait';
 
 const mem = installMemoryStorage();
+endPageTimers();
 
 const INDEX = 'feybon-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
@@ -1992,12 +1994,14 @@ describe('saving', () => {
 	});
 	it('its save fails and another tab saves the deck: the slide stays on the screen, and the next save keeps both', async () => {
 		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		// The two tabs keep out of each other's way on a deck. Node has no Web Locks, and each engine made its own without them.
+		const { request } = memoryLocks();
+		vi.stubGlobal('navigator', { locks: { request: (name: string, o: { mode: LockMode }, fn: () => Promise<unknown>) => request(name, o.mode, fn) } });
 		const name = `deck-vault-save-failed-${Math.trunc(performance.timeOrigin)}`;
 		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
 		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
 		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
 		const theirs = deckA.replace('- one\n', '- one\n- from another tab\n');
-		const readDeck = vi.spyOn(DeckVault.prototype, 'readDeck');
 		try {
 			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
 			pinStudioVault(a as never);
@@ -2005,23 +2009,19 @@ describe('saving', () => {
 			await decksReady();
 			const real = a.write.bind(a);
 			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveActiveDeck('d', 0);
 			saveSharedCopy('d', back, () => {});
 			await deckVaultSettled();
 			a.write = real;
 			const heard: string[] = [];
 			onDeckMerged(({ text: t }) => heard.push(t));
-			readDeck.mockClear();
 			await new DeckVault({ vault: b, slot: 1 }).save('d', deckA, theirs);
-			// This tab's shelf reads the other tab's save, and its own handler has run once the read has settled.
-			await expect.poll(() => readDeck.mock.results.length).toBeGreaterThan(0);
-			for (const r of readDeck.mock.results) await r.value;
-			await handOff();
-			expect(heard.filter((t) => !t.includes('# Two'))).toEqual([]);
+			await expect.poll(() => heard).toEqual([back.replace('- one\n', '- one\n- from another tab\n')]);
 			saveSource('d', `${back}\nMore.\n`, { fromShell: true });
 			await deckVaultSettled();
 			expect(await (await b.read(deckPath('d'))).text()).toBe(`${back}\nMore.\n`.replace('- one\n', '- one\n- from another tab\n'));
 		} finally {
-			readDeck.mockRestore();
+			vi.unstubAllGlobals();
 			await a.close?.();
 			await b.close?.();
 		}

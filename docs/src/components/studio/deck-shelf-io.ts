@@ -261,7 +261,8 @@ function landRecords(dv: DeckVault, id: string): void {
 			taking.delete(id);
 			started = true;
 			const text = await dv.land(id);
-			if (text !== null && !shelfOf().isVaultDeck(id)) shelfOf().markVault(id, true); // a new deck, saved here first
+			// A new deck, saved here first. One deleted since is not: it is off the list, and marked it would show its old text as its name.
+			if (text !== null && !shelfOf().isVaultDeck(id) && !shelfOf().stagedIds().has(id)) shelfOf().markVault(id, true);
 			// What closed pages kept is in. A page that is still open can have words on this screen that the store refuses.
 			const waits = dv.recordDecks().includes(id);
 			const lines = shelfOf().early().borrowed(id, shelfOf().shelf.get(id)?.text, waits);
