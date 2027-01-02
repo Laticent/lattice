@@ -153,8 +153,8 @@ export type Session = {
 	/** Host: the id (`tokenId`) of a member's rejoin token — the identity it keeps across reconnects and reloads, which
 	 *  a peer id does not. For the app to bind what a member owns (its chat ids) to who it is. */
 	memberToken(id: PeerId): string | undefined;
-	/** Host: end the session for everyone. */
-	end(): void;
+	/** Host: end the session for everyone, and for up to `wait` ms tell a member whose link is down as it comes back. */
+	end(opts?: { wait?: number }): void;
 	/** Leave this session (a guest leaving, or a host closing without ending). */
 	leave(): void;
 	/** The session clock: the host's time in epoch ms, on every member (see the header). Before
@@ -192,6 +192,11 @@ export const STRANGER_MAX = 15 * 1024;
 export const MAX_WAITING = 8;
 /** How long the host's link stays down before the heir takes over. A reload is back in about 6 s. */
 export const HANDOFF_GRACE_MS = 20_000;
+/** How long a host that ended stays reachable for members whose link was down at that moment: shorter than the grace, so the
+ *  heir hears that it is over before it would take over. */
+export const END_WAIT_MS = 15_000;
+/** Whoever hears `end` leaves at once. One who leaves later than this was on a dead link, and has not heard it. */
+const END_HEARD_MS = 3_000;
 /** How long the heir waits for the other members to say whether their link to the host is up. */
 export const HOST_POLL_MS = 1_500;
 /** Rounds the heir waits on an editor who still reaches the host, before it hosts anyway: the first
@@ -318,6 +323,10 @@ export function createSession(opts: SessionOptions): Session {
 	let closed = false;
 	/** Host: `end()` was called; the transport leaves a beat later, and nobody new gets in meanwhile. */
 	let ending = false;
+	/** Host, ending: the tokens of those not known to have heard it. Each is told again when it comes back (`END_WAIT_MS`). */
+	const untold = new Set<string>();
+	/** Host, ending: who was sent `end` on the link it has now, with which token, and when. */
+	const told = new Map<PeerId, { tid: string; at: number }>();
 	/** Guest: control messages are handled strictly in order, because a hello is verified asynchronously. */
 	let controlChain: Promise<void> = Promise.resolve();
 	/** Every link's generation: bumped on each join and leave of a peer, so an answer that took a
@@ -541,7 +550,7 @@ export function createSession(opts: SessionOptions): Session {
 		const p = chainReady
 			.then(() => signHello(key, t.selfId, to))
 			.then((sig) => {
-				if (closed || ending || !isHost || signer !== key || (memberOf(to) && !force) || !connected.has(to)) return;
+				if (closed || (ending && !untold.size) || !isHost || signer !== key || (memberOf(to) && !force) || !connected.has(to)) return;
 				sendControl(to, { t: 'hello', v: PROTOCOL_VERSION, invite: state.invite as Invite, key: root as string, chain, sig });
 			});
 		track(p);
@@ -1015,7 +1024,10 @@ export function createSession(opts: SessionOptions): Session {
 		// A new link carries none of our tracks: sync sends them again (after the roster logic below).
 		queueMicrotask(syncMedia);
 		if (isHost) {
-			if (ending) return;
+			if (ending) {
+				if (untold.size) sayHello(id, true);
+				return;
+			}
 			if (memberOf(id)) {
 				// A join for a member we still count: the transport replaced the link without telling us
 				// it left. Treat it as a fresh link — the member re-knocks with its token on our hello.
@@ -1039,6 +1051,7 @@ export function createSession(opts: SessionOptions): Session {
 		queueMicrotask(syncMedia);
 		heirPubs.delete(id);
 		if (isHost) {
+			if (ending) heardEnd(id);
 			claims.delete(id);
 			knockIds.delete(id);
 			if (state.waiting.some((w) => w.id === id)) set({ waiting: state.waiting.filter((w) => w.id !== id) });
@@ -1077,7 +1090,13 @@ export function createSession(opts: SessionOptions): Session {
 			const msg = decodeControl(body);
 			if (!msg) return;
 			if (isHost) {
-				if (ending) return;
+				if (ending) {
+					if (msg.t !== 'knock') return;
+					const tid = msg.token ? tokenId(msg.token) : '';
+					if (tokens.has(tid)) tellEnd(from, tid);
+					else sendControl(from, { t: 'deny', reason: 'denied' });
+					return;
+				}
 				if (msg.t === 'knock') hostOnKnock(from, msg.name, msg.token, msg.client);
 				else if (msg.t === 'sync' && memberOf(from)) answerSync(from);
 				else if (msg.t === 'rename') hostApplyRename(from, msg.name);
@@ -1158,6 +1177,17 @@ export function createSession(opts: SessionOptions): Session {
 		unDoc();
 		unAw?.();
 		void t.leave();
+	}
+
+	function tellEnd(id: PeerId, tid: string) {
+		sendControl(id, { t: 'end' });
+		if (connected.has(id)) told.set(id, { tid, at: clock.now() });
+	}
+	/** Host, ending: `id`'s link closed. Soon after `end`, that is how a member takes it. */
+	function heardEnd(id: PeerId) {
+		const was = told.get(id);
+		told.delete(id);
+		if (was && clock.now() - was.at < END_HEARD_MS && untold.delete(was.tid) && !untold.size) clock.setTimeout(shutdown, 500);
 	}
 
 	const hostOnly = (fn: () => void) => () => {
@@ -1262,17 +1292,21 @@ export function createSession(opts: SessionOptions): Session {
 		exportTokens: () => [...tokens.entries()],
 		wasHeir: (id) => isHost && issuedTo.has(tokenOf.get(id) ?? ''),
 		memberToken: (id) => (isHost ? tokenOf.get(id) : undefined),
-		end() {
+		end({ wait = END_WAIT_MS } = {}) {
 			hostOnly(() => {
 				ending = true;
 				for (const w of state.waiting) sendControl(w.id, { t: 'deny', reason: 'denied' });
-				for (const m of others()) sendControl(m.id, { t: 'end' });
+				if (wait) for (const id of tokens.keys()) untold.add(id);
+				for (const m of others()) tellEnd(m.id, tokenOf.get(m.id) ?? '');
 				set({ stage: 'ended', waiting: [] });
 				// Leave a beat later: closing the connections at once can drop the `end` messages
 				// still in flight, and then guests never learn the session is over.
 				unDoc();
 				unAw?.();
-				clock.setTimeout(shutdown, 500);
+				// A member whose link is down (this host, or that member, has just reloaded), or dead with nobody knowing it
+				// yet, would never learn it, and its heir would take a session over that is meant to be over. So stay until each
+				// has gone, and for as long as one may be on its way back.
+				clock.setTimeout(shutdown, untold.size ? wait : 500);
 			})();
 		},
 		leave() {

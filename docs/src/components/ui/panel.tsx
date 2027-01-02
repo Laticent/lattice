@@ -519,6 +519,16 @@ export const PanelBack = React.forwardRef<HTMLButtonElement, { label: string; on
 	);
 });
 
+/** What a panel does about the keyboard: the phone's sheet as a sheet, and one drawn as a centered dialog off the phone ("New slide")
+ *  as a dialog (ui/dialog.tsx WhileOpen). A side panel needs neither. Returns whether it is drawn as a dialog. */
+function usePanelKeyboard(open: boolean, mobile: boolean, dialogClassName?: string): boolean {
+	const asDialog = !mobile && !!dialogClassName;
+	const on = open && (mobile || asDialog);
+	useKeyboardInset(on);
+	useTouchHold(on, asDialog ? 'page' : 'taps');
+	return asDialog;
+}
+
 /**
  * A sheet's first focus skips its header's ACTIONS. Radix focuses the first tabbable control on open,
  * and since every pane wears the shared header (§3d of 2026-11-15-one-side-pane.md) that is a header
@@ -583,8 +593,7 @@ export function PanelSheet({
 	const mobile = phone ?? isPhone;
 	const nav = React.useContext(PanelNavCtx);
 	const instant = React.useContext(PanelSheetInstantCtx);
-	useKeyboardInset(mobile && open);
-	useTouchHold(mobile && open);
+	const asDialog = usePanelKeyboard(open, mobile, dialogClassName);
 	// The back gesture closes this sheet instead of leaving the page (#1226). Phone
 	// only — a pointer surface has no back gesture, and binding history there would be
 	// a regression, not a fix. Registering HERE rather than per call site is what makes
@@ -600,7 +609,6 @@ export function PanelSheet({
 	);
 	if (persistent) {
 		// Drawn as a centered dialog off the phone, otherwise as a sheet; its dimming follows (motion.md rule 9).
-		const asDialog = !mobile && !!dialogClassName;
 		return (
 			<PersistentSurface
 				open={open}

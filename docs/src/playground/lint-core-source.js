@@ -11,6 +11,7 @@
 
 import { chunkLoadMessage } from '@/lib/chunk-load';
 import { engineBase, sameOriginAsset } from '@/lib/engine-base';
+import { engineModuleBase, withSecondFolder } from '@/lib/engine-module';
 import { preloadEntry } from '@/lib/ensure-charts';
 
 /* global __FEYBON_ASSET_BASE__ */
@@ -27,12 +28,12 @@ export function lintCoreUrl() {
 
 /** The lint core's module namespace. Rejects with a ChunkLoadError when it will not load. */
 export async function loadLintCore() {
-	const base = lintCoreBase();
-	const url = lintCoreUrl();
+	const base = engineModuleBase() ?? __FEYBON_ASSET_BASE__;
+	const url = sameOriginAsset(base, 'esm/lint.js');
 	try {
 		if (!url) throw new Error(`the lint core is not an asset of this page: ${base}esm/lint.js`);
 		void preloadEntry(base, 'lint.js');
-		return await import(/* @vite-ignore */ url);
+		return await withSecondFolder(url.href, (href) => import(/* @vite-ignore */ href));
 	} catch (cause) {
 		const err = new Error(chunkLoadMessage(), { cause });
 		err.name = 'ChunkLoadError';

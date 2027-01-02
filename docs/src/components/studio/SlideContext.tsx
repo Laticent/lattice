@@ -831,7 +831,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 				waiting={waiting}
 				label="Speaker notes"
 				placeholder="What you'll say on this slide."
-				className={cn(noteArea, 'min-h-[120px] border-border')}
+				className={cn(noteArea, 'min-h-[min(120px,100cqh)] border-border')}
 			/>
 		</SettingsBlock>
 	);
@@ -964,7 +964,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									waiting={waiting}
 									label="Say (voice and captions)"
 									placeholder="e.g. “Revenue grew forty percent across three quarters.”"
-									className={cn(noteArea, 'min-h-[84px] border-border')}
+									className={cn(noteArea, 'min-h-[min(84px,100cqh)] border-border')}
 								/>
 							</SettingsBlock>
 
@@ -1004,7 +1004,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									onText={(text) => { alt.set(text); setDescAiDraft(false); }}
 									onLeave={commitDescription}
 									placeholder="What's on this slide, objectively — e.g. “A bar chart: revenue rising 40% across three quarters.”"
-									className={cn(noteArea, 'min-h-[84px]', descAiDraft ? 'border-[var(--accent)]' : 'border-border')}
+									className={cn(noteArea, 'min-h-[min(84px,100cqh)]', descAiDraft ? 'border-[var(--accent)]' : 'border-border')}
 								/>
 								{descAiDraft && (
 									<div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2 text-[11.5px] text-[var(--text-heading)]">
@@ -1026,7 +1026,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									waiting={waiting}
 									label="Handout"
 									placeholder="e.g. “Measured over 30 days; the cohort is in the appendix.”"
-									className={cn(noteArea, 'min-h-[84px] border-border')}
+									className={cn(noteArea, 'min-h-[min(84px,100cqh)] border-border')}
 								/>
 							</SettingsBlock>
 
@@ -1277,7 +1277,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 					    in the grouped view: a search spans every section, and the list has no
 					    single active one. */}
 					<SettingsTierSwitch tier={tier} onTierChange={onTierChange} scope="Slide" />
-					<WaitingElsewhere waiting={waiting} shown={fieldsShown} className={cn(noteArea, 'min-h-[84px] border-border')} />
+					<WaitingElsewhere waiting={waiting} shown={fieldsShown} className={cn(noteArea, 'min-h-[min(84px,100cqh)] border-border')} />
 					{/* BASIC — what most slides need: light or dark, text size, the speaker note,
 					    and hiding the furniture. A search ignores the tier and spans everything. */}
 					{!query && tier === 'basic' && (

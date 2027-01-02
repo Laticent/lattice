@@ -543,6 +543,12 @@ export function dismissActionNotice(handle: NoticeHandle, raise: number): void {
 	if (actionLive(raise)) retire(slots.action.id || current(handle));
 }
 
+/**
+ * Which raise of the STICKY kind is on screen now, 0 for none. The next sticky takes its place (one slot, and a rewrite
+ * keeps the live id): check it before raising one that matters less, and before `dismissNotice` on one of your own.
+ */
+export const stickyRaise = (): number => (slots.sticky.live ? slots.sticky.raise : 0);
+
 /** Retire a notice early. Safe to call on one already gone. */
 export function dismissNotice(handle: NoticeHandle): void {
 	retire(current(handle));

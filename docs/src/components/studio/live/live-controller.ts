@@ -3,8 +3,8 @@ import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
 import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { dismissNotice, notify, notifyAction, notifySticky, stickyRaise } from '@/lib/notify';
+import { type AudioStats, cleanName, createHostKey, createSession, END_WAIT_MS, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { readTypedText } from '../editor-typed-text';
@@ -402,7 +402,9 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
 /** How long a host that ended its session right after a reload waits for the others, to tell them. */
-const GOODBYE_MS = 15_000;
+const GOODBYE_MS = END_WAIT_MS;
+/** What someone in a session reads when the host takes them out of it. */
+const PUT_OUT = { removed: 'The host removed you, but your copy of the deck stays.', ended: 'The host ended the session, but your copy of the deck stays.' };
 const SWITCHED = 'You switched decks, so the live session ended.';
 
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
@@ -632,7 +634,14 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		keys: (s) => shell.current.keys(s),
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
-		notifySticky: (m, o) => notifySticky(m, o),
+		notifySticky: (m, o) => {
+			const up = notifySticky(m, o);
+			const raise = stickyRaise();
+			return () => {
+				if (stickyRaise() === raise) dismissNotice(up);
+			};
+		},
+		stickyLive: () => stickyRaise() > 0,
 		rerender,
 	};
 	return new LiveController(host, shell.current);
@@ -691,6 +700,10 @@ export class LiveController {
 	private readonly unsaved: Kept[] = [];
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	private offerTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Closes the notice that the last session is over: in a new session, or on another deck, it would read as news about that one. */
+	private closeOver: (() => void) | null = null;
+	/** The deck that notice is about. */
+	private overDeck: string | undefined;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
 	private boundDeck: string | null = null;
@@ -1092,7 +1105,7 @@ export class LiveController {
 			const end = () => {
 				clearTimeout(timer);
 				unsub();
-				if (session.getState().isHost) session.end();
+				if (session.getState().isHost) session.end({ wait: 0 }); // it has waited already
 				else {
 					session.leave();
 					this.host.notify('Someone else hosts the live session now, and it goes on.');
@@ -1325,6 +1338,7 @@ export class LiveController {
 			if (rt) rt.release = null;
 		});
 		this.rt = rt;
+		this.dropOver();
 		// A session started in a tab that already chose what to hide (a reload, or a second session): make the presence match.
 		if (!(this.share.cursor && this.share.slide && this.share.typing && this.share.doing)) this.applyShare();
 		else this.publishDoing(d);
@@ -1987,11 +2001,35 @@ export class LiveController {
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.sayOver(PUT_OUT[s.stage]);
+			else if (s.stage === 'ended') this.sayOver('The host has ended this session.'); // back from a reload of their own
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'denied' || s.stage === 'full') clearJoinIntent();
+	}
+
+	/**
+	 * Tell a guest that their session is over, and leave it up until they close it: they may be looking elsewhere, and nothing
+	 * else on the screen says why. There is one place for a notice that stays, and whatever waits there matters more ("Couldn't
+	 * save a deck", text that reached nobody): then this one passes.
+	 */
+	private sayOver(message: string) {
+		if (this.unsaved.length || this.host.stickyLive?.() || !this.host.notifySticky) this.host.notify(message);
+		else {
+			this.overDeck = this.boundDeck ?? this.deps.deckId;
+			this.closeOver = this.host.notifySticky(message, {});
+		}
+	}
+
+	/** Another deck opened after `from`. A guest told just as they got in sees the shared deck open only after the notice: that is not leaving it. */
+	private leftOverDeck(from: string) {
+		if (from === this.overDeck && this.deps.deckId !== from) this.dropOver();
+	}
+
+	private dropOver() {
+		this.closeOver?.();
+		this.closeOver = null;
 	}
 
 	/** A guest opens the linked copy once it is admitted AND the host's document has arrived. */
@@ -2040,6 +2078,7 @@ export class LiveController {
 		}
 		const prev = this.deps;
 		this.deps = deps;
+		this.leftOverDeck(prev.deckId);
 		this.resumeHeldHost();
 		const r = this.rt;
 		const s = r?.session.getState();

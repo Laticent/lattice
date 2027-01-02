@@ -8,19 +8,20 @@
 // the source.
 
 import { chunkLoadMessage } from '@/lib/chunk-load';
-import { engineBase, sameOriginAsset } from '@/lib/engine-base';
+import { sameOriginAsset } from '@/lib/engine-base';
+import { engineModuleBase, withSecondFolder } from '@/lib/engine-module';
 import { preloadEntry } from '@/lib/ensure-charts';
 
 /* global __FEYBON_ASSET_BASE__ */
 
 /** The writer's exports, `{ editRecord, fieldProblem }`. Rejects with a ChunkLoadError when it will not load. */
 export async function loadCodeRecordWriter() {
-	const base = engineBase() ?? __FEYBON_ASSET_BASE__;
+	const base = engineModuleBase() ?? __FEYBON_ASSET_BASE__;
 	const url = sameOriginAsset(base, 'esm/code-record.js');
 	try {
 		if (!url) throw new Error(`the code record writer is not an asset of this page: ${base}esm/code-record.js`);
 		void preloadEntry(base, 'code-record.js');
-		const mod = await import(/* @vite-ignore */ url.href);
+		const mod = await withSecondFolder(url.href, (href) => import(/* @vite-ignore */ href));
 		return mod.default ?? mod;
 	} catch (cause) {
 		const err = new Error(chunkLoadMessage(), { cause });

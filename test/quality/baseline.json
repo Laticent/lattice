@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2222,
-      "complexOver15": 374,
+      "complexOver15": 372,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -116,8 +116,8 @@
       "hubModules": 17
     },
     "tests": {
-      "clones": 2547,
-      "duplicatedLines": 45070,
+      "clones": 2546,
+      "duplicatedLines": 44977,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -193,7 +193,7 @@
     "docs/scripts/startup-probe.mjs::previewReady#0": 32,
     "docs/src/components/components-ref/ComponentDocsView.tsx::ComponentDocsView#0": 30,
     "docs/src/components/craft/CraftLab.tsx::CraftLab#0": 22,
-    "docs/src/components/DeckPreview.tsx::DeckPreview#0": 49,
+    "docs/src/components/DeckPreview.tsx::DeckPreview#0": 32,
     "docs/src/components/DeckPreview.tsx::renderOnce#0": 41,
     "docs/src/components/map-rail/MapRail.tsx::MapRail#0": 37,
     "docs/src/components/map-rail/MapRail.tsx::onKeyDown#0": 16,
@@ -413,7 +413,6 @@
     "docs/src/components/studio/workspace-media.ts::restoreMedia#0": 89,
     "docs/src/components/studio/WorkspaceSheet.tsx::WorkspaceSheet#0": 131,
     "docs/src/components/ui/panel.tsx::PanelHeader#0": 19,
-    "docs/src/components/ui/panel.tsx::PanelSheet#0": 17,
     "docs/src/components/ui/pill-tabs.tsx::PillTabs#0": 16,
     "docs/src/components/ui/use-resizable-split.ts::sync#0": 24,
     "docs/src/lib/anima/backends/svg-paint.ts::mount#0": 20,
@@ -590,7 +589,6 @@
     "docs/src/lib/lente/registry.ts::parseInlineMap#0": 15,
     "docs/src/lib/lente/registry.ts::parseLensRegistry#0": 16,
     "docs/src/lib/lente/registry.ts::splitTopLevel#0": 15,
-    "docs/src/lib/load-engine.ts::ensureEngine#0": 15,
     "docs/src/lib/mastro-knowledge.js::layoutBlock#0": 19,
     "docs/src/lib/models-config.js::configuredIds#0": 25,
     "docs/src/lib/models-config.js::validateModelsConfig#0": 21,
