@@ -1,7 +1,7 @@
-import { devices } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { deckEditorText, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
-// A TAP KEEPS ITS CARET on a busy phone (#4744, docs/src/components/studio/editor-tap-caret.ts). CodeMirror hears of a tap's
+// A TAP KEEPS ITS CARET on a busy phone (#4744, docs/src/lib/editor-tap-caret.ts). CodeMirror hears of a tap's
 // caret from `selectionchange`, and refreshes its view 10 ms after the focus, writing its own caret back. On a loaded
 // machine the refresh came first in 32 of 600 taps, and the text typed next went in at the start of the deck. Load is no
 // signal to test on, so the test runs that refresh itself, as soon as the tap's click has been heard: `update([])` is what
@@ -12,29 +12,45 @@ const DECK = '# A deck\n\n- one line here\n- two line here';
 /** The deck editor's CodeMirror view, through the handle its content node carries (as studio-fixture.ts reaches it). */
 const VIEW = `(() => { const e = document.querySelector('[aria-label="Deck source"]'); return e.cmTile?.root?.view ?? e.cmView?.rootView?.view; })()`;
 
-test('text typed after a tap goes where the tap was, even when the editor refreshes before it hears of the caret @webkit-phone', async ({ page }) => {
-	await gotoStudio(page);
-	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-	await setEditorContent(page, DECK);
-	await expect.poll(() => deckEditorText(page)).toBe(DECK);
-
-	// The editor without the focus, its caret at the start of the deck, and the point just after the last letter.
+/** Without the focus and its caret at the start, the editor is tapped just after its last letter, and refreshes before it hears of the caret. */
+async function typesWhereTapped(page: Page, view: string, text: () => Promise<string | null>) {
 	const end = await page.evaluate<{ x: number; y: number }>(`(() => {
-		const v = ${VIEW};
+		const v = ${view};
 		v.contentDOM.blur();
 		getSelection().removeAllRanges();
 		v.dispatch({ selection: { anchor: 0 } });
 		const r = v.coordsAtPos(v.state.doc.length);
 		return { x: r.left + 2, y: (r.top + r.bottom) / 2 };
 	})()`);
-	await page.evaluate(`addEventListener('click', () => { ${VIEW}.update([]); window.__refreshed = true; }, { once: true })`);
+	await page.evaluate(`addEventListener('click', () => { ${view}.update([]); window.__refreshed = true; }, { once: true })`);
 	await page.touchscreen.tap(end.x, end.y);
 	await expect.poll(() => page.evaluate('window.__refreshed')).toBe(true);
-
 	await page.keyboard.type('!?');
-	await expect.poll(() => deckEditorText(page)).toContain('!?');
-	expect(await deckEditorText(page)).toBe(`${DECK}!?`);
+	await expect.poll(text).toContain('!?');
+	expect(await text()).toBe(`${DECK}!?`);
+}
+
+test('text typed after a tap goes where the tap was, even when the editor refreshes before it hears of the caret @webkit-phone', async ({ page }) => {
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await expect(page.getByLabel('Deck source')).toBeVisible();
+	await setEditorContent(page, DECK);
+	await expect.poll(() => deckEditorText(page)).toBe(DECK);
+	await typesWhereTapped(page, VIEW, () => deckEditorText(page));
+});
+
+// The Playground's editor had no such guard: on an iPhone the caret of the first tap went back to the top of the deck 30 ms later.
+test('in the Playground too, text typed after a tap goes where the tap was @webkit-phone', async ({ page }) => {
+	const view = VIEW.replace('[aria-label="Deck source"]', '.cm-content');
+	await page.addInitScript((deck) => {
+		localStorage.setItem('feybon-docs-pg-source', deck);
+		localStorage.setItem('feybon-docs-pg-inserted-hash', 'zz');
+	}, DECK);
+	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
+	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
+	const text = () => page.evaluate<string>(`${view}.state.doc.toString()`);
+	await expect.poll(text).toBe(DECK);
+	await typesWhereTapped(page, view, text);
 });
 
 // The two ways an earlier version of the fix was worse than no fix: it handed CodeMirror a caret instead of letting
@@ -95,7 +111,7 @@ test.describe('on Android', () => {
 	const { userAgent, viewport, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7'];
 	test.use({ userAgent, viewport, isMobile, hasTouch, deviceScaleFactor });
 	const LINE = 'Body one two.';
-	const open = async (page: import('@playwright/test').Page) => {
+	const open = async (page: Page) => {
 		await gotoStudio(page);
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 		await expect(page.getByLabel('Deck source')).toBeVisible();
@@ -107,7 +123,7 @@ test.describe('on Android', () => {
 		});
 	};
 	/** Select `from` to `to` in the line, in the editor and so in the page. */
-	const select = (page: import('@playwright/test').Page, from: number, to = from) =>
+	const select = (page: Page, from: number, to = from) =>
 		page.evaluate<{ x: number; y: number }>(`(() => {
 			const v = ${VIEW}, at = v.state.doc.toString().indexOf('${LINE}');
 			v.focus();

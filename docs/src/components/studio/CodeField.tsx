@@ -7,10 +7,10 @@ import { syntaxHighlighting } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import * as React from 'react';
+import { newEditor } from '@/lib/new-editor';
 import { cn } from '@/lib/utils';
 import { completionKeys } from '@/playground/completion-keys.js';
 import { cssTokenCompletion } from './css-token-complete';
-import { tapKeepsCaret } from './editor-tap-caret';
 import { codeFieldTheme, studioHighlight } from './editor-theme';
 
 // A small, single-purpose CodeMirror 6 field — syntax highlighting + line numbers
@@ -99,40 +99,35 @@ export function CodeField({
 	React.useEffect(() => {
 		if (isJsdom || viewRef.current || !hostRef.current) return;
 		try {
-			const view = new EditorView({
-				parent: hostRef.current,
-				state: EditorState.create({
-					doc: value,
-					extensions: [
-						lineNumbers(),
-						history(),
-						keymap.of([...defaultKeymap, ...historyKeymap]),
-						// No `override`: an override REPLACES the language's own sources, which left every CSS field with no
-						// completion at all. The caller's source and, for CSS, the token source are added as language data, so
-						// they run beside CodeMirror's own (CSS properties and values, the variables the file declares).
-						autocompletion({ defaultKeymap: false }),
-						EditorState.languageData.of(() => [{ autocomplete: (ctx: CompletionContext) => completionRef.current?.(ctx) ?? null }]),
-						...(language === 'css' ? [EditorState.languageData.of(() => [{ autocomplete: cssTokenCompletion }])] : []),
-						completionKeys(),
-						LANGS[language](),
-						syntaxHighlighting(studioHighlight),
-						codeFieldTheme,
-						EditorView.lineWrapping,
-						// A tap that focuses the field keeps its caret on a busy phone (#4744).
-						tapKeepsCaret(),
-						EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
-						EditorState.readOnly.of(readOnly),
-						EditorView.editable.of(!readOnly),
-						EditorView.updateListener.of((u) => {
-							if (!u.docChanged) return;
-							const next = u.state.doc.toString();
-							// Remember what we told the parent, so its later re-render with that text is known as an echo.
-							emittedRef.current.push({ text: next, at: Date.now() });
-							if (emittedRef.current.length > MAX_ECHOES) emittedRef.current.shift();
-							onChangeRef.current(next);
-						}),
-					],
-				}),
+			const view = newEditor(hostRef.current, {
+				doc: value,
+				extensions: [
+					lineNumbers(),
+					history(),
+					keymap.of([...defaultKeymap, ...historyKeymap]),
+					// No `override`: an override REPLACES the language's own sources, which left every CSS field with no
+					// completion at all. The caller's source and, for CSS, the token source are added as language data, so
+					// they run beside CodeMirror's own (CSS properties and values, the variables the file declares).
+					autocompletion({ defaultKeymap: false }),
+					EditorState.languageData.of(() => [{ autocomplete: (ctx: CompletionContext) => completionRef.current?.(ctx) ?? null }]),
+					...(language === 'css' ? [EditorState.languageData.of(() => [{ autocomplete: cssTokenCompletion }])] : []),
+					completionKeys(),
+					LANGS[language](),
+					syntaxHighlighting(studioHighlight),
+					codeFieldTheme,
+					EditorView.lineWrapping,
+					EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
+					EditorState.readOnly.of(readOnly),
+					EditorView.editable.of(!readOnly),
+					EditorView.updateListener.of((u) => {
+						if (!u.docChanged) return;
+						const next = u.state.doc.toString();
+						// Remember what we told the parent, so its later re-render with that text is known as an echo.
+						emittedRef.current.push({ text: next, at: Date.now() });
+						if (emittedRef.current.length > MAX_ECHOES) emittedRef.current.shift();
+						onChangeRef.current(next);
+					}),
+				],
 			});
 			viewRef.current = view;
 			// A new view starts from `value`: nothing it emitted is in flight yet.

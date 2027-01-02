@@ -12161,6 +12161,30 @@ function checkFiloCommitPath(errors, { shell = FILO_COMMIT_SHELL, roots = FILO_U
   }
 }
 
+// ── One place makes the site's CodeMirror editors ──
+// What keeps a person's typing where they put it (the tap's caret, #4744) is an extension, and an editor made without it looks
+// fine until a busy phone: the Playground's had none for weeks. So `new EditorView` from @codemirror/view stands in one file,
+// which adds it, and every editor comes from there. ProseMirror has an EditorView too; its files import it from prosemirror-view.
+const EDITOR_MAKER = path.join(ROOT, 'docs', 'src', 'lib', 'new-editor.ts');
+const CM_VIEW_RE = /['"]@codemirror\/view['"]|from\s+['"]codemirror['"]/;
+const MAKES_EDITOR_RE = /\bnew\s+(?:\w+\s*\.\s*)?EditorView\b|\bEditorView\s+as\b/;
+
+function checkEditorsMadeInOnePlace(errors, { root = path.join(ROOT, 'docs', 'src'), maker = EDITOR_MAKER } = {}) {
+  for (const abs of listUndoScanFiles(root)) {
+    const src = fs.readFileSync(abs, 'utf8').replace(COMMENT_OR_STRING_RE, (_m, str) => str ?? '');
+    if (abs === maker) {
+      if (!/\btapKeepsCaret\(\)/.test(src)) errors.push(`${relPosix(ROOT, abs)} makes the site's editors without tapKeepsCaret(): what a person types after a tap can land at the start of the deck (#4744).`);
+      continue;
+    }
+    if (CM_VIEW_RE.test(src) && MAKES_EDITOR_RE.test(src)) {
+      errors.push(
+        `${relPosix(ROOT, abs)} makes a CodeMirror editor of its own. Call newEditor(parent, config) from ` +
+          `docs/src/lib/new-editor.ts: it adds what keeps a person's typing where they put it.`,
+      );
+    }
+  }
+}
+
 // ── Suono (docs/src/lib/suono) — the audio playback/sequencing engine ───────
 // The same self-containment antibody as Cadenza, plus a HARDER security invariant
 // baked into the design (engineering/decisions/2026-07-12-suono-audio-library.md):
@@ -17123,6 +17147,7 @@ function run() {
   checkOrditoBoundary(errors);
   checkSegnoLanguagesBoundary(errors);
   checkFiloCommitPath(errors);
+  checkEditorsMadeInOnePlace(errors);
   checkMosaicoBoundary(errors);
   checkLastraBoundary(errors);
   checkFluidoBoundary(errors);
@@ -17217,6 +17242,7 @@ module.exports = {
   checkOrditoBoundary,
   checkSegnoLanguagesBoundary,
   checkFiloCommitPath,
+  checkEditorsMadeInOnePlace,
   SANCTIONED_UNDO_STACKS,
   checkMosaicoBoundary,
   checkLastraBoundary,

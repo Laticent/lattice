@@ -1045,6 +1045,17 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by:** the lint-popup redesign,
   `engineering/decisions/2026-08-16-lint-popup-finding-card.md`.
 
+## On a phone, what you type goes to the top of the deck instead of where you tapped
+
+**Symptom.** The first tap into an editor opens the keyboard, and the letters land before the front matter. A second tap works.
+
+**Cause.** The tap moves the page's caret at once, and CodeMirror hears of it later. About 10 ms after the focus it refreshes
+its view and writes its own caret, still the old one, back to the page. On a busy phone that refresh can come first.
+
+**Fix.** `docs/src/lib/editor-tap-caret.ts` tells CodeMirror about the new caret on the tap's own click. Make every editor with `newEditor`
+(`docs/src/lib/new-editor.ts`), which adds it: the Playground's editor was made by hand and lacked it. `check:ownership` fails on
+a `new EditorView` anywhere else.
+
 ## Select-all in the Playground editor paints a light lavender slab
 
 - **RESOLVED AT THE ROOT (2026-09-13) — `drawSelection()` is gone.** Everything below
