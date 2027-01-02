@@ -1,0 +1,15 @@
+---
+// Lets an app page say so when its HTML broke off halfway, and offer Reload. Mount it at the top of <head>, and `<WholePage end=… />` right
+// after the last thing a person would miss. `alone`: the page works from there on, whatever else is missing. `parsed`: its last scripts are
+// modules, which a browser holds back until it has read the page to its end, so it also takes that. Why and how: src/lib/whole-page.js.
+import { transformSync } from 'esbuild';
+import { installWholePage } from '../../lib/whole-page.js';
+
+interface Props {
+	end?: 'alone' | 'parsed';
+}
+// Minified here: it is text in every one of these pages, which no bundler sees.
+const source = transformSync(`(${installWholePage.toString()})(window);`, { minify: true }).code.trim();
+---
+
+{Astro.props.end ? <i id="page-end" class={Astro.props.end} hidden></i> : <script is:inline set:html={source} />}

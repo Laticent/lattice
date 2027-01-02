@@ -35,6 +35,7 @@ import SiteSchema from '../components/site/SiteSchema.astro';
 import { HOME_HEAD_LINKS } from '../lib/discovery.mjs';
 import EngineWarm from '../components/site/EngineWarm.astro';
 import PlaygroundWarm from '../components/site/PlaygroundWarm.astro';
+import WholePage from '../components/site/WholePage.astro';
 
 // Astro evaluates this frontmatter at build time with cwd = docs/, so anchor
 // repo reads to cwd (import.meta.url is unreliable once the page is bundled).
@@ -81,6 +82,7 @@ const studioHref = STUDIO_URL;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<WholePage />
 		<ResourceHints />
 		{/* NO RUNTIME PREFETCH HERE (2026-10-26-lighthouse-home-runtime-prefetch.md). The hero
 		    renders only after the engine downloads, so a 461 KB runtime prefetch can only share the
@@ -288,6 +290,7 @@ const studioHref = STUDIO_URL;
 				for (const el of [cl, ...cl.querySelectorAll('.cl-every, .cl-cta, .cl-fine')]) io.observe(el);
 			}
 		</script>
+		<WholePage end="parsed" />
 		<SiteOverlays />
 	</body>
 </html>

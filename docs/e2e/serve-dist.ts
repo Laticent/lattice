@@ -1,6 +1,6 @@
 import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +43,8 @@ const MIME: Record<string, string> = {
 export interface Host {
 	gone: (url: URL, req: IncomingMessage) => boolean;
 	page?: (html: string, url: URL) => string;
+	/** Sends a page itself, in part or late: returns true when it took the answer over. */
+	sends?: (res: ServerResponse, body: Buffer, url: URL) => boolean;
 	/** False: only the service worker keeps files, so every load of a page goes through it. */
 	keeps?: boolean;
 	/** Where the host sends a request on to, for one it does not answer itself. */
@@ -78,6 +80,7 @@ export function serveDist(root = DIST, editWorker?: (source: string) => string, 
 			// preview-e2e.mjs and serve-h2.mjs match it). The sandboxed draw frame has origin `null` and imports Mermaid's
 			// module graph from `frames/`, so without the header no diagram draws here even online.
 			res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': kept, 'access-control-allow-origin': '*' });
+			if (pathname.endsWith('/') && host?.sends?.(res, body, url)) return;
 			res.end(body);
 		} catch {
 			res.writeHead(404, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('not found');
