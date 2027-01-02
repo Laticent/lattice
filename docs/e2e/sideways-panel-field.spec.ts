@@ -108,6 +108,30 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 		});
 	}
 
+	for (const scrolled of [false, true]) {
+		test(`a row above the field that grows while you type ${scrolled ? 'leaves the panel where a finger put it' : 'does not push the field out of view'}`, async ({ page }) => {
+			await gotoStudio(page);
+			await openScope(page, 'Slide', CHROME.slideTab.notes);
+			const note = page.getByRole('textbox', { name: 'Speaker notes for this slide' });
+			await typeIn(page, note);
+			await expectShown(note);
+			const top = () => sheetOf(page).evaluate((e) => e.scrollTop);
+			if (scrolled) await note.evaluate((e) => {
+				e.dispatchEvent(new Event('touchmove', { bubbles: true }));
+				(e.closest('.lx-sheet-bottom') as HTMLElement).scrollTop = 0;
+			});
+			const was = await top();
+			await note.evaluate(async (e) => {
+				const row = document.createElement('div');
+				row.style.height = '160px';
+				e.parentElement?.prepend(row);
+				for (let n = 0; n < 4; n++) await new Promise(requestAnimationFrame);
+			});
+			if (scrolled) expect(await top()).toBe(was);
+			else await expectShown(note);
+		});
+	}
+
 	for (const height of [ONE_TAB, TWO_TABS]) {
 		test(`a button next to the field takes the first tap while you type, ${height} px visible`, async ({ page }) => {
 			await gotoStudio(page);
