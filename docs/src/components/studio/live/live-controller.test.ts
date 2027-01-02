@@ -3368,7 +3368,7 @@ describe('LiveController: present together', () => {
 		it.each([4300, 4700, 5100, 5500])('a presenter who needs %i ms a clip packs them in the order they were asked for, and passes over one nobody waits for any more', async (ms) => {
 			const packed: string[] = [];
 			const [one, gone, two, three] = ['1', '2', '3', '4'].map((c) => c.repeat(16));
-			const { h, g } = await presenting((hash) => new Promise((r) => void setTimeout(() => (packed.push(hash), r(clip(200))), ms)));
+			const { h, g } = await presenting((hash) => new Promise((r) => void setTimeout(() => { packed.push(hash); r(clip(200)); }, ms)));
 			const left = new AbortController();
 			const heard: string[] = [];
 			for (const hash of [one, gone, two, three]) {
