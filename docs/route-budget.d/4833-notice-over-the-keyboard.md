@@ -1,11 +1,11 @@
-studio: +1001
-playground: +999
-home: +330
-components: +330
-getting-started: +330
+studio: +1030
+playground: +1030
+home: +312
+components: +312
+getting-started: +312
 
 Two changes to the notices, in the toaster (`ui/sonner.tsx`, `ui/toast-reach.ts`) and the shared panel (`ui/persistent-surface.tsx`), which load at the start.
 A phone held sideways with the keyboard up gets a narrow notice at the free end of the strip above the keys, Undo first when several are
-up, and what is open under it makes room (#4833). A panel that stays mounted (Add slide, Share, Settings) no longer claims `aria-modal`, which made
+up, and what is open under it makes room; it stays put until the press that ends the typing is over (#4833). A panel that stays mounted (Add slide, Share, Settings) no longer claims `aria-modal`, which made
 Safari hide the notices from VoiceOver; it keeps the page behind out itself, and the notices region holds an empty box from the start (#4814).
-Measured by CI on 3e88426aa: studio +1001 B, playground +999 B, no other route over its free bytes.
+Measured by CI on 6046fa636: studio and playground +1030 B, home, components and getting-started +312 B.
