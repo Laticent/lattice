@@ -71,11 +71,11 @@ export function GalleriesSheet({
 				<SheetHeader className="border-b border-border">
 					<SheetTitle className="flex items-center gap-2 text-[15px]"><LayoutGrid className="size-[18px] text-[var(--accent)]" />Load a deck</SheetTitle>
 				</SheetHeader>
-				<div className="flex flex-col gap-5 px-4 pb-5">
+				<div className="flex flex-col gap-5 px-4 pt-4 pb-5">
 					<section>
 						<h3 className="m-0 mb-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary">This layout</h3>
 						<p className="m-0 mb-2 text-xs leading-snug text-muted-foreground">
-							Scaffold the component selected in the bar.
+							Start your draft again from its layout's example.
 						</p>
 						<div className="flex flex-col gap-1.5">
 							<DrawerAction

@@ -61,6 +61,26 @@ test('@parity a pinch over the expanded slide zooms it; Fit returns it', async (
 	await expect(fit).toHaveCount(0);
 });
 
+test('@parity on a phone held sideways, the Close button\'s keyboard ring clears the slide', async ({ page }) => {
+	test.skip(!test.info().project.use.hasTouch, 'the 40px Close button is for a touch screen only');
+	await page.setViewportSize({ width: 874, height: 338 });
+	const { dialog } = await openExpanded(page);
+	// A key press first, so the browser shows the ring for the focus that follows.
+	await page.keyboard.press('Shift');
+	const close = dialog.getByRole('button', { name: 'Close' });
+	await close.focus();
+	const at = await close.evaluate(async (b) => {
+		// The dialog grows as it opens: read both edges where they come to rest.
+		const dialog = b.closest('[role="dialog"]') as HTMLElement;
+		await Promise.all(dialog.getAnimations().map((a) => a.finished));
+		const k = getComputedStyle(b);
+		const ring = b.getBoundingClientRect().bottom + Number.parseFloat(k.outlineOffset) + Number.parseFloat(k.outlineWidth);
+		return { style: k.outlineStyle, ring, slide: (dialog.querySelector('.slide-zoom') as HTMLElement).getBoundingClientRect().top };
+	});
+	expect(at.style, 'witness: the ring is shown').toBe('solid');
+	expect(at.ring, 'the slide covers the ring').toBeLessThanOrEqual(at.slide);
+});
+
 test('@parity a trackpad pinch (Ctrl + wheel) zooms the expanded slide', async ({ page }) => {
 	const { dialog, box } = await openExpanded(page);
 	const cdp = await page.context().newCDPSession(page);

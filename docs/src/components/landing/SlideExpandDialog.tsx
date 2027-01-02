@@ -72,10 +72,10 @@ export default function SlideExpandDialog({
 			>
 				{/* A quiet close (owner, #3765: "simple and discrete"): a 16px glyph with no box, a ring
 				    only for keyboard focus. The tap target stays 40px on a touch screen; only the glyph
-				    shows. The shared corner button draws a 44px boxed control with a ring on open. */}
+				    shows, and the ring is drawn inside it: outside, the slide covered its lower edge. The shared corner button draws a 44px boxed control with a ring on open. */}
 				<DialogClose
 					aria-label="Close"
-					className="absolute top-2 right-2 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:text-[var(--text-heading)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] pointer-coarse:size-10 pointer-coarse:top-1 pointer-coarse:right-1"
+					className="absolute top-2 right-2 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:text-[var(--text-heading)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] pointer-coarse:size-10 pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:[--ctl-focus-offset:-7px]"
 				>
 					<XIcon aria-hidden="true" className="size-4" />
 				</DialogClose>
