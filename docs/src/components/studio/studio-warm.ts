@@ -243,8 +243,22 @@ function startTier(): void {
 	} catch {}
 }
 
+/** Tell the service worker that this page starts from what is stored now: only then does it open the saved copy on a line that never
+ *  answers (docs/public/sw.js, `noteStarted`). The proof is the engine, loaded, and a slide on screen: the first slide can be one the
+ *  build drew, which needs no engine, and `firstSlideShown` also comes after a timeout. */
+async function tellWorkerStarted(themeBase: string | null): Promise<void> {
+	const drawn = () => window.FeybonPlayground && [...document.querySelectorAll('iframe')].some((f) => f.contentDocument?.querySelector('.feybon > section')?.getBoundingClientRect().height);
+	for (let tries = 0; !drawn(); tries++) {
+		if (tries === 60) return;
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+	}
+	const files = [...document.querySelectorAll('script[src], link[href]')].map((el) => el.getAttribute('src') ?? el.getAttribute('href'));
+	navigator.serviceWorker?.controller?.postMessage({ type: 'studio-started', engine: themeBase?.match(/\/v\/([0-9a-f]+)\//)?.[1], files });
+}
+
 export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
+	void tellWorkerStarted(themeBase);
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
 	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice, deck-apply

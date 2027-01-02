@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { ChatIcon, FeedbackIcon, LensIcon } from './icons';
 import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
 import type { TourMeta } from './tours';
+import { useWarmTours } from './tours/use-warm-tours';
 
 type Level = 'index' | 'show-me';
 
@@ -51,6 +52,7 @@ export interface StudioMenuBodyProps {
 
 export function StudioMenuBody({ width, tours, toursOn, run, twin, mode, onPickMode, onStartTour, mac }: StudioMenuBodyProps) {
 	const [level, setLevel] = React.useState<Level>('index');
+	useWarmTours(level === 'show-me', tours);
 	const top = React.useRef<HTMLSpanElement>(null);
 	// A drill swaps every row out from under the focused one; hand focus to the new first row, or the
 	// keyboard user is left on a node that no longer exists.

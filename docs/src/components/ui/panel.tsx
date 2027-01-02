@@ -4,6 +4,8 @@ import { DIALOG_BOX } from '@/components/ui/dialog';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
+	CUTOUT_LEFT,
+	CUTOUT_RIGHT,
 	PHONE_DRAWER,
 	Sheet,
 	SheetClose,
@@ -383,18 +385,20 @@ type PanelWidth = 'sm' | 'md' | 'lg';
 
 // The width scale — six ad-hoc widths collapse to three. px, not var() tokens:
 // HARD RULE #3 governs COLOR in layout CSS, and usePanelWidth already persists
-// docked widths as bare px, so px is the established sizing unit here.
+// docked widths as bare px, so px is the established sizing unit here. The phone's side inset comes on top (CUTOUT_RIGHT).
 const PANEL_WIDTH: Record<PanelWidth, string> = {
-	sm: 'sm:max-w-[340px]',
-	md: 'sm:max-w-[440px]',
-	lg: 'sm:max-w-[720px]',
+	sm: 'sm:max-w-[calc(340px+env(safe-area-inset-right,0px))]',
+	md: 'sm:max-w-[calc(440px+env(safe-area-inset-right,0px))]',
+	lg: 'sm:max-w-[calc(720px+env(safe-area-inset-right,0px))]',
 };
 
 /** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
 export function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
 	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit drawer's scroll.
-	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+	return mobile
+		? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible', CUTOUT_LEFT, CUTOUT_RIGHT)
+		: cn(PANEL_WIDTH[width], side === 'right' ? cn(TOAST_ROOM_RIGHT, CUTOUT_RIGHT) : CUTOUT_LEFT);
 }
 
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title

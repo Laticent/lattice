@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 105408,
+	"bytes": 108432,
 	"lines": [
 		{
-			"key": "29ed8594db37",
+			"key": "9f189a9cdfd2",
 			"text": "An image slide shows one picture, sized to the slide.",
-			"file": "29ed8594db37.mp3",
-			"bytes": 24624,
-			"speechMs": 4038,
+			"file": "9f189a9cdfd2.mp3",
+			"bytes": 23328,
+			"speechMs": 3833,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,87 +24,87 @@
 								"display": "An",
 								"spoken": "An",
 								"start": 0,
-								"end": 250,
+								"end": 237,
 								"charOffset": 0
 							},
 							{
 								"display": "image",
 								"spoken": "image",
-								"start": 250,
-								"end": 750,
+								"start": 237,
+								"end": 712,
 								"charOffset": 3
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 750,
-								"end": 1000,
+								"start": 712,
+								"end": 950,
 								"charOffset": 9
 							},
 							{
 								"display": "shows",
 								"spoken": "shows",
-								"start": 1000,
-								"end": 1250,
+								"start": 950,
+								"end": 1187,
 								"charOffset": 15
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 1250,
-								"end": 1501,
+								"start": 1187,
+								"end": 1424,
 								"charOffset": 21
 							},
 							{
 								"display": "picture,",
 								"spoken": "picture,",
-								"start": 1501,
-								"end": 2037,
+								"start": 1424,
+								"end": 1934,
 								"charOffset": 25
 							},
 							{
 								"display": "sized",
 								"spoken": "sized",
-								"start": 2281,
-								"end": 2781,
+								"start": 2165,
+								"end": 2640,
 								"charOffset": 34
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2781,
-								"end": 3032,
+								"start": 2640,
+								"end": 2878,
 								"charOffset": 40
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3032,
-								"end": 3282,
+								"start": 2878,
+								"end": 3115,
 								"charOffset": 43
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 3282,
-								"end": 3568,
+								"start": 3115,
+								"end": 3387,
 								"charOffset": 47
 							}
 						],
 						"start": 0,
-						"end": 4038,
+						"end": 3833,
 						"charOffset": 0
 					}
 				],
-				"duration": 4038
+				"duration": 3833
 			}
 		},
 		{
-			"key": "de9c7d8e7ad6",
+			"key": "f0ebf5acf30a",
 			"text": "Click New slide.",
-			"file": "de9c7d8e7ad6.mp3",
-			"bytes": 10080,
-			"speechMs": 1610,
+			"file": "f0ebf5acf30a.mp3",
+			"bytes": 10944,
+			"speechMs": 1758,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -115,38 +115,38 @@
 								"display": "Click",
 								"spoken": "Click",
 								"start": 0,
-								"end": 320,
+								"end": 350,
 								"charOffset": 0
 							},
 							{
 								"display": "New",
 								"spoken": "New",
-								"start": 320,
-								"end": 641,
+								"start": 350,
+								"end": 700,
 								"charOffset": 6
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 641,
-								"end": 1008,
+								"start": 700,
+								"end": 1101,
 								"charOffset": 10
 							}
 						],
 						"start": 0,
-						"end": 1610,
+						"end": 1758,
 						"charOffset": 0
 					}
 				],
-				"duration": 1610
+				"duration": 1758
 			}
 		},
 		{
-			"key": "65a93ee54706",
+			"key": "162760e31315",
 			"text": "I’ll open the slide gallery for you.",
-			"file": "65a93ee54706.mp3",
-			"bytes": 10656,
-			"speechMs": 1717,
+			"file": "162760e31315.mp3",
+			"bytes": 11808,
+			"speechMs": 1905,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -157,66 +157,66 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 143,
+								"end": 158,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 143,
-								"end": 428,
+								"start": 158,
+								"end": 475,
 								"charOffset": 5
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 428,
-								"end": 571,
+								"start": 475,
+								"end": 634,
 								"charOffset": 10
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 571,
-								"end": 714,
+								"start": 634,
+								"end": 792,
 								"charOffset": 14
 							},
 							{
 								"display": "gallery",
 								"spoken": "gallery",
-								"start": 714,
-								"end": 1142,
+								"start": 792,
+								"end": 1267,
 								"charOffset": 20
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1142,
-								"end": 1285,
+								"start": 1267,
+								"end": 1426,
 								"charOffset": 28
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1285,
-								"end": 1449,
+								"start": 1426,
+								"end": 1607,
 								"charOffset": 32
 							}
 						],
 						"start": 0,
-						"end": 1717,
+						"end": 1905,
 						"charOffset": 0
 					}
 				],
-				"duration": 1717
+				"duration": 1905
 			}
 		},
 		{
-			"key": "7cba992b4df3",
+			"key": "b733fed7abe0",
 			"text": "I’ll type image in the search box.",
-			"file": "7cba992b4df3.mp3",
-			"bytes": 13392,
-			"speechMs": 2164,
+			"file": "b733fed7abe0.mp3",
+			"bytes": 12672,
+			"speechMs": 2054,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -227,66 +227,66 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 216,
+								"end": 205,
 								"charOffset": 0
 							},
 							{
 								"display": "type",
 								"spoken": "type",
-								"start": 216,
-								"end": 432,
+								"start": 205,
+								"end": 410,
 								"charOffset": 5
 							},
 							{
 								"display": "image",
 								"spoken": "image",
-								"start": 432,
-								"end": 863,
+								"start": 410,
+								"end": 820,
 								"charOffset": 10
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 863,
-								"end": 1079,
+								"start": 820,
+								"end": 1025,
 								"charOffset": 16
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1079,
-								"end": 1295,
+								"start": 1025,
+								"end": 1229,
 								"charOffset": 19
 							},
 							{
 								"display": "search",
 								"spoken": "search",
-								"start": 1295,
-								"end": 1511,
+								"start": 1229,
+								"end": 1434,
 								"charOffset": 23
 							},
 							{
 								"display": "box.",
 								"spoken": "box.",
-								"start": 1511,
-								"end": 1759,
+								"start": 1434,
+								"end": 1669,
 								"charOffset": 30
 							}
 						],
 						"start": 0,
-						"end": 2164,
+						"end": 2054,
 						"charOffset": 0
 					}
 				],
-				"duration": 2164
+				"duration": 2054
 			}
 		},
 		{
-			"key": "aa2489a8fae9",
+			"key": "ba834f2c3dbc",
 			"text": "Pick image.",
-			"file": "aa2489a8fae9.mp3",
-			"bytes": 6048,
-			"speechMs": 957,
+			"file": "ba834f2c3dbc.mp3",
+			"bytes": 6912,
+			"speechMs": 1088,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -297,31 +297,31 @@
 								"display": "Pick",
 								"spoken": "Pick",
 								"start": 0,
-								"end": 190,
+								"end": 217,
 								"charOffset": 0
 							},
 							{
 								"display": "image.",
 								"spoken": "image.",
-								"start": 190,
-								"end": 599,
+								"start": 217,
+								"end": 681,
 								"charOffset": 5
 							}
 						],
 						"start": 0,
-						"end": 957,
+						"end": 1088,
 						"charOffset": 0
 					}
 				],
-				"duration": 957
+				"duration": 1088
 			}
 		},
 		{
-			"key": "4da955f40d99",
+			"key": "60792a9a713f",
 			"text": "Replace the sample link with the address of your own picture.",
-			"file": "4da955f40d99.mp3",
-			"bytes": 19872,
-			"speechMs": 3261,
+			"file": "60792a9a713f.mp3",
+			"bytes": 17856,
+			"speechMs": 2920,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -332,94 +332,94 @@
 								"display": "Replace",
 								"spoken": "Replace",
 								"start": 0,
-								"end": 383,
+								"end": 343,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 383,
-								"end": 575,
+								"start": 343,
+								"end": 515,
 								"charOffset": 8
 							},
 							{
 								"display": "sample",
 								"spoken": "sample",
-								"start": 575,
-								"end": 958,
+								"start": 515,
+								"end": 858,
 								"charOffset": 12
 							},
 							{
 								"display": "link",
 								"spoken": "link",
-								"start": 958,
-								"end": 1149,
+								"start": 858,
+								"end": 1029,
 								"charOffset": 19
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 1149,
-								"end": 1341,
+								"start": 1029,
+								"end": 1201,
 								"charOffset": 24
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1341,
-								"end": 1532,
+								"start": 1201,
+								"end": 1372,
 								"charOffset": 29
 							},
 							{
 								"display": "address",
 								"spoken": "address",
-								"start": 1532,
-								"end": 1915,
+								"start": 1372,
+								"end": 1715,
 								"charOffset": 33
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 1915,
-								"end": 2107,
+								"start": 1715,
+								"end": 1887,
 								"charOffset": 41
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 2107,
-								"end": 2299,
+								"start": 1887,
+								"end": 2058,
 								"charOffset": 44
 							},
 							{
 								"display": "own",
 								"spoken": "own",
-								"start": 2299,
-								"end": 2490,
+								"start": 2058,
+								"end": 2230,
 								"charOffset": 49
 							},
 							{
 								"display": "picture.",
 								"spoken": "picture.",
-								"start": 2490,
-								"end": 2901,
+								"start": 2230,
+								"end": 2598,
 								"charOffset": 53
 							}
 						],
 						"start": 0,
-						"end": 3261,
+						"end": 2920,
 						"charOffset": 0
 					}
 				],
-				"duration": 3261
+				"duration": 2920
 			}
 		},
 		{
-			"key": "3119c3bece02",
+			"key": "dae5d4bd17e7",
 			"text": "Click the picture, then Replace photo to use your own.",
-			"file": "3119c3bece02.mp3",
-			"bytes": 20736,
-			"speechMs": 3403,
+			"file": "dae5d4bd17e7.mp3",
+			"bytes": 24912,
+			"speechMs": 4084,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -430,79 +430,79 @@
 								"display": "Click",
 								"spoken": "Click",
 								"start": 0,
-								"end": 211,
+								"end": 253,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 211,
-								"end": 422,
+								"start": 253,
+								"end": 506,
 								"charOffset": 6
 							},
 							{
 								"display": "picture,",
 								"spoken": "picture,",
-								"start": 422,
-								"end": 874,
+								"start": 506,
+								"end": 1049,
 								"charOffset": 10
 							},
 							{
 								"display": "then",
 								"spoken": "then",
-								"start": 1080,
-								"end": 1290,
+								"start": 1296,
+								"end": 1548,
 								"charOffset": 19
 							},
 							{
 								"display": "Replace",
 								"spoken": "Replace",
-								"start": 1290,
-								"end": 1712,
+								"start": 1548,
+								"end": 2054,
 								"charOffset": 24
 							},
 							{
 								"display": "photo",
 								"spoken": "photo",
-								"start": 1712,
-								"end": 2133,
+								"start": 2054,
+								"end": 2560,
 								"charOffset": 32
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2133,
-								"end": 2344,
+								"start": 2560,
+								"end": 2813,
 								"charOffset": 38
 							},
 							{
 								"display": "use",
 								"spoken": "use",
-								"start": 2344,
-								"end": 2555,
+								"start": 2813,
+								"end": 3066,
 								"charOffset": 41
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 2555,
-								"end": 2766,
+								"start": 3066,
+								"end": 3319,
 								"charOffset": 45
 							},
 							{
 								"display": "own.",
 								"spoken": "own.",
-								"start": 2766,
-								"end": 3007,
+								"start": 3319,
+								"end": 3609,
 								"charOffset": 50
 							}
 						],
 						"start": 0,
-						"end": 3403,
+						"end": 4084,
 						"charOffset": 0
 					}
 				],
-				"duration": 3403
+				"duration": 4084
 			}
 		}
 	]

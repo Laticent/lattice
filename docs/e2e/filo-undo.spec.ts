@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, railButtons, setEditorContent, test, toSourceIfCompose } from './studio-fixture';
+import { expect, gotoStudio, pasteIntoEditor, railButtons, setEditorContent, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['# Filo deck', '', 'First slide.', '', '---', '', '# Second', '', 'Second slide.', '', '---', '', '# Third', '', 'Third slide.', ''].join('\n');
 
@@ -187,14 +187,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) test(`Filo measures every kind o
 	await page.getByRole('textbox', { name: 'Deck name' }).fill('Budget deck');
 	await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 	await expect.poll(() => editorDoc(page)).toContain('Budget deck');
-	// A broad change: the whole deck replaced, then the replace undone. ONE action, typed over the selection: the
-	// shared helper deletes first and then inserts, two edits that join one step only inside Filo's 500 ms window,
+	// A broad change: the whole deck replaced, then the replace undone. ONE action, pasted over the selection: the
+	// helper that types deletes first and then inserts, two edits that join one step only inside Filo's 500 ms window,
 	// and on a loaded runner the two keys can land further apart than that (the Studio commits each edit to Filo
 	// when it is typed, engineering/decisions/2026-10-29-studio-activity-audit.md).
-	await page.getByLabel('Deck source').click();
-	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText('# Replaced\n');
-	await expect.poll(() => editorDoc(page)).toBe('# Replaced\n');
+	// Typing over the selection in one go can lose the text in Firefox (engineering/gotchas/browser-engine.md).
+	await pasteIntoEditor(page, '# Replaced\n');
 	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 	await chord(page, 'undo');
 	await expect.poll(() => editorDoc(page).then((d) => d.length), { message: 'witness: the broad change was undone' }).toBeGreaterThan(100_000);

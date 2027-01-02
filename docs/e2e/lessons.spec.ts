@@ -49,6 +49,29 @@ test('a lesson does the steps itself when the user waits, and leaves the downloa
 	await expect(page.locator('[data-demo="pdf-download"]')).toBeEnabled();
 });
 
+test('a lesson whose clip lists are slow to arrive still speaks', async ({ page }) => {
+	let arrive = () => {};
+	const held = new Promise<void>((r) => (arrive = r));
+	await page.route(/\/voice\.json/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.evaluate(() => {
+		const start = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (...a) {
+			// A spoken line, not the silent blip that unlocks audio.
+			if ((this.buffer?.duration ?? 0) > 0.3) document.documentElement.dataset.spoke ??= document.querySelector('.vetrina-narration')?.textContent?.trim() ?? '';
+			return start.apply(this, a);
+		};
+	});
+	await search(page, 'pdf');
+	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
+	// The lesson starts without its lists, and they arrive while its first line is on screen: that line is spoken.
+	await expect(page.locator(STAGE)).toContainText('Click Share');
+	arrive();
+	await expect(page.locator('html')).toHaveAttribute('data-spoke', /Click Share/, { timeout: 20_000 });
+});
+
 test('a lesson moves on when the user presses the control themselves', async ({ page }) => {
 	await search(page, 'present');
 	await page.getByRole('option', { name: 'How do I present?', exact: true }).click();

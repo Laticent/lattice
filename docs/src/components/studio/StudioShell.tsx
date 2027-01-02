@@ -66,6 +66,7 @@ import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
+import { BUILD_TAG, useVersionLine } from '@/lib/use-app-version';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
@@ -122,6 +123,7 @@ import { DOCK, idealDockLayout } from './dock-layout';
 import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
+import { lightEarly, pressEarly } from './early-press';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { FeybonMark } from './FeybonMark';
@@ -2913,6 +2915,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because this text is what a user is invited to paste into a public issue.
 	// Deck SIZE earns its place: a heavy deck is the leading suspect in an
 	// out-of-memory report, and it is invisible from any other field.
+	// Which copy died: the next start may already be a newer one.
 	React.useEffect(() => {
 		setCrashContext({
 			Deck: deckTitle,
@@ -2920,6 +2923,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			'Deck size': `${Math.round(source.length / 1024)} KB`,
 			Stop: effectiveStop,
 			Palette: palette,
+			Version: BUILD_TAG,
 		});
 	}, [deckTitle, viewSlides.length, source.length, effectiveStop, palette]);
 	// A deck SWITCH is a breadcrumb; typing inside one is not (it would flood the ring
@@ -3045,14 +3049,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
 	});
 
-	// THE EARLY PRESS (early-press.ts) — Present pressed on the loading screen opens now. After the effect above, so it opens on the
-	// slide you left on, and not before the text shown is the deck's own, or it would show the placeholder. The text can be
-	// in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
+	// THE EARLY PRESS (early-press.ts) — a button pressed on the loading screen is pressed now, and Present opens. After the
+	// effects that close panels on the first render, or they would close what it opened, and after the effect above, so it
+	// opens on the slide you left on. Not before the text shown is the deck's own, or it would show the placeholder. The text
+	// can be in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
 	// loading screen's cover stays up until this one has replaced it, so nothing shows in between.
 	const [vaultRead, setVaultRead] = React.useState(false);
 	React.useEffect(() => {
 		const early = window.__studioEarly;
 		if (early?.name) {
+			lightEarly(early.name);
 			const kept = loadSource(deck.id);
 			if (!vaultRead && !deckLoaded(deck.id)) {
 				let gone = false;
@@ -3067,7 +3073,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			openPresent();
 			if (!isBlankDeck(source)) return;
 		}
-		early?.end();
+		if (!early?.name) return early?.end();
+		// The frame after: the edit bar has then measured which of its buttons it has room for. Until then it can still be forgotten.
+		requestAnimationFrame(() => {
+			const { name } = early;
+			early.end();
+			if (name) pressEarly(name);
+		});
 	}, [deck.id, source, openPresent, vaultRead]);
 	// The page's own limit on the cover went when the app took over. Storage that never answers must not leave it up.
 	React.useEffect(() => {
@@ -4585,17 +4597,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let t = 0;
 		const show = () => {
 			if (demoActiveRef.current || lessonActiveRef.current) return;
-			// Not over Present, or over a press on it that is still waiting: the card comes when that is over.
-			if (presentOpenRef.current || window.__studioEarly?.name) { t = window.setTimeout(show, 500); return; }
+			// Not over Present, a menu or a sheet, or over an early press that is still waiting: the card comes when that is over.
+			if (presentOpenRef.current || window.__studioEarly?.name || document.querySelector('[data-state="open"]:is([role="dialog"],[role="menu"])')) { t = window.setTimeout(show, 500); return; }
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
 		};
 		t = window.setTimeout(show, 2500);
 		return () => window.clearTimeout(t);
 	}, []);
-	// Both cards preload the voice: Start and Next build the narrator inside their click.
-	React.useEffect(() => {
-		if (welcomeMode) loadTourVoice().catch(() => {});
-	}, [welcomeMode, loadTourVoice]);
 	const closeWelcome = React.useCallback(() => {
 		markWelcomed();
 		setWelcomeMode(null);
@@ -4613,6 +4621,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
 	const tourAfter = nextTour(endTour);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
+	// Both cards preload the voice and the clip list of the tour they start: Start and Next build the narrator inside their
+	// click, and the first line has its voice at once.
+	React.useEffect(() => {
+		if (welcomeMode) loadTourVoice().then((m) => (welcomeMode === 'start' ? m.warmTourVoice() : tourAfter && m.warmTourVoice(tourAfter.dir))).catch(() => {});
+	}, [welcomeMode, tourAfter, loadTourVoice]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;
 		// Inside the click: build the narrator for the next tour's folder now, so this gesture unlocks audio.
@@ -7084,6 +7097,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!open) setPaneReq(null);
 	};
 	const feedbackMounted = useLatch(feedbackOpen);
+	const appVersion = useVersionLine();
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
 	const cmdMounted = useLatch(cmdOpen);
@@ -10297,7 +10311,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}

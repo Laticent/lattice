@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 112752,
+	"bytes": 110448,
 	"lines": [
 		{
-			"key": "de25262f82d4",
+			"key": "80100b49ee60",
 			"text": "A theme sets the colors and type for the whole deck. Your words and layouts stay as they are.",
-			"file": "de25262f82d4.mp3",
-			"bytes": 33696,
-			"speechMs": 5549,
+			"file": "80100b49ee60.mp3",
+			"bytes": 33264,
+			"speechMs": 5490,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,82 +24,82 @@
 								"display": "A",
 								"spoken": "A",
 								"start": 0,
-								"end": 223,
+								"end": 221,
 								"charOffset": 0
 							},
 							{
 								"display": "theme",
 								"spoken": "theme",
-								"start": 223,
-								"end": 447,
+								"start": 221,
+								"end": 442,
 								"charOffset": 2
 							},
 							{
 								"display": "sets",
 								"spoken": "sets",
-								"start": 447,
-								"end": 670,
+								"start": 442,
+								"end": 663,
 								"charOffset": 8
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 670,
-								"end": 893,
+								"start": 663,
+								"end": 884,
 								"charOffset": 13
 							},
 							{
 								"display": "colors",
 								"spoken": "colors",
-								"start": 893,
-								"end": 1340,
+								"start": 884,
+								"end": 1325,
 								"charOffset": 17
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1340,
-								"end": 1563,
+								"start": 1325,
+								"end": 1546,
 								"charOffset": 24
 							},
 							{
 								"display": "type",
 								"spoken": "type",
-								"start": 1563,
-								"end": 1786,
+								"start": 1546,
+								"end": 1767,
 								"charOffset": 28
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1786,
-								"end": 2009,
+								"start": 1767,
+								"end": 1988,
 								"charOffset": 33
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2009,
-								"end": 2233,
+								"start": 1988,
+								"end": 2209,
 								"charOffset": 37
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 2233,
-								"end": 2456,
+								"start": 2209,
+								"end": 2430,
 								"charOffset": 41
 							},
 							{
 								"display": "deck.",
 								"spoken": "deck.",
-								"start": 2456,
-								"end": 2712,
+								"start": 2430,
+								"end": 2683,
 								"charOffset": 47
 							}
 						],
 						"start": 0,
-						"end": 3131,
+						"end": 3098,
 						"charOffset": 0
 					},
 					{
@@ -108,74 +108,74 @@
 							{
 								"display": "Your",
 								"spoken": "Your",
-								"start": 3311,
-								"end": 3534,
+								"start": 3276,
+								"end": 3497,
 								"charOffset": 53
 							},
 							{
 								"display": "words",
 								"spoken": "words",
-								"start": 3534,
-								"end": 3757,
+								"start": 3497,
+								"end": 3717,
 								"charOffset": 58
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3757,
-								"end": 3981,
+								"start": 3717,
+								"end": 3938,
 								"charOffset": 64
 							},
 							{
 								"display": "layouts",
 								"spoken": "layouts",
-								"start": 3981,
-								"end": 4204,
+								"start": 3938,
+								"end": 4159,
 								"charOffset": 68
 							},
 							{
 								"display": "stay",
 								"spoken": "stay",
-								"start": 4204,
-								"end": 4427,
+								"start": 4159,
+								"end": 4380,
 								"charOffset": 76
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 4427,
-								"end": 4650,
+								"start": 4380,
+								"end": 4601,
 								"charOffset": 81
 							},
 							{
 								"display": "they",
 								"spoken": "they",
-								"start": 4650,
-								"end": 4874,
+								"start": 4601,
+								"end": 4822,
 								"charOffset": 84
 							},
 							{
 								"display": "are.",
 								"spoken": "are.",
-								"start": 4874,
-								"end": 5130,
+								"start": 4822,
+								"end": 5075,
 								"charOffset": 89
 							}
 						],
-						"start": 3311,
-						"end": 5549,
+						"start": 3276,
+						"end": 5490,
 						"charOffset": 53
 					}
 				],
-				"duration": 5549
+				"duration": 5490
 			}
 		},
 		{
-			"key": "1c035429b286",
+			"key": "204952a503a3",
 			"text": "Click the palette icon to see every theme.",
-			"file": "1c035429b286.mp3",
-			"bytes": 16704,
-			"speechMs": 2730,
+			"file": "204952a503a3.mp3",
+			"bytes": 15552,
+			"speechMs": 2526,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -186,73 +186,73 @@
 								"display": "Click",
 								"spoken": "Click",
 								"start": 0,
-								"end": 195,
+								"end": 180,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 195,
-								"end": 389,
+								"start": 180,
+								"end": 360,
 								"charOffset": 6
 							},
 							{
 								"display": "palette",
 								"spoken": "palette",
-								"start": 389,
-								"end": 779,
+								"start": 360,
+								"end": 720,
 								"charOffset": 10
 							},
 							{
 								"display": "icon",
 								"spoken": "icon",
-								"start": 779,
-								"end": 1168,
+								"start": 720,
+								"end": 1081,
 								"charOffset": 18
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 1168,
-								"end": 1363,
+								"start": 1081,
+								"end": 1261,
 								"charOffset": 23
 							},
 							{
 								"display": "see",
 								"spoken": "see",
-								"start": 1363,
-								"end": 1557,
+								"start": 1261,
+								"end": 1441,
 								"charOffset": 26
 							},
 							{
 								"display": "every",
 								"spoken": "every",
-								"start": 1557,
-								"end": 2141,
+								"start": 1441,
+								"end": 1981,
 								"charOffset": 30
 							},
 							{
 								"display": "theme.",
 								"spoken": "theme.",
-								"start": 2141,
-								"end": 2364,
+								"start": 1981,
+								"end": 2188,
 								"charOffset": 36
 							}
 						],
 						"start": 0,
-						"end": 2730,
+						"end": 2526,
 						"charOffset": 0
 					}
 				],
-				"duration": 2730
+				"duration": 2526
 			}
 		},
 		{
-			"key": "d845cdf25385",
+			"key": "792e6f51e60c",
 			"text": "Themes are in Settings, under Appearance. I’ll switch one for you.",
-			"file": "d845cdf25385.mp3",
-			"bytes": 22176,
-			"speechMs": 3643,
+			"file": "792e6f51e60c.mp3",
+			"bytes": 26064,
+			"speechMs": 4281,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -263,47 +263,47 @@
 								"display": "Themes",
 								"spoken": "Themes",
 								"start": 0,
-								"end": 332,
+								"end": 390,
 								"charOffset": 0
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 332,
-								"end": 497,
+								"start": 390,
+								"end": 584,
 								"charOffset": 7
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 497,
-								"end": 663,
+								"start": 584,
+								"end": 779,
 								"charOffset": 11
 							},
 							{
 								"display": "Settings,",
 								"spoken": "Settings,",
-								"start": 663,
-								"end": 1019,
+								"start": 779,
+								"end": 1197,
 								"charOffset": 14
 							},
 							{
 								"display": "under",
 								"spoken": "under",
-								"start": 1181,
-								"end": 1512,
+								"start": 1387,
+								"end": 1777,
 								"charOffset": 24
 							},
 							{
 								"display": "Appearance.",
 								"spoken": "Appearance.",
-								"start": 1512,
-								"end": 2034,
+								"start": 1777,
+								"end": 2390,
 								"charOffset": 30
 							}
 						],
 						"start": 0,
-						"end": 2345,
+						"end": 2756,
 						"charOffset": 0
 					},
 					{
@@ -312,53 +312,53 @@
 							{
 								"display": "I’ll",
 								"spoken": "I’ll",
-								"start": 2479,
-								"end": 2644,
+								"start": 2913,
+								"end": 3107,
 								"charOffset": 42
 							},
 							{
 								"display": "switch",
 								"spoken": "switch",
-								"start": 2644,
-								"end": 2810,
+								"start": 3107,
+								"end": 3302,
 								"charOffset": 47
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 2810,
-								"end": 2976,
+								"start": 3302,
+								"end": 3497,
 								"charOffset": 54
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 2976,
-								"end": 3142,
+								"start": 3497,
+								"end": 3692,
 								"charOffset": 58
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 3142,
-								"end": 3332,
+								"start": 3692,
+								"end": 3915,
 								"charOffset": 62
 							}
 						],
-						"start": 2479,
-						"end": 3643,
+						"start": 2913,
+						"end": 4281,
 						"charOffset": 42
 					}
 				],
-				"duration": 3643
+				"duration": 4281
 			}
 		},
 		{
-			"key": "2d8890734b09",
+			"key": "25054789314f",
 			"text": "Pick a theme and watch the slides.",
-			"file": "2d8890734b09.mp3",
-			"bytes": 13248,
-			"speechMs": 2146,
+			"file": "25054789314f.mp3",
+			"bytes": 13680,
+			"speechMs": 2223,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -369,66 +369,66 @@
 								"display": "Pick",
 								"spoken": "Pick",
 								"start": 0,
-								"end": 214,
+								"end": 222,
 								"charOffset": 0
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 214,
-								"end": 428,
+								"start": 222,
+								"end": 444,
 								"charOffset": 5
 							},
 							{
 								"display": "theme",
 								"spoken": "theme",
-								"start": 428,
-								"end": 642,
+								"start": 444,
+								"end": 665,
 								"charOffset": 7
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 642,
-								"end": 856,
+								"start": 665,
+								"end": 887,
 								"charOffset": 13
 							},
 							{
 								"display": "watch",
 								"spoken": "watch",
-								"start": 856,
-								"end": 1070,
+								"start": 887,
+								"end": 1109,
 								"charOffset": 17
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1070,
-								"end": 1284,
+								"start": 1109,
+								"end": 1331,
 								"charOffset": 23
 							},
 							{
 								"display": "slides.",
 								"spoken": "slides.",
-								"start": 1284,
-								"end": 1744,
+								"start": 1331,
+								"end": 1807,
 								"charOffset": 27
 							}
 						],
 						"start": 0,
-						"end": 2146,
+						"end": 2223,
 						"charOffset": 0
 					}
 				],
-				"duration": 2146
+				"duration": 2223
 			}
 		},
 		{
-			"key": "2a3a286c8453",
+			"key": "5b734bcef72b",
 			"text": "Same slides, new look. Search “theme” to change it again.",
-			"file": "2a3a286c8453.mp3",
-			"bytes": 26928,
-			"speechMs": 4419,
+			"file": "5b734bcef72b.mp3",
+			"bytes": 21888,
+			"speechMs": 3592,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -439,33 +439,33 @@
 								"display": "Same",
 								"spoken": "Same",
 								"start": 0,
-								"end": 246,
+								"end": 200,
 								"charOffset": 0
 							},
 							{
 								"display": "slides,",
 								"spoken": "slides,",
-								"start": 246,
-								"end": 773,
+								"start": 200,
+								"end": 629,
 								"charOffset": 5
 							},
 							{
 								"display": "new",
 								"spoken": "new",
-								"start": 1013,
-								"end": 1259,
+								"start": 824,
+								"end": 1024,
 								"charOffset": 13
 							},
 							{
 								"display": "look.",
 								"spoken": "look.",
-								"start": 1259,
-								"end": 1541,
+								"start": 1024,
+								"end": 1253,
 								"charOffset": 17
 							}
 						],
 						"start": 0,
-						"end": 2003,
+						"end": 1628,
 						"charOffset": 0
 					},
 					{
@@ -474,52 +474,52 @@
 							{
 								"display": "Search",
 								"spoken": "Search",
-								"start": 2201,
-								"end": 2446,
+								"start": 1789,
+								"end": 1989,
 								"charOffset": 23
 							},
 							{
 								"display": "“theme”",
 								"spoken": "theme",
-								"start": 2446,
-								"end": 2692,
+								"start": 1989,
+								"end": 2188,
 								"charOffset": 30
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2692,
-								"end": 2938,
+								"start": 2188,
+								"end": 2388,
 								"charOffset": 38
 							},
 							{
 								"display": "change",
 								"spoken": "change",
-								"start": 2938,
-								"end": 3184,
+								"start": 2388,
+								"end": 2588,
 								"charOffset": 41
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 3184,
-								"end": 3430,
+								"start": 2588,
+								"end": 2788,
 								"charOffset": 48
 							},
 							{
 								"display": "again.",
 								"spoken": "again.",
-								"start": 3430,
-								"end": 3957,
+								"start": 2788,
+								"end": 3217,
 								"charOffset": 51
 							}
 						],
-						"start": 2201,
-						"end": 4419,
+						"start": 1789,
+						"end": 3592,
 						"charOffset": 23
 					}
 				],
-				"duration": 4419
+				"duration": 3592
 			}
 		}
 	]

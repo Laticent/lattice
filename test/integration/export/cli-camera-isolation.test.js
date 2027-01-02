@@ -59,14 +59,21 @@ test('a deck script that predefines FeybonPdfCompose does not replace the CLI ca
   }
 });
 
-test('the camera\'s read hook and globals are absent from the deck\'s world', { skip: skipUnlessCI(!fs.existsSync(BUNDLE), 'needs npm run build') }, async () => {
+/** A page of the CLI's own browser, closed whatever the test does. */
+async function withPage(run) {
   const puppeteer = require('puppeteer');
-  const { createCliCamera } = require('../../../lib/export/cli-camera.js');
   const launch = { headless: 'new', args: ['--no-sandbox'] };
   if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
   const browser = await puppeteer.launch(launch);
   try {
-    const page = await browser.newPage();
+    await run(await browser.newPage(), require('../../../lib/export/cli-camera.js').createCliCamera);
+  } finally {
+    await browser.close();
+  }
+}
+
+test('the camera\'s read hook and globals are absent from the deck\'s world', { skip: skipUnlessCI(!fs.existsSync(BUNDLE), 'needs npm run build') }, async () => {
+  await withPage(async (page, createCliCamera) => {
     await page.setViewport({ width: 320, height: 180 });
     await page.setContent('<section data-feybon-slide style="width:320px;height:180px;background:#c33"></section>');
     const cam = await createCliCamera(page, { bundlePath: BUNDLE });
@@ -74,7 +81,22 @@ test('the camera\'s read hook and globals are absent from the deck\'s world', { 
     assert.deepEqual(pngSize(shot), [320, 180]);
     const seen = await page.evaluate(() => ['__feybonCameraUri', '__feybonCameraRead', '__feybonCameraSettle', 'FeybonPdfCompose'].filter((k) => k in globalThis));
     assert.deepEqual(seen, [], 'nothing the camera holds is on the deck\'s window');
-  } finally {
-    await browser.close();
-  }
+  });
+});
+
+test('the command line names a picture that was read but cannot be drawn, once a slide', { skip: skipUnlessCI(!fs.existsSync(BUNDLE), 'needs npm run build') }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cam-undrawn-'));
+  const svg = (href) => `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="50" height="50" fill="#1010d0"/><image width="100" height="50" href="${href}"/></svg>`;
+  const good = `data:image/png;base64,${fs.readFileSync(path.join(ROOT, 'examples/media/picture-types/globex.png')).toString('base64')}`;
+  fs.writeFileSync(path.join(dir, 'good.svg'), svg(good));
+  fs.writeFileSync(path.join(dir, 'broken.svg'), svg('data:image/png;base64,iVBORw0KGgoAAAA'));
+  fs.writeFileSync(path.join(dir, 'page.html'), '<section data-feybon-slide style="width:320px;height:180px"><img src="good.svg"><img src="broken.svg"><img src="broken.svg"></section>');
+  await withPage(async (page, createCliCamera) => {
+    await page.goto(require('node:url').pathToFileURL(path.join(dir, 'page.html')).href);
+    const warnings = [];
+    const cam = await createCliCamera(page, { bundlePath: BUNDLE, warn: (m) => warnings.push(m) });
+    await cam.shoot(0, { scale: 1, type: 'png', opaque: true });
+    assert.equal(warnings.length, 1, warnings.join('\n'));
+    assert.match(warnings[0], /slide 1: a picture, or one inside it, could not be drawn.*broken\.svg \(it cannot be read: .*use a PNG\)$/);
+  }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
 });
