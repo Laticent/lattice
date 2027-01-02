@@ -678,8 +678,10 @@ feybon.studio changes only with a release. A push to `main` goes to the test add
 
 - **It follows the release by itself.** When **Release (publish)** has finished, **Publish the Studio (feybon.studio)**
   builds the new engine tag's own commit and publishes it, and the live check runs. Merging the release PR alone changes
-  only the test address. A release without a new engine version changes nothing: a Studio change reaches people only with
-  a changeset that moves `@laticent/feybon`.
+  only the test address.
+- **A Studio fix cannot be left behind.** feybon.studio needs a new engine version. When the Studio changed since the last
+  engine tag and no entry names `@laticent/feybon`, Release (prepare) says so and adds a patch. While a candidate is out
+  it only warns, because a patch would turn the candidate into the release; the next candidate takes the fix along.
 - **Candidates** go to feybon.studio until 1.0.0 is there. After that they stay on the test address.
 - **It never goes back.** `tools/studio-release.js` compares the tag with what feybon.studio serves and refuses an older
   one.
@@ -687,8 +689,20 @@ feybon.studio changes only with a release. A push to `main` goes to the test add
   the Studio still serves the old version after that, run the publish by hand.
 - **By hand, and after a publish that failed:** Actions → Publish the Studio (feybon.studio) → Run workflow, with the tag (`v1.0.1`).
 - **A bad release:** in Cloudflare, Workers & Pages → `feybon-studio` → Deployments, open the menu of the production
-  deployment before it and choose **Rollback to this deployment**. Nothing publishes the bad one again by itself. The
-  repair is the next release.
+  deployment before it and choose **Rollback to this deployment**. Each browser gets it at the next opening and keeps
+  its decks. The repair is the next release. Until then, do not re-run that release's runs: that publishes it again.
+- **Never re-run an old "Publish the Studio" run that a push started** (before rc.3). A re-run uses the old workflow and
+  would put that day's build on feybon.studio. GitHub allows it for 30 days.
+
+**An urgent Studio fix, from merge to people: about an hour and a half** (rc.2's run times, without waiting for a click).
+It releases everything on `main`, not only the fix. Look at the fix on the test address first. Your buttons:
+
+1. Actions → **Release (prepare)** → Run workflow. It adds the engine patch and opens the version PR, which merges by
+   itself (about 70 minutes).
+2. When npm holds the engine: npmjs.com → `@laticent/feybon` → Staged Packages → approve, with 2FA. The release run is red
+   until you do.
+3. Actions → **Release (publish)** → Run workflow, if step 2 was needed (4 minutes). Then feybon.studio follows by itself
+   (6 to 14 minutes), and people have the fix the next time they open the Studio.
 
 ## The GitHub release zip
 

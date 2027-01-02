@@ -79,7 +79,7 @@ jobs:
             exit 1
           fi
           git checkout --quiet --detach "$commit"
-          git checkout --quiet origin/main -- docs/e2e-live/site-has-no-studio.spec.ts
+          git checkout --quiet origin/main -- docs/e2e-live/site-has-no-studio.spec.ts docs/e2e-live/origins.ts docs/src/lib/studio-home.mjs
           echo "running the tests of $commit on $LIVE_STUDIO_URL"
 
       - uses: actions/setup-node@v4
@@ -154,7 +154,7 @@ jobs:
 
       # A hand-run against another URL or branch never files: it is a probe, not the alarm.
       - name: Open / append the rolling issue
-        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.ref == 'refs/heads/main' && inputs.url == ''
+        if: always() && (steps.run.outputs.failed == 'true' || steps.run.outcome != 'success') && github.ref == 'refs/heads/main' && inputs.url == '' && inputs.studio_url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -189,7 +189,7 @@ jobs:
       # Green again: say so on the open issue, with the pass count, so a person can close it.
       # Requires a real pass count, so a run that tested nothing cannot argue the alarm down.
       - name: Report a pass on the rolling issue
-        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.ref == 'refs/heads/main' && inputs.url == ''
+        if: always() && steps.run.outcome == 'success' && steps.run.outputs.failed == 'false' && github.ref == 'refs/heads/main' && inputs.url == '' && inputs.studio_url == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

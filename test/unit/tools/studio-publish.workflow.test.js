@@ -3,14 +3,12 @@
 // new trigger breaks that without an error anywhere, so it is held here.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const YAML = require('yaml');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { parse } = require('yaml');
 
-const GH = path.join(__dirname, '..', '..', '..', '.github');
-const read = (f) => YAML.parse(fs.readFileSync(path.join(GH, f), 'utf8'));
+const read = (f) => parse(readFileSync(join(__dirname, '../../../.github', f), 'utf8'));
 const release = read('workflows/studio-publish.yml');
 const toTest = read('workflows/studio-test-publish.yml');
 const live = read('workflows/live-check.yml');
@@ -59,11 +57,12 @@ test('no run that holds the Cloudflare key starts from a pull request, and the t
 });
 
 test('the shared recipe sends each target to its own branch, and refuses any other word', () => {
-  const run = (target) => {
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'publish-studio-')), 'out');
-    fs.writeFileSync(out, '');
-    const r = spawnSync('bash', ['-e', '-c', action.runs.steps.find((s) => s.id === 'to').run], { env: { PATH: process.env.PATH, TARGET: target, GITHUB_OUTPUT: out } });
-    return [r.status, fs.readFileSync(out, 'utf8')];
+  const script = action.runs.steps.find((s) => s.id === 'to').run;
+  // A scratch file stands in for the runner's output file; the wrapper prints what the script wrote there.
+  const wrapper = 'export GITHUB_OUTPUT=$(mktemp); bash -e -c "$SCRIPT" >/dev/null; code=$?; cat "$GITHUB_OUTPUT"; rm "$GITHUB_OUTPUT"; exit $code';
+  const run = (TARGET) => {
+    const r = spawnSync('bash', ['-c', wrapper], { encoding: 'utf8', env: { PATH: process.env.PATH, SCRIPT: script, TARGET } });
+    return [r.status, r.stdout];
   };
   assert.deepEqual(run('release'), [0, 'branch=main\nflag=\n']);
   assert.deepEqual(run('test'), [0, 'branch=test\nflag=--test\n']);

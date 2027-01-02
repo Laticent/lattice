@@ -51,8 +51,8 @@ and only for those who know it is there.
 
 ## 2. The test address, and how we release
 
-**Today every merge that touches the Studio goes to feybon.studio:** 12 to 23 times a day over the last five full
-days. That stops. Those merges go to `test.feybon.studio`, and only a release goes to feybon.studio. Release
+**Until this landed, every merge that touches the Studio went to feybon.studio:** 12 to 23 times a day over five full
+days. Now those merges go to `test.feybon.studio`, and only a release goes to feybon.studio. Release
 candidates go to feybon.studio until 1.0.0 is out; after that they stay on test.
 
 You, we and anyone who wants to help can use the test address. It is called "Feybon Test", changes many times a day,
@@ -93,9 +93,9 @@ Cloudflare, or the address shows the real Studio. No new hosting, no new key.
    token, and [such a push starts no other workflow](https://docs.github.com/en/actions/concepts/security/github_token).
    Starting it from the release itself would need `actions: write` beside the npm token; this way needs nothing new.
    `tools/studio-release.js` then refuses anything older than what feybon.studio serves.
-3. `live-check.yml` and `page-count-canary.yml` run after every publish and daily, against feybon.studio with the
-   tests on `main`. The live check must follow the address that was published, with the tests of that version. The
-   page count must skip test, where we count nothing. Otherwise both raise false alarms.
+3. `live-check.yml` follows the address that was published, with the tests of that version. `page-count-canary.yml`
+   skips test, where we count nothing, and holds feybon.studio to the loader of its own release. Otherwise both would
+   raise false alarms.
 4. The test build is the release build, marked when it is staged (`stage-studio-origin.mjs --test`): its address in the
    security policy, its own app name, a "Test" label on the logo, and "do not index" kept for search engines. Drive
    stays off because Google does not know the address: nobody adds it to the sign-in client's allowed origins.
@@ -118,9 +118,9 @@ It is just another release: one version is out, so there is one build to make.
 goes into `main` first, through the test address, then onto the tag. If nothing else was merged since the release, the
 two are the same, and we release `main`.
 
-It needs three changes: CI for that branch (today it runs only for pull requests into `main`), the two release
-workflows and their tool, and the `automation` environment, which holds the npm token and admits only `main`; that
-last one is yours. **Until a rehearsal has passed, an urgent fix releases `main`.**
+It needs four changes: CI for that branch (today it runs only for pull requests into `main`), the two release
+workflows and their tool, the Studio's publish and live check, which refuse a commit that is not on `main`, and the
+`automation` environment, which holds the npm token and admits only `main`; that last one is yours. **Until a rehearsal has passed, an urgent fix releases `main`.**
 
 **How someone reports a serious defect:** Send feedback, on either address. The report names the version and build
 (#4915). The owner decides what is urgent.

@@ -193,6 +193,16 @@ export function frozenUnhashed(dist, publicDir, files, headersText) {
 	return bad;
 }
 
+/** Turn a staged release copy into the test address's: every difference between the two is here. */
+function markAsTest(out, dist) {
+	const edit = (f, change) => fs.writeFileSync(path.join(out, f), change(fs.readFileSync(path.join(out, f), 'utf8')));
+	for (const f of walk(out).filter((n) => n.endsWith('.html'))) edit(f, withTestOrigins);
+	edit('index.html', asTestPage);
+	edit('site.webmanifest', (json) => `${JSON.stringify({ ...JSON.parse(json), name: TEST_NAME, short_name: TEST_NAME }, null, 2)}\n`);
+	// The build's own headers, `noindex` rule included. A crawler must be let in to read it, so robots.txt stays open.
+	fs.copyFileSync(path.join(dist, '_headers'), path.join(out, '_headers'));
+}
+
 export function stage(dist, out, publicDir = path.join(dist, '../public'), { test = false } = {}) {
 	if (!fs.existsSync(path.join(dist, 'studio/index.html'))) throw new Error(`${dist}/studio/index.html is missing: build the site first`);
 	fs.rmSync(out, { recursive: true, force: true });
@@ -205,27 +215,18 @@ export function stage(dist, out, publicDir = path.join(dist, '../public'), { tes
 	for (const f of files) {
 		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}
-	// The test address is not for search engines. A crawler must be let in to read `noindex`, so robots.txt stays open.
 	fs.writeFileSync(path.join(out, 'robots.txt'), STUDIO_ROBOTS);
-	const page = withManifestLink(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'), { required: true });
-	fs.writeFileSync(path.join(out, 'index.html'), test ? asTestPage(page) : page);
+	fs.writeFileSync(path.join(out, 'index.html'), withManifestLink(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'), { required: true }));
 	for (const f of KEEP_PAGES) {
 		const file = path.join(out, f);
 		if (fs.existsSync(file)) fs.writeFileSync(file, withManifestLink(fs.readFileSync(file, 'utf8')));
 	}
 	const redirects = redirectLines(files);
 	fs.writeFileSync(path.join(out, '_redirects'), `${redirects.join('\n')}\n`);
-	const headers = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
-	fs.writeFileSync(path.join(out, '_headers'), test ? headers : `${studioHeaders(headers)}\n`);
+	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
 	const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'site.webmanifest'), 'utf8'));
-	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify({ ...studioManifest(manifest), ...(test ? { name: TEST_NAME, short_name: TEST_NAME } : {}) }, null, 2)}\n`);
-	if (test) {
-		for (const f of walk(out).filter((n) => n.endsWith('.html'))) {
-			const html = fs.readFileSync(path.join(out, f), 'utf8');
-			const own = withTestOrigins(html);
-			if (own !== html) fs.writeFileSync(path.join(out, f), own);
-		}
-	}
+	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify(studioManifest(manifest), null, 2)}\n`);
+	if (test) markAsTest(out, dist);
 	writeSiteFiles(out);
 	return { redirects: redirects.length, files: files.length };
 }

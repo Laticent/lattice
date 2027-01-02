@@ -11,6 +11,12 @@ import { asTestPage, frozenUnhashed, HASHED_ASTRO_NAME, hostCacheControl, immuta
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
 
+/** Write a file of a made-up build, folders included. */
+const putIn = (dist) => (f, text) => {
+	fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
+	fs.writeFileSync(path.join(dist, f), text);
+};
+
 describe('stage-studio-origin', () => {
 	it('a page is an index.html outside the engine tree; the engine tree\'s frames are files the Studio loads', () => {
 		expect(isPage('index.html')).toBe(true);
@@ -155,10 +161,7 @@ describe('stage-studio-origin', () => {
 	it('stage() writes the Studio page to /index.html with only the manifest link added and drops every other page', () => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-'));
 		const dist = path.join(tmp, 'dist');
-		const put = (f, text) => {
-			fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
-			fs.writeFileSync(path.join(dist, f), text);
-		};
+		const put = putIn(dist);
 		put('index.html', 'landing');
 		const ICON = '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />';
 		put('studio/index.html', `<meta http-equiv="Content-Security-Policy" content="x">${ICON}studio`);
@@ -233,10 +236,7 @@ describe('stage-studio-origin', () => {
 		it('stage() leaves a release unmarked, and keeps the test copy out of search engines', () => {
 			const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-test-'));
 			const dist = path.join(tmp, 'dist');
-			const put = (f, text) => {
-				fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
-				fs.writeFileSync(path.join(dist, f), text);
-			};
+			const put = putIn(dist);
 			put('studio/index.html', PAGE.replace('<title>', '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" /><title>'));
 			put('offline/index.html', PAGE);
 			put('_headers', '/*\n  X-Robots-Tag: noindex\n/x/*\n  Cache-Control: no-store\n');

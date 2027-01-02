@@ -14,11 +14,13 @@
  *
  * WHY IT LOOKS ONLY AT THE RUN'S OWN COMMIT. After a bad release is rolled back at Cloudflare, the newest tag is still the
  * bad one. Release (publish) also runs for pushes that release nothing. Taking "the newest tag" then would put the bad
- * release back; the tag on that run's own commit cannot be it.
+ * release back. Only re-running that release's own run could still do it: RELEASE.md, "The Studio", says not to.
  */
 const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const { compareVersions, isVersion } = require('./npm-dist-tag.js');
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 const LIVE_URL = 'https://feybon.studio/';
 
@@ -38,7 +40,7 @@ function releaseIn(tags) {
  * Publish `release` over `live`? `publish` says so; `error` marks a request a person made that must fail out loud, where
  * an automatic run only has nothing to do. PURE.
  * @param {{ version: string, commit: string, onMain: boolean } | null} release
- * @param {{ version: string, commit: string }} live
+ * @param {{ version: string, commit: string } | null} live what feybon.studio serves; null only when there is no release
  * @param {boolean} byHand
  */
 function decide(release, live, byHand) {
@@ -63,25 +65,36 @@ async function readLive(get = fetch) {
   return live;
 }
 
-async function main(argv = process.argv.slice(2)) {
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-  const [flag, value] = argv;
-  if (argv.length !== 2 || !value || !['--at', '--tag'].includes(flag)) throw new Error('usage: studio-release.js --at <commit> | --tag v<version>');
-  const byHand = flag === '--tag';
-  if (byHand && releaseIn([value]) === null) throw new Error(`"${value}" is not a release tag like v1.0.1`);
-  if (!byHand && !/^[0-9a-f]{40}$/.test(value)) throw new Error(`"${value}" is not a commit`);
-  const version = releaseIn(byHand ? [value] : git('tag', '--points-at', value).split('\n'));
-  const commit = version && git('rev-parse', '--verify', `refs/tags/v${version}^{commit}`);
-  const onMain = Boolean(commit) && spawnSync('git', ['merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main']).status === 0;
-  const release = version && { version, commit, onMain };
-  const r = release || byHand ? decide(release, await readLive(), byHand) : decide(null, { version: '0.0.0', commit: '' }, false);
-  console.log(r.why);
-  if (r.error) throw new Error(r.why);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${r.why}\n`);
-  if (r.publish && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=v${release.version}\ncommit=${release.commit}\n`);
+/** `--at <commit>` or `--tag v<version>`, checked before git sees it. PURE. */
+function parseArgs(argv) {
+  const [flag, value = ''] = argv;
+  const shape = { '--at': /^[0-9a-f]{40}$/, '--tag': /^v\d/ }[flag];
+  if (argv.length !== 2 || !shape) throw new Error('usage: studio-release.js --at <commit> | --tag v<version>');
+  if (!shape.test(value) || (flag === '--tag' && !releaseIn([value]))) throw new Error(`"${value}" is not a ${flag === '--at' ? 'commit' : 'release tag like v1.0.1'}`);
+  return { byHand: flag === '--tag', value };
 }
 
-module.exports = { liveBuild, releaseIn, decide, readLive };
+/** The release these tags name, as git knows it, or null. */
+function releaseFromGit(tags) {
+  const version = releaseIn(tags);
+  if (!version) return null;
+  const commit = git('rev-parse', '--verify', `refs/tags/v${version}^{commit}`);
+  return { version, commit, onMain: spawnSync('git', ['merge-base', '--is-ancestor', commit, 'refs/remotes/origin/main']).status === 0 };
+}
+
+const append = (file, text) => file && fs.appendFileSync(file, text);
+
+async function main() {
+  const { byHand, value } = parseArgs(process.argv.slice(2));
+  const release = releaseFromGit(byHand ? [value] : git('tag', '--points-at', value).split('\n'));
+  const r = decide(release, release && (await readLive()), byHand);
+  console.log(r.why);
+  if (r.error) throw new Error(r.why);
+  append(process.env.GITHUB_STEP_SUMMARY, `${r.why}\n`);
+  if (r.publish) append(process.env.GITHUB_OUTPUT, `tag=v${release.version}\ncommit=${release.commit}\n`);
+}
+
+module.exports = { liveBuild, parseArgs, releaseIn, decide, readLive };
 
 if (require.main === module) {
   main().catch((e) => {

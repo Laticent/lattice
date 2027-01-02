@@ -227,7 +227,7 @@ visit.
   Cloudflare refuses, and it sees it late: a site goes red once its last counted page load is 72 hours old. The window
   is 72 hours, not 24, because at today's few page loads a day a quiet day is ordinary. Without the secret that check
   fails.
-- **After a deploy** it checks only the site that deployed, against `main` (never the triggering run's commit: the job
+- **After a deploy** it checks only the site that deployed, against `main`; feybon.studio serves the last release, so its page is held to its own loader (never the triggering run's commit: the job
   can write issues). Failing page, report and beacon checks retry for 12 minutes, because the CDN serves the old page
   for up to 10; daily and hand runs check both sites and retry them for 2 minutes. The counts are read once, after the
   retries: waiting cannot change them.

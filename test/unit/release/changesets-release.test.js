@@ -164,6 +164,7 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
 
   test('nothing pending is refused, not released empty', (t) => {
     const f = fixture(t);
+    f.git('tag', 'v1.0.0');
     assert.throws(() => release.versionPrepare(f.dir, { dry: false, date: '2026-12-01', engine: { version: '1.0.0' }, lock: false }), /nothing to release/);
   });
 });
@@ -459,6 +460,7 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
 
   test('a library bump alone cannot turn rc.1 into 1.0.0 (real `changeset version`)', (t) => {
     const f = fixture(t, { engineVersion: RC });
+    f.git('tag', `v${RC}`);
     release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-29' });
     // battuta 0.1.0 → 0.2.0 leaves the engine's ^0.1.0, so Changesets patches the engine, and patch(rc.1) is 1.0.0.
     f.write('.changeset/lib.md', '---\n"@laticent/battuta": minor\n---\n\nA library change.\n');
@@ -1063,5 +1065,57 @@ describe('the unscoped names release in lockstep with the engine', () => {
     const planned = r.published.map((p) => p.name);
     for (const name of Object.keys(LOCKSTEP)) assert.ok(planned.includes(name), `${name} is planned`);
     assert.ok(r.tags.includes(`feybon@${f.version(ENGINE)}`) && r.tags.includes(`faybon@${f.version(ENGINE)}`));
+  });
+});
+
+describe('the Studio goes along: feybon.studio changes only with a new engine version', () => {
+  const LIB = '---\n"@laticent/battuta": patch\n---\n\nA library fix.\n';
+  const prepare = (f, opts = {}) => release.versionPrepare(f.dir, { dry: false, date: '2027-02-01', engine: { version: f.version(ENGINE) }, lock: false, ...opts });
+  /** A released engine, then `files` changed on main. */
+  function after(t, files, { engineVersion = '1.0.0', tag = true } = {}) {
+    const f = fixture(t, { engineVersion });
+    f.write('packages/feybon/CHANGELOG.md', `# @laticent/feybon\n\nIntro paragraph.\n\n## ${engineVersion}\n`);
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', 'release');
+    if (tag) f.git('tag', `v${engineVersion}`);
+    for (const [name, text] of Object.entries(files)) f.write(name, text);
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', 'change', '--allow-empty');
+    return f;
+  }
+
+  test('a Studio fix beside a library release, or alone, brings an engine patch', (t) => {
+    for (const files of [{ 'docs/src/components/studio/Fix.tsx': 'x', '.changeset/lib.md': LIB }, { 'docs/src/components/studio/Fix.tsx': 'x' }]) {
+      const f = after(t, files);
+      assert.equal(prepare(f).name, 'v1.0.1');
+      assert.equal(f.version(ENGINE), '1.0.1');
+      assert.match(f.read('packages/feybon/CHANGELOG.md'), /^- The Studio at feybon\.studio gets its latest fixes/m);
+      assert.ok(!fs.existsSync(path.join(f.dir, '.changeset/the-studio-goes-along.md')));
+    }
+  });
+
+  test('no patch for what nobody sees in the Studio: a site page, a test, a note', (t) => {
+    const f = after(t, { 'docs/src/content/docs/a.mdx': 'x', 'docs/src/lib/a.test.ts': 'x', 'docs/src/lib/README.md': 'x', 'engineering/a.md': 'x', '.changeset/lib.md': LIB });
+    assert.match(prepare(f).name, /^libraries-/);
+    assert.equal(f.version(ENGINE), '1.0.0');
+    assert.throws(() => prepare(after(t, { 'docs/src/content/docs/a.mdx': 'x' })), /nothing to release/);
+  });
+
+  test('an engine entry already takes the Studio along: no second line', (t) => {
+    const f = after(t, { 'docs/src/a.ts': 'x', '.changeset/e.md': `---\n"${ENGINE}": minor\n---\n\nA new chart.\n` });
+    assert.equal(prepare(f).name, 'v1.1.0');
+    assert.doesNotMatch(f.read('packages/feybon/CHANGELOG.md'), /The Studio at/);
+  });
+
+  test('while a candidate is out it is not promoted by this, and the release says what stays behind', (t) => {
+    const f = after(t, { 'docs/src/a.ts': 'x', '.changeset/lib.md': LIB }, { engineVersion: '1.0.0-rc.3' });
+    const warn = t.mock.method(console, 'warn', () => {});
+    assert.match(prepare(f).name, /^libraries-/);
+    assert.equal(f.version(ENGINE), '1.0.0-rc.3');
+    assert.match(warn.mock.calls.map((c) => c.arguments[0]).join('\n'), /feybon\.studio stays as it is until the next candidate or 1\.0\.0/);
+  });
+
+  test('without the last tag it stops: it cannot tell', (t) => {
+    assert.throws(() => prepare(after(t, { '.changeset/lib.md': LIB }, { tag: false })), /no tag v1\.0\.0/);
   });
 });

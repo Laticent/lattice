@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { BEACONS, withPolicy } from './csp.mjs';
-import { ACCOUNT_ID, beaconProblems, countedProblems, PAGES, pageProblems, policyOf, report, reportProblems, runChecks, SITE_TAGS } from './page-count-canary.mjs';
-import { BEACON_SRC, LOADER_TAG, REPORT_ORIGIN, SITE_TOKENS, withLoader } from './web-analytics.mjs';
+import { ACCOUNT_ID, beaconProblems, countedProblems, PAGES, pageProblems, policyOf, releasedPageProblems, report, reportProblems, runChecks, SITE_TAGS } from './page-count-canary.mjs';
+import { BEACON_SRC, BEACON_SRI, LOADER_TAG, REPORT_ORIGIN, SITE_TOKENS, withLoader } from './web-analytics.mjs';
 
 const OWN = ['https://feybon.com', 'https://feybon.studio'];
 const SKELETON = '<!doctype html><html><head><meta charset="utf-8"><title>t</title></head><body>hi</body></html>';
@@ -47,6 +47,23 @@ describe('page-count canary: a live page', () => {
 		const problems = pageProblems(stale).join('\n');
 		expect(problems).toMatch(/none current/);
 		expect(problems).toMatch(/lacks the loader’s hash/);
+	});
+
+	it('feybon.studio serves a release older than main: its own loader passes, and a broken one still fails', async () => {
+		const older = (from, to) => withPolicy(withLoader(SKELETON).replaceAll(from, to), BEACONS[BEACON_SRC], OWN);
+		// Another loader than main's, whole in itself. The same page on feybon.com, which follows main, is a fault.
+		const changed = older('navigator.webdriver', 'navigator.webdriver||0');
+		expect(pageProblems(changed)).not.toEqual([]);
+		expect(releasedPageProblems(changed, 'feybon.studio')).toEqual([]);
+		expect(releasedPageProblems(older(SITE_TOKENS['feybon.studio'], '0'.repeat(32)), 'feybon.studio').join()).toMatch(/lacks the token/);
+		expect(releasedPageProblems(SKELETON, 'feybon.studio').join()).toMatch(/0 on the page/);
+		expect(releasedPageProblems(withLoader(SKELETON), 'feybon.studio').join()).toMatch(/the page has none/);
+		expect(releasedPageProblems(built().replace(/'sha256-[^']+'/g, ''), 'feybon.studio').join()).toMatch(/loader’s hash/);
+		// A release that names an older beacon file: that file is read, and its bytes must match what the page asks for.
+		const oldFile = (sri) => withPolicy(withLoader(SKELETON).replace(BEACON_SRC, `${BEACON_SRC}-old`).replace(BEACON_SRI, sri), { 'script-src': [`${BEACON_SRC}-old`], 'connect-src': [REPORT_ORIGIN] }, OWN);
+		const problems = async (page) => (await runChecks(site({ 'https://feybon.studio': () => new Response(page) }), { ...OPTS, sites: ['feybon.studio'] })).flatMap((r) => r.problems);
+		expect(await problems(oldFile(SRI))).toEqual([]);
+		expect((await problems(oldFile(BEACON_SRI))).join()).toMatch(/its bytes changed/);
 	});
 
 	it('fails a page whose policy does not admit the beacon or its report host', () => {

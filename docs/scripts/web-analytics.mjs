@@ -90,6 +90,9 @@ export function withLoader(html) {
 	return clean.slice(0, at) + LOADER_TAG + clean.slice(at);
 }
 
+/** The source of every loader on the page, current or not. PURE. */
+export const loadersIn = (html) => (html.match(LOADER_RE) ?? []).map((tag) => tag.slice(tag.indexOf('>') + 1, tag.lastIndexOf('<')));
+
 /** How many loaders the page carries, whether one is the current loader, and whether the page should carry one. PURE. */
 export function loaderState(html) {
 	return { count: (html.match(LOADER_RE) ?? []).length, current: html.includes(LOADER_TAG), wanted: !REDIRECT_RE.test(html) && /<\/head>/i.test(html) };

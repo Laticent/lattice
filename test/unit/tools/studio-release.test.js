@@ -2,7 +2,7 @@
 // publishes, so a rule that always refuses (or never does) fails.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { decide, liveBuild, readLive, releaseIn } = require('../../../tools/studio-release.js');
+const { decide, liveBuild, parseArgs, readLive, releaseIn } = require('../../../tools/studio-release.js');
 
 const A = 'a'.repeat(40);
 const live = (version, commit = 'bbbbbbb') => ({ version, commit });
@@ -45,6 +45,12 @@ test('a run that released nothing publishes nothing', () => {
   assert.equal(releaseIn(['']), null);
   assert.equal(releaseIn(['@laticent/battuta@0.1.1', '@laticent/feybon@1.0.1', 'feybon@1.0.1']), null);
   assert.equal(releaseIn(['@laticent/feybon@1.0.1', 'v1.0.1']), '1.0.1');
+});
+
+test('only a whole commit or a release tag is taken', () => {
+  assert.deepEqual(parseArgs(['--tag', 'v1.0.1']), { byHand: true, value: 'v1.0.1' });
+  assert.deepEqual(parseArgs(['--at', A]), { byHand: false, value: A });
+  for (const bad of [[], ['--tag'], ['--tag', ''], ['--tag', '1.0.1'], ['--tag', 'v1;ls'], ['--at', 'main'], ['--at', '--all'], ['--x', A], ['--at', A, 'x']]) assert.throws(() => parseArgs(bad), undefined, bad.join(' '));
 });
 
 test('the live version is read from the page, and a page that does not say it publishes nothing', async () => {
