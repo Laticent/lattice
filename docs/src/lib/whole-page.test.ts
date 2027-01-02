@@ -16,6 +16,7 @@ function page() {
 		performance: { getEntriesByType: () => files },
 		setInterval,
 		clearInterval,
+		getComputedStyle: () => ({ visibility: 'visible' }),
 	};
 	installWholePage(win as unknown as Window & typeof globalThis);
 	return {
@@ -66,6 +67,31 @@ describe('installWholePage', () => {
 		await second(300);
 		expect(p.line()).toBeNull();
 		expect(p.reload).not.toHaveBeenCalled();
+	});
+
+	// A screen 800 px high, the card 62 px high and 12 px from its foot, a button at 700 to 744.
+	const rect = (top: number, height: number) => ({ left: 0, right: 300, width: 300, top, height, bottom: top + height }) as DOMRect;
+	const withButton = async (cardTop: (up: number) => number) => {
+		const p = page();
+		p.root.ownerDocument.body.insertAdjacentHTML('beforeend', '<button>Next</button>');
+		const next = p.root.querySelector('button') as HTMLButtonElement;
+		next.getBoundingClientRect = () => rect(700, 44);
+		await second(8);
+		const at = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			return rect(cardTop(Number.parseFloat(this.style.marginBottom)), 62);
+		});
+		await second(2);
+		const raised = (p.line() as HTMLElement).style.marginBottom;
+		at.mockRestore();
+		return raised;
+	};
+
+	it('stands 12 px above a button that would lie under it', async () => {
+		expect(await withButton((up) => 726 - up)).toBe('100px');
+	});
+
+	it('goes back to the foot, and never hangs, where nothing it does moves it clear', async () => {
+		expect(await withButton(() => 726)).toBe('0px');
 	});
 
 	it('says nothing on a page that keeps arriving, however slowly, or whose files do', async () => {

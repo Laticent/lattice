@@ -25,23 +25,23 @@ export function installWholePage(win) {
 	// The lowest place where it lies on no button. What is under it on a page that can still scroll comes out by scrolling. Asked again
 	// every second: the page may still be coming, and a phone turns.
 	const place = () => {
-		line.style.bottom = 'max(12px,env(safe-area-inset-bottom))';
-		const tall = win.innerHeight;
-		if (win.scrollY + tall < doc.documentElement.scrollHeight - 1) return;
-		const low = line.style.bottom;
+		line.style.marginBottom = '0px';
+		if (win.scrollY + win.innerHeight < doc.documentElement.scrollHeight - 1) return;
 		const buttons = [...doc.querySelectorAll('a[href],button,input,select,textarea')].filter((b) => !line.contains(b) && win.getComputedStyle(b).visibility === 'visible').map((b) => b.getBoundingClientRect());
-		for (;;) {
+		let up = 0;
+		// Counted, so no page can hold it here for good.
+		for (let tries = 0; tries < 20; tries++) {
 			const at = line.getBoundingClientRect();
 			const under = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top < at.bottom && b.bottom > at.top);
 			if (!under.length) return;
 			const top = Math.min(...under.map((b) => b.top));
-			// No free place: the foot is the least bad one.
-			if (top - at.height < 24) {
-				line.style.bottom = low;
-				return;
-			}
-			line.style.bottom = `${tall - top + 12}px`;
+			if (top - at.height < 24) break;
+			// By how far it is from there, so it holds whatever height a pinched page reports.
+			up += at.bottom - top + 12;
+			line.style.marginBottom = `${up}px`;
 		}
+		// No free place: the foot is the least bad one.
+		line.style.marginBottom = '0px';
 	};
 	const timer = win.setInterval(() => {
 		now++;
@@ -72,7 +72,10 @@ export function installWholePage(win) {
 		const [reload, close] = line.querySelectorAll('button');
 		reload.onclick = () => win.location.reload();
 		// It lies over the foot of what did arrive. Once closed it stays away.
-		close.onclick = () => line.remove();
+		close.onclick = () => {
+			line.remove();
+			win.clearInterval(timer);
+		};
 		place();
 	}, 1000);
 }
