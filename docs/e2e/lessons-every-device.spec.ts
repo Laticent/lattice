@@ -539,19 +539,35 @@ for (const [name, by, use] of [
 
 // A PRESS ON A CONTROL THE LINE NAMES is doing what the lesson says. It goes on, and the lesson still finishes.
 // FIX ALL ON A DECK WITH NOTHING TO FIX brings a slide that needs it, and ends by saying how to take it out again: "twice".
-test('two presses of Undo take out the slide that fix-all brought, and leave the deck as it was', async ({ page }) => {
-	await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), TITLED);
-	await page.goto('/studio/?lesson=fix-all');
-	await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
-	const said = await follow(page, 'mouse');
-	expect(said).toContain(LESSON_LINES['fix-all'].nothing);
-	expect(said.at(-1)).toBe(LESSON_LINES['fix-all'].sample);
-	expect(await deckText(page)).toContain('Three bets');
-	await shown(page, UNDO).click();
-	await expect.poll(() => deckText(page)).toContain('**Speed.**');
-	await shown(page, UNDO).click();
-	await expect.poll(async () => (await deckText(page)).trim()).toBe(TITLED.trim());
-});
+for (const [start, seed, by, use] of [
+	['one slide', TITLED, 'mouse', {}],
+	['someone who only watches', TITLED, 'nobody', {}],
+	['a longer deck', `${TITLED}\n---\n\n## What next\n\nWe decide in May.\n`, 'mouse', {}],
+	['a phone', TITLED, 'finger', PHONE],
+	['a phone, only watched', TITLED, 'nobody', PHONE],
+	['a blank deck', null, 'mouse', {}],
+] as const)
+	test(`two presses of Undo take out the slide that fix-all brought, and leave the deck as it was: ${start}`, async ({ browser }) => {
+		const context = await browser.newContext(use);
+		const page = await context.newPage();
+		let said: string[];
+		if (seed === null) said = await fromBlank(page, 'fix-all', by);
+		else {
+			await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), seed);
+			await page.goto('/studio/?lesson=fix-all');
+			await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+			said = await follow(page, by);
+		}
+		expect(said).toContain(LESSON_LINES['fix-all'].nothing);
+		expect(said.at(-1)).toBe(LESSON_LINES['fix-all'].sample);
+		expect(await openDeckText(page)).toContain('Three bets');
+		await shown(page, UNDO).click();
+		await expect.poll(() => openDeckText(page)).toContain('**Speed.**');
+		await shown(page, UNDO).click();
+		await expect.poll(async () => (await openDeckText(page)).trim()).toBe((seed ?? '').trim());
+		await expect(shown(page, UNDO)).toBeDisabled();
+		await context.close();
+	});
 
 test('Undo pressed while that line is said is doing what it says, and the lesson is done', async ({ page }) => {
 	await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), TITLED);
