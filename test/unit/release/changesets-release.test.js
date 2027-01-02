@@ -19,7 +19,7 @@ const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const release = require('../../../tools/release.js');
-const { PUBLISH_SET, IGNORED, ENGINE, LOCKSTEP, publishSetProblems } = require('../../../tools/release-packages.js');
+const { PUBLISH_SET, IGNORED, ENGINE, LOCKSTEP, publishable, publishSetProblems } = require('../../../tools/release-packages.js');
 const { changesetProblems } = require('../../../tools/changesets.js');
 const { fragmentProblems } = require('../../../tools/changelog.js');
 
@@ -140,6 +140,25 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
     assert.match(fs.readFileSync(log, 'utf8'), /^## 0\.2\.0$/m);
     assert.equal(f.version('@laticent/veduta'), '0.1.0', 'one without a changeset stays');
     assert.ok(!fs.existsSync(path.join(f.dir, 'libs/veduta/CHANGELOG.md')), 'and gets no section');
+  });
+
+  test('a public library outside the publish set is not publishable, and the release says so', (t) => {
+    const f = fixture(t);
+    const file = 'libs/cenno/package.json';
+    const { private: _, ...open } = JSON.parse(f.read(file));
+    f.write(file, JSON.stringify(open, null, 2));
+    assert.ok(!publishable(f.dir).some((p) => p.name === UNPUBLISHED), 'the list decides, not the missing `private` flag');
+    assert.ok(publishSetProblems({ strict: true, root: f.dir }).some((p) => p.includes(UNPUBLISHED)), 'and the strict check names it');
+  });
+
+  test('every library that publishes carries its changelog, and its README imports nothing by a local path', () => {
+    // A version goes out once: a file missing from it, or an example that cannot resolve, stays wrong for good.
+    for (const p of publishable().filter((x) => !LOCKSTEP[x.name] && x.name !== ENGINE)) {
+      const { files } = JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8'));
+      assert.ok(files.includes('CHANGELOG.md'), `${p.name}: "files" leaves out CHANGELOG.md`);
+      const readme = fs.readFileSync(path.join(p.dir, 'README.md'), 'utf8');
+      assert.doesNotMatch(readme, /(from |import\()'(\.\/(index|react)|…)/, `${p.name}: a README example imports from this repository's folders`);
+    }
   });
 
   test('nothing pending is refused, not released empty', (t) => {

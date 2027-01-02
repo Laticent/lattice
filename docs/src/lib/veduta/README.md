@@ -13,7 +13,7 @@ holds no DOM, no framework and no idea what a unit is. You tell it where the rea
 view can see; it tells you **which units to mount, at what fidelity, in what order**. Your code does
 the mounting. It has zero dependencies and costs the same at 120 units as at 100,000.
 
-Design and measurements: `engineering/decisions/2026-10-16-preview-as-library-audit.md`.
+Design and measurements: [`engineering/decisions/2026-10-16-preview-as-library-audit.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-preview-as-library-audit.md).
 
 ## Install
 
@@ -110,7 +110,7 @@ The Studio asks for `pip` with a `paged` stage: one preview frame, re-pointed as
 - **It costs a resident document.** A neighbor frame would be kept and re-pointed, as the pool's are, so it is one more live engine document for as long as the Studio is open: about 11 MB on WebKit (`preview-pool.tsx`). Under the rail's arithmetic today it takes no tile from the map, because the stage's cost is added to the cap as well as charged to it; it costs memory, not tiles.
 - **With the map open, the neighbors are already live tiles**, so the reader sees what is next without the stage mounting it. The map is off by default, so this reason only holds once a reader opens it.
 
-So `stageUnits` is always the focus. The stage's price (`stage: { cost }`) is charged and then added back to the cap, so in production it binds nothing: it is core API with no caller that proves it, and must be proven or removed before the package is published. A host whose stage is `scrolled` (the Playground's filmstrip) is the `multi` caller, and it is in production.
+So `stageUnits` is always the focus. The stage's price (`stage: { cost }`) is charged and then added back to the cap, so in production it binds nothing. The unit tests cover it, but no app has relied on it yet: treat the stage's price as unproven, and expect that it may change before Veduta 1.0. A host whose stage is `scrolled` (the Playground's filmstrip) is the `multi` caller, and it is in production.
 
 ## License
 

@@ -356,7 +356,7 @@ range, Changesets patches the engine, and `tools/release.js` refuses that run, s
 release only ever ships on an engine changeset. `X.Y.Z` publishes under `latest`.
 
 **The candidate's release-day steps** are rc.1's list below with these changes:
-step 1's `release:dry` prints `CANDIDATE X.Y.Z-rc.N`, not `BOOTSTRAP`; step 3 is
+step 1's `release:dry` prints `CANDIDATE X.Y.Z-rc.N`; step 3 is
 not needed (rc.1 already published past the August tag; the real `1.0.0` still
 needs it); the release PR is `release: vX.Y.Z-rc.N`; step 5 publishes only the
 packages whose version is not on npm yet (the engine, any library a changeset
@@ -378,9 +378,7 @@ to publish until the August `v1.0.0` tag is retired.
 **Release-day steps (issue #3449):**
 
 1. Every blocker on #3449 is checked off and `main` is green. `npm run release:dry`
-   on a synced `main` prints `BOOTSTRAP` and the fourteen packages, with no
-   warning. (A warning naming `segno-markdown` or `segno-languages` means the Segno
-   rename has not merged.)
+   on a synced `main` names the packages the release will publish, with no warning.
 2. `NPM_TOKEN` is listed under Settings → Environments → `automation`. Never read
    or print it.
 3. Retire the August tag: **Actions → Retire the August tag → Run workflow** on
@@ -397,10 +395,9 @@ to publish until the August `v1.0.0` tag is retired.
    (`release: v1.0.0`) auto-merges through the queue. Between step 3 and this PR
    merging, nothing else publishes: Release (publish) runs on a push only for a
    commit titled `release: …`.
-5. Release (publish) runs by itself: fourteen `npm publish --provenance` runs
-   (the twelve libraries with no `@laticent/*` dependency first, then `cadenza`,
-   then the engine), fifteen tags (one `<name>@<version>` per package, plus
-   `v1.0.0`) and the `v1.0.0` GitHub Release.
+5. Release (publish) runs by itself: one `npm publish --provenance`
+   per package the release PR names (libraries first, each after the ones it depends on, then the
+   engine, then `feybon`, then `faybon`), one `<name>@<version>` tag per package, `v1.0.0` and the `v1.0.0` GitHub Release.
 6. From a clean folder: `npx @laticent/feybon deck.md deck.pdf` renders.
 7. Move the packages to trusted publishing, then retire `NPM_TOKEN`. Follow
    [Trusted publishing: the owner's npmjs.com steps](#trusted-publishing-the-owners-npmjscom-steps).
@@ -487,7 +484,8 @@ it publishes.
 2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
    11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
 3. No more than two days before the release, run this loop. Cut the list to the packages the
-   release PR names; as written, it covers all twenty-two. To see the calls without creating
+   release PR names that are already on npm (npm refuses a publisher for a package that does not
+   exist yet; a new one gets its publisher after its first publish). As written, it covers all twenty-two. To see the calls without creating
    anything, run it once with `--dry-run` added:
 
    ```sh

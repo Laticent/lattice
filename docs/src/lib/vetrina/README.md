@@ -34,7 +34,7 @@ React is an optional peer, needed only for `@laticent/vetrina/react`.
 <input id="title" />
 
 <script type="module">
-  import { run, scene } from './vetrina/dist/index.mjs'; // the shipped ESM build
+  import { run, scene } from './node_modules/@laticent/vetrina/dist/index.mjs'; // the shipped ESM build
 
   // Your app's real setters. Vetrina names nothing in here — it's your bag.
   const actions = {
@@ -427,7 +427,7 @@ under the caption (`docs/src/components/studio/tour-chrome.ts`).
 hand Vetrina something that answers `getBoundingClientRect()` and nothing else, and the reveal is
 a no-op for it. That is how the Studio's Present guide aims at regions inside the preview iframe
 without the tour ever scrolling the slide
-(`engineering/decisions/2026-09-13-vetrina-reveals-its-target.md`).
+([`engineering/decisions/2026-09-13-vetrina-reveals-its-target.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-13-vetrina-reveals-its-target.md)).
 
 **How to say "gone".** A `RectSource` has to return a `DOMRect`, so it cannot answer `null`.
 Answer with a **zero-area rect** instead — that is the word for "this is nowhere now", and
@@ -655,8 +655,11 @@ separately spin-off-able (an import gate enforces it). Vetrina's one dependency 
 `@laticent/battuta`, the timing-track format both speak: a plan is the format's `CaptionTrack`. So narration arrives the way audio arrives
 in Suono — as something you wire in.
 
+The narrator is a small adapter you keep in your own app; it is not in this package. Feybon's is
+[`docs/src/lib/vetrina-narration/cadenza-narrator.ts`](https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-narration/cadenza-narrator.ts), to copy or adapt:
+
 ```ts
-import { cadenzaNarrator } from '…/lib/vetrina-narration/cadenza-narrator';
+import { cadenzaNarrator } from './cadenza-narrator';
 
 run({ root, actions, play, narrate: cadenzaNarrator({ pace: 'moderate' }) });
 ```
@@ -819,7 +822,7 @@ and teardown on unmount — while you supply the run config at `start()` time (s
 over the freshest state):
 
 ```tsx
-import { useWalkthrough } from '…/lib/vetrina/react';
+import { useWalkthrough } from '@laticent/vetrina/react';
 
 function Panel() {
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -845,7 +848,7 @@ loader instead and fetches the engine on the first `start()`; import only this h
 and the bundler splits the engine into its own chunk:
 
 ```tsx
-const demo = useLazyWalkthrough(rootRef, configure, () => import('…/lib/vetrina/index.js'));
+const demo = useLazyWalkthrough(rootRef, configure, () => import('@laticent/vetrina'));
 demo.start().catch(() => toast('The tour could not start.'));
 ```
 
