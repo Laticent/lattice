@@ -2525,6 +2525,19 @@ describe('check-ownership', () => {
       assert.equal(run({ 'b.js': "import * as cm from '@codemirror/view';\nconst v = new cm.EditorView({ parent });\n" }), 1);
       assert.equal(run({ 'c.js': "import { EditorView as View } from '@codemirror/view';\nconst v = new View({ parent });\n" }), 1);
     });
+    test('handing the class on under another name is caught', () => {
+      const cm = "import { EditorView } from '@codemirror/view';\n";
+      assert.equal(run({ 'f.ts': `${cm}const V = EditorView;\nnew V({});\n` }), 1);
+      assert.equal(run({ 'g.ts': `${cm}class Mine extends EditorView {}\n` }), 1);
+      assert.equal(run({ 'h.ts': "const { EditorView: V } = await import('@codemirror/view');\nnew V({});\n" }), 1);
+      assert.equal(run({ 'i.ts': "export { EditorView } from '@codemirror/view';\n" }), 1);
+      assert.equal(run({ 'j.ts': "export * from '@codemirror/view';\n" }), 1);
+      assert.equal(run({ 'k.astro': `<script>\n${cm}new EditorView({});\n</script>\n` }), 1);
+    });
+    test('using the class without making an editor is fine', () => {
+      const body = "import { EditorView } from '@codemirror/view';\ntype V = EditorView;\nconst look = EditorView.theme({});\nlet view: EditorView | null = null;\nconst props = { view: x as EditorView };\n";
+      assert.equal(run({ 'l.ts': body }), 0);
+    });
     test('the maker may, a comment may, and ProseMirror may', () => {
       assert.equal(run({ 'new-editor.ts': "import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [tapKeepsCaret(), typedTextFirst] });\n" }), 0);
       assert.equal(run({ 'd.ts': "import { EditorView } from '@codemirror/view';\n// never new EditorView( here\n" }), 0);

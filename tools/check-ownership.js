@@ -12106,7 +12106,7 @@ function listUndoScanFiles(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, ent.name);
     if (ent.isDirectory()) listUndoScanFiles(p, out);
-    else if (/\.(?:ts|tsx|js|mjs)$/.test(ent.name) && !TEST_FILE.test(ent.name)) out.push(p);
+    else if (/\.(?:ts|tsx|js|jsx|mjs|astro)$/.test(ent.name) && !TEST_FILE.test(ent.name)) out.push(p);
   }
   return out;
 }
@@ -12168,7 +12168,16 @@ function checkFiloCommitPath(errors, { shell = FILO_COMMIT_SHELL, roots = FILO_U
 // which adds it, and every editor comes from there. ProseMirror has an EditorView too; its files import it from prosemirror-view.
 const EDITOR_MAKER = path.join(ROOT, 'docs', 'src', 'lib', 'new-editor.ts');
 const CM_VIEW_RE = /['"]@codemirror\/view['"]|from\s+['"]codemirror['"]/;
-const MAKES_EDITOR_RE = /\bnew\s+(?:\w+\s*\.\s*)?EditorView\b|\bEditorView\s+as\b/;
+// Made here, or handed on under another name: an alias, a subclass, a re-export.
+const MAKES_EDITOR_RE = new RegExp(
+  [
+    /\b(?:new|extends)\s+(?:\w+\s*\.\s*)?EditorView\b/,
+    /\bEditorView\s+as\b/,
+    /(?<!\btype\s+\w+\s*)=\s*(?:\w+\s*\.\s*)?EditorView\s*(?:[;,)]|\n|$)/,
+    /\{[^{}]*\bEditorView\s*:\s*\w+[^{}]*\}\s*=/,
+    /\bexport\s*(?:\*[^;'"]*|\{[^{}]*\bEditorView\b[^{}]*\})\s*from\s+['"]@codemirror\/view['"]/,
+  ].map((re) => re.source).join('|'),
+);
 
 function checkEditorsMadeInOnePlace(errors, { root = path.join(ROOT, 'docs', 'src'), maker = EDITOR_MAKER } = {}) {
   for (const abs of listUndoScanFiles(root)) {
