@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T01:15:11Z
+updated: 2027-01-02T02:28:53Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -17,7 +17,7 @@ unblocks: 1.0.0 (#3449)
 
 ## Where it stands
 All six Studio tours have a phone and a tablet version, and one test runs every tour on phone, tablet and desktop, both ways up. Everything is pushed.
-With #4907 at `7b538fb` merged in, 185 of 188 browser tests passed. The three failures, all in WebKit, came from pointing at a panel before it had slid in and closing a late one too soon; `450271f` fixes both. The step test also undercounted time on a busy machine; that is corrected, and it still fails when panels close after a second or the cursor stays on a title. WebKit repeats on a busy machine are going. Still owed after #4907's last push: one full run and the WebKit practice of the iPhone and iPad script.
+With #4907 at `bcc36ef` merged in, Welcome, Craft and Share passed 18 of 18 in WebKit on a busy machine, and the WebKit practice of the iPhone and iPad script passed 14 of 14. Main is merged in with the new voice (#4909). This branch's own caption mover is gone, so until #4907 lands the caption covers what sits at the bottom of a phone.
 Unverified: the iPhone and iPad Simulator, and real devices.
 
 ## Open questions
@@ -38,17 +38,17 @@ None.
    - verify: every row prints pass
 3. **P1 · Record the changed lines, then the card**
    - why: a changed line has no recorded voice yet.
-   - where: `tools/record-lesson-voice.mjs`, after #4909.
+   - where: the Tours desk records, 23 lines, 1,912 characters.
    - done when: `--check` is clean and the card is posted.
    - evidence: the check's output, count and cost sent to the Tours desk.
    - verify: `npm run queue:precheck`
 
 ## Gotchas met
-- Merging #4907: drop `clearCaption` in `studio-actions.ts`, `use-studio-demo.ts`, `tours/present.ts` and `tours/tour-kit.ts`; keep only the lesson half of `docs/e2e/tour-clear.spec.ts`; fix the stale words in `docs/route-budget.d/4904-go-further.md`.
+- Merging #4907: keep only the lesson half of `docs/e2e/tour-clear.spec.ts`, fix the stale words in `docs/route-budget.d/4904-go-further.md`, and declare this PR's page size.
 - The Simulator script is started by the command center: post it, then send `ready 4911 <comment id>`. The owner sees the pictures before a card.
 - A panel's title has a place on screen before its panel has slid in. Wait for the slide to end before pointing at it.
 - On a phone the "Show me" row's text starts with "6 guided tours".
 
 ## Do not
-- Record voice before #4909 has merged.
+- Record voice here: the Tours desk does all the recording.
 - Push to a branch another session holds (HARD RULE #31).
