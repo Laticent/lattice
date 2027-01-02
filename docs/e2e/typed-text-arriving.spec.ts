@@ -59,6 +59,14 @@ async function bothHold(a: Page, b: Page, mine: string) {
 	}
 }
 
+/** Two tabs, a word being composed in the first. The second has it too: two saves that cross are merged by line, and a blank line can change places. */
+async function composing(newPage: Parameters<typeof twoTabs>[0]) {
+	const [a, b] = await twoTabs(newPage);
+	await a.evaluate(`(${COMPOSE})('にほん', '')`);
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('Mine: にほん');
+	return [a, b] as const;
+}
+
 test('a letter typed while the other tab\'s text is on its way to the editor keeps both @webkit-phone @gecko', async ({ profile }) => {
 	const [a, b] = await twoTabs(() => profile.newPage());
 	await whenItArrives(a, `const v = ${VIEW}; v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' })`);
@@ -69,19 +77,14 @@ test('a letter typed while the other tab\'s text is on its way to the editor kee
 });
 
 test('a composed word keeps the step that comes as the other text lands @webkit-phone @gecko', async ({ profile }) => {
-	const [a, b] = await twoTabs(() => profile.newPage());
-	await a.evaluate(`(${COMPOSE})('にほん', '')`);
-	// In the other tab too: two saves that cross are merged by line, and a blank line can change places.
-	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('Mine: にほん');
+	const [a, b] = await composing(() => profile.newPage());
 	await whenItArrives(a, `(${COMPOSE})('日本', 'にほん')`);
 	await bothHold(a, b, '日本');
 });
 
 // The same step, made before the other tab's text lands: the editor has put it off to the next frame, and that frame does not come.
 test('a composed word keeps a step still put off when the other text lands @webkit-phone @gecko', async ({ profile }, info) => {
-	const [a, b] = await twoTabs(() => profile.newPage());
-	await a.evaluate(`(${COMPOSE})('にほん', '')`);
-	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('Mine: にほん');
+	const [a, b] = await composing(() => profile.newPage());
 	const putOff = await a.evaluate(`(async () => {
 		const frame = window.requestAnimationFrame;
 		window.requestAnimationFrame = () => 1e9;

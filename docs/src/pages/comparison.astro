@@ -9,9 +9,8 @@
 // deterministic/craft case with sourced evidence, and concedes Feybon's own
 // weaknesses. The cited source-of-truth for the field survey is
 // engineering/decisions/2026-06-14-competitive-analysis.md; the July-2026 receipt
-// refresh (KPMG, Deloitte, Gamma sizing, Copilot adoption, ISO/IEC 42001, the
-// "slop" cultural signal) lives in the PR that repositioned this page. Keep the
-// load-bearing numbers in sync with those and re-verify before editing.
+// refresh (KPMG, Deloitte, Gamma sizing, Copilot adoption, ISO/IEC 42001)
+// lives in the PR that repositioned this page. Keep the load-bearing numbers in sync with those and re-verify before editing.
 //
 // Static content only — rendered to HTML server-side (no client: directive →
 // zero JS). The page shell (head, topbar, footer, nav toggle) mirrors index.astro.
@@ -38,7 +37,7 @@ const url = (p) => joinBase(base, p);
 // Absent when the build has no `site`, in which case the og:url tag and the record's url
 // are simply omitted rather than guessed.
 const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
-const pageTitle = 'Slides you can sign off once — Feybon vs. AI slide makers and PowerPoint';
+const pageTitle = 'Slides you can sign off once: Feybon, PowerPoint, AI generators and other slide tools';
 const pageDescription =
 	'Why a serious deck shouldn’t be a gamble, and you shouldn’t have to redesign it every time — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
 
@@ -83,8 +82,8 @@ const COMMITMENTS = [
 const FAMILIES = [
 	{
 		name: 'AI generators',
-		tools: 'Gamma · Beautiful.ai · Decktopus · Presentations.ai · Plus AI · (Tome, RIP)',
-		win: 'They are fast to a first draft, and the category is real money — Gamma alone reached a $2.1B valuation and roughly 70 million users. A prompt becomes a presentable draft in about a minute, and it looks modern out of the box. Nothing kills a blank page quicker. For a throwaway internal deck, grab one.',
+		tools: 'Gamma · Beautiful.ai · Decktopus · Presentations.ai · Plus AI',
+		win: 'They are fast to a first draft, and the category is real money — Gamma alone reached a $2.1B valuation and roughly 70 million users. A prompt becomes a presentable draft in minutes, and it looks modern out of the box. Nothing kills a blank page quicker. For a throwaway internal deck, grab one.',
 		fall: 'The draft is the easy part. Regenerate a slide and you get a different slide, and you have to check every number yourself.',
 		sources: [
 			{ label: 'Gamma’s valuation and users, November 2025', href: 'https://www.unite.ai/gamma-secures-68-million-series-b-at-2-1-billion-valuation/' },
@@ -387,15 +386,14 @@ const ROADMAP = [
 					<div class="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.15fr_1fr]">
 						<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
-								AI didn’t fix the foundation. It automated the drift.
+								A faster first draft still needs a design.
 							</h3>
 							<p class="m-0 mb-3 text-[15.5px] leading-[1.6] text-foreground">
-								Bolting a model onto the blank canvas made the first draft faster and the finish worse. The output has
-								a name now — “slop,” Merriam-Webster’s word of 2025 — the same gradient, the same font, the same
-								rounded card, on every deck. Sameness is the tax you pay for design-by-generation.
+								An AI generator can fill the blank canvas in minutes. Checking the numbers and bringing the deck
+								back to your brand is still your job. Feybon starts from the design: one system sets the type, spacing
+								and color on every slide, whether you wrote the words or an assistant helped.
 							</p>
 							<p class="m-0 text-[15.5px] leading-[1.6] text-foreground">
-								The foundation was wrong for today’s work, and no amount of AI layered on top can mask a flaw that deep.
 								The fix isn’t a smarter canvas. It’s no canvas at all.
 							</p>
 						</div>
@@ -486,14 +484,14 @@ const ROADMAP = [
 						title="Fast to a draft is not fast to a deck."
 					>
 						An AI generator is fast — to a first draft. That’s the familiar 80/20 of generative AI:
-						the demo lands in a minute, and the last mile is still yours. Then the real clock starts, and it runs long.
+						the demo lands in minutes, and the last mile is still yours. Then the real clock starts, and it runs long.
 					</SectionHead>
 					<div class="grid grid-cols-1 gap-[18px] lg:grid-cols-[1fr_1fr]">
 						<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Their clock</h3>
 							<p class="m-0 text-[15px] leading-[1.6] text-foreground">
 								You fact-check the numbers the model invented. You strip the sameness so it doesn’t read as a template. You force the whole thing back onto the brand.
-								The draft arrived in a minute; the deck you can send is hours away — and the same hours come due on the
+								The draft arrived in minutes; the deck you can send is hours away — and the same hours come due on the
 								next deck, and the one after that.
 							</p>
 						</div>

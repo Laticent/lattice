@@ -400,7 +400,9 @@ export const ChartDetailLayer = React.forwardRef<ChartDetailHandle, ChartDetailL
         // positioning WRAPPER as well. `pointer-events-none` here covers the card; the wrapper around
         // it stays `auto`, and that box is what steals the pointer from the mark underneath and shuts
         // the card the same gesture opened.
-        className="fey-chart-detail-pop pointer-events-none max-w-[18rem] p-3"
+        // No height limit: nothing can scroll a card the pointer passes through, and it grows as the marks are stepped
+        // through, so it must be free to flip to the roomier side (ui/popover.tsx).
+        className="fey-chart-detail-pop pointer-events-none max-h-none max-w-[18rem] overflow-visible p-3"
       >
         {detail && (
           <>

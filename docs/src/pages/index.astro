@@ -271,20 +271,21 @@ const studioHref = STUDIO_URL;
 				});
 			}
 		</script>
-		{/* The close plays once, when a third of it is on screen (sections.tsx `Close`). */}
+		{/* The close plays once, when a third of it is on screen (sections.tsx `Close`), or as soon as one of its last lines is:
+		    the End key or a reload near the foot of the page can land where less than a third shows. */}
 		<script>
 			const cl = document.getElementById('cl');
 			if (cl?.classList.contains('cl-wait')) {
 				const io = new IntersectionObserver(
 					(entries) => {
-						if (!entries.some((e) => e.isIntersecting)) return;
+						if (!entries.some((e) => (e.target === cl ? e.intersectionRatio >= 0.35 : e.isIntersecting))) return;
 						io.disconnect();
 						cl.dataset.onAt = String(performance.now());
 						cl.classList.replace('cl-wait', 'cl-on');
 					},
-					{ threshold: 0.35 },
+					{ threshold: [0, 0.35] },
 				);
-				io.observe(cl);
+				for (const el of [cl, ...cl.querySelectorAll('.cl-every, .cl-cta, .cl-fine')]) io.observe(el);
 			}
 		</script>
 		<SiteOverlays />

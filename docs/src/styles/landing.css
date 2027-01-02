@@ -457,7 +457,10 @@ html[data-device-tier='lite'] *::after {
 .st-every { font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 600; color: var(--text-heading); }
 .st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
 .st-rooms a { font-weight: 600; color: var(--accent); }
-/* The footer's doors: three FAQ answers, the developer door, the Feybon Studio Desktop waitlist. */
+.cl-fine { display: grid; gap: 8px; line-height: 1.5; }
+.cl-fine p { margin: 0; text-wrap: balance; }
+.cl-fine a { font-weight: 600; }
+/* The footer's doors: three FAQ answers and the Feybon Studio Desktop waitlist. */
 /* One column no wider than the page: left to size itself, the track took the email field's full
  * width, and the footer scrolled sideways in a window narrower than the field and its button. */
 .st-footdoors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }

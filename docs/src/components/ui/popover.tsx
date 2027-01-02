@@ -67,7 +67,11 @@ function PopoverContent({
           // which mounts outside the island root. Keep first.
           "lx-ui",
           // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
-          "z-(--z-popup) w-72 origin-(--radix-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          // No taller than the room beside its button, and it scrolls past that, as the dropdown and the select do: on a phone
+          // held sideways the chat's model list was below the screen with no way to reach it. A caller that lays out its own
+          // scrolling part passes `overflow-hidden`. A panel that GROWS while open passes `max-h-none overflow-visible`: held to
+          // this limit it never measures as too tall, so it stays cut off where it would have flipped to the roomier side.
+          "z-(--z-popup) max-h-(--radix-popover-content-available-height) w-72 origin-(--radix-popover-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}

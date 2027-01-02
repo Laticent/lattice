@@ -115,34 +115,34 @@ describe('restoreWorkspace — a backup with reference PDFs', () => {
 		state.index.push({ id: 'deck-aaa', title: 'Plan', builtin: false });
 		importStudioState(state, T0);
 		await saveRefDoc({ name: 'ok.pdf', kind: 'pdf', dataUrl: 'data:application/pdf;base64,AAEC', bytes: 3 }, T0, { binary: true });
-		await saveRefDoc({ name: 'lost.pdf', kind: 'pdf', dataUrl: 'data:application/pdf;base64,AAEC', bytes: 3 }, T0 + 1, { binary: true });
+		await saveRefDoc({ name: 'lost.pdf', kind: 'pdf', dataUrl: `data:application/pdf;base64,${Buffer.from(seededBytes(778)).toString('base64')}`, bytes: 778 }, T0 + 1, { binary: true });
 		await saveRefDoc({ name: 'empty.pdf', kind: 'pdf', dataUrl: 'data:application/pdf;base64,', bytes: 0 }, T0 + 2, { binary: true });
-		// The browser lost the file behind one stored Blob: reading it rejects.
+		// The browser lost the file behind lost.pdf: reading it rejects. It is known by its size, which no other Blob here has,
+		// never by its turn: a save in the background reads Blobs too.
 		const real = Blob.prototype.arrayBuffer;
-		let calls = 0;
 		Blob.prototype.arrayBuffer = function (this: Blob) {
-			calls++;
-			return this.size === 3 && calls === 2 ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
+			return this.size === 778 ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
 		};
 		const report = {} as PackReport;
 		let packed: Blob;
 		try {
+			void new Blob(['a save']).arrayBuffer(); // a read from elsewhere, as a save makes one
 			packed = await packWorkspace(T0, report);
 		} finally {
 			Blob.prototype.arrayBuffer = real;
 		}
-		expect(report.refdocsUnreadable).toHaveLength(1);
+		expect(report.refdocsUnreadable).toEqual(['lost.pdf']);
 		expect(backupRestoreGaps(report).join(' ')).toContain('could not be read from this browser');
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(new Uint8Array(await packed.arrayBuffer()));
 		const rows = JSON.parse(await (zip.file('refdocs.json') as { async: (t: 'string') => Promise<string> }).async('string')) as Array<{ name: string }>;
-		expect(rows.map((r) => r.name).sort()).toEqual(['empty.pdf', 'ok.pdf', 'lost.pdf'].filter((n) => n !== report.refdocsUnreadable?.[0]).sort());
+		expect(rows.map((r) => r.name).sort()).toEqual(['empty.pdf', 'ok.pdf']);
 
 		for (const a of await listAssets()) await deleteAsset(a.id);
 		const summary = await restoreWorkspace(new Uint8Array(await packed.arrayBuffer()) as unknown as Blob, T0 + 9);
 		expect(summary.refused).toEqual([]);
 		expect(summary.refdocs).toBe(2);
-		expect((await listRefDocs()).map((r) => r.name).sort()).toContain('empty.pdf');
+		expect((await listRefDocs()).map((r) => r.name).sort()).toEqual(['empty.pdf', 'ok.pdf']);
 	});
 });
 
