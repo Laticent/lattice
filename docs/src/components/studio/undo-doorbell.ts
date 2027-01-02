@@ -52,6 +52,11 @@ function isFiloEditable(el: Element | null): el is HTMLElement {
 	return !!el && (el as HTMLElement).isContentEditable === true && !el.closest('[data-undo-doorbell]') && undoOwner(el) === 'filo';
 }
 
+/** With the phone held sideways the editor asks for no keyboard (use-turn-hold.ts), and the bell must not bring it back. */
+function askForSameKeyboard(el: Element, editor: Element) {
+	el.setAttribute('inputmode', editor.getAttribute('inputmode') ?? '');
+}
+
 export function createUndoDoorbell(opts: { canUndo: () => boolean; doc?: Document }): UndoDoorbell {
 	const doc = opts.doc ?? document;
 	let bell: HTMLElement | null = null;
@@ -136,8 +141,7 @@ export function createUndoDoorbell(opts: { canUndo: () => boolean; doc?: Documen
 			try {
 				const el = ensureBell();
 				if ((el.textContent ?? '').length > MAX_BELL_TEXT) el.textContent = '';
-				// With the phone held sideways the editor asks for no keyboard (use-turn-hold.ts), and the bell must not bring it back.
-				el.setAttribute('inputmode', active.getAttribute('inputmode') ?? '');
+				askForSameKeyboard(el, active);
 				el.focus({ preventScroll: true });
 				const s = doc.getSelection();
 				s?.selectAllChildren(el);

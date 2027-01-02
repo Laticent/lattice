@@ -13,7 +13,7 @@ import { isIOSLike } from './ios-like';
 
 /** Safari on iOS reads `inputmode` for certain only when a field gets the focus: changed later, the keyboard stayed over the slide in 18 of
  *  24 turns on the Simulator. Leaving the field and coming straight back changes nothing either. By way of another field it went 6 of 6.
- *  No code of ours hears of it: the events stop here, so a note isn't closed and no menu reacts. */
+ *  The events stop here, so a note isn't closed, no menu reacts and the editor does no blur work. */
 function focusAgain(field: HTMLElement) {
 	const caret = field.isContentEditable ? getSelection() : null;
 	const { anchorNode = null, anchorOffset = 0, focusNode = null, focusOffset = 0 } = caret ?? {};
@@ -28,26 +28,31 @@ function focusAgain(field: HTMLElement) {
 	const { visibility } = field.style;
 	field.style.visibility = 'visible';
 	document.body.append(other);
-	other.focus({ preventScroll: true });
-	field.focus({ preventScroll: true });
-	field.style.visibility = visibility;
-	if (anchorNode && focusNode) caret?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
-	other.remove();
-	for (const type of types) window.removeEventListener(type, unheard, true);
+	try {
+		other.focus({ preventScroll: true });
+		field.focus({ preventScroll: true });
+		if (anchorNode && focusNode) caret?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+	} finally {
+		field.style.visibility = visibility;
+		other.remove();
+		for (const type of types) window.removeEventListener(type, unheard, true);
+	}
 }
 
 /** Send the software keyboard away from the field that has the focus, and leave it the focus. Returns what brings the keyboard back. */
-function sendKeyboardAway(field: HTMLElement, composing: boolean): () => void {
+function sendKeyboardAway(field: HTMLElement, composing: () => boolean): () => void {
 	const was = field.getAttribute('inputmode');
 	field.setAttribute('inputmode', 'none');
 	let stopWaiting = () => {};
-	const again = () => field === document.activeElement && focusAgain(field);
 	const later = () => {
 		stopWaiting = whenTypingSettles(again);
 	};
-	// A word an input method is still composing would be cut off.
-	if (isIOSLike() && composing) field.addEventListener('compositionend', later, { once: true });
-	else if (isIOSLike()) again();
+	const again = () => {
+		// A word an input method is still composing would be cut off.
+		if (composing()) field.addEventListener('compositionend', later, { once: true });
+		else if (field === document.activeElement) focusAgain(field);
+	};
+	if (isIOSLike()) again();
 	return () => {
 		field.removeEventListener('compositionend', later);
 		stopWaiting();
@@ -133,7 +138,7 @@ export function useTurnHold(sideways: boolean, pane: React.RefObject<HTMLElement
 				settled = true;
 				const field = typedIn();
 				writeNote(field);
-				if (field && !bringBack) bringBack = sendKeyboardAway(field, composing.current);
+				if (field && !bringBack) bringBack = sendKeyboardAway(field, () => composing.current);
 			});
 		};
 		writeNote(typedIn());

@@ -115,7 +115,12 @@ it('on iOS does not cut off a word an input method is composing', () => {
 	moveFakeClock(1000);
 	expect(went).toEqual([]);
 	el('in').dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+	// The next word starts before it is quiet: that one is finished first too.
+	moveFakeClock(200);
+	el('in').dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+	moveFakeClock(3000);
 	expect(went).toEqual([]);
+	el('in').dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
 	moveFakeClock(1000);
 	expect(went).toHaveLength(2);
 	// Upright again before the word is done, the focus stays.
