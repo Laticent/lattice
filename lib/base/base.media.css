@@ -469,7 +469,7 @@ section > .picture-callouts > .picture-callout > .picture-callout-text,
 section > .picture-callouts[data-style="chip"] > .picture-callout {
   /* The placer sets the width it measured, padding included; the cap is the words' 16em and the padding. */
   box-sizing: border-box;
-  max-inline-size: 17.1em;
+  max-inline-size: calc(16em + 0.35em + 0.75em);
   padding: 0.35em 0.75em 0.35em 0.35em;
   border-radius: var(--radius-full);
   background: color-mix(in oklab, var(--bg) 94%, transparent);
@@ -502,7 +502,7 @@ section > .picture-callouts[data-style="pin"] > .picture-callout { position: sta
  * 2026-12-12). The end padding is a little wider than the number's inset so the words breathe. */
 section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout:is([data-look="plate"], [data-look="tag"]) {
   box-sizing: border-box;
-  max-inline-size: 17.25em;
+  max-inline-size: calc(16em + 0.3em + 0.95em); /* the words' 16em and the padding */
   gap: 0.45em;
   padding-block: 0.3em;
   padding-inline: 0.3em 0.95em;
