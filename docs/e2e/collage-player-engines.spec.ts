@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect, type Page, test } from '@playwright/test';
+import { stopped } from './touch-moves';
 
 // The exported player's collage lightbox wheel and digits, in the OTHER two engine families.
 // The `@gecko @webkit-tablet` tags are on the TEST TITLES below: playwright.config.ts routes the
@@ -98,4 +99,11 @@ test('the open lightbox takes the wheel and digits and the deck behind does not 
 	await page.clock.runFor(600);
 	await page.mouse.wheel(0, 240);
 	await expect.poll(() => slideIndex(page), { message: 'the wheel is the deck\'s again once the photo closes' }).toBe(before + 1);
+});
+
+test('in the exported player a tap that moves a little on a photo button is not stopped; a drag is @gecko @webkit-tablet', async ({ page }) => {
+	await openCollage(page);
+	await page.locator('.lp-active .collage-tile > img').first().click();
+	await expect(page.locator('dialog.collage-lightbox[open]')).toBeVisible();
+	for (const name of ['Close photo', 'Previous photo', 'Next photo']) expect(await stopped(page.getByRole('button', { name }), 1, 5, 30, 2), name).toEqual([false, false, true, true]);
 });

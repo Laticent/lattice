@@ -147,7 +147,7 @@ test('collageDragged: travel past 8 px (|dx| + |dy|) is a drag; less, or no pres
   assert.equal(collageDragged(undefined, 0, 0), false);
 });
 
-test('the exported player takes its drag slop from the shared number', async () => {
+test('the exported player takes its drag slop and its tap rule from the shared ones', async () => {
   const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
   const { COLLAGE_TAP_SLOP } = await import('../../../lib/core/collage-tap.mjs');
   const png = 'data:image/png;base64,iVBORw0KGgo=';
@@ -155,6 +155,8 @@ test('the exported player takes its drag slop from the shared number', async () 
 <section data-feybon-slide="1" id="1" class="collage"><h1>A</h1><ul class="collage-list" data-collage="packed"><li class="collage-tile"><img src="${png}" alt="x"></li></ul></section></body></html>`;
   const { html } = await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\n---\n\n# A\n', now: 0 });
   assert.ok(html.includes(`Math.abs(e.clientY-down.y)>${COLLAGE_TAP_SLOP})return;`), 'the player compares against the shared slop');
+  const { createTapWobble, TAP_WOBBLE } = await import('../../../lib/core/tap-wobble.mjs');
+  assert.ok(html.includes(`var createTapWobble=${createTapWobble.toString()};`) && html.includes(`tap:createTapWobble(${TAP_WOBBLE})`), 'and hands the viewer the shared tap rule');
 });
 
 // ── stepping and swipe (#2641 P5) ──────────────────────────────────────────────
@@ -363,6 +365,63 @@ test('swipe: a pinch never steps, even when one finger lifts first', () => {
   assert.equal(h.index(), 0, 'a two-finger gesture is a pinch');
 });
 
+// Safari on iOS sends no click after a stopped touchmove, so a control misses a tap whose finger moved a little. No
+// browser here drops that click; what can be read is its cause, whether the move was stopped.
+test('a tap that moves a little is not stopped, on any control or the backdrop; a drag and two fingers are', async () => {
+  const { createTapWobble, TAP_WOBBLE } = await import('../../../lib/core/tap-wobble.mjs');
+  const { doc, win } = page();
+  const h = open(doc, { items: SET, reducedMotion: true, kernel: { ...kernel, tap: createTapWobble(TAP_WOBBLE) } });
+  const stopped = (el, from, ...moves) => {
+    el.dispatchEvent(touch(win, 'touchstart', from));
+    const out = moves.map((pts) => !el.dispatchEvent(touch(win, 'touchmove', pts)));
+    el.dispatchEvent(touch(win, 'touchend', [], [moves.at(-1)[0]]));
+    return out;
+  };
+  const targets = [...h.el.querySelectorAll('button'), h.el];
+  assert.equal(targets.length, 5, 'Close, Previous, Next, the zoom pill and the backdrop');
+  for (const el of targets) {
+    const name = el.getAttribute('aria-label') || 'zoom pill';
+    assert.deepEqual(stopped(el, [[100, 100]], [[100, 100]], [[101, 100]], [[100, 108]], [[100, 109]]), [false, false, false, true], name);
+    assert.deepEqual(stopped(el, [[100, 100]], [[100, 103]], [[100, 140]], [[100, 101]]), [false, true, true], `${name}: a drag, even one that comes back`);
+    assert.deepEqual(stopped(el, [[100, 100], [140, 100]], [[100, 101], [140, 100]]), [true], `${name}: two fingers`);
+  }
+  // A second finger that lands after a small move makes it a pinch, to the end of the touch.
+  h.el.dispatchEvent(touch(win, 'touchstart', [[100, 100]]));
+  assert.equal(h.el.dispatchEvent(touch(win, 'touchmove', [[102, 100]])), true);
+  h.el.dispatchEvent(touch(win, 'touchstart', [[102, 100], [180, 100]]));
+  assert.equal(h.el.dispatchEvent(touch(win, 'touchmove', [[102, 100], [181, 100]])), false);
+  h.el.dispatchEvent(touch(win, 'touchend', [[102, 100]], [[181, 100]]));
+  assert.equal(h.el.dispatchEvent(touch(win, 'touchmove', [[103, 100]])), false, 'one finger left of a pinch');
+  h.el.dispatchEvent(touch(win, 'touchend', [], [[103, 100]]));
+  assert.equal(h.index(), 0, 'none of it stepped');
+  win.visualViewport = { scale: 2 };
+  assert.deepEqual(stopped(h.el, [[100, 100]], [[100, 104]], [[100, 105]]), [false, true], 'on a page pinched to twice its size, half as far');
+});
+
+test('the zoom still hears a move that is left alone: a slow pan does not lose its first pixels', async () => {
+  const { createTapWobble, TAP_WOBBLE } = await import('../../../lib/core/tap-wobble.mjs');
+  const heard = [];
+  const gesture = { down() {}, up: () => ({}), move: (pts) => heard.push(pts[0].x), by() {}, reset() {}, zoomed: () => true, nudge() {} };
+  const { doc, win } = page();
+  const h = open(doc, { items: SET, reducedMotion: true, kernel: { ...kernel, createZoomGesture: () => gesture, tap: createTapWobble(TAP_WOBBLE) } });
+  const img = h.el.querySelector('img');
+  Object.defineProperty(img, 'naturalWidth', { value: 400 });
+  img.parentNode.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 });
+  img.dispatchEvent(new win.Event('load'));
+  img.dispatchEvent(touch(win, 'touchstart', [[100, 100]]));
+  for (const x of [103, 106, 120]) img.dispatchEvent(touch(win, 'touchmove', [[x, 100]]));
+  assert.deepEqual(heard, [103, 106, 120]);
+});
+
+test('the tap rule closes over nothing, so the exported player can carry its source', async () => {
+  const { createTapWobble } = await import('../../../lib/core/tap-wobble.mjs');
+  const tap = new Function(`return (${createTapWobble.toString()})`)()(8);
+  const at = (x) => [{ clientX: x, clientY: 0 }];
+  assert.equal(tap.still(at(0)), false, 'no finger has landed');
+  tap.down(at(0));
+  assert.deepEqual([tap.still(at(8)), tap.still(at(9)), tap.still(at(0))], [true, false, false]);
+});
+
 test('the core still closes over nothing at module scope with the kernel passed in', async () => {
   const rebuilt = new Function(`return (${open.toString()})`)();
   const { doc } = page();
@@ -462,7 +521,7 @@ test('zoom: a resize re-clamps the pan, and the pill is a corner control that ha
   const { root, win, key, doc } = stepper();
   key('+');
   const pill = root.querySelector('button:last-of-type');
-  assert.match(pill.style.cssText, /top:\s*12px/, 'the pill sits in the corner, off the counter');
+  assert.match(pill.style.cssText, /position:\s*absolute/, 'the pill is off the counter; docs/e2e/collage-lightbox.spec.ts measures its corner');
   pill.focus();
   pill.click();
   assert.equal(doc.activeElement.getAttribute('aria-label'), 'Close photo', 'focus moves to Close before the pill hides');

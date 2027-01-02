@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { TAP_WOBBLE } from '@/components/ui/tap-wobble';
 
 // Safari on iOS sends no click after a touchmove somebody stopped (tap-wobble.ts), and no browser on Linux shows that.
 // So these read the thing itself: is the move stopped?
@@ -51,6 +52,36 @@ describe('a tap that wobbles', () => {
 		const pinched = moves(screen.getByText('Press me'), [[0, 4], [0, 5]]);
 		vi.unstubAllGlobals();
 		expect(pinched).toEqual([false, true]);
+	});
+	// The collage photo viewer has its own copy, as neither side may import the other (lib/core/tap-wobble.mjs).
+	it('the engine follows the same rule, move for move', async () => {
+		const engine = await import('../../../../lib/core/tap-wobble.mjs');
+		expect(engine.TAP_WOBBLE).toBe(TAP_WOBBLE);
+		render(shown[0][1]);
+		const el = screen.getByText('Press me');
+		const tap = engine.createTapWobble(engine.TAP_WOBBLE);
+		const paths: [number, number][][] = [[[0, 0], [8, 0], [8.1, 0], [0, 0]], [[5, 6], [6, 6], [1, 0]], [[-4, 0], [-4.1, 0], [0, -4]], [[0, 2], [0, 40], [0, 2]]];
+		for (const scale of [1, 2]) for (const fingers of [1, 2]) for (const path of paths) {
+			vi.stubGlobal('visualViewport', { scale });
+			tap.down(touches(100, 100, fingers));
+			const engines = path.map(([dx, dy]) => tap.still(touches(100 + dx, 100 + dy, fingers), scale));
+			// The site keeps a tap's move from every later listener on the document, the lock's included.
+			let heard = false;
+			const hear = () => {
+				heard = true;
+			};
+			document.addEventListener('touchmove', hear);
+			fireEvent.touchStart(el, { touches: touches(100, 100, fingers), changedTouches: touches(100, 100, fingers) });
+			const sites = path.map(([dx, dy]) => {
+				heard = false;
+				const moved = touches(100 + dx, 100 + dy, fingers);
+				fireEvent.touchMove(el, { touches: moved, changedTouches: moved });
+				return !heard;
+			});
+			document.removeEventListener('touchmove', hear);
+			vi.unstubAllGlobals();
+			expect(engines, `${fingers} finger(s), zoom ${scale}, ${JSON.stringify(path)}`).toEqual(sites);
+		}
 	});
 	it('with no lock in place nothing is kept from the page', () => {
 		const seen: string[] = [];

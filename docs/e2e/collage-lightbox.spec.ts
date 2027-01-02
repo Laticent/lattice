@@ -3,7 +3,9 @@ import type { Page } from '@playwright/test';
 import { pastWindow } from './barriers';
 import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
+import { SIDE_INSET, underCutout } from './side-cutout';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { stopped } from './touch-moves';
 
 // ── The collage lightbox, on the REAL Studio preview ────────────────────────────────
 //
@@ -310,7 +312,7 @@ test('@smoke the zoom cursor leaves with the slide even when the render of the n
 	await expect(livePreview(page).locator('.collage-tile[data-host-hover]')).toHaveCount(0);
 });
 
-test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a tap on the close button closes it', async ({ page }, info) => {
+test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a tap on the close button closes it, even one that moves a little', async ({ page }, info) => {
 	test.skip(!info.project.use.hasTouch, 'this project models a device with no touchscreen');
 	await openStudioDeck(page);
 	const at = await photoAt(page, 2);
@@ -319,6 +321,9 @@ test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a t
 	await expect(lightbox(page).locator('img')).toHaveAttribute('src', /photo-square\.jpg/);
 	await glideDone(page);
 	await page.screenshot({ path: info.outputPath(`touch-open-${info.project.name}.png`) });
+	// A finger that moves a little is still tapping; a drag is the viewer's own, even one that comes back.
+	for (const name of ['Close photo', 'Previous photo', 'Next photo']) expect(await stopped(page.getByRole('button', { name }), 1, 5, 30, 2), name).toEqual([false, false, true, true]);
+	await expect(counter(page)).toHaveText('3 / 4');
 	await page.getByRole('button', { name: 'Close photo' }).tap();
 	await expect(lightbox(page)).toHaveCount(0);
 	// A tap on the backdrop closes it too (after the ghost-click window).
@@ -350,6 +355,56 @@ test('@smoke @crosswidth a mouse drag that ends on a photo does not open it; a p
 	await page.mouse.move(at.x + 3, at.y + 2);
 	await page.mouse.up();
 	await expect(lightbox(page)).toBeVisible({ timeout: 15_000 });
+});
+
+// The viewer's code used to come with the first tap: on a slow phone the click did nothing one could see for seconds (#4939).
+test('@smoke the photo viewer is fetched once a collage is on the slide, so the first tap does not wait for it', async ({ page }) => {
+	const fetched: string[] = [];
+	page.on('requestfinished', (r) => {
+		if (/collage-lightbox/.test(r.url())) fetched.push(r.url());
+	});
+	await openStudioDeck(page);
+	const at = await photoAt(page, 1);
+	await expect.poll(() => fetched.length, 'fetched with no tap').toBe(1);
+	// With the network gone, only code that is already there can open the photo.
+	await page.context().setOffline(true);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toBeVisible();
+	expect(fetched).toHaveLength(1);
+});
+
+// A phone held sideways keeps a strip at each side for its camera, and a tap there never reaches the page: an iPhone could
+// not step back, or on, because the arrow lay under the camera (#4939). Only Chromium can set the strips from a test.
+test('@smoke on a phone held sideways the open photo and its buttons keep clear of the camera', async ({ page }) => {
+	await openStudioDeck(page);
+	const at = await photoAt(page, 3);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toBeVisible();
+	await expect(caption(page)).toHaveText(ALTS[3]);
+	await glideDone(page);
+	await page.keyboard.press('+');
+	await expect(zoomPill(page)).toBeVisible();
+	/** How far each button and the photo stand from the left and the right edge. */
+	const room = () => lightbox(page).evaluate((box) => Object.fromEntries([...box.querySelectorAll('button, img')].map((el) => {
+		const { left, right } = (el.nodeName === 'IMG' ? el.parentElement ?? el : el).getBoundingClientRect();
+		return [el.nodeName === 'IMG' ? 'photo' : (el.getAttribute('aria-label') ?? '').slice(0, 10), { left: Math.round(left), right: Math.round(innerWidth - right) }];
+	})));
+	expect(await room()).toMatchObject({ 'Close phot': { right: 12 }, 'Previous p': { left: 12 }, 'Next photo': { right: 12 }, 'Reset zoom': { left: 12 } });
+	// The phone turns with the photo open: the Studio behind it re-arranges, the viewer only follows its CSS. 402 px is the
+	// whole screen, where the width limits this photo; 338 px is what Safari's bar leaves. Some phones keep one side only.
+	const cdp = await page.context().newCDPSession(page);
+	for (const [height, left, right] of [[338, SIDE_INSET, SIDE_INSET], [402, SIDE_INSET, SIDE_INSET], [402, SIDE_INSET, 0], [402, 0, SIDE_INSET]]) {
+		await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left, right } });
+		await page.setViewportSize({ width: 874, height });
+		const now = await room();
+		expect(Object.keys(now)).toHaveLength(5);
+		for (const [what, gap] of Object.entries(now)) {
+			expect(gap.left, `${what}, left, ${height} px high, strips ${left} and ${right}`).toBeGreaterThanOrEqual(left);
+			expect(gap.right, `${what}, right, ${height} px high, strips ${left} and ${right}`).toBeGreaterThanOrEqual(right);
+		}
+		// The caption and the count too.
+		if (left && right) expect(await underCutout(page, '.collage-lightbox')).toEqual({ read: expect.any(Number), covered: [] });
+	}
 });
 
 // ── bleed packs for the deck's own shape (#2641 P4) ──────────────────────────────────────
