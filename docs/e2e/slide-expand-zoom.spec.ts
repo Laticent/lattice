@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { drawnContrast } from './drawn-pixels';
-import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
+import { controlReady, FIRST_PAINT_TIMEOUT } from './studio-fixture';
 
 // ZOOM IN THE HOME PAGE'S EXPAND VIEW (#3765).
 //
@@ -67,6 +67,94 @@ test('@parity a trackpad pinch (Ctrl + wheel) zooms the expanded slide', async (
 	// modifiers bitmask: Alt=1, Ctrl=2, Meta=4, Shift=8.
 	await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x + box.width / 2, y: box.y + box.height / 2, deltaX: 0, deltaY: -240, modifiers: 2 });
 	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toBeVisible();
+});
+
+test('@parity @gecko @webkit-tablet the keyboard zooms the expanded slide and moves it, and a mouse drag moves it', async ({ page }) => {
+	const { dialog, box } = await openExpanded(page);
+	const slide = dialog.locator('.slide-zoom > *').first();
+	const at = () => slide.evaluate((el) => {
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return { scale: m.a, x: Math.round(m.e), y: Math.round(m.f) };
+	});
+	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+
+	// At fit, a drag does nothing.
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 60, cy - 30);
+	await page.mouse.up();
+	expect(await at()).toEqual({ scale: 1, x: 0, y: 0 });
+
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	const zoomed = await at();
+	expect(zoomed.scale).toBeGreaterThan(1.5);
+	await page.keyboard.press('-');
+	expect((await at()).scale).toBeLessThan(zoomed.scale);
+	await page.keyboard.press('+');
+
+	await page.keyboard.press('ArrowRight');
+	expect((await at()).x, 'the right arrow shows more of the right side').toBe(zoomed.x - 80);
+	await page.keyboard.press('ArrowLeft');
+
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 60, cy - 30, { steps: 3 });
+	await page.mouse.up();
+	const dragged = await at();
+	expect(Math.abs(dragged.x - (zoomed.x - 60))).toBeLessThanOrEqual(1);
+	expect(Math.abs(dragged.y - (zoomed.y - 30))).toBeLessThanOrEqual(1);
+	// Released: the pointer moves alone.
+	await page.mouse.move(cx, cy);
+	expect(await at()).toEqual(dragged);
+
+	await page.keyboard.press('0');
+	expect(await at()).toEqual({ scale: 1, x: 0, y: 0 });
+	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toHaveCount(0);
+});
+
+test('@parity @gecko @webkit-phone on a phone held sideways, Fit the slide stays on screen and works', async ({ page }) => {
+	await page.setViewportSize({ width: 852, height: 330 });
+	const { dialog } = await openExpanded(page);
+	await page.keyboard.press('+');
+	const fit = dialog.getByRole('button', { name: 'Fit the slide' });
+	await expect(fit).toBeInViewport({ ratio: 1 });
+	const [button, close, title, slide] = await Promise.all([fit, dialog.getByRole('button', { name: 'Close' }), dialog.getByRole('heading'), dialog.locator('.slide-zoom')].map(async (l) => (await l.boundingBox()) as { x: number; y: number; width: number; height: number }));
+	expect(title.x + title.width, 'the title ends before the button').toBeLessThanOrEqual(button.x);
+	expect(button.x + button.width, 'the button ends before Close').toBeLessThanOrEqual(close.x);
+	expect(button.y + button.height, 'the button ends above the slide').toBeLessThanOrEqual(slide.y);
+	await fit.click();
+	await expect(fit).toHaveCount(0);
+});
+
+test('@parity @gecko @webkit-tablet the Craft Lab’s enlarged slide takes the same drag and keys', async ({ page }) => {
+	await page.goto('/craft/components/anatomy/');
+	const open = page.getByRole('button', { name: /^Expand the slide:/ }).first();
+	await open.scrollIntoViewIfNeeded();
+	await controlReady(open);
+	await open.click();
+	const view = page.getByRole('dialog').locator('.slide-zoom');
+	const slide = view.locator('iframe').first();
+	await expect(slide).toBeVisible({ timeout: FIRST_PAINT_TIMEOUT });
+	const scaleAndX = () => view.locator(':scope > *').first().evaluate((el) => {
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return [m.a, Math.round(m.e)];
+	});
+	await page.keyboard.press('+');
+	await page.keyboard.press('+');
+	const [scale, x] = await scaleAndX();
+	expect(scale).toBeGreaterThan(1.2);
+	const box = (await view.boundingBox()) as NonNullable<Awaited<ReturnType<typeof view.boundingBox>>>;
+	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(cx, cy);
+	await page.mouse.down();
+	await page.mouse.move(cx - 40, cy, { steps: 3 });
+	await page.mouse.up();
+	expect(Math.abs((await scaleAndX())[1] - (x - 40)), 'the drag reached the slide').toBeLessThanOrEqual(1);
+	// The press left the keys with the dialog.
+	await page.keyboard.press('0');
+	expect(await scaleAndX()).toEqual([1, 0]);
 });
 
 const THURSDAY = 'Slide two. They get it in seconds.';

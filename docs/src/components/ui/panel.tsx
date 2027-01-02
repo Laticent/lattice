@@ -1092,7 +1092,7 @@ export function PanelSection({
 	children: React.ReactNode;
 }) {
 	return (
-		// Stack's own classes, not `space-y-2`: space-y is margin, and landing.css resets every
+		// Stack's own classes, not `space-y-2`: space-y is margin, and pages/studio.astro resets every
 		// h1-h3 to `margin: 0` outside any layer, so the head sat flush on the first row (see
 		// stack.tsx). Written inline, not as <Stack>, because this file ships in the eager chunk
 		// on every docs route and the import cost 98 gzip bytes there.

@@ -51,6 +51,8 @@ export interface PreviewZoomHandle {
 	 * only one that makes sense without a cursor to anchor on. `dir` is +1 in, -1 out.
 	 */
 	stepBy(dir: number): void;
+	/** Move the zoomed slide by this many pixels, held to its edges. Does nothing at fit. */
+	panBy(dx: number, dy: number): void;
 	/** Current scale — 1 is fit. For chrome that shows or clears the zoom. */
 	scale(): number;
 	dispose(): void;
@@ -83,6 +85,11 @@ export interface PreviewZoomOptions {
 	 * a swipe or a pinch wholly on the chart did nothing. Resolved once, at attach.
 	 */
 	alsoOwns?: HTMLElement | null;
+	/**
+	 * A left-button drag moves the slide while it is zoomed. Off by default: on the Studio's
+	 * surfaces the left button belongs to clicks and text selection.
+	 */
+	dragPans?: boolean;
 	max?: number;
 }
 
@@ -315,6 +322,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// (Windows), and X11 pastes the selection on middle-click.
 	let mid: { x: number; y: number; travel: number } | null = null;
 	const onMouseDown = (e: MouseEvent) => {
+		if (e.button === 0) startPan(e);
 		if (e.button !== 1) return;
 		onInput?.();
 		if (off()) return;
@@ -362,6 +370,32 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		// still physically held, and the eventual middle release then did nothing.
 		if (!mid || e.button !== 1) return;
 		endMiddleDrag(true);
+	};
+
+	// ── Left button (`dragPans`) ─────────────────────────────────────────────
+	// The same pan one finger makes on a zoomed slide, so the kernel keeps the edges.
+	const startPan = (e: MouseEvent) => {
+		if (!opts.dragPans || off() || !zoom.zoomed()) return;
+		// Without this the drag selects text or picks up an image under the pointer.
+		e.preventDefault();
+		zoom.anchor(local(e, frame()));
+		window.addEventListener('mousemove', onPanMove, true);
+		window.addEventListener('mouseup', endPan, true);
+	};
+	const onPanMove = (e: MouseEvent) => {
+		// Bit 1 is the left button: a release this window never heard ends the drag here.
+		if (!(e.buttons & 1)) {
+			endPan();
+			return;
+		}
+		const f = frame();
+		zoom.move([local(e, f)], f);
+	};
+	const endPan = (e?: MouseEvent) => {
+		if (e && e.button !== 0) return;
+		zoom.up(0);
+		window.removeEventListener('mousemove', onPanMove, true);
+		window.removeEventListener('mouseup', endPan, true);
 	};
 	const onAuxClick = (e: MouseEvent) => {
 		if (e.button === 1) e.preventDefault();
@@ -429,6 +463,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 
 	return {
 		reset() {
+			// A drag still held ends here. At fit its moves count for nothing, and the next zoom would take them all at once.
+			if (opts.dragPans) endPan();
 			dropped = held > 0;
 			zoom.reset();
 		},
@@ -438,8 +474,12 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 			// discrete intent, where a wheel delivers a burst.
 			zoom.by(zoomStep(-dir * KEY_STEP), f.w / 2, f.h / 2, f);
 		},
+		panBy: (dx, dy) => {
+			if (zoom.zoomed()) zoom.nudge(dx, dy, frame());
+		},
 		scale: () => zoom.state().scale,
 		dispose() {
+			endPan();
 			surface.style.touchAction = priorTouchAction;
 			if (also) also.style.touchAction = priorAlsoTouchAction;
 			ro?.disconnect();

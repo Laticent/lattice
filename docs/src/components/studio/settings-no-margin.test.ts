@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Settings spaces everything with `gap` (components/ui/stack.tsx) and padding, never a margin
-// (owner, 2026-12-12: "we banned margins"). Margins vanish on this site — landing.css resets h1-h3
+// (owner, 2026-12-12: "we banned margins"). Heading margins vanish in the Studio — pages/studio.astro resets h1-h3
 // to `margin: 0` outside any layer and there is no global Preflight — so a margin here is a gap
 // that will silently collapse on some surface. This pins every Settings file to zero margin
 // utilities, `m-0` aside (it removes a margin, it does not space anything).
