@@ -37,7 +37,7 @@ function fileSize(bytes: number): string {
 	return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, finishClass, finishExtraCss, localLayouts, deckPackages, options, palette, mode, extraTheme, extraCss, onPresent, onCollaborate, onWrite, initialView = 'menu' }: { open: boolean; onOpenChange: (v: boolean) => void; deckTitle: string; source: string; deckId?: string; finishClass?: string; finishExtraCss?: string; localLayouts?: ReadonlyArray<{ name: string; css: string }>; deckPackages?: DeckPackages; options: SingleSlideOptions; palette: string; mode: 'light' | 'dark'; extraTheme?: { name: string; css: string }; extraCss?: string; onPresent: () => void; onCollaborate?: () => void; /** Edits the deck: the off-fence notice's "Turn on" (#2758). */ onWrite?: (label: string, updater: (s: string) => string) => void; initialView?: 'menu' | 'pdf' }) {
+export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, finishClass, finishExtraCss, localLayouts, deckPackages, options, palette, mode, extraTheme, extraCss, onCollaborate, onWrite, initialView = 'menu' }: { open: boolean; onOpenChange: (v: boolean) => void; deckTitle: string; source: string; deckId?: string; finishClass?: string; finishExtraCss?: string; localLayouts?: ReadonlyArray<{ name: string; css: string }>; deckPackages?: DeckPackages; options: SingleSlideOptions; palette: string; mode: 'light' | 'dark'; extraTheme?: { name: string; css: string }; extraCss?: string; onCollaborate?: () => void; /** Edits the deck: the off-fence notice's "Turn on" (#2758). */ onWrite?: (label: string, updater: (s: string) => string) => void; initialView?: 'menu' | 'pdf' }) {
 	const close = () => onOpenChange(false);
 	// The sheet has a format MENU plus a pre-export OPTIONS step per format that has
 	// a real per-artifact decision: PDF (comments as sticky notes; re-openable),
@@ -329,7 +329,6 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// status line. A row with neither opens a sub-view or leaves the sheet.
 	const act: Record<ShareRowId, { onClick: () => void; busy?: boolean; progress?: boolean }> = {
 		live: { onClick: () => { close(); onCollaborate?.(); } },
-		present: { onClick: () => { close(); onPresent(); } },
 		pdf: { busy: busy === 'pdf', progress: true, onClick: () => setView('pdf') },
 		pptx: { busy: busy === 'pptx', progress: true, onClick: () => setView('pptx') },
 		odp: { busy: busy === 'odp', progress: true, onClick: () => setView('odp') },

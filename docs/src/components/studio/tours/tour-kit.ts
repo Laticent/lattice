@@ -1,7 +1,10 @@
 // The TOUR TOOLKIT — the shared, responsive plumbing every "Show Me" tour composes from.
 //
-// One tour remains (`first-look`, the showcase); the rest became lessons (lessons/, 2026-10-05).
-// It drives the Studio with these physics:
+// The Studio has three arrangements, and a tour is written for each (`TourScreen`): a desktop keeps its panels on the
+// bar at the left, a tablet keeps them in the ☰ menu, and a phone splits them between the bar at the top and the menu.
+// Every panel a tour opens goes through `panel()` and `close`, so each one opens, is explained, and closes before the next.
+//
+// `first-look` types a deck with these physics:
 //   • Desktop / tablet show editor + preview SIDE BY SIDE — type on the left, watch it render on
 //     the right, in one beat.
 //   • A phone (≤699px) shows ONE swappable pane — so a "build a slide" beat becomes THREE beats:
@@ -13,12 +16,14 @@
 // Selectors resolve ROOT-scoped (Vetrina default). The New-Deck item is portalled to <body>, so it
 // needs a whole-document thunk.
 
-import { type Step, storyboard, type Walkthrough } from '../../../lib/vetrina/index.js';
+import { type RunContext, type Step, storyboard, type Walkthrough } from '../../../lib/vetrina/index.js';
 import type { StudioActions } from '../studio-actions';
 
-export type TourStep = Step<StudioActions>;
-/** A tour is built responsively from one flag — the same script adapts to phone vs. side-by-side. */
-export type TourBuild = (opts: { mobile: boolean }) => Walkthrough<StudioActions>;
+/** `when` is asked as the beat comes up: false skips it, words and all, so a tour never describes what is not there. */
+export type TourStep = Step<StudioActions> & { when?: () => boolean };
+/** The arrangement of the Studio a run is written for, and whether the visitor has a finger or a keyboard. */
+export type TourScreen = { screen: 'phone' | 'tablet' | 'desktop'; touch: boolean };
+export type TourBuild = (on: TourScreen) => Walkthrough<StudioActions>;
 
 // ── Canonical slide sources (authored to the shipped layout contracts) ──────────────────────
 export const SLIDE = {
@@ -78,15 +83,74 @@ export const previewShowsSlide = (k: number) => (): boolean => {
 
 // ── Lookups the course's tours share ───────────────────────────────────────────────────────────
 // A tour points at the REAL control, so these find it the way a person would: by its accessible name
-// or its words. Each returns null when the control is not on screen, and a beat whose target is null
-// is skipped by Vetrina rather than stranded on.
+// or its words. Each returns null when the control is not on screen. Vetrina then leaves the cursor where it was and
+// still says the line, so a beat whose control can be missing carries a `when`.
 /** The first element a selector names, as a lookup a beat can hold (resolved when the beat runs). */
 export const q = (sel: string) => (): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const shown = (el: Element): boolean => el.getBoundingClientRect().width > 0;
+/** The visible control a selector names: the phone bar, the bar on the left and the header share names, and only one shows. */
+export const visible = (sel: string) => (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>(sel)].find(shown) ?? null;
 /** A visible button whose whole text is `label` ("Rehearse", "Share"). */
 export const buttonLabeled = (label: string) => (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('button')].find((b) => shown(b) && b.textContent?.trim() === label) ?? null;
 /** A visible button whose text STARTS with `text` — the Share sheet's rows read "PDFOne slide per page…". */
 export const buttonStarting = (text: string) => (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('button')].find((b) => shown(b) && (b.textContent ?? '').trim().startsWith(text)) ?? null;
+
+// ── Panels and the ☰ menu ──────────────────────────────────────────────────────────────────────
+const MENU = '[data-demo="menu"]';
+/** The open ☰: the phone's drawer or the dropdown, and a row in it by its words. */
+const menuRoot = (): HTMLElement | null => visible('[role="menu"]')() ?? [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((d) => shown(d) && d.querySelector('h2')?.textContent?.trim() === 'Menu') ?? null;
+export const menuRow = (label: string) => (): HTMLElement | null =>
+	[...(menuRoot()?.querySelectorAll<HTMLElement>('button, [role="menuitem"], [role="menuitemradio"]') ?? [])].find((b) => shown(b) && (b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '').startsWith(label)) ?? null;
+/** The heading of an open panel, docked or in a sheet. */
+export const panelTitle = (title: string | RegExp) => (): HTMLElement | null =>
+	[...document.querySelectorAll<HTMLElement>('h2')].find((h) => shown(h) && (typeof title === 'string' ? h.textContent?.trim() === title : title.test(h.textContent ?? ''))) ?? null;
+const sheetOpen = (): boolean => !!visible('[role="dialog"], [role="menu"]')();
+
+/** Open the ☰ menu, as a press on it does. Silent: the line belongs to the row pressed next. */
+export const openMenu: TourStep = { point: visible(MENU), click: true, act: (a) => a.setMenu(true), until: () => menuRow('Settings')() !== null, settle: 300 };
+/** Close whatever a tour opened, and wait until it has left the screen. */
+export const close: TourStep = { instant: true, act: (a) => a.closeAll(), until: () => !sheetOpen(), settle: 300 };
+/** The panel is open and has stopped sliding in: a stroke drawn sooner ends where its title was, off the screen. A slide can be
+ *  due and not yet running, so the title must also be on screen, and in the same place as when last asked. */
+export const arrived = (title: string | RegExp) => {
+	let last = '';
+	return (): boolean => {
+		const el = panelTitle(title)();
+		const { left, top, right, bottom } = el?.getBoundingClientRect() ?? new DOMRect();
+		const now = el ? `${left} ${top}` : '';
+		const still = now !== '' && now === last;
+		last = now;
+		const inside = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+		return still && inside && !(el?.closest('[role="dialog"]')?.getAnimations() ?? []).some((a) => a.playState === 'running');
+	};
+};
+/** The words of a panel's title. Its box can run the width of the header, and a stroke under that would leave the cursor far from them. */
+export const titleWords = (title: string | RegExp) => () => {
+	const el = panelTitle(title)();
+	if (!el) return null;
+	const words = document.createRange();
+	words.selectNodeContents(el);
+	return {
+		getBoundingClientRect: () => {
+			const box = el.getBoundingClientRect();
+			const r = words.getBoundingClientRect();
+			// A title cut short with an ellipsis still measures its full length.
+			return new DOMRect(r.left, r.top, Math.min(r.right, box.right) - r.left, r.height);
+		},
+	};
+};
+/** How long a panel stays once its title is underlined, so one that opened late on a slow phone is still seen. */
+const SEEN_MS = 1800;
+/** Press a panel's own button on the word that names it, then underline the panel's title, and rest
+ *  beside it, while the line explains it. Left
+ *  out when its button is not there: a tablet turned on its side mid-tour has other rows in its menu. */
+export const panel = (say: string, door: () => HTMLElement | null, at: string, title: string): TourStep => ({ say, when: () => door() !== null, point: door, click: true, at, act: (a) => a.press(door), until: arrived(title), gesture: { kind: 'underline', target: titleWords(title) }, settle: SEEN_MS });
+/** A beat about a control the header drops on the narrowest tablets (under 768 px), where its row in the ☰ stands in for it. */
+export const reach = (find: () => HTMLElement | null, row: string, step: TourStep): TourStep[] => [
+	{ ...openMenu, when: () => find() === null },
+	{ ...step, point: () => find() ?? menuRow(row)() },
+	{ instant: true, when: () => menuRoot() !== null, act: (a) => a.setMenu(false), until: () => menuRoot() === null, settle: 300 },
+];
 
 const mkType = (target: string, text: string, cadence: number): TourStep['type'] => ({ target, text, cadence });
 
@@ -144,7 +208,9 @@ export function revealSlide(
 	}
 	return [
 		{ say: opts.teach, read: true, point: SEL.editor, click: true, settle: 200 },
-		{ say: opts.reveal, type: mkType(SEL.editor, src, cadence), until: railReady(k), settle: opts.land ?? 900, ...wow },
+		{ type: mkType(SEL.editor, src, cadence), until: railReady(k), settle: 300 },
+		// Typing leaves the preview on the slide it was on, so turn it to the new one before saying what it shows.
+		{ say: opts.reveal, point: SEL.preview, act: (a) => a.gotoSlide(k - 1), until: previewShowsSlide(k), settle: opts.land ?? 1500, ...wow },
 	];
 }
 
@@ -163,5 +229,14 @@ export function landing(mobile: boolean, say: string): TourStep[] {
 	];
 }
 
-/** Compile a tour's steps into a Walkthrough. */
-export const toWalkthrough = (steps: TourStep[]): Walkthrough<StudioActions> => storyboard<StudioActions>('', steps);
+/** Compile a tour's steps into a Walkthrough. A step is left out when its `when` says so, asked as its turn comes. */
+export const toWalkthrough = (steps: TourStep[]): Walkthrough<StudioActions> => {
+	const beats = steps.map((step) => ({ step, play: storyboard<StudioActions>('', [step]) }));
+	return async (ctx: RunContext<StudioActions>) => {
+		for (const { step, play } of beats) {
+			if (ctx.signal.aborted) return;
+			if (step.when && !step.when()) continue;
+			await play(ctx);
+		}
+	};
+};

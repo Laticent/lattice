@@ -27,7 +27,7 @@ const PANELS: Panel[] = [
 		name: 'Share',
 		chunk: chunkRe('ShareSheet'),
 		open: (page) => page.getByRole('button', { name: 'Share', exact: true }).first().click(),
-		frame: (page) => [topDialog(page), topDialog(page).getByRole('heading', { name: /^Share “/ }), topDialog(page).getByText('Present link'), topDialog(page).getByText('Print source')],
+		frame: (page) => [topDialog(page), topDialog(page).getByRole('heading', { name: /^Share “/ }), topDialog(page).getByText('Collaborate live'), topDialog(page).getByText('Print source')],
 		sheet: true,
 	},
 	{
@@ -177,7 +177,7 @@ test('a cold sheet slides in once, even when its code arrives mid-slide @crosswi
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __slid: boolean }).__slid)).toBe(true);
 	await hold.release();
 	await expect(shell(page)).toHaveCount(0);
-	await expect(topDialog(page).getByText('Present link')).toBeVisible();
+	await expect(topDialog(page).getByText('Collaborate live')).toBeVisible();
 	const xs = await page.evaluate(() => (window as unknown as { __xs: number[] }).__xs);
 	// A second slide-in shows as the sheet moving back out: the position growing after it had been falling.
 	const backwards = xs.filter((x, i) => i > 0 && x - xs[i - 1] > 4).length;

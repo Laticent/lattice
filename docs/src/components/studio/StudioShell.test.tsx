@@ -615,11 +615,18 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(shareSpies.sharePrintSource).toHaveBeenCalled();
 	});
 
-	it('Share → Present link opens Present', async () => {
+	it('the Present button opens Present', async () => {
+		const user = setup();
+		await user.click(screen.getAllByRole('button', { name: 'Present' })[0]);
+		expect(await within(await findPopup('dialog', { name: 'Present' })).findByRole('button', { name: 'Stage' })).toBeInTheDocument();
+	});
+
+	it('Share promises a link only where it makes one: Collaborate live', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Share' }));
-		await user.click(await screen.findByText('Present link'));
-		expect(await within(await findPopup('dialog', { name: 'Present' })).findByRole('button', { name: 'Stage' })).toBeInTheDocument();
+		await screen.findByText('Print source');
+		const linked = within(screen.getByRole('dialog')).getAllByRole('button').filter((b) => /\blinks?\b/i.test(b.textContent ?? ''));
+		expect(linked.map((b) => b.querySelector('.font-semibold')?.textContent)).toEqual(['Collaborate live']);
 	});
 
 	it('opens Settings on OpenRouter for a new workspace, with the REAL model status, and each section a click away', async () => {
@@ -1663,8 +1670,8 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 
 	it.each([
 		['desktop', TOURS],
-		['tablet', TOURS.filter((t) => !t.desktopOnly)],
-	] as const)('%s: Show me opens every tour the width can run', async (bp, want) => {
+		['tablet', TOURS],
+	] as const)('%s: Show me opens every tour', async (bp, want) => {
 		setViewport(bp);
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));

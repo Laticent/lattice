@@ -1,7 +1,7 @@
 import { expect, expectNotice, gotoStudio, readStorage, test } from './studio-fixture';
 
-// The PHONE-NATIVE "Watch demo" tour, `first-look` (@mobile — 390px single-pane project). It is the
-// one tour left: the full walkthrough this file drove first became Studio lessons (2026-10-05).
+// The PHONE-NATIVE "Watch demo" tour, `first-look` (@mobile — 390px single-pane project).
+// Every step of all six tours is checked in tour-steps-phone.spec.ts.
 // The desktop demo choreographs a cursor across the side-by-side editor+preview; a
 // phone has ONE pane, so this storyboard alternates: tap Edit → type a slide → tap
 // Preview → reveal, per slide. The load-bearing risk is that the mobile pane is

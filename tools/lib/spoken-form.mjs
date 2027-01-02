@@ -26,7 +26,7 @@ export const SPOKEN_RULES = [
 	{ word: /\bFeybon\b/g, sound: "FAY-b'n, the ending short and weak like the end of ribbon, not a full bon", say: 'Faybun' },
 	// On these surfaces "present" is always the verb, and the button named after it.
 	// In these wordings the voice says the noun every time (6 takes of 6), so they are respelled.
-	{ word: /(?<=\b(?:That is|straight into) )Present\b|\bPresent(?= link\b)/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift', say: 'Pre-zent' },
+	{ word: /(?<=\b(?:That is|straight into) )Present\b|\bPresent(?= (?:link|and Share)\b)/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift', say: 'Pre-zent' },
 	{ word: /\b[Pp]resents?\b/g, sound: 'pre-ZENT, the verb, not PREZ-ent like a gift' },
 	{ word: /(?<=\b(?:decks|[Nn]otes|slides|clips|controls|panels|settings) )live\b/g, sound: 'LIV, rhymes with give' },
 	{ word: /\blives\b/g, sound: 'LIVZ, the verb, rhymes with gives' },

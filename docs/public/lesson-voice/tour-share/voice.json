@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 361152,
+	"bytes": 333504,
 	"lines": [
 		{
 			"key": "0ef0ffd63971",
@@ -288,111 +288,6 @@
 					}
 				],
 				"duration": 5329
-			}
-		},
-		{
-			"key": "cc8346a4d5bb",
-			"text": "Present link is a live, themed link that opens straight into Present.",
-			"file": "cc8346a4d5bb.mp3",
-			"bytes": 27648,
-			"speechMs": 4551,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Present link is a live, themed link that opens straight into Present.",
-						"words": [
-							{
-								"display": "Present",
-								"spoken": "Present",
-								"start": 0,
-								"end": 452,
-								"charOffset": 0
-							},
-							{
-								"display": "link",
-								"spoken": "link",
-								"start": 452,
-								"end": 678,
-								"charOffset": 8
-							},
-							{
-								"display": "is",
-								"spoken": "is",
-								"start": 678,
-								"end": 904,
-								"charOffset": 13
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 904,
-								"end": 1129,
-								"charOffset": 16
-							},
-							{
-								"display": "live,",
-								"spoken": "live,",
-								"start": 1129,
-								"end": 1388,
-								"charOffset": 18
-							},
-							{
-								"display": "themed",
-								"spoken": "themed",
-								"start": 1609,
-								"end": 2061,
-								"charOffset": 24
-							},
-							{
-								"display": "link",
-								"spoken": "link",
-								"start": 2061,
-								"end": 2287,
-								"charOffset": 31
-							},
-							{
-								"display": "that",
-								"spoken": "that",
-								"start": 2287,
-								"end": 2512,
-								"charOffset": 36
-							},
-							{
-								"display": "opens",
-								"spoken": "opens",
-								"start": 2512,
-								"end": 2964,
-								"charOffset": 41
-							},
-							{
-								"display": "straight",
-								"spoken": "straight",
-								"start": 2964,
-								"end": 3190,
-								"charOffset": 47
-							},
-							{
-								"display": "into",
-								"spoken": "into",
-								"start": 3190,
-								"end": 3642,
-								"charOffset": 56
-							},
-							{
-								"display": "Present.",
-								"spoken": "Present.",
-								"start": 3642,
-								"end": 4127,
-								"charOffset": 61
-							}
-						],
-						"start": 0,
-						"end": 4551,
-						"charOffset": 0
-					}
-				],
-				"duration": 4551
 			}
 		},
 		{

@@ -22,6 +22,12 @@ test('the spoken form replaces a word and leaves the rest of the line alone', as
   assert.equal(spokenForm('Nothing special.', RULES), 'Nothing special.');
 });
 
+test('"Present" is respelled only in the wordings the voice gets wrong', async () => {
+  const { spokenForm } = await load('tools/lib/spoken-form.mjs');
+  assert.equal(spokenForm('Present and Share are right here, too.'), 'Pre-zent and Share are right here, too.');
+  assert.equal(spokenForm('Present plays your deck full screen.'), 'Present plays your deck full screen.');
+});
+
 test('a spoken form never adds or drops a word, so the caption track still lines up', async () => {
   const { SPOKEN_RULES } = await load('tools/lib/spoken-form.mjs');
   for (const r of SPOKEN_RULES) if (r.say) assert.match(r.say, /^[^\s]+$/, `${r.word} → "${r.say}" must stay one word`);

@@ -74,20 +74,17 @@ export function StudioMenuBody({ width, tours, toursOn, run, twin, mode, onPickM
 	);
 
 	if (level === 'show-me') {
-		// The desktop lists every tour; the tablet drops the two that need the desktop's own chrome.
 		return (
 			<>
 				<span ref={top} hidden />
 				{back}
 				<DropdownMenuSeparator />
-				{tours
-					.filter((t) => width === 'desktop' || !t.desktopOnly)
-					.map((t) => (
-						<DropdownMenuItem key={t.id} data-tour={t.id} onSelect={() => onStartTour(t.id)} className="flex-col items-start gap-0.5 py-2">
-							<span className="font-medium">{t.label}</span>
-							<span className="text-[12px] text-muted-foreground">{t.description}</span>
-						</DropdownMenuItem>
-					))}
+				{tours.map((t) => (
+					<DropdownMenuItem key={t.id} data-tour={t.id} onSelect={() => onStartTour(t.id)} className="flex-col items-start gap-0.5 py-2">
+						<span className="font-medium">{t.label}</span>
+						<span className="text-[12px] text-muted-foreground">{t.description}</span>
+					</DropdownMenuItem>
+				))}
 			</>
 		);
 	}

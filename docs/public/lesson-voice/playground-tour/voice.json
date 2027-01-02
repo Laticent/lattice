@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 425232,
+	"bytes": 578448,
 	"lines": [
 		{
 			"key": "f125690f1547",
@@ -347,11 +347,11 @@
 			}
 		},
 		{
-			"key": "2dbc3303a0b3",
-			"text": "Pick any component here. Search by name, and its whole deck loads: the title, every variant, and a stress test.",
-			"file": "2dbc3303a0b3.mp3",
-			"bytes": 44064,
-			"speechMs": 7286,
+			"key": "53c05d0ce4bd",
+			"text": "Pick any component here. Search by name, and its whole deck loads: the title, every variant, and, for most, a stress test.",
+			"file": "53c05d0ce4bd.mp3",
+			"bytes": 50400,
+			"speechMs": 8340,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -362,157 +362,171 @@
 								"display": "Pick",
 								"spoken": "Pick",
 								"start": 0,
-								"end": 197,
+								"end": 202,
 								"charOffset": 0
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 197,
-								"end": 590,
+								"start": 202,
+								"end": 606,
 								"charOffset": 5
 							},
 							{
 								"display": "component",
 								"spoken": "component",
-								"start": 590,
-								"end": 1179,
+								"start": 606,
+								"end": 1211,
 								"charOffset": 9
 							},
 							{
 								"display": "here.",
 								"spoken": "here.",
-								"start": 1179,
-								"end": 1404,
+								"start": 1211,
+								"end": 1443,
 								"charOffset": 19
 							}
 						],
 						"start": 0,
-						"end": 1774,
+						"end": 1822,
 						"charOffset": 0
 					},
 					{
-						"display": "Search by name, and its whole deck loads: the title, every variant, and a stress test.",
+						"display": "Search by name, and its whole deck loads: the title, every variant, and, for most, a stress test.",
 						"words": [
 							{
 								"display": "Search",
 								"spoken": "Search",
-								"start": 1932,
-								"end": 2128,
+								"start": 1984,
+								"end": 2186,
 								"charOffset": 25
 							},
 							{
 								"display": "by",
 								"spoken": "by",
-								"start": 2128,
-								"end": 2325,
+								"start": 2186,
+								"end": 2388,
 								"charOffset": 32
 							},
 							{
 								"display": "name,",
 								"spoken": "name,",
-								"start": 2325,
-								"end": 2550,
+								"start": 2388,
+								"end": 2619,
 								"charOffset": 35
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 2742,
-								"end": 2938,
+								"start": 2816,
+								"end": 3018,
 								"charOffset": 41
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 2938,
-								"end": 3135,
+								"start": 3018,
+								"end": 3220,
 								"charOffset": 45
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 3135,
-								"end": 3331,
+								"start": 3220,
+								"end": 3422,
 								"charOffset": 49
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 3331,
-								"end": 3528,
+								"start": 3422,
+								"end": 3624,
 								"charOffset": 55
 							},
 							{
 								"display": "loads:",
 								"spoken": "loads,",
-								"start": 3528,
-								"end": 3753,
+								"start": 3624,
+								"end": 3855,
 								"charOffset": 60
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4089,
-								"end": 4285,
+								"start": 4200,
+								"end": 4401,
 								"charOffset": 67
 							},
 							{
 								"display": "title,",
 								"spoken": "title,",
-								"start": 4285,
-								"end": 4707,
+								"start": 4401,
+								"end": 4835,
 								"charOffset": 71
 							},
 							{
 								"display": "every",
 								"spoken": "every",
-								"start": 4899,
-								"end": 5488,
+								"start": 5032,
+								"end": 5637,
 								"charOffset": 78
 							},
 							{
 								"display": "variant,",
 								"spoken": "variant,",
-								"start": 5488,
-								"end": 5910,
+								"start": 5637,
+								"end": 6070,
 								"charOffset": 84
 							},
 							{
-								"display": "and",
-								"spoken": "and",
-								"start": 6102,
-								"end": 6299,
+								"display": "and,",
+								"spoken": "and,",
+								"start": 6267,
+								"end": 6499,
 								"charOffset": 93
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 6696,
+								"end": 6897,
+								"charOffset": 98
+							},
+							{
+								"display": "most,",
+								"spoken": "most,",
+								"start": 6897,
+								"end": 7129,
+								"charOffset": 102
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 6299,
-								"end": 6495,
-								"charOffset": 97
+								"start": 7326,
+								"end": 7528,
+								"charOffset": 108
 							},
 							{
 								"display": "stress",
 								"spoken": "stress",
-								"start": 6495,
-								"end": 6692,
-								"charOffset": 99
+								"start": 7528,
+								"end": 7730,
+								"charOffset": 110
 							},
 							{
 								"display": "test.",
 								"spoken": "test.",
-								"start": 6692,
-								"end": 6917,
-								"charOffset": 106
+								"start": 7730,
+								"end": 7961,
+								"charOffset": 117
 							}
 						],
-						"start": 1932,
-						"end": 7286,
+						"start": 1984,
+						"end": 8340,
 						"charOffset": 25
 					}
 				],
-				"duration": 7286
+				"duration": 8340
 			}
 		},
 		{
@@ -713,6 +727,210 @@
 			}
 		},
 		{
+			"key": "47dea5c8d7ca",
+			"text": "Swipe, or press Next, to step through. When a deck ends, it flows into the next component, so the catalog reads as one long story.",
+			"file": "47dea5c8d7ca.mp3",
+			"bytes": 55008,
+			"speechMs": 9106,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Swipe, or press Next, to step through.",
+						"words": [
+							{
+								"display": "Swipe,",
+								"spoken": "Swipe,",
+								"start": 0,
+								"end": 259,
+								"charOffset": 0
+							},
+							{
+								"display": "or",
+								"spoken": "or",
+								"start": 479,
+								"end": 705,
+								"charOffset": 7
+							},
+							{
+								"display": "press",
+								"spoken": "press",
+								"start": 705,
+								"end": 930,
+								"charOffset": 10
+							},
+							{
+								"display": "Next,",
+								"spoken": "Next,",
+								"start": 930,
+								"end": 1189,
+								"charOffset": 16
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 1409,
+								"end": 1635,
+								"charOffset": 22
+							},
+							{
+								"display": "step",
+								"spoken": "step",
+								"start": 1635,
+								"end": 1861,
+								"charOffset": 25
+							},
+							{
+								"display": "through.",
+								"spoken": "through.",
+								"start": 1861,
+								"end": 2120,
+								"charOffset": 30
+							}
+						],
+						"start": 0,
+						"end": 2544,
+						"charOffset": 0
+					},
+					{
+						"display": "When a deck ends, it flows into the next component, so the catalog reads as one long story.",
+						"words": [
+							{
+								"display": "When",
+								"spoken": "When",
+								"start": 2725,
+								"end": 2951,
+								"charOffset": 39
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 2951,
+								"end": 3177,
+								"charOffset": 44
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 3177,
+								"end": 3402,
+								"charOffset": 46
+							},
+							{
+								"display": "ends,",
+								"spoken": "ends,",
+								"start": 3402,
+								"end": 3661,
+								"charOffset": 51
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 3881,
+								"end": 4107,
+								"charOffset": 57
+							},
+							{
+								"display": "flows",
+								"spoken": "flows",
+								"start": 4107,
+								"end": 4333,
+								"charOffset": 60
+							},
+							{
+								"display": "into",
+								"spoken": "into",
+								"start": 4333,
+								"end": 4784,
+								"charOffset": 66
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 4784,
+								"end": 5010,
+								"charOffset": 71
+							},
+							{
+								"display": "next",
+								"spoken": "next",
+								"start": 5010,
+								"end": 5236,
+								"charOffset": 75
+							},
+							{
+								"display": "component,",
+								"spoken": "component,",
+								"start": 5236,
+								"end": 5946,
+								"charOffset": 80
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 6166,
+								"end": 6392,
+								"charOffset": 91
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 6392,
+								"end": 6618,
+								"charOffset": 94
+							},
+							{
+								"display": "catalog",
+								"spoken": "catalog",
+								"start": 6618,
+								"end": 7295,
+								"charOffset": 98
+							},
+							{
+								"display": "reads",
+								"spoken": "reads",
+								"start": 7295,
+								"end": 7520,
+								"charOffset": 106
+							},
+							{
+								"display": "as",
+								"spoken": "as",
+								"start": 7520,
+								"end": 7746,
+								"charOffset": 112
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 7746,
+								"end": 7972,
+								"charOffset": 115
+							},
+							{
+								"display": "long",
+								"spoken": "long",
+								"start": 7972,
+								"end": 8198,
+								"charOffset": 119
+							},
+							{
+								"display": "story.",
+								"spoken": "story.",
+								"start": 8198,
+								"end": 8682,
+								"charOffset": 124
+							}
+						],
+						"start": 2725,
+						"end": 9106,
+						"charOffset": 39
+					}
+				],
+				"duration": 9106
+			}
+		},
+		{
 			"key": "6ca932597280",
 			"text": "The Step menu jumps to any slide in the deck.",
 			"file": "6ca932597280.mp3",
@@ -804,104 +1022,111 @@
 			}
 		},
 		{
-			"key": "d1237ae19d77",
-			"text": "In Edit you see the plain Markdown, with autocomplete for component names. Change a word, flip back, and the slide follows.",
-			"file": "d1237ae19d77.mp3",
-			"bytes": 45936,
-			"speechMs": 7600,
+			"key": "7603f98a3c0a",
+			"text": "In Edit you see the plain Markdown, with mistakes underlined as you type. Change a word, flip back, and the slide follows.",
+			"file": "7603f98a3c0a.mp3",
+			"bytes": 47664,
+			"speechMs": 7873,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "In Edit you see the plain Markdown, with autocomplete for component names.",
+						"display": "In Edit you see the plain Markdown, with mistakes underlined as you type.",
 						"words": [
 							{
 								"display": "In",
 								"spoken": "In",
 								"start": 0,
-								"end": 199,
+								"end": 206,
 								"charOffset": 0
 							},
 							{
 								"display": "Edit",
 								"spoken": "Edit",
-								"start": 199,
-								"end": 597,
+								"start": 206,
+								"end": 618,
 								"charOffset": 3
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 597,
-								"end": 795,
+								"start": 618,
+								"end": 824,
 								"charOffset": 8
 							},
 							{
 								"display": "see",
 								"spoken": "see",
-								"start": 795,
-								"end": 994,
+								"start": 824,
+								"end": 1030,
 								"charOffset": 12
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 994,
-								"end": 1193,
+								"start": 1030,
+								"end": 1236,
 								"charOffset": 16
 							},
 							{
 								"display": "plain",
 								"spoken": "plain",
-								"start": 1193,
-								"end": 1392,
+								"start": 1236,
+								"end": 1442,
 								"charOffset": 20
 							},
 							{
 								"display": "Markdown,",
 								"spoken": "Markdown,",
-								"start": 1392,
-								"end": 1819,
+								"start": 1442,
+								"end": 1884,
 								"charOffset": 26
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 2013,
-								"end": 2212,
+								"start": 2085,
+								"end": 2291,
 								"charOffset": 36
 							},
 							{
-								"display": "autocomplete",
-								"spoken": "autocomplete",
-								"start": 2212,
-								"end": 3007,
+								"display": "mistakes",
+								"spoken": "mistakes",
+								"start": 2291,
+								"end": 2909,
 								"charOffset": 41
 							},
 							{
-								"display": "for",
-								"spoken": "for",
-								"start": 3007,
-								"end": 3206,
-								"charOffset": 54
+								"display": "underlined",
+								"spoken": "underlined",
+								"start": 2909,
+								"end": 3733,
+								"charOffset": 50
 							},
 							{
-								"display": "component",
-								"spoken": "component",
-								"start": 3206,
-								"end": 3802,
-								"charOffset": 58
+								"display": "as",
+								"spoken": "as",
+								"start": 3733,
+								"end": 3939,
+								"charOffset": 61
 							},
 							{
-								"display": "names.",
-								"spoken": "names.",
-								"start": 3802,
-								"end": 4229,
+								"display": "you",
+								"spoken": "you",
+								"start": 3939,
+								"end": 4145,
+								"charOffset": 64
+							},
+							{
+								"display": "type.",
+								"spoken": "type.",
+								"start": 4145,
+								"end": 4381,
 								"charOffset": 68
 							}
 						],
 						"start": 0,
-						"end": 4603,
+						"end": 4768,
 						"charOffset": 0
 					},
 					{
@@ -910,73 +1135,73 @@
 							{
 								"display": "Change",
 								"spoken": "Change",
-								"start": 4763,
-								"end": 4962,
-								"charOffset": 75
+								"start": 4934,
+								"end": 5140,
+								"charOffset": 74
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 4962,
-								"end": 5160,
-								"charOffset": 82
+								"start": 5140,
+								"end": 5346,
+								"charOffset": 81
 							},
 							{
 								"display": "word,",
 								"spoken": "word,",
-								"start": 5160,
-								"end": 5388,
-								"charOffset": 84
+								"start": 5346,
+								"end": 5582,
+								"charOffset": 83
 							},
 							{
 								"display": "flip",
 								"spoken": "flip",
-								"start": 5582,
-								"end": 5781,
-								"charOffset": 90
+								"start": 5783,
+								"end": 5989,
+								"charOffset": 89
 							},
 							{
 								"display": "back,",
 								"spoken": "back,",
-								"start": 5781,
-								"end": 6009,
-								"charOffset": 95
+								"start": 5989,
+								"end": 6225,
+								"charOffset": 94
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 6203,
-								"end": 6402,
-								"charOffset": 101
+								"start": 6426,
+								"end": 6632,
+								"charOffset": 100
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 6402,
-								"end": 6601,
-								"charOffset": 105
+								"start": 6632,
+								"end": 6838,
+								"charOffset": 104
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 6601,
-								"end": 6800,
-								"charOffset": 109
+								"start": 6838,
+								"end": 7044,
+								"charOffset": 108
 							},
 							{
 								"display": "follows.",
 								"spoken": "follows.",
-								"start": 6800,
-								"end": 7227,
-								"charOffset": 115
+								"start": 7044,
+								"end": 7486,
+								"charOffset": 114
 							}
 						],
-						"start": 4763,
-						"end": 7600,
-						"charOffset": 75
+						"start": 4934,
+						"end": 7873,
+						"charOffset": 74
 					}
 				],
-				"duration": 7600
+				"duration": 7873
 			}
 		},
 		{
@@ -1232,186 +1457,397 @@
 			}
 		},
 		{
-			"key": "602ac87f2c95",
-			"text": "And the palette recolors everything. Layouts never name a color, so the same Markdown looks right in every theme, light or dark.",
-			"file": "602ac87f2c95.mp3",
-			"bytes": 51408,
-			"speechMs": 8500,
+			"key": "e476825c798f",
+			"text": "This palette colors the site, and any deck that has not picked its own. The deck’s own palette is in Deck settings.",
+			"file": "e476825c798f.mp3",
+			"bytes": 42048,
+			"speechMs": 6940,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "And the palette recolors everything.",
+						"display": "This palette colors the site, and any deck that has not picked its own.",
 						"words": [
 							{
-								"display": "And",
-								"spoken": "And",
+								"display": "This",
+								"spoken": "This",
 								"start": 0,
-								"end": 212,
+								"end": 204,
 								"charOffset": 0
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 212,
-								"end": 424,
-								"charOffset": 4
 							},
 							{
 								"display": "palette",
 								"spoken": "palette",
-								"start": 424,
-								"end": 848,
-								"charOffset": 8
+								"start": 204,
+								"end": 613,
+								"charOffset": 5
 							},
 							{
-								"display": "recolors",
-								"spoken": "recolors",
-								"start": 848,
-								"end": 1484,
-								"charOffset": 16
-							},
-							{
-								"display": "everything.",
-								"spoken": "everything.",
-								"start": 1484,
-								"end": 2363,
-								"charOffset": 25
-							}
-						],
-						"start": 0,
-						"end": 2761,
-						"charOffset": 0
-					},
-					{
-						"display": "Layouts never name a color, so the same Markdown looks right in every theme, light or dark.",
-						"words": [
-							{
-								"display": "Layouts",
-								"spoken": "Layouts",
-								"start": 2932,
-								"end": 3144,
-								"charOffset": 37
-							},
-							{
-								"display": "never",
-								"spoken": "never",
-								"start": 3144,
-								"end": 3568,
-								"charOffset": 45
-							},
-							{
-								"display": "name",
-								"spoken": "name",
-								"start": 3568,
-								"end": 3780,
-								"charOffset": 51
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 3780,
-								"end": 3991,
-								"charOffset": 56
-							},
-							{
-								"display": "color,",
-								"spoken": "color,",
-								"start": 3991,
-								"end": 4446,
-								"charOffset": 58
-							},
-							{
-								"display": "so",
-								"spoken": "so",
-								"start": 4653,
-								"end": 4865,
-								"charOffset": 65
+								"display": "colors",
+								"spoken": "colors",
+								"start": 613,
+								"end": 1021,
+								"charOffset": 13
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4865,
-								"end": 5077,
-								"charOffset": 68
+								"start": 1021,
+								"end": 1226,
+								"charOffset": 20
 							},
 							{
-								"display": "same",
-								"spoken": "same",
-								"start": 5077,
-								"end": 5289,
+								"display": "site,",
+								"spoken": "site,",
+								"start": 1226,
+								"end": 1460,
+								"charOffset": 24
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 1659,
+								"end": 1863,
+								"charOffset": 30
+							},
+							{
+								"display": "any",
+								"spoken": "any",
+								"start": 1863,
+								"end": 2272,
+								"charOffset": 34
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 2272,
+								"end": 2476,
+								"charOffset": 38
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 2476,
+								"end": 2680,
+								"charOffset": 43
+							},
+							{
+								"display": "has",
+								"spoken": "has",
+								"start": 2680,
+								"end": 2885,
+								"charOffset": 48
+							},
+							{
+								"display": "not",
+								"spoken": "not",
+								"start": 2885,
+								"end": 3089,
+								"charOffset": 52
+							},
+							{
+								"display": "picked",
+								"spoken": "picked",
+								"start": 3089,
+								"end": 3497,
+								"charOffset": 56
+							},
+							{
+								"display": "its",
+								"spoken": "its",
+								"start": 3497,
+								"end": 3702,
+								"charOffset": 63
+							},
+							{
+								"display": "own.",
+								"spoken": "own.",
+								"start": 3702,
+								"end": 3936,
+								"charOffset": 67
+							}
+						],
+						"start": 0,
+						"end": 4319,
+						"charOffset": 0
+					},
+					{
+						"display": "The deck’s own palette is in Deck settings.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 4484,
+								"end": 4688,
 								"charOffset": 72
 							},
 							{
-								"display": "Markdown",
-								"spoken": "Markdown",
-								"start": 5289,
-								"end": 5713,
-								"charOffset": 77
+								"display": "deck’s",
+								"spoken": "deck’s",
+								"start": 4688,
+								"end": 4892,
+								"charOffset": 76
 							},
 							{
-								"display": "looks",
-								"spoken": "looks",
-								"start": 5713,
-								"end": 5925,
-								"charOffset": 86
+								"display": "own",
+								"spoken": "own",
+								"start": 4892,
+								"end": 5097,
+								"charOffset": 83
 							},
 							{
-								"display": "right",
-								"spoken": "right",
-								"start": 5925,
-								"end": 6137,
-								"charOffset": 92
+								"display": "palette",
+								"spoken": "palette",
+								"start": 5097,
+								"end": 5505,
+								"charOffset": 87
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 5505,
+								"end": 5709,
+								"charOffset": 95
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 6137,
-								"end": 6349,
+								"start": 5709,
+								"end": 5914,
 								"charOffset": 98
 							},
 							{
-								"display": "every",
-								"spoken": "every",
-								"start": 6349,
-								"end": 6985,
+								"display": "Deck",
+								"spoken": "Deck",
+								"start": 5914,
+								"end": 6118,
 								"charOffset": 101
 							},
 							{
-								"display": "theme,",
-								"spoken": "theme,",
-								"start": 6985,
-								"end": 7228,
-								"charOffset": 107
-							},
-							{
-								"display": "light",
-								"spoken": "light",
-								"start": 7435,
-								"end": 7647,
-								"charOffset": 114
-							},
-							{
-								"display": "or",
-								"spoken": "or",
-								"start": 7647,
-								"end": 7859,
-								"charOffset": 120
-							},
-							{
-								"display": "dark.",
-								"spoken": "dark.",
-								"start": 7859,
-								"end": 8102,
-								"charOffset": 123
+								"display": "settings.",
+								"spoken": "settings.",
+								"start": 6118,
+								"end": 6556,
+								"charOffset": 106
 							}
 						],
-						"start": 2932,
-						"end": 8500,
-						"charOffset": 37
+						"start": 4484,
+						"end": 6940,
+						"charOffset": 72
 					}
 				],
-				"duration": 8500
+				"duration": 6940
+			}
+		},
+		{
+			"key": "8405497c0c43",
+			"text": "The menu has a palette for the site, and for any deck that has not picked its own. The deck’s own palette is in Deck settings.",
+			"file": "8405497c0c43.mp3",
+			"bytes": 49104,
+			"speechMs": 8116,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "The menu has a palette for the site, and for any deck that has not picked its own.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 0,
+								"end": 214,
+								"charOffset": 0
+							},
+							{
+								"display": "menu",
+								"spoken": "menu",
+								"start": 214,
+								"end": 641,
+								"charOffset": 4
+							},
+							{
+								"display": "has",
+								"spoken": "has",
+								"start": 641,
+								"end": 855,
+								"charOffset": 9
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 855,
+								"end": 1069,
+								"charOffset": 13
+							},
+							{
+								"display": "palette",
+								"spoken": "palette",
+								"start": 1069,
+								"end": 1496,
+								"charOffset": 15
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 1496,
+								"end": 1710,
+								"charOffset": 23
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1710,
+								"end": 1923,
+								"charOffset": 27
+							},
+							{
+								"display": "site,",
+								"spoken": "site,",
+								"start": 1923,
+								"end": 2168,
+								"charOffset": 31
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 2377,
+								"end": 2591,
+								"charOffset": 37
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 2591,
+								"end": 2804,
+								"charOffset": 41
+							},
+							{
+								"display": "any",
+								"spoken": "any",
+								"start": 2804,
+								"end": 3232,
+								"charOffset": 45
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 3232,
+								"end": 3446,
+								"charOffset": 49
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 3446,
+								"end": 3659,
+								"charOffset": 54
+							},
+							{
+								"display": "has",
+								"spoken": "has",
+								"start": 3659,
+								"end": 3873,
+								"charOffset": 59
+							},
+							{
+								"display": "not",
+								"spoken": "not",
+								"start": 3873,
+								"end": 4087,
+								"charOffset": 63
+							},
+							{
+								"display": "picked",
+								"spoken": "picked",
+								"start": 4087,
+								"end": 4514,
+								"charOffset": 67
+							},
+							{
+								"display": "its",
+								"spoken": "its",
+								"start": 4514,
+								"end": 4728,
+								"charOffset": 74
+							},
+							{
+								"display": "own.",
+								"spoken": "own.",
+								"start": 4728,
+								"end": 4973,
+								"charOffset": 78
+							}
+						],
+						"start": 0,
+						"end": 5374,
+						"charOffset": 0
+					},
+					{
+						"display": "The deck’s own palette is in Deck settings.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 5546,
+								"end": 5760,
+								"charOffset": 83
+							},
+							{
+								"display": "deck’s",
+								"spoken": "deck’s",
+								"start": 5760,
+								"end": 5974,
+								"charOffset": 87
+							},
+							{
+								"display": "own",
+								"spoken": "own",
+								"start": 5974,
+								"end": 6187,
+								"charOffset": 94
+							},
+							{
+								"display": "palette",
+								"spoken": "palette",
+								"start": 6187,
+								"end": 6615,
+								"charOffset": 98
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 6615,
+								"end": 6828,
+								"charOffset": 106
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 6828,
+								"end": 7042,
+								"charOffset": 109
+							},
+							{
+								"display": "Deck",
+								"spoken": "Deck",
+								"start": 7042,
+								"end": 7256,
+								"charOffset": 112
+							},
+							{
+								"display": "settings.",
+								"spoken": "settings.",
+								"start": 7256,
+								"end": 7715,
+								"charOffset": 117
+							}
+						],
+						"start": 5546,
+						"end": 8116,
+						"charOffset": 83
+					}
+				],
+				"duration": 8116
 			}
 		},
 		{
@@ -1596,6 +2032,211 @@
 					}
 				],
 				"duration": 7352
+			}
+		},
+		{
+			"key": "177d149021f6",
+			"text": "That is the Playground. Explore the catalog, grab any deck, and make it yours. The question mark at the top replays this any time.",
+			"file": "177d149021f6.mp3",
+			"bytes": 50400,
+			"speechMs": 8347,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "That is the Playground.",
+						"words": [
+							{
+								"display": "That",
+								"spoken": "That",
+								"start": 0,
+								"end": 199,
+								"charOffset": 0
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 199,
+								"end": 398,
+								"charOffset": 5
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 398,
+								"end": 597,
+								"charOffset": 8
+							},
+							{
+								"display": "Playground.",
+								"spoken": "Playground.",
+								"start": 597,
+								"end": 1025,
+								"charOffset": 12
+							}
+						],
+						"start": 0,
+						"end": 1398,
+						"charOffset": 0
+					},
+					{
+						"display": "Explore the catalog, grab any deck, and make it yours.",
+						"words": [
+							{
+								"display": "Explore",
+								"spoken": "Explore",
+								"start": 1559,
+								"end": 1957,
+								"charOffset": 24
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1957,
+								"end": 2156,
+								"charOffset": 32
+							},
+							{
+								"display": "catalog,",
+								"spoken": "catalog,",
+								"start": 2156,
+								"end": 2782,
+								"charOffset": 36
+							},
+							{
+								"display": "grab",
+								"spoken": "grab",
+								"start": 2977,
+								"end": 3176,
+								"charOffset": 45
+							},
+							{
+								"display": "any",
+								"spoken": "any",
+								"start": 3176,
+								"end": 3574,
+								"charOffset": 50
+							},
+							{
+								"display": "deck,",
+								"spoken": "deck,",
+								"start": 3574,
+								"end": 3802,
+								"charOffset": 54
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 3996,
+								"end": 4195,
+								"charOffset": 60
+							},
+							{
+								"display": "make",
+								"spoken": "make",
+								"start": 4195,
+								"end": 4394,
+								"charOffset": 64
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 4394,
+								"end": 4594,
+								"charOffset": 69
+							},
+							{
+								"display": "yours.",
+								"spoken": "yours.",
+								"start": 4594,
+								"end": 4822,
+								"charOffset": 72
+							}
+						],
+						"start": 1559,
+						"end": 5196,
+						"charOffset": 24
+					},
+					{
+						"display": "The question mark at the top replays this any time.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 5356,
+								"end": 5555,
+								"charOffset": 79
+							},
+							{
+								"display": "question",
+								"spoken": "question",
+								"start": 5555,
+								"end": 5953,
+								"charOffset": 83
+							},
+							{
+								"display": "mark",
+								"spoken": "mark",
+								"start": 5953,
+								"end": 6152,
+								"charOffset": 92
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 6152,
+								"end": 6351,
+								"charOffset": 97
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 6351,
+								"end": 6550,
+								"charOffset": 100
+							},
+							{
+								"display": "top",
+								"spoken": "top",
+								"start": 6550,
+								"end": 6749,
+								"charOffset": 104
+							},
+							{
+								"display": "replays",
+								"spoken": "replays",
+								"start": 6749,
+								"end": 7148,
+								"charOffset": 108
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 7148,
+								"end": 7347,
+								"charOffset": 116
+							},
+							{
+								"display": "any",
+								"spoken": "any",
+								"start": 7347,
+								"end": 7745,
+								"charOffset": 121
+							},
+							{
+								"display": "time.",
+								"spoken": "time.",
+								"start": 7745,
+								"end": 7973,
+								"charOffset": 125
+							}
+						],
+						"start": 5356,
+						"end": 8347,
+						"charOffset": 79
+					}
+				],
+				"duration": 8347
 			}
 		}
 	]

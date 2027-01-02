@@ -4454,7 +4454,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			setWelcomeMode('end');
 		},
 		layout: {
-			snapshot: () => ({ posture, assistant: activeAssistant, settings: activeSettings, lastPane, view, editMode, slide: viewIndex, collapsed: splitApiRef.current.collapsed, quietened }),
+			snapshot: () => ({ posture, assistant: activeAssistant, settings: activeSettings, lastPane, view, editMode, slide: viewIndex, collapsed: splitApiRef.current.collapsed, quietened, pane: mobilePane }),
 			reset: (want, { keepPresent }) => {
 				// The layout every tour is written against: this stop, no panel or sheet open, the Markdown
 				// editor and the preview both showing, the first slide. The editor's own mode (Markdown or Compose) is left
@@ -4468,13 +4468,17 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				setHistoryOpen(false);
 				setCmdOpen(false);
 				setDeckMenuOpen(false);
+				// A panel opened from the phone's menu hands back to it on closing; a tour closes both.
+				disarmDrawerReturn();
+				setMoreOpen(false);
+				setMenuOpen(false);
 				if (!keepPresent) setPresentOpen(false);
 				const folded = splitApiRef.current.collapsed;
 				if (folded) splitApiRef.current.expand(folded);
 				setActiveSlide(0);
 			},
 			restore: (raw, { slide }) => {
-				const was = raw as { posture: Posture; assistant: typeof activeAssistant; settings: typeof activeSettings; lastPane?: StudioPaneId | null; view: typeof view; editMode: typeof editMode; slide: number; collapsed: SplitSide | null; quietened: boolean };
+				const was = raw as { posture: Posture; assistant: typeof activeAssistant; settings: typeof activeSettings; lastPane?: StudioPaneId | null; view: typeof view; editMode: typeof editMode; slide: number; collapsed: SplitSide | null; quietened: boolean; pane: PhonePane };
 				changePosture(was.posture);
 				setActiveAssistant(was.assistant);
 				setActiveSettings(was.settings);
@@ -4488,19 +4492,31 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				setHistoryOpen(false);
 				setCmdOpen(false);
 				setDeckMenuOpen(false);
+				disarmDrawerReturn();
+				setMoreOpen(false);
+				setMenuOpen(false);
 				setPresentOpen(false);
 				const folded = splitApiRef.current.collapsed;
 				if (folded !== was.collapsed) {
 					if (folded) splitApiRef.current.expand(folded);
 					if (was.collapsed) splitApiRef.current.collapse(was.collapsed);
 				}
-				if (slide) setActiveSlide(was.slide);
+				if (slide) {
+					setActiveSlide(was.slide);
+					setMobilePane(was.pane);
+				}
 				setQuietened(was.quietened);
 			},
 		},
 		setCmdOpen,
 		setMobilePane,
+		setMenu: (o: boolean) => {
+			if (!mobile) return setMenuOpen(o);
+			void drawerPanel.load();
+			setMoreOpen(o);
+		},
 		mobile,
+		tablet: !desktop,
 		// Read when a tour starts: in a session the tour practices on a throwaway deck (`live` is
 		// declared further down, so the session's state reaches here through a ref).
 		get practice() {
@@ -4636,7 +4652,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const tourAfter = nextTour(endTour, desktopDocks);
+	const tourAfter = nextTour(endTour);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	// Both cards preload the voice and the clip list of the tour they start: Start and Next build the narrator inside their
 	// click, and the first line has its voice at once.
@@ -9983,7 +9999,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						onLenses={() => setLensesOpen(true)}
 						onLive={openLive}
 						demoActive={demoActive}
-						tours={TOURS.filter((t) => !t.desktopOnly)}
+						tours={TOURS}
 						onStartDemo={showMe}
 						onLibrary={() => setLibraryOpen(true)}
 						onSearch={() => setCmdOpen(true)}
@@ -10330,7 +10346,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{/* ── Overlays ─────────────────────────────────────────────── */}
 			{shareMounted && (
 				<PanelLoader panel={sharePanel} sheet open={shareOpen} shell={(body) => <ShareShell open={shareOpen} onOpenChange={setShareOpen} deckTitle={deckTitle}>{body}</ShareShell>}>
-					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
+					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
 			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}

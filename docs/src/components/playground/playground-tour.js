@@ -21,17 +21,27 @@ import { PLAYGROUND_LINES as L, PLAYGROUND_VOICE_DIR } from '../studio/tours/lin
 
 export { PLAYGROUND_VOICE_DIR as VOICE_DIR };
 
+const PALETTE = 'button[aria-label="Palette"]';
+const shown = (sel) => (document.querySelector(sel)?.getBoundingClientRect().width ?? 0) > 0;
+const touch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+// The Tour button folds to its question mark on a narrow bar (guided-tour.css).
+const glyphOnly = () => shown('.tour-btn') && !shown('.tour-btn-label');
+
+// `when` picks between two lines for the same stop: a tour must name only what this screen shows.
 export const STEPS = [
 	{ say: L.hello },
 	{ element: '.pg-mode', mode: 'read', say: L.mode },
 	{ element: '#pg-template-trigger', mode: 'read', say: L.pick },
-	{ element: '#pg-walk', mode: 'read', say: L.walk },
+	{ element: '#pg-walk', mode: 'read', say: L.walk, when: () => !touch() },
+	{ element: '#pg-walk', mode: 'read', say: L.walkTouch, when: touch },
 	{ element: '#pg-step', mode: 'read', say: L.step },
 	{ element: '#editor-host', mode: 'edit', say: L.edit },
 	{ element: '#pg-galleries-trigger', mode: 'read', say: L.galleries },
 	{ element: '#pg-setup-trigger', say: L.setup },
-	{ element: 'button[aria-label="Palette"]', say: L.palette },
-	{ say: L.close },
+	{ element: PALETTE, say: L.palette, when: () => shown(PALETTE) },
+	{ element: 'button[aria-label="Menu"]', say: L.paletteMenu, when: () => !shown(PALETTE) },
+	{ say: L.close, when: () => !glyphOnly() },
+	{ say: L.closeGlyph, when: glyphOnly },
 ];
 
 const currentView = () => document.body.getAttribute('data-view') || 'edit';
@@ -43,6 +53,7 @@ export function beats(startView = currentView()) {
 	const out = [];
 	let view = startView;
 	for (const s of STEPS) {
+		if (s.when && !s.when()) continue;
 		if (s.mode && s.mode !== view) {
 			const to = s.mode;
 			const target = s.element;

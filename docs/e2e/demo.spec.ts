@@ -1,8 +1,8 @@
 import { DECKS } from '../src/components/studio/decks';
 import { expect, expectNotice, gotoStudio, openShowMe, railButtons, readStorage, test } from './studio-fixture';
 
-// The "Show Me" tour. One tour remains — `first-look`, the showcase; the other four became Studio
-// lessons (lessons.spec.ts, engineering/decisions/2026-10-05-studio-lessons.md). It drives the
+// The "Show Me" tours: the menu, starting, and every way out, on `first-look`, the showcase. What each step of all
+// six shows is checked in tour-steps-*.spec.ts. A tour drives the
 // Studio's own setters (not synthetic
 // events), so the oracles are real cause→effect: the menu lists every tour, launching one mounts
 // the stage and builds a real deck, and each exit path (complete · take-over · Escape · Exit)
@@ -169,7 +169,7 @@ test('Start without sound runs the narrated tour on captions', async ({ page }) 
 	await page.goto('/studio/?welcome=1');
 	await page.getByRole('button', { name: 'Start without sound' }).click({ timeout: 30_000 });
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect(page.getByText('Welcome to Feybon. I’ll show you around.')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Welcome to Feybon. I’ll show you around, and')).toBeVisible({ timeout: 15_000 });
 });
 
 // THE LAYOUT PROMISE: a tour walks the screen it needs and puts the visitor's own back. Start the Present
