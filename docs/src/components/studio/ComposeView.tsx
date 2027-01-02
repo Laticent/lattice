@@ -40,6 +40,7 @@ import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@
 import { slideChange } from '@/lib/compose/slide-change';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
+import { takeUnwritten } from '@/lib/compose/unwritten';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
@@ -2131,7 +2132,9 @@ function keptSelection(before: PMNode, after: PMNode, sel: Selection, first: num
 	if (replaced(sel.anchor) < 0 && replaced(sel.head) < 0) return null;
 	const anchor = after.resolve(carry(sel.anchor));
 	const head = after.resolve(carry(sel.head));
-	return sel.empty ? TextSelection.near(head) : TextSelection.between(anchor, head);
+	// At the end of a slide the nearest place is above: further down is the next slide, and the author's next word with it.
+	const atEnd = head.depth === 1 && head.parentOffset === head.parent.content.size;
+	return sel.empty ? TextSelection.near(head, atEnd ? -1 : 1) : TextSelection.between(anchor, head);
 }
 
 function selectionAtFocus(doc: PMNode, slide: number, line: string | null | undefined, col?: number | null): Selection {
@@ -3168,9 +3171,14 @@ function mostLinesShared(key: string, keys: string[], taken: ReadonlySet<number>
 	return best;
 }
 
-/** The text of the textblock the selection's head (else its anchor) sits in, when that is inside slide `i`; else empty. */
+/** The text of the textblock the selection's head (else its anchor) sits in, when that is inside slide `i`; else empty. For a
+ *  line with nothing on it yet (a new bullet), the line above. */
 function caretLineIn(i: number, sel: Selection): string {
-	for (const $p of [sel.$head, sel.$anchor]) if ($p.depth >= 1 && $p.index(0) === i && $p.parent.isTextblock) return $p.parent.textContent;
+	for (const $p of [sel.$head, sel.$anchor]) {
+		if ($p.depth < 1 || $p.index(0) !== i || !$p.parent.isTextblock) continue;
+		const $line = $p.parent.content.size ? $p : Selection.findFrom($p.doc.resolve($p.before()), -1, true)?.$head;
+		return $line && $line.index(0) === i ? $line.parent.textContent : '';
+	}
 	return '';
 }
 
@@ -3183,6 +3191,8 @@ function caretLineIn(i: number, sel: Selection): string {
  */
 function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
 	r.tr.setMeta(OUTSIDE, true);
+	const unwritten = takeUnwritten(before, prevSel);
+	if (unwritten) ({ doc: before, sel: prevSel } = unwritten);
 	const newKeys: string[] = [];
 	for (let j = 0; j < r.added; j++) newKeys.push(slideKeyOf(r.tr.doc.child(r.first + j)));
 	const taken = new Set<number>();
@@ -3203,7 +3213,10 @@ function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number;
 		return k;
 	};
 	const kept = keptSelection(before, r.tr.doc, prevSel, r.first, r.removed, r.added, (p) => r.tr.mapping.map(p), pick);
-	if (kept) r.tr.setSelection(kept);
+	if (kept) {
+		r.tr.setSelection(kept);
+		unwritten?.putBack(r.tr);
+	}
 	const foldedAt = new Set(restoredSlideOffsets(r.tr.doc, folded));
 	const { $head } = r.tr.selection;
 	if (foldedAt.size && $head.depth >= 1 && foldedAt.has($head.before(1))) r.tr.setSelection(startSelection(r.tr.doc, foldedAt));
@@ -4246,7 +4259,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// or the rebuilt state puts the caret back on the slide the author just left (pending-selection.ts).
 		takePendingSelection(view);
 		const folded = collapsedKeys(view.state);
-		const before = view.state.doc;
+		const unwritten = takeUnwritten(view.state.doc, view.state.selection);
+		const before = unwritten?.doc ?? view.state.doc;
 		const doc = deckToDoc(src);
 		// THE CARET STAYS ON ITS SLIDE AND LINE. The rebuilt state used to start at the top of the deck, and the next
 		// transaction reported slide 1 as the author's move: after a reload the preview showed the restored slide for a
@@ -4254,7 +4268,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// WHICH slide comes from the hub, which follows slides by identity: an outside change that inserts a slide above the
 		// caret moves the caret's slide down one, and keeping the old INDEX put the caret on the slide before it with nothing
 		// reported (the checker's catch). The old index is the fallback when there is no hub focus.
-		const { $from } = view.state.selection;
+		const { $from } = unwritten?.sel ?? view.state.selection;
 		const oldSlide = $from.depth >= 1 ? $from.index(0) : -1;
 		// `peek`: where the caret belongs, without taking the keyboard or the carried column the next mount may need.
 		// Not while the reader has scrolled the hub away from the caret (`readAwayRef`): the hub then names the slide being
@@ -4273,7 +4287,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		for (let i = 0; i < slide; i++) slideOffset += doc.child(i).nodeSize;
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
-		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
+		let next = EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins });
+		if (keep && sameSlide && unwritten) {
+			const tr = next.tr;
+			unwritten.putBack(tr);
+			next = next.apply(tr);
+		}
+		view.updateState(next);
 		// A rebuild is new text the preview has not drawn (an edit in Source or another tab), and it bypasses
 		// `dispatchTransaction`, so it counts as an edit here (see `editSeq`).
 		editSeq.current++;
@@ -4286,6 +4306,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// schema node that can sit inside a slide has a markdown serializer), so this is
 		// ordering hygiene against a latent hazard, not a fixed break.
 		baselineRef.current = initBaseline(doc);
+		rebaselineSlides(next.doc, baselineRef.current);
 		lastEmittedRef.current = src;
 		setBlank(isBlankDeck(src));
 		pendingResyncRef.current = null;
@@ -4334,10 +4355,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const r = historyTransaction(v.state, base, lastEmittedRef.current, text);
 		if (!r) return out;
 		out.did = { scanned: r.scanned, removed: r.removed, added: r.added };
-		out.spec = flashInto(before, r.tr);
 		if (folded.length) r.tr.setMeta(collapseKey, { restore: folded });
 		if (history) caretAtChange(before, r);
 		else placeOutsideCaret(r, before, prevSel, folded, focusAtMountRef.current?.(true)?.slide ?? null);
+		out.spec = flashInto(before, r.tr); // last: it reads the deck as it will stand
 		out.work += performance.now() - t;
 		historyCommitRef.current = r.commit;
 		try {

@@ -19,7 +19,6 @@ const observer = () => (view as unknown as { observer: Observer }).observer;
 const text = () => view.state.doc.toString();
 const theirs = () => view.dispatch({ changes: { from: 0, insert: 'theirs ' } });
 
-/** The browser turns the last three letters into `to`, and CodeMirror puts the read off. */
 /** The same text in a live session's editor. */
 function inSession() {
 	view.destroy();
@@ -33,6 +32,7 @@ function inSession() {
 /** Undo or Redo, as a phone asks for it. */
 const ask = (inputType: string) => view.contentDOM.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true }));
 
+/** The browser turns the last three letters into `to`, and CodeMirror puts the read off. */
 async function typeAndWait(to: string, was = 'one にほん') {
 	const node = view.contentDOM.lastElementChild?.firstChild as Text;
 	observer().flushSoon();

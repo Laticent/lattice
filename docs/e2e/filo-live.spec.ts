@@ -1358,6 +1358,29 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a slide keeps its
 		await bothHold(pair, (s) => s === DECK, "the guest's Undo did not bring the deck back as it was");
 	});
 
+	// Markdown holds no space at the end of a line and no empty line, and Compose rebuilds a moved slide from its text.
+	test('a space and a new line typed in Compose just before a co-editor moves the slide are still there for the next word', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openCompose(guest);
+		await caretInCompose(guest, 1);
+		const order = async (want: string[]) => {
+			for (const page of [host, guest]) await expect.poll(() => headings(page)).toEqual(want);
+			await expect(guest.locator('.cs-host .cs-slide h1'), "the guest's Compose shows the move").toHaveText(want.map((h) => h.slice(2)));
+		};
+		await guest.keyboard.type(' second ');
+		await expect.poll(() => sourceOf(host)).toContain('Body two. second');
+		await menu(host, 1, /^Move After/);
+		await order(ORDER);
+		await guest.keyboard.type('third');
+		await bothHold(pair, (s) => /^Body two\. second third$/m.test(s), 'the space went with the move');
+		await guest.keyboard.press('Enter');
+		await menu(host, 2, /^Move Before/);
+		await order(['# Live deck', '# Two', '# Three']);
+		await guest.keyboard.type('fourth');
+		await bothHold(pair, (s) => s.includes('# Two\n\nBody two. second third\n\nfourth\n\n---'), 'the new line went with the move');
+	});
+
 	test('two people who move the same slide at once leave one of it, and a copy made next is whole', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;

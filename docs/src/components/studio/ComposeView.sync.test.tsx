@@ -1,4 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
+import { splitBlock } from 'prosemirror-commands';
+import { splitListItem } from 'prosemirror-schema-list';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
@@ -659,6 +661,54 @@ describe('ComposeView: an outside change lands at once, caret kept', () => {
 		expect(around(view).before).toBe('author');
 		expect(view.state.selection.$from.index(0)).toBe(2);
 	});
+});
+
+// Markdown holds neither a space at the end of a line nor an empty line, and another writer's change rebuilds the slide from
+// its text: "second " and "third" became "secondthird", for everyone in the session (the iPhone run of #4879).
+describe('ComposeView: what the author typed just before an outside change, and Markdown cannot hold yet', () => {
+	afterEach(() => vi.restoreAllMocks());
+	const slide = (title: string, body: string) => `<!-- @meta{layout=content} -->\n\n# ${title}\n\n${body}`;
+	const swap = (deck: string) => {
+		const [one, mine, last] = deck.split('\n\n---\n\n');
+		return [one, last, mine].join('\n\n---\n\n');
+	};
+	const LINES = { text: 'the caret line', bullet: '- a bullet\n- the caret line', heading: '## the caret line', bold: 'some **the caret line**' };
+	const THEIRS: Record<string, (deck: string) => string> = {
+		'moves the slide': swap,
+		'moves it and writes on it': (d) => swap(d.replace('# Mine', '# Mine THEIRS')),
+		'writes above on this slide': (d) => d.replace('# Mine', '# Mine THEIRS'),
+		'writes in this line': (d) => d.replace('the caret', 'THEIRS the caret'),
+		'writes behind this line': (d) => d.replace(/caret line(\**)/, 'caret line$1 THEIRS'),
+		'adds a line below': (d) => d.replace(/(# Mine[\s\S]*?)(\n\n---)/, '$1\n\nTHEIRS$2'),
+		'writes on another slide': (d) => d.replace('body one', 'body one THEIRS'),
+	};
+	for (const [kind, body] of Object.entries(LINES))
+		for (const [what, theirs] of Object.entries(THEIRS))
+			it.each(['space', 'Enter'])(`${kind}: a co-editor ${what}, right after %s`, (key) => {
+				at();
+				let deck = [slide('One', 'body one'), slide('Mine', body), slide('Last', 'body last')].join('\n\n---\n\n');
+				const onChange = (text: string) => {
+					deck = text;
+				};
+				const v = render(<ComposeView source={deck} onChange={onChange} />);
+				const show = () => v.rerender(<ComposeView source={deck} onChange={onChange} />);
+				const view = theView();
+				view.dom.focus();
+				let end = -1;
+				view.state.doc.descendants((n, p) => {
+					if (n.isTextblock && n.textContent.endsWith('the caret line')) end = p + 1 + n.content.size;
+				});
+				view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end)));
+				if (key === 'space') view.dispatch(view.state.tr.insertText(' '));
+				else if (kind === 'bullet') splitListItem(view.state.schema.nodes.list_item)(view.state, view.dispatch);
+				else splitBlock(view.state, view.dispatch);
+				show();
+				deck = theirs(deck);
+				show();
+				view.dispatch(view.state.tr.insertText('NEXT'));
+				const mine = deck.split('\n\n---\n\n').find((s) => s.includes('# Mine'))?.replaceAll('**', '').replace(/ +/g, ' ');
+				expect(mine, 'the next word is not on its slide, behind the space or on the new line').toMatch(key === 'space' ? /the caret line( THEIRS)? NEXT/ : /the caret line( THEIRS)?\n+(- )?NEXT/);
+			});
 });
 
 // The checker's three on #4264: a change held for a note is never dropped once the note is left; a fold survives another
