@@ -30,21 +30,24 @@ const COMPOSE = `(data, was) => {
 	const content = ${VIEW}.contentDOM;
 	if (!was) content.dispatchEvent(new CompositionEvent('compositionstart', { data: '', bubbles: true }));
 	content.dispatchEvent(new CompositionEvent('compositionupdate', { data, bubbles: true }));
-	const text = [...content.lastElementChild.childNodes].reverse().find((n) => n.nodeType === 3);
+	const words = document.createTreeWalker(content.lastElementChild, NodeFilter.SHOW_TEXT); // inside a lint mark too
+	const text = words.lastChild();
 	text.data = text.data.slice(0, text.data.length - was.length) + data;
 	getSelection().collapse(text, text.data.length);
 	content.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', data, bubbles: true }));
 }`;
 
-// The Studio holds the other tab's text a moment before its editor shows it. The end-to-end build calls `__feybonLanded` then,
-// so `act` runs before anything is drawn.
-const whenItArrives = (page: Page, act: string) =>
+// The end-to-end build calls `__feybonLanded` when the Studio has the other tab's text and its editor does not show it yet.
+// That text is drawn in the same turn, so `act` runs just after it is drawn. With `undrawn` it runs before: the assistant's
+// write or a settings row is drawn a moment later, and a letter can fall in between.
+const whenItArrives = (page: Page, act: string, undrawn = false) =>
 	page.evaluate(`window.__feybonLanded = () => {
 		window.__feybonLanded = undefined;
-		queueMicrotask(() => {
+		const typed = () => {
 			window.__typed = true;
 			${act};
-		});
+		};
+		${undrawn ? 'typed()' : 'queueMicrotask(typed)'};
 	}`);
 
 /** Both tabs end with both texts. */
@@ -65,8 +68,7 @@ test('a letter typed while the other tab\'s text is on its way to the editor kee
 	await expect.poll(async () => ((await deckEditorText(a)) ?? '').split('\n').slice(-3)).toEqual(['Theirs.', '', 'Mine: ']);
 });
 
-// On iOS CodeMirror reads a step that makes the word shorter one frame late.
-test('a composed word keeps the step the editor had not read yet @webkit-phone @gecko', async ({ profile }) => {
+test('a composed word keeps the step that comes as the other text lands @webkit-phone @gecko', async ({ profile }) => {
 	const [a, b] = await twoTabs(() => profile.newPage());
 	await a.evaluate(`(${COMPOSE})('にほん', '')`);
 	// In the other tab too: two saves that cross are merged by line, and a blank line can change places.
@@ -75,12 +77,30 @@ test('a composed word keeps the step the editor had not read yet @webkit-phone @
 	await bothHold(a, b, '日本');
 });
 
+// The same step, made before the other tab's text lands: the editor has put it off to the next frame, and that frame does not come.
+test('a composed word keeps a step still put off when the other text lands @webkit-phone @gecko', async ({ profile }, info) => {
+	const [a, b] = await twoTabs(() => profile.newPage());
+	await a.evaluate(`(${COMPOSE})('にほん', '')`);
+	await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain('Mine: にほん');
+	const putOff = await a.evaluate(`(async () => {
+		const frame = window.requestAnimationFrame;
+		window.requestAnimationFrame = () => 1e9;
+		(${COMPOSE})('日本', 'にほん');
+		await null;
+		window.requestAnimationFrame = frame;
+		return ${VIEW}.observer.delayedFlush === 1e9;
+	})()`);
+	expect(putOff, 'WebKit on a phone puts it off').toBe(info.project.name === 'webkit-phone');
+	await whenItArrives(a, '');
+	await bothHold(a, b, '日本');
+});
+
 // Where both changed the same words, the typing stays and Undo brings the other tab's text back. Without the fix no Undo reached it.
 test("typed inside the words the other tab just replaced, the typing stays and Undo brings theirs back @webkit-phone @gecko", async ({ profile }) => {
 	const [a, b] = await twoTabs(() => profile.newPage());
 	const last = async () => ((await deckEditorText(a)) ?? '').split('\n').at(-1);
 	await a.evaluate(`(() => { const v = ${VIEW}; v.dispatch({ selection: { anchor: v.state.doc.length - 4 } }); })()`);
-	await whenItArrives(a, `const v = ${VIEW}; v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' })`);
+	await whenItArrives(a, `const v = ${VIEW}; v.dispatch({ ...v.state.replaceSelection('x'), userEvent: 'input.type' })`, true);
 	await edit(b, { replace: 'Mine: ', with: 'Theirs, whole.' });
 	await expect.poll(() => a.evaluate('window.__typed'), { timeout: 30_000 }).toBe(true);
 	await expect.poll(last).toBe('Mixne: ');
