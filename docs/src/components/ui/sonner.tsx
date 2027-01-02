@@ -110,13 +110,16 @@ function useTyping(active: boolean): boolean {
     // `focusout` fires before focus lands elsewhere, so read on the next task, when `activeElement` is settled. The
     // pending read is cleared on cleanup: one that landed after a width change would turn the reading back on.
     let pending = 0
-    const read = () => {
+    const read = (wait = 0) => {
       clearTimeout(pending)
-      pending = window.setTimeout(() => setTyping(editing(document.activeElement)))
+      // A press on a panel's button that ended the typing is not over yet (`data-typing-held`, ui/touch-overlay-phone.ts). The
+      // panel keeps its layout until it is, and so does the toast: moving, it would move the button from under the finger.
+      pending = window.setTimeout(() => (document.querySelector("[data-typing-held]") ? read(50) : setTyping(editing(document.activeElement))), wait)
     }
     read()
-    document.addEventListener("focusin", read)
-    document.addEventListener("focusout", read)
+    const moved = () => read()
+    document.addEventListener("focusin", moved)
+    document.addEventListener("focusout", moved)
     // A press on a toast leaves the field its focus. Taking it (WebKit does) closes the keyboard, the toast moves away under the
     // finger, and the press is lost.
     const keep = (e: MouseEvent) => {
@@ -126,8 +129,8 @@ function useTyping(active: boolean): boolean {
     return () => {
       clearTimeout(pending)
       document.removeEventListener("mousedown", keep)
-      document.removeEventListener("focusin", read)
-      document.removeEventListener("focusout", read)
+      document.removeEventListener("focusin", moved)
+      document.removeEventListener("focusout", moved)
     }
   }, [active])
   return typing

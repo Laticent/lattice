@@ -128,6 +128,35 @@ test.describe('a panel on a phone held sideways @mobile @webkit-phone @gecko', (
 		});
 	}
 
+	// The press takes the focus from the field. Nothing may move under the finger before it lets go: not the panel, and not the notice.
+	test('with a notice up, a button next to the field takes a slow first press', async ({ page }) => {
+		await gotoStudio(page);
+		await openScope(page, 'Slide', 'Comments');
+		const field = page.getByRole('textbox', { name: 'New comment for this slide' });
+		await typeIn(page, field);
+		await field.pressSequentially('Check this number');
+		await setVisible(page, ONE_TAB);
+		await page.evaluate((type) => window.dispatchEvent(new CustomEvent(type, { cancelable: true, detail: { message: 'Slide deleted', opts: { label: 'Undo', onClick: () => {}, duration: Number.POSITIVE_INFINITY } } })), NOTIFY_ACTION_EVENT);
+		const toast = page.locator('[data-sonner-toast]').first();
+		await expect(toast).toHaveAttribute('data-y-position', 'top');
+		const add = sheetOf(page).getByRole('button', { name: 'Add comment', exact: true });
+		await add.scrollIntoViewIfNeeded();
+		const place = async () => [await add.boundingBox(), await toast.boundingBox()];
+		let was = await place();
+		// Settled: the panel has made its room.
+		await expect.poll(async () => { const now = await place(); const same = JSON.stringify(now) === JSON.stringify(was); was = now; return same; }, { intervals: [300] }).toBe(true);
+		const box = was[0] as { x: number; y: number; width: number; height: number };
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		// Two drawn frames and every task before them.
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300)))));
+		expect(await place()).toEqual(was);
+		await page.mouse.up();
+		await expect(field).toHaveValue('');
+		await expect.poll(() => persistedByPrefix(page, 'comments')).toContain('Check this number');
+		await expect(toast).toHaveAttribute('data-y-position', 'bottom');
+	});
+
 	test('with a notice up, the field ends beside it and shows in full, keyboard down and up', async ({ page }) => {
 		await gotoStudio(page);
 		await openScope(page, 'Slide', CHROME.slideTab.notes);
