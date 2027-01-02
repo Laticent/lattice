@@ -86,8 +86,8 @@ describe('installWholePage', () => {
 		return raised;
 	};
 
-	it('stands 12 px above a button that would lie under it', async () => {
-		expect(await withButton((up) => 726 - up)).toBe('100px');
+	it('stands clear of a button that would lie under it, and of its bar', async () => {
+		expect(await withButton((up) => 726 - up)).toBe('109px');
 	});
 
 	it('goes back to the foot, and never hangs, where nothing it does moves it clear', async () => {

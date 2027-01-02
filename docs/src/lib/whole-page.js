@@ -35,9 +35,10 @@ export function installWholePage(win) {
 			const under = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top < at.bottom && b.bottom > at.top);
 			if (!under.length) return;
 			const top = Math.min(...under.map((b) => b.top));
-			if (top - at.height < 24) break;
+			if (top - at.height < 33) break;
 			// By how far it is from there, so it holds whatever height a pinched page reports.
-			up += at.bottom - top + 12;
+			// 21: the edge of the bar a button stands in is 9 px above it, and the card keeps 12 px from that as from everything.
+			up += at.bottom - top + 21;
 			line.style.marginBottom = `${up}px`;
 		}
 		// No free place: the foot is the least bad one.
