@@ -9,8 +9,8 @@ const { lib } = Astro.props;
 <style is:inline set:html={pageThemeCss(lib)}></style>
 <style is:inline>
 	/* These pages draw to the screen's edges (viewport-fit=cover). On a phone held sideways this adds what their own side
-	   padding, the clamp() each one sets on `body`, lacks to clear the camera cutout. The 4px is for a slider's own margin and
-	   for a word that runs past its column. It is 0 everywhere else. */
+	   padding, the clamp() each one sets on `body`, lacks to clear the camera cutout. The 4px is for a slider's own margin. It is
+	   0 everywhere else. */
 	html {
 		padding-right: max(0px, env(safe-area-inset-right, 0px) - clamp(16px, 4vw, 48px) + 4px);
 		padding-left: max(0px, env(safe-area-inset-left, 0px) - clamp(16px, 4vw, 48px) + 4px);

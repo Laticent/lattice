@@ -30,10 +30,13 @@ for (const phone of PHONES) {
 				await expectClear(page, '.clayout', 20);
 			});
 		}
-		// A plain demo, and the two whose own content runs 2 px past its column.
+		// A plain demo, and two with content that can run past its column.
 		for (const lib of ['mosaico', 'fluido', 'vetrina']) {
 			test(`@smoke the ${lib} demo keeps clear of the camera`, async ({ page }) => {
 				await openWithCutout(page, `/libraries/${lib}/`);
+				await expectClear(page, 'body', 20);
+				// Another machine's font can be wider: a line that cannot wrap then runs out of its column.
+				await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
 				await expectClear(page, 'body', 20);
 			});
 		}
