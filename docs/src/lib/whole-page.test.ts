@@ -6,6 +6,8 @@ const second = (n: number) => vi.advanceTimersByTimeAsync(n * 1000);
 /** A page that is still coming in. */
 function page() {
 	const doc = document.implementation.createHTMLDocument();
+	let state = 'loading';
+	Object.defineProperty(doc, 'readyState', { get: () => state });
 	const files: object[] = [];
 	const win = {
 		document: doc,
@@ -20,7 +22,8 @@ function page() {
 		line: () => doc.querySelector('[role=alert]'),
 		more: () => doc.body.append('more'),
 		file: () => files.push({}),
-		end: () => doc.body.insertAdjacentHTML('beforeend', '<i id="page-end" hidden></i>'),
+		mark: (kind: 'alone' | 'parsed') => doc.body.insertAdjacentHTML('beforeend', `<i id="page-end" class="${kind}" hidden></i>`),
+		parsed: () => void (state = 'interactive'),
 	};
 }
 
@@ -33,7 +36,7 @@ describe('installWholePage', () => {
 		await second(8);
 		expect(p.line()).toBeNull();
 		await second(1);
-		expect(p.line()?.textContent).toBe('Part of this page has not arrived. Reload Close');
+		expect(p.line()?.textContent).toBe('Part of this page is still missing. If nothing changes, reload it. Reload Close');
 		const line = p.line();
 		await second(300);
 		expect(p.line()).toBe(line);
@@ -77,7 +80,8 @@ describe('installWholePage', () => {
 
 	it('says nothing on a whole page', async () => {
 		const p = page();
-		p.end();
+		p.mark('parsed');
+		p.parsed();
 		await second(60);
 		expect(p.line()).toBeNull();
 	});
@@ -86,8 +90,18 @@ describe('installWholePage', () => {
 		const p = page();
 		await second(9);
 		expect(p.line()).not.toBeNull();
-		p.end();
+		p.mark('parsed');
 		await second(1);
+		expect(p.line(), 'its last scripts still wait').not.toBeNull();
+		p.parsed();
+		await second(1);
+		expect(p.line()).toBeNull();
+	});
+
+	it('says nothing on a page that works alone from its mark on, though its end never comes', async () => {
+		const p = page();
+		p.mark('alone');
+		await second(300);
 		expect(p.line()).toBeNull();
 	});
 });

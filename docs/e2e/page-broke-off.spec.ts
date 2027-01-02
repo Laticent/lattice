@@ -5,7 +5,7 @@ import { DIST, serveDist } from './serve-dist';
 // A page whose HTML breaks off halfway starts nothing, and no browser says so (src/lib/whole-page.js). Each case has a server of its
 // own that sends a page in part, over a connection it then closes, or holds its end back.
 
-const line = (page: Page) => page.getByRole('alert').filter({ hasText: 'Part of this page has not arrived.' });
+const line = (page: Page) => page.getByRole('alert').filter({ hasText: 'Part of this page is still missing. If nothing changes, reload it.' });
 
 /** `cut` gives the byte where a page stops, or null for a whole one; `late` keeps the connection open there, until `release`. */
 async function site(cut: (body: Buffer) => number | null, late = false) {
@@ -63,12 +63,14 @@ for (const path of ['/', '/studio/', '/playground/']) {
 	});
 }
 
-test('@crosswidth @gecko @webkit-tablet a page that lacks only its last bit keeps running, and what was typed stays', async ({ page }) => {
-	test.setTimeout(180_000);
-	// Kept back for good, not cut: a cut also takes along what the browser has not read yet, so the app might never start.
-	const { server, origin } = await site((body) => body.lastIndexOf('<i id="page-end"'), true);
+// Both are kept back for good, not cut: a cut also takes along what the browser has not read yet.
+const markEnd = (body: Buffer) => {
+	const at = body.indexOf('id="page-end"');
+	return at < 0 ? null : body.indexOf('</i>', at) + 4;
+};
+test('@crosswidth @gecko @webkit-tablet the Studio works without what follows its mark, and then no line shows', async ({ page }) => {
+	const { server, origin } = await site(markEnd, true);
 	try {
-		const seen = opens(page);
 		await visit(page, `${origin}/studio/`);
 		const editor = page.locator('.cm-content, .ProseMirror').first();
 		// A phone opens on the slide.
@@ -76,27 +78,31 @@ test('@crosswidth @gecko @webkit-tablet a page that lacks only its last bit keep
 		await expect(editor).toBeVisible({ timeout: 30_000 });
 		await editor.focus();
 		await page.keyboard.type('kept ');
-		// The app fetches files ahead, and each one counts as a sign of life: the line comes after five times as long as that took.
-		await expect(line(page)).toBeVisible({ timeout: 120_000 });
 		await expect(editor).toContainText('kept');
-		await line(page).getByRole('button', { name: 'Close' }).click();
+		expect(await page.evaluate(() => document.readyState), 'the end is still missing').toBe('loading');
+		// The mark ends the watch for good (whole-page.test.ts), so the line can't come later.
+		await expect(page.locator('#page-end.alone')).toBeAttached();
 		await expect(line(page)).toHaveCount(0);
-		await expect(editor).toContainText('kept');
-		expect(seen).toHaveLength(1);
 	} finally {
 		stop(server);
 	}
 });
 
-test('@crosswidth @gecko @webkit-tablet the line leaves when the end of the page comes in after all', async ({ page }) => {
-	const { server, origin, release } = await site(half, true);
+test('@crosswidth @gecko @webkit-tablet the home page shows the line while its last scripts wait for the end, and it leaves when they run', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin, release } = await site(markEnd, true);
 	try {
 		const seen = opens(page);
 		await visit(page, `${origin}/`);
-		await expect(line(page)).toBeVisible({ timeout: 30_000 });
+		// The closing section stays invisible until the page's last script lets it play.
+		const close = page.locator('#cl');
+		await close.scrollIntoViewIfNeeded();
+		await expect(line(page)).toBeVisible({ timeout: 120_000 });
+		await expect(close).toHaveClass(/cl-wait/);
 		release();
 		await expect(line(page)).toHaveCount(0);
-		await expect(page.locator('#page-end')).toBeAttached();
+		await close.scrollIntoViewIfNeeded();
+		await expect(close).not.toHaveClass(/cl-wait/);
 		expect(seen).toHaveLength(1);
 	} finally {
 		stop(server);
