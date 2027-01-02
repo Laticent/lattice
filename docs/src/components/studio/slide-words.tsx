@@ -80,6 +80,8 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		if (owner.current?.kept) begin();
 		owner.current ??= { unit: here.unit, number: here.slideNumber, deckId: here.deckId, slide: here.chunk, was: saved };
 		owner.current.typed = true;
+		// Deleted again, or put back as it was: nothing of it may come back after a reload.
+		if (!text.trim() || text === owner.current.was) dropAside();
 		setDraft(text);
 	};
 	const reset = (text: string) => {

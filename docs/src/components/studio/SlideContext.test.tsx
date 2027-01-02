@@ -818,6 +818,21 @@ describe('a field left open in a live session', () => {
 		expect(waitingWords('')).toEqual([]);
 	});
 
+	it('keeps nothing of a note its author put back as it was', async () => {
+		const had = `${mine}\n\n<!-- @say{old} -->`;
+		const p = await live();
+		p.show(had, 1, had);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'old new' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords('')).toHaveLength(1);
+		fireEvent.change(p.say(), { target: { value: 'old' } });
+		fireEvent(window, new Event('pagehide'));
+		expect(waitingWords('')).toEqual([]);
+	});
+
 	it('keeps the words a pause set aside when a co-editor saves the same field', async () => {
 		const p = await live();
 		p.show(mine, 1, mine);
@@ -1071,6 +1086,18 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
 		expect(waitingWords(DECK)).toEqual([]);
 		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[3, 'about two']]);
+	});
+
+	it('keeps nothing of a comment its author deleted', () => {
+		vi.useFakeTimers();
+		deck();
+		type('New comment for this slide', 'about two');
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords(DECK)).toHaveLength(1);
+		type('New comment for this slide', '');
+		fireEvent(window, new Event('pagehide'));
+		expect(waitingWords(DECK)).toEqual([]);
 	});
 
 	it('does not say a slide was deleted when a comment was only not added yet', () => {
