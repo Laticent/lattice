@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 210960,
+	"bytes": 246816,
 	"lines": [
 		{
 			"key": "1f861aa092e8",
@@ -469,6 +469,182 @@
 					}
 				],
 				"duration": 6200
+			}
+		},
+		{
+			"key": "3f95f2e522a4",
+			"text": "This deck is blank, so I’ll add a slide to work with. Undo takes it back, one step at a time.",
+			"file": "3f95f2e522a4.mp3",
+			"bytes": 35856,
+			"speechMs": 5920,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "This deck is blank, so I’ll add a slide to work with.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 0,
+								"end": 197,
+								"charOffset": 0
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 197,
+								"end": 393,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 393,
+								"end": 590,
+								"charOffset": 10
+							},
+							{
+								"display": "blank,",
+								"spoken": "blank,",
+								"start": 590,
+								"end": 816,
+								"charOffset": 13
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 1007,
+								"end": 1204,
+								"charOffset": 20
+							},
+							{
+								"display": "I’ll",
+								"spoken": "I’ll",
+								"start": 1204,
+								"end": 1401,
+								"charOffset": 23
+							},
+							{
+								"display": "add",
+								"spoken": "add",
+								"start": 1401,
+								"end": 1598,
+								"charOffset": 28
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 1598,
+								"end": 1794,
+								"charOffset": 32
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 1794,
+								"end": 1991,
+								"charOffset": 34
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 1991,
+								"end": 2188,
+								"charOffset": 40
+							},
+							{
+								"display": "work",
+								"spoken": "work",
+								"start": 2188,
+								"end": 2384,
+								"charOffset": 43
+							},
+							{
+								"display": "with.",
+								"spoken": "with.",
+								"start": 2384,
+								"end": 2610,
+								"charOffset": 48
+							}
+						],
+						"start": 0,
+						"end": 2979,
+						"charOffset": 0
+					},
+					{
+						"display": "Undo takes it back, one step at a time.",
+						"words": [
+							{
+								"display": "Undo",
+								"spoken": "Undo",
+								"start": 3138,
+								"end": 3531,
+								"charOffset": 54
+							},
+							{
+								"display": "takes",
+								"spoken": "takes",
+								"start": 3531,
+								"end": 3924,
+								"charOffset": 59
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 3924,
+								"end": 4121,
+								"charOffset": 65
+							},
+							{
+								"display": "back,",
+								"spoken": "back,",
+								"start": 4121,
+								"end": 4346,
+								"charOffset": 68
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 4538,
+								"end": 4735,
+								"charOffset": 74
+							},
+							{
+								"display": "step",
+								"spoken": "step",
+								"start": 4735,
+								"end": 4932,
+								"charOffset": 78
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 4932,
+								"end": 5128,
+								"charOffset": 83
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 5128,
+								"end": 5325,
+								"charOffset": 86
+							},
+							{
+								"display": "time.",
+								"spoken": "time.",
+								"start": 5325,
+								"end": 5551,
+								"charOffset": 88
+							}
+						],
+						"start": 3138,
+						"end": 5920,
+						"charOffset": 54
+					}
+				],
+				"duration": 5920
 			}
 		},
 		{

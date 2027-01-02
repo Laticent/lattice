@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 187776,
+	"bytes": 216432,
 	"lines": [
 		{
 			"key": "2d34654c495b",
@@ -329,6 +329,126 @@
 					}
 				],
 				"duration": 4007
+			}
+		},
+		{
+			"key": "75e72c12d21f",
+			"text": "That slide was only for this lesson. Press Undo twice to remove it.",
+			"file": "75e72c12d21f.mp3",
+			"bytes": 28656,
+			"speechMs": 4724,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "That slide was only for this lesson.",
+						"words": [
+							{
+								"display": "That",
+								"spoken": "That",
+								"start": 0,
+								"end": 216,
+								"charOffset": 0
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 216,
+								"end": 432,
+								"charOffset": 5
+							},
+							{
+								"display": "was",
+								"spoken": "was",
+								"start": 432,
+								"end": 648,
+								"charOffset": 11
+							},
+							{
+								"display": "only",
+								"spoken": "only",
+								"start": 648,
+								"end": 1081,
+								"charOffset": 15
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 1081,
+								"end": 1297,
+								"charOffset": 20
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 1297,
+								"end": 1513,
+								"charOffset": 24
+							},
+							{
+								"display": "lesson.",
+								"spoken": "lesson.",
+								"start": 1513,
+								"end": 1977,
+								"charOffset": 29
+							}
+						],
+						"start": 0,
+						"end": 2383,
+						"charOffset": 0
+					},
+					{
+						"display": "Press Undo twice to remove it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 2557,
+								"end": 2773,
+								"charOffset": 37
+							},
+							{
+								"display": "Undo",
+								"spoken": "Undo",
+								"start": 2773,
+								"end": 3206,
+								"charOffset": 43
+							},
+							{
+								"display": "twice",
+								"spoken": "twice",
+								"start": 3206,
+								"end": 3422,
+								"charOffset": 48
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 3422,
+								"end": 3638,
+								"charOffset": 54
+							},
+							{
+								"display": "remove",
+								"spoken": "remove",
+								"start": 3638,
+								"end": 4070,
+								"charOffset": 57
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 4070,
+								"end": 4318,
+								"charOffset": 64
+							}
+						],
+						"start": 2557,
+						"end": 4724,
+						"charOffset": 37
+					}
+				],
+				"duration": 4724
 			}
 		},
 		{
