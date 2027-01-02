@@ -6,344 +6,365 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 85104,
+	"bytes": 105264,
 	"lines": [
 		{
-			"key": "fcedf8f889f9",
-			"text": "Light or dark changes the Studio and your slides with it, unless a deck sets its own.",
-			"file": "fcedf8f889f9.mp3",
-			"bytes": 33696,
-			"speechMs": 5557,
+			"key": "4bf02475fb62",
+			"text": "Light or dark changes the app and your slides. A deck that sets its own keeps it.",
+			"file": "4bf02475fb62.mp3",
+			"bytes": 34992,
+			"speechMs": 5768,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Light or dark changes the Studio and your slides with it, unless a deck sets its own.",
+						"display": "Light or dark changes the app and your slides.",
 						"words": [
 							{
 								"display": "Light",
 								"spoken": "Light",
 								"start": 0,
-								"end": 230,
+								"end": 242,
 								"charOffset": 0
 							},
 							{
 								"display": "or",
 								"spoken": "or",
-								"start": 230,
-								"end": 460,
+								"start": 242,
+								"end": 484,
 								"charOffset": 6
 							},
 							{
 								"display": "dark",
 								"spoken": "dark",
-								"start": 460,
-								"end": 690,
+								"start": 484,
+								"end": 725,
 								"charOffset": 9
 							},
 							{
 								"display": "changes",
 								"spoken": "changes",
-								"start": 690,
-								"end": 1151,
+								"start": 725,
+								"end": 1209,
 								"charOffset": 14
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1151,
-								"end": 1381,
+								"start": 1209,
+								"end": 1451,
 								"charOffset": 22
 							},
 							{
-								"display": "Studio",
-								"spoken": "Studio",
-								"start": 1381,
-								"end": 1841,
+								"display": "app",
+								"spoken": "app",
+								"start": 1451,
+								"end": 1693,
 								"charOffset": 26
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1841,
-								"end": 2071,
-								"charOffset": 33
+								"start": 1693,
+								"end": 1934,
+								"charOffset": 30
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 2071,
-								"end": 2301,
-								"charOffset": 37
+								"start": 1934,
+								"end": 2176,
+								"charOffset": 34
 							},
 							{
-								"display": "slides",
-								"spoken": "slides",
-								"start": 2301,
-								"end": 2762,
-								"charOffset": 42
-							},
+								"display": "slides.",
+								"spoken": "slides.",
+								"start": 2176,
+								"end": 2695,
+								"charOffset": 39
+							}
+						],
+						"start": 0,
+						"end": 3149,
+						"charOffset": 0
+					},
+					{
+						"display": "A deck that sets its own keeps it.",
+						"words": [
 							{
-								"display": "with",
-								"spoken": "with",
-								"start": 2762,
-								"end": 2992,
-								"charOffset": 49
-							},
-							{
-								"display": "it,",
-								"spoken": "it,",
-								"start": 2992,
-								"end": 3256,
-								"charOffset": 54
-							},
-							{
-								"display": "unless",
-								"spoken": "unless",
-								"start": 3480,
-								"end": 3940,
-								"charOffset": 58
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 3940,
-								"end": 4171,
-								"charOffset": 65
+								"display": "A",
+								"spoken": "A",
+								"start": 3344,
+								"end": 3586,
+								"charOffset": 47
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 4171,
-								"end": 4401,
-								"charOffset": 67
+								"start": 3586,
+								"end": 3828,
+								"charOffset": 49
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 3828,
+								"end": 4069,
+								"charOffset": 54
 							},
 							{
 								"display": "sets",
 								"spoken": "sets",
-								"start": 4401,
-								"end": 4631,
-								"charOffset": 72
+								"start": 4069,
+								"end": 4311,
+								"charOffset": 59
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 4631,
-								"end": 4861,
-								"charOffset": 77
+								"start": 4311,
+								"end": 4553,
+								"charOffset": 64
 							},
 							{
-								"display": "own.",
-								"spoken": "own.",
-								"start": 4861,
-								"end": 5125,
-								"charOffset": 81
+								"display": "own",
+								"spoken": "own",
+								"start": 4553,
+								"end": 4795,
+								"charOffset": 68
+							},
+							{
+								"display": "keeps",
+								"spoken": "keeps",
+								"start": 4795,
+								"end": 5037,
+								"charOffset": 72
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 5037,
+								"end": 5314,
+								"charOffset": 78
 							}
 						],
-						"start": 0,
-						"end": 5557,
-						"charOffset": 0
+						"start": 3344,
+						"end": 5768,
+						"charOffset": 47
 					}
 				],
-				"duration": 5557
+				"duration": 5768
 			}
 		},
 		{
-			"key": "b9df117cfc6a",
-			"text": "Click the light and dark switch.",
-			"file": "b9df117cfc6a.mp3",
-			"bytes": 12960,
-			"speechMs": 2092,
+			"key": "1ab4ec7c0ed9",
+			"text": "Press the menu, the three lines at the top right.",
+			"file": "1ab4ec7c0ed9.mp3",
+			"bytes": 19584,
+			"speechMs": 3215,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Click the light and dark switch.",
+						"display": "Press the menu, the three lines at the top right.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 261,
+								"end": 212,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 261,
-								"end": 521,
+								"start": 212,
+								"end": 425,
 								"charOffset": 6
 							},
 							{
-								"display": "light",
-								"spoken": "light",
-								"start": 521,
-								"end": 782,
+								"display": "menu,",
+								"spoken": "menu,",
+								"start": 425,
+								"end": 880,
 								"charOffset": 10
 							},
 							{
-								"display": "and",
-								"spoken": "and",
-								"start": 782,
-								"end": 1043,
+								"display": "the",
+								"spoken": "the",
+								"start": 1087,
+								"end": 1299,
 								"charOffset": 16
 							},
 							{
-								"display": "dark",
-								"spoken": "dark",
-								"start": 1043,
-								"end": 1304,
+								"display": "three",
+								"spoken": "three",
+								"start": 1299,
+								"end": 1512,
 								"charOffset": 20
 							},
 							{
-								"display": "switch.",
-								"spoken": "switch.",
-								"start": 1304,
-								"end": 1602,
-								"charOffset": 25
+								"display": "lines",
+								"spoken": "lines",
+								"start": 1512,
+								"end": 1936,
+								"charOffset": 26
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 1936,
+								"end": 2149,
+								"charOffset": 32
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 2149,
+								"end": 2361,
+								"charOffset": 35
+							},
+							{
+								"display": "top",
+								"spoken": "top",
+								"start": 2361,
+								"end": 2573,
+								"charOffset": 39
+							},
+							{
+								"display": "right.",
+								"spoken": "right.",
+								"start": 2573,
+								"end": 2816,
+								"charOffset": 43
 							}
 						],
 						"start": 0,
-						"end": 2092,
+						"end": 3215,
 						"charOffset": 0
 					}
 				],
-				"duration": 2092
+				"duration": 3215
 			}
 		},
 		{
-			"key": "87413b684a5d",
-			"text": "On this screen the switch is in the menu. I’ll flip it for you.",
-			"file": "87413b684a5d.mp3",
-			"bytes": 20016,
-			"speechMs": 3285,
+			"key": "e4f0a26156f6",
+			"text": "Press the moon for dark.",
+			"file": "e4f0a26156f6.mp3",
+			"bytes": 12096,
+			"speechMs": 1960,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "On this screen the switch is in the menu.",
+						"display": "Press the moon for dark.",
 						"words": [
 							{
-								"display": "On",
-								"spoken": "On",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 165,
+								"end": 279,
 								"charOffset": 0
 							},
 							{
-								"display": "this",
-								"spoken": "this",
-								"start": 165,
-								"end": 331,
-								"charOffset": 3
-							},
-							{
-								"display": "screen",
-								"spoken": "screen",
-								"start": 331,
-								"end": 496,
-								"charOffset": 8
-							},
-							{
 								"display": "the",
 								"spoken": "the",
-								"start": 496,
-								"end": 662,
-								"charOffset": 15
+								"start": 279,
+								"end": 558,
+								"charOffset": 6
 							},
 							{
-								"display": "switch",
-								"spoken": "switch",
-								"start": 662,
-								"end": 827,
-								"charOffset": 19
-							},
-							{
-								"display": "is",
-								"spoken": "is",
-								"start": 827,
-								"end": 993,
-								"charOffset": 26
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 993,
-								"end": 1158,
-								"charOffset": 29
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1158,
-								"end": 1324,
-								"charOffset": 32
-							},
-							{
-								"display": "menu.",
-								"spoken": "menu.",
-								"start": 1324,
-								"end": 1679,
-								"charOffset": 36
-							}
-						],
-						"start": 0,
-						"end": 1990,
-						"charOffset": 0
-					},
-					{
-						"display": "I’ll flip it for you.",
-						"words": [
-							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 2123,
-								"end": 2288,
-								"charOffset": 42
-							},
-							{
-								"display": "flip",
-								"spoken": "flip",
-								"start": 2288,
-								"end": 2454,
-								"charOffset": 47
-							},
-							{
-								"display": "it",
-								"spoken": "it",
-								"start": 2454,
-								"end": 2619,
-								"charOffset": 52
+								"display": "moon",
+								"spoken": "moon",
+								"start": 558,
+								"end": 837,
+								"charOffset": 10
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 2619,
-								"end": 2785,
-								"charOffset": 55
+								"start": 837,
+								"end": 1116,
+								"charOffset": 15
 							},
 							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 2785,
-								"end": 2974,
-								"charOffset": 59
+								"display": "dark.",
+								"spoken": "dark.",
+								"start": 1116,
+								"end": 1436,
+								"charOffset": 19
 							}
 						],
-						"start": 2123,
-						"end": 3285,
-						"charOffset": 42
+						"start": 0,
+						"end": 1960,
+						"charOffset": 0
 					}
 				],
-				"duration": 3285
+				"duration": 1960
 			}
 		},
 		{
-			"key": "06dad9c3f3ac",
-			"text": "Only the colors changed. Press it again to switch back.",
-			"file": "06dad9c3f3ac.mp3",
-			"bytes": 18432,
-			"speechMs": 3022,
+			"key": "320a0c2bda10",
+			"text": "Press the sun for light.",
+			"file": "320a0c2bda10.mp3",
+			"bytes": 10080,
+			"speechMs": 1615,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Press the sun for light.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 0,
+								"end": 230,
+								"charOffset": 0
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 230,
+								"end": 460,
+								"charOffset": 6
+							},
+							{
+								"display": "sun",
+								"spoken": "sun",
+								"start": 460,
+								"end": 690,
+								"charOffset": 10
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 690,
+								"end": 920,
+								"charOffset": 14
+							},
+							{
+								"display": "light.",
+								"spoken": "light.",
+								"start": 920,
+								"end": 1183,
+								"charOffset": 18
+							}
+						],
+						"start": 0,
+						"end": 1615,
+						"charOffset": 0
+					}
+				],
+				"duration": 1615
+			}
+		},
+		{
+			"key": "651b9c4a6c2e",
+			"text": "Only the colors changed. The sun and the moon are always at the bottom of the menu.",
+			"file": "651b9c4a6c2e.mp3",
+			"bytes": 28512,
+			"speechMs": 4696,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -354,87 +375,136 @@
 								"display": "Only",
 								"spoken": "Only",
 								"start": 0,
-								"end": 321,
+								"end": 337,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 321,
-								"end": 481,
+								"start": 337,
+								"end": 506,
 								"charOffset": 5
 							},
 							{
 								"display": "colors",
 								"spoken": "colors",
-								"start": 481,
-								"end": 801,
+								"start": 506,
+								"end": 843,
 								"charOffset": 9
 							},
 							{
 								"display": "changed.",
 								"spoken": "changed.",
-								"start": 801,
-								"end": 1145,
+								"start": 843,
+								"end": 1205,
 								"charOffset": 16
 							}
 						],
 						"start": 0,
-						"end": 1446,
+						"end": 1521,
 						"charOffset": 0
 					},
 					{
-						"display": "Press it again to switch back.",
+						"display": "The sun and the moon are always at the bottom of the menu.",
 						"words": [
 							{
-								"display": "Press",
-								"spoken": "Press",
-								"start": 1576,
-								"end": 1736,
+								"display": "The",
+								"spoken": "The",
+								"start": 1657,
+								"end": 1826,
 								"charOffset": 25
 							},
 							{
-								"display": "it",
-								"spoken": "it",
-								"start": 1736,
-								"end": 1896,
-								"charOffset": 31
+								"display": "sun",
+								"spoken": "sun",
+								"start": 1826,
+								"end": 1994,
+								"charOffset": 29
 							},
 							{
-								"display": "again",
-								"spoken": "again",
-								"start": 1896,
-								"end": 2217,
-								"charOffset": 34
+								"display": "and",
+								"spoken": "and",
+								"start": 1994,
+								"end": 2163,
+								"charOffset": 33
 							},
 							{
-								"display": "to",
-								"spoken": "to",
-								"start": 2217,
-								"end": 2377,
-								"charOffset": 40
+								"display": "the",
+								"spoken": "the",
+								"start": 2163,
+								"end": 2332,
+								"charOffset": 37
 							},
 							{
-								"display": "switch",
-								"spoken": "switch",
-								"start": 2377,
-								"end": 2537,
-								"charOffset": 43
+								"display": "moon",
+								"spoken": "moon",
+								"start": 2332,
+								"end": 2500,
+								"charOffset": 41
 							},
 							{
-								"display": "back.",
-								"spoken": "back.",
-								"start": 2537,
-								"end": 2721,
+								"display": "are",
+								"spoken": "are",
+								"start": 2500,
+								"end": 2669,
+								"charOffset": 46
+							},
+							{
+								"display": "always",
+								"spoken": "always",
+								"start": 2669,
+								"end": 3006,
 								"charOffset": 50
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 3006,
+								"end": 3175,
+								"charOffset": 57
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3175,
+								"end": 3343,
+								"charOffset": 60
+							},
+							{
+								"display": "bottom",
+								"spoken": "bottom",
+								"start": 3343,
+								"end": 3680,
+								"charOffset": 64
+							},
+							{
+								"display": "of",
+								"spoken": "of",
+								"start": 3680,
+								"end": 3849,
+								"charOffset": 71
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3849,
+								"end": 4018,
+								"charOffset": 74
+							},
+							{
+								"display": "menu.",
+								"spoken": "menu.",
+								"start": 4018,
+								"end": 4379,
+								"charOffset": 78
 							}
 						],
-						"start": 1576,
-						"end": 3022,
+						"start": 1657,
+						"end": 4696,
 						"charOffset": 25
 					}
 				],
-				"duration": 3022
+				"duration": 4696
 			}
 		}
 	]

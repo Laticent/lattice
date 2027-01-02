@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 157968,
+	"bytes": 134784,
 	"lines": [
 		{
 			"key": "2719edbe9144",
@@ -178,11 +178,11 @@
 			}
 		},
 		{
-			"key": "ac21d696c35a",
-			"text": "It lives under Share. Click Share.",
-			"file": "ac21d696c35a.mp3",
-			"bytes": 14544,
-			"speechMs": 2365,
+			"key": "64228ef6a684",
+			"text": "It lives under Share. Press Share.",
+			"file": "64228ef6a684.mp3",
+			"bytes": 13392,
+			"speechMs": 2176,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -193,346 +193,220 @@
 								"display": "It",
 								"spoken": "It",
 								"start": 0,
-								"end": 184,
+								"end": 169,
 								"charOffset": 0
 							},
 							{
 								"display": "lives",
 								"spoken": "lives",
-								"start": 184,
-								"end": 552,
+								"start": 169,
+								"end": 508,
 								"charOffset": 3
 							},
 							{
 								"display": "under",
 								"spoken": "under",
-								"start": 552,
-								"end": 920,
+								"start": 508,
+								"end": 846,
 								"charOffset": 9
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 920,
-								"end": 1131,
+								"start": 846,
+								"end": 1041,
 								"charOffset": 15
 							}
 						],
 						"start": 0,
-						"end": 1476,
+						"end": 1358,
 						"charOffset": 0
 					},
 					{
-						"display": "Click Share.",
+						"display": "Press Share.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 1625,
-								"end": 1809,
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1495,
+								"end": 1664,
 								"charOffset": 22
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 1809,
-								"end": 2019,
+								"start": 1664,
+								"end": 1858,
 								"charOffset": 28
 							}
 						],
-						"start": 1625,
-						"end": 2365,
+						"start": 1495,
+						"end": 2176,
 						"charOffset": 22
 					}
 				],
-				"duration": 2365
+				"duration": 2176
 			}
 		},
 		{
-			"key": "18953278e554",
-			"text": "I’ll open Share for you.",
-			"file": "18953278e554.mp3",
-			"bytes": 10224,
-			"speechMs": 1640,
+			"key": "ea958ad14cbf",
+			"text": "Press Webpage.",
+			"file": "ea958ad14cbf.mp3",
+			"bytes": 8208,
+			"speechMs": 1320,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "I’ll open Share for you.",
+						"display": "Press Webpage.",
 						"words": [
 							{
-								"display": "I’ll",
-								"spoken": "I’ll",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 204,
-								"charOffset": 0
-							},
-							{
-								"display": "open",
-								"spoken": "open",
-								"start": 204,
-								"end": 613,
-								"charOffset": 5
-							},
-							{
-								"display": "Share",
-								"spoken": "Share",
-								"start": 613,
-								"end": 818,
-								"charOffset": 10
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 818,
-								"end": 1022,
-								"charOffset": 16
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1022,
-								"end": 1256,
-								"charOffset": 20
-							}
-						],
-						"start": 0,
-						"end": 1640,
-						"charOffset": 0
-					}
-				],
-				"duration": 1640
-			}
-		},
-		{
-			"key": "1ec06e65eb59",
-			"text": "Click Webpage.",
-			"file": "1ec06e65eb59.mp3",
-			"bytes": 5760,
-			"speechMs": 909,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Click Webpage.",
-						"words": [
-							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 0,
-								"end": 181,
+								"end": 263,
 								"charOffset": 0
 							},
 							{
 								"display": "Webpage.",
 								"spoken": "Webpage.",
-								"start": 181,
-								"end": 569,
+								"start": 263,
+								"end": 827,
 								"charOffset": 6
 							}
 						],
 						"start": 0,
-						"end": 909,
+						"end": 1320,
 						"charOffset": 0
 					}
 				],
-				"duration": 909
+				"duration": 1320
 			}
 		},
 		{
-			"key": "9a750ed765cb",
-			"text": "I’ll open the webpage options for you.",
-			"file": "9a750ed765cb.mp3",
-			"bytes": 12528,
-			"speechMs": 2029,
+			"key": "2061bb6e12ff",
+			"text": "Choose light or dark, and whether your speaker notes come along, then press Download webpage.",
+			"file": "2061bb6e12ff.mp3",
+			"bytes": 37008,
+			"speechMs": 6108,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "I’ll open the webpage options for you.",
-						"words": [
-							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 0,
-								"end": 169,
-								"charOffset": 0
-							},
-							{
-								"display": "open",
-								"spoken": "open",
-								"start": 169,
-								"end": 506,
-								"charOffset": 5
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 506,
-								"end": 675,
-								"charOffset": 10
-							},
-							{
-								"display": "webpage",
-								"spoken": "webpage",
-								"start": 675,
-								"end": 1012,
-								"charOffset": 14
-							},
-							{
-								"display": "options",
-								"spoken": "options",
-								"start": 1012,
-								"end": 1350,
-								"charOffset": 22
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 1350,
-								"end": 1519,
-								"charOffset": 30
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1519,
-								"end": 1712,
-								"charOffset": 34
-							}
-						],
-						"start": 0,
-						"end": 2029,
-						"charOffset": 0
-					}
-				],
-				"duration": 2029
-			}
-		},
-		{
-			"key": "0afecbd40e3a",
-			"text": "Choose light or dark, and whether your speaker notes come along, then click Download webpage.",
-			"file": "0afecbd40e3a.mp3",
-			"bytes": 38736,
-			"speechMs": 6400,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Choose light or dark, and whether your speaker notes come along, then click Download webpage.",
+						"display": "Choose light or dark, and whether your speaker notes come along, then press Download webpage.",
 						"words": [
 							{
 								"display": "Choose",
 								"spoken": "Choose",
 								"start": 0,
-								"end": 253,
+								"end": 242,
 								"charOffset": 0
 							},
 							{
 								"display": "light",
 								"spoken": "light",
-								"start": 253,
-								"end": 507,
+								"start": 242,
+								"end": 483,
 								"charOffset": 7
 							},
 							{
 								"display": "or",
 								"spoken": "or",
-								"start": 507,
-								"end": 760,
+								"start": 483,
+								"end": 725,
 								"charOffset": 13
 							},
 							{
 								"display": "dark,",
 								"spoken": "dark,",
-								"start": 760,
-								"end": 1050,
+								"start": 725,
+								"end": 1002,
 								"charOffset": 16
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1297,
-								"end": 1551,
+								"start": 1238,
+								"end": 1480,
 								"charOffset": 22
 							},
 							{
 								"display": "whether",
 								"spoken": "whether",
-								"start": 1551,
-								"end": 2057,
+								"start": 1480,
+								"end": 1963,
 								"charOffset": 26
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 2057,
-								"end": 2310,
+								"start": 1963,
+								"end": 2205,
 								"charOffset": 34
 							},
 							{
 								"display": "speaker",
 								"spoken": "speaker",
-								"start": 2310,
-								"end": 2817,
+								"start": 2205,
+								"end": 2688,
 								"charOffset": 39
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 2817,
-								"end": 3324,
+								"start": 2688,
+								"end": 3172,
 								"charOffset": 47
 							},
 							{
 								"display": "come",
 								"spoken": "come",
-								"start": 3324,
-								"end": 3577,
+								"start": 3172,
+								"end": 3414,
 								"charOffset": 53
 							},
 							{
 								"display": "along,",
 								"spoken": "along,",
-								"start": 3577,
-								"end": 4120,
+								"start": 3414,
+								"end": 3932,
 								"charOffset": 58
 							},
 							{
 								"display": "then",
 								"spoken": "then",
-								"start": 4368,
-								"end": 4621,
+								"start": 4168,
+								"end": 4410,
 								"charOffset": 65
 							},
 							{
-								"display": "click",
-								"spoken": "click",
-								"start": 4621,
-								"end": 4874,
+								"display": "press",
+								"spoken": "press",
+								"start": 4410,
+								"end": 4652,
 								"charOffset": 70
 							},
 							{
 								"display": "Download",
 								"spoken": "Download",
-								"start": 4874,
-								"end": 5381,
+								"start": 4652,
+								"end": 5135,
 								"charOffset": 76
 							},
 							{
 								"display": "webpage.",
 								"spoken": "webpage.",
-								"start": 5381,
-								"end": 5924,
+								"start": 5135,
+								"end": 5654,
 								"charOffset": 85
 							}
 						],
 						"start": 0,
-						"end": 6400,
+						"end": 6108,
 						"charOffset": 0
 					}
 				],
-				"duration": 6400
+				"duration": 6108
 			}
 		},
 		{

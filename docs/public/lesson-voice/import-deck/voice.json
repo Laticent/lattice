@@ -1,0 +1,990 @@
+{
+	"voice": {
+		"engine": "gemini",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
+		"kbps": 48,
+		"pace": "moderate"
+	},
+	"bytes": 228384,
+	"lines": [
+		{
+			"key": "d53fb86996be",
+			"text": "Import opens a deck from a file. It comes in as a new deck, and this one stays as it is.",
+			"file": "d53fb86996be.mp3",
+			"bytes": 38016,
+			"speechMs": 6285,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Import opens a deck from a file.",
+						"words": [
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 0,
+								"end": 419,
+								"charOffset": 0
+							},
+							{
+								"display": "opens",
+								"spoken": "opens",
+								"start": 419,
+								"end": 839,
+								"charOffset": 7
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 839,
+								"end": 1048,
+								"charOffset": 13
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 1048,
+								"end": 1258,
+								"charOffset": 15
+							},
+							{
+								"display": "from",
+								"spoken": "from",
+								"start": 1258,
+								"end": 1468,
+								"charOffset": 20
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 1468,
+								"end": 1677,
+								"charOffset": 25
+							},
+							{
+								"display": "file.",
+								"spoken": "file.",
+								"start": 1677,
+								"end": 1918,
+								"charOffset": 27
+							}
+						],
+						"start": 0,
+						"end": 2311,
+						"charOffset": 0
+					},
+					{
+						"display": "It comes in as a new deck, and this one stays as it is.",
+						"words": [
+							{
+								"display": "It",
+								"spoken": "It",
+								"start": 2480,
+								"end": 2690,
+								"charOffset": 33
+							},
+							{
+								"display": "comes",
+								"spoken": "comes",
+								"start": 2690,
+								"end": 3109,
+								"charOffset": 36
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 3109,
+								"end": 3319,
+								"charOffset": 42
+							},
+							{
+								"display": "as",
+								"spoken": "as",
+								"start": 3319,
+								"end": 3529,
+								"charOffset": 45
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 3529,
+								"end": 3738,
+								"charOffset": 48
+							},
+							{
+								"display": "new",
+								"spoken": "new",
+								"start": 3738,
+								"end": 3948,
+								"charOffset": 50
+							},
+							{
+								"display": "deck,",
+								"spoken": "deck,",
+								"start": 3948,
+								"end": 4188,
+								"charOffset": 54
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 4393,
+								"end": 4603,
+								"charOffset": 60
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 4603,
+								"end": 4812,
+								"charOffset": 64
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 4812,
+								"end": 5022,
+								"charOffset": 69
+							},
+							{
+								"display": "stays",
+								"spoken": "stays",
+								"start": 5022,
+								"end": 5232,
+								"charOffset": 73
+							},
+							{
+								"display": "as",
+								"spoken": "as",
+								"start": 5232,
+								"end": 5441,
+								"charOffset": 79
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 5441,
+								"end": 5651,
+								"charOffset": 82
+							},
+							{
+								"display": "is.",
+								"spoken": "is.",
+								"start": 5651,
+								"end": 5891,
+								"charOffset": 85
+							}
+						],
+						"start": 2480,
+						"end": 6285,
+						"charOffset": 33
+					}
+				],
+				"duration": 6285
+			}
+		},
+		{
+			"key": "cc6801cd8028",
+			"text": "Import opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.",
+			"file": "cc6801cd8028.mp3",
+			"bytes": 33696,
+			"speechMs": 5550,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Import opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.",
+						"words": [
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 0,
+								"end": 423,
+								"charOffset": 0
+							},
+							{
+								"display": "opens",
+								"spoken": "opens",
+								"start": 423,
+								"end": 845,
+								"charOffset": 7
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 845,
+								"end": 1056,
+								"charOffset": 13
+							},
+							{
+								"display": "Markdown",
+								"spoken": "Markdown",
+								"start": 1056,
+								"end": 1479,
+								"charOffset": 15
+							},
+							{
+								"display": "text",
+								"spoken": "text",
+								"start": 1479,
+								"end": 1690,
+								"charOffset": 24
+							},
+							{
+								"display": "file,",
+								"spoken": "file,",
+								"start": 1690,
+								"end": 1932,
+								"charOffset": 29
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 2139,
+								"end": 2350,
+								"charOffset": 35
+							},
+							{
+								"display": "Feybon",
+								"spoken": "Feybon",
+								"start": 2350,
+								"end": 2772,
+								"charOffset": 37
+							},
+							{
+								"display": "file,",
+								"spoken": "file,",
+								"start": 2772,
+								"end": 3015,
+								"charOffset": 44
+							},
+							{
+								"display": "or",
+								"spoken": "or",
+								"start": 3221,
+								"end": 3432,
+								"charOffset": 50
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 3432,
+								"end": 3643,
+								"charOffset": 53
+							},
+							{
+								"display": "webpage",
+								"spoken": "webpage",
+								"start": 3643,
+								"end": 4066,
+								"charOffset": 55
+							},
+							{
+								"display": "saved",
+								"spoken": "saved",
+								"start": 4066,
+								"end": 4488,
+								"charOffset": 63
+							},
+							{
+								"display": "from",
+								"spoken": "from",
+								"start": 4488,
+								"end": 4700,
+								"charOffset": 69
+							},
+							{
+								"display": "Feybon.",
+								"spoken": "Feybon.",
+								"start": 4700,
+								"end": 5153,
+								"charOffset": 74
+							}
+						],
+						"start": 0,
+						"end": 5550,
+						"charOffset": 0
+					}
+				],
+				"duration": 5550
+			}
+		},
+		{
+			"key": "24117b99be37",
+			"text": "A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.",
+			"file": "24117b99be37.mp3",
+			"bytes": 45504,
+			"speechMs": 7536,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.",
+						"words": [
+							{
+								"display": "A",
+								"spoken": "A",
+								"start": 0,
+								"end": 234,
+								"charOffset": 0
+							},
+							{
+								"display": "PDF",
+								"spoken": "PDF",
+								"start": 234,
+								"end": 938,
+								"charOffset": 2
+							},
+							{
+								"display": "or",
+								"spoken": "or",
+								"start": 938,
+								"end": 1172,
+								"charOffset": 6
+							},
+							{
+								"display": "PowerPoint",
+								"spoken": "PowerPoint",
+								"start": 1172,
+								"end": 1875,
+								"charOffset": 9
+							},
+							{
+								"display": "opens",
+								"spoken": "opens",
+								"start": 1875,
+								"end": 2344,
+								"charOffset": 20
+							},
+							{
+								"display": "only",
+								"spoken": "only",
+								"start": 2344,
+								"end": 2813,
+								"charOffset": 26
+							},
+							{
+								"display": "if",
+								"spoken": "if",
+								"start": 2813,
+								"end": 3048,
+								"charOffset": 31
+							},
+							{
+								"display": "Feybon",
+								"spoken": "Feybon",
+								"start": 3048,
+								"end": 3516,
+								"charOffset": 34
+							},
+							{
+								"display": "made",
+								"spoken": "made",
+								"start": 3516,
+								"end": 3751,
+								"charOffset": 41
+							},
+							{
+								"display": "it,",
+								"spoken": "it,",
+								"start": 3751,
+								"end": 4020,
+								"charOffset": 46
+							},
+							{
+								"display": "with",
+								"spoken": "with",
+								"start": 4248,
+								"end": 4483,
+								"charOffset": 50
+							},
+							{
+								"display": "Re-openable",
+								"spoken": "Re-openable",
+								"start": 4483,
+								"end": 5655,
+								"charOffset": 55
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 5655,
+								"end": 5889,
+								"charOffset": 67
+							},
+							{
+								"display": "Feybon",
+								"spoken": "Feybon",
+								"start": 5889,
+								"end": 6358,
+								"charOffset": 70
+							},
+							{
+								"display": "turned",
+								"spoken": "turned",
+								"start": 6358,
+								"end": 6827,
+								"charOffset": 77
+							},
+							{
+								"display": "on.",
+								"spoken": "on.",
+								"start": 6827,
+								"end": 7096,
+								"charOffset": 84
+							}
+						],
+						"start": 0,
+						"end": 7536,
+						"charOffset": 0
+					}
+				],
+				"duration": 7536
+			}
+		},
+		{
+			"key": "a6c5f85bfdfa",
+			"text": "Your decks live under the deck name at the top. Press it.",
+			"file": "a6c5f85bfdfa.mp3",
+			"bytes": 20592,
+			"speechMs": 3382,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Your decks live under the deck name at the top.",
+						"words": [
+							{
+								"display": "Your",
+								"spoken": "Your",
+								"start": 0,
+								"end": 189,
+								"charOffset": 0
+							},
+							{
+								"display": "decks",
+								"spoken": "decks",
+								"start": 189,
+								"end": 379,
+								"charOffset": 5
+							},
+							{
+								"display": "live",
+								"spoken": "live",
+								"start": 379,
+								"end": 568,
+								"charOffset": 11
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 568,
+								"end": 947,
+								"charOffset": 16
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 947,
+								"end": 1137,
+								"charOffset": 22
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 1137,
+								"end": 1326,
+								"charOffset": 26
+							},
+							{
+								"display": "name",
+								"spoken": "name",
+								"start": 1326,
+								"end": 1515,
+								"charOffset": 31
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 1515,
+								"end": 1705,
+								"charOffset": 36
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1705,
+								"end": 1894,
+								"charOffset": 39
+							},
+							{
+								"display": "top.",
+								"spoken": "top.",
+								"start": 1894,
+								"end": 2111,
+								"charOffset": 43
+							}
+						],
+						"start": 0,
+						"end": 2467,
+						"charOffset": 0
+					},
+					{
+						"display": "Press it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 2620,
+								"end": 2809,
+								"charOffset": 48
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 2809,
+								"end": 3026,
+								"charOffset": 54
+							}
+						],
+						"start": 2620,
+						"end": 3382,
+						"charOffset": 48
+					}
+				],
+				"duration": 3382
+			}
+		},
+		{
+			"key": "762dd2adc6d8",
+			"text": "Import deck is here. It asks for a file, so this time I’ll bring in a small sample.",
+			"file": "762dd2adc6d8.mp3",
+			"bytes": 31680,
+			"speechMs": 5209,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Import deck is here.",
+						"words": [
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 0,
+								"end": 401,
+								"charOffset": 0
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 401,
+								"end": 602,
+								"charOffset": 7
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 602,
+								"end": 802,
+								"charOffset": 12
+							},
+							{
+								"display": "here.",
+								"spoken": "here.",
+								"start": 802,
+								"end": 1032,
+								"charOffset": 15
+							}
+						],
+						"start": 0,
+						"end": 1409,
+						"charOffset": 0
+					},
+					{
+						"display": "It asks for a file, so this time I’ll bring in a small sample.",
+						"words": [
+							{
+								"display": "It",
+								"spoken": "It",
+								"start": 1570,
+								"end": 1771,
+								"charOffset": 21
+							},
+							{
+								"display": "asks",
+								"spoken": "asks",
+								"start": 1771,
+								"end": 1971,
+								"charOffset": 24
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 1971,
+								"end": 2172,
+								"charOffset": 29
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 2172,
+								"end": 2372,
+								"charOffset": 33
+							},
+							{
+								"display": "file,",
+								"spoken": "file,",
+								"start": 2372,
+								"end": 2602,
+								"charOffset": 35
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 2798,
+								"end": 2998,
+								"charOffset": 41
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 2998,
+								"end": 3199,
+								"charOffset": 44
+							},
+							{
+								"display": "time",
+								"spoken": "time",
+								"start": 3199,
+								"end": 3399,
+								"charOffset": 49
+							},
+							{
+								"display": "I’ll",
+								"spoken": "I’ll",
+								"start": 3399,
+								"end": 3600,
+								"charOffset": 54
+							},
+							{
+								"display": "bring",
+								"spoken": "bring",
+								"start": 3600,
+								"end": 3800,
+								"charOffset": 59
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 3800,
+								"end": 4001,
+								"charOffset": 65
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 4001,
+								"end": 4201,
+								"charOffset": 68
+							},
+							{
+								"display": "small",
+								"spoken": "small",
+								"start": 4201,
+								"end": 4402,
+								"charOffset": 70
+							},
+							{
+								"display": "sample.",
+								"spoken": "sample.",
+								"start": 4402,
+								"end": 4832,
+								"charOffset": 76
+							}
+						],
+						"start": 1570,
+						"end": 5209,
+						"charOffset": 21
+					}
+				],
+				"duration": 5209
+			}
+		},
+		{
+			"key": "0efbdeb44e2b",
+			"text": "The sample is in the list with your own decks. Press it.",
+			"file": "0efbdeb44e2b.mp3",
+			"bytes": 22896,
+			"speechMs": 3746,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "The sample is in the list with your own decks.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 0,
+								"end": 210,
+								"charOffset": 0
+							},
+							{
+								"display": "sample",
+								"spoken": "sample",
+								"start": 210,
+								"end": 629,
+								"charOffset": 4
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 629,
+								"end": 839,
+								"charOffset": 11
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 839,
+								"end": 1049,
+								"charOffset": 14
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1049,
+								"end": 1259,
+								"charOffset": 17
+							},
+							{
+								"display": "list",
+								"spoken": "list",
+								"start": 1259,
+								"end": 1469,
+								"charOffset": 21
+							},
+							{
+								"display": "with",
+								"spoken": "with",
+								"start": 1469,
+								"end": 1679,
+								"charOffset": 26
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 1679,
+								"end": 1888,
+								"charOffset": 31
+							},
+							{
+								"display": "own",
+								"spoken": "own",
+								"start": 1888,
+								"end": 2098,
+								"charOffset": 36
+							},
+							{
+								"display": "decks.",
+								"spoken": "decks.",
+								"start": 2098,
+								"end": 2339,
+								"charOffset": 40
+							}
+						],
+						"start": 0,
+						"end": 2733,
+						"charOffset": 0
+					},
+					{
+						"display": "Press it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 2902,
+								"end": 3111,
+								"charOffset": 47
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 3111,
+								"end": 3352,
+								"charOffset": 53
+							}
+						],
+						"start": 2902,
+						"end": 3746,
+						"charOffset": 47
+					}
+				],
+				"duration": 3746
+			}
+		},
+		{
+			"key": "534bb9a5bcfa",
+			"text": "The sample is a deck of its own now. For your file, choose Import deck under the deck name.",
+			"file": "534bb9a5bcfa.mp3",
+			"bytes": 36000,
+			"speechMs": 5944,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "The sample is a deck of its own now.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 0,
+								"end": 212,
+								"charOffset": 0
+							},
+							{
+								"display": "sample",
+								"spoken": "sample",
+								"start": 212,
+								"end": 637,
+								"charOffset": 4
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 637,
+								"end": 850,
+								"charOffset": 11
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 850,
+								"end": 1062,
+								"charOffset": 14
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 1062,
+								"end": 1275,
+								"charOffset": 16
+							},
+							{
+								"display": "of",
+								"spoken": "of",
+								"start": 1275,
+								"end": 1487,
+								"charOffset": 21
+							},
+							{
+								"display": "its",
+								"spoken": "its",
+								"start": 1487,
+								"end": 1700,
+								"charOffset": 24
+							},
+							{
+								"display": "own",
+								"spoken": "own",
+								"start": 1700,
+								"end": 1912,
+								"charOffset": 28
+							},
+							{
+								"display": "now.",
+								"spoken": "now.",
+								"start": 1912,
+								"end": 2156,
+								"charOffset": 32
+							}
+						],
+						"start": 0,
+						"end": 2555,
+						"charOffset": 0
+					},
+					{
+						"display": "For your file, choose Import deck under the deck name.",
+						"words": [
+							{
+								"display": "For",
+								"spoken": "For",
+								"start": 2726,
+								"end": 2938,
+								"charOffset": 37
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 2938,
+								"end": 3151,
+								"charOffset": 41
+							},
+							{
+								"display": "file,",
+								"spoken": "file,",
+								"start": 3151,
+								"end": 3394,
+								"charOffset": 46
+							},
+							{
+								"display": "choose",
+								"spoken": "choose",
+								"start": 3602,
+								"end": 3814,
+								"charOffset": 52
+							},
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 3814,
+								"end": 4239,
+								"charOffset": 59
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 4239,
+								"end": 4452,
+								"charOffset": 66
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 4452,
+								"end": 4876,
+								"charOffset": 71
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 4876,
+								"end": 5089,
+								"charOffset": 77
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 5089,
+								"end": 5301,
+								"charOffset": 81
+							},
+							{
+								"display": "name.",
+								"spoken": "name.",
+								"start": 5301,
+								"end": 5545,
+								"charOffset": 86
+							}
+						],
+						"start": 2726,
+						"end": 5944,
+						"charOffset": 37
+					}
+				],
+				"duration": 5944
+			}
+		}
+	]
+}
