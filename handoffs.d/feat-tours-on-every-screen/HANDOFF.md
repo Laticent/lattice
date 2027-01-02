@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T03:39:41Z
+updated: 2027-01-02T03:41:30Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -37,8 +37,8 @@ None.
    - evidence: the run link and the page.
    - verify: every row prints pass
 3. **P1 · Record the 20 corrected lines, then the card**
-   - why: the fact check found wrong lines; they are reworded, not recorded.
-   - where: `tours/lines.ts`; the Tours desk records after the command center's look.
+   - why: reworded after the fact check.
+   - where: `tours/lines.ts`; the Tours desk records.
    - done when: `--check` is clean and the card is posted.
    - evidence: the check's output.
    - verify: `npm run queue:precheck`
