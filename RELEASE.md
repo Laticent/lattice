@@ -691,6 +691,8 @@ feybon.studio changes only with a release. A push to `main` goes to the test add
 - **A bad release:** in Cloudflare, Workers & Pages → `feybon-studio` → Deployments, open the menu of the production
   deployment before it and choose **Rollback to this deployment**. Each browser gets it at the next opening and keeps
   its decks. The repair is the next release. Until then, do not re-run that release's runs: that publishes it again.
+  Never roll back to a build whose page names no version (in its source, `feybon-build`; builds up to early January
+  2027): the publish cannot compare with it, and stops until a build that names one is live.
 - **Never re-run an old "Publish the Studio" run that a push started** (before rc.3). A re-run uses the old workflow and
   would put that day's build on feybon.studio. GitHub allows it for 30 days.
 

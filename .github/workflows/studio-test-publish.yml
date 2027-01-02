@@ -17,6 +17,7 @@ on:
       - 'dist/**'
       - 'palettes/**'
       - 'lib/**'
+      - 'assets/fonts/**'
       - 'exemplars/**'
       - 'examples/media/**'
       - 'feybon.js'

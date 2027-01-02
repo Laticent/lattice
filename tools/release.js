@@ -583,7 +583,7 @@ function countVersionSections(file) {
  * (feybon.com follows main), tests, and notes under docs/. A Markdown file elsewhere counts: the chat reads the design skills.
  */
 const STUDIO_SOURCES = [
-  'docs', 'lib', 'palettes', 'exemplars', 'examples/media', 'feybon.js', 'package-lock.json',
+  'docs', 'lib', 'palettes', 'assets/fonts', 'exemplars', 'examples/media', 'feybon.js', 'package-lock.json',
   'design/skills', 'design/kit', 'design/editorial.md', 'design/design-principles.md',
   'tools/build-*-core.js', 'tools/lib/share-esm.js', 'tools/lib/lastra-closure.js', 'tools/prepare.js',
 ];

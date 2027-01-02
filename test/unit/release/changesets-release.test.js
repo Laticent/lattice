@@ -1097,7 +1097,7 @@ describe('the Studio goes along: feybon.studio changes only with a new engine ve
   test('everything the Studio is built from counts: its chat reads the design skills, its layouts their docs', (t) => {
     const f = after(t, {});
     t.mock.method(console, 'log', () => {});
-    for (const file of ['design/skills/feybon-deck.md', 'design/kit/index.json', 'design/editorial.md', 'lib/base/base.docs.md', 'package-lock.json', 'palettes/x/x.css', 'exemplars/a.md', 'examples/media/a.jpg', 'feybon.js', 'tools/build-theme-core.js']) {
+    for (const file of ['design/skills/feybon-deck.md', 'design/kit/index.json', 'design/editorial.md', 'lib/base/base.docs.md', 'package-lock.json', 'palettes/x/x.css', 'assets/fonts/a.woff2', 'exemplars/a.md', 'examples/media/a.jpg', 'feybon.js', 'tools/build-theme-core.js']) {
       f.git('reset', '-q', '--hard', 'v1.0.0');
       f.write(file, file === 'package-lock.json' ? '{ "lockfileVersion": 3 }' : 'x');
       f.git('add', '-A');
