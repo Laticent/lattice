@@ -73,10 +73,10 @@ describe('PartMissing', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('getting a complete copy');
 	});
 
-	it('stays during a restore', async () => {
+	it('says a restore is under way, and leaves it alone', async () => {
 		store.held.mockReturnValue(true);
 		await show();
-		expect(screen.queryByRole('status')).toBeNull();
+		expect(screen.getByRole('status')).toHaveTextContent('restoring your backup');
 		expect(look).not.toHaveBeenCalled();
 	});
 

@@ -23,7 +23,7 @@ import { downloadBlob, saveReportsItself } from './download';
 import { generateSwatch } from './finish-generate';
 import { listStudioFinishes, type StudioFinish } from './finish-library';
 import type { ImportRefusal } from './import-gate';
-import { lazyPart } from './lazy-part';
+import { lazyPart, useKeepStudioUp } from './lazy-part';
 import { listAllAssetVersions, pruneOrphanVersions } from './library/asset-history.js';
 import { listAssets } from './library/asset-store.js';
 import { deckIdsOf, landingAfterSave } from './library-decks';
@@ -329,6 +329,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	}, [backupOpen]);
 	// A pack or a restore in flight holds the dialog open: a restore reloads the page when it is done.
 	const [backupBusy, setBackupBusy] = React.useState<BackupBusy>(null);
+	useKeepStudioUp('backup', backupBusy !== null);
 	const onBackupFailed = React.useCallback((err: Error) => {
 		setBackupOpen(false);
 		setBackupWanted(false);

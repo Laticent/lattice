@@ -5502,7 +5502,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setSessionLook((was) => (was?.palette === liveLook?.palette && was?.mode === liveLook?.mode ? was : liveLook));
 	}, [liveLook]);
 	// A part that does not load waits then, instead of taking the Studio down (lazy-part.ts).
-	useKeepStudioUp('presenting', presentOpen && presentEverOpened);
+	useKeepStudioUp('presenting', presentOpen, presentEverOpened);
 	useKeepStudioUp('live', live.view.status === 'live');
 	// Present together (§7.2): the host's Present reports where it is while presenting to everyone, and
 	// opens when that starts; a member's Present opened by the room follows the presenter.

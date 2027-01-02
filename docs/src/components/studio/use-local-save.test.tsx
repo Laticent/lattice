@@ -86,6 +86,26 @@ describe('useLocalSave', () => {
 		expect(saved()).toEqual(['d1:# AB']);
 	});
 
+	it('going down in the render that would show another deck writes nothing to that deck', () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const sourceRef = { current: '# A' };
+		const sourceOwnerRef = { current: 'd1' };
+		const inputs = { sourceRef, sourceOwnerRef, deckIdRef: { current: 'd1' }, practiceRef: { current: null }, liveShared: () => false, caretColumnNowRef: { current: () => null }, hub: { get: () => ({ line: '' }), outline: () => null } as never, writesStopped: () => false };
+		const view = renderHook(
+			({ id, text, breaks }: { id: string; text: string; breaks?: boolean }) => {
+				useLocalSave(id, text, { ...inputs, awaitingText: false });
+				if (breaks) throw new Error('the next deck does not draw');
+			},
+			{ initialProps: { id: 'd1', text: '# A' } as { id: string; text: string; breaks?: boolean } },
+		);
+		sourceRef.current = '# AB';
+		view.rerender({ id: 'd1', text: '# AB' });
+		sourceRef.current = '# B';
+		sourceOwnerRef.current = 'd2';
+		expect(() => view.rerender({ id: 'd2', text: '# B', breaks: true })).toThrow('does not draw');
+		expect(saved().filter((s) => s.startsWith('d2'))).toEqual([]);
+	});
+
 	it('writes nothing for a deck nobody edited: not on flush, not after the debounce', () => {
 		const { result } = setup({ deckId: 'd1', source: '# A' });
 		act(() => result.current.flushActiveDeck());

@@ -18,6 +18,7 @@ export function iosNeedsShareSheet(ua = nav()?.userAgent || '', platform = nav()
 // notify.ts's NOTIFY_ACTION_EVENT listener; the dismissal goes out as its NOTIFY_DISMISS_EVENT.
 /** @type {unknown} */
 let pendingSave = null;
+let pendingAt = 0;
 
 /** Retire the waiting iOS Save toast, if there is one. */
 export function dismissPendingSave() {
@@ -34,6 +35,7 @@ export function dismissPendingSave() {
 export function setPendingSave(handle) {
 	if (handle !== pendingSave) dismissPendingSave();
 	pendingSave = handle;
+	pendingAt = Date.now();
 }
 
 /** Whether a Save toast is waiting (download-ios.js starts a new batch when none is). */
@@ -41,6 +43,10 @@ export function hasPendingSave() {
 	return pendingSave !== null;
 }
 
+/** Whether that toast can still be on the screen. It lasts 30 s (download-ios.js) and does not say when it lapses. */
+export function saveToastIsUp() {
+	return pendingSave !== null && Date.now() - pendingAt < 35_000;
+}
 /** Forget the waiting toast without retiring it — it closed itself on the tap. */
 export function clearPendingSave() {
 	pendingSave = null;

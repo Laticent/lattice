@@ -10,6 +10,7 @@ import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { DECKS, deckSource } from './decks';
 import { markFirstSlideShown } from './first-slide';
+import { loadPart } from './lazy-part';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
 import { SRC_PREFIX } from './studio-store';
 import { TOURS } from './tours';
@@ -577,6 +578,24 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(screen.getByText('Hand off the source')).toBeInTheDocument();
 		expect(screen.getByText('Print deck')).toBeInTheDocument();
 		expect(screen.getByText('Print source')).toBeInTheDocument();
+	});
+
+	it('a part that does not load waits until a running export is done', async () => {
+		const user = setup();
+		await user.click(screen.getByRole('button', { name: 'Share' }));
+		const sheet = within(await findPopup('dialog', { name: /Share/ }));
+		let done = () => {};
+		shareSpies.sharePdf.mockImplementationOnce(() => new Promise<void>((resolve) => (done = resolve)) as never);
+		await user.click(sheet.getByText('PDF'));
+		await user.click(sheet.getByRole('button', { name: /download pdf/i }));
+		const load = vi.fn().mockRejectedValue(new TypeError('Importing a module script failed.'));
+		const failed = vi.fn();
+		const part = loadPart(load).catch(failed);
+		await waitForNotice(/didn't load/);
+		expect(failed).not.toHaveBeenCalled();
+		await act(async () => done());
+		await part;
+		expect(failed).toHaveBeenCalledOnce();
 	});
 
 	it('Share runs the REAL export pipeline for every format', async () => {
