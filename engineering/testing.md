@@ -186,9 +186,16 @@ shape.
 ### The live check
 
 Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
-subset against the **deployed** site, `https://feybon.com`: after each successful "Deploy docs site"
-run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
-only the deploy can break: hosting, caching, paths and a file the deploy left out.
+subset against the **deployed** Studio, and checks that `https://feybon.com` serves no Studio. It catches what
+only the deploy can break: hosting, caching, paths and a file the deploy left out. It runs:
+
+- after a release reaches feybon.studio: the journeys, there;
+- after a push to `main` reaches the test address: the journeys, there, with their own issue;
+- after "Deploy docs site": the feybon.com check;
+- daily at 15:17 UTC, and by hand: both, on feybon.studio and feybon.com (`-f url=` checks another site and never files).
+
+The journeys come from the commit the Studio was built from, which its page names: feybon.studio serves the last
+release, and `main`'s journeys may ask for something it does not have yet.
 
 - **The journeys** live in one list, `docs/e2e-live/journeys.ts`. The live check runs the `live` subset.
   Planned on the studio-watch line: the merge queue runs all of them.
@@ -200,7 +207,8 @@ only the deploy can break: hosting, caching, paths and a file the deploy left ou
   failures land on the platform suites' own issue.
 - **The spec** is `docs/e2e-live/live-site.spec.ts`, one test with one step per journey, so a failure
   names its journey. Config: `docs/playwright.live.config.ts` (no web server, `retries: 0`).
-- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey`. A green run
+- **The alert** is one rolling issue, `[live-check] The live Studio fails a core journey` (the test address:
+  `[live-check] The test Studio fails a core journey`). A green run
   comments on it; a person closes it.
 - **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
   Chromium binary when the preinstalled one predates the pinned Playwright.
@@ -208,7 +216,7 @@ only the deploy can break: hosting, caching, paths and a file the deploy left ou
 ### The page-count canary
 
 `page-count-canary.yml` checks that page counting still works on the live sites, so it cannot stop in silence. It
-runs after each successful deploy of either site, daily at 16:43 UTC, and by hand. It needs no browser and sends no
+runs after each successful deploy of either site (never the test Studio, where we count nothing), daily at 16:43 UTC, and by hand. It needs no browser and sends no
 visit.
 
 - **What it checks** (`docs/scripts/page-count-canary.mjs`): each counted page carries exactly one current loader;

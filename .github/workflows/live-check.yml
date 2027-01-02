@@ -5,14 +5,19 @@ name: Live check
 # (docs/e2e-live/site-has-no-studio.spec.ts). The merge queue tests code built on a runner; this tests
 # what users load: hosting, caching, paths and every file the deploys shipped (owner's plan, 2026-12-14).
 #
-# WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by
-# hand. Both deploy on the same push: the journeys read feybon.studio, the site checks feybon.com.
+# WHEN, AND WHAT EACH RUN READS.
+#   after "Publish the Studio (feybon.studio)" (a release)   the journeys, on feybon.studio
+#   after "Publish the test Studio" (a push to main)          the journeys, on the test address
+#   after "Deploy docs site" (a push to main)                 the site check, on feybon.com
+#   daily, and by hand                                        both, on feybon.studio and feybon.com
+# THE JOURNEYS ARE THE STUDIO'S OWN. feybon.studio serves the last release while main moves on, so main's journeys could
+# ask it for a button it does not have yet. The page names the commit it was built from; the run takes its tests.
 # ALERT. A failure on main opens or appends ONE rolling issue, titled below, the way the nightlies
 # do. The command center and the 📦 nightly desk read it from the issue list: no email, no page.
 # A later green run comments on the issue, so the alarm can be argued down; a person closes it.
 on:
   workflow_run:
-    workflows: ['Deploy docs site', 'Publish the Studio (feybon.studio)']
+    workflows: ['Deploy docs site', 'Publish the Studio (feybon.studio)', 'Publish the test Studio']
     types: [completed]
   schedule:
     - cron: '17 15 * * *' # daily 15:17 UTC, clear of the 04:00-06:00 nightly cluster
@@ -27,8 +32,10 @@ on:
         required: false
         default: ''
 
+# A group per trigger: only one run can wait in a group, and the test address publishes many times a day, so in one shared
+# group a push to main could take the place of a release's check.
 concurrency:
-  group: live-check
+  group: live-check-${{ github.event.workflow_run.name || github.event_name }}
   cancel-in-progress: false
 
 permissions:
@@ -51,9 +58,30 @@ jobs:
       issues: write
     env:
       LIVE_URL: ${{ inputs.url || 'https://feybon.com' }}
-      LIVE_STUDIO_URL: ${{ inputs.studio_url || 'https://feybon.studio' }}
+      LIVE_STUDIO_URL: ${{ inputs.studio_url || (github.event.workflow_run.name == 'Publish the test Studio' && 'https://test.feybon-studio.pages.dev') || 'https://feybon.studio' }}
     steps:
+      # Every commit, without file contents: the step below may need an older one.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # Only a commit of main: this job can write issues, so it runs no other code. The site check stays
+      # main's, since feybon.com follows main. When the page names no commit, main's tests run and say what is wrong.
+      - name: Take the tests of the Studio that is live
+        if: github.event.workflow_run.name != 'Deploy docs site'
+        run: |
+          sha=$(curl -s --retry 5 --retry-all-errors "$LIVE_STUDIO_URL/?livecheck=${{ github.run_id }}" | grep -oE 'name="feybon-build" content="[^"]+"' | grep -oE ' [0-9a-f]{7,40} ' | tr -d ' ' || true)
+          commit=$( [ -n "$sha" ] && git rev-parse --verify --quiet "$sha^{commit}" || true)
+          if [ -z "$commit" ]; then echo "::warning::$LIVE_STUDIO_URL names no commit we have; running main's tests"; exit 0; fi
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$LIVE_STUDIO_URL says it was built from $commit, which is not on main"
+            exit 1
+          fi
+          git checkout --quiet --detach "$commit"
+          git checkout --quiet origin/main -- docs/e2e-live/site-has-no-studio.spec.ts
+          echo "running the tests of $commit on $LIVE_STUDIO_URL"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -70,8 +98,8 @@ jobs:
         with:
           browsers: chromium
 
-      # After the Studio's publish, Cloudflare Pages serves the new deployment as soon as the run succeeds: a 200 from
-      # feybon.studio serving the Studio page is enough. After the docs deploy, GitHub Pages needs the wait below.
+      # After a Studio publish, Cloudflare Pages serves the new deployment as soon as the run succeeds: a 200 serving the
+      # Studio page is enough. After the docs deploy, GitHub Pages needs the wait below.
       # Pages answers 200 for the PREVIOUS build too, and its CDN caches HTML for 10 minutes. After a deploy, poll a
       # cache-busted home page until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
       # specs bust the CDN the same way (LIVE_QUERY). On the daily and hand runs, any 200 will do.
@@ -82,14 +110,14 @@ jobs:
           BUST: ${{ github.event.workflow_run.head_sha || github.run_id }}
         run: |
           echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
-          if [ "$WORKFLOW" = 'Publish the Studio (feybon.studio)' ]; then
-            code=$(curl -s -o "$RUNNER_TEMP/studio.html" -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
-            # The docs deploy runs on the same push and may still be building, so feybon.com can still be the old
-            # site: after the Studio's publish, run only the Studio journeys. The docs deploy's own run checks the site.
-            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; echo "LIVE_SPECS=e2e-live/live-site.spec.ts" >> "$GITHUB_ENV"; exit 0; fi
-            echo "::error::https://feybon.studio/ did not serve the Studio after a successful publish (status ${code:-none})"
-            exit 1
-          fi
+          case "$WORKFLOW" in 'Publish the Studio (feybon.studio)' | 'Publish the test Studio')
+            code=$(curl -s -o "$RUNNER_TEMP/studio.html" -w '%{http_code}' "$LIVE_STUDIO_URL/?livecheck=$BUST" || true)
+            # feybon.com has its own deploy, which may still be building: run only the Studio journeys.
+            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "$LIVE_STUDIO_URL serves the Studio"; echo "LIVE_SPECS=e2e-live/live-site.spec.ts" >> "$GITHUB_ENV"; exit 0; fi
+            echo "::error::$LIVE_STUDIO_URL/ did not serve the Studio after a successful publish (status ${code:-none})"
+            exit 1 ;;
+          'Deploy docs site') echo "LIVE_SPECS=e2e-live/site-has-no-studio.spec.ts" >> "$GITHUB_ENV" ;;
+          esac
           since=$( [ -n "$SINCE" ] && date -d "$SINCE" +%s || echo 0 )
           for i in $(seq 72); do
             hdr=$(curl -sI "$LIVE_URL/?livecheck=$BUST" || true)
@@ -109,7 +137,7 @@ jobs:
         # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
         run: |
           set -o pipefail
-          # LIVE_SPECS is empty (every spec) except after the Studio's publish (the wait step says why).
+          # LIVE_SPECS is empty (every spec) except after a deploy, which checks what it deployed (the wait step).
           if npm run -s test:live -- $LIVE_SPECS 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
@@ -132,11 +160,13 @@ jobs:
         run: |
           set -euo pipefail
           TITLE='[live-check] The live Studio fails a core journey'
+          # The test address has its own issue, so a pass there never argues down an alarm about the real Studio.
+          if [ "${{ github.event.workflow_run.name }}" = 'Publish the test Studio' ]; then TITLE='[live-check] The test Studio fails a core journey'; fi
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           REPORT="$GITHUB_WORKSPACE/live-report.txt"
           [ -f "$REPORT" ] || echo '(the journeys never ran: the site did not answer, or the install failed)' > "$REPORT"
           {
-            echo "The live check failed against \`$LIVE_URL\` (trigger: \`${{ github.event_name }}\`, main@${{ github.event.workflow_run.head_sha || github.sha }})."
+            echo "The live check failed: \`${LIVE_SPECS:-every check}\`, Studio \`$LIVE_STUDIO_URL\`, site \`$LIVE_URL\` (trigger: \`${{ github.event_name }}\`, main@${{ github.event.workflow_run.head_sha || github.sha }})."
             echo ""
             echo "Each step names its journey (J1 open, J2 text survives reload, J6 theme, J8 PDF, J13 offline), or the site check that feybon.com serves no Studio."
             echo ""
@@ -165,11 +195,12 @@ jobs:
         run: |
           set -uo pipefail
           TITLE='[live-check] The live Studio fails a core journey'
+          if [ "${{ github.event.workflow_run.name }}" = 'Publish the test Studio' ]; then TITLE='[live-check] The test Studio fails a core journey'; fi
           grep -qE '[1-9][0-9]* passed' "$GITHUB_WORKSPACE/live-report.txt" || exit 0
           ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
             --jq "[.[] | select(.title == \"$TITLE\") | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
           [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
-          gh issue comment "$ISSUE" --body "The live check passed again on main@${{ github.event.workflow_run.head_sha || github.sha }} (${{ github.event_name }}): $(grep -oE '[0-9]+ passed' "$GITHUB_WORKSPACE/live-report.txt" | tail -1). Close this if the cause is understood. _Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
+          gh issue comment "$ISSUE" --body "The live check passed again (\`${LIVE_SPECS:-every check}\`) on main@${{ github.event.workflow_run.head_sha || github.sha }} (${{ github.event_name }}): $(grep -oE '[0-9]+ passed' "$GITHUB_WORKSPACE/live-report.txt" | tail -1). Close this if the cause is understood. _Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
 
       - name: Fail the job when a journey failed
         if: always() && steps.run.outputs.failed == 'true'

@@ -5,7 +5,8 @@ summary: One Feybon version for everyone; only a release changes feybon.studio, 
 
 # App updates: which version runs, and when it changes
 
-**Status:** proposed, to build after 1.0.0, except the test address (§2), which I would do before. §1 and §2 are for
+**Status:** the test address (§2) is built, on the owner's word (2027-01-02); the rest is proposed, to build after
+1.0.0. §1 and §2 are for
 the owner; the rest is for whoever builds it. Facts about our code were read on `main` at `40ab1e96e` (2027-01-02).
 This replaces the first version of this note (#4917), after the owner's decisions of 2027-01-02.
 
@@ -86,16 +87,18 @@ Cloudflare, or the address shows the real Studio. No new hosting, no new key.
 
 **What it takes from us,** in one or two pull requests:
 
-1. `studio-publish.yml` sends a push to `main` to the project's `test` branch, and publishes feybon.studio only from a
-   release's tag.
-2. `release-publish.yml` starts that publish itself. It pushes the tag with GitHub's own token, and [such a push
-   starts no other workflow](https://docs.github.com/en/actions/concepts/security/github_token), except by
-   `workflow_dispatch`, which needs `actions: write`. Without this, a release reaches npm and never the Studio.
+1. `studio-test-publish.yml` sends a push to `main` to the project's `test` branch, and `studio-publish.yml` publishes
+   feybon.studio only from a release's tag.
+2. That publish starts when Release (publish) has finished (`workflow_run`). The release pushes its tag with GitHub's own
+   token, and [such a push starts no other workflow](https://docs.github.com/en/actions/concepts/security/github_token).
+   Starting it from the release itself would need `actions: write` beside the npm token; this way needs nothing new.
+   `tools/studio-release.js` then refuses anything older than what feybon.studio serves.
 3. `live-check.yml` and `page-count-canary.yml` run after every publish and daily, against feybon.studio with the
    tests on `main`. The live check must follow the address that was published, with the tests of that version. The
    page count must skip test, where we count nothing. Otherwise both raise false alarms.
-4. The test build: its address in the security policy (`csp.mjs`), its own app name in the manifest, Drive off, and
-   "do not index" kept for search engines (the staging script removes ours today).
+4. The test build is the release build, marked when it is staged (`stage-studio-origin.mjs --test`): its address in the
+   security policy, its own app name, a "Test" label on the logo, and "do not index" kept for search engines. Drive
+   stays off because Google does not know the address: nobody adds it to the sign-in client's allowed origins.
 
 **feybon.com** keeps following `main` for now, so its docs can describe a feature some days before feybon.studio has
 it. "What's new" comes from the release notes, so that one is always right.

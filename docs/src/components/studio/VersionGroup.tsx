@@ -4,7 +4,7 @@
 
 import { Tag } from 'lucide-react';
 import * as React from 'react';
-import { buildLine, runningBuild } from '@/lib/running-build.mjs';
+import { buildLine, isTestBuild, runningBuild } from '@/lib/running-build.mjs';
 import { useAppVersion } from '@/lib/use-app-version';
 import { WorkspaceGroupLabel } from './panel-shells';
 
@@ -19,6 +19,7 @@ export function VersionGroup() {
 				{app !== undefined ? <p className="text-[12.5px] font-semibold text-[var(--text-heading)]">{`Feybon Studio Desktop ${app}`.trim()}</p> : null}
 				<p className="text-[12.5px] font-semibold text-[var(--text-heading)]">Feybon {build.version}</p>
 				<p className="text-[11px] text-muted-foreground">{buildLine(build)}</p>
+				{isTestBuild(build) ? <p className="mt-1.5 text-[11px] text-[var(--text-body)]">This is the test version. Its decks stay on this address; the Studio for your own work is at feybon.studio.</p> : null}
 			</div>
 			<p className="text-[11px] text-muted-foreground">Many builds share one version number, so the build tells them apart. “Send feedback” adds these lines to your report.</p>
 		</div>

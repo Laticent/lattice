@@ -12,10 +12,16 @@
 //      there for the PR previews.
 //   4. The web manifest opens the app at `/` and keeps only the Studio's shortcuts. The pages kept here link it.
 //
-//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--public docs/public] [--out docs/.studio-origin/dist]
+// THE TEST ADDRESS. `--test` stages the same build for https://test.feybon.studio, where every push to main goes;
+// feybon.studio changes only with a release (engineering/decisions/2027-01-01-app-updates.md §2). Nothing is built
+// differently, so what we try there is what ships. Staging alone marks it: a "Test" label on the logo, its own title and
+// app name, `+test` in the version (Settings and every report read it), its own address in the content policy, and no
+// search engines.
+//
+//   node docs/scripts/stage-studio-origin.mjs [--test] [--dist docs/dist] [--public docs/public] [--out docs/.studio-origin/dist]
 //   node docs/scripts/stage-studio-origin.mjs --check-frozen [--dist docs/dist] [--public docs/public]   (the guard alone)
 //
-// .github/workflows/studio-publish.yml runs it after the build and deploys --out.
+// .github/actions/publish-studio runs it after the build and deploys --out.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,6 +64,32 @@ function dropParagraph(lines, head) {
 
 /** Site-only files the Studio's origin does not serve: GitHub Pages' domain file and feybon.com's sitemaps. */
 export const DROP_FILES = /^(?:CNAME|sitemap-[\w-]+\.xml)$/;
+
+/** The test Studio's addresses: its own, and the one Cloudflare gives the project's `test` branch. */
+export const TEST_ORIGINS = Object.freeze(['https://test.feybon.studio', 'https://test.feybon-studio.pages.dev']);
+export const TEST_NAME = 'Feybon Test';
+
+const POLICY_RE = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/g;
+/** A page's content policy with the test addresses beside feybon.studio's. `'self'` covers them, except in Firefox inside a
+ *  sandboxed frame, which matches only a named origin (csp.mjs). PURE. */
+export const withTestOrigins = (html) => html.replace(POLICY_RE, (meta) => meta.replace(/https:\/\/feybon\.studio(?=[ ;"])/g, (o) => `${o} ${TEST_ORIGINS.join(' ')}`));
+
+/** The label sits on the logo's corner, over nothing, so no screen has less room than the real Studio. Both drawings of the
+ *  bar (the first paint and the app) have this link, by this name. */
+const TEST_STYLE = `<style>a[aria-label="Feybon — home"]{position:relative}a[aria-label="Feybon — home"]::after{content:"Test";position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 4px;border-radius:4px;background:#8a1c1c;color:#fff;font:700 10px/13px system-ui,sans-serif;pointer-events:none}</style>`;
+
+/** The Studio page marked as the test version. Every mark must land, or staging stops: an unmarked test page looks like the
+ *  real one. PURE. */
+export function asTestPage(html) {
+	const swap = (text, re, to, what) => {
+		if ((text.match(re) ?? []).length !== 1) throw new Error(`the Studio page has no single ${what} to mark as the test version`);
+		return text.replace(re, to);
+	};
+	if (!html.includes('aria-label="Feybon — home"')) throw new Error('the Studio page has no logo link named "Feybon — home" to put the Test label on');
+	let out = swap(html, /<title>[^<]*<\/title>/g, `<title>${TEST_NAME}</title>`, '<title>');
+	out = swap(out, /(<meta name="feybon-build" content="\d+\.\d+\.\d+[^\s"]*)/g, '$1+test', 'build tag');
+	return swap(out, /<\/head>/g, `<meta name="robots" content="noindex">${TEST_STYLE}</head>`, '</head>');
+}
 
 /** feybon.studio's robots.txt: crawl everything; the sitemaps are feybon.com's. */
 export const STUDIO_ROBOTS = 'User-agent: *\nAllow: /\n';
@@ -161,7 +193,7 @@ export function frozenUnhashed(dist, publicDir, files, headersText) {
 	return bad;
 }
 
-export function stage(dist, out, publicDir = path.join(dist, '../public')) {
+export function stage(dist, out, publicDir = path.join(dist, '../public'), { test = false } = {}) {
 	if (!fs.existsSync(path.join(dist, 'studio/index.html'))) throw new Error(`${dist}/studio/index.html is missing: build the site first`);
 	fs.rmSync(out, { recursive: true, force: true });
 	fs.cpSync(dist, out, { recursive: true });
@@ -173,17 +205,27 @@ export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	for (const f of files) {
 		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}
+	// The test address is not for search engines. A crawler must be let in to read `noindex`, so robots.txt stays open.
 	fs.writeFileSync(path.join(out, 'robots.txt'), STUDIO_ROBOTS);
-	fs.writeFileSync(path.join(out, 'index.html'), withManifestLink(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'), { required: true }));
+	const page = withManifestLink(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'), { required: true });
+	fs.writeFileSync(path.join(out, 'index.html'), test ? asTestPage(page) : page);
 	for (const f of KEEP_PAGES) {
 		const file = path.join(out, f);
 		if (fs.existsSync(file)) fs.writeFileSync(file, withManifestLink(fs.readFileSync(file, 'utf8')));
 	}
 	const redirects = redirectLines(files);
 	fs.writeFileSync(path.join(out, '_redirects'), `${redirects.join('\n')}\n`);
-	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
+	const headers = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
+	fs.writeFileSync(path.join(out, '_headers'), test ? headers : `${studioHeaders(headers)}\n`);
 	const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'site.webmanifest'), 'utf8'));
-	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify(studioManifest(manifest), null, 2)}\n`);
+	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify({ ...studioManifest(manifest), ...(test ? { name: TEST_NAME, short_name: TEST_NAME } : {}) }, null, 2)}\n`);
+	if (test) {
+		for (const f of walk(out).filter((n) => n.endsWith('.html'))) {
+			const html = fs.readFileSync(path.join(out, f), 'utf8');
+			const own = withTestOrigins(html);
+			if (own !== html) fs.writeFileSync(path.join(out, f), own);
+		}
+	}
 	writeSiteFiles(out);
 	return { redirects: redirects.length, files: files.length };
 }
@@ -208,6 +250,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
 		process.exit(0);
 	}
 	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../.studio-origin/dist')));
-	const { redirects, files } = stage(dist, out, path.resolve(flag(argv, '--public', path.join(dist, '../public'))));
-	console.log(`stage-studio-origin: ${files} files staged into ${path.relative(process.cwd(), out)}, ${redirects} redirects`);
+	const test = argv.includes('--test');
+	const { redirects, files } = stage(dist, out, path.resolve(flag(argv, '--public', path.join(dist, '../public'))), { test });
+	console.log(`stage-studio-origin${test ? ' --test' : ''}: ${files} files staged into ${path.relative(process.cwd(), out)}, ${redirects} redirects`);
 }

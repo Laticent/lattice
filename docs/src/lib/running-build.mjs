@@ -1,7 +1,7 @@
 // Which copy of Feybon is this? The page carries the answer in one tag, `<meta name="feybon-build">`:
 // the engine's version, the commit the page was built from, and that commit's date (UTC).
 //
-// WHY A COMMIT TOO: the Studio is published from `main` many times a day, and every one of those
+// WHY A COMMIT TOO: the test address is published from `main` many times a day, and every one of those
 // builds carries the same version number. Only the commit tells two of them apart.
 //
 // WHY A TAG IN THE PAGE: it is the running page's own, so an old page opened offline names itself and
@@ -28,6 +28,10 @@ export function parseBuild(content) {
 
 /** The copy this page is, or null on a page without the tag. */
 export const runningBuild = () => parseBuild(document.querySelector(`meta[name="${BUILD_META}"]`)?.getAttribute('content'));
+
+/** Is this the test address's copy? docs/scripts/stage-studio-origin.mjs adds `+test` to its version. PURE.
+ *  @param {RunningBuild} b */
+export const isTestBuild = ({ version }) => version.endsWith('+test');
 
 /** "Build 96eab81, January 1, 2027". The date is read in UTC, so everyone quotes the same one. PURE.
  *  @param {RunningBuild} b */

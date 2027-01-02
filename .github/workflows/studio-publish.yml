@@ -2,40 +2,34 @@ name: Publish the Studio (feybon.studio)
 
 # The Studio's own origin (#4223, owner decision 2). feybon.com serves the site, the docs and the
 # Playground from GitHub Pages (docs.yml); feybon.studio serves the Studio at its root from the
-# `feybon-studio` Cloudflare Pages project on the Laticent account. Both come from ONE build:
-# this job builds the same docs site docs.yml builds, then docs/scripts/stage-studio-origin.mjs
-# stages it for the Studio's origin (studio/index.html at /, every other page a 301 to the same
-# path on feybon.com, the Studio's own assets kept) and wrangler publishes that folder as the
-# project's production deployment.
+# `feybon-studio` Cloudflare Pages project on the Laticent account. Both are built from the docs site: this
+# job builds it, then docs/scripts/stage-studio-origin.mjs stages it for the Studio's origin (studio/index.html at /,
+# every other page a 301 to the same path on feybon.com, the Studio's own assets kept) and wrangler publishes that folder
+# as the project's production deployment (.github/actions/publish-studio).
+#
+# ONLY A RELEASE REACHES IT (the owner, 2027-01-02). Pushes to main go to the test address instead
+# (studio-test-publish.yml). This runs when Release (publish) has finished and publishes the engine tag that run made, at
+# that tag's own commit; a run that released no engine version publishes nothing. By hand: give it the tag, for a publish
+# that failed. tools/studio-release.js decides, and refuses to take people back. To go back, use Rollback at Cloudflare
+# (RELEASE.md, "The Studio").
+#
+# WHY `workflow_run` and not a step in release-publish.yml: a tag pushed with GITHUB_TOKEN starts no workflow, and starting
+# one from there would give the job that holds the npm token one more permission.
 #
 # Setup: one repo secret, CLOUDFLARE_API_TOKEN (a token scoped to "Cloudflare Pages: Edit" for the
-# account below; docs-preview.yml uses the same one). The account id is not a secret (it appears
-# in the project's dashboard URL), so it is inlined.
+# account; docs-preview.yml uses the same one). The account id is not a secret (it appears
+# in the project's dashboard URL), so it is inlined in the action.
 
 on:
-  push:
-    branches: [main]
-    # docs.yml's trigger set: the Studio is part of the same build, so whatever redeploys the site
-    # redeploys the Studio.
-    paths:
-      - 'docs/**'
-      - 'dist/**'
-      - 'palettes/**'
-      - 'lib/**'
-      # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
-      - 'tools/build-*-core.js'
-      - 'tools/lib/share-esm.js'
-      - 'tools/lib/lastra-closure.js'
-      - 'tools/prepare.js'
-      # Settings shows this file's version, and the PR that sets a version may change nothing else above (#4915).
-      - 'packages/feybon/package.json'
-      - '.github/workflows/studio-publish.yml'
+  workflow_run:
+    workflows: ['Release (publish)']
+    types: [completed]
   workflow_dispatch:
-
-# One publish at a time; let an in-progress one finish, as docs.yml does.
-concurrency:
-  group: studio-publish
-  cancel-in-progress: false
+    inputs:
+      tag:
+        description: The release to publish, as its tag (v1.0.1)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -48,65 +42,51 @@ env:
 
 jobs:
   publish:
+    # A release run that failed publishes nothing, even if it got as far as the tag: a person looks first, then re-runs it or
+    # runs this by hand with the tag. Only main's runs count, and only main's copy of this file.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-24.04
+    # One publish at a time; let an in-progress one finish. On the job, not the workflow: only one run can wait in a group, and
+    # a run skipped by the `if` above would take that place from a waiting release.
+    concurrency:
+      group: studio-publish
+      cancel-in-progress: false
     steps:
-      # Skip, but SAY SO, as docs-preview.yml does: without the token nothing can publish, and the
-      # warning plus the run summary make a lost secret visible. A boolean over a secret is allowed
-      # in an expression and never exposes its value.
+      # Without the token nothing can publish. A release that never reaches people must be red, not a quiet skip. A boolean
+      # over a secret is allowed in an expression and never exposes its value.
       - name: Check for Cloudflare token
-        id: guard
+        env:
+          HAVE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         run: |
-          HAVE='${{ secrets.CLOUDFLARE_API_TOKEN != '' }}'
-          echo "have=$HAVE" >> "$GITHUB_OUTPUT"
-          if [ "$HAVE" != 'true' ]; then
-            MSG='CLOUDFLARE_API_TOKEN is not available to this run: the Studio was not published.'
-            echo "::warning title=Studio publish skipped::$MSG"
-            echo "### Studio publish skipped" >> "$GITHUB_STEP_SUMMARY"
-            echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          [ "$HAVE" = true ] || { echo "::error::CLOUDFLARE_API_TOKEN is not available to this run: the Studio was not published."; exit 1; }
 
-      # Full history without file contents, as docs.yml: the build's sitemap lastmod needs it.
+      # main, for the script that decides. Full history with the tags, without file contents, as docs.yml.
       - uses: actions/checkout@v4
-        if: steps.guard.outputs.have == 'true'
         with:
+          ref: main
           fetch-depth: 0
+          fetch-tags: true
           filter: blob:none
 
-      - uses: actions/setup-node@v4
-        if: steps.guard.outputs.have == 'true'
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            docs/package-lock.json
-
-      # The same build docs.yml runs: root deps and bundles (the SSG instant-shell loads the engine),
-      # then the docs site.
-      - name: Install root deps and build the generated bundles
-        if: steps.guard.outputs.have == 'true'
-        run: |
-          npm ci
-          npm run build
+      - name: Is there a release to publish?
+        id: release
         env:
-          PUPPETEER_SKIP_DOWNLOAD: '1'
-      - name: Build docs site
-        if: steps.guard.outputs.have == 'true'
-        working-directory: docs
+          TAG: ${{ inputs.tag }}
+          RELEASED: ${{ github.event.workflow_run.head_sha }}
         run: |
-          npm ci
-          npm run build
+          if [ -n "$TAG" ]; then node tools/studio-release.js --tag "$TAG"; else node tools/studio-release.js --at "$RELEASED"; fi
 
-      - name: Stage the Studio's origin
-        if: steps.guard.outputs.have == 'true'
-        run: node docs/scripts/stage-studio-origin.mjs
+      # From here on everything is the release's own: its code, its build, its staging.
+      - name: Check out the release
+        if: steps.release.outputs.tag != ''
+        env:
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: git checkout --detach "$COMMIT"
 
-      - name: Publish to Cloudflare Pages
-        if: steps.guard.outputs.have == 'true'
-        uses: cloudflare/wrangler-action@v3
+      - uses: ./.github/actions/publish-studio
+        if: steps.release.outputs.tag != ''
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # Not a secret: the account id is visible in the project's dashboard URL.
-          accountId: 8545f0383e6ec803f5518a048f9ae266
-          # --branch=main is the project's production branch, so this is the production deployment.
-          command: pages deploy docs/.studio-origin/dist --project-name=feybon-studio --branch=main
+          target: release
+          cloudflare-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -672,6 +672,24 @@ The engine's `prepack` runs the root build and stages the files; there is no
 lifecycle scripts, which broke a packing test there, and the release commit has
 already passed the required `ci` check on the same tree.
 
+## The Studio
+
+feybon.studio changes only with a release. A push to `main` goes to the test address, https://test.feybon.studio.
+
+- **It follows the release by itself.** When **Release (publish)** has finished, **Publish the Studio (feybon.studio)**
+  builds the new engine tag's own commit and publishes it, and the live check runs. Merging the release PR alone changes
+  only the test address. A release without a new engine version changes nothing: a Studio change reaches people only with
+  a changeset that moves `@laticent/feybon`.
+- **Candidates** go to feybon.studio until 1.0.0 is there. After that they stay on the test address.
+- **It never goes back.** `tools/studio-release.js` compares the tag with what feybon.studio serves and refuses an older
+  one.
+- **A release run that failed publishes nothing,** even when it had already tagged the engine. Re-run its failed jobs; if
+  the Studio still serves the old version after that, run the publish by hand.
+- **By hand, and after a publish that failed:** Actions → Publish the Studio (feybon.studio) → Run workflow, with the tag (`v1.0.1`).
+- **A bad release:** in Cloudflare, Workers & Pages → `feybon-studio` → Deployments, open the menu of the production
+  deployment before it and choose **Rollback to this deployment**. Nothing publishes the bad one again by itself. The
+  repair is the next release.
+
 ## The GitHub release zip
 
 Three artifacts ship from a tag, each for a different audience — don't

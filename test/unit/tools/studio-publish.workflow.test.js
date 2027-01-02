@@ -1,0 +1,84 @@
+// What may reach feybon.studio: a release, and nothing else (engineering/decisions/2027-01-01-app-updates.md §2). The
+// three workflows that publish and check the Studio name each other by their titles and share one recipe; a rename or a
+// new trigger breaks that without an error anywhere, so it is held here.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const YAML = require('yaml');
+
+const GH = path.join(__dirname, '..', '..', '..', '.github');
+const read = (f) => YAML.parse(fs.readFileSync(path.join(GH, f), 'utf8'));
+const release = read('workflows/studio-publish.yml');
+const toTest = read('workflows/studio-test-publish.yml');
+const live = read('workflows/live-check.yml');
+const counts = read('workflows/page-count-canary.yml');
+const npmRelease = read('workflows/release-publish.yml');
+const action = read('actions/publish-studio/action.yml');
+const publishStep = (wf) => wf.jobs.publish.steps.find((s) => s.uses === './.github/actions/publish-studio');
+
+test('a push to main publishes the test address only', () => {
+  assert.deepEqual(Object.keys(release.on).sort(), ['workflow_dispatch', 'workflow_run']);
+  assert.equal(release.on.workflow_dispatch.inputs.tag.required, true);
+  assert.deepEqual(toTest.on.push.branches, ['main']);
+  assert.ok(toTest.on.push.paths.includes('packages/feybon/package.json'));
+  assert.equal(publishStep(toTest).with.target, 'test');
+  assert.equal(publishStep(release).with.target, 'release');
+});
+
+test('feybon.studio is published only from the release the script chose', () => {
+  assert.equal(publishStep(release).if, "steps.release.outputs.tag != ''");
+  const steps = release.jobs.publish.steps;
+  const at = (re) => steps.findIndex((s) => re.test(s.run ?? ''));
+  assert.ok(at(/studio-release\.js/) >= 0 && at(/studio-release\.js/) < at(/git checkout --detach "\$COMMIT"/));
+  assert.ok(at(/git checkout --detach/) < steps.indexOf(publishStep(release)));
+  assert.notEqual(release.jobs.publish.concurrency.group, toTest.concurrency.group);
+});
+
+test('a failed release run, or one from another branch, publishes nothing', () => {
+  const cond = release.jobs.publish.if;
+  const runs = (event_name, run, ref = 'refs/heads/main') => Function('github', `return ${cond}`)({ ref, event_name, event: { workflow_run: run } });
+  assert.equal(runs('workflow_run', { conclusion: 'success', head_branch: 'main' }), true);
+  for (const conclusion of ['failure', 'cancelled', 'skipped', 'timed_out']) assert.equal(runs('workflow_run', { conclusion, head_branch: 'main' }), false, conclusion);
+  assert.equal(runs('workflow_run', { conclusion: 'success', head_branch: 'feature' }), false);
+  assert.equal(runs('workflow_dispatch', undefined), true);
+  assert.equal(runs('workflow_dispatch', undefined, 'refs/heads/feature'), false);
+});
+
+test('no run that holds the Cloudflare key starts from a pull request, and the token can only read', () => {
+  for (const wf of [release, toTest]) {
+    assert.deepEqual(wf.permissions, { contents: 'read' });
+    assert.equal(wf.jobs.publish.permissions, undefined);
+    for (const t of ['pull_request', 'pull_request_target', 'issue_comment']) assert.equal(wf.on[t], undefined);
+    // Only the last step of the recipe sees the key: no build step, and so no package script, has it.
+    const users = action.runs.steps.filter((s) => JSON.stringify(s).includes('cloudflare-token'));
+    assert.deepEqual(users.map((s) => s.uses), ['cloudflare/wrangler-action@v3']);
+  }
+});
+
+test('the shared recipe sends each target to its own branch, and refuses any other word', () => {
+  const run = (target) => {
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'publish-studio-')), 'out');
+    fs.writeFileSync(out, '');
+    const r = spawnSync('bash', ['-e', '-c', action.runs.steps.find((s) => s.id === 'to').run], { env: { PATH: process.env.PATH, TARGET: target, GITHUB_OUTPUT: out } });
+    return [r.status, fs.readFileSync(out, 'utf8')];
+  };
+  assert.deepEqual(run('release'), [0, 'branch=main\nflag=\n']);
+  assert.deepEqual(run('test'), [0, 'branch=test\nflag=--test\n']);
+  for (const bad of ['', 'main', 'Release']) assert.deepEqual(run(bad), [1, '']);
+});
+
+test('the workflows that start each other use the titles that exist', () => {
+  assert.deepEqual(release.on.workflow_run.workflows, [npmRelease.name]);
+  for (const name of [release.name, toTest.name]) assert.ok(live.on.workflow_run.workflows.includes(name), name);
+  assert.ok(counts.on.workflow_run.workflows.includes(release.name));
+  assert.ok(!counts.on.workflow_run.workflows.includes(toTest.name));
+  const text = JSON.stringify(live.jobs);
+  assert.ok(text.includes(`'${release.name}'`) && text.includes(`'${toTest.name}'`));
+});
+
+test('the page count still runs after a release, whose publish is not started by a push', () => {
+  assert.match(Object.values(counts.jobs)[0].if, /"push", "workflow_run", "workflow_dispatch"/);
+});

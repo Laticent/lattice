@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { frozenUnhashed, HASHED_ASTRO_NAME, hostCacheControl, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { asTestPage, frozenUnhashed, HASHED_ASTRO_NAME, hostCacheControl, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink, withTestOrigins } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -197,5 +197,61 @@ describe('stage-studio-origin', () => {
 		expect(headers).toMatch(/\/x\/\*\n {2}Cache-Control: no-store/);
 		expect(has('index.html') && fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toBe('landing'); // dist is untouched
 		fs.rmSync(tmp, { recursive: true, force: true });
+	});
+
+	describe('--test, for the test address', () => {
+		const PAGE = '<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' https://feybon.com https://feybon.studio; img-src https://feybon.studio"><title>Feybon Studio</title><meta name="feybon-build" content="1.0.0-rc.3 89946a4 2027-01-02"><link rel="canonical" href="https://feybon.studio/"></head><body><a href="/" aria-label="Feybon — home">F</a></body></html>';
+
+		it('marks the page: title, version, label, no search engines; links still point at feybon.studio', () => {
+			const out = asTestPage(PAGE);
+			expect(out).toContain('<title>Feybon Test</title>');
+			expect(out).toContain('content="1.0.0-rc.3+test 89946a4 2027-01-02"');
+			expect(out).toContain('<meta name="robots" content="noindex">');
+			expect(out).toContain('content:"Test"');
+			expect(out).toContain('<link rel="canonical" href="https://feybon.studio/">');
+		});
+
+		it('refuses a page it cannot mark: an unmarked test page looks like the real Studio', () => {
+			expect(() => asTestPage(PAGE.replace('Feybon — home', 'Feybon'))).toThrow(/logo link/);
+			expect(() => asTestPage(PAGE.replace('feybon-build', 'build'))).toThrow(/build tag/);
+			expect(() => asTestPage(PAGE.replace('<title>Feybon Studio</title>', ''))).toThrow(/<title>/);
+		});
+
+		it('names the test addresses in the content policy, in every directive that names feybon.studio, and nowhere else', () => {
+			const both = 'https://feybon.studio https://test.feybon.studio https://test.feybon-studio.pages.dev';
+			const out = withTestOrigins(PAGE);
+			expect(out).toContain(`content="default-src 'self' https://feybon.com ${both}; img-src ${both}"`);
+			expect(out).toContain('href="https://feybon.studio/"');
+		});
+
+		it('the app draws the logo link the label hangs on, in both the first paint and the app', () => {
+			for (const f of ['StudioChromeSkeleton.tsx', 'StudioShell.tsx']) {
+				expect(fs.readFileSync(path.join(import.meta.dirname, '../src/components/studio', f), 'utf8'), f).toContain('<a href={HOME_HREF} aria-label="Feybon — home"');
+			}
+		});
+
+		it('stage() leaves a release unmarked, and keeps the test copy out of search engines', () => {
+			const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-test-'));
+			const dist = path.join(tmp, 'dist');
+			const put = (f, text) => {
+				fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
+				fs.writeFileSync(path.join(dist, f), text);
+			};
+			put('studio/index.html', PAGE.replace('<title>', '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" /><title>'));
+			put('offline/index.html', PAGE);
+			put('_headers', '/*\n  X-Robots-Tag: noindex\n/x/*\n  Cache-Control: no-store\n');
+			put('site.webmanifest', JSON.stringify({ name: 'Feybon Studio', short_name: 'Feybon', start_url: '/studio/', scope: '/', shortcuts: [] }));
+			const read = (test, f) => fs.readFileSync(path.join(tmp, String(test), f), 'utf8');
+			for (const test of [true, false]) stage(dist, path.join(tmp, String(test)), undefined, { test });
+			expect(read(true, '_headers')).toContain('X-Robots-Tag: noindex');
+			expect(read(false, '_headers')).not.toMatch(/X-Robots-Tag/);
+			expect(JSON.parse(read(true, 'site.webmanifest')).name).toBe('Feybon Test');
+			expect(JSON.parse(read(false, 'site.webmanifest')).name).toBe('Feybon Studio');
+			expect(read(true, 'index.html')).toContain('+test');
+			expect(read(false, 'index.html')).not.toMatch(/\+test|noindex|content:"Test"|test\.feybon/);
+			expect(read(true, 'offline/index.html')).toContain('https://test.feybon.studio');
+			expect(read(false, 'offline/index.html')).toBe(PAGE);
+			fs.rmSync(tmp, { recursive: true, force: true });
+		});
 	});
 });
