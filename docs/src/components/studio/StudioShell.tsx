@@ -46,7 +46,7 @@ import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteEr
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { buildDeckIndex, type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
-import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
+import { deckColorMode as colorModeOf, pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
 import { createFilo } from '@/lib/filo';
@@ -4497,7 +4497,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The chat's `/` menu reads the same list (SlashMenu.tsx), through the same ref: a stable getter, so the chat does
 	// not re-render for it.
 	const chatCommands = React.useCallback(() => commandsRef.current, []);
+	const ownModeRef = React.useRef<() => boolean>(() => false);
 	const { lessonActive, startLesson, warmLessons } = useStudioLesson(rootRef, {
+		get ownMode() {
+			return ownModeRef.current();
+		},
 		get commands() {
 			return commandsRef.current;
 		},
@@ -4513,6 +4517,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			goToChunk(Number.MAX_SAFE_INTEGER, { after: next, origin: 'lesson', grab: hasFinePointer() });
 		},
 		mobile,
+		setMenu: setMenuOpen,
 		stopDemo,
 	});
 	const lessonActiveRef = React.useRef(lessonActive);
@@ -5303,6 +5308,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const site = React.useMemo(() => ({ palette, mode, activeTheme, extraTheme }), [palette, mode, activeTheme, extraTheme]);
 	const ownPreview = React.useMemo(() => resolvePreview(source, site, null, savedThemes), [source, site, savedThemes]);
 	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(source, site, look, renderThemes) : ownPreview), [source, site, ownPreview, look, renderThemes, savedThemes]);
+	// System and Print pin no side, and yet the Studio's switch does not move them.
+	ownModeRef.current = () => !!preview.modeOverride || (colorModeOf(source) ?? 'inherited') !== 'inherited';
 	// The saved Library records this deck uses — its saved theme, its saved layouts and
 	// its saved finishes — which a `.feybon` project carries along as package folders
 	// (portable-packages §4). Built from the same derivations the preview uses, so the file
@@ -9344,7 +9351,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		share: openShare,
 		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
 		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
-		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
+		// Settings show at Craft only: at Read and Write this row opened them out of sight, and a tablet showed nothing.
+		inspector: () => {
+			const shown = inspectorOpen && effectiveStop === 'craft';
+			if (!shown) revealCraftDock();
+			setActiveSettings(shown ? null : 'deck');
+		},
 		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
 		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
 		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },

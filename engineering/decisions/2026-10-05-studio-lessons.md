@@ -326,6 +326,19 @@ chooser and a newcomer has no file ready. It hands a small sample to the Studio'
 the real importer runs and the sample opens as a new deck. It says what opens: Markdown, a `.feybon`
 file, a webpage saved from Feybon, and a PDF or PowerPoint only when Feybon exported it re-openable.
 
+**Every line is checked against the Studio (2027-01-02).** The owner found that the palette lesson changed
+the Studio's palette while its words promised the deck's. All 138 lines were then checked against the code
+and a running Studio, and 24 were wrong or misleading. Two rules came out of it:
+
+- **Say whose setting it is.** The Studio and a deck each have a palette and a light-or-dark setting. A
+  lesson names the one its press changes, and says where the other one is. The palette lesson sets the
+  deck's; light and dark switches the Studio, and ends by saying whether this deck followed.
+- **The test asserts the sentence, not the press.** The old test checked that the Studio's palette changed,
+  so it agreed with the mistake. `PROMISE` in `lessons-every-device.spec.ts` now holds each lesson that
+  changes something to what its words say: the palette is written in the deck, the Studio keeps its own,
+  the slide's colors change and Undo takes it back; Fix all's Undo works; a new look keeps every word; the
+  table's button adds a row; a note is saved and the slide never shows it; the keys move through Present.
+
 ## Slices
 
 1. **This PR.** The action list, the lesson kit, the Learn group in the palette, six Basics lessons,

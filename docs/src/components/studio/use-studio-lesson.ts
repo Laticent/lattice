@@ -94,8 +94,12 @@ export type StudioLessonBindings = {
 	commands: readonly StudioCommand[];
 	palette: string;
 	palettes: readonly string[];
+	/** This deck sets its own Color Mode, so the Studio's light or dark does not move it. */
+	ownMode: boolean;
 	applyPalette: (name: string) => void;
 	appendSlide: (markdown: string) => void;
+	/** Open or close the tablet's or desktop's ☰ menu. */
+	setMenu: (open: boolean) => void;
 	mobile: boolean;
 	/** Stop a running tour first: Vetrina allows one run at a time. */
 	stopDemo: () => void;
@@ -133,6 +137,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 				const el = typeof t === 'function' ? t() : t;
 				if (el instanceof HTMLElement) el.click();
 			},
+			menu: (open) => bindRef.current.setMenu(open),
 			setPalette: (name) => bindRef.current.applyPalette(name),
 			appendSlide: (md) => bindRef.current.appendSlide(md),
 			type: (target, text) => {
@@ -180,7 +185,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			bindRef.current.stopDemo();
 			lesson.stop();
 			const b = bindRef.current;
-			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c) };
+			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c), ownMode: () => bindRef.current.ownMode };
 			// Inside the gesture when the module is already here (search was open): build or unlock now.
 			const early = voiceModule ? ensureNarrator(voiceModule) : null;
 			// The kit loads with the lesson, not with the Studio: only `press` needs it at run time,

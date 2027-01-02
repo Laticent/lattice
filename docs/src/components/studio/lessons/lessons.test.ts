@@ -27,6 +27,7 @@ function harness(user: 'acts' | 'waits') {
 	const actions: LessonActions = {
 		run: (id) => void log.push(`run:${id}`),
 		press: () => void log.push('press'),
+		menu: (open) => void log.push(`menu:${open}`),
 		setPalette: (n) => void log.push(`palette:${n}`),
 		appendSlide: () => void log.push('append'),
 		type: (_t, text) => void log.push(`type:${text}`),
@@ -88,7 +89,7 @@ describe('the lesson catalog', () => {
 			const build = await loadLesson(l.id);
 			expect(build, l.id).not.toBeNull();
 			for (const mobile of [true, false]) {
-				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true })).toBe('function');
+				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false })).toBe('function');
 			}
 		}
 	});
@@ -204,7 +205,7 @@ const ending = (run: () => Promise<unknown>): Promise<'done' | 'stopped'> =>
 		),
 	);
 
-const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ...over });
+const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, ...over });
 
 /** The screen `use-breakpoint` reads. */
 function screen(kind: 'phone' | 'phone on its side' | 'desktop'): void {

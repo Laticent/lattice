@@ -41,6 +41,8 @@ const SETTINGS_ROW = named('[role="menuitem"]', 'Slide settings');
 
 const speakerNotes = lesson(async (ctx) => {
 	await tell(ctx, { say: N.what });
+	if (!phone()) await tell(ctx, { say: N.stage });
+	await tell(ctx, { say: N.share });
 	const shown = () => NOTES_TAB() != null || on(SEL.notesField);
 	// Already open (the panel offered this lesson): its button is a toggle, so asking for it now would close the panel.
 	if (!shown()) {

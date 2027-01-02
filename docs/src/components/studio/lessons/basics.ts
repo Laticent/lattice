@@ -9,10 +9,10 @@ import { hasFinePointer } from '@/lib/use-breakpoint';
 import { storyboard } from '../../../lib/vetrina/index.js';
 import { aim, type LessonActions, type LessonBuild, type LessonCtx, SEL, tell as sayOnly, settle, TURN_MS, yourTurn } from './lesson-kit';
 import { LESSON_LINES, SHARED_LINES } from './lines';
-import { AT, composing, editorText, find, lesson, letThemType, named, on, openEditor, showSlide, step, stopHere, tell } from './steps';
+import { AT, composing, editorText, find, lesson, letThemType, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 /** The slide "Write a slide" adds when it does the step for the user. */
-const SAMPLE_SLIDE = '# Your next idea\n\n- One point per line\n- Keep each slide to one message';
+const SAMPLE_SLIDE = '## Your next idea\n\n- One point per line\n- Keep each slide to one message';
 
 /** How long someone who pressed into their text has to change something. */
 const TYPING_MS = 20_000;
@@ -135,35 +135,32 @@ const addSlide = lesson(async (ctx) => {
 	await tell(ctx, { say: A.placed, circle: SEL.preview });
 });
 
-const settingsRow = named('[role="menuitem"], [role="dialog"] button', 'Settings');
-/** Every sheet's way out: a phone's Back, a wider screen's Close. */
-const wayBack = (): HTMLElement | null => {
-	const sheets = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].filter((d) => d.getBoundingClientRect().height > 0);
-	const top = sheets.at(-1);
-	return top?.querySelector<HTMLElement>('button[aria-label^="Back to"]') ?? [...(top?.querySelectorAll<HTMLElement>('button') ?? [])].find((b) => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === 'Close' && b.getBoundingClientRect().width > 0) ?? null;
-};
+const deckRow = named('[role="menuitem"]', 'Slide & deck');
+const palettePicker = '[aria-label="Choose deck palette"]';
+const paletteRow = (name: string) => `[role="option"][data-value="${name}"]`;
 
 const changeTheme = lesson(async (ctx, env) => {
-	const next = contrastPalette(env.palette, env.palettes);
-	const tile = `[data-palette-choice="${next}"]`;
-	const inSettings = () => on(AT.appearance);
+	const open = () => on(palettePicker);
 	await tell(ctx, { say: T.what });
-	const who = await step(ctx, { say: T.menu, target: AT.menu, perform: (a) => a.run('workspace'), effect: () => inSettings() || settingsRow() != null });
-	if (who === 'user') await step(ctx, { say: T.settings, target: settingsRow, perform: (a) => a.press(settingsRow), effect: inSettings });
-	await step(ctx, { say: T.appearance, target: AT.appearance, perform: (a) => a.press(AT.appearance), effect: () => on(tile) });
-	await step(ctx, { say: T.pick, target: tile, perform: (a) => a.press(tile), effect: () => document.querySelector(tile)?.getAttribute('aria-pressed') === 'true' });
-	// A wider screen closes one sheet. A phone steps back through the section, Settings and the menu.
-	const back = () => {
-		const from = wayBack();
-		const label = from?.getAttribute('aria-label');
-		return { target: wayBack, perform: (a: LessonActions) => a.press(wayBack), effect: () => wayBack() !== from || from?.getAttribute('aria-label') !== label };
-	};
-	const more = () => settle(ctx, () => wayBack() == null, 600).then((closed) => !closed);
-	await step(ctx, { say: T.back, ...back() });
-	if (await more()) await step(ctx, { say: T.again, ...back() });
-	if (await more()) await step(ctx, { say: T.last, ...back() });
+	if (!open()) {
+		if (tablet()) {
+			await step(ctx, { say: T.menu, target: AT.menu, perform: (a) => a.menu(true), effect: () => deckRow() != null });
+			await step(ctx, { say: T.row, target: deckRow, perform: (a) => a.press(deckRow), effect: open });
+		} else {
+			const button = phone() ? AT.deckSettings : AT.deckScope;
+			if (!on(button)) await step(ctx, { say: T.craft, target: AT.craft, perform: (a) => a.press(AT.craft), effect: () => on(button) });
+			await step(ctx, { say: T.deck, target: button, perform: (a) => a.press(button), effect: open });
+		}
+	}
+	await step(ctx, { say: T.open, target: palettePicker, perform: (a) => a.press(palettePicker), effect: () => document.querySelector(paletteRow(env.palette)) != null });
+	// Not the one it shows already: the deck's own, or the Studio's when the deck is on Auto.
+	const own = document.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value') ?? '';
+	const next = paletteRow(contrastPalette(env.palettes.includes(own) ? own : env.palette, env.palettes));
+	await step(ctx, { say: T.pick, target: next, perform: (a) => a.press(next), effect: () => document.querySelector(next) == null });
+	if (on(AT.sheetBack)) await step(ctx, { say: T.back, target: AT.sheetBack, perform: (a) => a.press(AT.sheetBack), effect: () => !on(AT.sheetBack) });
 	await showSlide(ctx);
 	await tell(ctx, { say: T.done, circle: SEL.preview });
+	await tell(ctx, { say: T.studio });
 });
 
 const present = lesson(async (ctx) => {

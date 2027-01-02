@@ -83,7 +83,7 @@ test('a lesson moves on when the user presses the control themselves', async ({ 
 
 test('any other input ends the lesson at once', async ({ page }) => {
 	await search(page, 'theme');
-	await page.getByRole('option', { name: 'How do I change the palette?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I change my deck’s colors?', exact: true }).click();
 	await expect(page.locator(STAGE)).toBeVisible();
 	await page.keyboard.press('a');
 	await expect(page.locator(STAGE)).toHaveCount(0);
@@ -133,7 +133,7 @@ test('"Switch light or dark" flips the mode when the user waits', async ({ page 
 	const mode = () => page.evaluate(() => document.documentElement.dataset.mode || 'light');
 	const was = await mode();
 	await search(page, 'dark');
-	await page.getByRole('option', { name: 'How do I switch light or dark?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	await expect.poll(mode, { timeout: 30_000 }).not.toBe(was);
 	await expect(page.locator(STAGE)).toContainText('Only the colors changed', { timeout: 20_000 });
 });
@@ -196,7 +196,7 @@ test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidt
 
 test('a finished lesson is remembered: search marks it Done and the notice offers the next one', async ({ page }) => {
 	await search(page, 'dark');
-	await page.getByRole('option', { name: 'How do I switch light or dark?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	// Running first: the engine loads on start, so "no stage" is also what the page shows before it.
 	await expect(page.locator(STAGE)).toBeVisible();
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 60_000 });

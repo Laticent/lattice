@@ -20,11 +20,32 @@ const DONE_KEY = 'feybon-studio-lessons-done';
 
 /** One finding Fix all can repair (the cards' inline titles). */
 const FIXABLE = '<!-- @meta{layout=cards-grid} -->\n\n# Bets\n\n- **Speed.** Ship weekly\n- **Trust.** Keep promises\n- **Reach.** Two markets\n';
+/** A title slide with words of its own, saved, so the words can be compared after its look changes. */
+const TITLED = '<!-- @meta{title} -->\n\n# Two bets for spring\n\nWhat we ask the board for\n\n---\n\n<!-- @meta{content} -->\n\n## Why now\n\nDemand doubled in a year.\n';
 
 const slides = (page: Page) => page.evaluate(() => new Set([...document.querySelectorAll('button[aria-label^="Slide "]')].map((b) => /^Slide (\d+) — /.exec(b.getAttribute('aria-label') ?? '')?.[1]).filter(Boolean)).size);
 const html = (page: Page, key: 'palette' | 'mode') => page.evaluate((k) => document.documentElement.dataset[k] ?? '', key);
 const deckName = (page: Page) => page.locator('[data-demo="deck-switcher"]').filter({ visible: true }).first().textContent();
 const shown = (page: Page, selector: string) => page.locator(selector).filter({ visible: true }).first();
+
+/** The open deck as it is saved. */
+const deckText = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-src-welcome') ?? '""') as string);
+/** The colors the live slide is drawn with: the palette's own tokens, resolved where the slide is. */
+const slideColors = (page: Page) =>
+	page
+		.frameLocator('[aria-label="Live deck preview"] iframe.live')
+		.locator('.feybon section')
+		.first()
+		.evaluate((el) => {
+			const probe = el.appendChild(document.createElement('i'));
+			const out = ['--accent', '--bg', '--text-heading'].map((t) => {
+				probe.style.color = `var(${t})`;
+				return getComputedStyle(probe).color;
+			});
+			probe.remove();
+			return out.join(' ');
+		});
+const UNDO = 'button[aria-label^="Undo"]';
 
 /** What each lesson promises, checked on the Studio itself. `before` is read once the lesson has started. */
 const PROMISE: Record<LessonId, { before?: (p: Page) => Promise<unknown>; after: (p: Page, before: unknown) => Promise<void> }> = {
@@ -40,18 +61,101 @@ const PROMISE: Record<LessonId, { before?: (p: Page) => Promise<unknown>; after:
 	},
 	'write-slide': { after: async (p) => void (await expect(p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').filter({ hasText: 'Zebra' }).first()).toBeVisible()) },
 	'add-slide': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
-	'change-theme': { before: (p) => html(p, 'palette'), after: async (p, was) => expect(await html(p, 'palette')).not.toBe(was) },
-	present: { after: async (p) => void (await expect(p.getByRole('dialog', { name: 'Present' })).toBeVisible()) },
+	// The DECK's palette, written in the deck and drawn on the slide. The Studio keeps its own, and Undo takes the change back.
+	'change-theme': {
+		before: async (p) => ({ studio: await html(p, 'palette'), slide: await slideColors(p) }),
+		after: async (p, was) => {
+			const { studio, slide } = was as { studio: string; slide: string };
+			await expect.poll(() => deckText(p)).toMatch(/^palette: \w+/m);
+			expect(await deckText(p)).not.toContain(`palette: ${studio}`);
+			expect(await html(p, 'palette'), 'the Studio kept its own palette').toBe(studio);
+			await expect.poll(() => slideColors(p)).not.toBe(slide);
+			if (!(await shown(p, UNDO).count())) await shown(p, '[aria-label="Expand editor"]').click();
+			await shown(p, UNDO).click();
+			await expect.poll(() => deckText(p)).not.toMatch(/^palette:/m);
+		},
+	},
+	// The ways to move and to stop that its last line names.
+	present: {
+		after: async (p) => {
+			const room = p.getByRole('dialog', { name: 'Present' });
+			await expect(room).toBeVisible();
+			const at = room.getByText(/^\d+ \/ \d+$/).filter({ visible: true }).first();
+			await expect(at).toHaveText(/^1 /);
+			if (await p.evaluate(() => matchMedia('(pointer: coarse)').matches)) await shown(p, '[aria-label="Exit present"]').click();
+			else {
+				await p.keyboard.press('ArrowRight');
+				await expect(at).toHaveText(/^2 /);
+				await p.keyboard.press('Escape');
+			}
+			await expect(room).toHaveCount(0);
+		},
+	},
 	'export-pdf': { after: async (p) => void (await expect(shown(p, '[data-demo="pdf-download"]')).toBeEnabled()) },
 	'add-chart': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
-	'add-table': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
+	// The one button it names adds a row, on every screen. Source has no such button: a row there is a line of text.
+	'add-table': {
+		before: slides,
+		after: async (p, n) => {
+			await expect.poll(() => slides(p)).toBe((n as number) + 1);
+			if (await shown(p, '[aria-label="Deck source"]').count()) return;
+			const rows = p.locator('.cs-slide-active tr');
+			const had = await rows.count();
+			await shown(p, '.cs-slide-active td').click();
+			await shown(p, '[aria-label="Table actions"]').click();
+			await p.getByRole('menuitem', { name: 'Row below' }).click();
+			await expect(rows).toHaveCount(had + 1);
+		},
+	},
 	'add-comparison': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
 	'add-image': { before: slides, after: async (p, n) => void (await expect.poll(() => slides(p)).toBe((n as number) + 1)) },
-	'speaker-notes': { after: async (p) => void (await expect(shown(p, '[aria-label="Speaker notes for this slide"]')).toBeFocused()) },
-	coach: { after: async (p) => void (await expect(shown(p, '[data-demo="coach-read"]')).toBeVisible()) },
-	'fix-all': { after: async (p) => void (await expect.poll(() => p.evaluate(() => localStorage.getItem('feybon-studio-src-welcome') ?? '')).not.toContain('**Speed.**')) },
-	reshape: { after: async (p) => void (await expect.poll(() => p.evaluate(() => localStorage.getItem('feybon-studio-src-welcome') ?? '')).toMatch(/@meta\{title, class=/)) },
-	'light-dark': { before: (p) => html(p, 'mode'), after: async (p, was) => expect((await html(p, 'mode')) || 'light').not.toBe(was || 'light') },
+	// The note is saved in the deck, and the slide does not show it.
+	'speaker-notes': {
+		after: async (p) => {
+			await expect(shown(p, '[aria-label="Speaker notes for this slide"]')).toBeFocused();
+			await p.keyboard.type('Thank the team');
+			await p.keyboard.press('Tab');
+			await expect.poll(() => deckText(p)).toContain('Thank the team');
+			await expect(p.frameLocator('[aria-label="Live deck preview"] iframe.live').getByText('Thank the team').filter({ visible: true })).toHaveCount(0);
+		},
+	},
+	// Each finding says which slide it is on, or that it is about the deck.
+	coach: {
+		after: async (p) => {
+			await expect(shown(p, '[data-demo="coach-read"]')).toBeVisible();
+			for (const t of await p.locator('[data-demo="coach-read"] ~ * li, [data-demo="coach-read"] li').allTextContents()) expect(t).toMatch(/^(Deck|Slide \d+)/);
+		},
+	},
+	// The card it names is repaired, and Undo brings the text back.
+	'fix-all': {
+		after: async (p) => {
+			await expect.poll(() => deckText(p)).not.toContain('**Speed.**');
+			await shown(p, UNDO).click();
+			await expect.poll(() => deckText(p)).toContain('**Speed.**');
+		},
+	},
+	// Another look, and every word the same.
+	reshape: {
+		before: deckText,
+		after: async (p, was) => {
+			await expect.poll(() => deckText(p)).toMatch(/@meta\{title, class=/);
+			const words = (t: string) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+			expect(words(await deckText(p))).toBe(words(was as string));
+		},
+	},
+	// The STUDIO's light or dark. The deck's text is not touched, and its slides follow: read on the second one, since a
+	// title is dark in both.
+	'light-dark': {
+		before: async (p) => ({ mode: (await html(p, 'mode')) || 'light', deck: await deckText(p) }),
+		after: async (p, was) => {
+			const { mode, deck } = was as { mode: string; deck: string };
+			const now = mode === 'dark' ? 'light' : 'dark';
+			expect((await html(p, 'mode')) || 'light').toBe(now);
+			expect(await deckText(p), 'the deck was not edited').toBe(deck);
+			await shown(p, 'button[aria-label^="Slide 2 — "]').click();
+			await expect.poll(async () => (Number(/(\d+)/.exec((await slideColors(p)).split(') ')[1])?.[1]) > 127 ? 'light' : 'dark')).toBe(now);
+		},
+	},
 	'share-html': { after: async (p) => void (await expect(shown(p, '[data-demo="html-download"]')).toBeEnabled()) },
 	'share-pptx': { after: async (p) => void (await expect(shown(p, '[data-demo="pptx-download"]')).toBeEnabled()) },
 };
@@ -65,7 +169,8 @@ const WATCHED: Partial<typeof PROMISE> = {
 const doneList = (page: Page) => page.evaluate((k) => localStorage.getItem(k) ?? '', DONE_KEY);
 
 async function open(page: Page, id: string): Promise<void> {
-	if (id === 'fix-all') await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), FIXABLE);
+	const seed = { 'fix-all': FIXABLE, reshape: TITLED }[id];
+	if (seed) await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), seed);
 	await page.goto(`/studio/?lesson=${id}`);
 	await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
 }
@@ -166,7 +271,7 @@ const SIDEWAYS = { width: 844, height: 390 };
 /** Desktop runs in Firefox too (`gecko` has no `isMobile`, so it takes no phone). */
 const SCREENS = [
 	{ name: 'a phone', by: 'finger', watched: () => true, use: PHONE },
-	{ name: 'an upright tablet', by: 'finger', watched: () => false, use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
+	{ name: 'an upright tablet', by: 'finger', watched: (id: string) => id === 'change-theme', use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
 	{ name: 'a sideways tablet', by: 'finger', watched: () => false, use: { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true } },
 	{ name: 'a desktop', by: 'mouse', watched: (id: string) => /^(write-slide|change-theme|coach|fix-all|reshape|speaker-notes)$/.test(id), use: { viewport: { width: 1440, height: 900 } } },
 ] as const;
@@ -216,11 +321,16 @@ test('the lessons are reachable with the keyboard alone', async ({ page }) => {
 	await page.goto('/studio/');
 	const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 	const walkTo = async (row: RegExp) => {
-		for (let i = 0; i < 40 && !row.test(await focused()); i++) await page.keyboard.press('ArrowDown');
-		expect(await focused()).toMatch(row);
+		// The menu moves the focus a task after the key, so each press waits for its own move: a second key before then
+		// would pass a row unread. On the last row nothing moves, and that fails here.
+		for (let at = await focused(); !row.test(at); at = await focused()) {
+			await page.keyboard.press('ArrowDown');
+			await expect.poll(focused, `${row} is not below "${at}"`).not.toBe(at);
+		}
 	};
 	await page.getByRole('button', { name: 'More controls' }).focus();
 	await page.keyboard.press('Enter');
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="menu"]'))).toBe(true);
 	await walkTo(/^Show me$/);
 	await page.keyboard.press('Enter');
 	await expect.poll(focused).toBe('Back');
@@ -231,6 +341,7 @@ test('the lessons are reachable with the keyboard alone', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await expect.poll(focused).toMatch(/^Lessons/);
 	await page.keyboard.press('Enter');
+	await expect.poll(focused).toBe('Back');
 	await walkTo(/^How do I add a slide\?$/);
 	await page.keyboard.press('Enter');
 	await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
@@ -280,6 +391,17 @@ test.describe('from where a regular left off', () => {
 			await context.close();
 		});
 	}
+	// A deck that sets its own light or dark keeps it, and the lesson says so instead of claiming the slides changed.
+	for (const own of ['dark', 'system']) test(`light-dark, on a deck with its own setting: ${own}`, async ({ page }) => {
+		await page.addInitScript((m) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(`---\ncolor-mode: ${m}\n---\n\n# One slide\n`)), own);
+		await open(page, 'light-dark');
+		const was = { mode: (await html(page, 'mode')) || 'light', slide: await slideColors(page) };
+		const said = await follow(page, 'mouse');
+		expect(said).toContain(LESSON_LINES['light-dark'].owns);
+		expect(said).not.toContain(LESSON_LINES['light-dark'].follows);
+		expect((await html(page, 'mode')) || 'light').not.toBe(was.mode);
+		expect(await slideColors(page)).toBe(was.slide);
+	});
 	test('write-slide, with the text folded away', async ({ page }) => {
 		await takeLesson(page, 'write-slide', 'mouse', async () => {
 			await page.goto('/studio/');

@@ -34,7 +34,9 @@ export const AT = {
 	craft: '[aria-label="Craft — every panel"]',
 	deckSettings: '[aria-label="Slide & deck"]',
 	slideScope: '[aria-label="Slide scope"]',
-	appearance: '[data-settings-nav="appearance"]',
+	deckScope: '[aria-label="Deck scope"]',
+	/** A phone's sheets cover the slide, and this is their way back to it. */
+	sheetBack: '[role="dialog"] button[aria-label^="Back to"]',
 } as const satisfies Record<string, Aim>;
 
 export const phone = (): boolean => readBreakpoint() === 'mobile';

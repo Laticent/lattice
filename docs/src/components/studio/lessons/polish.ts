@@ -57,6 +57,8 @@ const fixAll = lesson(async (ctx, env) => {
 // the next slide's: the lesson changed a slide nobody was looking at.
 const LAYOUT = `${SEL.editor} .cs-slide-active .cs-sb-layout`;
 const LOOK = '[role="dialog"] [data-look][aria-pressed="false"]';
+/** The layouts that keep this slide's text, when it has any. */
+const KEEPS = '[aria-labelledby="lm-keeps"] [role="option"][aria-selected="false"]';
 const DONE = named('[role="dialog"] button', 'Done');
 const lookNow = (): string => document.querySelector('[role="dialog"] [data-look][aria-pressed="true"]')?.textContent ?? '';
 
@@ -78,6 +80,7 @@ const reshape = lesson(async (ctx) => {
 		if (!(await settle(ctx, () => on(LOOK), 4000))) await stopHere(ctx, { say: R.unavailable });
 		const was = lookNow();
 		await step(ctx, { say: R.pick, target: LOOK, perform: (a) => a.press(LOOK), effect: () => lookNow() !== was });
+		if (on(KEEPS)) await tell(ctx, { say: R.layouts, point: KEEPS });
 		await step(ctx, { say: R.close, target: DONE, perform: (a) => a.press(DONE), effect: () => DONE() == null });
 	}
 	if (phone()) await showSlide(ctx);
@@ -86,7 +89,7 @@ const reshape = lesson(async (ctx) => {
 
 const mode = (): string => document.documentElement.dataset.mode || 'light';
 
-const lightDark = lesson(async (ctx) => {
+const lightDark = lesson(async (ctx, env) => {
 	await tell(ctx, { say: M.what });
 	const was = mode();
 	const changed = () => mode() !== was;
@@ -97,7 +100,13 @@ const lightDark = lesson(async (ctx) => {
 		if (was === 'dark') await step(ctx, { say: M.light, ...press });
 		else await step(ctx, { say: M.dark, ...press });
 	}
-	await tell(ctx, { say: M.done, circle: SEL.preview });
+	// The press leaves the menu open, over the slides the next line is about.
+	if (on(AT.sheetBack)) await step(ctx, { say: M.back, target: AT.sheetBack, perform: (a) => a.press(AT.sheetBack), effect: () => !on(AT.sheetBack) });
+	else ctx.actions.menu(false);
+	await showSlide(ctx);
+	if (env.ownMode()) await tell(ctx, { say: M.owns, circle: SEL.preview });
+	else await tell(ctx, { say: M.follows, circle: SEL.preview });
+	await tell(ctx, { say: M.deck });
 });
 
 export const POLISH = {

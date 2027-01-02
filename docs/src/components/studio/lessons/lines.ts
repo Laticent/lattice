@@ -48,10 +48,10 @@ export const LESSON_LINES = {
 	'write-slide': {
 		/** Source: the Markdown is the lesson. */
 		plain: 'A deck is plain text. Each slide you write here appears in the preview.',
-		dashes: 'Three dashes on their own line start a new slide. A hash sign and a space start its heading.',
+		dashes: 'Three dashes on their own line start a new slide. Hash signs start its heading: one on a title slide, two on most others.',
 		/** Compose, the default since 2026-11-10: no markup to learn. */
 		plainCompose: 'You write here the way you would in any document, and each slide appears in the preview.',
-		headingCompose: 'To make a line the slide’s heading, start it with a hash sign and a space.',
+		headingCompose: 'To make a line the slide’s heading, start it with hash signs and a space: one on a title slide, two on most others.',
 		turn: 'Your turn: press these words and change one.',
 		idle: 'Nothing has changed yet. Type over any word when you’re ready, and the slide will follow.',
 		live: 'The slide follows every change you make.',
@@ -63,22 +63,25 @@ export const LESSON_LINES = {
 		pick: 'Pick a card. Blank is the simplest place to start.',
 		placed: 'The new slide goes after the one you were on, ready for your words.',
 	},
+	// A deck's palette and the Studio's are two settings. This lesson changes the deck's, and names the other one.
 	'change-theme': {
-		what: 'A palette sets the colors for the whole deck. Your words and layouts stay as they are.',
-		menu: 'Press the menu, the three lines at the top right.',
-		settings: 'Choose Settings.',
-		appearance: 'Choose Appearance.',
+		what: 'A deck’s palette is its set of colors. It saves with the deck, so it goes wherever the deck goes.',
+		/** A phone has the button in its bar, a desktop in its rail. */
+		deck: 'Press Deck for the deck’s settings.',
+		menu: 'The deck’s settings are in the menu, the three lines at the top right. Press it.',
+		row: 'Choose Slide & deck.',
+		craft: 'The deck’s settings sit with the other panels. Press Craft to show them.',
+		open: 'This is the deck’s palette. Press it.',
 		pick: 'Pick this palette.',
 		back: 'Now go back to your slides. Press here.',
-		/** A phone steps back through Settings and the menu too. */
-		again: 'Press it once more.',
-		last: 'Press it one last time.',
-		done: 'Same slides, new colors. If nothing changed, this deck sets its own palette.',
+		done: 'Same words, new colors, in this deck only. Undo takes it back, like any other edit.',
+		/** The first sentence is the tours' too, word for word. */
+		studio: 'The Studio’s palette colors the app, and any deck that has not picked its own. It’s in Settings, under Appearance.',
 	},
 	present: {
-		press: 'Present plays your deck full screen. Press Present.',
-		keys: 'Use the arrow keys, or click, to move through the slides. Press Esc to stop.',
-		swipe: 'Swipe to move through the slides. Press the slide once for the controls, then press the X to stop.',
+		press: 'Present plays your slides, one at a time. Press Present.',
+		keys: 'The arrow keys move through the slides. Press Esc to stop.',
+		swipe: 'Swipe to move through the slides. Press the X to stop. If it’s hidden, press the slide once.',
 	},
 	'export-pdf': {
 		share: 'Everything you can send someone is under Share. Press Share.',
@@ -99,9 +102,9 @@ export const LESSON_LINES = {
 		press: 'Press New slide.',
 		search: 'I’ll type table in the search box.',
 		pick: 'Pick the table.',
-		edit: 'Each line of text is a row, with an upright line between cells. To add a row, add a line of text.',
-		/** Compose, the default (2026-11-10-compose-first.md): it shows the table as a table, with its own row buttons. */
-		editCompose: 'Press a cell and type to change it. To add a row, press Insert row below.',
+		edit: 'Each line under the dashes is a row, with an upright line between cells. To add a row, add a line at the end.',
+		/** Compose, the default (2026-11-10-compose-first.md): it shows the table as a table. Every screen has the one button. */
+		editCompose: 'Press a cell and type to change it. The table button that appears adds rows and columns.',
 	},
 	'add-comparison': {
 		what: 'A comparison puts two options side by side and marks the one you recommend.',
@@ -115,12 +118,13 @@ export const LESSON_LINES = {
 		press: 'Press New slide.',
 		search: 'I’ll type image in the search box.',
 		pick: 'Pick image.',
-		edit: 'Replace the sample link with the address of your own picture.',
+		/** The Studio blocks another site's picture until the author imports it (WebImagesNotice.tsx). */
+		edit: 'Replace the sample link with your picture’s address. If you’re asked to import it, press Import them.',
 		/** Compose shows the picture, not its link: a press opens its panel. */
 		editCompose: 'Press the picture, then Replace photo to use your own.',
 	},
 	'speaker-notes': {
-		what: 'Speaker notes are for you. Present shows them to you, and the audience never sees them.',
+		what: 'Speaker notes hold what you want to say. The slide itself never shows them.',
 		press: 'Notes live in Slide settings. Press here to open it.',
 		/** A phone reaches them through the Deck button in its bar. */
 		deck: 'Notes live with the slide’s settings. Press Deck.',
@@ -130,7 +134,10 @@ export const LESSON_LINES = {
 		craft: 'Slide settings sits with the other panels. Press Craft to show them.',
 		choose: 'Choose Slide settings.',
 		tab: 'Choose the Asides tab.',
-		write: 'Press here and write what you want to remember. It saves with the deck.',
+		/** A phone has no Stage. */
+		stage: 'When you present, press Stage. Your slides open in a second window, and you can read your notes in this one.',
+		share: 'A webpage you share includes your notes, unless you choose to leave them out.',
+		write: 'Press here and write what you want to remember. It saves with the deck when you leave this box.',
 	},
 	// POLISH — checking and changing a deck that already has its words.
 	coach: {
@@ -140,11 +147,11 @@ export const LESSON_LINES = {
 		menu: 'Coach is in the menu, the three lines at the top right. Press it.',
 		choose: 'Choose Coach.',
 		craft: 'Coach sits with the other panels. Press Craft to show them.',
-		list: 'These scores sum up the deck. Each finding below names its slide; press one to jump there.',
+		list: 'These scores sum up the deck. Anything to fix is listed below, the most important first, each with its slide, or Deck for the whole deck.',
 		next: 'Coach can fix some of these for you. To see how, search this app for “fix”.',
 	},
 	'fix-all': {
-		what: 'Some problems have one sure fix, like a slide with no heading. Fix all applies every one of them.',
+		what: 'Some problems have one sure fix, like a card whose title and text share a line. Fix all makes those fixes together.',
 		nothing: 'Fix all has nothing to fix in this deck right now, so this lesson stops here.',
 		press: 'Press Fix all.',
 		/** A narrow editor folds it away. */
@@ -152,25 +159,33 @@ export const LESSON_LINES = {
 		/** A phone has no bar above the text: Fix all is in its menu. */
 		menu: 'Fix all is in the menu, the three lines at the top right. Press the menu.',
 		choose: 'Choose Fix all issues.',
-		undo: 'Each fix is in your text, and Undo takes it back.',
+		undo: 'Each fix is in your text, and Undo takes it back. Coach shows what’s left for you to decide.',
 	},
 	reshape: {
-		what: 'Every slide has a layout. You can change how it looks and keep every word.',
+		what: 'Most slides come in more than one look, and your words stay the same in each.',
 		unavailable: 'This slide has only one look. Go to another slide, like a chart, and start this lesson again.',
 		press: 'This button names the slide’s layout. Press it.',
 		pick: 'Each of these is the same words with another look. Pick this one.',
+		/** The same box holds the other layouts. */
+		layouts: 'Under Same text, new layout, you can change the layout itself and keep your words.',
 		close: 'Press Done.',
 		/** Source has the Reshape button instead, when its bar has room. */
 		reshape: 'Press Reshape.',
 		compose: 'Layouts are easiest to change in Compose. Press Compose.',
 		done: 'Same words, new look. Do the same again to change it back.',
 	},
+	// The sun and the moon are the Studio's. A deck can set its own, so the end says what happened to this one.
 	'light-dark': {
-		what: 'Light or dark changes the app and your slides. A deck that sets its own keeps it.',
+		what: 'The sun and the moon switch the Studio between light and dark.',
 		menu: 'Press the menu, the three lines at the top right.',
 		dark: 'Press the moon for dark.',
 		light: 'Press the sun for light.',
-		done: 'Only the colors changed. The sun and the moon are always at the bottom of the menu.',
+		/** A phone's menu covers the slide. */
+		back: 'Now go back to your slides. Press here.',
+		/** A title is dark in both, and it is the slide most people have open. */
+		follows: 'The Studio changed, and this deck follows it. A title slide can look the same in both.',
+		owns: 'The Studio changed. This deck has its own setting, so your slides stayed as they were.',
+		deck: 'To choose for one deck, set Color Mode in that deck’s settings.',
 	},
 	// SHARING — handing the finished deck to someone who does not use Feybon.
 	'share-html': {
@@ -181,12 +196,12 @@ export const LESSON_LINES = {
 		next: 'Send that file like any other. Whoever opens it can page through the slides or press Present.',
 	},
 	'share-pptx': {
-		what: 'Feybon can save your deck as a PowerPoint file, with every slide in order.',
+		what: 'Feybon can save your deck as a PowerPoint file, with your slides in order. Hidden slides aren’t among them.',
 		share: 'It lives under Share. Press Share.',
 		pptx: 'Press PowerPoint.',
 		editable: 'Turn on Editable text if someone will change the words in PowerPoint.',
 		download: 'When you’re ready, press Download PowerPoint.',
-		next: 'Without Editable text, each slide arrives as a picture that looks exactly like yours.',
+		next: 'Without Editable text, each slide arrives as a picture, so nobody can change its words.',
 	},
 } as const satisfies Record<string, Record<string, string>>;
 

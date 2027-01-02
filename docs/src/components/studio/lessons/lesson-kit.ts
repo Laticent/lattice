@@ -26,6 +26,8 @@ export type LessonActions = {
 	run: (id: StudioCommandId) => void;
 	/** Click a real control. A no-op when the target is not on screen. */
 	press: (target: Aim) => void;
+	/** Open or close a tablet's or a desktop's ☰ menu, which a scripted click cannot do. */
+	menu: (open: boolean) => void;
 	/** Apply a deck theme by palette name. */
 	setPalette: (name: string) => void;
 	/** Add a slide of Markdown after the last slide, and show it. */
@@ -38,13 +40,15 @@ export type LessonActions = {
 export type LessonEnv = {
 	/** True on a phone (≤699px), where the Studio shows one pane at a time. */
 	mobile: boolean;
-	/** The deck's palette when the lesson started. */
+	/** The Studio's palette when the lesson started. A deck on Auto wears it. */
 	palette: string;
 	/** Every palette a lesson may switch to. */
 	palettes: readonly string[];
 	/** Does the action list offer this command right now? (Fix all is listed only with something
 	 *  to fix.) Read live, so it answers for the moment a beat asks. */
 	can: (id: StudioCommandId) => boolean;
+	/** This deck sets its own Color Mode, so the Studio’s light or dark does not move it. Read live. */
+	ownMode: () => boolean;
 };
 
 export type LessonCtx = RunContext<LessonActions>;
