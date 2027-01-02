@@ -150,7 +150,7 @@ export function ChatAttach({
 					</PopoverTrigger>
 				</Tip>
 				<PopoverContent align="end" collisionPadding={12} className="w-[min(92vw,22rem)] overflow-hidden p-0" data-testid="chat-attach">
-						<div className="flex max-h-[min(70vh,28rem)] flex-col">
+						<div className="flex max-h-[min(70vh,28rem,calc(var(--radix-popover-content-available-height)-2px))] flex-col">
 							<div className="flex items-center gap-1 border-b border-border px-3 py-2">
 								<span className="text-[13px] font-semibold text-[var(--text-heading)]">From your Library</span>
 								{onManage && (
