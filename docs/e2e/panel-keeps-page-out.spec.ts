@@ -37,7 +37,8 @@ for (const { tag, from, to, late } of [
 		await expect(page.locator('body')).toHaveAttribute('data-undone', '');
 		await page.keyboard.press('Escape');
 		await expect(panel).toHaveCount(0);
-		await expect(page.locator('[inert]').filter({ has: page.locator('.cm-content') })).toHaveCount(0);
+		// Not the editor: on a phone held sideways the page itself keeps it out, because only the deck shows.
+		await expect.poll(reachable, { message: 'controls behind the panel, once it is closed' }).toContain(late);
 	});
 }
 
