@@ -38,8 +38,10 @@ import { activeRegister, applicableRegisters, applyRegister, type Reg, type Slid
 import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
 import { slideChange } from '@/lib/compose/slide-change';
+import { updateHoldingSlide } from '@/lib/compose/slide-hold';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
+import { tapCaretPlugin } from '@/lib/compose/tap-caret';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
@@ -2865,6 +2867,7 @@ function buildPlugins(getDefaultTag: () => string, getPaneOpen: () => PaneOpen |
 		// A second click within 500 ms at the same screen spot is a double click to prosemirror-view, and where no word is
 		// it selected nothing, so the caret stayed in the slide the first click chose (lib/compose/double-click-caret.ts).
 		doubleClickCaretPlugin(),
+		tapCaretPlugin(),
 		...(notation ? [inlineObjectsPlugin(notation)] : []),
 		codeHighlightPlugin(),
 		formatSyncPlugin(),
@@ -4466,7 +4469,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					updateKeepingSlides(view, next, repaintPillsRef.current);
+					updateHoldingSlide(view, next, () => updateKeepingSlides(view, next, repaintPillsRef.current));
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
