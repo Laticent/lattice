@@ -6,14 +6,14 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 505296,
+	"bytes": 567072,
 	"lines": [
 		{
-			"key": "ec1408553d6d",
-			"text": "This is Craft, the full workshop. Every panel lives in the bar on the left.",
-			"file": "ec1408553d6d.mp3",
-			"bytes": 37008,
-			"speechMs": 6118,
+			"key": "1524c61dfdc6",
+			"text": "This is Craft, the full workshop. Most panels live in the bar on the left.",
+			"file": "1524c61dfdc6.mp3",
+			"bytes": 26928,
+			"speechMs": 4426,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,122 +24,454 @@
 								"display": "This",
 								"spoken": "This",
 								"start": 0,
-								"end": 236,
+								"end": 193,
 								"charOffset": 0
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 236,
-								"end": 471,
+								"start": 193,
+								"end": 385,
 								"charOffset": 5
 							},
 							{
 								"display": "Craft,",
 								"spoken": "Craft,",
-								"start": 471,
-								"end": 741,
+								"start": 385,
+								"end": 606,
 								"charOffset": 8
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 971,
-								"end": 1206,
+								"start": 794,
+								"end": 987,
 								"charOffset": 15
 							},
 							{
 								"display": "full",
 								"spoken": "full",
-								"start": 1206,
-								"end": 1442,
+								"start": 987,
+								"end": 1179,
 								"charOffset": 19
 							},
 							{
 								"display": "workshop.",
 								"spoken": "workshop.",
-								"start": 1442,
-								"end": 1947,
+								"start": 1179,
+								"end": 1593,
 								"charOffset": 24
 							}
 						],
 						"start": 0,
-						"end": 2390,
+						"end": 1955,
 						"charOffset": 0
 					},
 					{
-						"display": "Every panel lives in the bar on the left.",
+						"display": "Most panels live in the bar on the left.",
 						"words": [
 							{
-								"display": "Every",
-								"spoken": "Every",
-								"start": 2579,
-								"end": 3286,
+								"display": "Most",
+								"spoken": "Most",
+								"start": 2110,
+								"end": 2302,
 								"charOffset": 34
 							},
 							{
-								"display": "panel",
-								"spoken": "panel",
-								"start": 3286,
-								"end": 3757,
-								"charOffset": 40
+								"display": "panels",
+								"spoken": "panels",
+								"start": 2302,
+								"end": 2688,
+								"charOffset": 39
 							},
 							{
-								"display": "lives",
-								"spoken": "lives",
-								"start": 3757,
-								"end": 4228,
+								"display": "live",
+								"spoken": "live",
+								"start": 2688,
+								"end": 2880,
 								"charOffset": 46
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 4228,
-								"end": 4464,
-								"charOffset": 52
+								"start": 2880,
+								"end": 3073,
+								"charOffset": 51
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4464,
-								"end": 4699,
-								"charOffset": 55
+								"start": 3073,
+								"end": 3265,
+								"charOffset": 54
 							},
 							{
 								"display": "bar",
 								"spoken": "bar",
-								"start": 4699,
-								"end": 4935,
-								"charOffset": 59
+								"start": 3265,
+								"end": 3458,
+								"charOffset": 58
 							},
 							{
 								"display": "on",
 								"spoken": "on",
-								"start": 4935,
-								"end": 5170,
-								"charOffset": 63
+								"start": 3458,
+								"end": 3651,
+								"charOffset": 62
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 5170,
-								"end": 5406,
-								"charOffset": 66
+								"start": 3651,
+								"end": 3843,
+								"charOffset": 65
 							},
 							{
 								"display": "left.",
 								"spoken": "left.",
-								"start": 5406,
-								"end": 5676,
-								"charOffset": 70
+								"start": 3843,
+								"end": 4064,
+								"charOffset": 69
 							}
 						],
-						"start": 2579,
-						"end": 6118,
+						"start": 2110,
+						"end": 4426,
 						"charOffset": 34
 					}
 				],
-				"duration": 6118
+				"duration": 4426
+			}
+		},
+		{
+			"key": "ea2406678d05",
+			"text": "This is Craft, the full workshop. Every panel is in the menu, at the top right.",
+			"file": "ea2406678d05.mp3",
+			"bytes": 30960,
+			"speechMs": 5100,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "This is Craft, the full workshop.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 0,
+								"end": 182,
+								"charOffset": 0
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 182,
+								"end": 363,
+								"charOffset": 5
+							},
+							{
+								"display": "Craft,",
+								"spoken": "Craft,",
+								"start": 363,
+								"end": 571,
+								"charOffset": 8
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 748,
+								"end": 930,
+								"charOffset": 15
+							},
+							{
+								"display": "full",
+								"spoken": "full",
+								"start": 930,
+								"end": 1111,
+								"charOffset": 19
+							},
+							{
+								"display": "workshop.",
+								"spoken": "workshop.",
+								"start": 1111,
+								"end": 1501,
+								"charOffset": 24
+							}
+						],
+						"start": 0,
+						"end": 1842,
+						"charOffset": 0
+					},
+					{
+						"display": "Every panel is in the menu, at the top right.",
+						"words": [
+							{
+								"display": "Every",
+								"spoken": "Every",
+								"start": 1988,
+								"end": 2532,
+								"charOffset": 34
+							},
+							{
+								"display": "panel",
+								"spoken": "panel",
+								"start": 2532,
+								"end": 2895,
+								"charOffset": 40
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 2895,
+								"end": 3077,
+								"charOffset": 46
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 3077,
+								"end": 3258,
+								"charOffset": 49
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3258,
+								"end": 3440,
+								"charOffset": 52
+							},
+							{
+								"display": "menu,",
+								"spoken": "menu,",
+								"start": 3440,
+								"end": 3829,
+								"charOffset": 56
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 4007,
+								"end": 4188,
+								"charOffset": 62
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 4188,
+								"end": 4370,
+								"charOffset": 65
+							},
+							{
+								"display": "top",
+								"spoken": "top",
+								"start": 4370,
+								"end": 4551,
+								"charOffset": 69
+							},
+							{
+								"display": "right.",
+								"spoken": "right.",
+								"start": 4551,
+								"end": 4759,
+								"charOffset": 73
+							}
+						],
+						"start": 1988,
+						"end": 5100,
+						"charOffset": 34
+					}
+				],
+				"duration": 5100
+			}
+		},
+		{
+			"key": "edb84d709be9",
+			"text": "This is the full workshop. Coach, Chat and Deck have a button at the top. The other panels are in the menu.",
+			"file": "edb84d709be9.mp3",
+			"bytes": 37728,
+			"speechMs": 6220,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "This is the full workshop.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 0,
+								"end": 174,
+								"charOffset": 0
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 174,
+								"end": 347,
+								"charOffset": 5
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 347,
+								"end": 521,
+								"charOffset": 8
+							},
+							{
+								"display": "full",
+								"spoken": "full",
+								"start": 521,
+								"end": 695,
+								"charOffset": 12
+							},
+							{
+								"display": "workshop.",
+								"spoken": "workshop.",
+								"start": 695,
+								"end": 1068,
+								"charOffset": 17
+							}
+						],
+						"start": 0,
+						"end": 1394,
+						"charOffset": 0
+					},
+					{
+						"display": "Coach, Chat and Deck have a button at the top.",
+						"words": [
+							{
+								"display": "Coach,",
+								"spoken": "Coach,",
+								"start": 1534,
+								"end": 1733,
+								"charOffset": 27
+							},
+							{
+								"display": "Chat",
+								"spoken": "Chat",
+								"start": 1902,
+								"end": 2076,
+								"charOffset": 34
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 2076,
+								"end": 2250,
+								"charOffset": 39
+							},
+							{
+								"display": "Deck",
+								"spoken": "Deck",
+								"start": 2250,
+								"end": 2424,
+								"charOffset": 43
+							},
+							{
+								"display": "have",
+								"spoken": "have",
+								"start": 2424,
+								"end": 2597,
+								"charOffset": 48
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 2597,
+								"end": 2771,
+								"charOffset": 53
+							},
+							{
+								"display": "button",
+								"spoken": "button",
+								"start": 2771,
+								"end": 3118,
+								"charOffset": 55
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 3118,
+								"end": 3292,
+								"charOffset": 62
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3292,
+								"end": 3466,
+								"charOffset": 65
+							},
+							{
+								"display": "top.",
+								"spoken": "top.",
+								"start": 3466,
+								"end": 3665,
+								"charOffset": 69
+							}
+						],
+						"start": 1534,
+						"end": 3991,
+						"charOffset": 27
+					},
+					{
+						"display": "The other panels are in the menu.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 4131,
+								"end": 4305,
+								"charOffset": 74
+							},
+							{
+								"display": "other",
+								"spoken": "other",
+								"start": 4305,
+								"end": 4652,
+								"charOffset": 78
+							},
+							{
+								"display": "panels",
+								"spoken": "panels",
+								"start": 4652,
+								"end": 5000,
+								"charOffset": 84
+							},
+							{
+								"display": "are",
+								"spoken": "are",
+								"start": 5000,
+								"end": 5173,
+								"charOffset": 91
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 5173,
+								"end": 5347,
+								"charOffset": 95
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 5347,
+								"end": 5521,
+								"charOffset": 98
+							},
+							{
+								"display": "menu.",
+								"spoken": "menu.",
+								"start": 5521,
+								"end": 5894,
+								"charOffset": 102
+							}
+						],
+						"start": 4131,
+						"end": 6220,
+						"charOffset": 74
+					}
+				],
+				"duration": 6220
 			}
 		},
 		{
@@ -1305,150 +1637,150 @@
 			}
 		},
 		{
-			"key": "ecf74655e483",
-			"text": "Deck settings change the whole deck at once: theme, preset, color mode, size, venue, page numbers and logo.",
-			"file": "ecf74655e483.mp3",
-			"bytes": 49824,
-			"speechMs": 8250,
+			"key": "839c30a36046",
+			"text": "Deck settings change the whole deck at once: palette, theme, color mode, size, venue, page numbers and logo.",
+			"file": "839c30a36046.mp3",
+			"bytes": 52992,
+			"speechMs": 8770,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Deck settings change the whole deck at once: theme, preset, color mode, size, venue, page numbers and logo.",
+						"display": "Deck settings change the whole deck at once: palette, theme, color mode, size, venue, page numbers and logo.",
 						"words": [
 							{
 								"display": "Deck",
 								"spoken": "Deck",
 								"start": 0,
-								"end": 246,
+								"end": 262,
 								"charOffset": 0
 							},
 							{
 								"display": "settings",
 								"spoken": "settings",
-								"start": 246,
-								"end": 739,
+								"start": 262,
+								"end": 786,
 								"charOffset": 5
 							},
 							{
 								"display": "change",
 								"spoken": "change",
-								"start": 739,
-								"end": 985,
+								"start": 786,
+								"end": 1048,
 								"charOffset": 14
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 985,
-								"end": 1232,
+								"start": 1048,
+								"end": 1309,
 								"charOffset": 21
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 1232,
-								"end": 1478,
+								"start": 1309,
+								"end": 1571,
 								"charOffset": 25
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 1478,
-								"end": 1725,
+								"start": 1571,
+								"end": 1833,
 								"charOffset": 31
 							},
 							{
 								"display": "at",
 								"spoken": "at",
-								"start": 1725,
-								"end": 1971,
+								"start": 1833,
+								"end": 2095,
 								"charOffset": 36
 							},
 							{
 								"display": "once:",
 								"spoken": "once,",
-								"start": 1971,
-								"end": 2253,
+								"start": 2095,
+								"end": 2395,
 								"charOffset": 39
+							},
+							{
+								"display": "palette,",
+								"spoken": "palette,",
+								"start": 2842,
+								"end": 3405,
+								"charOffset": 45
 							},
 							{
 								"display": "theme,",
 								"spoken": "theme,",
-								"start": 2674,
-								"end": 2956,
-								"charOffset": 45
-							},
-							{
-								"display": "preset,",
-								"spoken": "preset,",
-								"start": 3197,
-								"end": 3725,
-								"charOffset": 52
+								"start": 3660,
+								"end": 3960,
+								"charOffset": 54
 							},
 							{
 								"display": "color",
 								"spoken": "color",
-								"start": 3966,
-								"end": 4458,
-								"charOffset": 60
+								"start": 4216,
+								"end": 4740,
+								"charOffset": 61
 							},
 							{
 								"display": "mode,",
 								"spoken": "mode,",
-								"start": 4458,
-								"end": 4741,
-								"charOffset": 66
+								"start": 4740,
+								"end": 5040,
+								"charOffset": 67
 							},
 							{
 								"display": "size,",
 								"spoken": "size,",
-								"start": 4981,
-								"end": 5264,
-								"charOffset": 72
+								"start": 5295,
+								"end": 5595,
+								"charOffset": 73
 							},
 							{
 								"display": "venue,",
 								"spoken": "venue,",
-								"start": 5504,
-								"end": 6033,
-								"charOffset": 78
+								"start": 5851,
+								"end": 6413,
+								"charOffset": 79
 							},
 							{
 								"display": "page",
 								"spoken": "page",
-								"start": 6273,
-								"end": 6519,
-								"charOffset": 85
+								"start": 6669,
+								"end": 6930,
+								"charOffset": 86
 							},
 							{
 								"display": "numbers",
 								"spoken": "numbers",
-								"start": 6519,
-								"end": 7012,
-								"charOffset": 90
+								"start": 6930,
+								"end": 7454,
+								"charOffset": 91
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 7012,
-								"end": 7259,
-								"charOffset": 98
+								"start": 7454,
+								"end": 7716,
+								"charOffset": 99
 							},
 							{
 								"display": "logo.",
 								"spoken": "logo.",
-								"start": 7259,
-								"end": 7787,
-								"charOffset": 102
+								"start": 7716,
+								"end": 8278,
+								"charOffset": 103
 							}
 						],
 						"start": 0,
-						"end": 8250,
+						"end": 8770,
 						"charOffset": 0
 					}
 				],
-				"duration": 8250
+				"duration": 8770
 			}
 		},
 		{
