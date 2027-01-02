@@ -401,6 +401,9 @@ after the Playground and its srcdoc preview had loaded. The Studio E2E nightly o
 52306866789, shard 14) failed on it. A preview navigation held at the server and answered 204 makes
 both mid-jump tests fail 20 of 20 the same way. Four more tests in `video-overlay-provider.spec.ts`
 and `studio-deleted.spec.ts` called `install()` after load, and now call it before (#4709).
+A helper can hide the call: `markersSettled` (`marker-chrome.ts`) steps the clock, and one caller in
+`gallery-preview-budget.spec.ts` never installed it. That test failed once in 103 under load. The helper
+now refuses to run without an installed clock, so a forgotten install fails every time.
 
 **Do instead.** Call `page.clock.install()` before the page's first `goto`. The init script then
 carries the clock into every document as it is born, and the later call finds it everywhere.

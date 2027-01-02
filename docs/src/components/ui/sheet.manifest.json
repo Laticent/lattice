@@ -30,6 +30,8 @@
     }
   ],
   "exports": [
+    "CUTOUT_LEFT",
+    "CUTOUT_RIGHT",
     "PHONE_DRAWER",
     "Sheet",
     "SheetClose",
@@ -54,6 +56,7 @@
       "keyboard-inset",
       "persistent-surface",
       "swipe-dismiss-hook",
+      "tap-wobble",
       "touch-overlay"
     ]
   },

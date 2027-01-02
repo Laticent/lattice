@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { holdEngine } from './engine-glob';
 import { serveDist } from './serve-dist';
@@ -23,6 +24,33 @@ async function differs(a: Buffer, b: Buffer): Promise<number> {
 	return n / x.length;
 }
 const COPY = '#ssr-slidebox iframe.ssr-saved-slide';
+
+/**
+ * When the live slide's slot faded, and what it stood at when the shell left. Kept for a failure only: this comparison failed
+ * once on CI (Chromium at phone width, dark, 1.9% of the picture), never here, and no picture survived to say which side was off.
+ */
+const watchHandover = () => {
+	const log: [string, number, string][] = [];
+	(window as Window & { __handover?: typeof log }).__handover = log;
+	const say = (what: string, more = '') => log.push([what, Math.round(performance.now()), more]);
+	const animate = Element.prototype.animate;
+	Element.prototype.animate = function (...args) {
+		const a = animate.apply(this, args);
+		if (this.className === 'fey-frame-slot') {
+			say('fade');
+			a.finished.then(() => say('fade over'), () => say('fade cut off'));
+		}
+		return a;
+	};
+	new MutationObserver((changes) => {
+		for (const c of changes)
+			for (const n of c.removedNodes) {
+				if (!(n instanceof HTMLElement) || !(n.id === 'studio-ssr-shell' || n.matches('.ssr-saved-slide, iframe.live'))) continue;
+				const f = document.querySelector<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe.live');
+				say(`${n.id || n.className} gone`, `its opacity "${n.style.opacity}", frame ${f?.style.opacity}, slot ${f?.parentElement && getComputedStyle(f.parentElement).opacity}, fonts ${f?.contentDocument?.fonts.status}`);
+			}
+	}).observe(document, { childList: true, subtree: true });
+};
 
 /** The live slide's box on screen, as [left, top, width, height]. */
 const liveBox = () => {
@@ -88,13 +116,18 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 		// The seed runs while the page is parsed, so once the document is in, a copy is either there or never comes. A `deck=`
 		// that names this same deck keeps it (saved-slide.ts `addressOpens`), which also shows the check can see one.
 		for (const [link, copies] of [['?deck=another-deck', 0], ['#/3', 0], ['?deck=welcome', 1]] as const) {
-			await page.goto('about:blank');
+			// Only gone from the Studio, not loaded: under load Playwright's Firefox can lose the blank page's `load`
+			// (engineering/gotchas/browser-engine.md).
+			await page.goto('about:blank', { waitUntil: 'commit' });
 			await page.goto(`/studio/${link}`, { waitUntil: 'domcontentloaded' });
 			expect(await page.locator(COPY).count(), link).toBe(copies);
 		}
 		engine.release();
 	});
 });
+
+/** The app's own file, as Astro asks for it first and, a second after a failure, once more (`?astro-retry=<time>`). */
+const APP = /\/_astro\/StudioIsland\.[^/]*\.js(\?|$)/;
 
 // A FIRST VISIT has no copy of its own, so the shell paints the one the build made (scripts/bake-studio-first-slide.mjs).
 // The app's code is held until the copy shows: the shell takes no copy once the app has mounted, and on a fast local link
@@ -107,7 +140,7 @@ async function holdLiveSlide(page: import('@playwright/test').Page) {
 	const app = new Promise<void>((r) => {
 		mount = r;
 	});
-	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, async (route) => {
+	await page.route(APP, async (route) => {
 		await app;
 		await route.continue();
 	});
@@ -207,15 +240,30 @@ test('a missing engine: Present shows its own card, not the bar of a slide it do
 	await expect.poll(async () => (await height(stage.locator('.nacre-failed'))) / (await height(stage)), 'the card does not cover the stage').toBeGreaterThan(0.95);
 });
 
-test('a missing engine: on a phone held sideways Retry can still be pressed @gecko @webkit-phone', async ({ page }) => {
+test('a missing engine: on a phone held sideways Retry can be pressed, and stays put when the live slide takes over @crosswidth @gecko @webkit-phone', async ({ page, browser, baseURL, hasTouch, isMobile, deviceScaleFactor }) => {
 	await page.setViewportSize({ width: 844, height: 390 });
 	await failOverCopy(page, 'missing');
 	expect(await page.locator(CARD).locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2) === b); })).toBe(true);
+	// Left alone, the live slide (the build's own copy, with the engine still missing) takes over within about a second, and brings
+	// the preview's own bar. Retry sat at the left on the first bar and at the right on this one, so a tap in between hit the
+	// words. Read on a second first visit, with only the engine missing.
+	const at = async (on: typeof page) => (await on.locator(CARD).locator('.nacre-failed__retry').boundingBox()) as { x: number; y: number };
+	const first = await at(page);
+	const visit = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch, isMobile, deviceScaleFactor });
+	const second = await visit.newPage();
+	await second.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort());
+	await second.goto('/studio/');
+	await expect(second.locator(CARD)).toHaveClass(/nacre-failed--bar/, { timeout: 30_000 });
+	await expect(second.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+	const then = await at(second);
+	await visit.close();
+	for (const k of ['x', 'y'] as const) expect(Math.abs(then[k] - first[k]), `Retry moved on ${k}`).toBeLessThanOrEqual(2);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {
+	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }, info) => {
 		await page.emulateMedia({ colorScheme });
+		await page.addInitScript(watchHandover);
 		const live = await openOnCopy(page);
 		await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 		expect(await page.evaluate(() => 'FeybonPlayground' in window), 'the engine was not held').toBe(false);
@@ -232,7 +280,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 		const after = (await page.evaluate(liveBox)) as number[];
 		for (const [i, v] of [box.x, box.y, box.width, box.height].entries()) expect(Math.abs(after[i] - v), `the live slide is off the copy's box on axis ${i}`).toBeLessThanOrEqual(2);
-		expect(await differs(copy, await page.screenshot({ clip })), 'the live slide does not look like the copy it replaced').toBeLessThan(0.002);
+		const shown = await page.screenshot({ clip });
+		const share = await differs(copy, shown);
+		if (share >= 0.002) {
+			// Files, not attachments, so they are in the uploaded results whichever reporter ran.
+			await writeFile(info.outputPath('copy.png'), copy);
+			await writeFile(info.outputPath('live.png'), shown);
+			// A second look: a picture taken in the middle of a fade has come right by now, a wrong one has not.
+			await page.screenshot({ clip, path: info.outputPath('live-later.png') });
+			await writeFile(info.outputPath('handover.json'), JSON.stringify(await page.evaluate(() => (window as Window & { __handover?: unknown }).__handover), null, 1));
+		}
+		expect(share, 'the live slide does not look like the copy it replaced').toBeLessThan(0.002);
 	});
 }
 
@@ -392,10 +450,10 @@ for (const [what, answer] of [
 }
 
 test('a first visit whose app never loads keeps the first slide on screen', async ({ page }) => {
-	const failed = page.waitForEvent('requestfailed', (r) => /\/StudioIsland\./.test(r.url()));
-	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, (route) => route.abort());
+	const gaveUp = page.waitForEvent('requestfailed', (r) => r.url().includes('?astro-retry='));
+	await page.route(APP, (route) => route.abort());
 	await page.goto('/studio/', { waitUntil: 'commit' });
-	await failed;
+	await gaveUp;
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
@@ -487,8 +545,8 @@ test('fonts that land late re-fade the live slide under the first one, never in 
 
 test('an app that never starts offers a reload after 20 s, and one that starts never shows it @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	const late = page.locator('.studio-late');
-	const app = /\/_astro\/StudioIsland\.[^/]*\.js$/;
-	await page.route(app, (route) => route.abort());
+	let reloading = false;
+	await page.route(APP, (route) => (reloading ? route.continue() : route.abort()));
 	await page.goto('/studio/', { waitUntil: 'commit' });
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await expect(late).toBeHidden();
@@ -497,8 +555,11 @@ test('an app that never starts offers a reload after 20 s, and one that starts n
 	await expect(late).toBeVisible();
 	const [bar, box] = await Promise.all([late.boundingBox(), page.locator('#ssr-slidebox').boundingBox()]);
 	expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))), 'the bar is not on the foot of the slide').toBeLessThanOrEqual(1);
-	await page.unroute(app);
 	await page.evaluate(() => history.replaceState(null, '', '#kept'));
+	// The app stays away until the press has asked for the page. Let in sooner, it starts by itself and takes the bar with it.
+	page.on('request', (r) => {
+		if (r.isNavigationRequest() && r.frame() === page.mainFrame()) reloading = true;
+	});
 	await late.getByRole('link', { name: 'Reload' }).click({ noWaitAfter: true });
 	// The new page's own live slide: a count of zero shells is also true of the page being replaced.
 	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
@@ -539,14 +600,37 @@ test('leaving the preview before the live slide arrives takes the first slide wi
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 5_000 });
 });
 
-test('a preview that crashes shows its error card, not the first slide', async ({ page }) => {
+test('a preview that crashes shows its error card, not the first slide, until Try again brings the preview back @crosswidth @gecko @webkit-phone', async ({ page }) => {
+	await page.clock.install();
 	const live = await openOnCopy(page);
 	live.mount();
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
-	// ErrorBoundary's card is a `role="alert"` in the preview's box. No input makes the preview throw on demand, so the
-	// test puts such a node there: it pins the rule in studio.astro, not the boundary.
-	await page.evaluate(() => document.querySelector('[data-slide-frame]')?.insertAdjacentHTML('beforeend', '<div role="alert">Error</div>'));
-	await expect(page.locator('#studio-ssr-shell')).toBeHidden({ timeout: 5_000 });
+	// A real crash: React goes to take the loader away for the failure card, and the loader is not where React put it.
+	await page.locator('[aria-label="Live deck preview"] > .nacre-loader').evaluate((n) => n.remove());
+	// Read the moment the card comes, then again right after Try again: soon after, the shell leaves for another reason (its
+	// box no longer matches the preview's), and a check that waits would pass without the rule this pins.
+	await page.evaluate(() => {
+		const w = window as unknown as { __crash?: Promise<unknown> };
+		const read = () => { const el = document.getElementById('studio-ssr-shell'); return el && { preview: el.dataset.preview, display: getComputedStyle(el).display }; };
+		w.__crash = new Promise((done) => {
+			new MutationObserver((_, seen) => {
+				const card = document.querySelector('[data-slide-frame] [role=alert]');
+				if (!card) return;
+				seen.disconnect();
+				const crashed = { says: card.textContent, ...read() };
+				[...card.querySelectorAll('button')].find((b) => b.textContent === 'Try again')?.click();
+				queueMicrotask(() => queueMicrotask(() => done({ crashed, again: read() })));
+			}).observe(document.body, { childList: true, subtree: true });
+		});
+	});
+	await page.clock.runFor(31_000);
+	expect(await page.evaluate(() => (window as unknown as { __crash: Promise<unknown> }).__crash)).toEqual({
+		crashed: { says: expect.stringContaining('The preview hit an unexpected error'), preview: 'crashed', display: 'none' },
+		again: { preview: 'ok', display: 'flex' },
+	});
+	live.release();
+	await expect(page.locator(LIVE)).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator('[data-slide-frame] [role=alert]')).toHaveCount(0);
 });
 
 test('a returning author on slide 2 keeps their slide on screen while the app mounts @crosswidth @webkit-phone @gecko', async ({ page }) => {

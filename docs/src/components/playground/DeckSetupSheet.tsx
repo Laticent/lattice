@@ -2,7 +2,7 @@ import { Settings } from 'lucide-react';
 import * as React from 'react';
 import { lazyPanel, PanelLoader } from '@/components/studio/lazy-panel';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { CUTOUT_RIGHT, Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { deckDebugOn } from '@/playground/debug-overlay.js';
@@ -73,7 +73,7 @@ export function DeckSetupSheet({
 			</SheetTrigger>
 			<SheetContent
 				overlay={false}
-				className="w-[360px] max-w-[88vw] gap-0 overflow-y-auto overscroll-contain [touch-action:pan-y]"
+				className={`w-[calc(360px+env(safe-area-inset-right,0px))] max-w-[88vw] gap-0 overflow-y-auto overscroll-contain [touch-action:pan-y] ${CUTOUT_RIGHT}`}
 				tabIndex={-1}
 				// Radix focuses the first focusable descendant on open, which here is the
 				// FIRST ROW'S <select> (Mode). iOS Safari opens a select's picker on the tap

@@ -106,7 +106,7 @@ longer has a Kokoro path. Lessons and tours share one folder format, and `TOUR_F
 `tours/lines.ts` is the one table the recorder and the tests walk.
 
 **3. The course.** Welcome → Read → Craft → Present → Share, each ending on the go-further card for the
-next, the last offering the lessons. `first-look` stands apart (it builds a deck) but is spoken too.
+next, the last offering the lessons. Below 1100 px the card skips Read and Craft, as the menus do. `first-look` stands apart (it builds a deck) but is spoken too.
 All six are in the Show me menu; Read and Craft need the desktop chrome and are hidden on a phone or tablet.
 
 | Tour | Spoken lines | Measured on a 1440×900 desktop |

@@ -84,6 +84,7 @@ async function withCanvases(src, nw, fn, stripMs = 60) {
         getImageData: (_x, _y, w, h) => ({ data: buf.slice(0, w * h * 4) }),
         putImageData(d) {
           seen.put = d;
+          buf = Uint8ClampedArray.from(d.data);
         },
         set imageSmoothingEnabled(_v) {},
       });

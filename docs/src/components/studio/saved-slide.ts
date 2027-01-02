@@ -218,6 +218,9 @@ export function saveSavedSlide(frame: HTMLIFrameElement, meta: { deckId: string;
  */
 export function paintSavedSlide(key: string): void {
 	try {
+		// Claim the preloaded title font for the page before the slide's frame asks for it. The first slide is what uses it,
+		// but Firefox counts no use inside a frame, and warned on every visit that the preload was never used.
+		document.fonts?.load('700 1em "Playfair Display"').catch(() => {});
 		const root = document.documentElement;
 		const box = document.getElementById('ssr-slidebox');
 		// The address may open this deck: no hash, no param but `?deck=<id>` (this tab's own deck, studio-store setUrlDeck,
@@ -252,7 +255,9 @@ export function paintSavedSlide(key: string): void {
 				requestAnimationFrame(() => {
 					const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
 					ready.then(() => requestAnimationFrame(() => {
-						if (root.hasAttribute('data-ssr-saved-slide')) f.style.opacity = '1';
+						if (!root.hasAttribute('data-ssr-saved-slide')) return;
+						f.style.opacity = '1';
+						root.setAttribute('data-ssr-saved-slide', 'shown'); // studio.astro's failure rules read this
 					}));
 				}),
 			);

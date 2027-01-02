@@ -1,0 +1,2 @@
+studio: +120
+The Studio now tells its start-up picture when the live preview fails or crashes: one attribute, set by a callback in StudioShell (86 bytes) from a new `onFailed` prop on DeckPreview (34 bytes). The page's failure rules read that attribute instead of `:has()`, which made every typed letter restyle much of the page, about 120 ms a letter in Compose on 40 slides with the CPU slowed 4x. Tried first, with no script: the same rules with `:has()` on the picture itself. WebKit at phone size then showed the first slide late more often.

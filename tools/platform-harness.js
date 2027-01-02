@@ -31,7 +31,7 @@
  *
  * Environment (set by the workflow): GH_TOKEN, REPO (owner/name), PR (number), ACTOR (the dispatching login), BRANCH,
  * HARNESS_OS, RUN_URL, DOCS_SITE ('1' to keep docs/dist built), HARNESS_T0 (epoch seconds the job started; the deadline
- * counts from it), IDLE_MINUTES (15), DEADLINE_MINUTES (90), POLL_SECONDS (15).
+ * counts from it), IDLE_MINUTES (15), DEADLINE_MINUTES (90), POLL_SECONDS (15; the workflow sets 30).
  */
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');

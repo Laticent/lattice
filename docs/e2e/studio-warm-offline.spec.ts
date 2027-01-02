@@ -1,6 +1,13 @@
-import { expect, type Page, test } from '@playwright/test';
-import { cutNetwork, serveDist, workerInControl } from './serve-dist';
-import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type Browser, type BrowserContextOptions, expect, type Page, test } from '@playwright/test';
+import JSZip from 'jszip';
+import { keepNotices } from './notices';
+import { probeZip } from './probe-package';
+import { cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
+import { CHROME, openSettings, setCodeEditorContent, settingsSection, waitForStudioPaint } from './studio-fixture';
+import { restoreAndReload } from './workspace-restore';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
 // opened them. They are React.lazy, and the service worker caches a /_astro/ chunk only once it has been
@@ -221,8 +228,8 @@ const diagramDrawsOffline = async ({ page }: { page: Page }) => {
 		// focus(), not click(): offline on Gecko, Playwright's mouse input hangs once serve-dist's server is closed, even on
 		// the bare /offline/ page (the keyboard still works). studio-preview-sync.spec.ts covers the click online.
 		await editor.focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText('# Flow\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```\n');
+		// The helper, never a bare select-all and insert: see engineering/gotchas/browser-engine.md, "typing over a selection".
+		await setCodeEditorContent(page, 'Deck source', '# Flow\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```\n');
 		// Read the live frame through the page, not a contentFrame() locator: on Firefox the preview re-inserts its frame
 		// to keep the service worker (docs/src/lib/srcdoc-write.js), and Playwright's Firefox frame tree does not follow it.
 		const liveState = () =>
@@ -363,3 +370,205 @@ test.describe('on a phone', () => {
 		}
 	});
 });
+
+// The FIRST backup and the FIRST restore a browser ever makes, with no network (#4712). Both load their code on the
+// click, so without the warm-up each fails.
+
+/** The files a backup asks for, and the ones a restore with Library items adds (studio-warm.ts › backupWarm, restoreLibraryWarm). */
+const BACKUP_FILES = ['BackupRestoreDialog', 'workspace-backup', 'jszip\\.min', 'chat-engine', 'package-zip', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
+const LIBRARY_FILES = ['packages-core\\.generated', 'theme-core\\.generated', 'layout-core\\.generated', 'import-parsed', 'code-syntax'];
+
+/** Open Settings › Storage and backup, or the Library's own Backup and restore dialog. */
+async function openBackup(page: Page, door: 'settings' | 'library' = 'settings'): Promise<void> {
+	if (door === 'settings') {
+		await openSettings(page);
+		return settingsSection(page, 'Storage and backup');
+	}
+	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
+	await page.getByRole('button', { name: 'Backup and restore', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Backup and restore' })).toBeVisible({ timeout: 30_000 });
+}
+
+/** Import a layout and a palette into the Library, and close it. */
+async function importProbe(page: Page): Promise<void> {
+	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Import files', exact: true }).click();
+	await (await chooser).setFiles([{ name: 'probe.zip', mimeType: 'application/zip', buffer: await probeZip({ palette: true }) }]);
+	await expect(page.getByRole('button', { name: 'Share .probe-content' })).toBeVisible({ timeout: 30_000 });
+	await page.keyboard.press('Escape');
+}
+
+/** With the backup controls open, press Download backup and return the zip's bytes. */
+async function makeBackup(page: Page): Promise<Buffer> {
+	const download = page.waitForEvent('download', { timeout: 60_000 });
+	// A backup that fails never downloads: fail at once with what the Studio said, not at the deadline.
+	const failed = page
+		.waitForFunction(() => (window as unknown as { __feybonNotices?: { message: string }[] }).__feybonNotices?.find((n) => n.message.startsWith('Backup failed'))?.message, null, { timeout: 60_000 })
+		.then(async (said) => {
+			throw new Error(String(await said.jsonValue()));
+		});
+	failed.catch(() => {}); // settled by the race below
+	download.catch(() => {});
+	await page.getByRole('button', { name: 'Download backup' }).click();
+	return readFileSync(await (await Promise.race([download, failed])).path());
+}
+
+/** Restore `zip` from the open backup controls, through the reload a restore ends with. Returns what the Studio said. */
+async function restoreBackup(page: Page, zip: Buffer): Promise<string[]> {
+	const said = await restoreAndReload(page, () => page.locator('input[type=file][accept=".zip"]').first().setInputFiles({ name: 'backup.zip', mimeType: 'application/zip', buffer: zip }), 60_000);
+	await waitForStudioPaint(page);
+	return said;
+}
+
+/** Another browser profile, online, with a layout and a palette in its Library. */
+async function deviceWithLibrary(browser: Browser, origin: string): Promise<Page> {
+	const page = await (await browser.newContext()).newPage();
+	await keepNotices(page);
+	await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
+	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	await importProbe(page);
+	return page;
+}
+
+const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: Browser }) => {
+	test.setTimeout(240_000);
+	const { server, origin } = await serveDist();
+	try {
+		const from = await deviceWithLibrary(browser, origin);
+		await openBackup(from);
+		const zip = await makeBackup(from);
+		await from.context().close();
+
+		await keepNotices(page);
+		await warmOnline(page, origin, [...BACKUP_FILES, ...LIBRARY_FILES]);
+		await goOffline(page, server);
+		await openBackup(page);
+		const said = (await restoreBackup(page, zip)).join('\n');
+		expect(said).toContain('2 library assets');
+		expect(said).not.toContain('Not restored');
+		await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
+		await expect(page.getByRole('button', { name: 'Share .probe-content' })).toBeVisible({ timeout: 30_000 });
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a first restore works offline, Library items included @gecko', restoreLibraryOffline);
+test('a first restore works offline, Library items included (WebKit) @webkit-tablet', restoreLibraryOffline);
+
+// A LITE device and one that saves data skip the heavy warm-ups. A backup, and restoring decks from it, still work.
+// One case starts from Settings, the other from the Library, whose dialog is a file of its own.
+const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveData?: boolean }) => async ({ page }: { page: Page }) => {
+	test.setTimeout(180_000);
+	const { server, origin, hits } = await serveDist();
+	try {
+		await keepNotices(page);
+		await warmOnline(page, origin, BACKUP_FILES, how);
+		expect(hits.filter((p) => ['packages-core\\.generated', 'code-syntax', 'theme-core\\.generated'].some((n) => chunk(n).test(p))), 'the Library restore checks warmed on a guess').toEqual([]);
+		await goOffline(page, server);
+		await openBackup(page, door);
+		const zip = await makeBackup(page);
+		expect(Object.keys((await JSZip.loadAsync(zip)).files)).toEqual(expect.arrayContaining(['manifest.json', 'workspace.json']));
+		expect((await restoreBackup(page, zip)).join('\n')).toContain('Workspace restored');
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline('library', { tier: 'lite' }));
+test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
+/** A browser with items in its Library. They come from a profile that saved them online; this one gets its saved data and
+ *  none of its stored files, as after an update that renamed them. */
+async function browserWithLibrary(browser: Browser, origin: string, serviceWorkers: 'allow' | 'block'): Promise<Page> {
+	const from = await deviceWithLibrary(browser, origin);
+	const storageState = await from.context().storageState({ indexedDB: true });
+	await from.context().close();
+	// `defaultBrowserType` is a device field, not a context option.
+	const { defaultBrowserType: _engine, ...use } = test.info().project.use as BrowserContextOptions & { defaultBrowserType?: string };
+	return (await browser.newContext({ ...use, serviceWorkers, storageState })).newPage();
+}
+/** The backup, with both Library items packed in it. */
+async function expectLibraryPacked(backup: Buffer): Promise<void> {
+	const library = await JSZip.loadAsync(await (await JSZip.loadAsync(backup)).file('library.zip')!.async('nodebuffer'));
+	expect(Object.keys(library.files).filter((f) => /probe-(content|palette)\/.*\.css$/.test(f))).toHaveLength(2);
+}
+// With something saved in the Library a backup also packs it, which takes a file of its own.
+const backupLibraryOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ browser }: { browser: Browser }) => {
+	test.setTimeout(240_000);
+	const { server, origin } = await serveDist();
+	try {
+		const page = await browserWithLibrary(browser, origin, 'allow');
+		await keepNotices(page);
+		await warmOnline(page, origin, BACKUP_FILES, how);
+		await goOffline(page, server);
+		await openBackup(page);
+		await expectLibraryPacked(await makeBackup(page));
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a first backup works offline on a LITE device with items in its Library @gecko', backupLibraryOffline({ tier: 'lite' }));
+test('a first backup works offline on a LITE device with items in its Library (WebKit) @webkit-tablet', backupLibraryOffline({ tier: 'lite' }));
+test('a first backup works offline under Save-Data with items in the Library', backupLibraryOffline({ saveData: true }));
+test('a first backup, and restoring it, work offline under Save-Data', backupOffline('settings', { saveData: true }));
+
+// A page left open while a new version is published: the server is up, and this page's own files are gone from it.
+const backupAfterPublish = async ({ page }: { page: Page }) => {
+	test.setTimeout(180_000);
+	const root = mkdtempSync(join(tmpdir(), 'feybon-old-version-'));
+	for (const entry of readdirSync(DIST)) if (entry !== '_astro') symlinkSync(join(DIST, entry), join(root, entry));
+	mkdirSync(join(root, '_astro'));
+	for (const file of readdirSync(join(DIST, '_astro'))) symlinkSync(join(DIST, '_astro', file), join(root, '_astro', file));
+	const { server, origin } = await serveDist(root);
+	try {
+		await keepNotices(page);
+		await warmOnline(page, origin, BACKUP_FILES);
+		rmSync(join(root, '_astro'), { recursive: true });
+		await openBackup(page);
+		expect((await JSZip.loadAsync(await makeBackup(page))).file('workspace.json')).not.toBeNull();
+	} finally {
+		server.closeAllConnections();
+		server.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+};
+test('a page left open makes its first backup after a new version replaced its files @gecko', backupAfterPublish);
+test('a page left open makes its first backup after a new version replaced its files (WebKit) @webkit-tablet', backupAfterPublish);
+
+// The download ahead of the click is cut off, and the connection comes back. When a file that another one imports fails,
+// WebKit never asks for it again on that page, so the files are fetched instead of imported (studio-warm.ts › warmFilesOf).
+// `json-guard` is such a file: the package writer imports it. A file that only an `import()` names is asked for again in
+// every browser, and one that a panel imports is lost on `main` too. No service worker: `page.route` does not see a worker's
+// requests in WebKit.
+const backupAfterCut = async ({ browser }: { browser: Browser }) => {
+	test.setTimeout(240_000);
+	const { server, origin } = await serveDist();
+	try {
+		const page = await browserWithLibrary(browser, origin, 'block');
+		await page.addInitScript(() => localStorage.setItem('feybon-device-tier-override', 'full'));
+		let down = true;
+		let cut = 0;
+		await page.route(/\/_astro\/json-guard\.[^/]+\.js/, (route) => {
+			if (!down) return route.continue();
+			cut++;
+			return route.abort();
+		});
+		// The Library restore warms after the backup, so the backup's turn is over.
+		const later = page.waitForRequest(/\/_astro\/packages-core\.generated\./, { timeout: 60_000 });
+		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		await later;
+		expect(cut).toBeGreaterThan(0);
+		down = false;
+		await openBackup(page);
+		await expectLibraryPacked(await makeBackup(page));
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a backup works once the connection is back, though its download ahead was cut off @gecko', backupAfterCut);
+test('a backup works once the connection is back, though its download ahead was cut off (WebKit) @webkit-tablet', backupAfterCut);

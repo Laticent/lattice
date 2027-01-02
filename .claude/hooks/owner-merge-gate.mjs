@@ -418,7 +418,7 @@ function githubNewestCard(repo, pr) {
 
 /** One `gh api` read, parsed. Throws on failure. */
 function gh(endpoint, jq) {
-  const r = spawnSync('gh', ['api', endpoint, '--jq', jq], { encoding: 'utf8', timeout: 15_000 });
+  const r = spawnSync('gh', ['api', endpoint, '--jq', jq], { encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `exit ${r.status}`).trim().split('\n')[0]);
   return r.stdout.trim();
 }

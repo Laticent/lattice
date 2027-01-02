@@ -314,6 +314,8 @@ async function feybonUndoProbe() {
 			30000,
 			'the boot deck to settle',
 		);
+		// Through the browser's own commands, not `feybonReplaceDeck`: the edits under test are the ones on WebKit's undo stack.
+		// The caret is at the end (focusEnd), and a paste that leaves any of the old deck is not taken: the text must match.
 		// Paste the deck, and paste again every 3 s until it holds: on the Mac the boot deck can land after the first
 		// paste and replace it. macOS Safari's selectAll can also leave the editor's empty first line, so compare trimmed
 		// and take what the editor holds as the text every later undo must return to.

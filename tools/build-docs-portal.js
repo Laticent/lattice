@@ -809,6 +809,11 @@ function isDarkSurface(bg) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
+/** The lines of the Feybon symbol on the site (docs/src/components/site/BrandMark.tsx): the brand's navy
+ *  on a light surface, its sky blue on a dark one (design/logo/source/color.py). Keyed on the surface like
+ *  `color-scheme`, not on the mode: an a11y palette is white in both modes. */
+const BRAND_BOND = { light: '#003D66', dark: '#4FA8DA' };
+
 /** Emit the per-palette / per-mode CSS token blocks. Each block also declares
  *  `color-scheme` so the browser renders its native widgets in the matching
  *  light/dark style — the keystone that makes scrollbars and form controls
@@ -820,8 +825,9 @@ function isDarkSurface(bg) {
 // declare it (the default palette's `--spectrum-solid` on all 18), and the consumer's own
 // `var(--spectrum-solid, var(--accent))` fallback would never fire.
 function tokenDecls(set, { fallback = false } = {}) {
+  const dark = isDarkSurface(set.bg);
   return (
-      `color-scheme:${isDarkSurface(set.bg) ? 'dark' : 'light'};` +
+      `color-scheme:${dark ? 'dark' : 'light'};--brand-bond:${BRAND_BOND[dark ? 'dark' : 'light']};` +
       PORTAL_TOKENS.map((t) => `--${t}:${set[t]};`).join('') +
       (set.spectrum ? `--spectrum:${set.spectrum};` : '') +
       (fallback ? '' : PORTAL_OPTIONAL_TOKENS.map((t) => (set[t] ? `--${t}:${set[t]};` : '')).join('')) +

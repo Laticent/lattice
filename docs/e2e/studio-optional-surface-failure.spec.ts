@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectNotice, forgetKeptNotices, keepNotices } from './notices';
 import { cutNetwork, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
-import { CHROME, railButtons, waitForStudioPaint } from './studio-fixture';
+import { CHROME, railButtons, setCodeEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // THE SLIDE MAP, FIND, THE DELETED LIST AND COMPOSE FAIL ALONE (#4724). Each loads its code on the click, so with no network the
 // first press fails. That used to replace the whole Studio with the Reload card, and the open map was remembered, so
@@ -57,8 +57,7 @@ const failsAlone = async ({ page }: { page: Page }) => {
 		await cutNetwork(server);
 
 		await page.locator('.cm-content').first().focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
+		await setCodeEditorContent(page, 'Deck source', `# Offline\n\n${TYPED}\n`); // not a bare select-all and insert (gotchas/browser-engine.md)
 
 		await press(page, 'Slide map');
 		await expectNotice(page, "The slide map couldn't open.");
@@ -92,6 +91,38 @@ const failsAlone = async ({ page }: { page: Page }) => {
 };
 test('offline, the slide map, Find and the Deleted list fail alone and the deck stays open @gecko', failsAlone);
 test('offline, the slide map, Find and the Deleted list fail alone and the deck stays open (WebKit) @webkit-tablet', failsAlone);
+
+test.describe('with no service worker', () => {
+	// The Library's backup dialog is fetched ahead, so a cut network no longer stops it. Its file fails every time here instead.
+	test.use({ serviceWorkers: 'block' });
+	const backupFailsAlone = async ({ page }: { page: Page }) => {
+		let refused = 0;
+		await page.route(/\/_astro\/BackupRestoreDialog\.[^/]+\.js/, (route) => {
+			refused++;
+			return route.abort();
+		});
+		await keepNotices(page);
+		await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
+		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		await press(page, CHROME.library);
+		// The panel's placeholder draws the same button, and it does nothing.
+		await expect(page.getByRole('button', { name: 'Backup and restore', exact: true })).toBeVisible();
+		await expect(page.locator('[data-panel-shell]')).toHaveCount(0, { timeout: 30_000 });
+		// Twice: a dialog that failed once must be able to say so again.
+		for (let n = 0; n < 2; n++) {
+			await forgetKeptNotices(page);
+			await press(page, 'Backup and restore');
+			await expectNotice(page, "Backup and restore couldn't open.");
+			await expect(page.getByRole('button', { name: 'Import files', exact: true })).toBeVisible();
+			await expect(page.getByRole('dialog', { name: 'Backup and restore' })).toHaveCount(0);
+			await expect(page.getByRole('alert').filter({ has: page.getByRole('button', { name: 'Reload' }) })).toHaveCount(0);
+		}
+		expect(refused).toBeGreaterThan(0);
+	};
+	test('a backup dialog that cannot load leaves the Library and the deck open @gecko', backupFailsAlone);
+	test('a backup dialog that cannot load leaves the Library and the deck open (WebKit) @webkit-tablet', backupFailsAlone);
+});
 
 // The ⋯ beside the current slide loads its menu when the strip first shows it, which the Read stop never does. Going from
 // Read to editing with no network therefore meets a file nobody fetched; the strip has to stay a plain navigator.
@@ -146,8 +177,7 @@ const composeFailsAlone = async ({ page }: { page: Page }) => {
 		expect(hits.filter((p) => /\/_astro\/ComposeView\./.test(p)), 'Compose was fetched online, so nothing here can fail').toEqual([]);
 		await cutNetwork(server);
 		await source.focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
+		await setCodeEditorContent(page, 'Deck source', `# Offline\n\n${TYPED}\n`); // not a bare select-all and insert (gotchas/browser-engine.md)
 
 		await press(page, 'Compose', page.locator('button', { hasText: /^Compose$/ }));
 		await expectNotice(page, "Compose couldn't open.");

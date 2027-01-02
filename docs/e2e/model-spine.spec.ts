@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
-import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, pressAcrossPopoverClose, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
 //
@@ -202,6 +202,40 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 	await expect(ws.chat.getByTestId('chat-model-card-name')).toHaveText('Big Model');
 });
 
+// Typing right after a pick was lost: the menu was still leaving when the box was pressed, and then took the focus back to
+// its button (seen once in the test above, Send stayed off). The rule is in ui/popover.tsx; menu-close-keeps-focus.spec.ts
+// has the popovers beside the deck source.
+async function openMockedChat(page: Page) {
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await mockOpenRouter(page);
+	await gotoStudio(page);
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+	return { box: page.getByRole('textbox', { name: 'Message Mastro' }), panel: page.locator('[data-slot="popover-content"]') };
+}
+test('@crosswidth @webkit-tablet @gecko a press on the message box while the model menu closes keeps what is typed', async ({ page }) => {
+	const { box, panel } = await openMockedChat(page);
+	await page.getByTestId('chat-model-chip-name').click();
+	await page.getByRole('tab', { name: 'All', exact: true }).click();
+	const pick = page.getByRole('radio', { name: /Big Model/ });
+	await expect(pick).toBeVisible();
+	await pressAcrossPopoverClose(page, panel, () => pick.click(), box, 'again');
+	await expect(box).toHaveValue('again');
+	await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+});
+test('@crosswidth @webkit-tablet @gecko a press on the message box while the cost panel closes keeps what is typed', async ({ page }) => {
+	const { box, panel } = await openMockedChat(page);
+	const opener = page.getByRole('button', { name: /^Chat metrics:/ });
+	await opener.click();
+	await expect(panel).toBeVisible();
+	await pressAcrossPopoverClose(page, panel, () => page.keyboard.press('Escape'), box, 'again');
+	await expect(box).toHaveValue('again');
+	// Escape alone still gives the button its focus back.
+	await opener.click();
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	await expect(opener).toBeFocused();
+});
+
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every source: a saved provider and the on-device models', async ({ page }) => {
 	// The key store logs every path that removes a key or refuses to (`[feybon-key] …`). WebKit once
 	// read "needs a key" here after the source switch (followups 3079-p2): a failure carries the trace.
@@ -235,6 +269,45 @@ async function chipReachesEverySource(page: Page) {
 	await expect(chip).toHaveText('Test Model');
 	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', model: 'test/model' });
 }
+
+// The session figure came 0.1 to 0.4 s after the chip and pushed it 63 px to the left. A press begun in between ended
+// beside the chip and opened nothing. Every change to the page is recorded, so no moment has to be hit.
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the model chip holds still from its first frame, and as the figure grows', async ({ page }) => {
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await mockOpenRouter(page);
+	await gotoStudio(page);
+	await page.evaluate(() => {
+		const w = window as unknown as { __chip: string[] };
+		w.__chip = [];
+		const look = () => {
+			const chip = document.querySelector('[data-testid="chat-model-chip-name"]')?.closest('button');
+			// A sheet slides in and the chip moves with it: measured from the sheet's own edge. A docked panel stands at once.
+			const edge = chip?.closest('[role="dialog"], aside, section')?.getBoundingClientRect().right ?? 0;
+			const seen = chip ? `${Math.round(edge - chip.getBoundingClientRect().right)} px from the edge, figure ${!!chip.parentElement?.querySelector('[aria-label^="Chat metrics:"]')}` : '';
+			if (seen && w.__chip.at(-1) !== seen) w.__chip.push(seen);
+		};
+		new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+	});
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+	const chip = page.getByTestId('chat-model-chip-name');
+	// The name from the catalog: the model module has loaded and answered.
+	await expect(chip).toHaveText('Test Model');
+	expect(await page.evaluate(() => (window as unknown as { __chip: string[] }).__chip)).toEqual([expect.stringMatching(/figure true$/)]);
+	const figure = page.getByRole('button', { name: /^Chat metrics:/ });
+	// Both measured in one step: on a phone the sheet may still be sliding up.
+	const grown = await figure.getByText('$0.00').evaluate((e) => {
+		const buttons = [e.closest('button'), document.querySelector('[data-testid="chat-model-chip-name"]')?.closest('button')];
+		const boxes = () => JSON.stringify(buttons.map((b) => b?.getBoundingClientRect()));
+		const before = boxes();
+		e.textContent = '$40.00'; // 0 is the widest digit
+		return { before, after: boxes() };
+	});
+	expect(grown.after).toBe(grown.before);
+	// One pixel apart: the figure's focus outline stays inside its own button.
+	await page.keyboard.press('Tab');
+	await figure.focus();
+	expect(await figure.evaluate((e) => `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineOffset}`)).toBe('solid -2px');
+});
 
 // The chip's popover prices a turn once the model catalog lands, in rows ABOVE the source switch.
 // If those rows arrive between a press and its release, the switch slides away under the pointer:

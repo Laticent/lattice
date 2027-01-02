@@ -1,5 +1,5 @@
 diff --git a/node_modules/@codemirror/view/dist/index.cjs b/node_modules/@codemirror/view/dist/index.cjs
-index 4727146..cf7f9de 100644
+index 4727146..4d2d95f 100644
 --- a/node_modules/@codemirror/view/dist/index.cjs
 +++ b/node_modules/@codemirror/view/dist/index.cjs
 @@ -4108,6 +4108,11 @@ class InlineCoordsScan {
@@ -25,7 +25,28 @@ index 4727146..cf7f9de 100644
                          this.lineBreak();
                      let child = cur.firstChild;
                      if (child) {
-@@ -8578,7 +8585,10 @@ class EditorView {
+@@ -8230,6 +8237,11 @@ class EditorView {
+         }
+         else if (this.observer.delayedFlush > -1) {
+             this.observer.clearDelayedFlush();
++            // Feybon patch (docs/patches/README.md): note where the caret is now, as `flush` does. Read with the one
++            // noted before the text arrived, the change put the caret back in front of it (iOS, several lines at once).
++            // Not as a fresh focus: that puts the old caret back, and drops the text that waits.
++            this.inputState.lastFocusTime = 0;
++            this.observer.readSelectionRange();
+             domChange = this.observer.readChange();
+         }
+         else {
+@@ -8295,7 +8307,7 @@ class EditorView {
+                 if (dispatchFocus && this.state == dispatchFocus.startState)
+                     this.dispatch(dispatchFocus);
+                 if (domChange) {
+-                    if (!applyDOMChange(this, domChange) && pendingKey.force)
++                    if (!applyDOMChange(this, domChange) && pendingKey && pendingKey.force) // Feybon patch: no key waits on iOS
+                         dispatchKey(this.contentDOM, pendingKey.key, pendingKey.keyCode);
+                 }
+             });
+@@ -8578,7 +8590,10 @@ class EditorView {
          if (this.updateState == 2 /* UpdateState.Updating */)
              throw new Error("Reading the editor layout isn't allowed during an update");
          if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
@@ -38,7 +59,7 @@ index 4727146..cf7f9de 100644
      /**
      Schedule a layout measurement, optionally providing callbacks to
 diff --git a/node_modules/@codemirror/view/dist/index.js b/node_modules/@codemirror/view/dist/index.js
-index 71fdc32..ef1daa6 100644
+index 71fdc32..89fe2e4 100644
 --- a/node_modules/@codemirror/view/dist/index.js
 +++ b/node_modules/@codemirror/view/dist/index.js
 @@ -4104,6 +4104,11 @@ class InlineCoordsScan {
@@ -64,7 +85,28 @@ index 71fdc32..ef1daa6 100644
                          this.lineBreak();
                      let child = cur.firstChild;
                      if (child) {
-@@ -8573,7 +8580,10 @@ class EditorView {
+@@ -8225,6 +8232,11 @@ class EditorView {
+         }
+         else if (this.observer.delayedFlush > -1) {
+             this.observer.clearDelayedFlush();
++            // Feybon patch (docs/patches/README.md): note where the caret is now, as `flush` does. Read with the one
++            // noted before the text arrived, the change put the caret back in front of it (iOS, several lines at once).
++            // Not as a fresh focus: that puts the old caret back, and drops the text that waits.
++            this.inputState.lastFocusTime = 0;
++            this.observer.readSelectionRange();
+             domChange = this.observer.readChange();
+         }
+         else {
+@@ -8290,7 +8302,7 @@ class EditorView {
+                 if (dispatchFocus && this.state == dispatchFocus.startState)
+                     this.dispatch(dispatchFocus);
+                 if (domChange) {
+-                    if (!applyDOMChange(this, domChange) && pendingKey.force)
++                    if (!applyDOMChange(this, domChange) && pendingKey && pendingKey.force) // Feybon patch: no key waits on iOS
+                         dispatchKey(this.contentDOM, pendingKey.key, pendingKey.keyCode);
+                 }
+             });
+@@ -8573,7 +8585,10 @@ class EditorView {
          if (this.updateState == 2 /* UpdateState.Updating */)
              throw new Error("Reading the editor layout isn't allowed during an update");
          if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)

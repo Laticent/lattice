@@ -1,7 +1,7 @@
 /**
  * The brand mark ("Spectrum Cell", minimal cut) inlined as JSX.
  *
- * Why not `<img src="/feybon-mark-min.svg">` like SiteHeader: that file's
+ * Why not `<img src="/feybon-mark-min.svg">`: that file's
  * dark variant rides an internal `@media (prefers-color-scheme: dark)`, which
  * follows the OS scheme — but the Studio flips light/dark via its own
  * `data-mode`, so an OS-light machine with the Studio in dark mode would get

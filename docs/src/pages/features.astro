@@ -13,6 +13,7 @@
 // can't rot (they did: this page shipped "53 / 12" while the engine held
 // 55 / 13). Hand-maintained numbers remain only where no machine source
 // exists (treatments, type-scale tokens, Mermaid types).
+import { BrandLockup } from '@/components/site/BrandLockup';
 import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import PerfOverlay from '../components/site/PerfOverlay.astro';
@@ -301,8 +302,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Feybon
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Feybon</span>
+					<BrandLockup cap={15} label="Feybon" className="brand-logo" />
 				</a>
 				<nav>
 					<a href={url('introduction/')}>What is Feybon?</a>
