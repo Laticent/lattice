@@ -86,7 +86,7 @@ supplies. A lesson keeps that rule. Its "do it for you" path calls a command fro
 list, or `press(target)`, which calls the real control's `click()`. A programmatic `click()` sends
 no `pointerdown`, so Vetrina's guard does not mistake it for the user. Any other press is kept
 from the Studio: on the user's turn the lesson says where to press and points again, and while it talks it pauses
-and shows Continue. It ends when it finishes, on Escape, on Stop, and on Back on a phone or tablet
+and shows Play. It ends when it finishes, on Escape, on Stop, and on Back on a phone or tablet
 (2027-01-01; before that, any other press ended it. `2026-07-05-vetrina-walkthrough-library.md` §8.1).
 
 A lesson **never resets the Studio**. A tour clears the shell and builds "My First Deck"; a lesson

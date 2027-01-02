@@ -91,10 +91,10 @@ export interface RunHandle {
 	/** Host-initiated exit; routes through the same teardown as every other terminal path. */
 	stop(): void;
 	readonly paused: boolean;
-	/** Pause the run. Without `hold` it is the viewer's pause, and Continue ends it. With `hold` it is the host's: the
-	 *  caption gives the reason in `note`, there is no Continue, and only `resume()` ends it. */
+	/** Pause the run. Without `hold` it is the viewer's pause, and Play ends it. With `hold` it is the host's: the
+	 *  caption gives the reason in `note`, there is no Play, and only `resume()` ends it. */
 	pause(o?: { note?: string; hold?: boolean }): void;
-	/** End the host's hold. A pause the viewer made stays until they press Continue. */
+	/** End the host's hold. A pause the viewer made stays until they press Play. */
 	resume(): void;
 }
 
@@ -127,7 +127,7 @@ export interface RunOptions<A> {
 	intro?: boolean;
 	/** What a press, a key or any other input does when the run did not ask for it. */
 	takeover?: {
-		/** `'pause'` (default): the run stops where it is and shows Continue. `'ignore'`: it carries on. Both keep the
+		/** `'pause'` (default): the run stops where it is and shows Play. `'ignore'`: it carries on. Both keep the
 		 *  input from the app, and end only on Escape, Stop, or the host. `'end'`: the first input ends the run and
 		 *  reaches the app. The viewer is never trapped in any of them: see README, "Stray input". */
 		onStray?: 'pause' | 'ignore' | 'end';
@@ -143,6 +143,7 @@ export interface RunOptions<A> {
 }
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+const VOICE_LOST = "The voice didn't load. Play tries again, or goes on without it.";
 const SUPPRESS_MS = 350; // swallow the tail of a resolving gesture after awaitUser
 
 /** Module-level single-flight latch (I6d): only one walkthrough runs at a time. */
@@ -195,7 +196,9 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	const holds = onStray !== 'end';
 	const clock = createClock();
 	bindClock(signal, clock);
-	const narrator = pausable(opts.narrate ?? SILENT_NARRATOR, clock);
+	const narrator = pausable(opts.narrate ?? SILENT_NARRATOR, clock, (heard) => (heard ? (askedAgain = false) : voiceLost()));
+	/** The voice did not load and Play tried again. A second failure in a row goes on with the captions. */
+	let askedAgain = false;
 
 	// A VOICED RUN DOCKS ITS CAPTION AT THE EDGE, even when the host asked for `'cursor'`.
 	//
@@ -301,20 +304,23 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	// its own (a turned phone). Each ends its own.
 	let userPaused = false;
 	let hold: { note?: string } | null = null;
+	/** The pause is only because nobody could see the page, so seeing it again ends it. */
+	let whileHidden = false;
+	let note: string | undefined;
 	let focusBack: HTMLElement | null = null;
-	// A menu that was closing when the key came hands the focus to its button AFTER Continue took it, and then Enter
-	// does nothing. Continue takes it back, twice for each time it was given (the menu's own button, then the page's):
+	// A menu that was closing when the key came hands the focus to its button AFTER Play took it, and then Enter
+	// does nothing. Play takes it back, twice for each time it was given (the menu's own button, then the page's):
 	// never a fight, never a trap.
 	let takeBacks = 0;
 	const showPaused = (focus = false) => {
 		const on = userPaused || hold != null;
 		if (on) clock.pause();
 		takeBacks = 0;
-		stage.setPaused?.(on, { note: hold?.note, canContinue: userPaused && !hold, focus });
+		stage.setPaused?.(on, { note: hold?.note ?? note, canContinue: userPaused && !hold, focus });
 		takeBacks = on && focus ? 2 : 0;
 		if (!on) clock.resume();
 	};
-	/** `focus`: the pause came from the keyboard or a screen reader, so Continue takes the focus. */
+	/** `focus`: the pause came from the keyboard or a screen reader, so Play takes the focus. */
 	function pauseForUser(focus: boolean): void {
 		if (stopped || userPaused) return;
 		userPaused = true;
@@ -325,17 +331,39 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	function onContinue(): void {
 		if (stopped || !userPaused) return;
 		narrator.unlock?.(); // inside the press, before anything asynchronous
+		goOn();
+	}
+	function goOn(): void {
 		userPaused = false;
+		whileHidden = false;
+		note = undefined;
 		takeBacks = 0;
 		const back = focusBack;
 		focusBack = null;
 		if (back?.isConnected) back.focus({ preventScroll: true });
 		showPaused();
 	}
-	const onHidden = () => {
-		// Nobody is watching, the browser has stopped the frames, and a phone has stopped the sound.
-		if (onStray === 'pause' && root.ownerDocument.visibilityState === 'hidden') pauseForUser(false);
-	};
+	function voiceLost(): void {
+		if (onStray !== 'pause' || stopped || userPaused || askedAgain) return;
+		askedAgain = true;
+		note = VOICE_LOST;
+		pauseForUser(false);
+	}
+	const unseen = () => root.ownerDocument.visibilityState === 'hidden';
+	/** Another tab or app in front: nobody is watching, the browser has stopped the frames, and a phone may have stopped
+	 *  the sound. Back in front the run goes on by itself, unless the voice would need a press to be heard. */
+	async function onVisibility(): Promise<void> {
+		if (onStray !== 'pause') return;
+		if (unseen()) {
+			if (stopped || userPaused) return;
+			pauseForUser(false);
+			whileHidden = true;
+			return;
+		}
+		if (!whileHidden) return;
+		if (narrator.voiced && !(await narrator.canSpeak?.().catch(() => false))) return;
+		if (!stopped && whileHidden && !unseen()) goOn();
+	}
 
 	const guardHost: GuardHost = {
 		own: (n) => stage.contains(n),
@@ -361,7 +389,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 			if (stopped) return;
 			if (clock.paused) {
 				// The app may have taken the focus back after the pause (a menu that was still closing). A second key
-				// finds Continue again, so the keyboard is never left somewhere that does nothing.
+				// finds Play again, so the keyboard is never left somewhere that does nothing.
 				if (userPaused && via !== 'pointer') showPaused(true);
 				return;
 			}
@@ -385,7 +413,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	function addGuard(): void {
 		if (holds) {
 			guard = installGuard(root.ownerDocument, guardHost);
-			root.ownerDocument.addEventListener('visibilitychange', onHidden);
+			root.ownerDocument.addEventListener('visibilitychange', onVisibility);
 			return;
 		}
 		scopeNode.addEventListener('pointerdown', onUserInput, true);
@@ -393,7 +421,7 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	}
 	function removeGuard(): void {
 		guard?.remove();
-		root.ownerDocument.removeEventListener('visibilitychange', onHidden);
+		root.ownerDocument.removeEventListener('visibilitychange', onVisibility);
 		scopeNode.removeEventListener('pointerdown', onUserInput, true);
 		scopeNode.removeEventListener('keydown', onUserInput, true);
 	}

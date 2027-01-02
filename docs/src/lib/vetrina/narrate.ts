@@ -45,6 +45,9 @@ export interface NarrateOptions {
 	/** Start this many ms into the line: the start of a sentence, when a paused tour goes on. A narrator that
 	 *  cannot start part way ignores it and says the whole line again. */
 	fromMs?: number;
+	/** Call this when the line should have had a voice and its recording could not be loaded, before `done` resolves. The
+	 *  run then pauses, says so, and Play speaks the line again. Not for a line that never had a recording. */
+	onUnheard?(): void;
 }
 
 export interface NarrationHandle {
@@ -80,9 +83,12 @@ export interface Narrator {
 	 *  position of the beat's target, and back to 0 for a beat that points at nothing. A narrator
 	 *  that cannot place its voice in space simply omits this; nothing else depends on it. */
 	setPan?(pan: number, glideMs?: number): void;
-	/** OPTIONAL: let sound play. Called inside the press on Continue, because a phone that was locked or switched to
-	 *  another app lets a page make sound again only from a press. */
+	/** OPTIONAL: get ready to be heard. Called inside the press on Play, because a phone that was locked or switched to
+	 *  another app lets a page make sound again only from a press. It is also the moment to load again what failed. */
 	unlock?(): void;
+	/** OPTIONAL: would sound be heard now, without a press? Asked when a hidden page comes back: yes, and the run goes
+	 *  on by itself. A voiced narrator without this is not asked, and waits for Play. */
+	canSpeak?(): Promise<boolean>;
 	/** OPTIONAL: release whatever this narrator owns — an `AudioContext`, a decoded-clip
 	 *  cache, a worker.
 	 *
@@ -160,12 +166,13 @@ export const SILENT_NARRATOR: Narrator = {
 
 /** Wrap a narrator so a pause silences it at once and going on says the interrupted SENTENCE again from its start:
  *  a voice that comes back in the middle of a word is harder to follow than one that repeats a few. */
-export function pausable(inner: Narrator, clock: RunClock): Narrator {
+export function pausable(inner: Narrator, clock: RunClock, report?: (heard: boolean) => void): Narrator {
 	return {
 		voiced: inner.voiced,
 		plan: inner.plan && ((text) => inner.plan?.(text) ?? null),
 		setPan: inner.setPan && ((pan, glideMs) => inner.setPan?.(pan, glideMs)),
 		unlock: inner.unlock && (() => inner.unlock?.()),
+		canSpeak: inner.canSpeak && (() => inner.canSpeak?.() ?? Promise.resolve(false)),
 		dispose: inner.dispose && (() => inner.dispose?.()),
 		speak(text, o) {
 			let over = false;
@@ -191,9 +198,19 @@ export function pausable(inner: Narrator, clock: RunClock): Narrator {
 				take = mine;
 				from = fromMs;
 				began = clock.now();
-				const handle = inner.speak(text, { ...o, signal: mine.signal, ...(fromMs > 0 ? { fromMs } : {}) });
+				let heard = true;
+				const onUnheard = () => {
+					heard = false;
+					o.onUnheard?.();
+					if (take === mine) report?.(false); // may pause the run, which silences this take
+				};
+				const handle = inner.speak(text, { ...o, signal: mine.signal, onUnheard, ...(fromMs > 0 ? { fromMs } : {}) });
 				handle.done.then(
-					() => take === mine && end(finish),
+					() => {
+						if (take !== mine) return;
+						if (heard) report?.(true);
+						end(finish);
+					},
 					(e) => take === mine && end(() => fail(e)),
 				);
 			};

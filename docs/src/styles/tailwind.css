@@ -48,7 +48,6 @@
 	--vt-go-hover: var(--ctl-fill-hover);
 	--vt-control-radius: var(--ctl-radius-md);
 	--vt-control-border: 1px solid var(--ctl-line);
-	--vt-control-font: var(--ctl-font-weight) var(--ctl-font-size) / 1 var(--ctl-font);
 	--vt-control-focus: var(--ctl-focus-width) solid var(--ctl-ring-edge);
 }
 

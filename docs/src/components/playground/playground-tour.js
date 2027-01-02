@@ -80,7 +80,8 @@ export async function startPlaygroundTour({ sound = true, signal } = {}) {
 			actions: {},
 			play,
 			narrate: voice.tourNarrator(sound, PLAYGROUND_VOICE_DIR),
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar' },
+			// On a phone and a tablet Prev and Next stand where the bar would.
+			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar', keepClear: () => document.querySelector('#pg-walk') },
 			// Put the visitor back where they were: the tour flips Explore/Edit, and a visitor who
 			// stopped it in the middle should not be left in the other view.
 			onStop: () => {

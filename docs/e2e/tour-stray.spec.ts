@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, gotoStudio, livePreview, openShowMe, test } from './studio-fixture';
 
-// A wrong press never ends a tour or a lesson, and never reaches the deck. The run stands still, shows Continue, and
+// A wrong press never ends a tour or a lesson, and never reaches the deck. The run stands still, shows Play, and
 // goes on from the same place; on the user's turn it says where to press instead. It ends when it finishes, on
 // Escape, on Stop, and on Back where the device has one. (Vetrina `takeover.onStray`, lib/vetrina/README.md §Stray
 // input; the event-by-event rules are unit-tested in lib/vetrina/stray.test.ts.)
@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 120_000 });
 
 const STAGE = '.vetrina-stage';
 const LINE = '.vetrina-narration';
-const go = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
+const go = (page: Page) => page.getByRole('button', { name: 'Play', exact: true });
 const stop = (page: Page) => page.getByRole('button', { name: 'Stop', exact: true });
 
 /** Start a lesson by its address, which works the same at every width. */
@@ -59,7 +59,7 @@ const decks = (page: Page) =>
 		return JSON.stringify({ own, marks: [...new Set(marks)].sort() });
 	});
 
-test('a press while the tour talks pauses it; Continue goes on; the press reaches nothing @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('a press while the tour talks pauses it; Play goes on; the press reaches nothing @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await tour(page);
 	const size = page.viewportSize() ?? { width: 1440, height: 900 };
 	const seen = await page.evaluateHandle(() => {
@@ -79,14 +79,14 @@ test('a press while the tour talks pauses it; Continue goes on; the press reache
 	await expect(page.locator(STAGE)).toHaveCount(0);
 });
 
-test('a key pauses it and the keyboard lands on Continue; Escape ends it from there @gecko', async ({ page }) => {
+test('a key pauses it and the keyboard lands on Play; Escape ends it from there @gecko', async ({ page }) => {
 	await tour(page);
 	await page.keyboard.press('j');
 	await expect(go(page)).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(go(page)).toBeHidden();
 	await expect(page.locator(STAGE)).toBeVisible();
-	// What a menu that is still closing does: it hands the focus to its button after Continue took it.
+	// What a menu that is still closing does: it hands the focus to its button after Play took it.
 	await page.keyboard.press('j');
 	await expect(go(page)).toBeFocused();
 	await page.evaluate(() => document.querySelector<HTMLElement>('header button:not([disabled])')?.focus());
@@ -114,7 +114,7 @@ test('a wrong press on your turn keeps the lesson, says where to press, and then
 	await expect(page.locator(LINE)).toContainText('arrow keys');
 });
 
-test('Stop and Continue work over a sheet the lesson opened, which stays as it was @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('Stop and Play work over a sheet the lesson opened, which stays as it was @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await lesson(page, 'export-pdf');
 	await expect(page.locator('[data-demo="share-pdf"]')).toBeVisible({ timeout: 30_000 }); // it opened Share itself
 	// Between turns a press pauses; during one it gets the hint. Either way the sheet must not notice.
@@ -148,15 +148,23 @@ test('Back ends the tour and nothing else, and leaves no history behind @mobile 
 	await expect.poll(state).toBe('0/0/0');
 });
 
-test('a hidden tab pauses it, and it waits for Continue', async ({ page }) => {
+// Not in Firefox here: a test machine without a sound device never starts its sound, and then the tour rightly waits for Play.
+test('a hidden tab pauses it, and it goes on by itself when the tab is back @webkit-phone', async ({ page }) => {
 	await tour(page);
+	await expect(page.locator(LINE)).not.toHaveText('Press anywhere to pause');
+	const line = (await page.locator(LINE).textContent()) ?? '';
 	await page.evaluate(() => {
 		Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
 		document.dispatchEvent(new Event('visibilitychange'));
+	});
+	await expect(page.locator(LINE)).toHaveText('Paused');
+	await page.evaluate(() => {
 		delete (document as { visibilityState?: string }).visibilityState;
 		document.dispatchEvent(new Event('visibilitychange'));
 	});
-	await expect(go(page)).toBeVisible();
+	await expect(page.locator(LINE)).toHaveText(line);
+	await expect(go(page)).toBeHidden();
+	await expect(page.locator(STAGE)).toBeVisible();
 });
 
 test('a window made narrow holds the tour, says why, and it goes on at the old size', async ({ page }) => {

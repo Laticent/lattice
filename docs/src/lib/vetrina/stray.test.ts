@@ -136,7 +136,7 @@ describe('a stray press while the tour talks', () => {
 		expect(handle?.paused).toBe(false);
 	});
 
-	it('a click with no pointer behind it (a screen reader) pauses and moves focus to Continue', async () => {
+	it('a click with no pointer behind it (a screen reader) pauses and moves focus to Play', async () => {
 		start(forever);
 		await step(500);
 		app.dispatchEvent(mouse('click', 0, 0, { detail: 0 }));
@@ -145,7 +145,7 @@ describe('a stray press while the tour talks', () => {
 		expect(appSaw).toEqual([]);
 	});
 
-	it('a key pauses it, focuses Continue, and Continue gives the focus back', async () => {
+	it('a key pauses it, focuses Play, and Play gives the focus back', async () => {
 		start(forever);
 		await step(500);
 		app.focus();
@@ -180,7 +180,7 @@ describe('a stray press while the tour talks', () => {
 		expect(document.activeElement).toBe(app);
 	});
 
-	it('Tab leaves Continue for the app, and is not pulled back', async () => {
+	it('Tab leaves Play for the app, and is not pulled back', async () => {
 		start(forever);
 		await step(400);
 		key('j');
@@ -189,7 +189,7 @@ describe('a stray press while the tour talks', () => {
 		expect(document.activeElement).toBe(app);
 	});
 
-	it('a key pressed while it is paused finds Continue again, if the app took the focus away', async () => {
+	it('a key pressed while it is paused finds Play again, if the app took the focus away', async () => {
 		start(forever);
 		await step(500);
 		key('a', app);
@@ -268,22 +268,34 @@ describe('the ways out', () => {
 		expect(appSaw).toEqual([]);
 	});
 
-	it('Stop is a labeled button, always on screen, paused or not', async () => {
+	it('Stop is a named button, always on screen, paused or not', async () => {
 		start(forever);
 		await step(500);
 		const stop = document.querySelector<HTMLButtonElement>('.vetrina-exit');
-		expect(stop?.textContent).toBe('Stop');
+		expect(stop?.getAttribute('aria-label')).toBe('Stop');
+		expect(stop?.title).toBe('Stop');
 		tap(app);
 		expect(shown(stop)).toBe(true);
 		stop?.click();
 		expect(ended).toEqual(['exit']);
 	});
 
-	it('the Pause button pauses it too', async () => {
+	it('one button pauses it and plays it, in the same place, and keeps the keyboard', async () => {
 		start(forever);
 		await step(500);
-		document.querySelector<HTMLButtonElement>('.vetrina-pause')?.click();
+		const b = document.querySelector<HTMLButtonElement>('.vetrina-pause');
+		expect([b?.getAttribute('aria-label'), b?.title]).toEqual(['Pause', 'Pause']);
+		b?.focus();
+		b?.click();
 		expect(handle?.paused).toBe(true);
+		expect(cont()).toBe(b);
+		expect([b?.getAttribute('aria-label'), b?.title]).toEqual(['Play', 'Play']);
+		expect(document.activeElement).toBe(b);
+		expect(document.querySelector('.vetrina-caption')?.textContent).toBe('PausedPlay goes on. Stop ends the tour.');
+		b?.click();
+		expect(handle?.paused).toBe(false);
+		expect(b?.getAttribute('aria-label')).toBe('Pause');
+		expect(document.querySelector<HTMLElement>('.vetrina-caption small')?.hidden).toBe(true);
 	});
 });
 
@@ -412,7 +424,7 @@ describe('your turn', () => {
 });
 
 describe('pausing by the host, a hidden tab, and the voice', () => {
-	it('a held pause shows the reason, no Continue, and only the host lets go', async () => {
+	it('a held pause shows the reason, no Play, and only the host lets go', async () => {
 		start(forever);
 		await step(500);
 		handle?.pause({ note: 'Turn your phone back to go on.', hold: true });
@@ -433,19 +445,125 @@ describe('pausing by the host, a hidden tab, and the voice', () => {
 		expect(shown(cont())).toBe(true);
 	});
 
-	it('a hidden tab pauses and waits for Continue', async () => {
-		start(forever);
-		await step(500);
-		const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-		document.dispatchEvent(new Event('visibilitychange'));
-		expect(handle?.paused).toBe(true);
-		vis.mockReturnValue('visible');
-		document.dispatchEvent(new Event('visibilitychange'));
-		expect(handle?.paused).toBe(true);
-		vis.mockRestore();
+	describe('a voice that did not load', () => {
+		/** Speaks each line, or fails it, in the order given. Notes every take. */
+		const flaky = (takes: string[], ...ok: boolean[]): Narrator => ({
+			voiced: true,
+			speak: (text, o) => {
+				takes.push(text);
+				const heard = ok.shift() ?? true;
+				return { done: Promise.resolve().then(() => (heard ? undefined : o.onUnheard?.())), cancel: () => {} };
+			},
+		});
+		const note = () => document.querySelector('.vetrina-narration')?.textContent ?? '';
+		const lines = (...all: string[]) => async (ctx: Ctx) => {
+			for (const l of all) await ctx.narrator.speak(l, { signal: ctx.signal }).done;
+			await forever(ctx);
+		};
+
+		it('pauses and says so, and Play speaks the same line again', async () => {
+			const takes: string[] = [];
+			start(lines('one', 'two'), { narrate: flaky(takes, false) });
+			await step(500);
+			expect(handle?.paused).toBe(true);
+			expect(note()).toContain("The voice didn't load.");
+			expect(shown(cont())).toBe(true);
+			cont()?.click();
+			await step(500);
+			expect(handle?.paused).toBe(false);
+			expect(note()).not.toContain("didn't load");
+			expect(takes).toEqual(['one', 'one', 'two']);
+		});
+
+		it('failing again, it goes on with the captions and does not ask at each line', async () => {
+			const takes: string[] = [];
+			start(lines('one', 'two', 'three'), { narrate: flaky(takes, false, false, false, false) });
+			await step(500);
+			cont()?.click();
+			await step(500);
+			expect(handle?.paused).toBe(false);
+			expect(takes).toEqual(['one', 'one', 'two', 'three']);
+		});
+
+		it('after a line that was heard, a new failure is said again', async () => {
+			start(lines('one', 'two', 'three'), { narrate: flaky([], false, true, false) });
+			await step(500);
+			cont()?.click();
+			await step(500);
+			expect(handle?.paused).toBe(true);
+			expect(note()).toContain("The voice didn't load.");
+		});
 	});
 
-	it('stops the voice at once, and Continue repeats the sentence from its start, unlocking audio in the press', async () => {
+	describe('a hidden tab', () => {
+		const see = async (state: 'hidden' | 'visible') => {
+			vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+			document.dispatchEvent(new Event('visibilitychange'));
+			await step(0);
+		};
+		afterEach(() => vi.restoreAllMocks());
+		const voice = (canSpeak?: () => Promise<boolean>): Narrator => ({ voiced: true, speak: () => ({ done: Promise.resolve(), cancel: () => {} }), ...(canSpeak ? { canSpeak } : {}) });
+
+		it('pauses it, and it goes on by itself when the page is back', async () => {
+			start(forever);
+			await step(500);
+			await see('hidden');
+			expect(handle?.paused).toBe(true);
+			await see('visible');
+			expect(handle?.paused).toBe(false);
+		});
+
+		it('a pause the viewer made outlasts it', async () => {
+			start(forever);
+			await step(500);
+			tap(app);
+			await see('hidden');
+			await see('visible');
+			expect(handle?.paused).toBe(true);
+		});
+
+		it('a voice that can sound goes on; one that would stay silent waits for Play', async () => {
+			for (const [narrate, paused] of [
+				[voice(async () => true), false],
+				[voice(async () => false), true],
+				[voice(() => Promise.reject(new Error('x'))), true],
+				[voice(), true],
+			] as const) {
+				start(forever, { narrate });
+				await step(500);
+				await see('hidden');
+				await see('visible');
+				expect(handle?.paused).toBe(paused);
+				if (paused) expect(shown(cont())).toBe(true);
+				handle?.stop();
+			}
+		});
+
+		it('hidden again before the voice has answered, it stays paused', async () => {
+			let answer: (yes: boolean) => void = () => {};
+			start(forever, { narrate: voice(() => new Promise((r) => (answer = r))) });
+			await step(500);
+			await see('hidden');
+			await see('visible');
+			await see('hidden');
+			answer(true);
+			await step(0);
+			expect(handle?.paused).toBe(true);
+		});
+
+		it('the host still holds it after the page is back', async () => {
+			start(forever);
+			await step(500);
+			await see('hidden');
+			handle?.pause({ note: 'x', hold: true });
+			await see('visible');
+			expect(handle?.paused).toBe(true);
+			handle?.resume();
+			expect(handle?.paused).toBe(false);
+		});
+	});
+
+	it('stops the voice at once, and Play repeats the sentence from its start, unlocking audio in the press', async () => {
 		const log: string[] = [];
 		const word = (display: string, start: number, end: number) => ({ display, start, end });
 		const narrator = {

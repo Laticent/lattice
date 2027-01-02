@@ -409,7 +409,9 @@ export function voicedNarrator(options: VoicedNarratorOptions): Narrator {
 					ac.abort();
 				} catch {
 					// A voice that fails must not take the tour down: the beat plays on, silently, and the
-					// caption is still on screen for the whole reading budget the storyboard holds it for.
+					// caption is still on screen for the whole reading budget the storyboard holds it for. The run is told,
+					// unless it was the run that ended the line.
+					if (!opts.signal.aborted) opts.onUnheard?.();
 				} finally {
 					finished = true;
 					if (raf) cancelAnimationFrame(raf);

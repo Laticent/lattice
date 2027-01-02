@@ -45,7 +45,7 @@ function draw(what: string, stop: () => void, back: boolean, gone: AbortSignal):
 	bar.className = 'tour-starting';
 	bar.style.cssText =
 		'position:fixed;z-index:2147482000;left:50%;bottom:min(78px,12vh);transform:translateX(-50%);display:flex;align-items:center;gap:12px;' +
-		'width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:9px 9px 9px 15px;border:var(--vt-caption-border);border-radius:var(--vt-caption-radius);background:var(--vt-caption-bg);color:var(--vt-caption-ink);' +
+		'width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px 9px 6px 14px;border:var(--vt-caption-border);border-radius:var(--vt-caption-radius);background:var(--vt-caption-bg);color:var(--vt-caption-ink);' +
 		'box-shadow:var(--vt-caption-shadow);font:500 15px/1.4 var(--vt-font);';
 	const ring = document.createElement('span');
 	ring.style.cssText = 'flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ctl-wash-hover);border-top-color:var(--accent);';
@@ -53,12 +53,11 @@ function draw(what: string, stop: () => void, back: boolean, gone: AbortSignal):
 	words.setAttribute('role', 'status');
 	const button = document.createElement('button');
 	button.type = 'button';
-	button.textContent = 'Stop';
-	button.style.cssText = 'pointer-events:auto;flex:none;position:relative;height:32px;padding:0 12px;box-sizing:border-box;border:var(--vt-control-border);border-radius:var(--vt-control-radius);cursor:pointer;background:var(--vt-exit-bg);color:var(--vt-exit-ink);font:var(--vt-control-font);';
-	// A finger gets 44 px, as on the tour's own Stop.
-	const reach = document.createElement('span');
-	reach.style.cssText = 'position:absolute;inset:-6px;';
-	button.append(reach);
+	button.setAttribute('aria-label', 'Stop');
+	button.title = 'Stop';
+	// The picture on the bar's own Stop, whose library is what is still loading.
+	button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>';
+	button.style.cssText = 'pointer-events:auto;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;box-sizing:border-box;border:var(--vt-control-border);border-radius:var(--vt-control-radius);cursor:pointer;background:var(--vt-exit-bg);color:var(--vt-exit-ink);';
 	button.addEventListener('click', stop);
 	bar.append(ring, words, button);
 	document.body.append(bar);

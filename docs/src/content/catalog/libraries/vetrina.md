@@ -45,11 +45,11 @@ Vetrina separates the **show** from the **substance**.
 
 - **The show is an overlay.** The cursor, the captions and the gestures are drawn on a layer that can't touch your app — it ignores the mouse entirely.
 - **The substance is your code.** Every real change happens because a step calls a function you passed in, such as `save()` or `addNote()`. Vetrina never fakes a click, so it never does anything your app didn't offer.
-- **A stray tap costs nothing.** A press the tour didn't ask for pauses it and never reaches your app. Continue picks the sentence up again; Stop or Escape ends it. Prefer the old way, where the first touch takes over? Set `onStray: 'end'`.
+- **A stray tap costs nothing.** A press the tour didn't ask for pauses it and never reaches your app. Play picks the sentence up again; Stop or Escape ends it. Prefer the old way, where the first touch takes over? Set `onStray: 'end'`.
 - **A tour is a script of steps.** Say a line, point at an element, type, click, run an action, wave or circle something. Write it as a chain, as a plain list of steps, or as an `async` function when you need branches.
 - **It can hand over and wait.** A "your turn" step pauses the tour until the viewer does the expected thing themselves, with a timeout so a distracted viewer can't stall it.
 
-It is accessible by default: the caption is announced to screen readers, the Pause, Continue and Stop buttons are reachable by keyboard, and with reduced motion turned on the cursor stops sweeping but the pacing stays readable.
+It is accessible by default: the caption is announced to screen readers, the Pause, Play and Stop buttons are reachable by keyboard, and with reduced motion turned on the cursor stops sweeping but the pacing stays readable.
 
 ## How to use it
 

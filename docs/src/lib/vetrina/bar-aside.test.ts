@@ -45,6 +45,39 @@ describe('the bar steps aside', () => {
 		expect(edge()).toBe('bottom');
 	});
 
+	it("keeps off the app's own controls while it points at nothing, and what it points at comes first", async () => {
+		stage.destroy();
+		const own = target(box(0, 720, W, 100)); // Prev and Next, under the bar at the bottom
+		stage = createStage({ root: document.body, onExit: () => {}, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'still', keepClear: () => own }) });
+		bar().getBoundingClientRect = barBox;
+		await vi.waitFor(() => expect(edge()).toBe('top'));
+		await stage.point(target(box(340, 20, 40, 40)));
+		expect(edge()).toBe('bottom');
+		await stage.point(target(box(20, 300, 80, 40)));
+		expect(edge()).toBe('top');
+	});
+
+	it('stays put under a finger on Stop, so the press is not lost, and steps aside after it', async () => {
+		const press = (type: string) => document.querySelector('.vetrina-exit')?.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+		const covered = target(box(260, 720, 110, 40));
+		press('pointerdown');
+		await stage.point(covered);
+		expect(edge()).toBe('bottom');
+		press('pointerup');
+		await stage.point(covered); // the click of a tap comes a moment after the finger is up
+		expect(edge()).toBe('bottom');
+		press('click');
+		await vi.waitFor(() => expect(edge()).toBe('top'));
+	});
+
+	it('steps aside after a press that never became a click', async () => {
+		document.querySelector('.vetrina-exit')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+		await stage.point(target(box(260, 720, 110, 40)));
+		expect(edge()).toBe('bottom');
+		window.dispatchEvent(new MouseEvent('pointercancel'));
+		await vi.waitFor(() => expect(edge()).toBe('top'));
+	});
+
 	it('a gesture counts as pointing', async () => {
 		await stage.gesture('circle', target(box(260, 720, 110, 40)));
 		expect(edge()).toBe('top');
@@ -93,5 +126,47 @@ describe('the bar steps aside', () => {
 		await stage.point(target(box(0, 0, 0, 0)));
 		window.removeEventListener('vetrina:landed', note, true);
 		expect(at).toEqual([here]);
+	});
+});
+
+describe('a press on the bar’s buttons', () => {
+	const exits = vi.fn();
+	const stop = () => document.querySelector('.vetrina-exit') as HTMLElement;
+	const at = (type: string, x = 20, pointerId = 1) => stop().dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 20 }), { pointerId }));
+	const late = () => vi.advanceTimersByTimeAsync(500);
+	afterEach(() => vi.useRealTimers());
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+		exits.mockClear();
+		stage.destroy();
+		stage = createStage({ root: document.body, onExit: exits, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'still' }) });
+	});
+
+	it('counts once, whether its click comes or not', async () => {
+		at('pointerdown');
+		at('pointerup');
+		expect(exits).not.toHaveBeenCalled(); // the click is still due
+		await vi.advanceTimersByTimeAsync(400);
+		expect(exits).toHaveBeenCalledTimes(1);
+		at('click'); // later than it should have been
+		expect(exits).toHaveBeenCalledTimes(1);
+		stage.destroy();
+		exits.mockClear();
+		stage = createStage({ root: document.body, onExit: exits, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'still' }) });
+		at('pointerdown');
+		at('pointerup');
+		at('click');
+		await late();
+		expect(exits).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not count when the finger slid off, or the browser took the touch over', async () => {
+		at('pointerdown');
+		at('pointerup', 80);
+		at('pointerdown');
+		at('pointercancel');
+		at('pointerup');
+		await late();
+		expect(exits).not.toHaveBeenCalled();
 	});
 });

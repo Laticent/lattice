@@ -6,7 +6,7 @@ Vetrina narrates and drives your live app with a fake cursor — pointing, typin
 gesturing, dragging — while every real change flows through *your own_setters_*.
 It dispatches **no synthetic input**, so the moment the viewer touches something
 for real, Vetrina knows it was them. By default that press **pauses** the tour,
-mid-sentence, and a **Continue** button picks it up again. The press never reaches
+mid-sentence, and a **Play** button picks it up again. The press never reaches
 your app, so a stray tap can't change anything. **Stop** and Escape always end it.
 
 It is **framework-free** (the core imports nothing but the DOM), **zero-config**
@@ -444,7 +444,12 @@ header menu) can't move, so with `caption: 'bar'` or `'progress'` the bar moves 
 stands at its `placement` edge if the target is clear there, at the other edge if it isn't, and right down on
 the bottom edge if neither is clear. A target too big to clear anywhere, such as a whole pane, gets the place that covers least of it; on a very
 small screen that can still be part of it. For a target over half the window tall the bar moves before anything scrolls, since lifting it
-clear would push its head under your header. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
+clear would push its head under your header. If your app has controls of its own along that edge, name them with
+`theme.keepClear: () => element`: the bar stays off them too, unless that would put it on what the tour points at. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
+
+It never leaves from under a finger: while one of its buttons is pressed, and until the click that follows, the bar
+stays where it is, so a press on Stop is not lost. And if a phone leaves out the click of a tap, which it can do when the page changes
+under the finger, the button acts on the tap itself.
 
 `'split'` and `'scrim'` stay where they are: their buttons sit in a corner of their own, so check that corner on your
 smallest screen, or use the bar.
@@ -527,7 +532,7 @@ What happens when the viewer presses something the tour did not ask for:
 
 | `onStray` | While the tour talks | Reaches your app? | Ends the run? |
 |---|---|---|---|
-| `'pause'` *(default)* | it stops where it is, voice included, and shows **Continue** | no | no |
+| `'pause'` *(default)* | it stops where it is, voice included, and shows **Play** | no | no |
 | `'ignore'` | it carries on | no | no |
 | `'end'` | the run ends at once | yes | yes |
 
@@ -543,15 +548,22 @@ keeps input from your app (`'pause'` and `'ignore'`):
 - Scrolling, pinch-zoom and browser keys (reload, find, zoom, tab switching, F-keys) work as usual.
   A scroll or a pinch is not a press: the verdict comes when the finger lifts.
 - Tab moves the keyboard as usual, and the tour's buttons are real, named buttons. A key that
-  pauses the run puts the focus on Continue.
-- Continue repeats the sentence that was cut off. It is a real press, so audio a phone
+  pauses the run puts the focus on Play.
+- Play repeats the sentence that was cut off. It is a real press, so audio a phone
   suspended in the meantime can start again.
 
-The run also pauses by itself when the tab is hidden. Your app can do the same:
+The run also pauses by itself while the tab is hidden, and goes on by itself when it is back. With a voice it first
+asks the narrator's `canSpeak()`: if the browser would keep the sound back until a press, or the narrator has no
+`canSpeak`, it stays paused and shows Play. A pause the viewer made always waits for the viewer.
+
+A voice can also fail to load. A narrator says so with `onUnheard()`; the run pauses with "The voice didn't load. Play
+tries again, or goes on without it.", and Play speaks the line again. If that fails too, the run goes on with its captions.
+
+Your app can pause the run too:
 
 ```ts
 const tour = run({ … });
-tour.pause({ note: 'Turn the phone back to go on.', hold: true }); // no Continue; only you resume
+tour.pause({ note: 'Turn the phone back to go on.', hold: true }); // no Play; only you resume
 tour.resume();
 ```
 
@@ -592,14 +604,15 @@ The bar and its buttons take your app's own look from these. Each has a default,
 | `--vt-font` | the font of the caption and the buttons |
 | `--vt-caption-border`, `--vt-caption-shadow` | the bar's edge and shadow, as `border` and `box-shadow` values |
 | `--vt-exit-bg`, `--vt-exit-ink`, `--vt-exit-hover` | Pause, Stop and Exit: fill, text, fill under the mouse |
-| `--vt-go-bg`, `--vt-go-ink`, `--vt-go-hover` | Continue, the one button that stands out |
-| `--vt-control-radius`, `--vt-control-border`, `--vt-control-font` | the shape and text of every button |
+| `--vt-go-bg`, `--vt-go-ink`, `--vt-go-hover` | Play, the one button that stands out |
+| `--vt-control-radius`, `--vt-control-border` | the shape of every button |
+| `--vt-bar-lines` | how many lines of text the bar always has room for (1; 3 on an upright phone), so it keeps one height |
 | `--vt-control-focus` | the ring on the button that has the keyboard, as an `outline` value |
 
 Feybon sets them in one place, `docs/src/styles/tailwind.css`, from its own button tokens.
 
 The **narration dock** carries the narration (a polite live region) and an
-always-reachable **Stop** button, beside **Pause** or **Continue** (with `onStray: 'end'`, a
+always-reachable **Stop** button, beside **Pause** or **Play** (with `onStray: 'end'`, a
 single Exit icon). It sits at the bottom by default; move it with
 `placement: 'top' | 'bottom'`. Its **style** is a curated choice — `caption`:
 
@@ -944,7 +957,7 @@ before `start()`, because the run itself now begins after an `await`. The Studio
 ## Accessibility & reduced motion
 
 The overlay's decoration is `aria-hidden`, but the **Exit** control reaches the
-accessibility tree, as do Pause, Continue and Stop, and the narration caption is a polite
+accessibility tree, as do Pause, Play and Stop, and the narration caption is a polite
 live region.
 
 Motion is a **three-tier policy** (`theme.motion`, default `'system'`), because

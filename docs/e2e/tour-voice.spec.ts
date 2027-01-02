@@ -50,9 +50,13 @@ test('a tour whose recordings once failed to load speaks at its next start, with
 
 	const before = await spoken(page);
 	await start(page, 'present');
-	// Two captions in, so the first has had its whole time to speak.
+	// It says so and stands still. Play asks again; refused again, the tour goes on with its captions.
+	await expect(line(page)).toContainText("The voice didn't load.", { timeout: 30_000 });
+	const asked = refused;
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(line(page)).toContainText('Present plays', { timeout: 30_000 });
-	await expect(line(page)).not.toContainText('Present plays', { timeout: 30_000 });
+	await expect(line(page)).toContainText('Move with', { timeout: 30_000 });
+	expect(refused).toBeGreaterThan(asked);
 	expect(refused).toBeGreaterThan(0);
 	expect(await spoken(page)).toBe(before);
 	await stop(page);
@@ -60,6 +64,20 @@ test('a tour whose recordings once failed to load speaks at its next start, with
 	down = false;
 	await start(page, 'present');
 	await expect.poll(() => spoken(page), { timeout: 30_000 }).toBeGreaterThan(before);
+});
+
+test('one recording fails: the tour says so, and Play speaks that line @webkit-phone @gecko', async ({ page }) => {
+	await listen(page);
+	let down = true;
+	await page.route(/\/tour-present\/[^/]+\.(mp3|m4a|opus|ogg|wav)/, (route) => (down ? route.abort() : route.continue()));
+	await gotoStudio(page);
+	await start(page, 'present');
+	await expect(line(page)).toContainText("The voice didn't load.", { timeout: 30_000 });
+	expect(await heard(page)).toEqual([]);
+	down = false;
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => spoken(page), { timeout: 30_000 }).toBeGreaterThan(0);
+	expect((await heard(page))[0]).toContain('Present plays');
 });
 
 test('a tour whose recordings come late waits with its first line, then speaks it @webkit-phone @gecko', async ({ page }) => {
