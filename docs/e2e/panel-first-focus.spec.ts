@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { insertVia, openDeckInCompose } from './compose-insert';
-import { CHROME, expect, gotoStudio, openAddSlide, openChat, openSettings, openStudioMenu, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openAddSlide, openChat, openChatAtWidth, openSettings, openStudioMenu, test } from './studio-fixture';
 
 // Typing right after a panel opens never closes it (#4919). Radix focuses a panel's first control, which in the shared
 // header is Close (a phone's back chevron), so the first space pressed it and the panel was gone with the words.
@@ -90,23 +90,26 @@ const words = (page: Page) => feedback(page).getByRole('textbox', { name: 'Feedb
 const menuButton = (page: Page) => page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first();
 const menuItem = (page: Page) => page.getByRole('menuitem', { name: /^Send feedback/ });
 
-test('by mouse: Send feedback starts in its text box, and Escape gives the focus back to the menu button @gecko @webkit-tablet', async ({ page }) => {
-	await gotoStudio(page);
-	await openStudioMenu(page);
-	await menuItem(page).click();
-	await expect(words(page)).toBeFocused();
-	await page.keyboard.type('It works ');
-	await expect(words(page)).toHaveValue('It works ');
-	await page.keyboard.press('Escape');
-	await expect(feedback(page)).toHaveCount(0);
-	await expect(menuButton(page)).toBeFocused();
-	// The draft is kept, and the caret comes back after it.
-	await openStudioMenu(page);
-	await menuItem(page).click();
-	await expect(words(page)).toBeFocused();
-	await page.keyboard.type('well');
-	await expect(words(page)).toHaveValue('It works well');
-});
+// Two titles, because a test named for WebKit does not run in desktop Chromium.
+for (const where of ['@gecko', '@webkit-tablet']) {
+	test(`by mouse: Send feedback starts in its text box, and Escape gives the focus back to the menu button ${where}`, async ({ page }) => {
+		await gotoStudio(page);
+		await openStudioMenu(page);
+		await menuItem(page).click();
+		await expect(words(page)).toBeFocused();
+		await page.keyboard.type('It works ');
+		await expect(words(page)).toHaveValue('It works ');
+		await page.keyboard.press('Escape');
+		await expect(feedback(page)).toHaveCount(0);
+		await expect(menuButton(page)).toBeFocused();
+		// The draft is kept, and the caret comes back after it.
+		await openStudioMenu(page);
+		await menuItem(page).click();
+		await expect(words(page)).toBeFocused();
+		await page.keyboard.type('well');
+		await expect(words(page)).toHaveValue('It works well');
+	});
+}
 
 test('by keyboard: Send feedback starts in its text box, and Escape gives the focus back to the menu button', async ({ page }) => {
 	await gotoStudio(page);
@@ -125,16 +128,35 @@ test('by keyboard: Send feedback starts in its text box, and Escape gives the fo
 test.describe('by touch', () => {
 	test.use({ hasTouch: true });
 	for (const { name, viewport } of [{ name: 'phone', viewport: { width: 390, height: 844 } }, { name: 'tablet', viewport: { width: 820, height: 1180 } }]) {
-		test(`Send feedback on a ${name} keeps the keyboard down until a tap`, async ({ page }) => {
+		const start = async (page: Page) => {
 			await page.setViewportSize(viewport);
 			await gotoStudio(page);
 			expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'this run is a touch screen').toBe(true);
+		};
+		test(`Send feedback on a ${name} keeps the keyboard down until a tap`, async ({ page }) => {
+			await start(page);
 			await menuButton(page).tap();
 			await (name === 'phone' ? page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Send feedback/ }) : menuItem(page)).tap();
 			await expect(words(page)).toBeVisible();
 			await expect(feedback(page)).toBeFocused();
 			await words(page).tap();
 			await expect(words(page)).toBeFocused();
+		});
+		test(`/feedback on a ${name}: Return on the screen keyboard does not start in the text box`, async ({ page }) => {
+			await start(page);
+			await openChatAtWidth(page, viewport.width);
+			const box = page.getByRole('textbox', { name: 'Message Mastro' });
+			await box.fill('/feedback');
+			await box.press('Enter');
+			await expect(words(page)).toBeVisible();
+			await expect(feedback(page)).toBeFocused();
+		});
+		test(`Settings on a ${name} keeps the keyboard down`, async ({ page }) => {
+			await start(page);
+			await openSettings(page);
+			const panel = page.getByRole('dialog', { name: 'Settings', exact: true });
+			await loaded(page, panel.getByRole('button', { name: /^Tours and help/ }));
+			await expect(panel).toBeFocused();
 		});
 	}
 });

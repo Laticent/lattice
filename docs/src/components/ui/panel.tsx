@@ -1,7 +1,7 @@
 import { ChevronLeft, SearchIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import { DIALOG_BOX } from '@/components/ui/dialog';
-import { finePointer, raisesTouchKeyboard } from '@/components/ui/focus-return';
+import { finePointer } from '@/components/ui/focus-return';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
@@ -554,12 +554,12 @@ function skipHeader(e: Event) {
 }
 
 /**
- * A panel opened in order to type (`firstField`) starts in its field, the caret after what is already there. Not where
- * that raises a screen keyboard, and never on a touch phone: Return on its own keyboard reads as a key, so "the last
- * input was a key" does not mean a hardware keyboard there.
+ * A panel opened in order to type (`firstField`) starts in its field, the caret after what is already there. Never on a
+ * touch screen, where the screen keyboard waits for a tap: Return on that keyboard reads as a key like any other, so
+ * "the last input was a key" (`raisesTouchKeyboard`) cannot tell it from a hardware keyboard.
  */
-function focusFirstField(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, mobile: boolean): boolean {
-	if (!field || (mobile && !finePointer()) || raisesTouchKeyboard(field)) return false;
+function focusFirstField(field: HTMLInputElement | HTMLTextAreaElement | null | undefined): boolean {
+	if (!field || !finePointer()) return false;
 	field.focus({ preventScroll: true });
 	field.setSelectionRange(field.value.length, field.value.length);
 	return true;
@@ -663,7 +663,7 @@ export function PanelSheet({
 				onInteractOutside={() => nav.onLeave?.()}
 				onEscapeKeyDown={onEscapeKeyDown}
 				onOpenAutoFocus={(e) => {
-					if (focusFirstField(firstField?.current, mobile)) e.preventDefault();
+					if (focusFirstField(firstField?.current)) e.preventDefault();
 					else skipHeader(e);
 				}}
 				className={cn(

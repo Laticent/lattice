@@ -212,7 +212,7 @@ export function useFocusHandBack({
   onCloseAutoFocus?: (e: Event) => void
 }): { onOpenAutoFocus: (e: Event) => void; onCloseAutoFocus: (e: Event) => void } {
   const from = React.useRef<HandBack | null>(null)
-  // Unmounted while open: the surface that takes its place gives the focus back. If none does, Radix still asks this one.
+  // Unmounted before it gave the focus back: the surface that takes its place does it. If none does, Radix still asks this one.
   React.useEffect(() => () => {
     if (from.current) passBack(from.current, () => { from.current = null })
   }, [])
