@@ -11,9 +11,9 @@
 //      backup, no new one is written (they chose to have none). Once per device (`DECK_BACKUP_KEY`).
 //   2. PER DECK: write its doc files and `Decks/<id>.md` (deck-vault.ts `moveIn`), read the text back, compare it
 //      with the key's text, then, in one synchronous step, drop the key if nothing saved to it meanwhile (a save that
-//      did land sends the deck round again with its new text, for `SAVED_DECK_TRIES` tries in all). A tab
-//      that dies before that leaves the key in place, and the key still wins every read; the rerun brings the
-//      vault copy level and tries again.
+//      did land sends the deck round again with its new text, for `SAVED_DECK_TRIES` tries, and after
+//      those when the typing pauses). A tab that dies before that leaves the key in place, and the key still wins
+//      every read; the rerun brings the vault copy level and tries again.
 
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { sha256 } from '@/lib/vault/path';
@@ -31,6 +31,8 @@ export const DECK_MOVE_BACK_LEFT_KEY = 'feybon-deck-move-back-left';
 const BACKUP_TMP = `${BACKUP_PATH}.tmp`;
 /** How many times one move tries a deck whose key a save changed while its copy was written (see the per-deck loop). */
 const SAVED_DECK_TRIES = 3;
+/** How long such a deck must go without a save before the next round of the move (`settleStorage`). */
+const SAVE_PAUSE_MS = 2000;
 
 const ls = {
 	get: (k: string) => {
@@ -59,6 +61,8 @@ export type DeckMoveReport = {
 	failed: number;
 	/** Why each failed deck stayed in its key, one line each (`<id>: <cause>`), so a failure names its path (#33). */
 	reasons?: string[];
+	/** Of those, the decks a save landed in at every try: they move once the typing pauses (`settleStorage`). */
+	typedIn?: string[];
 	/** Why the backup step stopped the move (`stopped: 'backup-failed'`), or what it threw (`stopped: 'threw'`): one line. */
 	cause?: string;
 };
@@ -101,7 +105,7 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
  *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
 function warnIfShort(r: DeckMoveReport): DeckMoveReport {
 	const why = r.reasons?.length ? `: ${r.reasons.slice(0, 3).join('; ')}${r.reasons.length > 3 ? `; and ${r.reasons.length - 3} more` : ''}` : '';
-	if (r.stopped || r.failed) console.warn(`feybon: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again next start`);
+	if (r.stopped || r.failed) console.warn(`feybon: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again ${r.typedIn ? `when the typing pauses${r.failed > r.typedIn.length ? ', the rest next start' : ''}` : 'next start'}`);
 	return r;
 }
 /** Count a deck that stayed in its key, with why. */
@@ -172,7 +176,10 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 						else if (tries < SAVED_DECK_TRIES) {
 							raw = legacyRaw(id); // null: the deck left the list meanwhile (a delete), and the move leaves it alone
 							continue;
-						} else fail(report, id, 'its key changed during the move (a save landed)');
+						} else {
+							fail(report, id, 'its key changed during the move (a save landed)');
+							(report.typedIn ??= []).push(id);
+						}
 					} catch (err) {
 						fail(report, id, `the vault write failed: ${causeOf(err)}`);
 					}
@@ -235,11 +242,20 @@ export function settleDeckStorage(): Promise<DeckMoveReport | DeckMoveBackReport
 /** The Studio's one boot call: photos first (slice 2), then decks, then narration audio (slice 2b, last because it is
  *  regenerable), each under the same lock. A move that fails never stops the ones after it. Here rather than in
  *  StudioShell, so the chain stays out of the Studio's eager bundle. */
-export async function settleStorage(): Promise<void> {
+export async function settleStorage(pause = () => new Promise<void>((done) => setTimeout(done, SAVE_PAUSE_MS))): Promise<void> {
 	await settleMediaStorage().catch(() => {});
+	let typedIn: string[] | undefined;
 	try {
-		await settleDeckStorage();
+		const r = await settleDeckStorage();
+		typedIn = 'typedIn' in r ? r.typedIn : undefined;
 	} finally {
 		await import('./narration-vault-move').then((m) => m.settleNarrationStorage()).catch(() => {});
+	}
+	// A deck typed in all through its move: again when it has gone SAVE_PAUSE_MS without a save, outside the lock meanwhile.
+	// Left for the next start, it stayed apart from the other tabs and from sync for this whole visit.
+	while (typedIn) {
+		const before = typedIn.map(legacyRaw);
+		await pause();
+		if (typedIn.every((id, i) => legacyRaw(id) === before[i])) typedIn = (await moveDecksIntoVault()).typedIn;
 	}
 }

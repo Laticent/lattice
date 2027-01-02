@@ -10,7 +10,7 @@ import { installMemoryStorage } from '@/test/memory-storage';
 import { noticeTexts } from '@/test/notices';
 import { deckUndoSettled, hydrate, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
-import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
+import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault, settleStorage } from './deck-vault-move';
 import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
@@ -44,7 +44,7 @@ function seedLegacy() {
 }
 const pack = (label: string) => async () => new Blob([`zip:${label}`]);
 /** Run the move, calling `after(text, n)` each time deck-a's copy is written (try `n`, from 1), before its swap. */
-async function moveWith(after: (text: string, n: number) => unknown) {
+async function moveWith<T = Awaited<ReturnType<typeof moveDecksIntoVault>>>(after: (text: string, n: number) => unknown, move = () => moveDecksIntoVault({ pack: pack('today') }) as Promise<T>): Promise<T> {
 	const real = DeckVault.prototype.moveIn;
 	let n = 0;
 	DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
@@ -53,7 +53,7 @@ async function moveWith(after: (text: string, n: number) => unknown) {
 		return back;
 	};
 	try {
-		return await moveDecksIntoVault({ pack: pack('today') });
+		return await move();
 	} finally {
 		DeckVault.prototype.moveIn = real;
 	}
@@ -771,6 +771,30 @@ describe('a move that leaves decks behind says why (#33)', () => {
 			seedLegacy();
 			expect(await moveWith((text, n) => n <= saves && typeInto('deck-a', text, `- save ${n}\n`))).toMatchObject(want);
 			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(saves === 3); // left in its key only past the third try
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it('a deck typed in at every try moves when the typing pauses, not at the next start', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			seedLegacy();
+			mem.set(DECK_BACKUP_KEY, '1');
+			let pauses = 0;
+			const typing = async () => {
+				// Still typing in the first pause: no round of the move then.
+				if (++pauses === 1) typeInto('deck-a', JSON.parse(mem.get(SRC_PREFIX + 'deck-a') as string), '- and on\n');
+			};
+			let tries = 0;
+			await moveWith((text, n) => {
+				tries = n;
+				if (n <= 3) typeInto('deck-a', text, `- save ${n}\n`);
+			}, () => settleStorage(typing));
+			expect([pauses, tries]).toEqual([2, 4]);
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
+			expect(await (await vault.read(deckPath('deck-a'))).text()).toBe(`${deckA}- save 1\n- save 2\n- save 3\n- and on\n`);
+			expect(warn.mock.calls.flat().join()).toContain('when the typing pauses');
 		} finally {
 			warn.mockRestore();
 		}

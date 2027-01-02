@@ -11,7 +11,7 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
+import { type Browser, type BrowserContext, devices, type Page, type TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
@@ -35,7 +35,7 @@ async function undoChord(page: Page): Promise<void> {
 	await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
 }
 
-type Pair = { host: Page; guest: Page; relayed: () => number };
+type Pair = { host: Page; guest: Page; relayed: () => number; hold: () => () => void };
 
 // Each test's two contexts, closed after it: a live Studio left running would keep its peer
 // connection and its relay routes alive and load every later test in the worker.
@@ -208,7 +208,7 @@ const openNotesOfTwo = async (page: Page) => {
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean; userAgent?: string } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -222,6 +222,7 @@ async function liveSession(
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
 		// Decks live in the storage vault here, as everyone's do. Two tabs on one deck meet only there (#4693).
 		storageState: storagePin({ deck: false }),
+		...(fault.userAgent ? { userAgent: fault.userAgent } : {}),
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
 	const hctx = await browser.newContext(opts);
@@ -272,7 +273,7 @@ async function liveSession(
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
 	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
-	return { host, guest, relayed: () => relay.events };
+	return { host, guest, relayed: () => relay.events, hold: relay.hold };
 }
 
 /**
@@ -610,6 +611,47 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
+	// The same in Source (editor-typed-text.ts). On iOS CodeMirror reads a step that makes a composed word shorter one frame
+	// late, and a change that came in that frame dropped it. Frames are held back here, as a busy phone does, and the step is
+	// made again each time it has been read, so one waits when the host's letters come. Firefox and Chromium read it at once.
+	test("a guest composing with an IME in Source keeps the step that waits while the host's letters come in", async ({ browser, browserName }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, browserName === 'webkit' ? { userAgent: devices['iPhone 15 Pro'].userAgent } : {});
+		const { host, guest } = pair;
+		await caretInSource(host, 'Body two.');
+		await caretInSource(guest, 'Body three.');
+		await guest.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+			const content: any = document.querySelector('[aria-label="Deck source"]');
+			const doc = () => String((content.cmTile?.root ?? content.cmView.rootView).view.state.doc);
+			const step = (data: string, was: string) => {
+				content.dispatchEvent(new CompositionEvent('compositionupdate', { data, bubbles: true }));
+				const line = [...content.querySelectorAll('.cm-line')].find((l) => l.textContent?.startsWith('Body three.')) as Element;
+				const text = [...line.childNodes].reverse().find((n) => n.nodeType === 3) as Text;
+				text.data = text.data.slice(0, text.data.length - was.length) + data;
+				getSelection()?.collapse(text, text.data.length);
+				content.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', data, bubbles: true }));
+			};
+			const frame = requestAnimationFrame.bind(window);
+			const held: FrameRequestCallback[] = [];
+			window.requestAnimationFrame = (f) => held.push(f);
+			content.dispatchEvent(new CompositionEvent('compositionstart', { data: '', bubbles: true }));
+			step('日本', '');
+			const again = setInterval(async () => {
+				if (doc().includes('Body two. HOSTS')) {
+					clearInterval(again);
+					window.requestAnimationFrame = frame;
+					for (const f of held) frame(f);
+				} else if (doc().endsWith('日本')) {
+					step('にほん', '日本');
+					await null; // CodeMirror hears of it
+					step('日本', 'にほん');
+				}
+			}, 0);
+		});
+		await host.keyboard.type(' HOSTS', { delay: 100 });
+		await bothShow(pair, (s) => s.includes('Body two. HOSTS') && s.endsWith('Body three.日本'), "the host's letters and the guest's whole word");
+	});
+
 	test("a guest composing with an IME in Compose keeps the host's edit that arrived meanwhile", async ({ browser, browserName }, info) => {
 		test.skip(browserName !== 'chromium', 'IME composition is driven through the Chrome DevTools Protocol');
 		const pair = await liveSession(await sessionBrowser(browser), info);
@@ -1533,6 +1575,29 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		}
 		await expect(host.locator('[data-live-pill]'), 'the session came back on another deck').toHaveCount(0);
 		expect(await save()).toBeNull();
+	});
+
+	// The session is back before the guest's link is: "End session" reached nobody, and the guest went on alone in a session
+	// that was over, or took it over. The link is held down here, so every machine meets it.
+	test('a host who ends a reloaded session before the guest is back in it still tells the guest', async ({ browser }, info) => {
+		// Who only views can't take the session over, so however slow the machine is, the guest is still there to be told.
+		const { host, guest, hold } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
+		await expect.poll(() => host.evaluate(() => sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).not.toBeNull();
+		const release = hold();
+		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		expect(await host.locator('[data-live-pill] button').first().getAttribute('aria-label'), 'witness: the guest is not back yet').not.toContain('Guest');
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click();
+		await expect(host.locator('[data-live-pill]')).toHaveCount(0);
+		await expect(guest.locator('[data-live-pill]'), 'witness: nobody has told the guest yet').toBeVisible();
+		release();
+		expect((await expectNotice(guest, /The host ended the session/)).actions, 'it stays until the guest closes it').toContain('Close');
+		await expect(guest.locator('[data-live-pill]')).toHaveCount(0);
+		await expect(guest.locator('.cm-content, .cs-host').first(), 'the guest keeps the deck').toContainText('Body two.');
+		await toSourceIfCompose(host);
+		await expect(host.locator('.cm-content'), 'the shared text went into another deck').not.toContainText('Body two.');
 	});
 
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {

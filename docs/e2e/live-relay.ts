@@ -25,12 +25,15 @@ export type LocalRelay = {
 	attach(context: BrowserContext): Promise<void>;
 	/** Events relayed so far: a witness that the session's signaling really went through here. */
 	readonly events: number;
+	/** Deliver nothing until the call it returns, so that nobody finds anybody anew. Links already up stay. */
+	hold(): () => void;
 };
 
 export function localRelay(): LocalRelay {
 	// One room per relay URL, as on the real network: a client on relay A never hears relay B.
 	const rooms = new Map<string, Set<Client>>();
 	let events = 0;
+	let held = false;
 	const serve = (ws: WebSocketRoute) => {
 		const room = rooms.get(ws.url()) ?? new Set<Client>();
 		rooms.set(ws.url(), room);
@@ -50,6 +53,7 @@ export function localRelay(): LocalRelay {
 				const ev = rest[0] as NostrEvent;
 				events++;
 				ws.send(JSON.stringify(['OK', ev.id, true, '']));
+				if (held) return; // peers announce themselves again every few seconds
 				for (const c of room) for (const [sub, filters] of c.subs) if (matches(ev, filters)) c.ws.send(JSON.stringify(['EVENT', sub, ev]));
 			} else if (type === 'REQ') {
 				const [sub, ...filters] = rest as [string, ...Filter[]];
@@ -62,6 +66,10 @@ export function localRelay(): LocalRelay {
 		attach: (context) => context.routeWebSocket(/^wss:\/\//, serve),
 		get events() {
 			return events;
+		},
+		hold() {
+			held = true;
+			return () => void (held = false);
 		},
 	};
 }

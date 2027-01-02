@@ -77,6 +77,17 @@ export function messageForFailure(err: unknown, fallback: string): string {
 	return isChunkLoadError(err) ? chunkLoadMessage() : fallback;
 }
 
+export const BEFORE_SWAP_MS = 5000;
+/** `save()`, or a rejection when it takes longer than `BEFORE_SWAP_MS`. */
+export function savedInTime(save: () => Promise<void>): Promise<void> {
+	return new Promise<void>((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('the deck did not finish saving')), BEFORE_SWAP_MS);
+		save()
+			.then(resolve, reject)
+			.finally(() => clearTimeout(timer));
+	});
+}
+
 /**
  * A tab that outlived a deploy: swap onto the live page, once, when it no longer names what this
  * page loaded (the island bundle, and the `markers` passed: the engine directory). Resolves true
@@ -89,26 +100,10 @@ export function messageForFailure(err: unknown, fallback: string): string {
  * the deck and waits for its vault); it gets `BEFORE_SWAP_MS`, and if it rejects or runs out,
  * nothing swaps and the card stays.
  */
-export const BEFORE_SWAP_MS = 5000;
 export function recoverStaleDeploy(markers: readonly string[] = [], beforeSwap?: () => Promise<void>): Promise<boolean> {
 	if (typeof window === 'undefined') return Promise.resolve(false);
 	const hook = (window as { __feybonStaleDeploy?: (m: string[], before?: () => Promise<void>) => Promise<boolean> }).__feybonStaleDeploy;
 	if (typeof hook !== 'function') return Promise.resolve(false);
-	const bounded = beforeSwap
-		? () =>
-				new Promise<void>((resolve, reject) => {
-					const timer = setTimeout(() => reject(new Error('the deck did not finish saving')), BEFORE_SWAP_MS);
-					beforeSwap().then(
-						() => {
-							clearTimeout(timer);
-							resolve();
-						},
-						(e) => {
-							clearTimeout(timer);
-							reject(e);
-						},
-					);
-				})
-		: undefined;
+	const bounded = beforeSwap && (() => savedInTime(beforeSwap));
 	return hook([...markers], bounded).catch(() => false);
 }

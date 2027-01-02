@@ -156,6 +156,29 @@ shared row in `panel.tsx`, so pinning is a property of "a settings row" rather t
 file. That is the same near-miss duplication §1 of this note complains about; this change
 fixed one instance of it and left two standing. Tracked separately.
 
+## 3. Later (#4836): every other field is scrolled into its own box
+
+The pinned row helps only a `Field` of one line. The taller fields of Slide settings, and the fields of every other panel, still
+ended up under the keyboard until the first letter (#4872), and a phone held sideways left them no room at all (#4819).
+`keepInView` (`docs/src/components/ui/touch-overlay-phone.ts`) now scrolls a tapped field into the panel's own scrolling box when it
+takes the focus and when the visible height changes.
+
+It is not the hook this note deleted. That hook compared the field with the **screen**, which iOS neither shrinks nor moves. This one
+compares two boxes in the page: the field, and the panel that `useKeyboardInset` has already shortened. A pinned row is left alone.
+CSS scroll snapping was tried first and missed 8 of 150 positions: `proximity` does not catch a field far from the middle.
+
+Three things that are easy to undo by accident:
+
+- **A finger wins.** After a finger has scrolled the panel, a change of less than 100 px (Safari's bar, the row of suggestions) moves
+  nothing, until the next tap, the next letter or a keyboard coming up.
+- **In a long text the caret's line counts, not the field.** The field shrinks to the panel, so a tap low in it put the caret below its
+  edge until the first letter. A text area does not say where its caret is, so `caretLine` measures a copy of the text.
+- **A photo's pinned picture lets go while you type under 40rem of visible height.** It is up to 351 px tall on a tablet, and pinned it
+  covered the whole field there.
+
+`docs/e2e/panel-field-in-view.spec.ts` holds all of it: the fields of 34 panels, in steps of 40 px, upright and sideways, in three
+browsers. It names what it leaves out.
+
 ## Verified
 
 - **Layout, on the real built Studio** (`astro build` + `astro preview` + real Chromium) at
