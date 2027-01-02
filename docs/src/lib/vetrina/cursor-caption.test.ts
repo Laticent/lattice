@@ -286,7 +286,7 @@ describe('bounds — the default is not touched by the machinery that serves `ho
 		// re-seating them from JS is what silently narrowed every existing tour's caption bar from
 		// 704px to 680px at 1440, on a change whose commit message said nothing shipped moved.
 		expect(dock.style.left).toBe('50%');
-		expect(dock.style.width).toBe('calc(100% - 24px)');
+		expect(dock.style.width).toMatch(/^calc\(100% - 2 \* max\(16px/);
 		expect(dock.style.maxWidth).toBe('680px');
 	});
 
@@ -296,8 +296,8 @@ describe('bounds — the default is not touched by the machinery that serves `ho
 		// The seating runs in the mount frame, so give it one.
 		await new Promise<void>((r) => requestAnimationFrame(() => r()));
 		// jsdom reports a zero-area root, so `boundsRect` falls back to the window — the assertion
-		// is that the JS path RAN (px, not the declared calc), not what number it produced.
-		expect(dock.style.width.endsWith('px')).toBe(true);
+		// is that the JS path RAN (from the box's own width, not the declared percentage), not what number it produced.
+		expect(dock.style.width).toContain(`${window.innerWidth}px`);
 	});
 });
 

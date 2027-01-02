@@ -37,6 +37,9 @@ const STOP_ICON = icon('<rect x="5" y="5" width="14" height="14" rx="1.5"/>');
  *  side), where 78px would put it across the middle of the page. */
 const LOW = 'min(78px, 12vh)';
 
+/** The bar's room at each side: the edge a phone's own notices and buttons keep, or the camera strip if that is wider. */
+const SIDES = 'max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))';
+
 /** The `bottom` of a bar at each place it can stand. */
 const BOTTOM: Record<Side, string> = { top: '', bottom: LOW, low: 'max(14px, env(safe-area-inset-bottom, 0px))' };
 const insetAt = (side: Side): number => (side === 'bottom' ? 78 : 14);
@@ -229,7 +232,7 @@ function exitStyle(group: boolean, px: number, bg?: string): string {
 	return bg ? `${row}padding:4px;border-radius:calc(var(--vt-control-radius) + 4px);background:${bg};` : row;
 }
 
-const barShape = (controls?: StageControls): string => (controls ? 'gap:10px;padding:6px 9px 6px 14px;' : 'align-items:center;gap:11px;padding:9px 9px 9px 15px;');
+const barShape = (controls?: StageControls): string => (controls ? 'gap:8px;padding:6px 7px 6px 12px;' : 'align-items:center;gap:11px;padding:9px 9px 9px 15px;');
 
 /** The buttons stand at the edge the bar stands on, so a longer line grows the bar away from them. */
 function pinButtons(dock: HTMLElement, top: boolean, controls?: StageControls): void {
@@ -240,7 +243,7 @@ function pinButtons(dock: HTMLElement, top: boolean, controls?: StageControls): 
  *  while the tour is paused. */
 function barWords(doc: Document, narration: HTMLElement, setButtons: BuiltDock['setPaused']): { el: HTMLElement; setPaused: BuiltDock['setPaused'] } {
 	const el = doc.createElement('div');
-	el.style.cssText = 'flex:1 1 0;min-width:0;align-self:center;position:relative;padding-left:20px;line-height:1.35;font-size:var(--vt-caption-size,13.5px);';
+	el.style.cssText = 'flex:1 1 0;min-width:0;align-self:center;position:relative;padding-left:18px;line-height:1.35;font-size:var(--vt-caption-size,13.5px);';
 	const dot = doc.createElement('span');
 	dot.setAttribute('aria-hidden', 'true');
 	dot.style.cssText = `position:absolute;left:0;top:calc(.675em - 4.5px);width:9px;height:9px;border-radius:50%;background:${A};box-shadow:0 0 0 0 ${A};animation:vetrinaPulse 1.8s ease-out infinite;`;
@@ -541,7 +544,7 @@ export function buildDock(doc: Document, caption: CaptionStyle, placement: 'top'
 			// two or three long, and one row of buttons elsewhere. So it stays one size from line to line, and the buttons are
 			// pinned to the edge the bar stands on: when a line is longer than that, the bar grows away from them.
 			dock.style.cssText =
-				`position:absolute;box-sizing:border-box;left:50%;transform:translateX(-50%);${edge};z-index:10;width:calc(100% - 24px);max-width:680px;` +
+				`position:absolute;box-sizing:border-box;left:50%;transform:translateX(-50%);${edge};z-index:10;width:calc(100% - 2 * ${SIDES});max-width:680px;` +
 				`display:flex;border-radius:var(--vt-caption-radius);${barShape(controls)}${glass}` +
 				'pointer-events:none;opacity:0;transition:opacity .3s ease;';
 			const words = barWords(doc, narration, setButtons);
@@ -560,16 +563,14 @@ export function buildDock(doc: Document, caption: CaptionStyle, placement: 'top'
 				seat(dock, bounds, layerRect, inset);
 				// `100vw` was the bug the containment probe found: a bar sized to the WINDOW is
 				// 704px of caption inside a 642px app, hanging 31px off each side. The width is the
-				// box the tour runs in, less the 24px gutter it always had.
+				// box the tour runs in, less the room at its sides.
 				//
 				// The dock declares its own `box-sizing: border-box` rather than doing the padding
 				// arithmetic here. Subtracting the padding by hand assumed content-box, and
 				// `* { box-sizing: border-box }` is the most common reset there is — in a library
 				// whose whole point is dropping into an arbitrary host, that assumption cost 24px
 				// of width and doubled the gutter wherever it was wrong.
-				const inner = Math.max(96, bounds.width - 24);
-				dock.style.width = `${inner}px`;
-				dock.style.maxWidth = `${Math.min(680, inner)}px`;
+				dock.style.width = `max(96px, ${bounds.width}px - 2 * ${SIDES})`;
 			};
 		}
 	}
@@ -624,7 +625,7 @@ function holdWhilePressed(dock: HTMLElement, free: () => void): { held: () => bo
 	};
 }
 
-/** How far the bar keeps from the app's own controls: its gap at the sides. */
+/** How far the bar keeps from the app's own controls. */
 const GAP = 12;
 const meets = (a: RectLike, b: RectLike, by = 0): boolean => Math.min(r2(a).right, r2(b).right) - Math.max(a.left, b.left) > 1 && Math.min(r2(a).bottom, r2(b).bottom) - Math.max(a.top, b.top) > 1 - by;
 

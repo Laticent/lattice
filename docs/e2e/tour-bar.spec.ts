@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, test } from './studio-fixture';
 import { halfCoveredNow, watchHalfCovered } from './tour-half-covered';
 
@@ -88,6 +89,31 @@ test('at no width does the bar cover part of a button, or touch the slide strip'
 		for (const h of await halfCoveredNow(page)) wrong.push(`${width} px: ${h}`);
 	}
 	expect(wrong).toEqual([]);
+});
+
+test.describe('beside a notice', () => {
+	test.use({ storageState: RENDER_NOTICES });
+
+	// Seen 2027-01-02: the bar stuck out 4 px on each side over the notice right under it.
+	test('on a phone the bar has the same side edges as a notice @mobile @webkit-phone', async ({ page }) => {
+		// The browser refuses to keep the decks, so a person with one of their own is told.
+		await page.addInitScript(() => {
+			if (navigator.storage) navigator.storage.persist = async () => false;
+		});
+		await gotoStudio(page);
+		await page.evaluate(() => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify('# My deck\n\nMy own words.\n')));
+		await onTurn(page);
+		await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+		const sides = (s: string) =>
+			page.locator(s).evaluate((el) => {
+				const r = el.getBoundingClientRect();
+				return [Math.round(r.left), Math.round(r.right)];
+			});
+		for (const width of [360, 375, 390]) {
+			await page.setViewportSize({ width, height: 800 });
+			await expect.poll(async () => [await sides('.vetrina-caption'), await sides('[data-sonner-toast]')].map(String).join(' and '), { message: `${width} px` }).toMatch(/^(\d+,\d+) and \1$/);
+		}
+	});
 });
 
 test("in the Playground the bar is off Prev and Next before the tour's first words @crosswidth @webkit-phone @webkit-tablet", async ({ page }) => {
