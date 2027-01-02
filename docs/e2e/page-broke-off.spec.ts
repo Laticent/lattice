@@ -63,6 +63,24 @@ for (const path of ['/', '/studio/', '/playground/']) {
 	});
 }
 
+test('@crosswidth @gecko @webkit-tablet Close takes the line away, and it stays away when the rest comes in', async ({ page }) => {
+	const { server, origin, release } = await site(half, true);
+	try {
+		const seen = opens(page);
+		await visit(page, `${origin}/`);
+		await expect(line(page)).toBeVisible({ timeout: 30_000 });
+		await line(page).getByRole('button', { name: 'Close' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(line(page)).toHaveCount(0);
+		release();
+		await expect(page.locator('#page-end')).toBeAttached();
+		await expect(line(page)).toHaveCount(0);
+		expect(seen).toHaveLength(1);
+	} finally {
+		stop(server);
+	}
+});
+
 // Both are kept back for good, not cut: a cut also takes along what the browser has not read yet.
 const markEnd = (body: Buffer) => {
 	const at = body.indexOf('id="page-end"');

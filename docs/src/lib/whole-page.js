@@ -2,7 +2,7 @@
 // ever starts: its scripts are named at its end. And no browser says so. Chromium and WebKit leave the page "loading" for good, as if
 // it were only slow; Firefox calls it parsed (measured over HTTP/1 and HTTP/2, 2026-12-31). So a page carries a mark after
 // the last thing a person would miss, and one that lacks it and got nothing new for 8 s or more shows a line at its foot. The line leaves
-// when the mark comes in after all. What follows the mark is only our own diagnostics: a page that works never shows the line.
+// when the mark comes in after all. After it come only our diagnostics and a head start for the engine.
 //
 // WHY 8 s, and why five times as long as the page has taken so far when that is more: a browser shows nothing of a tag until it has all
 // of it, and the Playground carries 87 of its 118 KB in one, 4.6 times what comes before it. So on a slow line a page that keeps coming
