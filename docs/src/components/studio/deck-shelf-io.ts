@@ -31,7 +31,7 @@ export function shelfEngine(): Promise<DeckVault | null> {
 		const vault = await studioVault();
 		if (!vault) return null;
 		const pages = async () => new Set([...(await heldLocks())].filter((n) => n.startsWith(TAB_LOCK)).map((n) => n.slice(TAB_LOCK.length)));
-		engine = new Engine({ vault, records: typedRecords({ early: shelfOf().early(), pages, session: typeof sessionStorage === 'undefined' ? undefined : sessionStorage, spare: shelfOf().BOOT_SRC_LS }) });
+		engine = new Engine({ vault, records: typedRecords({ early: shelfOf().early(), pages, session: typeof sessionStorage === 'undefined' ? undefined : sessionStorage, spare: shelfOf().BOOT_SRC_LS, full: shelfOf().noRoom }) });
 		return engine;
 	})().catch(() => {
 		engineP = null;

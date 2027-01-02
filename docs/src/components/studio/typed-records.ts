@@ -81,10 +81,11 @@ export type TypedRecordsDeps = {
 	session?: Storage;
 	/** A cache in `local` that may go to make room. */
 	spare?: string;
+	full?: Stores['full'];
 	now?: () => number;
 };
 
-export function typedRecords({ early, pages, local = localStorage, session, spare, now = Date.now }: TypedRecordsDeps): TypedRecords {
+export function typedRecords({ early, pages, local = localStorage, session, spare, full, now = Date.now }: TypedRecordsDeps): TypedRecords {
 	const { page } = early;
 	const mine = `${TYPED_PREFIX}${page}-`;
 	const stores: Stores = { local, session, spare };
@@ -127,7 +128,9 @@ export function typedRecords({ early, pages, local = localStorage, session, spar
 				dropText(stores, mine + deck);
 				return true;
 			}
-			return keepText(stores, mine + deck, `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`);
+			const kept = keepText(stores, mine + deck, `${VERSION} ${now()} ${w.from} ${w.sum}\n${toText(w.update)}`);
+			if (!kept) full?.(deck);
+			return kept;
 		},
 		expire(r) {
 			if (now() - r.at > KEEP_MS) drop(r.key);

@@ -40,6 +40,8 @@ export type Stores = {
 	session?: Pick<Storage, 'setItem' | 'removeItem'>;
 	/** A cache in `local` that may go to make room. */
 	spare?: string;
+	/** None had room for what is typed in `deck`. */
+	full?: (deck: string) => void;
 };
 export function keepText({ local, session, spare }: Stores, key: string, value: string): boolean {
 	const tries = [() => local.setItem(key, value), () => (spare && local.removeItem(spare), local.setItem(key, value)), () => session?.setItem(key, value)];
@@ -72,7 +74,7 @@ export function earlyTyped(page: string, stores: Stores) {
 	const known = new Map<string, { text: string; early: Early }[]>();
 	const knownOf = (deck: string, text: string | undefined): Early | undefined => known.get(deck)?.find((k) => k.text === text)?.early;
 	const learn = (deck: string, text: string, early: Early, shown?: string) => void known.set(deck, [{ text, early }, ...(known.get(deck) ?? []).filter((k) => k.text === shown && k.text !== text)]);
-	const write = (name: string, deck: string, list: Early[], sum: string) => keepText(stores, `${EARLY_PREFIX}${name}-${deck}`, JSON.stringify({ v: 1, at: Date.now(), sum, list }));
+	const write = (name: string, deck: string, list: Early[], sum: string) => keepText(stores, `${EARLY_PREFIX}${name}-${deck}`, JSON.stringify({ v: 1, at: Date.now(), sum, list })) || stores.full?.(deck);
 	const drop = (deck: string) => {
 		typed.delete(deck);
 		dropText(stores, `${EARLY_PREFIX}${page}-${deck}`);

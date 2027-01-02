@@ -622,6 +622,11 @@ const vaultText = new Map<string, string>();
  *  not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
+/** A deck beside the open one (the copy of what a live session could not take) is not on the screen: a reload before its save lands
+ *  would lose it, so the person is told at once. */
+const noRoom = (deck: string): void => {
+	if (deck !== openDeckId()) reportSourceWriteError(deck, Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
+};
 /** What this page typed and no doc has yet. A new one for each page. */
 const newEarly = () =>
 	earlyTyped(newPageName(), {
@@ -632,6 +637,7 @@ const newEarly = () =>
 			return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
 		},
 		spare: BOOT_SRC_LS,
+		full: noRoom,
 	});
 let early = newEarly();
 /** Decks this tab opened before the vault gave it their text: a deck too big for the boot cache, or one the cache could not
@@ -989,7 +995,7 @@ export const shelfInternals = {
 	},
 	/** What this page typed and no doc has yet. */
 	early: () => early,
-	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
+	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), noRoom, loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
 	resetTabDeck: () => {
 		tabDeckInMemory = null;

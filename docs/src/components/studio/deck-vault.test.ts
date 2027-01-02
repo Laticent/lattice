@@ -2751,3 +2751,92 @@ describe('a deck that opens before its text', () => {
 		expect(textAwaited('deck-a')).toBe(false);
 	});
 });
+
+// What a live session could not take goes into a deck of its own, which is not on screen: no startup copy holds it, so a reload
+// before its save landed lost the last letters (StudioShell `keepCopy`).
+describe('a copy saved beside the open deck, when a reload cuts its save off', () => {
+	/** As `keepCopy` does: a deck is made at the first letter, and its text saved at each one. */
+	const copy = (title: string, body: string, id?: string) => {
+		const to = id ?? createDeck(title, body).id;
+		expect(saveSource(to, body)).toBe(true);
+		return to;
+	};
+	const Q = '# Talk (my copy)\n\nBody.Q\n';
+	const QRS = '# Talk (my copy)\n\nBody.QRS\n';
+	const next = async () => {
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+	};
+	const cutOff = async (when?: (data: unknown) => boolean) => {
+		const hung = hangWrites(when);
+		return { ...hung, cut: async () => { await hung.reached; await handOff(); hung.restore(); await next(); } };
+	};
+
+	it('has every letter when the first save landed and the next did not', async () => {
+		await vaultOnDeckA();
+		const id = copy('Talk', Q);
+		await deckVaultSettled();
+		expect(recorded(id), 'a save that landed leaves nothing kept').toEqual([]);
+		const hung = await cutOff();
+		copy('Talk', QRS, id);
+		await hung.cut();
+		expect(await text(deckPath(id))).toBe(QRS);
+		expect(loadSource(id)).toBe(QRS);
+	});
+	it('is there, and on the list, when not even its first save landed; so are two at once', async () => {
+		await vaultOnDeckA();
+		const hung = await cutOff();
+		const one = copy('Talk', Q);
+		const two = copy('Other', '# Other (my copy)\n\nX\n');
+		copy('Talk', QRS, one);
+		await hung.cut();
+		expect(await text(deckPath(one))).toBe(QRS);
+		expect(await text(deckPath(two))).toBe('# Other (my copy)\n\nX\n');
+		expect(loadDeckList().map((d) => d.id)).toEqual(expect.arrayContaining([one, two]));
+	});
+	it('stays gone when it was deleted before the next start', async () => {
+		await vaultOnDeckA();
+		const hung = hangWrites();
+		const id = copy('Talk', Q);
+		await hung.reached;
+		await handOff();
+		expect(recorded(id)).toHaveLength(1);
+		hung.restore();
+		mem.set(INDEX, JSON.stringify(JSON.parse(mem.get(INDEX) as string).filter((e: { id: string }) => e.id !== id)));
+		await next();
+		expect(await exists(deckPath(id))).toBe(false);
+	});
+	it('says the storage is full when its text cannot be kept, and still saves it', async () => {
+		await vaultOnDeckA();
+		const heard: string[] = [];
+		const stop = onSourceWriteError(({ deckId, error }) => heard.push(`${deckId} ${(error as Error).name}`));
+		const set = localStorage.setItem;
+		localStorage.setItem = (k: string, v: string) => {
+			if (/-(typed|early)-/.test(k)) throw new DOMException('full', 'QuotaExceededError');
+			set.call(localStorage, k, v);
+		};
+		try {
+			const id = copy('Talk', Q);
+			await deckVaultSettled();
+			expect(new Set(heard)).toEqual(new Set([`${id} QuotaExceededError`]));
+			expect(await text(deckPath(id))).toBe(Q);
+		} finally {
+			localStorage.setItem = set;
+			stop();
+		}
+	});
+	it('says so when the vault refuses it, and the next start saves it', async () => {
+		const realWrite = await vaultOnDeckA();
+		const heard: string[] = [];
+		const stop = onSourceWriteError(({ deckId }) => heard.push(deckId));
+		vault.write = (() => Promise.reject(Object.assign(new Error('quota'), { name: 'QuotaExceededError' }))) as never;
+		const id = copy('Talk', Q);
+		await deckVaultSettled();
+		stop();
+		expect(heard).toContain(id);
+		vault.write = realWrite;
+		await next();
+		expect(await text(deckPath(id))).toBe(Q);
+	});
+});
