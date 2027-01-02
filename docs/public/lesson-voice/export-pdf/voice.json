@@ -6,14 +6,14 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 103824,
+	"bytes": 73872,
 	"lines": [
 		{
-			"key": "404eb204308c",
-			"text": "Everything you can send someone is under Share. Click Share.",
-			"file": "404eb204308c.mp3",
-			"bytes": 23760,
-			"speechMs": 3890,
+			"key": "5069632fc7bd",
+			"text": "Everything you can send someone is under Share. Press Share.",
+			"file": "5069632fc7bd.mp3",
+			"bytes": 23616,
+			"speechMs": 3866,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,353 +24,185 @@
 								"display": "Everything",
 								"spoken": "Everything",
 								"start": 0,
-								"end": 784,
+								"end": 779,
 								"charOffset": 0
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 784,
-								"end": 980,
+								"start": 779,
+								"end": 974,
 								"charOffset": 11
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 980,
-								"end": 1176,
+								"start": 974,
+								"end": 1168,
 								"charOffset": 15
 							},
 							{
 								"display": "send",
 								"spoken": "send",
-								"start": 1176,
-								"end": 1372,
+								"start": 1168,
+								"end": 1363,
 								"charOffset": 19
 							},
 							{
 								"display": "someone",
 								"spoken": "someone",
-								"start": 1372,
-								"end": 1763,
+								"start": 1363,
+								"end": 1753,
 								"charOffset": 24
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 1763,
-								"end": 1959,
+								"start": 1753,
+								"end": 1947,
 								"charOffset": 32
 							},
 							{
 								"display": "under",
 								"spoken": "under",
-								"start": 1959,
-								"end": 2351,
+								"start": 1947,
+								"end": 2337,
 								"charOffset": 35
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 2351,
-								"end": 2576,
+								"start": 2337,
+								"end": 2560,
 								"charOffset": 41
 							}
 						],
 						"start": 0,
-						"end": 2944,
+						"end": 2926,
 						"charOffset": 0
 					},
 					{
-						"display": "Click Share.",
+						"display": "Press Share.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 3101,
-								"end": 3297,
+								"display": "Press",
+								"spoken": "Press",
+								"start": 3082,
+								"end": 3277,
 								"charOffset": 48
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 3297,
-								"end": 3522,
+								"start": 3277,
+								"end": 3500,
 								"charOffset": 54
 							}
 						],
-						"start": 3101,
-						"end": 3890,
+						"start": 3082,
+						"end": 3866,
 						"charOffset": 48
 					}
 				],
-				"duration": 3890
+				"duration": 3866
 			}
 		},
 		{
-			"key": "18953278e554",
-			"text": "I’ll open Share for you.",
-			"file": "18953278e554.mp3",
-			"bytes": 8064,
-			"speechMs": 1276,
+			"key": "761c994ba3d8",
+			"text": "Press PDF.",
+			"file": "761c994ba3d8.mp3",
+			"bytes": 6336,
+			"speechMs": 1002,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "I’ll open Share for you.",
+						"display": "Press PDF.",
 						"words": [
 							{
-								"display": "I’ll",
-								"spoken": "I’ll",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 159,
-								"charOffset": 0
-							},
-							{
-								"display": "open",
-								"spoken": "open",
-								"start": 159,
-								"end": 477,
-								"charOffset": 5
-							},
-							{
-								"display": "Share",
-								"spoken": "Share",
-								"start": 477,
-								"end": 636,
-								"charOffset": 10
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 636,
-								"end": 795,
-								"charOffset": 16
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 795,
-								"end": 977,
-								"charOffset": 20
-							}
-						],
-						"start": 0,
-						"end": 1276,
-						"charOffset": 0
-					}
-				],
-				"duration": 1276
-			}
-		},
-		{
-			"key": "7b356ed983c0",
-			"text": "Click PDF.",
-			"file": "7b356ed983c0.mp3",
-			"bytes": 6624,
-			"speechMs": 1050,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Click PDF.",
-						"words": [
-							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 0,
-								"end": 174,
+								"end": 166,
 								"charOffset": 0
 							},
 							{
 								"display": "PDF.",
 								"spoken": "PDF.",
-								"start": 174,
-								"end": 723,
+								"start": 166,
+								"end": 690,
 								"charOffset": 6
 							}
 						],
 						"start": 0,
-						"end": 1050,
+						"end": 1002,
 						"charOffset": 0
 					}
 				],
-				"duration": 1050
+				"duration": 1002
 			}
 		},
 		{
-			"key": "65d20b2676e6",
-			"text": "I’ll open the PDF options for you.",
-			"file": "65d20b2676e6.mp3",
-			"bytes": 11232,
-			"speechMs": 1820,
+			"key": "e9740bd1150c",
+			"text": "When you’re ready, press Download PDF.",
+			"file": "e9740bd1150c.mp3",
+			"bytes": 16128,
+			"speechMs": 2617,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "I’ll open the PDF options for you.",
+						"display": "When you’re ready, press Download PDF.",
 						"words": [
 							{
-								"display": "I’ll",
-								"spoken": "I’ll",
+								"display": "When",
+								"spoken": "When",
 								"start": 0,
-								"end": 140,
+								"end": 199,
 								"charOffset": 0
 							},
 							{
-								"display": "open",
-								"spoken": "open",
-								"start": 140,
-								"end": 419,
+								"display": "you’re",
+								"spoken": "you’re",
+								"start": 199,
+								"end": 398,
 								"charOffset": 5
 							},
 							{
-								"display": "the",
-								"spoken": "the",
-								"start": 419,
-								"end": 559,
-								"charOffset": 10
+								"display": "ready,",
+								"spoken": "ready,",
+								"start": 398,
+								"end": 825,
+								"charOffset": 12
 							},
 							{
-								"display": "PDF",
-								"spoken": "PDF",
-								"start": 559,
-								"end": 978,
-								"charOffset": 14
-							},
-							{
-								"display": "options",
-								"spoken": "options",
-								"start": 978,
-								"end": 1258,
-								"charOffset": 18
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 1258,
-								"end": 1397,
-								"charOffset": 26
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1397,
-								"end": 1558,
-								"charOffset": 30
-							}
-						],
-						"start": 0,
-						"end": 1820,
-						"charOffset": 0
-					}
-				],
-				"duration": 1820
-			}
-		},
-		{
-			"key": "68fe7fe7eaf4",
-			"text": "Choose whether comments come along as sticky notes, then click Download PDF.",
-			"file": "68fe7fe7eaf4.mp3",
-			"bytes": 26352,
-			"speechMs": 4340,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Choose whether comments come along as sticky notes, then click Download PDF.",
-						"words": [
-							{
-								"display": "Choose",
-								"spoken": "Choose",
-								"start": 0,
-								"end": 188,
-								"charOffset": 0
-							},
-							{
-								"display": "whether",
-								"spoken": "whether",
-								"start": 188,
-								"end": 563,
-								"charOffset": 7
-							},
-							{
-								"display": "comments",
-								"spoken": "comments",
-								"start": 563,
-								"end": 938,
-								"charOffset": 15
-							},
-							{
-								"display": "come",
-								"spoken": "come",
-								"start": 938,
-								"end": 1125,
-								"charOffset": 24
-							},
-							{
-								"display": "along",
-								"spoken": "along",
-								"start": 1125,
-								"end": 1500,
-								"charOffset": 29
-							},
-							{
-								"display": "as",
-								"spoken": "as",
-								"start": 1500,
-								"end": 1688,
-								"charOffset": 35
-							},
-							{
-								"display": "sticky",
-								"spoken": "sticky",
-								"start": 1688,
-								"end": 2063,
-								"charOffset": 38
-							},
-							{
-								"display": "notes,",
-								"spoken": "notes,",
-								"start": 2063,
-								"end": 2465,
-								"charOffset": 45
-							},
-							{
-								"display": "then",
-								"spoken": "then",
-								"start": 2648,
-								"end": 2835,
-								"charOffset": 52
-							},
-							{
-								"display": "click",
-								"spoken": "click",
-								"start": 2835,
-								"end": 3023,
-								"charOffset": 57
+								"display": "press",
+								"spoken": "press",
+								"start": 1020,
+								"end": 1219,
+								"charOffset": 19
 							},
 							{
 								"display": "Download",
 								"spoken": "Download",
-								"start": 3023,
-								"end": 3398,
-								"charOffset": 63
+								"start": 1219,
+								"end": 1617,
+								"charOffset": 25
 							},
 							{
 								"display": "PDF.",
 								"spoken": "PDF.",
-								"start": 3398,
-								"end": 3988,
-								"charOffset": 72
+								"start": 1617,
+								"end": 2243,
+								"charOffset": 34
 							}
 						],
 						"start": 0,
-						"end": 4340,
+						"end": 2617,
 						"charOffset": 0
 					}
 				],
-				"duration": 4340
+				"duration": 2617
 			}
 		},
 		{
