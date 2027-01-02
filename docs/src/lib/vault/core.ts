@@ -37,7 +37,7 @@
  * scan and the blob sweep hold it EXCLUSIVE, so neither can see a blob between its put and its commit and
  * mistake it for an orphan. Two writers storing the same new blob take a per-blob exclusive lock.
  */
-import { type BlobStore, defaultLocks, holds, type IndexStore, type Locks, type Plan } from './backing';
+import { type BlobStore, defaultLocks, holds, type IndexStore, type Locks, type Plan, VAULT_LOCK } from './backing';
 import { kindOf, normalizePath, sha256, toBytes } from './path';
 import { type Change, type Entry, type JournalRecord, type ListOptions, type Meta, type PurgeOptions, type Rec, type RecoveryReport, type RemoveOptions, VaultError, type VaultHandle } from './types';
 
@@ -65,7 +65,8 @@ class ReadFailed extends Error {
 	}
 }
 
-export const VAULT_LOCK = 'feybon-vault';
+export { VAULT_LOCK };
+
 const SEQ_LOCK = 'feybon-vault:seq';
 
 export interface ChannelLike {

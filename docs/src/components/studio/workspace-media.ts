@@ -23,7 +23,7 @@
 
 import { cleanAsync } from '@laticent/lastra';
 import { cleanLine, isIsoDate } from './media-edit';
-import { isIsoVideo, isMediaName, isPosterDataUrl, LIBRARY_SCOPE, listMedia, MAX_ALIASES, MAX_MEDIA_FILE_BYTES, type MediaRecord, namesOf, saveMedia, setMediaScope, sniffImageMime, sniffVideoMime, uniqueName } from './media-store';
+import { isIsoVideo, isMediaName, isPosterDataUrl, LIBRARY_SCOPE, listMedia, MAX_ALIASES, MAX_MEDIA_FILE_BYTES, type MediaRecord, MediaStalledError, namesOf, saveMedia, setMediaScope, sniffImageMime, sniffVideoMime, uniqueName } from './media-store';
 import { declaredInflatedBytes, jsonGuard, readBudget, readBytesBudget } from './zip-limits';
 
 export const MEDIA_INDEX = 'media.json';
@@ -194,6 +194,9 @@ type Held = { id: string; name: string; names: string[]; scope: string; size: nu
 /** A photo that came back under a different name than the backup gave it, and which backup scope it was in. */
 export type MediaRename = { from: string; to: string; scope: string };
 
+/** Why a photo did not come back, as the end of a line that names it. */
+const whyNotSaved = (e: unknown): string => (e instanceof MediaStalledError ? e.why : String((e as Error)?.message || 'it could not be saved').replace(/^Can't add — /, '').slice(0, 120));
+
 export type RestoreContext = {
 	/** The deck ids the backup itself holds. A deck-scoped photo returns only for one of these. */
 	backupDeckIds: ReadonlySet<string>;
@@ -260,7 +263,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 	let totalRead = 0;
 	let restored = 0;
 	let shared = 0;
-	let exhausted = false;
+	let stopped = ''; // why no photo after this one is read: over the size limit, or the browser's storage went silent
 
 	for (const raw of rows as Partial<MediaRow>[]) {
 		const label = typeof raw?.name === 'string' ? raw.name : '(unnamed)';
@@ -269,8 +272,8 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 		// name is not read and not reported: it is not part of what the file said it was.
 		// A row also answers to its aliases: a deck that still writes an old name is carried by the photo's current one.
 		if (opts.only && !(typeof raw?.name === 'string' && [raw.name, ...(Array.isArray(raw.aliases) ? raw.aliases : [])].some((n) => typeof n === 'string' && opts.only?.has(n.toLowerCase())))) continue;
-		if (exhausted) {
-			skip(overTotal);
+		if (stopped) {
+			skip(stopped);
 			continue;
 		}
 		if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !isMediaName(raw.name)) {
@@ -326,8 +329,8 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 			continue;
 		}
 		if (totalRead + declared > maxTotal) {
-			exhausted = true;
-			skip(overTotal);
+			stopped = overTotal;
+			skip(stopped);
 			continue;
 		}
 		// Each photo gets its OWN reader, capped at one photo's size, so an entry that understates its size
@@ -347,8 +350,8 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 		}
 		totalRead += bytes.length;
 		if (totalRead > maxTotal) {
-			exhausted = true;
-			skip(overTotal);
+			stopped = overTotal;
+			skip(stopped);
 			continue;
 		}
 		// A backup is a file from anyone, and the zip's own type label is only a label: a row that says PNG
@@ -466,7 +469,8 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 		} catch (e) {
 			// A rename that did not land is not a rename.
 			if (name !== raw.name) renames.pop();
-			skip(String((e as Error)?.message || 'it could not be saved').replace(/^Can't add — /, '').slice(0, 120));
+			if (e instanceof MediaStalledError) stopped = e.why;
+			skip(whyNotSaved(e));
 		}
 	}
 	// A backup of thousands of bad rows must not become a toast of thousands of lines.

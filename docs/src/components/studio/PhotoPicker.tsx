@@ -22,7 +22,7 @@ import { notify } from '@/lib/notify';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import type { AssetChoice } from './editor-complete';
 import { MEDIA_ACCEPT, type PhotoFormat } from './media-import';
-import { importPhotoBatch } from './media-import-batch';
+import { importPhotoBatch, showSaved } from './media-import-batch';
 import { LIBRARY_SCOPE } from './media-store';
 import { assetChoices, ensureAssetAlts, ensureAssetUrls, onAssetUrlsChanged, refreshAssetUrls } from './media-urls';
 import { PhotoFormatDialog } from './PhotoFormatDialog';
@@ -60,9 +60,10 @@ export function PhotoPicker({ open, onOpenChange, onPick, onOpenLibrary }: { ope
 			if (failed.length) notify(failed.slice(0, 2).join(' ') + (failed.length > 2 ? ` (+${failed.length - 2} more)` : ''));
 			if (!saved.length) return;
 			void askToKeepStorage({ warn: false });
-			await refreshAssetUrls();
-			const described = await ensureAssetAlts();
+			const described = await showSaved(refreshAssetUrls().then(ensureAssetAlts));
 			onPick({ name: saved[0], caption: described[saved[0]] ?? null });
+		} catch (e) {
+			notify((e as Error).message);
 		} finally {
 			setAdding(false);
 		}

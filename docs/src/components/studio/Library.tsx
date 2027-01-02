@@ -29,9 +29,9 @@ import { deckIdsOf, landingAfterSave } from './library-decks';
 import { deleteShelfRecord, restoreShelfDelete, type ShelfKind, stagedShelfIds, stageShelfDelete, takeShelfDelete } from './library-staged-delete';
 import { MediaCard } from './MediaCard';
 import { decksUsingRecord, removeMediaAlias, updateMediaDetails } from './media-edit';
-import { classifyMedia, importVideo, MediaImportError, type PhotoFormat, uniqueName } from './media-import';
-import { importPhotoBatch } from './media-import-batch';
-import { LIBRARY_SCOPE, listMedia, MEDIA_REFUSAL_PREFIX, type MediaRecord, namesOf, onMediaSynced, saveMedia, setMediaScope, visibleMedia } from './media-store';
+import { classifyMedia, importVideo, type PhotoFormat, uniqueName } from './media-import';
+import { importPhotoBatch, refuse } from './media-import-batch';
+import { LIBRARY_SCOPE, listMedia, type MediaRecord, namesOf, onMediaSynced, saveMedia, setMediaScope, takenNames, visibleMedia } from './media-store';
 import { MOTION_PALETTE_STYLE } from './motion/palette-fallback';
 import { PhotoFormatDialog } from './PhotoFormatDialog';
 import { LIBRARY_HEADER, LIBRARY_KINDS, LIBRARY_OVERFLOW, LIBRARY_SECTIONS, type LibraryFilter, type LibrarySection, libraryIconOnly, sectionFilter, sectionOf } from './panel-shells';
@@ -690,12 +690,13 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		const scope = addScope === 'deck' && activeDeckId ? activeDeckId : LIBRARY_SCOPE;
 		markFresh();
 		setBusy('Adding…');
-		const taken = new Set((await listMedia()).map((a) => a.name));
+		let taken: Set<string> | undefined;
 		let n = 0;
 		const failed: string[] = [];
 		try {
-			for (const file of picked) {
+			for (const [i, file] of picked.entries()) {
 				try {
+					taken ??= await takenNames();
 					const rec = await importVideo(file, scope);
 					rec.name = uniqueName(rec.name, taken);
 					await saveMedia(rec, Date.now());
@@ -703,8 +704,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					n++;
 				} catch (e) {
 					console.warn('feybon: could not add a video', file.name, e);
-					const msg = String((e as Error)?.message ?? '');
-					failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
+					if (refuse(failed, e, file, picked.length - i - 1)) break;
 				}
 			}
 			reload();
