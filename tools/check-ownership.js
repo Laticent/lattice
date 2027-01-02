@@ -15948,7 +15948,7 @@ function checkChangelogFragments(errors) {
  * It also holds the publish set (tools/release-packages.js): every workspace package publishes,
  * is held back by `.changeset/config.json` `ignore`, or is private, and the two lists agree. A
  * public package in neither list would publish the first time anyone cut a release. This is the
- * default check; the release runs the strict one, which also requires all thirteen to be public.
+ * default check; the release runs the strict one, which also requires every one of them to be public.
  */
 function checkChangesets(errors) {
   for (const problem of changesetProblems()) errors.push(problem);
