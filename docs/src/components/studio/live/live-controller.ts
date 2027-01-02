@@ -2921,6 +2921,13 @@ export class LiveController {
 		w.timer = setTimeout(() => this.askClipNow(h), CLIP_RETRY_MS);
 	}
 
+	/** Member: a clip that arrives shows the presenter is still packing, one at a time, so the sentences behind it start
+	 *  their tries again. Counted from the first ask alone, a slow computer's last sentences were given up on while it
+	 *  was still working toward them, and they played silent. */
+	private restartClipTries() {
+		for (const other of this.clipWait.values()) other.tries = 0;
+	}
+
 	/** Member: the host's answer to a request. Only what was asked for, from the presenter, bounded. */
 	private takeClip(p: Extract<Post, { k: 'clip' }>) {
 		if (typeof p.h !== 'string' || !CLIP_HASH.test(p.h) || typeof p.d !== 'string') return;
@@ -2950,10 +2957,7 @@ export class LiveController {
 		this.clipHaveBytes += bytes.length;
 		this.clipWait.delete(p.h);
 		if (w.timer) clearTimeout(w.timer);
-		// A clip that arrives shows the presenter is still packing, one at a time: the sentences behind it start
-		// their tries again. Counted from the first ask alone, a slow computer's last sentences were given up on
-		// while it was still working toward them, and they played silent.
-		for (const other of this.clipWait.values()) other.tries = 0;
+		this.restartClipTries();
 		for (const f of w.subs) f(clip);
 	}
 
