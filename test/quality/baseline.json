@@ -110,14 +110,14 @@
     "studio": {
       "clones": 107,
       "duplicatedLines": 1940,
-      "complexOver15": 207,
+      "complexOver15": 205,
       "worstComplexity": 479,
       "cycles": 0,
       "hubModules": 16
     },
     "tests": {
-      "clones": 2548,
-      "duplicatedLines": 45106,
+      "clones": 2547,
+      "duplicatedLines": 45070,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -125,7 +125,7 @@
     },
     "tools": {
       "clones": 371,
-      "duplicatedLines": 7201,
+      "duplicatedLines": 7185,
       "complexOver15": 402,
       "worstComplexity": 105,
       "cycles": 0,
@@ -394,7 +394,6 @@
     "docs/src/components/studio/studio-filo-persist.ts::write#0": 15,
     "docs/src/components/studio/studio-filo.ts::commitSource#0": 19,
     "docs/src/components/studio/studio-store.ts::importStudioState#0": 23,
-    "docs/src/components/studio/StudioDrawer.tsx::indexRow#0": 16,
     "docs/src/components/studio/StudioShell.tsx::onKey#1": 28,
     "docs/src/components/studio/StudioShell.tsx::openFeybonImport#0": 25,
     "docs/src/components/studio/StudioShell.tsx::runStripAction#0": 15,
