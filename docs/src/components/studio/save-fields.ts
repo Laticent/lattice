@@ -41,7 +41,7 @@ export function useSaveOnClose(save: () => unknown): void {
 /**
  * Save the field being typed in whenever the page is hidden or goes away: tell it that it was left (React hears `onBlur` from
  * `focusout`). A field that the browser already told is told again. Firefox takes the focus away as its tab closes, and on a
- * busy machine it also cuts off the script that runs then, without an error: the save started and never finished (4 to 10 of
+ * busy machine it also cuts off the script that runs then, without an error: the save started and never finished (5 to 12 of
  * 100 closes). A field whose words are saved has nothing to do the second time.
  */
 export function saveFieldsOnHide(): () => void {
