@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T03:59:43Z
+updated: 2027-01-02T05:09:47Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -36,11 +36,11 @@ None.
    - done when: the verdict is GOOD and the page is made.
    - evidence: the run link and the page.
    - verify: every row prints pass
-3. **P1 · Record the 20 corrected lines, then the card**
-   - why: reworded after the fact check.
-   - where: `tours/lines.ts`; the Tours desk records after the owner's yes.
-   - done when: `--check` is clean and the card is posted.
-   - evidence: the check's output.
+3. **P1 · The card**
+   - why: the 20 corrected lines are recorded, wording approved by the owner (event c47317f9).
+   - where: the clips are in `docs/public/lesson-voice/`; `SHARE.link` waits for the owner.
+   - done when: the card is posted.
+   - evidence: `node tools/record-lesson-voice.mjs --check` is clean.
    - verify: `npm run queue:precheck`
 
 ## Gotchas met
