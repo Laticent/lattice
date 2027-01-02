@@ -16,7 +16,7 @@ import { expect, gotoStudio, test } from './studio-fixture';
 //
 // THE REFLOW IS NOW THE SPEC'S, NOT A TOUR'S. The tours that closed a panel under a live ring
 // became Studio lessons (2026-10-05-studio-lessons.md), and no lesson does. So the spec runs a
-// lesson whose last beat circles the preview ("How do I switch light or dark?") and, from inside
+// lesson whose last beat circles the preview ("How do I switch the Studio to light or dark?") and, from inside
 // the page, presses Collapse editor the frame the ring first appears: a programmatic `click()`, so
 // Vetrina does not read it as the user taking over. The pane then reflows under a live ring, which
 // is the defect's mechanism, and by a wider margin than the original (the preview moves from
@@ -116,7 +116,7 @@ test('a spotlight cue never disagrees with the pane it circles', async ({ page }
 	// Start the lesson from search, the way a user does, and let it run untouched.
 	await page.keyboard.press('ControlOrMeta+k');
 	await page.getByPlaceholder('Search or run a command…').fill('dark');
-	await page.getByRole('option', { name: 'How do I switch light or dark?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	await expect(page.locator('.vetrina-stage')).toBeVisible();
 	await expect(page.locator('.vetrina-stage')).toHaveCount(0, { timeout: 120_000 });
 

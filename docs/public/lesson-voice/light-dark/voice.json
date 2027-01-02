@@ -6,435 +6,793 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 85104,
+	"bytes": 164880,
 	"lines": [
 		{
-			"key": "fcedf8f889f9",
-			"text": "Light or dark changes the Studio and your slides with it, unless a deck sets its own.",
-			"file": "fcedf8f889f9.mp3",
-			"bytes": 33696,
-			"speechMs": 5557,
+			"key": "571dfd0e107f",
+			"text": "The sun and the moon switch the Studio between light and dark.",
+			"file": "571dfd0e107f.mp3",
+			"bytes": 23616,
+			"speechMs": 3876,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Light or dark changes the Studio and your slides with it, unless a deck sets its own.",
+						"display": "The sun and the moon switch the Studio between light and dark.",
 						"words": [
 							{
-								"display": "Light",
-								"spoken": "Light",
+								"display": "The",
+								"spoken": "The",
 								"start": 0,
-								"end": 230,
+								"end": 242,
 								"charOffset": 0
 							},
 							{
-								"display": "or",
-								"spoken": "or",
-								"start": 230,
-								"end": 460,
-								"charOffset": 6
-							},
-							{
-								"display": "dark",
-								"spoken": "dark",
-								"start": 460,
-								"end": 690,
-								"charOffset": 9
-							},
-							{
-								"display": "changes",
-								"spoken": "changes",
-								"start": 690,
-								"end": 1151,
-								"charOffset": 14
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1151,
-								"end": 1381,
-								"charOffset": 22
-							},
-							{
-								"display": "Studio",
-								"spoken": "Studio",
-								"start": 1381,
-								"end": 1841,
-								"charOffset": 26
+								"display": "sun",
+								"spoken": "sun",
+								"start": 242,
+								"end": 484,
+								"charOffset": 4
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1841,
-								"end": 2071,
-								"charOffset": 33
-							},
-							{
-								"display": "your",
-								"spoken": "your",
-								"start": 2071,
-								"end": 2301,
-								"charOffset": 37
-							},
-							{
-								"display": "slides",
-								"spoken": "slides",
-								"start": 2301,
-								"end": 2762,
-								"charOffset": 42
-							},
-							{
-								"display": "with",
-								"spoken": "with",
-								"start": 2762,
-								"end": 2992,
-								"charOffset": 49
-							},
-							{
-								"display": "it,",
-								"spoken": "it,",
-								"start": 2992,
-								"end": 3256,
-								"charOffset": 54
-							},
-							{
-								"display": "unless",
-								"spoken": "unless",
-								"start": 3480,
-								"end": 3940,
-								"charOffset": 58
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 3940,
-								"end": 4171,
-								"charOffset": 65
-							},
-							{
-								"display": "deck",
-								"spoken": "deck",
-								"start": 4171,
-								"end": 4401,
-								"charOffset": 67
-							},
-							{
-								"display": "sets",
-								"spoken": "sets",
-								"start": 4401,
-								"end": 4631,
-								"charOffset": 72
-							},
-							{
-								"display": "its",
-								"spoken": "its",
-								"start": 4631,
-								"end": 4861,
-								"charOffset": 77
-							},
-							{
-								"display": "own.",
-								"spoken": "own.",
-								"start": 4861,
-								"end": 5125,
-								"charOffset": 81
-							}
-						],
-						"start": 0,
-						"end": 5557,
-						"charOffset": 0
-					}
-				],
-				"duration": 5557
-			}
-		},
-		{
-			"key": "b9df117cfc6a",
-			"text": "Click the light and dark switch.",
-			"file": "b9df117cfc6a.mp3",
-			"bytes": 12960,
-			"speechMs": 2092,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Click the light and dark switch.",
-						"words": [
-							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 0,
-								"end": 261,
-								"charOffset": 0
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 261,
-								"end": 521,
-								"charOffset": 6
-							},
-							{
-								"display": "light",
-								"spoken": "light",
-								"start": 521,
-								"end": 782,
-								"charOffset": 10
-							},
-							{
-								"display": "and",
-								"spoken": "and",
-								"start": 782,
-								"end": 1043,
-								"charOffset": 16
-							},
-							{
-								"display": "dark",
-								"spoken": "dark",
-								"start": 1043,
-								"end": 1304,
-								"charOffset": 20
-							},
-							{
-								"display": "switch.",
-								"spoken": "switch.",
-								"start": 1304,
-								"end": 1602,
-								"charOffset": 25
-							}
-						],
-						"start": 0,
-						"end": 2092,
-						"charOffset": 0
-					}
-				],
-				"duration": 2092
-			}
-		},
-		{
-			"key": "87413b684a5d",
-			"text": "On this screen the switch is in the menu. I’ll flip it for you.",
-			"file": "87413b684a5d.mp3",
-			"bytes": 20016,
-			"speechMs": 3285,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "On this screen the switch is in the menu.",
-						"words": [
-							{
-								"display": "On",
-								"spoken": "On",
-								"start": 0,
-								"end": 165,
-								"charOffset": 0
-							},
-							{
-								"display": "this",
-								"spoken": "this",
-								"start": 165,
-								"end": 331,
-								"charOffset": 3
-							},
-							{
-								"display": "screen",
-								"spoken": "screen",
-								"start": 331,
-								"end": 496,
+								"start": 484,
+								"end": 726,
 								"charOffset": 8
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 496,
-								"end": 662,
-								"charOffset": 15
+								"start": 726,
+								"end": 968,
+								"charOffset": 12
+							},
+							{
+								"display": "moon",
+								"spoken": "moon",
+								"start": 968,
+								"end": 1209,
+								"charOffset": 16
 							},
 							{
 								"display": "switch",
 								"spoken": "switch",
-								"start": 662,
-								"end": 827,
-								"charOffset": 19
-							},
-							{
-								"display": "is",
-								"spoken": "is",
-								"start": 827,
-								"end": 993,
-								"charOffset": 26
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 993,
-								"end": 1158,
-								"charOffset": 29
+								"start": 1209,
+								"end": 1451,
+								"charOffset": 21
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1158,
-								"end": 1324,
+								"start": 1451,
+								"end": 1693,
+								"charOffset": 28
+							},
+							{
+								"display": "Studio",
+								"spoken": "Studio",
+								"start": 1693,
+								"end": 2177,
 								"charOffset": 32
 							},
 							{
-								"display": "menu.",
-								"spoken": "menu.",
-								"start": 1324,
-								"end": 1679,
-								"charOffset": 36
-							}
-						],
-						"start": 0,
-						"end": 1990,
-						"charOffset": 0
-					},
-					{
-						"display": "I’ll flip it for you.",
-						"words": [
-							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 2123,
-								"end": 2288,
-								"charOffset": 42
+								"display": "between",
+								"spoken": "between",
+								"start": 2177,
+								"end": 2661,
+								"charOffset": 39
 							},
 							{
-								"display": "flip",
-								"spoken": "flip",
-								"start": 2288,
-								"end": 2454,
+								"display": "light",
+								"spoken": "light",
+								"start": 2661,
+								"end": 2903,
 								"charOffset": 47
 							},
 							{
-								"display": "it",
-								"spoken": "it",
-								"start": 2454,
-								"end": 2619,
-								"charOffset": 52
+								"display": "and",
+								"spoken": "and",
+								"start": 2903,
+								"end": 3144,
+								"charOffset": 53
 							},
 							{
-								"display": "for",
-								"spoken": "for",
-								"start": 2619,
-								"end": 2785,
-								"charOffset": 55
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 2785,
-								"end": 2974,
-								"charOffset": 59
+								"display": "dark.",
+								"spoken": "dark.",
+								"start": 3144,
+								"end": 3422,
+								"charOffset": 57
 							}
 						],
-						"start": 2123,
-						"end": 3285,
-						"charOffset": 42
+						"start": 0,
+						"end": 3876,
+						"charOffset": 0
 					}
 				],
-				"duration": 3285
+				"duration": 3876
 			}
 		},
 		{
-			"key": "06dad9c3f3ac",
-			"text": "Only the colors changed. Press it again to switch back.",
-			"file": "06dad9c3f3ac.mp3",
-			"bytes": 18432,
-			"speechMs": 3022,
+			"key": "1ab4ec7c0ed9",
+			"text": "Press the menu, the three lines at the top right.",
+			"file": "1ab4ec7c0ed9.mp3",
+			"bytes": 19584,
+			"speechMs": 3215,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Only the colors changed.",
+						"display": "Press the menu, the three lines at the top right.",
 						"words": [
 							{
-								"display": "Only",
-								"spoken": "Only",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 321,
+								"end": 212,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 321,
-								"end": 481,
-								"charOffset": 5
+								"start": 212,
+								"end": 425,
+								"charOffset": 6
 							},
 							{
-								"display": "colors",
-								"spoken": "colors",
-								"start": 481,
-								"end": 801,
-								"charOffset": 9
+								"display": "menu,",
+								"spoken": "menu,",
+								"start": 425,
+								"end": 880,
+								"charOffset": 10
 							},
 							{
-								"display": "changed.",
-								"spoken": "changed.",
-								"start": 801,
-								"end": 1145,
+								"display": "the",
+								"spoken": "the",
+								"start": 1087,
+								"end": 1299,
 								"charOffset": 16
+							},
+							{
+								"display": "three",
+								"spoken": "three",
+								"start": 1299,
+								"end": 1512,
+								"charOffset": 20
+							},
+							{
+								"display": "lines",
+								"spoken": "lines",
+								"start": 1512,
+								"end": 1936,
+								"charOffset": 26
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 1936,
+								"end": 2149,
+								"charOffset": 32
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 2149,
+								"end": 2361,
+								"charOffset": 35
+							},
+							{
+								"display": "top",
+								"spoken": "top",
+								"start": 2361,
+								"end": 2573,
+								"charOffset": 39
+							},
+							{
+								"display": "right.",
+								"spoken": "right.",
+								"start": 2573,
+								"end": 2816,
+								"charOffset": 43
 							}
 						],
 						"start": 0,
-						"end": 1446,
+						"end": 3215,
 						"charOffset": 0
-					},
+					}
+				],
+				"duration": 3215
+			}
+		},
+		{
+			"key": "e4f0a26156f6",
+			"text": "Press the moon for dark.",
+			"file": "e4f0a26156f6.mp3",
+			"bytes": 12096,
+			"speechMs": 1960,
+			"leadMs": 46,
+			"track": {
+				"cues": [
 					{
-						"display": "Press it again to switch back.",
+						"display": "Press the moon for dark.",
 						"words": [
 							{
 								"display": "Press",
 								"spoken": "Press",
-								"start": 1576,
-								"end": 1736,
-								"charOffset": 25
+								"start": 0,
+								"end": 279,
+								"charOffset": 0
 							},
 							{
-								"display": "it",
-								"spoken": "it",
-								"start": 1736,
-								"end": 1896,
-								"charOffset": 31
+								"display": "the",
+								"spoken": "the",
+								"start": 279,
+								"end": 558,
+								"charOffset": 6
 							},
 							{
-								"display": "again",
-								"spoken": "again",
-								"start": 1896,
-								"end": 2217,
-								"charOffset": 34
+								"display": "moon",
+								"spoken": "moon",
+								"start": 558,
+								"end": 837,
+								"charOffset": 10
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 837,
+								"end": 1116,
+								"charOffset": 15
+							},
+							{
+								"display": "dark.",
+								"spoken": "dark.",
+								"start": 1116,
+								"end": 1436,
+								"charOffset": 19
+							}
+						],
+						"start": 0,
+						"end": 1960,
+						"charOffset": 0
+					}
+				],
+				"duration": 1960
+			}
+		},
+		{
+			"key": "320a0c2bda10",
+			"text": "Press the sun for light.",
+			"file": "320a0c2bda10.mp3",
+			"bytes": 10080,
+			"speechMs": 1615,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Press the sun for light.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 0,
+								"end": 230,
+								"charOffset": 0
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 230,
+								"end": 460,
+								"charOffset": 6
+							},
+							{
+								"display": "sun",
+								"spoken": "sun",
+								"start": 460,
+								"end": 690,
+								"charOffset": 10
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 690,
+								"end": 920,
+								"charOffset": 14
+							},
+							{
+								"display": "light.",
+								"spoken": "light.",
+								"start": 920,
+								"end": 1183,
+								"charOffset": 18
+							}
+						],
+						"start": 0,
+						"end": 1615,
+						"charOffset": 0
+					}
+				],
+				"duration": 1615
+			}
+		},
+		{
+			"key": "8e4d9e55cee8",
+			"text": "Now go back to your slides. Press here.",
+			"file": "8e4d9e55cee8.mp3",
+			"bytes": 15552,
+			"speechMs": 2532,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Now go back to your slides.",
+						"words": [
+							{
+								"display": "Now",
+								"spoken": "Now",
+								"start": 0,
+								"end": 183,
+								"charOffset": 0
+							},
+							{
+								"display": "go",
+								"spoken": "go",
+								"start": 183,
+								"end": 366,
+								"charOffset": 4
+							},
+							{
+								"display": "back",
+								"spoken": "back",
+								"start": 366,
+								"end": 548,
+								"charOffset": 7
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2217,
-								"end": 2377,
-								"charOffset": 40
+								"start": 548,
+								"end": 731,
+								"charOffset": 12
 							},
 							{
-								"display": "switch",
-								"spoken": "switch",
-								"start": 2377,
-								"end": 2537,
-								"charOffset": 43
+								"display": "your",
+								"spoken": "your",
+								"start": 731,
+								"end": 914,
+								"charOffset": 15
 							},
 							{
-								"display": "back.",
-								"spoken": "back.",
-								"start": 2537,
-								"end": 2721,
-								"charOffset": 50
+								"display": "slides.",
+								"spoken": "slides.",
+								"start": 914,
+								"end": 1306,
+								"charOffset": 20
 							}
 						],
-						"start": 1576,
-						"end": 3022,
-						"charOffset": 25
+						"start": 0,
+						"end": 1649,
+						"charOffset": 0
+					},
+					{
+						"display": "Press here.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1796,
+								"end": 1979,
+								"charOffset": 28
+							},
+							{
+								"display": "here.",
+								"spoken": "here.",
+								"start": 1979,
+								"end": 2189,
+								"charOffset": 34
+							}
+						],
+						"start": 1796,
+						"end": 2532,
+						"charOffset": 28
 					}
 				],
-				"duration": 3022
+				"duration": 2532
+			}
+		},
+		{
+			"key": "af42bf8265d9",
+			"text": "The Studio changed, and this deck follows it. A title slide can look the same in both.",
+			"file": "af42bf8265d9.mp3",
+			"bytes": 31104,
+			"speechMs": 5133,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "The Studio changed, and this deck follows it.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 0,
+								"end": 190,
+								"charOffset": 0
+							},
+							{
+								"display": "Studio",
+								"spoken": "Studio",
+								"start": 190,
+								"end": 571,
+								"charOffset": 4
+							},
+							{
+								"display": "changed,",
+								"spoken": "changed,",
+								"start": 571,
+								"end": 979,
+								"charOffset": 11
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 1165,
+								"end": 1355,
+								"charOffset": 20
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 1355,
+								"end": 1545,
+								"charOffset": 24
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 1545,
+								"end": 1736,
+								"charOffset": 29
+							},
+							{
+								"display": "follows",
+								"spoken": "follows",
+								"start": 1736,
+								"end": 2116,
+								"charOffset": 34
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 2116,
+								"end": 2334,
+								"charOffset": 42
+							}
+						],
+						"start": 0,
+						"end": 2692,
+						"charOffset": 0
+					},
+					{
+						"display": "A title slide can look the same in both.",
+						"words": [
+							{
+								"display": "A",
+								"spoken": "A",
+								"start": 2845,
+								"end": 3035,
+								"charOffset": 46
+							},
+							{
+								"display": "title",
+								"spoken": "title",
+								"start": 3035,
+								"end": 3416,
+								"charOffset": 48
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 3416,
+								"end": 3606,
+								"charOffset": 54
+							},
+							{
+								"display": "can",
+								"spoken": "can",
+								"start": 3606,
+								"end": 3796,
+								"charOffset": 60
+							},
+							{
+								"display": "look",
+								"spoken": "look",
+								"start": 3796,
+								"end": 3987,
+								"charOffset": 64
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3987,
+								"end": 4177,
+								"charOffset": 69
+							},
+							{
+								"display": "same",
+								"spoken": "same",
+								"start": 4177,
+								"end": 4367,
+								"charOffset": 73
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 4367,
+								"end": 4558,
+								"charOffset": 78
+							},
+							{
+								"display": "both.",
+								"spoken": "both.",
+								"start": 4558,
+								"end": 4776,
+								"charOffset": 81
+							}
+						],
+						"start": 2845,
+						"end": 5133,
+						"charOffset": 46
+					}
+				],
+				"duration": 5133
+			}
+		},
+		{
+			"key": "a7b78d5ca68e",
+			"text": "The Studio changed. This deck has its own setting, so your slides stayed as they were.",
+			"file": "a7b78d5ca68e.mp3",
+			"bytes": 28368,
+			"speechMs": 4672,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "The Studio changed.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 0,
+								"end": 180,
+								"charOffset": 0
+							},
+							{
+								"display": "Studio",
+								"spoken": "Studio",
+								"start": 180,
+								"end": 540,
+								"charOffset": 4
+							},
+							{
+								"display": "changed.",
+								"spoken": "changed.",
+								"start": 540,
+								"end": 926,
+								"charOffset": 11
+							}
+						],
+						"start": 0,
+						"end": 1263,
+						"charOffset": 0
+					},
+					{
+						"display": "This deck has its own setting, so your slides stayed as they were.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 1408,
+								"end": 1588,
+								"charOffset": 20
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 1588,
+								"end": 1768,
+								"charOffset": 25
+							},
+							{
+								"display": "has",
+								"spoken": "has",
+								"start": 1768,
+								"end": 1948,
+								"charOffset": 30
+							},
+							{
+								"display": "its",
+								"spoken": "its",
+								"start": 1948,
+								"end": 2128,
+								"charOffset": 34
+							},
+							{
+								"display": "own",
+								"spoken": "own",
+								"start": 2128,
+								"end": 2307,
+								"charOffset": 38
+							},
+							{
+								"display": "setting,",
+								"spoken": "setting,",
+								"start": 2307,
+								"end": 2694,
+								"charOffset": 42
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 2869,
+								"end": 3049,
+								"charOffset": 51
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 3049,
+								"end": 3229,
+								"charOffset": 54
+							},
+							{
+								"display": "slides",
+								"spoken": "slides",
+								"start": 3229,
+								"end": 3588,
+								"charOffset": 59
+							},
+							{
+								"display": "stayed",
+								"spoken": "stayed",
+								"start": 3588,
+								"end": 3768,
+								"charOffset": 66
+							},
+							{
+								"display": "as",
+								"spoken": "as",
+								"start": 3768,
+								"end": 3948,
+								"charOffset": 73
+							},
+							{
+								"display": "they",
+								"spoken": "they",
+								"start": 3948,
+								"end": 4128,
+								"charOffset": 76
+							},
+							{
+								"display": "were.",
+								"spoken": "were.",
+								"start": 4128,
+								"end": 4334,
+								"charOffset": 81
+							}
+						],
+						"start": 1408,
+						"end": 4672,
+						"charOffset": 20
+					}
+				],
+				"duration": 4672
+			}
+		},
+		{
+			"key": "e34670d86d72",
+			"text": "To choose for one deck, set Color Mode in that deck’s settings.",
+			"file": "e34670d86d72.mp3",
+			"bytes": 24480,
+			"speechMs": 4014,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "To choose for one deck, set Color Mode in that deck’s settings.",
+						"words": [
+							{
+								"display": "To",
+								"spoken": "To",
+								"start": 0,
+								"end": 234,
+								"charOffset": 0
+							},
+							{
+								"display": "choose",
+								"spoken": "choose",
+								"start": 234,
+								"end": 468,
+								"charOffset": 3
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 468,
+								"end": 702,
+								"charOffset": 10
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 702,
+								"end": 936,
+								"charOffset": 14
+							},
+							{
+								"display": "deck,",
+								"spoken": "deck,",
+								"start": 936,
+								"end": 1205,
+								"charOffset": 18
+							},
+							{
+								"display": "set",
+								"spoken": "set",
+								"start": 1433,
+								"end": 1667,
+								"charOffset": 24
+							},
+							{
+								"display": "Color",
+								"spoken": "Color",
+								"start": 1667,
+								"end": 2135,
+								"charOffset": 28
+							},
+							{
+								"display": "Mode",
+								"spoken": "Mode",
+								"start": 2135,
+								"end": 2370,
+								"charOffset": 34
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 2370,
+								"end": 2604,
+								"charOffset": 39
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 2604,
+								"end": 2838,
+								"charOffset": 42
+							},
+							{
+								"display": "deck’s",
+								"spoken": "deck’s",
+								"start": 2838,
+								"end": 3072,
+								"charOffset": 47
+							},
+							{
+								"display": "settings.",
+								"spoken": "settings.",
+								"start": 3072,
+								"end": 3574,
+								"charOffset": 54
+							}
+						],
+						"start": 0,
+						"end": 4014,
+						"charOffset": 0
+					}
+				],
+				"duration": 4014
 			}
 		}
 	]

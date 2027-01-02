@@ -1,3 +1,4 @@
+import { LESSON_LINES } from '../src/components/studio/lessons/lines';
 import { headerReady } from './site-header';
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, railButtons, test } from './studio-fixture';
 import { localStudioPath, stubStudioOrigin } from './studio-origin';
@@ -39,7 +40,7 @@ test('a lesson does the steps itself when the user waits, and leaves the downloa
 	await search(page, 'pdf');
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect(page.locator(STAGE)).toContainText('Click Share');
+	await expect(page.locator(STAGE)).toContainText('Press Share');
 	// Nobody touches anything: after the turn window the lesson opens Share, then picks PDF.
 	await expect(page.locator('[data-demo="share-pdf"]')).toBeVisible({ timeout: 20_000 });
 	await expect(page.locator('[data-demo="pdf-download"]')).toBeVisible({ timeout: 20_000 });
@@ -67,15 +68,15 @@ test('a lesson whose clip lists are slow to arrive still speaks', async ({ page 
 	await search(page, 'pdf');
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
 	// The lesson starts without its lists, and they arrive while its first line is on screen: that line is spoken.
-	await expect(page.locator(STAGE)).toContainText('Click Share');
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES['export-pdf'].share);
 	arrive();
-	await expect(page.locator('html')).toHaveAttribute('data-spoke', /Click Share/, { timeout: 20_000 });
+	await expect(page.locator('html')).toHaveAttribute('data-spoke', LESSON_LINES['export-pdf'].share, { timeout: 20_000 });
 });
 
 test('a lesson moves on when the user presses the control themselves', async ({ page }) => {
 	await search(page, 'present');
 	await page.getByRole('option', { name: 'How do I present?', exact: true }).click();
-	await expect(page.locator(STAGE)).toContainText('Click Present');
+	await expect(page.locator(STAGE)).toContainText('Press Present');
 	await page.locator('button[data-demo="present"]').click();
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
 	await expect(page.locator(STAGE)).toContainText('arrow keys');
@@ -83,7 +84,7 @@ test('a lesson moves on when the user presses the control themselves', async ({ 
 
 test('any other input ends the lesson at once', async ({ page }) => {
 	await search(page, 'theme');
-	await page.getByRole('option', { name: 'How do I change the palette?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I change my deck’s colors?', exact: true }).click();
 	await expect(page.locator(STAGE)).toBeVisible();
 	await page.keyboard.press('a');
 	await expect(page.locator(STAGE)).toHaveCount(0);
@@ -102,16 +103,17 @@ const deckContent = (page: import('@playwright/test').Page) =>
 		),
 	);
 
-test('"Write a slide" with the editor hidden explains how to get it back and changes nothing', async ({ page }) => {
+test('"Write a slide" at the Read stop takes the learner to their text first, and changes nothing', async ({ page }) => {
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
 	// Two reads of "no slide added": the rail is the deck in memory, at once; the stored keys trail it by the 400 ms
-	// autosave (StudioShell.tsx), so a slide added just before the lesson ends can be missing from them.
+	// autosave (StudioShell.tsx), so a slide added just before the turn can be missing from them.
 	const slides = await railButtons(page).count();
 	const before = await deckContent(page);
 	await search(page, 'write');
 	await page.getByRole('option', { name: 'How do I write a slide?', exact: true }).click();
-	await expect(page.locator(STAGE)).toContainText('Choose Write');
-	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 20_000 });
+	await expect(page.locator(STAGE)).toContainText('Press Edit this slide');
+	await page.getByRole('button', { name: 'Edit this slide' }).click();
+	await expect(page.locator(STAGE)).toContainText('Your turn', { timeout: 30_000 });
 	expect(await railButtons(page).count()).toBe(slides);
 	expect(await deckContent(page)).toBe(before);
 });
@@ -132,22 +134,23 @@ test('"Switch light or dark" flips the mode when the user waits', async ({ page 
 	const mode = () => page.evaluate(() => document.documentElement.dataset.mode || 'light');
 	const was = await mode();
 	await search(page, 'dark');
-	await page.getByRole('option', { name: 'How do I switch light or dark?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	await expect.poll(mode, { timeout: 30_000 }).not.toBe(was);
-	await expect(page.locator(STAGE)).toContainText('switch back', { timeout: 20_000 });
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES['light-dark'].follows, { timeout: 20_000 });
 });
 
 test('"Check my deck" opens Coach when the user waits', async ({ page }) => {
 	await search(page, 'coach');
 	await page.getByRole('option', { name: 'How do I check my deck?', exact: true }).click();
-	await expect(page.locator(STAGE)).toContainText('These scores sum up the deck', { timeout: 30_000 });
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES.coach.list, { timeout: 30_000 });
 	await expect(page.getByRole('button', { name: 'Toggle Coach' }).filter({ visible: true }).first()).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('"Speaker notes" opens the notes field of the slide when the user waits', async ({ page }) => {
 	await search(page, 'notes');
 	await page.getByRole('option', { name: 'How do I add speaker notes?', exact: true }).click();
-	await expect(page.getByLabel('Speaker notes for this slide').filter({ visible: true })).toBeVisible({ timeout: 40_000 });
+	// Each step waits for the person before the lesson does it, and here nobody presses.
+	await expect(page.getByLabel('Speaker notes for this slide').filter({ visible: true })).toBeVisible({ timeout: 70_000 });
 	await expect(page.locator(STAGE)).toContainText('saves with the deck', { timeout: 20_000 });
 });
 
@@ -162,7 +165,7 @@ for (const [query, question, anchor, words] of [
 		page.on('download', () => downloads++);
 		await search(page, query);
 		await page.getByRole('option', { name: question, exact: true }).click();
-		await expect(page.locator(STAGE)).toContainText('Click Share', { timeout: 20_000 });
+		await expect(page.locator(STAGE)).toContainText('Press Share', { timeout: 20_000 });
 		await expect(page.locator(`[data-demo="${anchor}"]`)).toBeVisible({ timeout: 40_000 });
 		await expect(page.locator(STAGE)).toContainText(words, { timeout: 20_000 });
 		await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 40_000 });
@@ -188,14 +191,14 @@ test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidt
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
 	await expect(page).toHaveURL('https://feybon.studio/?lesson=export-pdf');
 	await page.goto(localStudioPath(page.url()));
-	await expect(page.locator(STAGE)).toContainText('Click Share', { timeout: 30_000 });
+	await expect(page.locator(STAGE)).toContainText('Press Share', { timeout: 30_000 });
 	// The param is spent as the lesson starts, so a reload does not replay it.
 	expect(new URL(page.url()).searchParams.get('lesson')).toBeNull();
 });
 
 test('a finished lesson is remembered: search marks it Done and the notice offers the next one', async ({ page }) => {
 	await search(page, 'dark');
-	await page.getByRole('option', { name: 'How do I switch light or dark?', exact: true }).click();
+	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	// Running first: the engine loads on start, so "no stage" is also what the page shows before it.
 	await expect(page.locator(STAGE)).toBeVisible();
 	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 60_000 });
@@ -241,7 +244,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 	test('a lesson started by tap does the steps when the user waits', async ({ page }) => {
 		await tapSearch(page, 'pdf');
 		await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).tap();
-		await expect(page.locator(STAGE)).toContainText('Click Share');
+		await expect(page.locator(STAGE)).toContainText('Press Share');
 		await expect(page.locator('[data-demo="share-pdf"]')).toBeVisible({ timeout: 20_000 });
 		await expect(page.locator('[data-demo="pdf-download"]')).toBeVisible({ timeout: 20_000 });
 		await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 30_000 });
@@ -269,11 +272,11 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		});
 		await tapSearch(page, 'pdf');
 		await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).tap();
-		await expect(page.locator(STAGE)).toContainText('Click Share');
+		await expect(page.locator(STAGE)).toContainText('Press Share');
 		const played = () => page.evaluate(() => (window as unknown as { __played: { sec: number; state: string }[] }).__played);
 		await expect.poll(async () => (await played()).length, { timeout: 15_000 }).toBeGreaterThan(0);
 		const [first] = await played();
-		// "…under Share. Click Share." is recorded at 3.0s; the clip, not the 1-sample unlock, played.
+		// "…under Share. Press Share." is recorded at 3.0s; the clip, not the 1-sample unlock, played.
 		expect(first.sec).toBeGreaterThan(2);
 		expect(first.state).toBe('running');
 	});
@@ -305,7 +308,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 	test('Exit takes a tap anywhere in a 44px square, and the caption is 15px', async ({ page }) => {
 		await tapSearch(page, 'present');
 		await page.getByRole('option', { name: 'How do I present?', exact: true }).tap();
-		await expect(page.locator(STAGE)).toContainText('Click Present');
+		await expect(page.locator(STAGE)).toContainText('Press Present');
 		const m = await exitFloor(page);
 		expect(m.drawn).toBeLessThan(44); // the circle stays small; only the hit area grows
 		expect(m.hit, 'every axis and corner of the 44px square hits Exit').toBe(8);
@@ -321,7 +324,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		await tapSearch(page, 'webpage');
 		await page.getByRole('option', { name: 'How do I share a deck that plays in a browser?', exact: true }).tap();
 		await expect(page.locator('[data-demo="share-html"]')).toBeVisible({ timeout: 30_000 });
-		await expect(page.locator(STAGE)).toContainText('Click Webpage', { timeout: 20_000 });
+		await expect(page.locator(STAGE)).toContainText('Press Webpage', { timeout: 20_000 });
 		const m = await exitFloor(page);
 		expect(m.hit, 'the sheet left Exit usable').toBe(8);
 		await page.touchscreen.tap(m.corner.x, m.corner.y);
@@ -335,9 +338,9 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 	test('a tap on the control the lesson points at is the user’s turn, not a take-over', async ({ page }) => {
 		await tapSearch(page, 'present');
 		await page.getByRole('option', { name: 'How do I present?', exact: true }).tap();
-		await expect(page.locator(STAGE)).toContainText('Click Present');
+		await expect(page.locator(STAGE)).toContainText('Press Present');
 		await page.locator('button[data-demo="present"]:visible').tap();
 		await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
-		await expect(page.locator(STAGE)).toContainText('arrow keys');
+		await expect(page.locator(STAGE)).toContainText('Swipe to move through the slides');
 	});
 });

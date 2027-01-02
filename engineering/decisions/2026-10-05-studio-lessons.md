@@ -74,10 +74,8 @@ dropped on the second round: it needed trailing buttons inside palette rows plus
 bindings across all three palette layouts, and it asked a learner to pick a mode before they had
 learned anything.
 
-A control that is not on screen (a hidden pane, a width where it lives in a menu) gets no turn.
-The lesson does the step only when the beat says what it is doing instead; otherwise it skips the
-step. "Write a slide" with the editor hidden says how to bring the editor back and stops, rather than
-adding a slide nobody asked for.
+A control that is not on screen never gets skipped: the lesson first takes the user to it, or says
+why it stops and is not marked done (§Every device, which replaced the first version's quiet skip).
 
 ### Why this shape is honest
 
@@ -205,11 +203,8 @@ gallery, type the kind into its search box, pick the card. The lesson types the 
 reads as "the user took over" and ends it.
 
 **A lesson checks before it points.** These lessons run on whatever deck is open, so each first
-asks whether its control can act: Fix all with nothing to fix, Reshape on a slide with one layout,
-and Reshape on a phone (the control is in the desktop edit bar) each say so and stop, rather than
-pointing at a disabled button. Fix all also has no "I'll do it for you" fallback when its button is
-off screen: it is the largest edit any lesson can make, so it happens only after the lesson has
-pointed at the button. And the Coach lesson skips its "click Coach" turn when Coach is already
+asks whether its control can act: Fix all with nothing to fix and a slide with one look each say so
+and stop, rather than pointing at a disabled button. And the Coach lesson skips its "click Coach" turn when Coach is already
 open, because that button is a toggle.
 
 **Four new commands.** Coach, Fix all, light/dark and slide settings each had a button and no
@@ -252,7 +247,13 @@ finished lesson's palette row says "Done", and the completion toast offers the c
 unfinished lesson with a Start button (a click, so that lesson's voice unlocks in it).
 
 **The Learn group waits for a query.** With fifteen lessons, an unfiltered Learn group buried the
-actions, so past ten it appears on the first keystroke. Search is how lessons are found anyway.
+actions, so past ten it appears on the first keystroke.
+
+**Show me lists them.** Search finds a lesson only for someone who knows to look, and the owner, on a real iPhone,
+opened the menu and saw tours and no lessons (2027-01-02: "lessons are not available on mobile"). So ☰ › Show me ends
+in a **Lessons** row, at every width, that says how many are done and opens its own page: the questions in the four
+groups of `lesson-catalog.ts` (`LESSON_TRACKS`), a check on each finished one. Its own page, because 18 more rows under
+the tours would start below the fold on a phone, and fill the dropdown on a desktop.
 
 **First-open offers.** Opening Coach or Slide settings for the first time offers its lesson in a
 toast, once ever, and never while a lesson or tour runs or after the lesson is done. Two rules
@@ -270,13 +271,73 @@ path: Share, the format's row, its options step, and a turn at the Download butt
 the file is theirs to make, and the e2e test fails if a download fires while either lesson runs.
 
 **The lines say what the file is.** The webpage lesson says the file plays offline and needs no
-Feybon to open. The PowerPoint lesson says each slide arrives as a picture (the export is one
-image per slide), so edits belong in the Studio and a fresh export. A learner who expected
-editable PowerPoint text finds out before sending the file, not after.
+Feybon to open. The PowerPoint lesson names the Editable text switch: without it each slide arrives
+as a picture. A learner who expected editable PowerPoint text finds out before sending the file, not
+after.
 
 **New anchors.** The PowerPoint step shares the PDF step's panel, so its Download button now reads
 `data-demo="pptx-download"` (PDF keeps `pdf-download`), and the webpage step's button is
 `html-download`. The rows already carried `share-pptx` and `share-html`.
+
+## Every device (slice 6, 2027-01-01)
+
+**What was wrong.** A walk of all 17 lessons on five screens (a phone upright and sideways, a tablet
+both ways, a desktop), pressing where the cursor pointed, found lessons that said "Lesson done"
+without the step they teach. The palette lesson aimed at an icon that had left the header. Light and
+dark had moved into the menu. "Write a slide" on a phone said "Choose Write", a control phones do not
+have, and ended. Reshape said phones cannot change a layout, which they can. On a phone held
+sideways every lesson pointed at nothing and some changed a deck nobody could see.
+
+**One cause.** Every helper gave up quietly. A missing control returned `'nobody'`, a panel that never
+opened returned `false`, the script returned, and a script that returns is a finished lesson. So a
+control could move and no test or person was told.
+
+**The rule now: every step happened, or the lesson says why it stops and is not marked done.**
+`lessons/steps.ts` holds it. `step` waits for its control, scrolls it into view, gives the user the
+turn, and then checks the effect the beat names (the menu opened, the mode changed). A missing control
+or a press that changed nothing says one line and throws `LessonStopped`; Vetrina ends the run with
+`error`, and the host marks nothing. Nothing to fix, and a slide with one look, end the same way.
+
+**A lesson takes the route its screen has.** It looks at the live layout, not at the width it started
+with. Getting to the text is one helper (`openEditor`): Compose or Source on a phone, Edit this slide
+at the Read stop, the opened fold elsewhere. Coach is a button on a phone, a menu row on a tablet and
+behind Craft on a desktop. A slide's layout is changed from Compose's own layout button, which every
+screen has. A phone on its side has no controls at all, so the lesson asks for it to be turned,
+waits 20 seconds and goes on.
+
+**The words.** They say "press", so one recording is true for a finger and a mouse. Only Present needs
+two lines: arrow keys and Esc, or swipe and the X.
+
+**The test.** `docs/e2e/lessons-every-device.spec.ts` runs all 17 on a phone, both tablet ways and a
+desktop, as a new visitor (Compose, the Write stop). It presses where the cursor points and nowhere
+else, so a control that is covered, off screen or missing fails it. Each lesson must reach "Lesson
+done", must never have to take a step for the user, and must have had its effect on the Studio. It also
+runs on WebKit at phone and tablet size and on Firefox, from other starting points (Source, the Read
+and Craft stops, the text folded away), and with a control removed or dead. `PROBE=lessons`
+(`docs/scripts/ios-safari/lessons.mjs`) takes every lesson on the iOS Simulator the same way.
+
+**A control looked up by a loose fallback is the wrong control.** Reshape fell back from the active
+slide's layout button to any layout button. Compose hides the active one while the page moves, so the
+lesson sometimes changed the next slide. A step names the one control it means and waits for it.
+
+**The 18th lesson: "How do I bring in a deck I already have?"** The owner asked for it before 1.0.0
+(2027-01-01). It points at Import deck and does not press it, because a press opens the device's file
+chooser and a newcomer has no file ready. It hands a small sample to the Studio's own file input, so
+the real importer runs and the sample opens as a new deck. It says what opens: Markdown, a `.feybon`
+file, a webpage saved from Feybon, and a PDF or PowerPoint only when Feybon exported it re-openable.
+
+**Every line is checked against the Studio (2027-01-02).** The owner found that the palette lesson changed
+the Studio's palette while its words promised the deck's. All 138 lines were then checked against the code
+and a running Studio, and 24 were wrong or misleading. Two rules came out of it:
+
+- **Say whose setting it is.** The Studio and a deck each have a palette and a light-or-dark setting. A
+  lesson names the one its press changes, and says where the other one is. The palette lesson sets the
+  deck's; light and dark switches the Studio, and ends by saying whether this deck followed.
+- **The test asserts the sentence, not the press.** The old test checked that the Studio's palette changed,
+  so it agreed with the mistake. `PROMISE` in `lessons-every-device.spec.ts` now holds each lesson that
+  changes something to what its words say: the palette is written in the deck, the Studio keeps its own,
+  the slide's colors change and Undo takes it back; Fix all's Undo works; a new look keeps every word; the
+  table's button adds a row; a note is saved and the slide never shows it; the keys move through Present.
 
 ## Slices
 
@@ -286,6 +347,7 @@ editable PowerPoint text finds out before sending the file, not after.
 3. **Retire the long tours.** Shipped: see §Building, Polish, and the end of the long tours.
 4. **Reach.** Shipped: see §Reach.
 5. **Sharing.** Shipped: see §Sharing.
+6. **Every device.** See §Every device.
 
 Slices 2–4 shipped together in one PR, one commit each.
 

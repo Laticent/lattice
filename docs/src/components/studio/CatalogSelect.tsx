@@ -127,7 +127,7 @@ export function CatalogSelect({
 	// the swatch + label come from the item itself. Do NOT also render a swatch
 	// here, or the trigger doubles it (swatch swatch label).
 	const renderItem = (o: CatalogOption) => (
-		<SelectItem key={o.value} value={o.value} textValue={o.label} title={o.title}>
+		<SelectItem key={o.value} value={o.value} data-value={o.value} textValue={o.label} title={o.title}>
 			{o.icon ?? (o.swatch && <SwatchChip {...o.swatch} shape={swatchShape} />)}
 			{o.hint ? (
 				<span className="flex min-w-0 flex-col">

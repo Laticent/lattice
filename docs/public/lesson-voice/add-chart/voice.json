@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 103680,
+	"bytes": 93168,
 	"lines": [
 		{
 			"key": "0d7a6bb73156",
@@ -129,115 +129,45 @@
 			}
 		},
 		{
-			"key": "f0ebf5acf30a",
-			"text": "Click New slide.",
-			"file": "f0ebf5acf30a.mp3",
-			"bytes": 7632,
-			"speechMs": 1210,
+			"key": "a0b6f9cfae49",
+			"text": "Press New slide.",
+			"file": "a0b6f9cfae49.mp3",
+			"bytes": 8640,
+			"speechMs": 1385,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Click New slide.",
+						"display": "Press New slide.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 241,
+								"end": 276,
 								"charOffset": 0
 							},
 							{
 								"display": "New",
 								"spoken": "New",
-								"start": 241,
-								"end": 482,
+								"start": 276,
+								"end": 551,
 								"charOffset": 6
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 482,
-								"end": 758,
+								"start": 551,
+								"end": 867,
 								"charOffset": 10
 							}
 						],
 						"start": 0,
-						"end": 1210,
+						"end": 1385,
 						"charOffset": 0
 					}
 				],
-				"duration": 1210
-			}
-		},
-		{
-			"key": "162760e31315",
-			"text": "I’ll open the slide gallery for you.",
-			"file": "162760e31315.mp3",
-			"bytes": 11520,
-			"speechMs": 1867,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "I’ll open the slide gallery for you.",
-						"words": [
-							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 0,
-								"end": 155,
-								"charOffset": 0
-							},
-							{
-								"display": "open",
-								"spoken": "open",
-								"start": 155,
-								"end": 466,
-								"charOffset": 5
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 466,
-								"end": 621,
-								"charOffset": 10
-							},
-							{
-								"display": "slide",
-								"spoken": "slide",
-								"start": 621,
-								"end": 776,
-								"charOffset": 14
-							},
-							{
-								"display": "gallery",
-								"spoken": "gallery",
-								"start": 776,
-								"end": 1242,
-								"charOffset": 20
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 1242,
-								"end": 1397,
-								"charOffset": 28
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1397,
-								"end": 1575,
-								"charOffset": 32
-							}
-						],
-						"start": 0,
-						"end": 1867,
-						"charOffset": 0
-					}
-				],
-				"duration": 1867
+				"duration": 1385
 			}
 		},
 		{

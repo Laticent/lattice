@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 108432,
+	"bytes": 106704,
 	"lines": [
 		{
 			"key": "9f189a9cdfd2",
@@ -100,115 +100,45 @@
 			}
 		},
 		{
-			"key": "f0ebf5acf30a",
-			"text": "Click New slide.",
-			"file": "f0ebf5acf30a.mp3",
-			"bytes": 10944,
-			"speechMs": 1758,
+			"key": "a0b6f9cfae49",
+			"text": "Press New slide.",
+			"file": "a0b6f9cfae49.mp3",
+			"bytes": 6768,
+			"speechMs": 1062,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Click New slide.",
+						"display": "Press New slide.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 350,
+								"end": 211,
 								"charOffset": 0
 							},
 							{
 								"display": "New",
 								"spoken": "New",
-								"start": 350,
-								"end": 700,
+								"start": 211,
+								"end": 423,
 								"charOffset": 6
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 700,
-								"end": 1101,
+								"start": 423,
+								"end": 665,
 								"charOffset": 10
 							}
 						],
 						"start": 0,
-						"end": 1758,
+						"end": 1062,
 						"charOffset": 0
 					}
 				],
-				"duration": 1758
-			}
-		},
-		{
-			"key": "162760e31315",
-			"text": "I’ll open the slide gallery for you.",
-			"file": "162760e31315.mp3",
-			"bytes": 11808,
-			"speechMs": 1905,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "I’ll open the slide gallery for you.",
-						"words": [
-							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 0,
-								"end": 158,
-								"charOffset": 0
-							},
-							{
-								"display": "open",
-								"spoken": "open",
-								"start": 158,
-								"end": 475,
-								"charOffset": 5
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 475,
-								"end": 634,
-								"charOffset": 10
-							},
-							{
-								"display": "slide",
-								"spoken": "slide",
-								"start": 634,
-								"end": 792,
-								"charOffset": 14
-							},
-							{
-								"display": "gallery",
-								"spoken": "gallery",
-								"start": 792,
-								"end": 1267,
-								"charOffset": 20
-							},
-							{
-								"display": "for",
-								"spoken": "for",
-								"start": 1267,
-								"end": 1426,
-								"charOffset": 28
-							},
-							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1426,
-								"end": 1607,
-								"charOffset": 32
-							}
-						],
-						"start": 0,
-						"end": 1905,
-						"charOffset": 0
-					}
-				],
-				"duration": 1905
+				"duration": 1062
 			}
 		},
 		{
@@ -317,192 +247,256 @@
 			}
 		},
 		{
-			"key": "60792a9a713f",
-			"text": "Replace the sample link with the address of your own picture.",
-			"file": "60792a9a713f.mp3",
-			"bytes": 17856,
-			"speechMs": 2920,
+			"key": "f376b1afe92f",
+			"text": "Replace the sample link with your picture’s web address. If you see a button called Import them, press it.",
+			"file": "f376b1afe92f.mp3",
+			"bytes": 33696,
+			"speechMs": 5556,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Replace the sample link with the address of your own picture.",
+						"display": "Replace the sample link with your picture’s web address.",
 						"words": [
 							{
 								"display": "Replace",
 								"spoken": "Replace",
 								"start": 0,
-								"end": 343,
+								"end": 337,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 343,
-								"end": 515,
+								"start": 337,
+								"end": 505,
 								"charOffset": 8
 							},
 							{
 								"display": "sample",
 								"spoken": "sample",
-								"start": 515,
-								"end": 858,
+								"start": 505,
+								"end": 842,
 								"charOffset": 12
 							},
 							{
 								"display": "link",
 								"spoken": "link",
-								"start": 858,
-								"end": 1029,
+								"start": 842,
+								"end": 1011,
 								"charOffset": 19
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 1029,
-								"end": 1201,
+								"start": 1011,
+								"end": 1179,
 								"charOffset": 24
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1201,
-								"end": 1372,
-								"charOffset": 29
-							},
-							{
-								"display": "address",
-								"spoken": "address",
-								"start": 1372,
-								"end": 1715,
-								"charOffset": 33
-							},
-							{
-								"display": "of",
-								"spoken": "of",
-								"start": 1715,
-								"end": 1887,
-								"charOffset": 41
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 1887,
-								"end": 2058,
+								"start": 1179,
+								"end": 1348,
+								"charOffset": 29
+							},
+							{
+								"display": "picture’s",
+								"spoken": "picture’s",
+								"start": 1348,
+								"end": 1853,
+								"charOffset": 34
+							},
+							{
+								"display": "web",
+								"spoken": "web",
+								"start": 1853,
+								"end": 2022,
 								"charOffset": 44
 							},
 							{
-								"display": "own",
-								"spoken": "own",
-								"start": 2058,
-								"end": 2230,
-								"charOffset": 49
-							},
-							{
-								"display": "picture.",
-								"spoken": "picture.",
-								"start": 2230,
-								"end": 2598,
-								"charOffset": 53
+								"display": "address.",
+								"spoken": "address.",
+								"start": 2022,
+								"end": 2383,
+								"charOffset": 48
 							}
 						],
 						"start": 0,
-						"end": 2920,
+						"end": 2700,
 						"charOffset": 0
+					},
+					{
+						"display": "If you see a button called Import them, press it.",
+						"words": [
+							{
+								"display": "If",
+								"spoken": "If",
+								"start": 2836,
+								"end": 3004,
+								"charOffset": 57
+							},
+							{
+								"display": "you",
+								"spoken": "you",
+								"start": 3004,
+								"end": 3173,
+								"charOffset": 60
+							},
+							{
+								"display": "see",
+								"spoken": "see",
+								"start": 3173,
+								"end": 3341,
+								"charOffset": 64
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 3341,
+								"end": 3509,
+								"charOffset": 68
+							},
+							{
+								"display": "button",
+								"spoken": "button",
+								"start": 3509,
+								"end": 3846,
+								"charOffset": 70
+							},
+							{
+								"display": "called",
+								"spoken": "called",
+								"start": 3846,
+								"end": 4183,
+								"charOffset": 77
+							},
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 4183,
+								"end": 4520,
+								"charOffset": 84
+							},
+							{
+								"display": "them,",
+								"spoken": "them,",
+								"start": 4520,
+								"end": 4714,
+								"charOffset": 91
+							},
+							{
+								"display": "press",
+								"spoken": "press",
+								"start": 4878,
+								"end": 5046,
+								"charOffset": 97
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 5046,
+								"end": 5240,
+								"charOffset": 103
+							}
+						],
+						"start": 2836,
+						"end": 5556,
+						"charOffset": 57
 					}
 				],
-				"duration": 2920
+				"duration": 5556
 			}
 		},
 		{
-			"key": "dae5d4bd17e7",
-			"text": "Click the picture, then Replace photo to use your own.",
-			"file": "dae5d4bd17e7.mp3",
-			"bytes": 24912,
-			"speechMs": 4084,
+			"key": "5d3b67d0375f",
+			"text": "Press the picture, then Replace photo to use your own.",
+			"file": "5d3b67d0375f.mp3",
+			"bytes": 23328,
+			"speechMs": 3832,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Click the picture, then Replace photo to use your own.",
+						"display": "Press the picture, then Replace photo to use your own.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
+								"display": "Press",
+								"spoken": "Press",
 								"start": 0,
-								"end": 253,
+								"end": 237,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 253,
-								"end": 506,
+								"start": 237,
+								"end": 475,
 								"charOffset": 6
 							},
 							{
 								"display": "picture,",
 								"spoken": "picture,",
-								"start": 506,
-								"end": 1049,
+								"start": 475,
+								"end": 984,
 								"charOffset": 10
 							},
 							{
 								"display": "then",
 								"spoken": "then",
-								"start": 1296,
-								"end": 1548,
+								"start": 1216,
+								"end": 1453,
 								"charOffset": 19
 							},
 							{
 								"display": "Replace",
 								"spoken": "Replace",
-								"start": 1548,
-								"end": 2054,
+								"start": 1453,
+								"end": 1928,
 								"charOffset": 24
 							},
 							{
 								"display": "photo",
 								"spoken": "photo",
-								"start": 2054,
-								"end": 2560,
+								"start": 1928,
+								"end": 2402,
 								"charOffset": 32
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2560,
-								"end": 2813,
+								"start": 2402,
+								"end": 2640,
 								"charOffset": 38
 							},
 							{
 								"display": "use",
 								"spoken": "use",
-								"start": 2813,
-								"end": 3066,
+								"start": 2640,
+								"end": 2877,
 								"charOffset": 41
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 3066,
-								"end": 3319,
+								"start": 2877,
+								"end": 3114,
 								"charOffset": 45
 							},
 							{
 								"display": "own.",
 								"spoken": "own.",
-								"start": 3319,
-								"end": 3609,
+								"start": 3114,
+								"end": 3386,
 								"charOffset": 50
 							}
 						],
 						"start": 0,
-						"end": 4084,
+						"end": 3832,
 						"charOffset": 0
 					}
 				],
-				"duration": 4084
+				"duration": 3832
 			}
 		}
 	]

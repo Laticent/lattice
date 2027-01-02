@@ -26,6 +26,8 @@ export type LessonActions = {
 	run: (id: StudioCommandId) => void;
 	/** Click a real control. A no-op when the target is not on screen. */
 	press: (target: Aim) => void;
+	/** Open or close a tablet's or a desktop's ☰ menu, which a scripted click cannot do. */
+	menu: (open: boolean) => void;
 	/** Apply a deck theme by palette name. */
 	setPalette: (name: string) => void;
 	/** Add a slide of Markdown after the last slide, and show it. */
@@ -38,13 +40,19 @@ export type LessonActions = {
 export type LessonEnv = {
 	/** True on a phone (≤699px), where the Studio shows one pane at a time. */
 	mobile: boolean;
-	/** The deck's palette when the lesson started. */
+	/** The Studio's palette when the lesson started. A deck on Auto wears it. */
 	palette: string;
 	/** Every palette a lesson may switch to. */
 	palettes: readonly string[];
 	/** Does the action list offer this command right now? (Fix all is listed only with something
 	 *  to fix.) Read live, so it answers for the moment a beat asks. */
 	can: (id: StudioCommandId) => boolean;
+	/** This deck sets its own Color Mode, so the Studio’s light or dark does not move it. Read live. */
+	ownMode: () => boolean;
+	/** The open deck has no slides yet, as New deck leaves it. Read live. */
+	blank: () => boolean;
+	/** Which deck is open. Two new decks have one name. Read live. */
+	deckId: () => string;
 };
 
 export type LessonCtx = RunContext<LessonActions>;
@@ -130,11 +138,41 @@ export function aimsAt(el: Element, e: Event): boolean {
 	return e.target instanceof Node && el.contains(e.target);
 }
 
-/** Say a line and point at something. Nobody acts; the beat holds long enough to read. */
-export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; circle?: Aim; act?: (a: LessonActions) => void }): Promise<void> {
+/** Is this press inside one of `areas`, or this key typed in one? */
+const isIn = (areas: readonly Aim[], e: Event): boolean => {
+	const at = e.type === 'keydown' ? document.activeElement : e.target;
+	return at instanceof Node && areas.some((a) => resolve(a)?.contains(at));
+};
+
+/** Let the person use `match`'s controls without ending the lesson, until `stop`. It listens from now, so a press that follows
+ *  the line at once counts too. `used` says whether they did anything yet. */
+export function letThem(ctx: LessonCtx, match: (e: Event) => boolean): { used: () => boolean; stop: () => void } {
+	let open = true;
+	let used = false;
+	const listen = async (): Promise<void> => {
+		while (open) {
+			await ctx.awaitUser({ match: (e) => open && match(e) });
+			used = true;
+		}
+	};
+	listen().catch(() => {}); // rejects when the run ends, which the lesson's own beat reports
+	return {
+		used: () => used,
+		stop: () => {
+			open = false;
+		},
+	};
+}
+
+/** Say a line and point at something. Nobody has to act; the beat holds long enough to read. `allow` lists controls
+ *  the line names: using one is doing what the lesson says, not taking over. */
+export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; circle?: Aim; act?: (a: LessonActions) => void; allow?: readonly Aim[] }): Promise<void> {
+	const { allow } = beat;
+	const using = allow ? letThem(ctx, (e) => isIn(allow, e)) : undefined;
 	const point = beat.point && resolve(beat.point) ? aim(beat.point) : undefined;
 	const circle = beat.circle && resolve(beat.circle) ? aim(beat.circle) : undefined;
 	await storyboard<LessonActions>('', [{ say: beat.say, read: true, point, circle, act: beat.act, settle: 400 }])(ctx);
+	using?.stop();
 }
 
 /**
@@ -148,12 +186,13 @@ export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; cir
  * A control that is not on screen skips the wait, because the lesson cannot ask anyone to press
  * what is not there. It performs only when the beat says, in `missing`, what it is doing instead:
  * performing under the beat's own "Click X" line would edit the user's deck while telling them it
- * was their turn. (Found by review: "How do I write a slide?" at the Read stop, where the editor is
+ * was their turn. `allow` lists other controls the line names: using one starts the wait again, and ends the turn only when
+ * `done` is true by then. (Found by review: "How do I write a slide?" at the Read stop, where the editor is
  * inert, added a slide to the real deck without a turn.)
  */
 export async function yourTurn(
 	ctx: LessonCtx,
-	beat: { say: string; target: Aim; perform?: (a: LessonActions) => void | Promise<void>; missing?: string; turnMs?: number },
+	beat: { say: string; target: Aim; perform?: (a: LessonActions) => void | Promise<void>; missing?: string; turnMs?: number; allow?: readonly Aim[]; done?: () => boolean },
 ): Promise<'user' | 'lesson' | 'nobody'> {
 	const el = resolve(beat.target);
 	if (!el) {
@@ -172,13 +211,30 @@ export async function yourTurn(
 	// timeout starts at arming, so it would spend the cursor's travel and settle out of the user's
 	// seven seconds; it is set long here as a backstop, and the real window is the race below.
 	const turnMs = beat.turnMs ?? TURN_MS;
-	const turn = ctx.awaitUser({ match: (e) => aimsAt(el, e), timeout: turnMs + BACKSTOP_MS, onTimeout: 'resume' });
+	const { allow } = beat;
+	const allowed = (e: Event) => !!allow && !aimsAt(el, e) && isIn(allow, e);
+	let uses = 0;
+	const listen = async (): Promise<Event> => {
+		for (;;) {
+			const e = await ctx.awaitUser({ match: (x) => aimsAt(el, x) || allowed(x), timeout: turnMs + BACKSTOP_MS, onTimeout: 'resume' });
+			if (!allowed(e)) return e;
+			uses++;
+		}
+	};
+	const turn = listen();
 	turn.catch(() => {}); // an abort rejects both; the theater's rejection is the one that propagates
 	await storyboard<LessonActions>('', [{ say: beat.say, point: target }])(ctx);
-	const window = wait(turnMs, ctx.signal).then(() => 'waited' as const);
+	const patience = async (): Promise<'waited' | 'done'> => {
+		for (let seen = -1; seen !== uses; ) {
+			seen = uses;
+			if (await settle(ctx, () => uses > 0 && !!beat.done?.(), turnMs)) return 'done';
+		}
+		return 'waited';
+	};
+	const window = beat.allow ? patience() : wait(turnMs, ctx.signal).then(() => 'waited' as const);
 	window.catch(() => {});
 	const ev = await Promise.race([turn, window]);
-	if (ev !== 'waited' && ev.type !== 'vetrina:timeout') return 'user';
+	if (ev === 'done' || (typeof ev !== 'string' && ev.type !== 'vetrina:timeout')) return 'user';
 	if (!beat.perform) return 'nobody';
 	await storyboard<LessonActions>('', [{ say: TAKEOVER_LINE, point: target, click: true, act: beat.perform, settle: 300 }])(ctx);
 	return 'lesson';

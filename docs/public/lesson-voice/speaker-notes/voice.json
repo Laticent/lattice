@@ -6,155 +6,141 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 115056,
+	"bytes": 258912,
 	"lines": [
 		{
-			"key": "0d5b93cb3fab",
-			"text": "Speaker notes are for you. Present shows them to you, and the audience never sees them.",
-			"file": "0d5b93cb3fab.mp3",
-			"bytes": 30960,
-			"speechMs": 5090,
+			"key": "c15e0d1f3ab3",
+			"text": "Speaker notes hold what you want to say. The slide itself never shows them.",
+			"file": "c15e0d1f3ab3.mp3",
+			"bytes": 29952,
+			"speechMs": 4927,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Speaker notes are for you.",
+						"display": "Speaker notes hold what you want to say.",
 						"words": [
 							{
 								"display": "Speaker",
 								"spoken": "Speaker",
 								"start": 0,
-								"end": 377,
+								"end": 431,
 								"charOffset": 0
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 377,
-								"end": 755,
+								"start": 431,
+								"end": 862,
 								"charOffset": 8
 							},
 							{
-								"display": "are",
-								"spoken": "are",
-								"start": 755,
-								"end": 943,
+								"display": "hold",
+								"spoken": "hold",
+								"start": 862,
+								"end": 1078,
 								"charOffset": 14
 							},
 							{
-								"display": "for",
-								"spoken": "for",
-								"start": 943,
-								"end": 1132,
-								"charOffset": 18
+								"display": "what",
+								"spoken": "what",
+								"start": 1078,
+								"end": 1294,
+								"charOffset": 19
 							},
 							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1132,
-								"end": 1348,
-								"charOffset": 22
-							}
-						],
-						"start": 0,
-						"end": 1703,
-						"charOffset": 0
-					},
-					{
-						"display": "Present shows them to you, and the audience never sees them.",
-						"words": [
-							{
-								"display": "Present",
-								"spoken": "Present",
-								"start": 1855,
-								"end": 2232,
-								"charOffset": 27
+								"display": "you",
+								"spoken": "you",
+								"start": 1294,
+								"end": 1509,
+								"charOffset": 24
 							},
 							{
-								"display": "shows",
-								"spoken": "shows",
-								"start": 2232,
-								"end": 2421,
-								"charOffset": 35
-							},
-							{
-								"display": "them",
-								"spoken": "them",
-								"start": 2421,
-								"end": 2609,
-								"charOffset": 41
+								"display": "want",
+								"spoken": "want",
+								"start": 1509,
+								"end": 1725,
+								"charOffset": 28
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2609,
-								"end": 2798,
-								"charOffset": 46
+								"start": 1725,
+								"end": 1940,
+								"charOffset": 33
 							},
 							{
-								"display": "you,",
-								"spoken": "you,",
-								"start": 2798,
-								"end": 3014,
-								"charOffset": 49
+								"display": "say.",
+								"spoken": "say.",
+								"start": 1940,
+								"end": 2187,
+								"charOffset": 36
+							}
+						],
+						"start": 0,
+						"end": 2592,
+						"charOffset": 0
+					},
+					{
+						"display": "The slide itself never shows them.",
+						"words": [
+							{
+								"display": "The",
+								"spoken": "The",
+								"start": 2766,
+								"end": 2981,
+								"charOffset": 41
 							},
 							{
-								"display": "and",
-								"spoken": "and",
-								"start": 3199,
-								"end": 3387,
-								"charOffset": 54
+								"display": "slide",
+								"spoken": "slide",
+								"start": 2981,
+								"end": 3197,
+								"charOffset": 45
 							},
 							{
-								"display": "the",
-								"spoken": "the",
-								"start": 3387,
-								"end": 3576,
-								"charOffset": 58
-							},
-							{
-								"display": "audience",
-								"spoken": "audience",
-								"start": 3576,
-								"end": 3953,
-								"charOffset": 62
+								"display": "itself",
+								"spoken": "itself",
+								"start": 3197,
+								"end": 3628,
+								"charOffset": 51
 							},
 							{
 								"display": "never",
 								"spoken": "never",
-								"start": 3953,
-								"end": 4331,
-								"charOffset": 71
+								"start": 3628,
+								"end": 4059,
+								"charOffset": 58
 							},
 							{
-								"display": "sees",
-								"spoken": "sees",
-								"start": 4331,
-								"end": 4519,
-								"charOffset": 77
+								"display": "shows",
+								"spoken": "shows",
+								"start": 4059,
+								"end": 4275,
+								"charOffset": 64
 							},
 							{
 								"display": "them.",
 								"spoken": "them.",
-								"start": 4519,
-								"end": 4736,
-								"charOffset": 82
+								"start": 4275,
+								"end": 4522,
+								"charOffset": 70
 							}
 						],
-						"start": 1855,
-						"end": 5090,
-						"charOffset": 27
+						"start": 2766,
+						"end": 4927,
+						"charOffset": 41
 					}
 				],
-				"duration": 5090
+				"duration": 4927
 			}
 		},
 		{
-			"key": "2fba30af5648",
-			"text": "Notes live in Slide settings. Click it.",
-			"file": "2fba30af5648.mp3",
-			"bytes": 15840,
-			"speechMs": 2591,
+			"key": "ab52a475cfa6",
+			"text": "Notes live in Slide settings. Press here to open it.",
+			"file": "ab52a475cfa6.mp3",
+			"bytes": 19584,
+			"speechMs": 3210,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -165,136 +151,425 @@
 								"display": "Notes",
 								"spoken": "Notes",
 								"start": 0,
-								"end": 374,
+								"end": 360,
 								"charOffset": 0
 							},
 							{
 								"display": "live",
 								"spoken": "live",
-								"start": 374,
-								"end": 561,
+								"start": 360,
+								"end": 539,
 								"charOffset": 6
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 561,
-								"end": 748,
+								"start": 539,
+								"end": 719,
 								"charOffset": 11
 							},
 							{
 								"display": "Slide",
 								"spoken": "Slide",
-								"start": 748,
-								"end": 935,
+								"start": 719,
+								"end": 899,
 								"charOffset": 14
 							},
 							{
 								"display": "settings.",
 								"spoken": "settings.",
-								"start": 935,
-								"end": 1337,
+								"start": 899,
+								"end": 1285,
 								"charOffset": 20
 							}
 						],
 						"start": 0,
-						"end": 1688,
+						"end": 1623,
 						"charOffset": 0
 					},
 					{
-						"display": "Click it.",
+						"display": "Press here to open it.",
 						"words": [
 							{
-								"display": "Click",
-								"spoken": "Click",
-								"start": 1838,
-								"end": 2025,
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1767,
+								"end": 1947,
 								"charOffset": 30
 							},
 							{
-								"display": "it.",
-								"spoken": "it.",
-								"start": 2025,
-								"end": 2240,
+								"display": "here",
+								"spoken": "here",
+								"start": 1947,
+								"end": 2127,
 								"charOffset": 36
-							}
-						],
-						"start": 1838,
-						"end": 2591,
-						"charOffset": 30
-					}
-				],
-				"duration": 2591
-			}
-		},
-		{
-			"key": "029283428209",
-			"text": "I’ll open this slide’s settings for you.",
-			"file": "029283428209.mp3",
-			"bytes": 13104,
-			"speechMs": 2132,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "I’ll open this slide’s settings for you.",
-						"words": [
+							},
 							{
-								"display": "I’ll",
-								"spoken": "I’ll",
-								"start": 0,
-								"end": 177,
-								"charOffset": 0
+								"display": "to",
+								"spoken": "to",
+								"start": 2127,
+								"end": 2307,
+								"charOffset": 41
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 177,
-								"end": 532,
-								"charOffset": 5
+								"start": 2307,
+								"end": 2666,
+								"charOffset": 44
 							},
 							{
-								"display": "this",
-								"spoken": "this",
-								"start": 532,
-								"end": 709,
-								"charOffset": 10
+								"display": "it.",
+								"spoken": "it.",
+								"start": 2666,
+								"end": 2872,
+								"charOffset": 49
+							}
+						],
+						"start": 1767,
+						"end": 3210,
+						"charOffset": 30
+					}
+				],
+				"duration": 3210
+			}
+		},
+		{
+			"key": "822b281839f8",
+			"text": "Notes live with the slide’s settings. Press Deck.",
+			"file": "822b281839f8.mp3",
+			"bytes": 20016,
+			"speechMs": 3281,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Notes live with the slide’s settings.",
+						"words": [
+							{
+								"display": "Notes",
+								"spoken": "Notes",
+								"start": 0,
+								"end": 414,
+								"charOffset": 0
+							},
+							{
+								"display": "live",
+								"spoken": "live",
+								"start": 414,
+								"end": 621,
+								"charOffset": 6
+							},
+							{
+								"display": "with",
+								"spoken": "with",
+								"start": 621,
+								"end": 828,
+								"charOffset": 11
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 828,
+								"end": 1035,
+								"charOffset": 16
 							},
 							{
 								"display": "slide’s",
 								"spoken": "slide’s",
-								"start": 709,
-								"end": 1064,
-								"charOffset": 15
+								"start": 1035,
+								"end": 1449,
+								"charOffset": 20
 							},
 							{
-								"display": "settings",
-								"spoken": "settings",
-								"start": 1064,
-								"end": 1418,
-								"charOffset": 23
+								"display": "settings.",
+								"spoken": "settings.",
+								"start": 1449,
+								"end": 1893,
+								"charOffset": 28
+							}
+						],
+						"start": 0,
+						"end": 2282,
+						"charOffset": 0
+					},
+					{
+						"display": "Press Deck.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 2448,
+								"end": 2655,
+								"charOffset": 38
+							},
+							{
+								"display": "Deck.",
+								"spoken": "Deck.",
+								"start": 2655,
+								"end": 2892,
+								"charOffset": 44
+							}
+						],
+						"start": 2448,
+						"end": 3281,
+						"charOffset": 38
+					}
+				],
+				"duration": 3281
+			}
+		},
+		{
+			"key": "8fca2e81fb65",
+			"text": "Choose Slide.",
+			"file": "8fca2e81fb65.mp3",
+			"bytes": 8208,
+			"speechMs": 1309,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Choose Slide.",
+						"words": [
+							{
+								"display": "Choose",
+								"spoken": "Choose",
+								"start": 0,
+								"end": 325,
+								"charOffset": 0
+							},
+							{
+								"display": "Slide.",
+								"spoken": "Slide.",
+								"start": 325,
+								"end": 698,
+								"charOffset": 7
+							}
+						],
+						"start": 0,
+						"end": 1309,
+						"charOffset": 0
+					}
+				],
+				"duration": 1309
+			}
+		},
+		{
+			"key": "15be7e03f36f",
+			"text": "Press the three dots for more.",
+			"file": "15be7e03f36f.mp3",
+			"bytes": 11232,
+			"speechMs": 1810,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Press the three dots for more.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 0,
+								"end": 226,
+								"charOffset": 0
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 226,
+								"end": 451,
+								"charOffset": 6
+							},
+							{
+								"display": "three",
+								"spoken": "three",
+								"start": 451,
+								"end": 677,
+								"charOffset": 10
+							},
+							{
+								"display": "dots",
+								"spoken": "dots",
+								"start": 677,
+								"end": 902,
+								"charOffset": 16
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1418,
-								"end": 1596,
-								"charOffset": 32
+								"start": 902,
+								"end": 1128,
+								"charOffset": 21
 							},
 							{
-								"display": "you.",
-								"spoken": "you.",
-								"start": 1596,
-								"end": 1799,
-								"charOffset": 36
+								"display": "more.",
+								"spoken": "more.",
+								"start": 1128,
+								"end": 1386,
+								"charOffset": 25
 							}
 						],
 						"start": 0,
-						"end": 2132,
+						"end": 1810,
 						"charOffset": 0
 					}
 				],
-				"duration": 2132
+				"duration": 1810
+			}
+		},
+		{
+			"key": "2267fcf8f91a",
+			"text": "Slide settings sits with the other panels. Press Craft to show them.",
+			"file": "2267fcf8f91a.mp3",
+			"bytes": 26928,
+			"speechMs": 4422,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Slide settings sits with the other panels.",
+						"words": [
+							{
+								"display": "Slide",
+								"spoken": "Slide",
+								"start": 0,
+								"end": 223,
+								"charOffset": 0
+							},
+							{
+								"display": "settings",
+								"spoken": "settings",
+								"start": 223,
+								"end": 668,
+								"charOffset": 6
+							},
+							{
+								"display": "sits",
+								"spoken": "sits",
+								"start": 668,
+								"end": 891,
+								"charOffset": 15
+							},
+							{
+								"display": "with",
+								"spoken": "with",
+								"start": 891,
+								"end": 1114,
+								"charOffset": 20
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1114,
+								"end": 1336,
+								"charOffset": 25
+							},
+							{
+								"display": "other",
+								"spoken": "other",
+								"start": 1336,
+								"end": 1782,
+								"charOffset": 29
+							},
+							{
+								"display": "panels.",
+								"spoken": "panels.",
+								"start": 1782,
+								"end": 2260,
+								"charOffset": 35
+							}
+						],
+						"start": 0,
+						"end": 2678,
+						"charOffset": 0
+					},
+					{
+						"display": "Press Craft to show them.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 2857,
+								"end": 3080,
+								"charOffset": 43
+							},
+							{
+								"display": "Craft",
+								"spoken": "Craft",
+								"start": 3080,
+								"end": 3303,
+								"charOffset": 49
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 3303,
+								"end": 3526,
+								"charOffset": 55
+							},
+							{
+								"display": "show",
+								"spoken": "show",
+								"start": 3526,
+								"end": 3748,
+								"charOffset": 58
+							},
+							{
+								"display": "them.",
+								"spoken": "them.",
+								"start": 3748,
+								"end": 4004,
+								"charOffset": 63
+							}
+						],
+						"start": 2857,
+						"end": 4422,
+						"charOffset": 43
+					}
+				],
+				"duration": 4422
+			}
+		},
+		{
+			"key": "56a4b88357eb",
+			"text": "Choose Slide settings.",
+			"file": "56a4b88357eb.mp3",
+			"bytes": 11232,
+			"speechMs": 1804,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Choose Slide settings.",
+						"words": [
+							{
+								"display": "Choose",
+								"spoken": "Choose",
+								"start": 0,
+								"end": 299,
+								"charOffset": 0
+							},
+							{
+								"display": "Slide",
+								"spoken": "Slide",
+								"start": 299,
+								"end": 599,
+								"charOffset": 7
+							},
+							{
+								"display": "settings.",
+								"spoken": "settings.",
+								"start": 599,
+								"end": 1242,
+								"charOffset": 13
+							}
+						],
+						"start": 0,
+						"end": 1804,
+						"charOffset": 0
+					}
+				],
+				"duration": 1804
 			}
 		},
 		{
@@ -347,69 +622,420 @@
 			}
 		},
 		{
-			"key": "8f419750f229",
-			"text": "Write what you want to remember here. It saves with the deck.",
-			"file": "8f419750f229.mp3",
-			"bytes": 20736,
-			"speechMs": 3387,
+			"key": "b807369a0186",
+			"text": "When you present, a button called Stage puts your slides in a second window. If your notes don’t show in this one, press Notes.",
+			"file": "b807369a0186.mp3",
+			"bytes": 47664,
+			"speechMs": 7895,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Write what you want to remember here.",
+						"display": "When you present, a button called Stage puts your slides in a second window.",
 						"words": [
 							{
-								"display": "Write",
-								"spoken": "Write",
+								"display": "When",
+								"spoken": "When",
 								"start": 0,
-								"end": 171,
+								"end": 202,
 								"charOffset": 0
-							},
-							{
-								"display": "what",
-								"spoken": "what",
-								"start": 171,
-								"end": 341,
-								"charOffset": 6
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 341,
-								"end": 512,
+								"start": 202,
+								"end": 404,
+								"charOffset": 5
+							},
+							{
+								"display": "present,",
+								"spoken": "present,",
+								"start": 404,
+								"end": 837,
+								"charOffset": 9
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 1034,
+								"end": 1236,
+								"charOffset": 18
+							},
+							{
+								"display": "button",
+								"spoken": "button",
+								"start": 1236,
+								"end": 1640,
+								"charOffset": 20
+							},
+							{
+								"display": "called",
+								"spoken": "called",
+								"start": 1640,
+								"end": 2044,
+								"charOffset": 27
+							},
+							{
+								"display": "Stage",
+								"spoken": "Stage",
+								"start": 2044,
+								"end": 2246,
+								"charOffset": 34
+							},
+							{
+								"display": "puts",
+								"spoken": "puts",
+								"start": 2246,
+								"end": 2448,
+								"charOffset": 40
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 2448,
+								"end": 2650,
+								"charOffset": 45
+							},
+							{
+								"display": "slides",
+								"spoken": "slides",
+								"start": 2650,
+								"end": 3054,
+								"charOffset": 50
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 3054,
+								"end": 3256,
+								"charOffset": 57
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 3256,
+								"end": 3457,
+								"charOffset": 60
+							},
+							{
+								"display": "second",
+								"spoken": "second",
+								"start": 3457,
+								"end": 3861,
+								"charOffset": 62
+							},
+							{
+								"display": "window.",
+								"spoken": "window.",
+								"start": 3861,
+								"end": 4295,
+								"charOffset": 69
+							}
+						],
+						"start": 0,
+						"end": 4674,
+						"charOffset": 0
+					},
+					{
+						"display": "If your notes don’t show in this one, press Notes.",
+						"words": [
+							{
+								"display": "If",
+								"spoken": "If",
+								"start": 4836,
+								"end": 5038,
+								"charOffset": 77
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 5038,
+								"end": 5240,
+								"charOffset": 80
+							},
+							{
+								"display": "notes",
+								"spoken": "notes",
+								"start": 5240,
+								"end": 5644,
+								"charOffset": 85
+							},
+							{
+								"display": "don’t",
+								"spoken": "don’t",
+								"start": 5644,
+								"end": 5846,
+								"charOffset": 91
+							},
+							{
+								"display": "show",
+								"spoken": "show",
+								"start": 5846,
+								"end": 6048,
+								"charOffset": 97
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 6048,
+								"end": 6250,
+								"charOffset": 102
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 6250,
+								"end": 6452,
+								"charOffset": 105
+							},
+							{
+								"display": "one,",
+								"spoken": "one,",
+								"start": 6452,
+								"end": 6683,
+								"charOffset": 110
+							},
+							{
+								"display": "press",
+								"spoken": "press",
+								"start": 6880,
+								"end": 7082,
+								"charOffset": 115
+							},
+							{
+								"display": "Notes.",
+								"spoken": "Notes.",
+								"start": 7082,
+								"end": 7516,
+								"charOffset": 121
+							}
+						],
+						"start": 4836,
+						"end": 7895,
+						"charOffset": 77
+					}
+				],
+				"duration": 7895
+			}
+		},
+		{
+			"key": "6232e0adef8c",
+			"text": "A webpage, an editable PowerPoint, or a file that is Re-openable in Feybon can carry your notes.",
+			"file": "6232e0adef8c.mp3",
+			"bytes": 42912,
+			"speechMs": 7099,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "A webpage, an editable PowerPoint, or a file that is Re-openable in Feybon can carry your notes.",
+						"words": [
+							{
+								"display": "A",
+								"spoken": "A",
+								"start": 0,
+								"end": 207,
+								"charOffset": 0
+							},
+							{
+								"display": "webpage,",
+								"spoken": "webpage,",
+								"start": 207,
+								"end": 652,
+								"charOffset": 2
+							},
+							{
+								"display": "an",
+								"spoken": "an",
+								"start": 854,
+								"end": 1061,
 								"charOffset": 11
+							},
+							{
+								"display": "editable",
+								"spoken": "editable",
+								"start": 1061,
+								"end": 1890,
+								"charOffset": 14
+							},
+							{
+								"display": "PowerPoint,",
+								"spoken": "PowerPoint,",
+								"start": 1890,
+								"end": 2541,
+								"charOffset": 23
+							},
+							{
+								"display": "or",
+								"spoken": "or",
+								"start": 2744,
+								"end": 2951,
+								"charOffset": 35
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 2951,
+								"end": 3158,
+								"charOffset": 38
+							},
+							{
+								"display": "file",
+								"spoken": "file",
+								"start": 3158,
+								"end": 3365,
+								"charOffset": 40
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 3365,
+								"end": 3572,
+								"charOffset": 45
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 3572,
+								"end": 3779,
+								"charOffset": 50
+							},
+							{
+								"display": "Re-openable",
+								"spoken": "Re-openable",
+								"start": 3779,
+								"end": 4815,
+								"charOffset": 53
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 4815,
+								"end": 5022,
+								"charOffset": 65
+							},
+							{
+								"display": "Feybon",
+								"spoken": "Feybon",
+								"start": 5022,
+								"end": 5437,
+								"charOffset": 68
+							},
+							{
+								"display": "can",
+								"spoken": "can",
+								"start": 5437,
+								"end": 5644,
+								"charOffset": 75
+							},
+							{
+								"display": "carry",
+								"spoken": "carry",
+								"start": 5644,
+								"end": 6058,
+								"charOffset": 79
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 6058,
+								"end": 6265,
+								"charOffset": 85
+							},
+							{
+								"display": "notes.",
+								"spoken": "notes.",
+								"start": 6265,
+								"end": 6710,
+								"charOffset": 90
+							}
+						],
+						"start": 0,
+						"end": 7099,
+						"charOffset": 0
+					}
+				],
+				"duration": 7099
+			}
+		},
+		{
+			"key": "10b456dbcf50",
+			"text": "Press here and write what you want to remember. It saves with the deck.",
+			"file": "10b456dbcf50.mp3",
+			"bytes": 30816,
+			"speechMs": 5080,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Press here and write what you want to remember.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 0,
+								"end": 232,
+								"charOffset": 0
+							},
+							{
+								"display": "here",
+								"spoken": "here",
+								"start": 232,
+								"end": 465,
+								"charOffset": 6
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 465,
+								"end": 697,
+								"charOffset": 11
+							},
+							{
+								"display": "write",
+								"spoken": "write",
+								"start": 697,
+								"end": 930,
+								"charOffset": 15
+							},
+							{
+								"display": "what",
+								"spoken": "what",
+								"start": 930,
+								"end": 1162,
+								"charOffset": 21
+							},
+							{
+								"display": "you",
+								"spoken": "you",
+								"start": 1162,
+								"end": 1395,
+								"charOffset": 26
 							},
 							{
 								"display": "want",
 								"spoken": "want",
-								"start": 512,
-								"end": 682,
-								"charOffset": 15
+								"start": 1395,
+								"end": 1627,
+								"charOffset": 30
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 682,
-								"end": 853,
-								"charOffset": 20
+								"start": 1627,
+								"end": 1860,
+								"charOffset": 35
 							},
 							{
-								"display": "remember",
-								"spoken": "remember",
-								"start": 853,
-								"end": 1365,
-								"charOffset": 23
-							},
-							{
-								"display": "here.",
-								"spoken": "here.",
-								"start": 1365,
-								"end": 1560,
-								"charOffset": 32
+								"display": "remember.",
+								"spoken": "remember.",
+								"start": 1860,
+								"end": 2591,
+								"charOffset": 38
 							}
 						],
 						"start": 0,
-						"end": 1881,
+						"end": 3028,
 						"charOffset": 0
 					},
 					{
@@ -418,143 +1044,45 @@
 							{
 								"display": "It",
 								"spoken": "It",
-								"start": 2018,
-								"end": 2189,
-								"charOffset": 38
+								"start": 3215,
+								"end": 3447,
+								"charOffset": 48
 							},
 							{
 								"display": "saves",
 								"spoken": "saves",
-								"start": 2189,
-								"end": 2530,
-								"charOffset": 41
+								"start": 3447,
+								"end": 3912,
+								"charOffset": 51
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 2530,
-								"end": 2700,
-								"charOffset": 47
+								"start": 3912,
+								"end": 4145,
+								"charOffset": 57
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2700,
-								"end": 2871,
-								"charOffset": 52
+								"start": 4145,
+								"end": 4377,
+								"charOffset": 62
 							},
 							{
 								"display": "deck.",
 								"spoken": "deck.",
-								"start": 2871,
-								"end": 3067,
-								"charOffset": 56
+								"start": 4377,
+								"end": 4643,
+								"charOffset": 66
 							}
 						],
-						"start": 2018,
-						"end": 3387,
-						"charOffset": 38
+						"start": 3215,
+						"end": 5080,
+						"charOffset": 48
 					}
 				],
-				"duration": 3387
-			}
-		},
-		{
-			"key": "b1e22ca3115c",
-			"text": "This slide’s notes are in the Asides tab of Slide settings.",
-			"file": "b1e22ca3115c.mp3",
-			"bytes": 24048,
-			"speechMs": 3943,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "This slide’s notes are in the Asides tab of Slide settings.",
-						"words": [
-							{
-								"display": "This",
-								"spoken": "This",
-								"start": 0,
-								"end": 219,
-								"charOffset": 0
-							},
-							{
-								"display": "slide’s",
-								"spoken": "slide’s",
-								"start": 219,
-								"end": 656,
-								"charOffset": 5
-							},
-							{
-								"display": "notes",
-								"spoken": "notes",
-								"start": 656,
-								"end": 1094,
-								"charOffset": 13
-							},
-							{
-								"display": "are",
-								"spoken": "are",
-								"start": 1094,
-								"end": 1313,
-								"charOffset": 19
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 1313,
-								"end": 1531,
-								"charOffset": 23
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1531,
-								"end": 1750,
-								"charOffset": 26
-							},
-							{
-								"display": "Asides",
-								"spoken": "Asides",
-								"start": 1750,
-								"end": 2406,
-								"charOffset": 30
-							},
-							{
-								"display": "tab",
-								"spoken": "tab",
-								"start": 2406,
-								"end": 2625,
-								"charOffset": 37
-							},
-							{
-								"display": "of",
-								"spoken": "of",
-								"start": 2625,
-								"end": 2844,
-								"charOffset": 41
-							},
-							{
-								"display": "Slide",
-								"spoken": "Slide",
-								"start": 2844,
-								"end": 3063,
-								"charOffset": 44
-							},
-							{
-								"display": "settings.",
-								"spoken": "settings.",
-								"start": 3063,
-								"end": 3532,
-								"charOffset": 50
-							}
-						],
-						"start": 0,
-						"end": 3943,
-						"charOffset": 0
-					}
-				],
-				"duration": 3943
+				"duration": 5080
 			}
 		}
 	]

@@ -41,7 +41,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko an open palette shows a ro
 	await search.fill('Fix all');
 	const row = page.getByRole('option', { name: 'Fix all issues' });
 	// The palette is filtered and lint has not counted anything: the lint core has not been served.
-	await expect(page.getByRole('option', { name: 'How do I fix every issue at once?' })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'How do I fix issues automatically?' })).toBeVisible();
 	await expect(row).toHaveCount(0);
 	release();
 	await expect(row).toBeVisible({ timeout: 30_000 });

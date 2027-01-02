@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 36576,
+	"bytes": 246816,
 	"lines": [
 		{
 			"key": "1f861aa092e8",
@@ -93,109 +93,1130 @@
 			}
 		},
 		{
-			"key": "83e0df717876",
-			"text": "Then click After. Before would put it ahead of this slide.",
-			"file": "83e0df717876.mp3",
-			"bytes": 24192,
-			"speechMs": 3970,
+			"key": "1a98d9d459e3",
+			"text": "To put the new slide next, press the button that says After this slide.",
+			"file": "1a98d9d459e3.mp3",
+			"bytes": 27792,
+			"speechMs": 4577,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Then click After.",
+						"display": "To put the new slide next, press the button that says After this slide.",
 						"words": [
 							{
-								"display": "Then",
-								"spoken": "Then",
+								"display": "To",
+								"spoken": "To",
 								"start": 0,
-								"end": 211,
+								"end": 239,
 								"charOffset": 0
-							},
-							{
-								"display": "click",
-								"spoken": "click",
-								"start": 211,
-								"end": 421,
-								"charOffset": 5
-							},
-							{
-								"display": "After.",
-								"spoken": "After.",
-								"start": 421,
-								"end": 873,
-								"charOffset": 11
-							}
-						],
-						"start": 0,
-						"end": 1269,
-						"charOffset": 0
-					},
-					{
-						"display": "Before would put it ahead of this slide.",
-						"words": [
-							{
-								"display": "Before",
-								"spoken": "Before",
-								"start": 1438,
-								"end": 1859,
-								"charOffset": 18
-							},
-							{
-								"display": "would",
-								"spoken": "would",
-								"start": 1859,
-								"end": 2070,
-								"charOffset": 25
 							},
 							{
 								"display": "put",
 								"spoken": "put",
-								"start": 2070,
-								"end": 2280,
-								"charOffset": 31
+								"start": 239,
+								"end": 478,
+								"charOffset": 3
 							},
 							{
-								"display": "it",
-								"spoken": "it",
-								"start": 2280,
-								"end": 2491,
-								"charOffset": 35
+								"display": "the",
+								"spoken": "the",
+								"start": 478,
+								"end": 717,
+								"charOffset": 7
 							},
 							{
-								"display": "ahead",
-								"spoken": "ahead",
-								"start": 2491,
-								"end": 2912,
-								"charOffset": 38
+								"display": "new",
+								"spoken": "new",
+								"start": 717,
+								"end": 956,
+								"charOffset": 11
 							},
 							{
-								"display": "of",
-								"spoken": "of",
-								"start": 2912,
-								"end": 3123,
+								"display": "slide",
+								"spoken": "slide",
+								"start": 956,
+								"end": 1195,
+								"charOffset": 15
+							},
+							{
+								"display": "next,",
+								"spoken": "next,",
+								"start": 1195,
+								"end": 1469,
+								"charOffset": 21
+							},
+							{
+								"display": "press",
+								"spoken": "press",
+								"start": 1703,
+								"end": 1942,
+								"charOffset": 27
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1942,
+								"end": 2181,
+								"charOffset": 33
+							},
+							{
+								"display": "button",
+								"spoken": "button",
+								"start": 2181,
+								"end": 2659,
+								"charOffset": 37
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 2659,
+								"end": 2898,
 								"charOffset": 44
+							},
+							{
+								"display": "says",
+								"spoken": "says",
+								"start": 2898,
+								"end": 3137,
+								"charOffset": 49
+							},
+							{
+								"display": "After",
+								"spoken": "After",
+								"start": 3137,
+								"end": 3615,
+								"charOffset": 54
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 3123,
-								"end": 3333,
-								"charOffset": 47
+								"start": 3615,
+								"end": 3854,
+								"charOffset": 60
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 3333,
-								"end": 3575,
-								"charOffset": 52
+								"start": 3854,
+								"end": 4128,
+								"charOffset": 65
 							}
 						],
-						"start": 1438,
-						"end": 3970,
-						"charOffset": 18
+						"start": 0,
+						"end": 4577,
+						"charOffset": 0
 					}
 				],
-				"duration": 3970
+				"duration": 4577
+			}
+		},
+		{
+			"key": "915e5f73bddf",
+			"text": "Turn your phone upright, and we’ll go on from here.",
+			"file": "915e5f73bddf.mp3",
+			"bytes": 15696,
+			"speechMs": 2545,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Turn your phone upright, and we’ll go on from here.",
+						"words": [
+							{
+								"display": "Turn",
+								"spoken": "Turn",
+								"start": 0,
+								"end": 180,
+								"charOffset": 0
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 180,
+								"end": 360,
+								"charOffset": 5
+							},
+							{
+								"display": "phone",
+								"spoken": "phone",
+								"start": 360,
+								"end": 540,
+								"charOffset": 10
+							},
+							{
+								"display": "upright,",
+								"spoken": "upright,",
+								"start": 540,
+								"end": 926,
+								"charOffset": 16
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 1101,
+								"end": 1281,
+								"charOffset": 25
+							},
+							{
+								"display": "we’ll",
+								"spoken": "we’ll",
+								"start": 1281,
+								"end": 1461,
+								"charOffset": 29
+							},
+							{
+								"display": "go",
+								"spoken": "go",
+								"start": 1461,
+								"end": 1641,
+								"charOffset": 35
+							},
+							{
+								"display": "on",
+								"spoken": "on",
+								"start": 1641,
+								"end": 1821,
+								"charOffset": 38
+							},
+							{
+								"display": "from",
+								"spoken": "from",
+								"start": 1821,
+								"end": 2001,
+								"charOffset": 41
+							},
+							{
+								"display": "here.",
+								"spoken": "here.",
+								"start": 2001,
+								"end": 2207,
+								"charOffset": 46
+							}
+						],
+						"start": 0,
+						"end": 2545,
+						"charOffset": 0
+					}
+				],
+				"duration": 2545
+			}
+		},
+		{
+			"key": "ce03544ba451",
+			"text": "I can’t find the next step on this screen, so this lesson stops here. Nothing else in your deck changes.",
+			"file": "ce03544ba451.mp3",
+			"bytes": 37584,
+			"speechMs": 6200,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "I can’t find the next step on this screen, so this lesson stops here.",
+						"words": [
+							{
+								"display": "I",
+								"spoken": "I",
+								"start": 0,
+								"end": 214,
+								"charOffset": 0
+							},
+							{
+								"display": "can’t",
+								"spoken": "can’t",
+								"start": 214,
+								"end": 428,
+								"charOffset": 2
+							},
+							{
+								"display": "find",
+								"spoken": "find",
+								"start": 428,
+								"end": 642,
+								"charOffset": 8
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 642,
+								"end": 856,
+								"charOffset": 13
+							},
+							{
+								"display": "next",
+								"spoken": "next",
+								"start": 856,
+								"end": 1070,
+								"charOffset": 17
+							},
+							{
+								"display": "step",
+								"spoken": "step",
+								"start": 1070,
+								"end": 1284,
+								"charOffset": 22
+							},
+							{
+								"display": "on",
+								"spoken": "on",
+								"start": 1284,
+								"end": 1498,
+								"charOffset": 27
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 1498,
+								"end": 1712,
+								"charOffset": 30
+							},
+							{
+								"display": "screen,",
+								"spoken": "screen,",
+								"start": 1712,
+								"end": 1957,
+								"charOffset": 35
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 2166,
+								"end": 2380,
+								"charOffset": 43
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 2380,
+								"end": 2594,
+								"charOffset": 46
+							},
+							{
+								"display": "lesson",
+								"spoken": "lesson",
+								"start": 2594,
+								"end": 3022,
+								"charOffset": 51
+							},
+							{
+								"display": "stops",
+								"spoken": "stops",
+								"start": 3022,
+								"end": 3236,
+								"charOffset": 58
+							},
+							{
+								"display": "here.",
+								"spoken": "here.",
+								"start": 3236,
+								"end": 3481,
+								"charOffset": 64
+							}
+						],
+						"start": 0,
+						"end": 3883,
+						"charOffset": 0
+					},
+					{
+						"display": "Nothing else in your deck changes.",
+						"words": [
+							{
+								"display": "Nothing",
+								"spoken": "Nothing",
+								"start": 4055,
+								"end": 4483,
+								"charOffset": 70
+							},
+							{
+								"display": "else",
+								"spoken": "else",
+								"start": 4483,
+								"end": 4697,
+								"charOffset": 78
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 4697,
+								"end": 4911,
+								"charOffset": 83
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 4911,
+								"end": 5125,
+								"charOffset": 86
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 5125,
+								"end": 5339,
+								"charOffset": 91
+							},
+							{
+								"display": "changes.",
+								"spoken": "changes.",
+								"start": 5339,
+								"end": 5798,
+								"charOffset": 96
+							}
+						],
+						"start": 4055,
+						"end": 6200,
+						"charOffset": 70
+					}
+				],
+				"duration": 6200
+			}
+		},
+		{
+			"key": "3f95f2e522a4",
+			"text": "This deck is blank, so I’ll add a slide to work with. Undo takes it back, one step at a time.",
+			"file": "3f95f2e522a4.mp3",
+			"bytes": 35856,
+			"speechMs": 5920,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "This deck is blank, so I’ll add a slide to work with.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 0,
+								"end": 197,
+								"charOffset": 0
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 197,
+								"end": 393,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 393,
+								"end": 590,
+								"charOffset": 10
+							},
+							{
+								"display": "blank,",
+								"spoken": "blank,",
+								"start": 590,
+								"end": 816,
+								"charOffset": 13
+							},
+							{
+								"display": "so",
+								"spoken": "so",
+								"start": 1007,
+								"end": 1204,
+								"charOffset": 20
+							},
+							{
+								"display": "I’ll",
+								"spoken": "I’ll",
+								"start": 1204,
+								"end": 1401,
+								"charOffset": 23
+							},
+							{
+								"display": "add",
+								"spoken": "add",
+								"start": 1401,
+								"end": 1598,
+								"charOffset": 28
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 1598,
+								"end": 1794,
+								"charOffset": 32
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 1794,
+								"end": 1991,
+								"charOffset": 34
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 1991,
+								"end": 2188,
+								"charOffset": 40
+							},
+							{
+								"display": "work",
+								"spoken": "work",
+								"start": 2188,
+								"end": 2384,
+								"charOffset": 43
+							},
+							{
+								"display": "with.",
+								"spoken": "with.",
+								"start": 2384,
+								"end": 2610,
+								"charOffset": 48
+							}
+						],
+						"start": 0,
+						"end": 2979,
+						"charOffset": 0
+					},
+					{
+						"display": "Undo takes it back, one step at a time.",
+						"words": [
+							{
+								"display": "Undo",
+								"spoken": "Undo",
+								"start": 3138,
+								"end": 3531,
+								"charOffset": 54
+							},
+							{
+								"display": "takes",
+								"spoken": "takes",
+								"start": 3531,
+								"end": 3924,
+								"charOffset": 59
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 3924,
+								"end": 4121,
+								"charOffset": 65
+							},
+							{
+								"display": "back,",
+								"spoken": "back,",
+								"start": 4121,
+								"end": 4346,
+								"charOffset": 68
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 4538,
+								"end": 4735,
+								"charOffset": 74
+							},
+							{
+								"display": "step",
+								"spoken": "step",
+								"start": 4735,
+								"end": 4932,
+								"charOffset": 78
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 4932,
+								"end": 5128,
+								"charOffset": 83
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 5128,
+								"end": 5325,
+								"charOffset": 86
+							},
+							{
+								"display": "time.",
+								"spoken": "time.",
+								"start": 5325,
+								"end": 5551,
+								"charOffset": 88
+							}
+						],
+						"start": 3138,
+						"end": 5920,
+						"charOffset": 54
+					}
+				],
+				"duration": 5920
+			}
+		},
+		{
+			"key": "3eba213fde9b",
+			"text": "This deck is blank. Press Browse all to see every kind of slide.",
+			"file": "3eba213fde9b.mp3",
+			"bytes": 28080,
+			"speechMs": 4628,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "This deck is blank.",
+						"words": [
+							{
+								"display": "This",
+								"spoken": "This",
+								"start": 0,
+								"end": 233,
+								"charOffset": 0
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 233,
+								"end": 466,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 466,
+								"end": 699,
+								"charOffset": 10
+							},
+							{
+								"display": "blank.",
+								"spoken": "blank.",
+								"start": 699,
+								"end": 967,
+								"charOffset": 13
+							}
+						],
+						"start": 0,
+						"end": 1404,
+						"charOffset": 0
+					},
+					{
+						"display": "Press Browse all to see every kind of slide.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1592,
+								"end": 1825,
+								"charOffset": 20
+							},
+							{
+								"display": "Browse",
+								"spoken": "Browse",
+								"start": 1825,
+								"end": 2058,
+								"charOffset": 26
+							},
+							{
+								"display": "all",
+								"spoken": "all",
+								"start": 2058,
+								"end": 2291,
+								"charOffset": 33
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 2291,
+								"end": 2524,
+								"charOffset": 37
+							},
+							{
+								"display": "see",
+								"spoken": "see",
+								"start": 2524,
+								"end": 2757,
+								"charOffset": 40
+							},
+							{
+								"display": "every",
+								"spoken": "every",
+								"start": 2757,
+								"end": 3457,
+								"charOffset": 44
+							},
+							{
+								"display": "kind",
+								"spoken": "kind",
+								"start": 3457,
+								"end": 3690,
+								"charOffset": 50
+							},
+							{
+								"display": "of",
+								"spoken": "of",
+								"start": 3690,
+								"end": 3923,
+								"charOffset": 55
+							},
+							{
+								"display": "slide.",
+								"spoken": "slide.",
+								"start": 3923,
+								"end": 4190,
+								"charOffset": 58
+							}
+						],
+						"start": 1592,
+						"end": 4628,
+						"charOffset": 20
+					}
+				],
+				"duration": 4628
+			}
+		},
+		{
+			"key": "2ae0a9d55103",
+			"text": "Your text is under Compose. Press it.",
+			"file": "2ae0a9d55103.mp3",
+			"bytes": 16128,
+			"speechMs": 2640,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Your text is under Compose.",
+						"words": [
+							{
+								"display": "Your",
+								"spoken": "Your",
+								"start": 0,
+								"end": 191,
+								"charOffset": 0
+							},
+							{
+								"display": "text",
+								"spoken": "text",
+								"start": 191,
+								"end": 381,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 381,
+								"end": 572,
+								"charOffset": 10
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 572,
+								"end": 953,
+								"charOffset": 13
+							},
+							{
+								"display": "Compose.",
+								"spoken": "Compose.",
+								"start": 953,
+								"end": 1362,
+								"charOffset": 19
+							}
+						],
+						"start": 0,
+						"end": 1720,
+						"charOffset": 0
+					},
+					{
+						"display": "Press it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1873,
+								"end": 2064,
+								"charOffset": 28
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 2064,
+								"end": 2282,
+								"charOffset": 34
+							}
+						],
+						"start": 1873,
+						"end": 2640,
+						"charOffset": 28
+					}
+				],
+				"duration": 2640
+			}
+		},
+		{
+			"key": "db566eee715b",
+			"text": "Your text is under Source. Press it.",
+			"file": "db566eee715b.mp3",
+			"bytes": 14832,
+			"speechMs": 2413,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Your text is under Source.",
+						"words": [
+							{
+								"display": "Your",
+								"spoken": "Your",
+								"start": 0,
+								"end": 188,
+								"charOffset": 0
+							},
+							{
+								"display": "text",
+								"spoken": "text",
+								"start": 188,
+								"end": 375,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 375,
+								"end": 563,
+								"charOffset": 10
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 563,
+								"end": 939,
+								"charOffset": 13
+							},
+							{
+								"display": "Source.",
+								"spoken": "Source.",
+								"start": 939,
+								"end": 1154,
+								"charOffset": 19
+							}
+						],
+						"start": 0,
+						"end": 1506,
+						"charOffset": 0
+					},
+					{
+						"display": "Press it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1658,
+								"end": 1845,
+								"charOffset": 27
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 1845,
+								"end": 2060,
+								"charOffset": 33
+							}
+						],
+						"start": 1658,
+						"end": 2413,
+						"charOffset": 27
+					}
+				],
+				"duration": 2413
+			}
+		},
+		{
+			"key": "689fefaf71a8",
+			"text": "You’re reading your deck. Press Edit this slide to open its text.",
+			"file": "689fefaf71a8.mp3",
+			"bytes": 27072,
+			"speechMs": 4462,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "You’re reading your deck.",
+						"words": [
+							{
+								"display": "You’re",
+								"spoken": "You’re",
+								"start": 0,
+								"end": 225,
+								"charOffset": 0
+							},
+							{
+								"display": "reading",
+								"spoken": "reading",
+								"start": 225,
+								"end": 674,
+								"charOffset": 7
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 674,
+								"end": 899,
+								"charOffset": 15
+							},
+							{
+								"display": "deck.",
+								"spoken": "deck.",
+								"start": 899,
+								"end": 1157,
+								"charOffset": 20
+							}
+						],
+						"start": 0,
+						"end": 1579,
+						"charOffset": 0
+					},
+					{
+						"display": "Press Edit this slide to open its text.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1760,
+								"end": 1984,
+								"charOffset": 26
+							},
+							{
+								"display": "Edit",
+								"spoken": "Edit",
+								"start": 1984,
+								"end": 2434,
+								"charOffset": 32
+							},
+							{
+								"display": "this",
+								"spoken": "this",
+								"start": 2434,
+								"end": 2659,
+								"charOffset": 37
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 2659,
+								"end": 2883,
+								"charOffset": 42
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 2883,
+								"end": 3108,
+								"charOffset": 48
+							},
+							{
+								"display": "open",
+								"spoken": "open",
+								"start": 3108,
+								"end": 3558,
+								"charOffset": 51
+							},
+							{
+								"display": "its",
+								"spoken": "its",
+								"start": 3558,
+								"end": 3782,
+								"charOffset": 56
+							},
+							{
+								"display": "text.",
+								"spoken": "text.",
+								"start": 3782,
+								"end": 4040,
+								"charOffset": 60
+							}
+						],
+						"start": 1760,
+						"end": 4462,
+						"charOffset": 26
+					}
+				],
+				"duration": 4462
+			}
+		},
+		{
+			"key": "207630a9c702",
+			"text": "Your text is folded away at the side. Press here to open it.",
+			"file": "207630a9c702.mp3",
+			"bytes": 19872,
+			"speechMs": 3246,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Your text is folded away at the side.",
+						"words": [
+							{
+								"display": "Your",
+								"spoken": "Your",
+								"start": 0,
+								"end": 156,
+								"charOffset": 0
+							},
+							{
+								"display": "text",
+								"spoken": "text",
+								"start": 156,
+								"end": 311,
+								"charOffset": 5
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 311,
+								"end": 467,
+								"charOffset": 10
+							},
+							{
+								"display": "folded",
+								"spoken": "folded",
+								"start": 467,
+								"end": 778,
+								"charOffset": 13
+							},
+							{
+								"display": "away",
+								"spoken": "away",
+								"start": 778,
+								"end": 1090,
+								"charOffset": 20
+							},
+							{
+								"display": "at",
+								"spoken": "at",
+								"start": 1090,
+								"end": 1245,
+								"charOffset": 25
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1245,
+								"end": 1401,
+								"charOffset": 28
+							},
+							{
+								"display": "side.",
+								"spoken": "side.",
+								"start": 1401,
+								"end": 1579,
+								"charOffset": 32
+							}
+						],
+						"start": 0,
+						"end": 1872,
+						"charOffset": 0
+					},
+					{
+						"display": "Press here to open it.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 1997,
+								"end": 2153,
+								"charOffset": 38
+							},
+							{
+								"display": "here",
+								"spoken": "here",
+								"start": 2153,
+								"end": 2308,
+								"charOffset": 44
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 2308,
+								"end": 2464,
+								"charOffset": 49
+							},
+							{
+								"display": "open",
+								"spoken": "open",
+								"start": 2464,
+								"end": 2775,
+								"charOffset": 52
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 2775,
+								"end": 2954,
+								"charOffset": 57
+							}
+						],
+						"start": 1997,
+						"end": 3246,
+						"charOffset": 38
+					}
+				],
+				"duration": 3246
+			}
+		},
+		{
+			"key": "793574fe7840",
+			"text": "Press Preview to see the slide.",
+			"file": "793574fe7840.mp3",
+			"bytes": 11520,
+			"speechMs": 1866,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "Press Preview to see the slide.",
+						"words": [
+							{
+								"display": "Press",
+								"spoken": "Press",
+								"start": 0,
+								"end": 207,
+								"charOffset": 0
+							},
+							{
+								"display": "Preview",
+								"spoken": "Preview",
+								"start": 207,
+								"end": 620,
+								"charOffset": 6
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 620,
+								"end": 827,
+								"charOffset": 14
+							},
+							{
+								"display": "see",
+								"spoken": "see",
+								"start": 827,
+								"end": 1034,
+								"charOffset": 17
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1034,
+								"end": 1241,
+								"charOffset": 21
+							},
+							{
+								"display": "slide.",
+								"spoken": "slide.",
+								"start": 1241,
+								"end": 1478,
+								"charOffset": 25
+							}
+						],
+						"start": 0,
+						"end": 1866,
+						"charOffset": 0
+					}
+				],
+				"duration": 1866
 			}
 		}
 	]

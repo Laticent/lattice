@@ -46,7 +46,7 @@ import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteEr
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
 import { buildDeckIndex, type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
-import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
+import { deckColorMode as colorModeOf, pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
 import { externalPluginsVersion, setExternalPlugins, subscribeExternalPlugins } from '@/lib/editor-diagnostics.js';
 import { createFilo } from '@/lib/filo';
@@ -4530,7 +4530,17 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The chat's `/` menu reads the same list (SlashMenu.tsx), through the same ref: a stable getter, so the chat does
 	// not re-render for it.
 	const chatCommands = React.useCallback(() => commandsRef.current, []);
+	const ownModeRef = React.useRef<() => boolean>(() => false);
 	const { lessonActive, startLesson, warmLessons } = useStudioLesson(rootRef, {
+		get ownMode() {
+			return ownModeRef.current();
+		},
+		get blank() {
+			return isBlankDeck(sourceRef.current);
+		},
+		get deckId() {
+			return deckIdRef.current;
+		},
 		get commands() {
 			return commandsRef.current;
 		},
@@ -4540,12 +4550,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Add a slide after the last one and show it — the "do it for me" step of "How do I write a
 		// slide?". Two frames let the new source parse before the preview is asked to show it.
 		appendSlide: (md: string) => {
-			const next = setSource((s) => `${s.replace(/\s+$/, '')}\n\n---\n\n${md}\n`, { label: 'Add slide', origin: 'studio' });
+			const next = setSource((s) => `${s.replace(/\s+$/, '')}${isBlankDeck(s) ? '\n\n' : '\n\n---\n\n'}${md}\n`, { label: 'Add slide', origin: 'studio' });
 			splitApiRef.current.expand('b');
 			// The last chunk of `next`, once the hub holds it (the hub clamps past the end).
 			goToChunk(Number.MAX_SAFE_INTEGER, { after: next, origin: 'lesson', grab: hasFinePointer() });
 		},
 		mobile,
+		setMenu: setMenuOpen,
 		stopDemo,
 	});
 	const lessonActiveRef = React.useRef(lessonActive);
@@ -4970,7 +4981,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				setAssessing(false);
 				// The length of the text this assessment answered for, on the root (as the editor stamps its lint pass,
 				// `data-linted-chars`), so a test can wait for THIS text's assessment instead of racing it: on a deck of
-				// phone photos one pass holds Firefox's main thread for seconds. Read by no app code. Length only, so it tells
+				// phone photos one pass holds Firefox's main thread for seconds. The Fix all lesson waits for it too. Length only, so it tells
 				// apart texts of different lengths only (see the editor's note).
 				rootRef.current?.setAttribute('data-assessed-chars', String(source.length));
 			});
@@ -5336,6 +5347,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const site = React.useMemo(() => ({ palette, mode, activeTheme, extraTheme }), [palette, mode, activeTheme, extraTheme]);
 	const ownPreview = React.useMemo(() => resolvePreview(source, site, null, savedThemes), [source, site, savedThemes]);
 	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(source, site, look, renderThemes) : ownPreview), [source, site, ownPreview, look, renderThemes, savedThemes]);
+	// System and Print pin no side, and yet the Studio's switch does not move them.
+	ownModeRef.current = () => !!preview.modeOverride || (colorModeOf(source) ?? 'inherited') !== 'inherited';
 	// The saved Library records this deck uses — its saved theme, its saved layouts and
 	// its saved finishes — which a `.feybon` project carries along as package folders
 	// (portable-packages §4). Built from the same derivations the preview uses, so the file
@@ -7549,7 +7562,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{/* Slide-level findings — severity-ranked full-width cards; per-finding AI fix
 			    cycles IN the pill then splits into Apply / Discard, the diff below. */}
 			{shownFindings.length > 0 && (
-				<ArchCard tag={<IntentTag intent={shownFindings.some((f) => f.severity === 'error') ? 'fix' : 'review'} label="FINDINGS" />} title={`${rankedFindings.length + photoFindings.length} to address`}>
+				<ArchCard tag={<IntentTag intent={shownFindings.some((f) => f.severity === 'error') ? 'fix' : 'review'} label="FINDINGS" />} demo="coach-findings" title={`${rankedFindings.length + photoFindings.length} to address`}>
 					<p className="text-xs leading-relaxed text-muted-foreground">Ranked by severity. {ai.ready ? 'Fix one with AI — review the diff before it lands (spends on your key; billed to generate, not to apply).' : 'Connect a model in Settings to fix these with AI.'}</p>
 					{/* Batch actions — DRAFT every fixable finding, or apply the reviewed proposals
 					    at once. Never a blind apply-all: "Draft all" only drafts (each still gets a
@@ -9382,7 +9395,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		share: openShare,
 		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
 		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
-		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
+		// Settings show at Craft only: at Read and Write this row opened them out of sight, and a tablet showed nothing.
+		inspector: () => {
+			const shown = inspectorOpen && effectiveStop === 'craft';
+			if (!shown) revealCraftDock();
+			setActiveSettings(shown ? null : 'deck');
+		},
 		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
 		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
 		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },
@@ -9413,6 +9431,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						mode={mode === 'dark' ? 'dark' : 'light'}
 						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
 						onStartTour={(id) => fromOverflow(() => showMe(id))()}
+						onStartLesson={(id) => fromOverflow(() => startLesson(id))()}
+						warmLessons={warmLessons}
 						mac={isMacLike()}
 					/>
 				</ScrollFade>
@@ -9985,6 +10005,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						demoActive={demoActive}
 						tours={TOURS.filter((t) => !t.desktopOnly)}
 						onStartDemo={showMe}
+						onStartLesson={startLesson}
+						warmLessons={warmLessons}
 						onLibrary={() => setLibraryOpen(true)}
 						onSearch={() => setCmdOpen(true)}
 						onFeedback={() => setFeedbackOpen(true)}

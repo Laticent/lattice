@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RunContext } from '../../../lib/vetrina';
+import { saveSettings } from '../studio-store';
 import { LESSONS, loadLesson } from './catalog';
-import { aimsAt, type LessonActions, type LessonEnv, TAKEOVER_LINE, visible, yourTurn } from './lesson-kit';
-import { LESSON_LINES } from './lines';
+import { aimsAt, card, type LessonActions, type LessonEnv, TAKEOVER_LINE, visible, yourTurn } from './lesson-kit';
+import { LESSON_LINES, SHARED_LINES } from './lines';
+import { LessonStopped } from './steps';
 
 // Lessons answer one question each (2026-10-05-studio-lessons.md). These pin the two contracts the
 // palette and the user depend on: every catalog row loads a real script, and a "your turn" beat
@@ -25,6 +27,7 @@ function harness(user: 'acts' | 'waits') {
 	const actions: LessonActions = {
 		run: (id) => void log.push(`run:${id}`),
 		press: () => void log.push('press'),
+		menu: (open) => void log.push(`menu:${open}`),
 		setPalette: (n) => void log.push(`palette:${n}`),
 		appendSlide: () => void log.push('append'),
 		type: (_t, text) => void log.push(`type:${text}`),
@@ -49,6 +52,9 @@ function harness(user: 'acts' | 'waits') {
 
 afterEach(() => {
 	document.body.innerHTML = '';
+	localStorage.clear();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
 });
 
 /** Run one lesson, or one beat, on a fake clock and step the clock to its end. A beat really waits:
@@ -83,7 +89,7 @@ describe('the lesson catalog', () => {
 			const build = await loadLesson(l.id);
 			expect(build, l.id).not.toBeNull();
 			for (const mobile of [true, false]) {
-				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true })).toBe('function');
+				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, blank: () => false, deckId: () => 'a' })).toBe('function');
 			}
 		}
 	});
@@ -187,63 +193,128 @@ describe('targets', () => {
 	});
 });
 
-describe('Building and Polish lessons check that their control can act before pointing at it', () => {
-	const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio'], can: () => true, ...over });
+/** Is this run over, and how? A lesson that returns is done; one that throws is not (the runner's `error` ending). */
+const ending = (run: () => Promise<unknown>): Promise<'done' | 'stopped'> =>
+	onFakeClock(() =>
+		run().then(
+			() => 'done' as const,
+			(e) => {
+				if (e instanceof LessonStopped) return 'stopped' as const;
+				throw e;
+			},
+		),
+	);
 
-	it('"Fix all" with nothing to fix says so and changes nothing', async () => {
+const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, blank: () => false, deckId: () => 'a', ...over });
+
+/** The screen `use-breakpoint` reads. */
+function screen(kind: 'phone' | 'phone on its side' | 'desktop'): void {
+	vi.stubGlobal('matchMedia', (q: string) => ({
+		matches: kind === 'phone' ? /max-width: (699|1099)px/.test(q) : kind === 'phone on its side' ? q.includes('orientation: landscape') : false,
+		media: q,
+		addEventListener() {},
+		removeEventListener() {},
+	}));
+}
+
+describe('a lesson ends as done only when it was', () => {
+	// The pattern behind "Lesson done" for lessons nobody could follow: a missing control returned quietly. With no
+	// Studio on the page at all, every lesson must now end unfinished, and say so.
+	it.each(LESSONS.map((l) => l.id))('%s: with its controls missing, it stops and says so', async (id) => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const build = await loadLesson(id);
+		const { log, ctx } = harness('waits');
+		expect(await ending(async () => build?.(env())(ctx))).toBe('stopped');
+		expect(log).toContain(`say:${SHARED_LINES.stuck}`);
+		expect(log.some((l) => /^(run|press|append|palette)/.test(l)), 'it changes nothing it cannot point at').toBe(false);
+	});
+
+	it('a press that changes nothing ends the lesson too', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		onScreen({ 'data-demo': 'present' });
+		const build = await loadLesson('present');
+		const { log, ctx } = harness('acts');
+		expect(await ending(async () => build?.(env())(ctx))).toBe('stopped');
+		expect(log).toContain(`say:${SHARED_LINES.stuck}`);
+	});
+
+	it('"Fix all" with nothing to fix says so and brings a slide that needs it', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const build = await loadLesson('fix-all');
 		const { log, ctx } = harness('waits');
-		await onFakeClock(async () => build?.(env({ can: (id) => id !== 'fix-all' }))(ctx));
-		expect(log).toContain(`say:${LESSON_LINES['fix-all'].nothing}`);
-		expect(log.some((l) => l.startsWith('run:'))).toBe(false);
+		onScreen({ 'data-assessed-chars': '120' });
+		await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' || log.includes('append') }))(ctx));
+		expect(log.indexOf(`say:${LESSON_LINES['fix-all'].nothing}`)).toBeGreaterThan(-1);
+		expect(log.filter((l) => l === 'append')).toHaveLength(1);
 	});
 
-	it('"Reshape" on a phone explains where it lives and changes nothing', async () => {
-		const build = await loadLesson('reshape');
+	it('"Fix all" never says there is nothing to fix before the Studio has checked the deck', async () => {
+		const build = await loadLesson('fix-all');
 		const { log, ctx } = harness('waits');
-		await onFakeClock(async () => build?.(env({ mobile: true }))(ctx));
-		expect(log).toContain(`say:${LESSON_LINES.reshape.phone}`);
-		expect(log.some((l) => l === 'press' || l.startsWith('run:'))).toBe(false);
+		expect(await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' }))(ctx))).toBe('stopped');
+		expect(log).not.toContain(`say:${LESSON_LINES['fix-all'].nothing}`);
+		expect(log).toContain(`say:${SHARED_LINES.stuck}`);
+	});
+});
+
+describe('a phone held sideways has no controls', () => {
+	it.each(LESSONS.map((l) => l.id))('%s: it asks for the phone to be turned before anything else, and waits', async (id) => {
+		screen('phone on its side');
+		const build = await loadLesson(id);
+		const { log, ctx } = harness('waits');
+		expect(await ending(async () => build?.(env())(ctx))).toBe('stopped');
+		expect(log.filter((l) => l.startsWith('say:'))).toEqual([`say:${SHARED_LINES.upright}`]);
 	});
 
-	it('"Reshape" on a slide with one layout says so instead of pointing at a disabled button', async () => {
-		const el = onScreen({ 'aria-label': 'Reshape slide' });
-		el.disabled = true;
-		const build = await loadLesson('reshape');
+	it('it goes on once the phone is upright', async () => {
+		screen('phone on its side');
+		onScreen({ 'data-demo': 'present' });
+		const build = await loadLesson('present');
 		const { log, ctx } = harness('waits');
-		await onFakeClock(async () => build?.(env())(ctx));
-		expect(log).toContain(`say:${LESSON_LINES.reshape.unavailable}`);
-		expect(log).not.toContain('press');
-	});
-
-	it('"Add a chart" opens the gallery for a user who waits, then types the search for them', async () => {
-		onScreen({ 'aria-label': 'New slide' });
-		const build = await loadLesson('add-chart');
-		const { log, ctx } = harness('waits');
-		// The gallery appears once the lesson opens it.
 		ctx.actions.run = (id) => {
 			log.push(`run:${id}`);
-			const i = document.createElement('input');
-			i.setAttribute('aria-label', 'Search slides');
-			i.getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 20, top: 0, left: 0, right: 200, bottom: 20, toJSON: () => ({}) });
-			document.body.appendChild(i);
+			const d = onScreen({ role: 'dialog', 'aria-label': 'Present' });
+			expect(d).toBeTruthy();
+		};
+		const say = ctx.stage.say;
+		ctx.stage.say = ((t: string, ...rest: unknown[]) => {
+			if (t === SHARED_LINES.upright) screen('phone');
+			return (say as (...a: unknown[]) => unknown)(t, ...rest);
+		}) as typeof say;
+		expect(await ending(async () => build?.(env())(ctx))).toBe('done');
+		expect(log).toContain('run:present');
+		expect(log).toContain(`say:${LESSON_LINES.present.swipe}`);
+	});
+});
+
+describe('Building and Polish lessons', () => {
+	it('"Add a chart" opens the gallery for a user who waits, then types the search for them', async () => {
+		onScreen({ 'aria-label': 'New slide' });
+		const editor = onScreen({ id: 'studio-pane-editor' });
+		saveSettings({ editMode: 'source' });
+		const build = await loadLesson('add-chart');
+		const { log, ctx } = harness('waits');
+		// The gallery appears once the lesson opens it, and closes with the card.
+		let gallery: HTMLInputElement | null = null;
+		ctx.actions.run = (id) => {
+			log.push(`run:${id}`);
+			gallery = document.createElement('input');
+			gallery.setAttribute('aria-label', 'Search slides');
+			gallery.getBoundingClientRect = editor.getBoundingClientRect;
+			document.body.appendChild(gallery);
 		};
 		ctx.actions.type = (_t, text) => {
 			log.push(`type:${text}`);
 			onScreen({ 'aria-label': 'Insert bar — a chart' });
 		};
-		await onFakeClock(async () => build?.(env())(ctx));
+		ctx.actions.press = () => {
+			log.push('press');
+			gallery?.remove();
+		};
+		expect(await ending(async () => build?.(env())(ctx))).toBe('done');
 		expect(log).toContain('run:insert');
 		expect(log).toContain('type:chart');
 		expect(log.filter((l) => l === 'press')).toHaveLength(1);
-	});
-
-	it('"Fix all" with its button off screen says where it is and applies nothing', async () => {
-		const build = await loadLesson('fix-all');
-		const { log, ctx } = harness('waits');
-		await onFakeClock(async () => build?.(env())(ctx));
-		expect(log).toContain(`say:${LESSON_LINES['fix-all'].missing}`);
-		expect(log.some((l) => l.startsWith('run:'))).toBe(false);
 	});
 
 	it('"Check my deck" with Coach already open does not ask for the toggle that would close it', async () => {
@@ -251,17 +322,15 @@ describe('Building and Polish lessons check that their control can act before po
 		onScreen({ 'aria-label': 'Toggle Coach' });
 		const build = await loadLesson('coach');
 		const { log, ctx } = harness('waits');
-		await onFakeClock(async () => build?.(env())(ctx));
-		expect(log).not.toContain(`say:${LESSON_LINES.coach.click}`);
+		expect(await ending(async () => build?.(env())(ctx))).toBe('done');
+		expect(log).not.toContain(`say:${LESSON_LINES.coach.press}`);
 		expect(log.some((l) => l.startsWith('run:'))).toBe(false);
 		expect(log).toContain(`say:${LESSON_LINES.coach.list}`);
 	});
 
 	it('a gallery card is found under both label shapes, the plain one and the search-ranked one', async () => {
-		const { card, visible } = await import('./lesson-kit');
 		onScreen({ 'aria-label': 'Insert bar, 87% as close a match as the top result — Use when…' });
 		onScreen({ 'aria-label': 'Insert bar-race — not this one' });
 		expect(visible(...card('bar'))()?.getAttribute('aria-label')).toMatch(/^Insert bar,/);
 	});
 });
-

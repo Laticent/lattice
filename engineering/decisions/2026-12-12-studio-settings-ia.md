@@ -88,7 +88,7 @@ the caller asks for (today's `scrollToProviders` becomes "open Settings at Other
   - Rows run most-used first (estimated; the Studio collects no usage data): Tools Slide & deck, Chat, Coach;
     Deck Library, Version history, Reader views, Live; Help Show me, Keyboard shortcuts, Send feedback.
 - Show me drills in: the row swaps the menu's contents for the tours, with a Back row (a door in the phone
-  drawer). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
+  drawer). Its last row, Lessons, drills in once more (2026-10-05-studio-lessons.md §Reach). Not Radix side submenus: their code ships in the eager chunk with the dropdown. The wider menu's
   body (`StudioMenuBody.tsx`) ships with the Studio (+812 B gz), so ☰ opens full on the first tap, even
   during startup. It used to load on first use, and on a cold iPad a tap showed nothing for 15 to over 30 s
   (#4169; owner, 2026-12-14: "A: ship it with Studio").
