@@ -5,7 +5,7 @@ import { DismissableLayer } from "radix-ui/internal"
 import * as React from "react"
 import { createPortal, flushSync } from "react-dom"
 
-import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, returnTarget, tappedLauncher } from "@/components/ui/focus-return"
+import { type Caret, caretWithin, focusLauncher, type HandBack, passBack, raisesTouchKeyboard, returnFocus, returnTarget, takePassedBack, tappedLauncher } from "@/components/ui/focus-return"
 import { useEverTrue } from "@/components/ui/keep-mounted"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
@@ -45,9 +45,6 @@ import { cn } from "@/lib/utils"
  */
 const IdsCtx = React.createContext<{ titleId: string } | null>(null)
 
-/** Where focus goes when a surface closes, read when it opened: the element, the caret in it, the control that opened it. */
-type HandBack = { to: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null }
-
 /**
  * Give focus back after a close: into `to` with its caret, or, where that can raise a touch keyboard, to the launcher.
  * Only when nothing else claimed focus meanwhile (focus on the page, or still inside `box`). Every close ends the watch
@@ -66,33 +63,6 @@ function handBack({ to, caret, launcher }: HandBack, box: HTMLElement | null): v
     return
   }
   if (to?.isConnected && unclaimed) returnFocus(to, caret)
-}
-
-// The hand-back of a surface unmounted while open, for the surface that opens in its place in the same commit. React
-// runs a commit's unmount cleanups before its mount effects, so the successor takes it at once; a task later, nobody did,
-// and the watch on the editor ends.
-let passed: HandBack | null = null
-function passBack(back: HandBack): void {
-  passed?.caret?.stop()
-  passed = back
-  window.setTimeout(() => {
-    if (passed !== back) return
-    passed = null
-    back.caret?.stop()
-  }, 0)
-}
-/**
- * The hand-back passed on, when focus was lost with the surface that held it: it is on the page, or already in `box`
- * (dev's StrictMode runs this open twice, and the first run focused the box). Focus on any other control keeps its own.
- */
-function takePassedBack(box: HTMLElement): HandBack | null {
-  const back = passed
-  passed = null
-  if (!back) return null
-  const active = document.activeElement
-  if (!active || active === document.body || box.contains(active)) return back
-  back.caret?.stop()
-  return null
 }
 
 /** The ids a Title / Description inside a persistent surface must carry. Null elsewhere. */

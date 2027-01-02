@@ -68,6 +68,7 @@ export function FeedbackSheet({
 		};
 	}, [attachLog, errorLog]);
 
+	const box = React.useRef<HTMLTextAreaElement>(null);
 	const trimmed = text.trim();
 	const canSubmit = trimmed.length > 0;
 	const summary = (trimmed.split('\n')[0] ?? '').slice(0, 80);
@@ -108,7 +109,7 @@ export function FeedbackSheet({
 	};
 
 	return (
-		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="md">
+		<PanelSheet open={open} onOpenChange={onOpenChange} side="right" width="md" firstField={box}>
 			<PanelHeader icon={<MessageSquareHeart />} title="Send feedback" />
 			<PanelBody className="space-y-4">
 				<section className="space-y-1.5">
@@ -119,6 +120,7 @@ export function FeedbackSheet({
 						Tell us what broke or what you'd like. Nothing is sent from here: it opens on GitHub, filled in, and you post it yourself.
 					</p>
 					<Textarea
+						ref={box}
 						id="feedback-text"
 						aria-describedby="feedback-text-help"
 						value={text}
