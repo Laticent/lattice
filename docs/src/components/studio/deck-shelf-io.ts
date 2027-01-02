@@ -118,18 +118,31 @@ function readUnsaved(): Record<string, Kept> {
 	const v = shelfOf().read<Record<string, Kept>>(UNSAVED_LS);
 	return v && typeof v === 'object' ? v : {};
 }
-function writeUnsaved(all: Record<string, Kept>): void {
-	if (!Object.keys(all).length) shelfOf().remove(UNSAVED_LS);
-	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('feybon: no room to keep an unsaved deck edit across a reload');
+/** Returns what stopped the write, or null. */
+function writeUnsaved(all: Record<string, Kept>): unknown {
+	if (!Object.keys(all).length) {
+		shelfOf().remove(UNSAVED_LS);
+		return null;
+	}
+	const error = shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all));
+	if (error !== null) console.warn('feybon: no room to keep an unsaved deck edit across a reload');
+	return error;
 }
-/** The boot cache moved off `left`: keep its copy while a save of it is still in flight (studio-store `writeBootCache`). */
-export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
+/** Keep `left` while a save of it is still in flight: the boot cache moved off it (studio-store `writeBootCache`), or it is a
+ *  deck that was never on screen (`keepAway`). Returns what stopped the write, or null. */
+export function keepIfSaving(left: { id: string; text: string; base?: string }): unknown {
 	// A save that has just landed, its chain not yet cleared: the vault holds the text, so there is nothing to keep.
-	if (!chains.has(left.id) || shelfOf().vaultText.get(left.id) === normalizeSourceText(left.text)) return;
+	if (!chains.has(left.id) || shelfOf().vaultText.get(left.id) === normalizeSourceText(left.text)) return null;
 	const all = readUnsaved();
 	const by = heldTabLock();
 	all[left.id] = { text: left.text, ...(left.base ? { base: left.base } : {}), ...(by ? { by } : {}), seq: lastSeq.get(left.id) };
-	writeUnsaved(all);
+	return writeUnsaved(all);
+}
+/** A save of a deck that is not on screen, whose text is nowhere else (a live session's copy of what it could not take): a
+ *  reload before it lands lost it. With no room to keep it, the author is told at once, as for a save that failed. */
+export function keepAway(id: string, text: string, base?: string): void {
+	const error = keepIfSaving({ id, text, base });
+	if (error !== null) shelfOf().reportSourceWriteError(id, error);
 }
 /** Kept by this tab (without Web Locks, every copy counts as this tab's). */
 function mine(k: Kept): boolean {
@@ -565,10 +578,12 @@ export async function hydrate(): Promise<void> {
 			changed = true;
 		}
 	}
-	// A mark with no file: the deck was deleted in another tab, or never written. An unreadable file keeps its mark.
+	// A mark with no file: the deck was deleted in another tab, or never written. An unreadable file keeps its mark, and so
+	// does a deck whose first save is kept: it is written below, or by the tab that kept it.
+	const keptNow = readUnsaved();
 	for (const e of index) {
 		// Not one saved while the vault was being read (it has a shelf entry or a write in flight): its file is coming.
-		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
+		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id) && !keptNow[e.id]) {
 			delete e.vault;
 			changed = true;
 		}
@@ -602,6 +617,8 @@ export async function hydrate(): Promise<void> {
 		if (savingOrReplayed(id, text, unsaved[id])) continue;
 		heardDeck(id, text);
 	}
+	// A new deck whose first save was cut off has no file yet. One deleted since is off the list, and its copy goes below.
+	for (const [id, k] of Object.entries(unsaved)) if (!texts.has(id) && !unreadable.includes(id) && !chains.has(id) && shelfOf().loadIndex().some((x) => x.id === id && x.vault)) replay(id, '', k);
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	rewriteBootSlots();
 	exposeShelfDrop();
@@ -655,9 +672,14 @@ export function promoteOnReturn(doc: Pick<Document, 'addEventListener' | 'remove
 function savingOrReplayed(id: string, text: string, kept: { text: string; base?: string } | undefined): boolean {
 	if (chains.has(id)) return true;
 	if (!kept || kept.text === text || kept.base !== shelfOf().fnv(text)) return false;
+	shelfOf().vaultText.set(id, text);
+	replay(id, text, kept);
+	return true;
+}
+/** Save `kept` again over `text`, what the vault holds of `id` (nothing for a deck with no file yet). */
+function replay(id: string, text: string, kept: { text: string }): void {
 	const t = normalizeSourceText(kept.text);
 	shelfOf().shelf.set(id, { text: t, base: t });
-	shelfOf().vaultText.set(id, text);
 	failedBase.set(id, text);
 	void queueSave(id, text, t, true);
 	// This tab owns the copy now, so its later saves clear it (the checker's finding C).
@@ -665,7 +687,6 @@ function savingOrReplayed(id: string, text: string, kept: { text: string; base?:
 	const by = heldTabLock();
 	if (all[id]) all[id] = { ...all[id], ...(by ? { by } : {}), seq: lastSeq.get(id) };
 	writeUnsaved(all);
-	return true;
 }
 
 /** A kept copy the vault moved past (another tab saved since, or the save had landed after all), or of a deck gone, is

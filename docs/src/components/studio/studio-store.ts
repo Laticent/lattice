@@ -447,15 +447,18 @@ export function loadSource(id: string): string | null {
  * `pages`: the open deck's page count for exactly this text (`deckPages`, the unit `deckMetaFor` counts), stored with
  * the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
+ *
+ * `keep`: this deck is not on screen and its text is nowhere else, so a reload before the save lands must not lose it
+ * (deck-shelf-io `keepAway`). The open deck's text is kept anyway, in the startup copy.
  */
-export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
+export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number; keep?: boolean } = {}): boolean {
 	if (opts.fromShell && awaited.has(id)) {
 		console.warn('feybon: refused a save of a deck whose text the editor does not have yet', id);
 		return false;
 	}
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
-	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
+	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts);
 	const raw = JSON.stringify(source);
 	let error = writeOrError(SRC_PREFIX + id, raw);
 	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
@@ -961,7 +964,7 @@ export const shelfInternals = {
 };
 bindShelf(shelfInternals);
 
-function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
+function saveToShelf(id: string, source: string, { fromShell = false, pages, keep = false }: { fromShell?: boolean; pages?: number; keep?: boolean }): boolean {
 	seedBoot();
 	// A deck this tab opened before anything saved it stands on the text it opened, as if the shelf held that text: another
 	// tab may have saved it since, and this save merges from there.
@@ -983,7 +986,11 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	if (isNew) markVault(id, true);
 	writeBootCache(id);
 	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source), pages) });
-	toIo((m) => m.queueSave(id, base, source));
+	toIo((m) => {
+		const done = m.queueSave(id, base, source);
+		if (keep) m.keepAway(id, source, fromSum);
+		return done;
+	});
 	return true;
 }
 function dropFromShelf(id: string, files = true): void {

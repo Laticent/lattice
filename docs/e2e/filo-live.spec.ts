@@ -571,24 +571,36 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 
 	// What is typed between the cut and the new editor: put in by hand here, in one task, so it is there on any machine. It
 	// goes into the deck. When it can't (made to fail here), it is a deck of its own, or, when that fails too, behind a button.
-	for (const how of ['goes into the deck', 'is a deck of its own when it cannot', 'waits behind a button when no copy can be saved']) test(`what is typed in a cut-off editor ${how}`, async ({ browser }, info) => {
+	// That deck is not on screen and is saved at each letter: its later saves are held back here, so the page always goes before
+	// they land. With no room to keep them for the next start, the author is told.
+	for (const how of ['goes into the deck', 'is a deck of its own when it cannot', 'is a deck of its own when it cannot, in the next tab too', 'is a deck of its own, with a warning when the storage is full', 'waits behind a button when no copy can be saved']) test(`what is typed in a cut-off editor ${how}`, async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		const inDeck = how === 'goes into the deck';
 		const full = how.startsWith('waits');
+		const noRoom = how.endsWith('storage is full');
 		await caretInSource(host, 'Body two.');
-		await host.evaluate(async ([inDeck, full]) => {
+		await host.evaluate(async ([inDeck, full, noRoom]) => {
 			const w = window as unknown as { __feybonFailDraw?: string; __copied?: string };
 			Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void (w.__copied = t) } });
 			// Each fails once, in this order: the link, putting the typing into the deck, saving a copy of it.
+			let saves = 0;
+			const ask = navigator.locks.request.bind(navigator.locks) as (...a: unknown[]) => Promise<unknown>;
+			navigator.locks.request = ((name: string, ...rest: unknown[]) => (name.startsWith('feybon-deck-doc:deck-') && ++saves > 1 ? new Promise(() => {}) : ask(name, ...rest))) as typeof navigator.locks.request;
+			const set = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (k: string, v: string) {
+				if (noRoom && k === 'feybon-studio-unsaved') throw new DOMException('full', 'QuotaExceededError');
+				set.call(this, k, v);
+			};
 			const faults = ['link', ...(inDeck ? [] : ['cut']), ...(full ? ['copy'] : [])];
 			Object.defineProperty(w, '__feybonFailDraw', { configurable: true, get: () => faults[0], set: () => void faults.shift() });
 			for (const c of 'QRS') {
 				document.execCommand('insertText', false, c);
 				for (let i = 0; i < 5; i++) await Promise.resolve(); // the editor reads each letter; the new editor waits for a task of its own
 			}
-		}, [inDeck, full]);
-		if (!inDeck && !full) await expectNotice(host, /It’s in a copy/);
+		}, [inDeck, full, noRoom]);
+		if (noRoom) await expectNotice(host, /storage is full/);
+		else if (!inDeck && !full) await expectNotice(host, /It’s in a copy/);
 		await caretInSource(guest, 'Body three.');
 		await guest.keyboard.type('T');
 		await host.keyboard.type('!'); // at the same place, with no click
@@ -600,12 +612,18 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 			await expect.poll(() => host.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '')).toContain('Body two.QRS');
 		}
 		expect(await copiesIn(host)).toBe(inDeck || full ? 0 : 1);
-		if (inDeck || full) return;
-		await host.reload();
-		await deckSwitcher(host).click();
-		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
-		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
-		await expect(host.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
+		if (inDeck || full || noRoom) return;
+		let next = host;
+		if (how.endsWith('next tab too')) {
+			next = await host.context().newPage();
+			const studio = new URL(host.url());
+			await host.close();
+			await next.goto(`${studio.origin}${studio.pathname}`);
+		} else await host.reload();
+		await deckSwitcher(next).click();
+		await next.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
+		if (next === host) await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
+		await expect(next.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
 	});
 
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
