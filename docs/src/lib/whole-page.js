@@ -23,28 +23,31 @@ export function installWholePage(win) {
 	let had;
 	let line;
 	let lift = 0;
-	let room = 0;
+	let room;
+	let end = 0;
 	const root = doc.documentElement;
-	// Keeps it off every button, asked again every second: the page may still be coming, and a phone turns. A page that scrolls gets room at its
-	// end, so all of it can be scrolled clear. On one that doesn't, the card stands at the lowest place where no button is under it.
+	// Keeps it off every button, asked again every second: the page may still be coming, and a phone turns. It stands at the lowest place where
+	// no button is under it. A page that scrolls, or has no such place, gets room at its end instead, so all of it can be scrolled clear.
 	// It writes only what changed, so a finger already on Reload finds the card as it was.
 	const place = () => {
 		const at = line.getBoundingClientRect();
+		const gone = -root.getBoundingClientRect().top;
 		// A page pinched larger says it is less high than it is, and one whose bars have slid away the other way round.
-		const scrolls = root.scrollHeight - room > Math.max(win.innerHeight, root.clientHeight) + 1;
-		const end = scrolls ? Math.ceil(at.height + Number.parseFloat(win.getComputedStyle(line).bottom) + 12) : 0;
-		if (end !== room) root.style.paddingBottom = end ? `${end}px` : '';
-		room = end;
+		const view = Math.max(win.innerHeight, root.clientHeight);
+		// How long the page is without the room: asked of the body, which doesn't hold it.
+		const long = Math.max(view, Math.ceil(doc.body.getBoundingClientRect().top + gone + doc.body.scrollHeight));
+		let full = long > view + 1;
 		let up = 0;
-		if (!scrolls) {
+		if (!full) {
 			const buttons = [...doc.querySelectorAll('a[href],button,input,select,textarea')].filter((b) => !line.contains(b) && win.getComputedStyle(b).visibility === 'visible').map((b) => b.getBoundingClientRect());
 			for (;;) {
 				const bottom = at.bottom + lift - up;
-				const tops = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top < bottom && b.bottom > bottom - at.height).map((b) => b.top);
+				// Where they stand when nothing is scrolled, so scrolling through the room doesn't take it away again.
+				const tops = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top + gone < bottom && b.bottom + gone > bottom - at.height).map((b) => b.top + gone);
 				if (!tops.length) break;
 				const top = Math.min(...tops);
-				// No free place: the foot is the least bad one.
 				if (top - at.height < 33) {
+					full = true;
 					up = 0;
 					break;
 				}
@@ -54,11 +57,17 @@ export function installWholePage(win) {
 		}
 		if (up !== lift) line.style.marginBottom = `${up}px`;
 		lift = up;
+		const to = full ? long + Math.ceil(at.height + Number.parseFloat(win.getComputedStyle(line).bottom) + 12) : 0;
+		if (to === end) return;
+		end = to;
+		// A point that far down, not padding: a page of a fixed height would swallow part of that.
+		room ??= root.appendChild(doc.createElement('div'));
+		room.style = `position:absolute;top:${Math.max(0, end - 1)}px;left:0;width:1px;height:1px;visibility:hidden`;
 	};
 	const leave = () => {
 		win.clearInterval(timer);
 		line?.remove();
-		root.style.paddingBottom = '';
+		room?.remove();
 	};
 	const timer = win.setInterval(() => {
 		now++;
@@ -84,9 +93,10 @@ export function installWholePage(win) {
 		line.style = `position:fixed;bottom:${edge('bottom')};left:${edge('left')};right:${edge('right')};z-index:9999;box-sizing:border-box;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:1px solid ${token('border', '#8F887D', '#716454')};border-radius:12px;box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1);background:${bg};color:${ink};font:500 .875rem/1.4 var(--font-body,Outfit,system-ui,sans-serif)`;
 		doc.documentElement.append(line);
 		const button = (name, look, inside) => `<button aria-label="${name}" style="font:inherit;box-sizing:border-box;min-height:44px;border-radius:6px;cursor:pointer;${look}">${inside}</button>`;
-		// The image shows nothing. Safari keeps the page before this one on the screen until the new one is whole, or has 200 letters or an
-		// image of more than 32 by 32 px. A half Studio on a sideways iPhone has neither: this lets it, and the card, be seen.
-		line.innerHTML = `<img alt="" style="position:absolute;width:1px;height:1px" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'/%3E"><span style="flex:1 1 7.5em;min-width:0;margin-right:8px;text-wrap:balance">Part of this page is missing. Reload if it stays that way.</span> <span style="display:flex;align-items:center;gap:8px">${button('Reload', `padding:0 16px;background:${accent};color:${token('on-accent', '#FFFFFF', '#1E1A15')};border:1px solid ${accent}`, 'Reload')}${button('Close', 'width:44px;padding:0;display:grid;place-items:center;background:none;border:0;color:inherit', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</span>`;
+		// The svg shows nothing. Safari keeps the page before this one on the screen until the new one is whole, or has 200 letters or more than 32 by
+		// 32 px of pictures. A half Studio on a sideways iPhone has neither. It counts an svg as soon as it is added; an <img> only once it is
+		// decoded, and then it waits for the next layout, which may never come.
+		line.innerHTML = `<svg width="64" height="64" aria-hidden="true" style="position:absolute;pointer-events:none"></svg><span style="flex:1 1 7.5em;min-width:0;margin-right:8px;text-wrap:balance">Part of this page is missing. Reload if it stays that way.</span> <span style="display:flex;align-items:center;gap:8px">${button('Reload', `padding:0 16px;background:${accent};color:${token('on-accent', '#FFFFFF', '#1E1A15')};border:1px solid ${accent}`, 'Reload')}${button('Close', 'width:44px;padding:0;display:grid;place-items:center;background:none;border:0;color:inherit', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</span>`;
 		const [reload, close] = line.querySelectorAll('button');
 		reload.onclick = () => win.location.reload();
 		// It lies over the foot of what did arrive. Once closed it stays away.

@@ -2,6 +2,10 @@ import type { Server, ServerResponse } from 'node:http';
 import { expect, type Page, test } from '@playwright/test';
 import { DIST, serveDist } from './serve-dist';
 
+declare global {
+	var lengths: number[];
+}
+
 // A page whose HTML breaks off halfway starts nothing, and no browser says so (src/lib/whole-page.js). Each case has a server of its
 // own that sends a page in part, over a connection it then closes, or holds its end back.
 
@@ -156,6 +160,34 @@ test('@crosswidth @gecko @webkit-tablet a page that scrolls can be scrolled clea
 		expect(card && card.y + card.height).toBeGreaterThan(300);
 		await page.getByRole('button', { name: 'Close' }).click();
 		expect(before - (await long())).toBeGreaterThan(60);
+	} finally {
+		stop(server);
+	}
+});
+
+test('@crosswidth @gecko @webkit-tablet in a window too low for a free place Next can be scrolled clear of the line, and the page keeps still', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await site(markEnd, true);
+	try {
+		await page.setViewportSize({ width: 667, height: 280 });
+		// The card looks for its place once a second; the page's length is noted after each look.
+		await page.addInitScript(() => {
+			const every = setInterval;
+			window.lengths = [];
+			window.setInterval = ((look: () => void, ms?: number) =>
+				every(() => {
+					look();
+					if (ms === 1000) lengths.push(document.documentElement.scrollHeight);
+				}, ms)) as typeof setInterval;
+		});
+		await visit(page, `${origin}/playground/`);
+		await expect(line(page)).toBeVisible({ timeout: 120_000 });
+		const from = await page.evaluate(() => lengths.length);
+		await page.waitForFunction((n) => lengths.length >= n + 4, from);
+		expect(new Set(await page.evaluate((n) => lengths.slice(n), from)).size).toBe(1);
+		await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+		const [card, next] = [await line(page).boundingBox(), await page.getByRole('button', { name: 'Next slide' }).boundingBox()];
+		expect(card && next && (next.y + next.height <= card.y || next.x >= card.x + card.width || next.y >= card.y + card.height)).toBe(true);
 	} finally {
 		stop(server);
 	}
