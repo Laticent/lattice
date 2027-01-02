@@ -336,32 +336,6 @@ test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a t
 
 // A mouse drag ends in a `click` too. On a `bleed` slide the tiles cover the slide, so without the
 // tap slop (`collageDragged`, lib/core/collage-tap.mjs) a drag that ends on a photo opens it.
-// A phone held sideways keeps a strip at each side for its camera, and a tap there never reaches the page: an iPhone could
-// not step back, or on, because the arrow lay under the camera (#4939). Only Chromium can set the strips from a test.
-test('@smoke on a phone held sideways the open photo and its buttons keep clear of the camera', async ({ page }) => {
-	await openStudioDeck(page);
-	const at = await photoAt(page, 3);
-	await page.mouse.click(at.x, at.y);
-	await expect(lightbox(page)).toBeVisible();
-	await expect(caption(page)).toHaveText(ALTS[3]);
-	await glideDone(page);
-	await page.keyboard.press('+');
-	await expect(zoomPill(page)).toBeVisible();
-	expect(await zoomPill(page).boundingBox(), 'with no strips, the corner').toMatchObject({ x: 12, y: 12 });
-	// The phone turns with the photo open: the Studio behind it re-arranges, the viewer only follows its CSS.
-	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: SIDE_INSET, right: SIDE_INSET } });
-	await page.setViewportSize({ width: 874, height: 338 });
-	// Previous, Next, Close, the zoom pill, the caption and the count.
-	expect(await underCutout(page, '.collage-lightbox')).toEqual({ read: expect.any(Number), covered: [] });
-	for (const button of await lightbox(page).getByRole('button').all()) {
-		const box = await button.boundingBox();
-		expect(box && box.x >= SIDE_INSET && box.x + box.width <= 874 - SIDE_INSET, await button.getAttribute('aria-label') ?? '').toBe(true);
-	}
-	const photo = await lightbox(page).locator('img').locator('..').boundingBox();
-	expect(photo && photo.x >= SIDE_INSET - 1 && photo.x + photo.width <= 874 - SIDE_INSET + 1, 'the photo').toBe(true);
-});
-
 test('@smoke @crosswidth a mouse drag that ends on a photo does not open it; a plain click does', async ({ page }, info) => {
 	test.skip(Boolean(info.project.use.hasTouch), 'a touch device has no mouse drag');
 	await openStudioDeck(page);
@@ -381,6 +355,40 @@ test('@smoke @crosswidth a mouse drag that ends on a photo does not open it; a p
 	await page.mouse.move(at.x + 3, at.y + 2);
 	await page.mouse.up();
 	await expect(lightbox(page)).toBeVisible({ timeout: 15_000 });
+});
+
+// A phone held sideways keeps a strip at each side for its camera, and a tap there never reaches the page: an iPhone could
+// not step back, or on, because the arrow lay under the camera (#4939). Only Chromium can set the strips from a test.
+test('@smoke on a phone held sideways the open photo and its buttons keep clear of the camera', async ({ page }) => {
+	await openStudioDeck(page);
+	const at = await photoAt(page, 3);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toBeVisible();
+	await expect(caption(page)).toHaveText(ALTS[3]);
+	await glideDone(page);
+	await page.keyboard.press('+');
+	await expect(zoomPill(page)).toBeVisible();
+	/** How far each button and the photo stand from the left and the right edge. */
+	const room = () => lightbox(page).evaluate((box) => Object.fromEntries([...box.querySelectorAll('button, img')].map((el) => {
+		const { left, right } = (el.nodeName === 'IMG' ? el.parentElement ?? el : el).getBoundingClientRect();
+		return [el.nodeName === 'IMG' ? 'photo' : (el.getAttribute('aria-label') ?? '').slice(0, 10), { left: Math.round(left), right: Math.round(innerWidth - right) }];
+	})));
+	expect(await room()).toMatchObject({ 'Close phot': { right: 12 }, 'Previous p': { left: 12 }, 'Next photo': { right: 12 }, 'Reset zoom': { left: 12 } });
+	// The phone turns with the photo open: the Studio behind it re-arranges, the viewer only follows its CSS. 402 px is the
+	// whole screen, where the width limits this photo; 338 px is what Safari's bar leaves. Some phones keep one side only.
+	const cdp = await page.context().newCDPSession(page);
+	for (const [height, left, right] of [[338, SIDE_INSET, SIDE_INSET], [402, SIDE_INSET, SIDE_INSET], [402, SIDE_INSET, 0], [402, 0, SIDE_INSET]]) {
+		await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left, right } });
+		await page.setViewportSize({ width: 874, height });
+		const now = await room();
+		expect(Object.keys(now)).toHaveLength(5);
+		for (const [what, gap] of Object.entries(now)) {
+			expect(gap.left, `${what}, left, ${height} px high, strips ${left} and ${right}`).toBeGreaterThanOrEqual(left);
+			expect(gap.right, `${what}, right, ${height} px high, strips ${left} and ${right}`).toBeGreaterThanOrEqual(right);
+		}
+		// The caption and the count too.
+		if (left && right) expect(await underCutout(page, '.collage-lightbox')).toEqual({ read: expect.any(Number), covered: [] });
+	}
 });
 
 // ── bleed packs for the deck's own shape (#2641 P4) ──────────────────────────────────────
