@@ -85,9 +85,9 @@ test('@smoke @webkit-phone a press on a sticky notice’s X lands on its button,
 	const box = await sticky.getByRole('button', { name: 'Close toast', exact: true }).boundingBox();
 	if (!box) throw new Error('the X has no box');
 	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-	const reach = hasTouch ? 20 : 10;
+	const reach = hasTouch ? 20 : 10; // just inside 44px and 24px
 	const landed = await page.evaluate(
-		([x, y, r]) => [[0, 0], [0, -r], [0, r], [r, 0], [5 - r, 0]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.hasAttribute('data-close-button')),
+		([x, y, r]) => [[0, 0], [0, -r], [0, r], [r, 0], [-r, 0]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.hasAttribute('data-close-button')),
 		[x, y, reach],
 	);
 	expect(landed, 'the middle, above, below, right and left').toEqual([true, true, true, true, true]);
