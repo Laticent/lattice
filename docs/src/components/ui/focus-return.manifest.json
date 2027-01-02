@@ -28,15 +28,18 @@
   "exports": [
     "Caret",
     "FOCUS_RETURN",
+    "HandBack",
     "caretWithin",
     "finePointer",
     "focusBoxOverField",
     "focusLauncher",
     "isTextField",
+    "passBack",
     "raisesTouchKeyboard",
     "resetLastInput",
     "returnFocus",
     "returnTarget",
+    "takePassedBack",
     "tappedLauncher",
     "useFocusHandBack"
   ],
@@ -78,6 +81,16 @@
       "name": "returnTarget(el)",
       "type": "function",
       "description": "Where a surface opened from el gives focus back: el, or, when el is a menu item (gone by the close), its menu's button."
+    },
+    {
+      "name": "passBack(back)",
+      "type": "function",
+      "description": "Called when an open surface unmounts: leaves its hand-back for the surface that takes its place in the same commit."
+    },
+    {
+      "name": "takePassedBack(box)",
+      "type": "function",
+      "description": "Called when a surface opens: the hand-back left by the one it replaced, or null."
     }
   ],
   "a11y": {

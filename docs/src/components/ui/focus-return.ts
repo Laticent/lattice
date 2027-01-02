@@ -161,6 +161,40 @@ export function returnTarget(el: HTMLElement | null): HTMLElement | null {
   return at
 }
 
+/** Where focus goes when a surface closes, read when it opened: the element, the caret in it, the control that opened it. */
+export type HandBack = { to: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null }
+
+// The hand-back of a surface unmounted while open, for the surface that opens in its place in the same commit (a lazy
+// panel's loading shell, then the panel). React runs a commit's unmount cleanups before its mount effects, so the
+// successor takes it at once; a task later, nobody did, and the watch on the editor ends.
+let passed: { back: HandBack; onTaken?: () => void } | null = null
+export function passBack(back: HandBack, onTaken?: () => void): void {
+  passed?.back.caret?.stop()
+  const mine = { back, onTaken }
+  passed = mine
+  window.setTimeout(() => {
+    if (passed !== mine) return
+    passed = null
+    back.caret?.stop()
+  }, 0)
+}
+/**
+ * The hand-back passed on, when focus was lost with the surface that held it: it is on the page, or already in `box`
+ * (dev's StrictMode runs this open twice, and the first run focused the box). Focus on any other control keeps its own.
+ */
+export function takePassedBack(box: HTMLElement): HandBack | null {
+  const was = passed
+  passed = null
+  if (!was) return null
+  const active = document.activeElement
+  if (!active || active === document.body || box.contains(active)) {
+    was.onTaken?.()
+    return was.back
+  }
+  was.back.caret?.stop()
+  return null
+}
+
 /**
  * FOCUS GOES BACK TO WHAT OPENED A RADIX DIALOG OR SHEET. A Radix modal returns focus only to its own `Trigger`, and most
  * surfaces open from a plain button or from state (a shortcut, a menu row), so closing one dropped focus to <body>: a
@@ -177,15 +211,19 @@ export function useFocusHandBack({
   onOpenAutoFocus?: (e: Event) => void
   onCloseAutoFocus?: (e: Event) => void
 }): { onOpenAutoFocus: (e: Event) => void; onCloseAutoFocus: (e: Event) => void } {
-  /** What the surface opened from: the element that held focus, its caret, and the control tapped to open it. */
-  const from = React.useRef<{ el: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null } | null>(null)
+  const from = React.useRef<HandBack | null>(null)
+  // Unmounted before it gave the focus back: the surface that takes its place does it. If none does, Radix still asks this one.
+  React.useEffect(() => () => {
+    if (from.current) passBack(from.current, () => { from.current = null })
+  }, [])
   return {
     onOpenAutoFocus: (e) => {
+      const was = takePassedBack(e.currentTarget as HTMLElement)
       const active = document.activeElement
       // An item of a menu is gone by the close: its menu's button gets focus back instead (`returnTarget`).
-      const el = returnTarget(active instanceof HTMLElement && active !== document.body ? active : null)
+      const to = returnTarget(active instanceof HTMLElement && active !== document.body ? active : null)
       from.current?.caret?.stop()
-      from.current = { el, caret: caretWithin(el), launcher: tappedLauncher() }
+      from.current = was ?? { to, caret: caretWithin(to), launcher: tappedLauncher() }
       onOpenAutoFocus?.(e)
       focusBoxOverField(e)
     },
@@ -194,7 +232,7 @@ export function useFocusHandBack({
       const was = from.current
       from.current = null
       was?.caret?.stop() // every close ends the watch, whichever branch below runs
-      const el = was?.el
+      const el = was?.to
       if (e.defaultPrevented || !was || !el?.isConnected) return
       const active = document.activeElement
       // Something else took focus meanwhile: it keeps it.
@@ -210,7 +248,7 @@ export function useFocusHandBack({
  * ON A TOUCH SCREEN A DRAWER, DIALOG OR POPOVER OPENS WITHOUT RAISING THE KEYBOARD (owner, #4421). Radix focuses the first tabbable
  * control on open; when that is a text field, a phone raises its keyboard over a surface the person has not looked at yet,
  * and on the owner's iPhone that focus made the first and second opens behave differently. The Studio's panels focus the
- * sheet itself instead (ui/panel.tsx `skipHeaderActions`: "focusing it would raise a tablet's keyboard on every open"), so
+ * sheet itself instead (ui/panel.tsx `skipHeader`: "focusing it would raise a tablet's keyboard on every open"), so
  * this does the same for every kit sheet, dialog and popover: the box takes focus (Radix makes it focusable), a screen reader
  * announces its name, Tab reaches the field, and the keyboard rises on the person's own tap. A mouse, a hardware keyboard
  * (the last input a key), or a caller that already decided (`preventDefault`) keeps Radix's focus on the field.

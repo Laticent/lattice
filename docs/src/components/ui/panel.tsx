@@ -1,6 +1,7 @@
 import { ChevronLeft, SearchIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import { DIALOG_BOX } from '@/components/ui/dialog';
+import { finePointer } from '@/components/ui/focus-return';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
@@ -530,25 +531,38 @@ function usePanelKeyboard(open: boolean, mobile: boolean, dialogClassName?: stri
 }
 
 /**
- * A sheet's first focus skips its header's ACTIONS. Radix focuses the first tabbable control on open,
- * and since every pane wears the shared header (§3d of 2026-11-15-one-side-pane.md) that is a header
- * action with a tooltip (the Library's search, Reader views' Add). A focus the sheet moves there counts
- * as a keyboard focus, so its hint popped open over the header on every open, and the first Escape
- * closed the hint instead of the sheet (found by `library-card-fit.spec.ts` at 820px). Focus goes to the
- * sheet itself instead (Radix makes it focusable): a screen reader announces its name, Tab reaches the
- * first control, and nothing pops. Not the first BODY control: in Chat that is the message field, and
- * focusing it would raise a tablet's keyboard on every open. A phone sheet leads with its back chevron,
- * which is not an action, so it is unchanged.
+ * A panel never opens with the focus on its header: it goes to the panel itself, unless that focuses a field of its own.
+ * Radix focuses the first tabbable control on open, and the shared header (§3d of 2026-11-15-one-side-pane.md) comes
+ * first, so that control was one of these:
+ * - Close, or a phone's back chevron. Typing right after opening lost the words, and the first space pressed the button
+ *   and closed the panel (#4919: "Send feedback" and Settings).
+ * - A header action with a tooltip (the Library's search, Reader views' Add). Its hint popped open over the header on
+ *   every open, and the first Escape closed the hint instead of the panel (`library-card-fit.spec.ts` at 820px).
+ * On the panel itself (Radix makes it focusable) a screen reader announces its name and Tab reaches the first control.
+ * Not the first BODY control: in Chat that is the message field, and focusing it would raise a tablet's keyboard on
+ * every open.
  */
-function skipHeaderActions(e: Event) {
+function skipHeader(e: Event) {
 	const box = e.currentTarget;
 	if (!(box instanceof HTMLElement)) return;
 	const tabbable = [...box.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]')].filter(
 		(el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true),
 	);
-	if (!tabbable[0]?.closest('[data-panel-actions]')) return;
+	if (!tabbable[0]?.closest('[data-panel-header]')) return;
 	e.preventDefault();
 	box.focus({ preventScroll: true });
+}
+
+/**
+ * A panel opened in order to type (`firstField`) starts in its field, the caret after what is already there. Never on a
+ * touch screen, where the screen keyboard waits for a tap: Return on that keyboard reads as a key like any other, so
+ * "the last input was a key" (`raisesTouchKeyboard`) cannot tell it from a hardware keyboard.
+ */
+function focusFirstField(field: HTMLInputElement | HTMLTextAreaElement | null | undefined): boolean {
+	if (!field || !finePointer()) return false;
+	field.focus({ preventScroll: true });
+	field.setSelectionRange(field.value.length, field.value.length);
+	return true;
 }
 
 export function PanelSheet({
@@ -564,6 +578,7 @@ export function PanelSheet({
 	className,
 	children,
 	onEscapeKeyDown,
+	firstField,
 }: {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
@@ -588,6 +603,8 @@ export function PanelSheet({
 	/** Escape, before the sheet closes on it: a live-edit panel cancels here (panel-session.ts). Call `preventDefault`
 	 *  to keep the sheet open, or close it yourself. */
 	onEscapeKeyDown?: (e: KeyboardEvent) => void;
+	/** The text field this panel is opened for: it gets the first focus, except on touch (`focusFirstField`). Not for `persistent`. */
+	firstField?: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
 }) {
 	const isPhone = useIsPhone();
 	const mobile = phone ?? isPhone;
@@ -645,7 +662,10 @@ export function PanelSheet({
 				// BEFORE the close, so the host's own state settles in the same commit.
 				onInteractOutside={() => nav.onLeave?.()}
 				onEscapeKeyDown={onEscapeKeyDown}
-				onOpenAutoFocus={skipHeaderActions}
+				onOpenAutoFocus={(e) => {
+					if (focusFirstField(firstField?.current)) e.preventDefault();
+					else skipHeader(e);
+				}}
 				className={cn(
 					'flex w-full flex-col gap-0 p-0',
 					panelBox(mobile, side, width),

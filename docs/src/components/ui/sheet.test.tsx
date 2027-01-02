@@ -48,6 +48,40 @@ describe('SheetContent', () => {
 			}
 		}
 	});
+
+	// A lazy panel's loading shell, then the panel (PanelLoader): the shell's opener went with it, and the first close left
+	// the focus on the page (Settings, opened with Enter right after the Studio loads).
+	it('a sheet that takes the place of an open one gives the focus back to what opened the first', async () => {
+		function Swap() {
+			const [open, setOpen] = React.useState(false);
+			const [live, setLive] = React.useState(false);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						open
+					</button>
+					<Sheet key={live ? 'panel' : 'shell'} open={open} onOpenChange={setOpen}>
+						<SheetContent>
+							<SheetTitle>Sheet</SheetTitle>
+							<button type="button" onClick={() => setLive(true)}>
+								swap
+							</button>
+							<SheetClose>{live ? 'done' : 'not yet'}</SheetClose>
+						</SheetContent>
+					</Sheet>
+				</>
+			);
+		}
+		render(<Swap />);
+		const opener = screen.getByText('open');
+		opener.focus();
+		fireEvent.click(opener);
+		fireEvent.click(await screen.findByText('swap'));
+		const done = await screen.findByText('done');
+		await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true));
+		fireEvent.click(done);
+		await waitFor(() => expect(document.activeElement).toBe(opener));
+	});
 });
 
 // ui-kit inbox round 1, fix 9: a bottom sheet's field sat behind a 336px keyboard. While a field in it has focus, it
