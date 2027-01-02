@@ -58,7 +58,7 @@ Click the layout name above a slide. Its looks and the layouts that fit the same
 
 ![The layout menu open on a list-steps slide, with its looks and alternative layouts](media/getting-started/layout-menu.jpg)
 
-`@callout{[{The layout name, x=28-56.5, y=2.8-7.1}, {Its looks, x=3.3-88.2, y=28.6-72.2}]}`
+`@callout{[{The layout name, x=24.5-49.4, y=2.5-6.2}, {Its looks, x=3-78.5, y=24.8-63.7}]}`
 
 ---
 
