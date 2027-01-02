@@ -21,8 +21,6 @@ export type StudioActions = {
 	setPresent: (open: boolean) => void;
 	setShare: (open: boolean) => void;
 	setPosture: (p: 'read' | 'write' | 'craft') => void;
-	/** Put the caption bar at the edge away from this element: the bottom, unless the element is down there itself. */
-	clearCaption: (target: HTMLElement | null) => void;
 	/** Open or close the ☰ menu, the phone's drawer or the dropdown. */
 	setMenu: (open: boolean) => void;
 };

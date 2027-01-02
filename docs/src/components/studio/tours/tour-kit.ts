@@ -229,32 +229,13 @@ export function landing(mobile: boolean, say: string): TourStep[] {
 	];
 }
 
-const resolved = (point: TourStep['point']): HTMLElement | null => {
-	const el = typeof point === 'string' ? document.querySelector(point) : typeof point === 'function' ? point() : null;
-	return el instanceof HTMLElement ? el : null;
-};
-/** Compile a tour's steps into a Walkthrough. A step is left out when its `when` says so, and the caption bar goes to
- *  the edge away from what the line is about: first the control the cursor goes to, then, once the panel it opens is
- *  up, what gets ringed in it. A line about nothing on screen puts the bar back at the bottom. */
+/** Compile a tour's steps into a Walkthrough. A step is left out when its `when` says so, asked as its turn comes. */
 export const toWalkthrough = (steps: TourStep[]): Walkthrough<StudioActions> => {
-	let clear: StudioActions['clearCaption'] = () => {};
-	const beats = steps.map((step) => {
-		const { until, circle } = step;
-		const beat: TourStep = until && circle != null
-			? { ...step, until: (...args) => {
-					const up = until(...args);
-					if (up) clear(resolved(circle));
-					return up;
-				} }
-			: step;
-		return { step, play: storyboard<StudioActions>('', [beat]) };
-	});
+	const beats = steps.map((step) => ({ step, play: storyboard<StudioActions>('', [step]) }));
 	return async (ctx: RunContext<StudioActions>) => {
-		clear = (target) => ctx.actions.clearCaption(target);
 		for (const { step, play } of beats) {
 			if (ctx.signal.aborted) return;
 			if (step.when && !step.when()) continue;
-			if (step.point != null || step.say) clear(resolved(step.point));
 			await play(ctx);
 		}
 	};

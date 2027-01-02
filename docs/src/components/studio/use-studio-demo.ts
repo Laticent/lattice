@@ -154,17 +154,6 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			setShare: (o) => bindRef.current.setShareOpen(o),
 			setPosture: (p) => bindRef.current.setPosture(p),
 			setMenu: (o) => bindRef.current.setMenu(o),
-			clearCaption: (target) => {
-				// The caption bar sits at the bottom by default. Inline styles, because the bar is built with them; the
-				// original offset is kept to put back.
-				const bar = document.querySelector<HTMLElement>('.vetrina-caption');
-				if (!bar) return;
-				bar.dataset.edgeBottom ??= bar.style.bottom;
-				const r = target?.getBoundingClientRect();
-				const low = !!r && r.top + r.height / 2 > window.innerHeight * 0.6;
-				bar.style.top = low ? '14px' : '';
-				bar.style.bottom = low ? '' : bar.dataset.edgeBottom;
-			},
 		};
 
 		// Typing lands natively in the editor (append per keystroke run; set for the
