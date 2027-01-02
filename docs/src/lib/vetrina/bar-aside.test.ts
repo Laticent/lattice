@@ -160,6 +160,47 @@ describe('a press on the bar’s buttons', () => {
 		expect(exits).toHaveBeenCalledTimes(1);
 	});
 
+	it('a click that comes after all does not press what stands there once the tour is gone', async () => {
+		const app = document.createElement('button');
+		document.body.append(app);
+		const pressed = vi.fn();
+		app.addEventListener('click', pressed);
+		exits.mockImplementationOnce(() => stage.destroy());
+		at('pointerdown');
+		at('pointerup');
+		await late();
+		expect(exits).toHaveBeenCalledTimes(1);
+		const click = () => app.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+		click();
+		expect(pressed).not.toHaveBeenCalled();
+		click(); // only that one
+		expect(pressed).toHaveBeenCalledTimes(1);
+	});
+
+	it('does what the button said when the finger came down, and a quick second press counts', async () => {
+		const did: string[] = [];
+		stage.destroy();
+		stage = createStage({ root: document.body, onExit: exits, controls: { onContinue: () => did.push('play'), onPause: () => did.push('pause') }, theme: resolveTheme({ motion: 'still' }) });
+		const toggle = () => document.querySelector('.vetrina-pause, .vetrina-continue') as HTMLElement;
+		const on = (type: string) => toggle().dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5, detail: 1 }), { pointerId: 1 }));
+		stage.setPaused?.(true, { canContinue: true });
+		on('pointerdown');
+		stage.setPaused?.(false); // the page came back and the run went on, under the finger
+		on('pointerup');
+		on('click');
+		expect(did).toEqual([]);
+		on('pointerdown'); // Pause, and the phone leaves out its click
+		on('pointerup');
+		await vi.advanceTimersByTimeAsync(400);
+		expect(did).toEqual(['pause']);
+		stage.setPaused?.(true, { canContinue: true });
+		await vi.advanceTimersByTimeAsync(100);
+		on('pointerdown');
+		on('pointerup');
+		on('click');
+		expect(did).toEqual(['pause', 'play']);
+	});
+
 	it('does not count when the finger slid off, or the browser took the touch over', async () => {
 		at('pointerdown');
 		at('pointerup', 80);

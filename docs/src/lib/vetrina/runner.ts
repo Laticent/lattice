@@ -613,7 +613,10 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 		},
 		pause(o) {
 			if (stopped) return;
-			if (!o?.hold) return pauseForUser(false);
+			if (!o?.hold) {
+				whileHidden = false; // asked for, so the page coming back does not lift it
+				return pauseForUser(false);
+			}
 			hold = { note: o.note };
 			showPaused();
 		},

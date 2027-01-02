@@ -522,6 +522,15 @@ describe('pausing by the host, a hidden tab, and the voice', () => {
 			expect(handle?.paused).toBe(true);
 		});
 
+		it('a pause the host asked for outlasts it', async () => {
+			start(forever);
+			await step(500);
+			await see('hidden');
+			handle?.pause();
+			await see('visible');
+			expect(handle?.paused).toBe(true);
+		});
+
 		it('a voice that can sound goes on; one that would stay silent waits for Play', async () => {
 			for (const [narrate, paused] of [
 				[voice(async () => true), false],

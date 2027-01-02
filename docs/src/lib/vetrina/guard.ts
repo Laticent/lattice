@@ -371,6 +371,25 @@ export function installGuard(doc: Document, host: GuardHost): { remove(): void }
 	};
 }
 
+/** A tap was acted on without its click. Should that click come after all, it must not press what stands there now.
+ *  A new press ends the wait: its click is its own. */
+export function swallowLateClick(win: Window): void {
+	const ac = new AbortController();
+	const on = { capture: true, signal: ac.signal };
+	win.addEventListener('pointerdown', () => ac.abort(), on);
+	win.addEventListener(
+		'click',
+		(e) => {
+			if (e.detail === 0 && inputSeam.trusted(e)) return; // a key made this one
+			ac.abort();
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		},
+		on,
+	);
+	win.setTimeout(() => ac.abort(), 1000);
+}
+
 /** A key held down repeats. Once Escape has ended the tour, its repeats must not go on to close the app's sheet. */
 function swallowKeyTail(win: Window, key: string): void {
 	const ac = new AbortController();

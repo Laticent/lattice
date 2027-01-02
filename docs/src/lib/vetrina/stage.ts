@@ -17,6 +17,7 @@
 // or via the JS `Theme` convenience (theme.ts writes the tokens onto the layer).
 
 import { clockNow, clockOf, onFrame } from './clock.js';
+import { swallowLateClick } from './guard.js';
 import { CAPTION_FADE_MS, type Pacing, resolvePacing } from './pacing.js';
 import type { ResolvedTheme } from './theme.js';
 
@@ -841,7 +842,8 @@ const CLICK_DUE_MS = 400;
 
 /** The way out every style seats somewhere: the ✕, or the group that holds Stop beside Pause or Play. */
 function buildButtons(doc: Document, onExit: () => void, controls?: StageControls): { exit: HTMLElement; setPaused?: BuiltDock['setPaused']; backing: number } {
-	const button = (cls: string, html: string, go: () => void): HTMLButtonElement => {
+	// `arm` says what a press does, asked when the finger comes down: the run may pause or go on by itself before it is up.
+	const button = (cls: string, html: string, arm: () => () => void): HTMLButtonElement => {
 		const b = doc.createElement('button');
 		b.type = 'button';
 		b.className = cls;
@@ -849,35 +851,41 @@ function buildButtons(doc: Document, onExit: () => void, controls?: StageControl
 		// A phone can leave out the click of a tap when the page changes under it, and a tour changes the page all the
 		// time. The finger came down and went up on this button, so that is a press: if no click follows, act without it.
 		let down: PointerEvent | null = null;
+		let armed: (() => void) | null = null;
 		let late = 0;
-		let acted = 0;
-		b.addEventListener('pointerdown', (e) => {
-			down = e;
-			window.clearTimeout(late);
-		});
-		b.addEventListener('pointercancel', () => {
+		const drop = () => {
 			down = null;
+			armed = null;
+		};
+		b.addEventListener('pointerdown', (e) => {
+			window.clearTimeout(late);
+			down = e;
+			armed = arm();
 		});
+		b.addEventListener('pointercancel', drop);
 		b.addEventListener('pointerup', (e) => {
 			const still = down?.pointerId === e.pointerId && down.button === 0 && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) <= 10;
+			if (!still) return drop();
 			down = null;
-			if (!still) return;
 			late = window.setTimeout(() => {
-				if (!b.isConnected) return;
-				acted = performance.now();
+				const go = armed;
+				armed = null;
+				if (!b.isConnected || !go) return;
+				swallowLateClick(window);
 				go();
 			}, CLICK_DUE_MS);
 		});
 		b.addEventListener('click', (e) => {
 			e.stopPropagation();
 			window.clearTimeout(late);
-			if (acted && performance.now() - acted < CLICK_DUE_MS) return; // the click of the press just acted on
+			const go = armed ?? arm();
+			drop();
 			go();
 		});
 		return b;
 	};
 	if (!controls) {
-		const exit = button('vetrina-exit', EXIT_ICON, onExit);
+		const exit = button('vetrina-exit', EXIT_ICON, () => onExit);
 		exit.setAttribute('aria-label', 'Exit the demo');
 		return { exit, backing: 58 };
 	}
@@ -901,8 +909,16 @@ function buildButtons(doc: Document, onExit: () => void, controls?: StageControl
 	// One button, which is Pause while the tour runs and Play while it is paused: the finger, the mouse and the keyboard
 	// find the other one exactly where they left the first.
 	let isPaused = false;
-	const toggle = named(button('vetrina-pause', PAUSE_ICON, () => (isPaused ? controls.onContinue() : controls.onPause?.())), 'Pause');
-	exit.append(toggle, named(button('vetrina-exit', STOP_ICON, onExit), 'Stop'));
+	const press = () => {
+		const play = isPaused;
+		return () => {
+			if (play !== isPaused) return; // the run got there first
+			if (play) controls.onContinue();
+			else controls.onPause?.();
+		};
+	};
+	const toggle = named(button('vetrina-pause', PAUSE_ICON, press), 'Pause');
+	exit.append(toggle, named(button('vetrina-exit', STOP_ICON, () => onExit), 'Stop'));
 	const setPaused: BuiltDock['setPaused'] = (on, canContinue) => {
 		isPaused = on && canContinue;
 		named(toggle, isPaused ? 'Play' : 'Pause');
