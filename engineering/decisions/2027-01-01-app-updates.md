@@ -14,7 +14,7 @@ This replaces the first version of this note (#4917), after the owner's decision
 **The rule.** There is one Feybon for everyone. It changes only when you release. An open Feybon never changes: it
 fetches the new version in the background and changes over, without a word, when you open it after 8 hours without
 work and 48 hours after presenting, rehearsing or a live session. Two things are allowed to come sooner: an urgent
-fix, and a rescue from a release that will not start (§8).
+fix, and a rescue from a release that will not start, which also ignores a hold (§8).
 
 This is the end state. The first step is the test address (§2): from then on the Studio changes only when you release,
 but still at the next opening, as today. The quiet moments, Hold and Go back are built after 1.0.0.
@@ -34,7 +34,7 @@ but still at the next opening, as today. The quiet moments, Hold and Go back are
 | The new version does not start | After 15 seconds, a button: "Open the previous version" |
 | We withdraw a bad version | You do not get it. If you already had it, you can go back, and a repaired version follows |
 | An urgent fix | It comes at the next opening, without the 8 or the 48 hours, but not in the first hour after a talk or live session, so a crash and a restart in the middle of one change nothing. On a conference day it can arrive between two talks. If you never close Feybon, the small note asks after a day |
-| An urgent fix, but you are on hold or automatic is off | It asks once, in a quiet moment: "A security fix is ready. Update now / Later". After "Later" it comes when the hold ends; with automatic off it stays in Settings |
+| An urgent fix, but you are on hold or automatic is off | It asks once, in a quiet moment: "A security fix is ready. Update now / Later". After "Later" it comes when the hold ends; with automatic off it stays in Settings, and the usual note goes on at your pace |
 | A guest joins with a different version | They join (§6) |
 | The desktop app | The same settings. No "Go back": you would install the older version by hand |
 
@@ -91,9 +91,9 @@ Cloudflare, or the address shows the real Studio. No new hosting, no new key.
 2. `release-publish.yml` starts that publish itself. It pushes the tag with GitHub's own token, and [such a push
    starts no other workflow](https://docs.github.com/en/actions/concepts/security/github_token), except by
    `workflow_dispatch`, which needs `actions: write`. Without this, a release reaches npm and never the Studio.
-3. `live-check.yml` and `page-count-canary.yml` run after every publish, and the first also daily, against
-   feybon.studio with the tests on `main`. They must check the address that was published, with the tests of that
-   version, or they raise false alarms.
+3. `live-check.yml` and `page-count-canary.yml` run after every publish and daily, against feybon.studio with the
+   tests on `main`. The live check must follow the address that was published, with the tests of that version. The
+   page count must skip test, where we count nothing. Otherwise both raise false alarms.
 4. The test build: its address in the security policy (`csp.mjs`), its own app name in the manifest, Drive off, and
    "do not index" kept for search engines (the staging script removes ours today).
 
@@ -328,6 +328,7 @@ need: the Studio would change once a week instead of every hour.
 6. Live sessions: two protocol numbers.
 7. The desktop app.
 
-**The desktop app** has its own version and copy of the site. It will use the same settings and test. On Windows installing closes the app, so it must install on
-quitting, never when someone opens it to present. Whether the download survives until then is not known. It waits for
-the owner's updater key. Apps installed from a deb or rpm, or by a company, show the version and a link.
+**The desktop app** has its own version and copy of the site. It will use the same settings and test. On Windows
+installing closes the app, so it must install on quitting, never when someone opens it to present. Whether the
+download survives until then is not known. It waits for the owner's updater key. Apps installed from a deb or rpm, or
+by a company, show the version and a link.
