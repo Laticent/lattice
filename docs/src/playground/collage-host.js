@@ -21,6 +21,18 @@ import { frameGeom, innerRectToParent } from './frame-geom.js';
 
 let current = null; // the one open lightbox handle (or a pending-open ticket); a second open replaces it
 
+// The opener and the input rules it is handed: about 6 KB, in no route's startup JS, and never fetched for a deck without a
+// collage. `stampPhotos` fetches it once a collage is on the slide, so the first tap opens the photo at once: fetched by the
+// tap itself, a slow phone showed nothing for seconds after it (#4939). A failed fetch is forgotten, so a tap tries again.
+let viewer = null;
+function loadViewer() {
+	viewer ??= Promise.all([import('../../../lib/core/collage-lightbox.mjs'), import('../../../lib/core/present-transport.mjs'), import('../../../lib/core/tap-wobble.mjs')]).catch((e) => {
+		viewer = null;
+		throw e;
+	});
+	return viewer;
+}
+
 /** The tile's `<img>` and what the lightbox needs from it, or null if the tile holds no photo. */
 function readTile(tile) {
 	const img = tile?.querySelector?.('img');
@@ -65,13 +77,11 @@ export function openCollageTile(frame, tile, viaKeyboard = false) {
 		}
 		current?.closeNow?.();
 		current = null;
-		// The opener loads on first use, so the lightbox is not in every route's startup JS: a
-		// reader who never enlarges a photo never downloads it. Returns true at once so the frame's
-		// guard cancels the click; the lightbox follows when the chunk arrives. The input rules (swipe,
+		// Returns true at once so the frame's guard cancels the click; the lightbox follows when its code is there. The input rules (swipe,
 		// key and zoom) are the shared transport kernel's, handed in because the opener cannot import.
 		const ticket = {};
 		current = ticket;
-		Promise.all([import('../../../lib/core/collage-lightbox.mjs'), import('../../../lib/core/present-transport.mjs'), import('../../../lib/core/tap-wobble.mjs')])
+		loadViewer()
 			.then(([{ openCollageLightbox }, { keyAction, swipeAction, digitAction, createWheelGate, createZoomGesture, zoomStep }, { createTapWobble, TAP_WOBBLE }]) => {
 				if (current !== ticket) return; // a newer open, or a close, got there first
 				const handle = openCollageLightbox(document, {
@@ -174,7 +184,9 @@ export function installCollageBridge(win) {
 function stampPhotos(win) {
 	const doc = win.document;
 	const stamp = () => {
-		for (const img of doc.querySelectorAll('.collage-tile > img:not([tabindex])')) {
+		const photos = doc.querySelectorAll('.collage-tile > img:not([tabindex])');
+		if (photos.length) loadViewer().catch(() => {});
+		for (const img of photos) {
 			const alt = img.getAttribute('alt');
 			img.setAttribute('tabindex', '0');
 			img.setAttribute('role', 'button');

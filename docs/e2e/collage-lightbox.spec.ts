@@ -357,6 +357,22 @@ test('@smoke @crosswidth a mouse drag that ends on a photo does not open it; a p
 	await expect(lightbox(page)).toBeVisible({ timeout: 15_000 });
 });
 
+// The viewer's code used to come with the first tap: on a slow phone the click did nothing one could see for seconds (#4939).
+test('@smoke the photo viewer is fetched once a collage is on the slide, so the first tap does not wait for it', async ({ page }) => {
+	const fetched: string[] = [];
+	page.on('requestfinished', (r) => {
+		if (/collage-lightbox/.test(r.url())) fetched.push(r.url());
+	});
+	await openStudioDeck(page);
+	const at = await photoAt(page, 1);
+	await expect.poll(() => fetched.length, 'fetched with no tap').toBe(1);
+	// With the network gone, only code that is already there can open the photo.
+	await page.context().setOffline(true);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toBeVisible();
+	expect(fetched).toHaveLength(1);
+});
+
 // A phone held sideways keeps a strip at each side for its camera, and a tap there never reaches the page: an iPhone could
 // not step back, or on, because the arrow lay under the camera (#4939). Only Chromium can set the strips from a test.
 test('@smoke on a phone held sideways the open photo and its buttons keep clear of the camera', async ({ page }) => {
