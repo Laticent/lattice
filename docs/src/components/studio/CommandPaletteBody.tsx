@@ -2,6 +2,7 @@ import { useCommandState } from 'cmdk';
 import { Columns2, FileText, GraduationCap, Palette, PanelLeftClose, PanelLeftOpen, PanelRightClose, Search } from 'lucide-react';
 import * as React from 'react';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command';
+import { Frozen } from '@/components/ui/keep-mounted';
 import { PanelDock, PanelHeader, PanelSheet, useKeyboardInset } from '@/components/ui/panel';
 import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,52 @@ export type CommandPaletteProps = {
 	onExpandPane?: () => void;
 	onResetSplit?: () => void;
 };
+
+/** How long after a finger or a pen lifts its `click` may still come: iOS waits up to 350 ms for a second tap. */
+const TAP_CLICK_MS = 500;
+
+/**
+ * True from the press on a row until its click has been delivered.
+ *
+ * THE LIST MUST NOT CHANGE UNDER A PRESS (#4753). A row that joins the list makes cmdk 1.1.1 sort it, and its sort takes
+ * EVERY row out of the page and puts it back, in the same order or not. Chromium and WebKit send no `click` to a row
+ * that left the page between press and release, so the command never ran and the search stayed open. Rows do join late: a deck whose
+ * content matches, once the index answers, and a command that starts to apply. They wait for the release. A row
+ * that stops applying stays until then too, and its click does nothing (`runNow`). The search's own text is not held: only a change
+ * to it during a press still sorts the list.
+ */
+function useRowPress() {
+	const [pressed, setPressed] = React.useState(false);
+	const press = React.useRef<{ pointer?: number; timer?: number }>({});
+	React.useEffect(() => {
+		if (!pressed) return;
+		// A task later at the soonest: React can render between the release and its `click`. A finger's `click` comes in a
+		// task of its own, so that release waits for it, and `TAP_CLICK_MS` ends a tap that never clicks.
+		const end = (e: Event) => {
+			if (e.type === 'blur' && e.target instanceof Node) return; // the search field losing focus to the press itself
+			const { pointerId, pointerType } = e as PointerEvent;
+			if ((e.type === 'pointerup' || e.type === 'pointercancel') && pointerId !== press.current.pointer) return; // another finger
+			const waits = e.type === 'pointerup' && pointerType !== 'mouse';
+			window.clearTimeout(press.current.timer);
+			press.current.timer = window.setTimeout(() => setPressed(false), waits ? TAP_CLICK_MS : 0);
+		};
+		// `contextmenu` and `blur`: a press that ends in either may never send a `pointerup`.
+		const ends = ['pointerup', 'click', 'pointercancel', 'contextmenu', 'blur'] as const;
+		for (const e of ends) window.addEventListener(e, end, true);
+		return () => {
+			window.clearTimeout(press.current.timer);
+			for (const e of ends) window.removeEventListener(e, end, true);
+		};
+	}, [pressed]);
+	const onPointerDownCapture = React.useCallback((e: React.PointerEvent) => {
+		if (e.button === 0 && e.target instanceof Element && e.target.closest('[cmdk-item]')) {
+			window.clearTimeout(press.current.timer); // the last tap's: it must not end this press
+			press.current.pointer = e.pointerId;
+			setPressed(true);
+		}
+	}, []);
+	return { pressed, onPointerDownCapture };
+}
 
 export function CommandPaletteBody({
 	open, onOpenChange, onRun, commands, lessons, onLesson, decks, deckSearch, palettes, onPickDeck, onPalette,
@@ -178,6 +225,14 @@ export function CommandPaletteBody({
 	// sheet would raise the keyboard before the sheet finished animating in.
 	const mkField = (autoFocus?: boolean) => <CommandInput autoFocus={autoFocus} data-focus-ring="container" placeholder="Search or run a command…" />;
 	const field = mkField();
+	const { pressed, onPointerDownCapture } = useRowPress();
+	// A held list still shows a row that stopped applying during the press. Its click does nothing, as if the row had gone.
+	const now = React.useRef({ commands, decks, onCollapseEditor, onCollapsePreview, onExpandPane, onResetSplit });
+	now.current = { commands, decks, onCollapseEditor, onCollapsePreview, onExpandPane, onResetSplit };
+	const runNow = (what: () => (() => void) | undefined) => () => {
+		const fn = what();
+		if (fn) run(fn)();
+	};
 	// THE ACTIONS, LAYOUT, SWITCH DECK AND THEME ROWS NAME THEIR `value` (decisions/2026-11-03-security-findings-spine.md
 	// §The command palette's late row). Without one, cmdk 1.1.1 (`useValue`) takes the first STRING among
 	// `[value, children, ref]`; our children are `[<Icon />, label]`, so it falls back to the row's `textContent`. A row
@@ -186,12 +241,12 @@ export function CommandPaletteBody({
 	// once lint has counted a fixable issue, often after ⌘K opened, and never showed. Each `value` is the text cmdk read
 	// before, so scoring and `data-value` are unchanged. `studio-palette-late-row.spec.ts` pins it.
 	const list = (
-		<>
-			<CommandList>
+		<Frozen active={!pressed}>
+			<CommandList onPointerDownCapture={onPointerDownCapture}>
 				<CommandEmpty>No matches.</CommandEmpty>
 				<CommandGroup heading="Actions">
 					{commands.filter((c) => c.group === 'actions').map((c) => (
-						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
+						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={runNow(() => now.current.commands.find((x) => x.id === c.id)?.run)}><c.icon />{c.label}</CommandItem>
 					))}
 				</CommandGroup>
 				{lessons && lessons.length > 0 && onLesson && <LearnGroup lessons={lessons} onLesson={(id) => run(() => onLesson(id))()} />}
@@ -199,18 +254,18 @@ export function CommandPaletteBody({
 					<>
 						<CommandSeparator />
 						<CommandGroup heading="Layout">
-							{onCollapseEditor && <CommandItem value="Collapse editor pane" description="Folds the editor away so the preview takes the full width." onSelect={run(onCollapseEditor)}><PanelLeftClose />Collapse editor pane</CommandItem>}
-							{onCollapsePreview && <CommandItem value="Collapse preview pane" description="Folds the preview away so the editor takes the full width." onSelect={run(onCollapsePreview)}><PanelRightClose />Collapse preview pane</CommandItem>}
-							{onExpandPane && <CommandItem value="Expand collapsed pane" description="Brings the folded pane back beside the other." onSelect={run(onExpandPane)}><PanelLeftOpen />Expand collapsed pane</CommandItem>}
-							{onResetSplit && <CommandItem value="Reset split" description="Puts the editor and preview back to their default widths." onSelect={run(onResetSplit)}><Columns2 />Reset split</CommandItem>}
+							{onCollapseEditor && <CommandItem value="Collapse editor pane" description="Folds the editor away so the preview takes the full width." onSelect={runNow(() => now.current.onCollapseEditor)}><PanelLeftClose />Collapse editor pane</CommandItem>}
+							{onCollapsePreview && <CommandItem value="Collapse preview pane" description="Folds the preview away so the editor takes the full width." onSelect={runNow(() => now.current.onCollapsePreview)}><PanelRightClose />Collapse preview pane</CommandItem>}
+							{onExpandPane && <CommandItem value="Expand collapsed pane" description="Brings the folded pane back beside the other." onSelect={runNow(() => now.current.onExpandPane)}><PanelLeftOpen />Expand collapsed pane</CommandItem>}
+							{onResetSplit && <CommandItem value="Reset split" description="Puts the editor and preview back to their default widths." onSelect={runNow(() => now.current.onResetSplit)}><Columns2 />Reset split</CommandItem>}
 						</CommandGroup>
 					</>
 				)}
 				<CommandSeparator />
 				<CommandGroup heading="Switch deck">
-					<DeckRows decks={decks} deckSearch={deckSearch} onPick={(d) => run(() => onPickDeck(d))()} />
+					<DeckRows decks={decks} deckSearch={deckSearch} pressed={pressed} onPick={(d) => runNow(() => (now.current.decks.some((x) => x.id === d.id) ? () => onPickDeck(d) : undefined))()} />
 					{commands.filter((c) => c.group === 'deck').map((c) => (
-						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={run(c.run)}><c.icon />{c.label}</CommandItem>
+						<CommandItem key={c.id} value={c.label} keywords={c.keywords} description={COMMAND_DESCRIPTIONS[c.id]} onSelect={runNow(() => now.current.commands.find((x) => x.id === c.id)?.run)}><c.icon />{c.label}</CommandItem>
 					))}
 				</CommandGroup>
 				<CommandSeparator />
@@ -220,7 +275,7 @@ export function CommandPaletteBody({
 					))}
 				</CommandGroup>
 			</CommandList>
-		</>
+		</Frozen>
 	);
 
 	// INLINE (desktop): the header's own combobox. Closed it is the pill; open it is the
@@ -544,9 +599,12 @@ export type DeckSearch = { search: (q: string) => Promise<DeckHit[]> };
  * types the moment ⌘K opens). Mounting registers it, so cmdk filters again.
  * The last hits stay up until the next answer lands, so a row does not blink out between keystrokes.
  */
-function DeckRows({ decks, deckSearch, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; onPick: (d: StudioDeck) => void }) {
+function DeckRows({ decks, deckSearch, pressed, onPick }: { decks: StudioDeck[]; deckSearch?: DeckSearch; pressed: boolean; onPick: (d: StudioDeck) => void }) {
 	const search = useCommandState((st) => st.search);
-	const [found, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
+	const [answer, setFound] = React.useState<{ q: string; hits: DeckHit[] } | null>(null);
+	// An answer that lands during a press shows after it (`useRowPress`).
+	const [found, show] = React.useState(answer);
+	if (!pressed && found !== answer) show(answer);
 	React.useEffect(() => {
 		const q = search.trim();
 		// Below two letters the index answers nothing; ⌘K's own filter matches titles from the first letter.
