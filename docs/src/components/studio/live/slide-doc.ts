@@ -31,6 +31,8 @@ type Shape = { text: string; shown: Shown[] };
 type Gone = { id: string; by: number; heard: Record<string, number> };
 /** Slide `id` goes on from `up` without a break. */
 type Join = { id: string; up: string };
+/** What one Undo takes back. */
+type Step = Y.UndoManager['undoStack'][number];
 type Note = 'place' | 'under' | 'brk' | 'tight' | 'gone' | 'live';
 
 /** Who made a change: this Source editor, this Studio otherwise, or someone else. */
@@ -152,7 +154,7 @@ export class SlideDoc {
 	 *  deleted by that one any more. `id/`: a slide of its own, with letters or
 	 *  without. */
 	private readonly kept: Y.Map<unknown>;
-	/** Undo of this browser's own changes. A marker stays: someone else's letters can follow it by now. */
+	/** Undo of this browser's own changes. */
 	readonly history: Y.UndoManager;
 	private made = 0;
 
@@ -160,7 +162,10 @@ export class SlideDoc {
 		this.letters = doc.getText('letters');
 		this.notes = doc.getMap('slides');
 		this.kept = doc.getMap('kept');
-		this.history = new Y.UndoManager([this.letters, this.notes], { deleteFilter: (item) => !(item.content instanceof Y.ContentEmbed) });
+		this.history = new Y.UndoManager([this.letters, this.notes], { deleteFilter: (item) => this.takesBack(item) });
+		doc.on('beforeTransaction', (tr: Y.Transaction) => {
+			if (tr.origin === this.history) this.steps = [...this.history.undoStack, ...this.history.redoStack];
+		});
 		for (const map of [this.notes, this.kept]) map.observe(() => this.forget('order'));
 		this.letters.observe((e) => !this.own.has(e.transaction) && this.follow(e.delta));
 		doc.on('afterTransaction', (tr: Y.Transaction) => this.told(tr));
@@ -541,10 +546,60 @@ export class SlideDoc {
 		}
 		return keyBetween(above, end, this.who);
 	}
-	private remove(slides: readonly Shown[]): void {
+	private remove(slides: readonly { slide: { id: string } }[]): void {
 		const gone: Gone = { id: this.newId(), by: this.doc.clientID, heard: Object.fromEntries(Y.decodeStateVector(Y.encodeStateVector(this.doc))) };
 		for (const x of slides) this.set(x.slide, 'gone', gone);
-	}	/** The deck of a host: from its save, or `text` when it starts one. */
+	}
+	/** The steps Undo and Redo can take back, as they stood before it. */
+	private steps: Step[] = [];
+	/** For a step that is being taken back: the slides that keep their letters. */
+	private readonly whole = new WeakMap<Step, Set<unknown>>();
+	/** Whether Undo takes `item` out. A marker stays: someone else's letters can follow it by now. So do the letters of a new slide. */
+	private takesBack(item: Y.Item): boolean {
+		if (item.content instanceof Y.ContentEmbed) return false;
+		const step = item.parent === this.letters && this.steps.findLast((s) => Y.isDeleted(s.insertions, item.id));
+		if (!step) return true;
+		const whole = this.whole.get(step) ?? this.takeBack(step);
+		this.whole.set(step, whole);
+		let marker: Y.Item | null = whole.size ? item.left : null;
+		while (marker && !(marker.content instanceof Y.ContentEmbed)) marker = marker.left;
+		return !marker || !whole.has(marker);
+	}
+	/** A new slide that `step` made is taken back the way a slide is deleted, with its letters in it: where somebody else has written in
+	 *  it, or is writing now, all of it stays, not only their words. That counts for what was cut from it since, too. */
+	private takeBack(step: Step): Set<unknown> {
+		const whole = new Set<unknown>();
+		const first = new Set<string>();
+		const markers: [Y.Item, Mark][] = [];
+		for (let i = this.letters._start; i; i = i.right) {
+			if (!isMarker(i) || !isMark((i.content as Y.ContentEmbed).embed)) continue;
+			const mark = (i.content as Y.ContentEmbed).embed as Mark;
+			markers.push([i, mark]);
+			if (mark.fresh && Y.isDeleted(step.insertions, i.id)) first.add(mark.id);
+		}
+		if (!first.size) return whole;
+		const under = new Map(markers.map(([, m]) => [m.id, m.under]));
+		const firstOf = (id: string): string | undefined => {
+			const way = new Set<string>();
+			for (let at: string | undefined = id; at && !way.has(at); at = under.get(at)) {
+				if (first.has(at)) return at;
+				way.add(at);
+			}
+		};
+		const parts = new Map<string, Slide[]>();
+		const slides = new Map(this.stored().map((s) => [s.id, s]));
+		for (const [item, { id }] of markers) {
+			const [from, slide] = [firstOf(id), slides.get(id)];
+			if (!from || !slide) continue;
+			whole.add(item);
+			parts.set(from, [...(parts.get(from) ?? []), slide]);
+		}
+		const mine = (r: Run) => r.client === this.doc.clientID || !r.text.trim();
+		for (const all of parts.values()) if (all.every((s) => this.runsOf(s).every(mine))) this.remove(all.filter((s) => !this.gone(s.id)).map((slide) => ({ slide })));
+		return whole;
+	}
+
+	/** The deck of a host: from its save, or `text` when it starts one. */
 	open(text: string, save?: Uint8Array | ''): void {
 		if (save) Y.applyUpdate(this.doc, save);
 		if (this.letters.length) return;
@@ -711,18 +766,19 @@ export class SlideDoc {
 	private link(joins: readonly Join[]): void {
 		for (const { id, up } of joins) this.set({ id }, 'under', up);
 	}
-	/** A new slide with `words` stands where `x` stood, in its break and after its blank lines. What goes on from `x`, and `joins`, goes on from it. */
+	/** A new slide with `words` stands where `x` stood, in its break and after its blank lines. Should `x` come back it comes below:
+	 *  an open code block in it would hold the new one too. What goes on from `x`, and `joins`, goes on from it. */
 	private instead(x: Shown, at: number, end: number, words: string, joins: readonly Join[]): void {
 		const { slide } = x;
 		const groups = this.groups();
 		const g = groups.findIndex((group) => group[0].id === slide.id);
-		const next = groups[g + 1]?.[0];
+		const before = groups[g - 1]?.[0];
 		const [brk, tight] = [this.breakOf(slide), this.tight(slide)];
 		const on = groups[g].flatMap((s, k) => (k && this.up(s) === slide.id ? [{ id: s.id, up: groups[g][k - 1].id }] : []));
 		const all = slide.text.slice(0, at) + words + slide.text.slice(end);
-		this.edit(slide.id, at, end, '');
+		// With its letters, as a delete leaves it: where someone is writing in it, all of it stays.
 		this.remove([x]);
-		const id = this.mark(0, { key: this.keyAfter(this.place(slide), next), brk, ...(tight ? { tight } : {}), fresh: true });
+		const id = this.mark(0, { key: this.keyAfter(before && !before.fm ? this.place(before) : '', slide), brk, ...(tight ? { tight } : {}), fresh: true });
 		this.set({ id }, 'live', true);
 		this.edit(id, 0, 0, all);
 		const joined = new Set(joins.map((j) => j.id));

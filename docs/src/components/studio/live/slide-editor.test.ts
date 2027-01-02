@@ -116,19 +116,19 @@ describe.each([[1, 2], [2, 1]])('the session in a Source editor, with the ids %i
 		expect(b.state.selection.main.to).toBeLessThanOrEqual(b.state.doc.length);
 	});
 
-	it('words typed on a slide while someone pastes over it and the next one keep a slide of their own', () => {
+	it('words typed on a slide while someone pastes over it and the next one keep that slide, whole', () => {
 		held = [];
 		a.dispatch({ changes: { from: at(a, '# Two'), to: at(a, 'third') + 5, insert: '# New\n\npasted' } });
 		caret(b, at(b, 'second') + 6);
 		type(b, ' and mine');
 		arrive();
-		both('# One\n\nfirst\n\n---\n\n and mine\n\n---\n\n# New\n\npasted\n');
+		both('# One\n\nfirst\n\n---\n\n# New\n\npasted\n\n---\n\n# Two\n\nsecond and mine\n\n');
 		ann.slides.history.undo();
 		both(DECK.replace('second', 'second and mine'));
 	});
 
-	it('words typed on a slide while someone pastes over it alone: on it when it is the same slide rewritten, else on their own', () => {
-		for (const [paste, want] of [['# Two\n\nnew words', '# Two\n\nnew words and mine'], ['# New\n\npasted', ' and mine\n\n---\n\n# New\n\npasted']]) {
+	it('words typed on a slide while someone pastes over it alone: on it when it is the same slide rewritten, else the old one stays too', () => {
+		for (const [paste, want] of [['# Two\n\nnew words', '# Two\n\nnew words and mine'], ['# New\n\npasted', '# New\n\npasted\n\n---\n\n# Two\n\nsecond and mine']]) {
 			held = [];
 			a.dispatch({ changes: { from: at(a, '# Two'), to: at(a, 'second') + 6, insert: paste } });
 			caret(b, at(b, 'second') + 6);

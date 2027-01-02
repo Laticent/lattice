@@ -436,8 +436,8 @@ Yjs named under **Undo**.
 
 **Which slide is which.** Slides that read the same are paired first, a slide that reads the same elsewhere was moved
 there, and only what is left is compared by title and wording. A paste over a whole slide changes only the lines that
-differ when it is the same slide rewritten. When it is another slide, the pasted one is new and the old one is deleted,
-so what someone typed there meanwhile keeps a slide of its own.
+differ when it is the same slide rewritten. When it is another slide, the pasted one is new and the old one is deleted
+(below). The new one stands above it: should the old one come back, an open code block in it would hold the new one too.
 
 **One change is one message.** A move, paste or rewrite is one transaction, so nobody sees the deck in between and every
 caret keeps its slide. New words go in before the ones they replace come out. Yjs would otherwise put them level with
@@ -449,7 +449,12 @@ key instead once put two paragraphs in the wrong order (the check of #4879).
 
 **A deleted slide comes back whole** when someone typed in it without knowing. It shows for as long as it holds those
 words. Once anybody changes it, it is a slide like any other, whatever anybody takes back: otherwise an Undo took away what
-the others wrote on it. That is why this is noted in a map of its own (`kept`), which Undo does not track. After a paste over it only the new words come back, because the old ones were replaced.
+the others wrote on it. That is why this is noted in a map of its own (`kept`), which Undo does not track.
+
+**Every way to take a slide away works like a delete**, with its letters still in it: a paste of another slide over it, and the
+Undo of a slide that was added, copied or written by AI (`takesBack`). Undo alone would take out its author's letters and leave
+what somebody else typed there without its title (83 of 28,500 random sessions after an Undo or a paste, now none). Where
+somebody else has written in it, Undo leaves the slide as it is.
 
 **The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
 new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows

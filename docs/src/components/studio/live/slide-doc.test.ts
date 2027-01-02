@@ -201,15 +201,45 @@ const agree = (sync: () => void, decks: SlideDoc[], want: string) => {
 };
 const put = (d: SlideDoc, after: string, text: string) => d.insert(d.toString().indexOf(after) + after.length, text);
 
-it('words typed on a slide someone adds stay when that is taken back', () => {
+/** Ann has added a slide behind the first one, and Ben has it. */
+const withNew = (text: string) => {
 	const { decks: [ann, ben], sync } = people(DECK, 2);
-	const x = addSlideAfter(DECK, 0, '# New\n\nhers');
+	const x = addSlideAfter(DECK, 0, text);
 	ann.write(x.source, { slide: x.active, moved: x.moved });
 	sync();
+	return { ann, ben, sync };
+};
+
+it('a slide someone adds stays whole when that is taken back, once somebody else has written in it', () => {
+	const { ann, ben, sync } = withNew('# New\n\nhers');
 	put(ben, 'hers', ' and his');
 	sync();
 	ann.history.undo();
-	agree(sync, [ann, ben], DECK.replace('# Two', ' and his\n\n---\n\n# Two'));
+	agree(sync, [ann, ben], DECK.replace('# Two', '# New\n\nhers and his\n\n---\n\n# Two'));
+});
+
+it('a slide someone adds goes when that is taken back, with the breaks somebody typed in it, and Redo brings all of it', () => {
+	for (const typed of ['', '\n\n---\n\n']) {
+		const { ann, ben, sync } = withNew('# New\n\nhers\n\nlast');
+		if (typed) put(ben, 'hers', typed);
+		sync();
+		const was = ann.toString();
+		ann.history.undo();
+		agree(sync, [ann, ben], DECK);
+		ann.history.redo();
+		agree(sync, [ann, ben], was);
+	}
+});
+
+it('a slide someone adds stays whole when that is taken back while somebody else is typing in it', () => {
+	for (const [typed, want] of [[' and his', ''], ['\n\n---\n\n# His', '# His\n\nlast']]) {
+		const { ann, ben, sync } = withNew('# New\n\nhers\n\nlast');
+		put(ben, 'hers', typed);
+		const was = ben.toString();
+		ann.history.undo();
+		expect(ann.toString()).toBe(DECK);
+		agree(sync, [ann, ben], want ? DECK.replace('# Two', `${want}\n\n---\n\n# Two`) : was);
+	}
 });
 
 it('a slide rewritten line by line leaves what someone else types in a line that stays beside it', () => {
@@ -375,10 +405,9 @@ it('breaks somebody typed in a copy that was taken back can be deleted, all at o
 	const text = '# A\n\nbody A\n\n- one\n- two';
 	const { decks: [ann, ben], sync } = people(text, 2);
 	ann.insert(24, '\n\n---\n\n# S\n\nnew');
-	const x = duplicateSlide(text, 0);
-	ben.write(x.source, { slide: x.active, moved: x.moved });
+	ben.insert(ben.length, `\n\n---\n\n${text}`);
 	sync();
-	ann.insert(65, '\n\n---\n\n');
+	ann.insert(65, '\n\n---\n\n---\n\n');
 	ben.history.undo();
 	sync();
 	const was = ben.toString();
