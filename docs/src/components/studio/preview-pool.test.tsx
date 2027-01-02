@@ -1260,6 +1260,11 @@ describe('showsOther, the check that hides a frame until it paints its new slide
 		expect(showsOther(p('# A'), p('# A'))).toBe(false);
 		expect(showsOther(null, p('# A'))).toBe(false);
 	});
+	it('another slide of the same deck is another picture: the map gives every tile the whole deck', () => {
+		const at = (slideIndex: number) => ({ sample: 'deck', slideIndex }) as unknown as Parameters<typeof showsOther>[1];
+		expect(showsOther(at(3), at(8))).toBe(true);
+		expect(showsOther(at(3), at(3))).toBe(false);
+	});
 	it('the backstop is short enough that a frame that never reports cannot leave a tile blank for long', () => {
 		// Long enough for a slow phone's full write, short enough that a lost render never leaves a tile blank for long.
 		expect(PENDING_HARD_MS).toBeGreaterThanOrEqual(3000);
@@ -1277,20 +1282,32 @@ describe('paintedIsCurrent, which paint may unhide a slot (#3507)', () => {
 		expect(paintedIsCurrent(p('# B'), { sample: '# A', extraCss: undefined })).toBe(false);
 		expect(paintedIsCurrent(p('# B', 'y{}'), { sample: '# B', extraCss: 'x{}' })).toBe(false);
 		expect(paintedIsCurrent(null, { sample: '# B', extraCss: undefined })).toBe(false);
+		const third = { sample: 'deck', slideIndex: 3 } as unknown as Parameters<typeof paintedIsCurrent>[0];
+		expect(paintedIsCurrent(third, { sample: 'deck', extraCss: undefined, slideIndex: 8 })).toBe(false);
+		expect(paintedIsCurrent(third, { sample: 'deck', extraCss: undefined, slideIndex: 3 })).toBe(true);
 	});
 });
 
 describe('a slot handed another slide is hidden until it paints it, and never for long (#3507)', () => {
-	function One({ sample }: { sample: string }) {
+	function One({ sample }: { sample: string | null }) {
 		return (
 			<PreviewPool>
 				<div data-testid="tile-0">
-					<PooledThumbFace options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} sample={sample} className="aspect-video w-full" />
+					{sample === null ? null : <PooledThumbFace options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} sample={sample} className="aspect-video w-full" />}
 				</div>
 			</PreviewPool>
 		);
 	}
 	const shown = (c: HTMLElement) => slotsOf(c).map((s) => `${s.sample}:${s.visible ? 'shown' : 'hidden'}`);
+	/** A slot that held `# A` and has just been handed `# B`. */
+	const movedToB = () => {
+		const r = render(<One sample="# A" />);
+		intersect(face(r.container, 0), true);
+		settle();
+		r.rerender(<One sample="# B" />);
+		settle();
+		return r;
+	};
 
 	it('keeps the old picture hidden until the bound, then shows the slot', () => {
 		paints.add('# A');
@@ -1315,11 +1332,7 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 	});
 
 	it('a late paint of the slide it held before does not show the slot (the render issued for it landed late)', () => {
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		// A's first render, still in flight when the slot moved, lands now and reports A.
 		act(() => paintNow?.({ sample: '# A', extraCss: undefined }));
 		act(() => {
@@ -1331,14 +1344,49 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		unmount();
 	});
 
+	it('keeps a paint that lands just before a pass: the pass must not hide the drawn slide again', () => {
+		const { container, unmount } = movedToB();
+		expect(shown(container)).toEqual(['# B:hidden']);
+		// Leaving the band arms a pass, and the tile keeps its slot through the grace window.
+		intersect(face(container, 0), false);
+		// One act: React commits the paint only at the end, after the pass has read the slots.
+		act(() => {
+			paintNow?.({ sample: '# B', extraCss: undefined });
+			vi.advanceTimersByTime(APPLY_MS + 20);
+		});
+		expect(shown(container), 'the pass overwrote the paint').toEqual(['# B:shown']);
+		unmount();
+	});
+
+	it('a tile that leaves and comes back before its slide is drawn stays hidden until it is', () => {
+		const { container, unmount } = movedToB();
+		intersect(face(container, 0), false);
+		settle(RELEASE_GRACE + APPLY_MS * 2);
+		intersect(face(container, 0), true);
+		settle();
+		expect(shown(container), 'the frame still holds the old slide').toEqual(['# B:hidden']);
+		act(() => paintNow?.({ sample: '# B', extraCss: undefined }));
+		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+
+	it('a tile taken off the page and put back before its slide is drawn stays hidden until it is', () => {
+		const { container, rerender, unmount } = movedToB();
+		rerender(<One sample={null} />);
+		settle();
+		rerender(<One sample="# B" />);
+		intersect(face(container, 0), true);
+		settle();
+		expect(shown(container), 'the frame still holds the old slide').toEqual(['# B:hidden']);
+		act(() => paintNow?.({ sample: '# B', extraCss: undefined }));
+		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+
 	it('shows the slot the moment it paints the slide it now holds', () => {
 		paints.add('# A');
 		paints.add('# B');
-		const { container, rerender, unmount } = render(<One sample="# A" />);
-		intersect(face(container, 0), true);
-		settle();
-		rerender(<One sample="# B" />);
-		settle();
+		const { container, unmount } = movedToB();
 		expect(shown(container)).toEqual(['# B:shown']);
 		unmount();
 	});

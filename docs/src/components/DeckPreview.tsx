@@ -66,6 +66,9 @@ function engineDirOf(engineUrl: string | undefined): string | null {
 // ref). The font-embed fix rides in single-slide-render.ts, so every consumer
 // (landing included) now registers the vendored Caveat/Shantell faces.
 
+/** What a frame shows, named by what its render was issued with (`onPaint`). */
+export type PaintedSource = { sample: string; extraCss: string | undefined; slideIndex?: number };
+
 export type DeckPreviewProps = {
 	/** Renderer config (themeBase / runtimeUrl / engineUrl) — built from page data. */
 	options: SingleSlideOptions;
@@ -210,7 +213,7 @@ export type DeckPreviewProps = {
 	 * flight when the props moved on paints the OLD source, and a host waiting for its new slide must not read that
 	 * paint as its own (the preview pool, #3507).
 	 */
-	onPaint?: (painted: { sample: string; extraCss: string | undefined }) => void;
+	onPaint?: (painted: PaintedSource) => void;
 	/**
 	 * The step of a stepping slide (`_build`, `_focusSteps`) to show
 	 * (engineering/decisions/2026-11-09-steps-as-a-behavior.md). A number is that step; `null` or
@@ -387,8 +390,8 @@ export function DeckPreview({
 	// The slide the frame HOLDS, set once a render lands (`issuedRef` is set when one is asked for).
 	const landedSlideRef = React.useRef<number | null>(null);
 	// The source the render in flight was issued with, and the source the frame holds once it lands (`onPaint`'s `painted`).
-	const issuedSourceRef = React.useRef<{ sample: string; extraCss: string | undefined } | null>(null);
-	const landedSourceRef = React.useRef<{ sample: string; extraCss: string | undefined } | null>(null);
+	const issuedSourceRef = React.useRef<PaintedSource | null>(null);
+	const landedSourceRef = React.useRef<PaintedSource | null>(null);
 	// The document a full WRITE is replacing. A write sets `srcdoc` and returns before the frame navigates, so until
 	// `load` the frame still holds the old document, and painting it would report the old slide's walk as the new one's.
 	const staleDocRef = React.useRef<Document | null>(null);
@@ -765,7 +768,7 @@ export function DeckPreview({
 		// omitting host hands the renderer no opts at all — byte-identical to the pre-deck-context call.
 		const done = engineRef.current?.renderInto(host, src, dr, paletteOverride, extraTheme, modeOverride, extraCss, slideIndex === undefined ? (allowWeb?.length ? { webOrigins: allowWeb } : undefined) : { slideIndex, slideCount, slideMarkdown: md, deckId, focused, caretText: caretRef.current, pageIndex, ...(paneCounts ? { paneCounts, panePage } : {}), webOrigins: allowWeb });
 		issuedRef.current = slideIndex === undefined ? null : { slide: slideIndex, deck: deckId ?? '' };
-		issuedSourceRef.current = { sample: src, extraCss };
+		issuedSourceRef.current = { sample: src, extraCss, slideIndex };
 		// The skeleton hand-off (fade the loader + dismiss the SSG instant-shell) is NOT
 		// driven from here on "a render happened" — it's driven by the reveal-watcher effect
 		// when the live frame is actually made visible (== genuinely good). Keying it on the

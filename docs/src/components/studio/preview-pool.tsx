@@ -1,5 +1,5 @@
 import * as React from 'react';
-import DeckPreview from '@/components/DeckPreview';
+import DeckPreview, { type PaintedSource } from '@/components/DeckPreview';
 import { isLiteDevice, LITE } from '@/lib/device-lite.js';
 import { slideFrameStyle } from '@/lib/slide-frame';
 import { cn } from '@/lib/utils';
@@ -380,12 +380,14 @@ export const PARK_MS = 5000;
  *  (checker on #3507), and a frame that has not painted shows nothing, so a shorter bound buys nothing. */
 export const PENDING_HARD_MS = 6000;
 /** Whether `next` puts a different SLIDE in a slot than `prev` did: the one change whose old picture is wrong rather than
- *  merely stale (a palette or mode change repaints the same slide). A slot with no props yet has no picture to hide. PURE. */
-export const showsOther = (prev: PooledPreviewProps | null, next: PooledPreviewProps) => prev != null && (prev.sample !== next.sample || prev.extraCss !== next.extraCss);
+ *  merely stale (a palette or mode change repaints the same slide). A slot with no props yet has no picture to hide. The
+ *  slide's NUMBER counts too: the slide map gives every tile the whole deck as its `sample`, so text alone read each of its
+ *  slides as the same one, and a reused frame showed the slide it held before, for up to 0.6 s on a slow machine. PURE. */
+export const showsOther = (prev: PooledPreviewProps | null, next: PooledPreviewProps) => prev != null && (prev.sample !== next.sample || prev.slideIndex !== next.slideIndex || prev.extraCss !== next.extraCss);
 /** Whether a paint the frame reported is of the slide the slot holds NOW. A render issued for the slot's previous slide
  *  can land after the slot moved on, and that paint must not unhide the old picture (checker on #3507). PURE. */
-export const paintedIsCurrent = (props: PooledPreviewProps | null, painted: { sample: string; extraCss: string | undefined }) =>
-	props != null && painted.sample === props.sample && (painted.extraCss ?? '') === (props.extraCss ?? '');
+export const paintedIsCurrent = (props: PooledPreviewProps | null, painted: PaintedSource) =>
+	props != null && painted.sample === props.sample && painted.slideIndex === props.slideIndex && (painted.extraCss ?? '') === (props.extraCss ?? '');
 /** When a slot is due to be parked: free, holding a slide, not parked yet; else never. */
 const parkDue = (s: { tileId: number | null; props: unknown; parked?: boolean; freeSince?: number | null }) => (s.tileId === null && s.props && !s.parked && s.freeSince != null ? s.freeSince + PARK_MS : Number.POSITIVE_INFINITY);
 /** A parked slot's props: nothing to load. The caller keeps the slot's own `drawn` flag, so the
@@ -648,9 +650,8 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 				if (s.tileId !== null && wantIds.has(s.tileId)) held.add(s.tileId);
 				else {
 					if (s.tileId !== null) s.freeSince = now;
+					// `pending` stays: the frame has still not drawn its slide, and the same tile may take the slot back.
 					s.tileId = null;
-					// A free slot is hidden anyway; clearing the flag keeps it from outliving the slide it was waiting on.
-					s.pending = false;
 				}
 			}
 			// 2. Everything else takes a free slot, preferring one whose document is already the
@@ -912,10 +913,14 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 	// Only a paint OF THE SLIDE THE SLOT NOW HOLDS clears it: under load a render issued for the slot's previous slide lands
 	// after the slot moved on, and reading that paint as the new one showed the old picture again (`movie` then `science`
 	// under `--workers=4`, checker on #3507).
-	const slotPainted = React.useCallback((index: number, painted: { sample: string; extraCss: string | undefined }) => {
+	const slotPainted = React.useCallback((index: number, painted: PaintedSource) => {
 		const s = slotsRef.current[index];
 		if (!s?.pending || !paintedIsCurrent(s.props, painted)) return;
-		setSlots((prev) => prev.map((x, j) => (j === index && x.pending ? { ...x, pending: false } : x)));
+		const clear = (prev: typeof slotsRef.current) => prev.map((x, j) => (j === index && x.pending && paintedIsCurrent(x.props, painted) ? { ...x, pending: false } : x));
+		// The ref too, now: a pass that runs before React commits this copies its slots from the ref, and would hide a drawn
+		// slide again, with no second paint to show it, until PENDING_HARD_MS (checker on #4867).
+		slotsRef.current = clear(slotsRef.current);
+		setSlots(clear);
 	}, []);
 	const slotRendered = React.useCallback(
 		(index: number) => {
@@ -955,7 +960,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 				// document stays alive for the next tile, so this costs no write.
 				if (slotsRef.current.some((x) => x.tileId === id)) {
 					const at = Date.now();
-					setSlots((prev) => prev.map((x) => (x.tileId === id ? { ...x, tileId: null, freeSince: at, pending: false } : x)));
+					setSlots((prev) => prev.map((x) => (x.tileId === id ? { ...x, tileId: null, freeSince: at } : x)));
 				}
 				schedule();
 			},
