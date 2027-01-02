@@ -1,3 +1,4 @@
+import { LESSON_LINES } from '../src/components/studio/lessons/lines';
 import { headerReady } from './site-header';
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, railButtons, test } from './studio-fixture';
 import { localStudioPath, stubStudioOrigin } from './studio-origin';
@@ -67,9 +68,9 @@ test('a lesson whose clip lists are slow to arrive still speaks', async ({ page 
 	await search(page, 'pdf');
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
 	// The lesson starts without its lists, and they arrive while its first line is on screen: that line is spoken.
-	await expect(page.locator(STAGE)).toContainText('Click Share');
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES['export-pdf'].share);
 	arrive();
-	await expect(page.locator('html')).toHaveAttribute('data-spoke', /Click Share/, { timeout: 20_000 });
+	await expect(page.locator('html')).toHaveAttribute('data-spoke', LESSON_LINES['export-pdf'].share, { timeout: 20_000 });
 });
 
 test('a lesson moves on when the user presses the control themselves', async ({ page }) => {
@@ -135,13 +136,13 @@ test('"Switch light or dark" flips the mode when the user waits', async ({ page 
 	await search(page, 'dark');
 	await page.getByRole('option', { name: 'How do I switch the Studio to light or dark?', exact: true }).click();
 	await expect.poll(mode, { timeout: 30_000 }).not.toBe(was);
-	await expect(page.locator(STAGE)).toContainText('Only the colors changed', { timeout: 20_000 });
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES['light-dark'].follows, { timeout: 20_000 });
 });
 
 test('"Check my deck" opens Coach when the user waits', async ({ page }) => {
 	await search(page, 'coach');
 	await page.getByRole('option', { name: 'How do I check my deck?', exact: true }).click();
-	await expect(page.locator(STAGE)).toContainText('These scores sum up the deck', { timeout: 30_000 });
+	await expect(page.locator(STAGE)).toContainText(LESSON_LINES.coach.list, { timeout: 30_000 });
 	await expect(page.getByRole('button', { name: 'Toggle Coach' }).filter({ visible: true }).first()).toHaveAttribute('aria-pressed', 'true');
 });
 
