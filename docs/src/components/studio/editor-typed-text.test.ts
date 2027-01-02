@@ -4,8 +4,12 @@ import { join } from 'node:path';
 import { history, undo } from '@codemirror/commands';
 import { EditorView, keymap } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Awareness } from 'y-protocols/awareness';
+import * as Y from 'yjs';
 import { readTypedText } from './editor-typed-text';
 import { typedTextFirst } from './editor-typed-text-first';
+import { SlideDoc } from './live/slide-doc';
+import { sessionEditor } from './live/slide-editor';
 
 // What docs/e2e/typed-text-arriving.spec.ts and filo-live.spec.ts do in real browsers, one part at a time. jsdom is neither iOS
 // nor Android, so each test puts the read off the way CodeMirror does there.
@@ -16,13 +20,13 @@ const text = () => view.state.doc.toString();
 const theirs = () => view.dispatch({ changes: { from: 0, insert: 'theirs ' } });
 
 /** The browser turns the last three letters into `to`, and CodeMirror puts the read off. */
-async function typeAndWait(to: string) {
+async function typeAndWait(to: string, was = 'one にほん') {
 	const node = view.contentDOM.lastElementChild?.firstChild as Text;
 	observer().flushSoon();
 	node.data = node.data.slice(0, -3) + to;
 	document.getSelection()?.collapse(node, node.data.length);
 	await Promise.resolve();
-	expect(text()).toBe('one にほん');
+	expect(text()).toBe(was);
 }
 
 beforeEach(() => {
@@ -62,6 +66,23 @@ describe('readTypedText', () => {
 		readTypedText();
 		theirs();
 		expect(text()).toBe('theirs one にほん\n');
+	});
+
+	it("in a live session, the phone's own Undo takes back the word that waits, and Redo brings it back", async () => {
+		view.destroy();
+		const slides = new SlideDoc(new Y.Doc());
+		slides.seed('one にほん');
+		slides.history.captureTimeout = 0;
+		view = new EditorView({ doc: slides.toString(), extensions: [typedTextFirst, sessionEditor(slides, new Awareness(slides.doc))], parent: document.body });
+		view.focus();
+		view.dispatch({ changes: { from: 3, insert: '!' }, selection: { anchor: view.state.doc.length + 1 } });
+		const ask = (inputType: string) => view.contentDOM.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true }));
+		await typeAndWait('日本', 'one! にほん');
+		ask('historyUndo');
+		expect(text()).toBe('one! にほん');
+		ask('historyRedo');
+		expect(text()).toBe('one! 日本');
+		expect(slides.toString()).toBe('one! 日本');
 	});
 
 	it('does nothing where nothing waits, and forgets an editor that is gone', () => {

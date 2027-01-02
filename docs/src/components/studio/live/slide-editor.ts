@@ -5,6 +5,7 @@ import { Annotation, ChangeSet, EditorSelection, type Extension, Facet, type Ran
 import { Decoration, type DecorationSet, EditorView, keymap, type PluginValue, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view';
 import type { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import { readTypedText } from '../editor-typed-text';
 import type { SlideDoc, SlideEvent } from './slide-doc';
 import { editOf, type Span } from './text-carry';
 
@@ -191,10 +192,12 @@ class Carets implements PluginValue {
 }
 
 const undo = ({ state }: EditorView): true => {
+	readTypedText();
 	state.facet(shared).slides.history.undo();
 	return true;
 };
 const redo = ({ state }: EditorView): true => {
+	readTypedText();
 	state.facet(shared).slides.history.redo();
 	return true;
 };
