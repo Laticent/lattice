@@ -14,6 +14,9 @@ inputs:
   take-away:
     description: Old files not to keep any longer, by name (RELEASE.md, "The Studio")
     default: ''
+  also-from:
+    description: The address of a deployment to fetch old files from as well (RELEASE.md, "The Studio")
+    default: ''
 runs:
   using: composite
   steps:
@@ -68,7 +71,8 @@ runs:
       env:
         TARGET: ${{ inputs.target }}
         TAKE_AWAY: ${{ inputs.take-away }}
-      run: node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY"
+        ALSO_FROM: ${{ inputs.also-from }}
+      run: node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY" --also-from "$ALSO_FROM"
 
     # `main` is the project's production branch, so `--branch=main` is feybon.studio. Any other branch is a separate
     # deployment at https://<branch>.feybon-studio.pages.dev, and leaves feybon.studio alone.

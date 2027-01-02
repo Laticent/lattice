@@ -84,11 +84,15 @@ test('the files of earlier versions are added after staging, before the deploy, 
   assert.ok(at(/stage-studio-origin\.mjs/) < keep && keep < at(/wrangler-action/));
   assert.equal(steps[keep]['continue-on-error'], true);
   // The target picks the address the old files come from, so the two addresses cannot mix.
-  assert.deepEqual(steps[keep].env, { TARGET: '${{ inputs.target }}', TAKE_AWAY: '${{ inputs.take-away }}' });
-  assert.equal(steps[keep].run, 'node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY"');
+  assert.match(steps[keep].env.TARGET, /^\$\{\{ inputs\.target \}\}$/);
+  assert.match(steps[keep].env.TAKE_AWAY, /^\$\{\{ inputs\.take-away \}\}$/);
+  assert.match(steps[keep].env.ALSO_FROM, /^\$\{\{ inputs\.also-from \}\}$/);
+  assert.equal(steps[keep].run, 'node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY" --also-from "$ALSO_FROM"');
   for (const wf of [release, toTest]) {
     assert.equal(wf.on.workflow_dispatch.inputs.take_away.required, false);
-    assert.equal(publishStep(wf).with['take-away'], '${{ inputs.take_away }}');
+    assert.match(publishStep(wf).with['take-away'], /^\$\{\{ inputs\.take_away \}\}$/);
+    assert.equal(wf.on.workflow_dispatch.inputs.also_from.required, false);
+    assert.match(publishStep(wf).with['also-from'], /^\$\{\{ inputs\.also_from \}\}$/);
   }
 });
 

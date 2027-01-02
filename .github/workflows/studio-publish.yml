@@ -34,6 +34,10 @@ on:
         description: Old files to take offline, by name, separated by spaces (_astro/name.hash.js, a start with *, or all). Usually empty.
         required: false
         type: string
+      also_from:
+        description: Also fetch old files from this deployment, by its address (https://a1b2c3d4.feybon-studio.pages.dev). Usually empty.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -95,3 +99,4 @@ jobs:
           target: release
           cloudflare-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           take-away: ${{ inputs.take_away }}
+          also-from: ${{ inputs.also_from }}

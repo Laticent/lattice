@@ -17,12 +17,14 @@ const sum = (text) => createHash('sha256').update(text).digest('hex');
 const A = '_astro/Panel.AAAAAAAA.js';
 const B = '_astro/Panel.BBBBBBBB.js';
 const C = '_astro/Panel.CCCCCCCC.js';
-const PAGES = { 'index.html': 'page', 'sw.js': 'worker', 'version.json': '{}', '404.html': 'gone', 'offline/index.html': 'offline', 'robots.txt': 'r' };
+const page = (build) => `<meta name="feybon-build" content="${build}">`;
+const PAGES = { 'index.html': page('1.0.0 aaa'), 'sw.js': 'worker', 'version.json': '{}', '404.html': 'gone', 'offline/index.html': 'offline', 'robots.txt': 'r' };
 
 /** A staged folder, as stage-studio-origin.mjs leaves it. */
 function folder(files) {
-	const out = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-old-'));
-	roots.push(out);
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-old-'));
+	roots.push(root);
+	const out = path.join(root, 'dist');
 	for (const [f, text] of Object.entries({ ...PAGES, ...files })) {
 		fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
 		fs.writeFileSync(path.join(out, f), text);
@@ -35,7 +37,7 @@ const read = (out, f) => (fs.existsSync(path.join(out, f)) ? fs.readFileSync(pat
 function host(out, broken = () => undefined) {
 	const asked = [];
 	const get = async (url) => {
-		const f = decodeURI(new URL(url).pathname).slice(1);
+		const f = decodeURI(new URL(url).pathname).slice(1) || 'index.html';
 		asked.push(f);
 		const odd = broken(f, asked.filter((a) => a === f).length);
 		if (odd) return odd;
@@ -44,7 +46,7 @@ function host(out, broken = () => undefined) {
 	};
 	return { get, asked };
 }
-const publish = (out, live, n, opts = {}) => keepOldFiles(out, opts.target ?? 'release', { get: host(live, opts.broken).get, now: day(n), pauseMs: 0, ...opts });
+const publish = (out, live, n, opts = {}) => keepOldFiles(out, opts.target ?? 'release', { get: host(live, opts.broken).get, now: day(n), pauseMs: 0, waitMs: live ? 5000 : 10, ...opts });
 /** The old version is live, and the new one is about to go out. */
 async function twoVersions(more = {}) {
 	const old = folder({ [A]: 'a', 'playground/v/aaaaaaaaaaaa/feybon.js': 'engine a', ...more });
@@ -55,13 +57,13 @@ async function twoVersions(more = {}) {
 describe('a publish after another', () => {
 	it('keeps the old version’s files beside the new ones, and never a page, the worker or the version file', async () => {
 		const { old, next } = await twoVersions();
-		for (const f of Object.keys(PAGES)) fs.writeFileSync(path.join(old, f), `old ${f}`);
+		for (const f of Object.keys(PAGES).filter((n) => n !== 'index.html')) fs.writeFileSync(path.join(old, f), `old ${f}`);
 		const r = await publish(next, old, 1);
 		expect(r.warnings).toEqual([]);
 		expect(r.kept).toBe(2);
 		expect([read(next, A), read(next, 'playground/v/aaaaaaaaaaaa/feybon.js'), read(next, B)]).toEqual(['a', 'engine a', 'b']);
 		for (const [f, text] of Object.entries(PAGES)) expect(read(next, f), f).toBe(text);
-		expect(walk(next).filter((f) => f.endsWith('.part'))).toEqual([]);
+		expect(walk(next).sort()).toEqual([...Object.keys(PAGES), A, B, BUILD_FILES, 'playground/v/aaaaaaaaaaaa/feybon.js', 'playground/v/bbbbbbbbbbbb/feybon.js'].sort());
 	});
 
 	it('leaves the kept files off the service worker’s list, so a full browser may let them go', async () => {
@@ -104,6 +106,61 @@ describe('a publish after another', () => {
 		expect(JSON.parse(read(next, BUILD_FILES)).files[A]).toEqual([sum('the new content'), null]);
 	});
 
+	it('just after a publish, waits until the address stops answering with two versions in turn', async () => {
+		const { old, next } = await twoVersions();
+		fs.writeFileSync(path.join(next, 'index.html'), page('1.0.1 bbb'));
+		await publish(next, old, 1);
+		// One server still has the version before. Its list alone would drop B without a word.
+		let looks = 0;
+		const turns = { get: (url) => host(url.includes('?look=') && looks++ < 16 && looks % 4 < 2 ? old : next).get(url) };
+		const third = folder({ [C]: 'c' });
+		const r = await keepOldFiles(third, 'release', { ...turns, now: day(2), pauseMs: 0, waitMs: 5000 });
+		expect([read(third, A), read(third, B), r.warnings]).toEqual(['a', 'b', []]);
+	});
+
+	it('never settles on an older version after it has seen a newer one', async () => {
+		const { old, next } = await twoVersions();
+		await publish(next, old, 1);
+		// The newer one once, then only the older one: many equal looks, and still the wrong list.
+		let pages = 0;
+		const get = (url) => host(url.includes('?look=') && Math.ceil(++pages / 2) !== 1 ? old : next).get(url);
+		const third = folder({ [C]: 'c' });
+		const r = await keepOldFiles(third, 'release', { get, now: day(2), pauseMs: 0, waitMs: 100 });
+		expect([read(third, A), read(third, B)]).toEqual(['a', 'b']);
+		expect(r.lines[0]).toContain(`published ${day(1).toISOString()}`);
+	});
+
+	it('the live version published again still protects the version before it', async () => {
+		const { old, next } = await twoVersions();
+		await publish(next, old, 1);
+		const live = readList(read(next, BUILD_FILES), 'release');
+		const now = buildList(folder({ [B]: 'b', 'playground/v/bbbbbbbbbbbb/feybon.js': 'engine b' }));
+		expect(choose(now, live, { at: day(2).toISOString(), others: MOST_FILES }).keep.map((k) => k.file)).toContain(A);
+	});
+
+	it('fetches what an outage left behind from that deployment’s own address, beside the live version', async () => {
+		const { old, next } = await twoVersions();
+		// The outage: version 2 went out without version 1's files.
+		expect((await publish(next, null, 1, { waitMs: 30 })).warnings.join()).toContain('RELEASE.md');
+		const deployment = 'https://a1b2c3d4.feybon-studio.pages.dev';
+		const both = (url) => host(url.startsWith(deployment) ? old : next).get(url);
+		const repair = folder({ [C]: 'c' });
+		const r = await keepOldFiles(repair, 'release', { get: both, now: day(2), pauseMs: 0, waitMs: 5000, alsoFrom: deployment });
+		expect([read(repair, A), read(repair, B), r.warnings]).toEqual(['a', 'b', []]);
+		const other = await keepOldFiles(folder({ [C]: 'c' }), 'release', { get: both, now: day(2), pauseMs: 0, waitMs: 5000, alsoFrom: 'https://example.com' });
+		expect([other.kept, other.warnings.join()]).toEqual([2, expect.stringContaining('not the address of a deployment')]);
+	});
+
+	it('leaves nothing behind when a name is a file in one version and a folder in the other', async () => {
+		const { old } = await twoVersions({ 'playground/v/cccccccccccc/x': 'file' });
+		const next = folder({ 'playground/v/cccccccccccc/x/y.js': 'inside' });
+		const before = walk(next);
+		const r = await publish(next, old, 1);
+		expect(r.warnings.join()).toContain('playground/v/cccccccccccc/x (');
+		expect(walk(next).sort()).toEqual([...before, A, BUILD_FILES, 'playground/v/aaaaaaaaaaaa/feybon.js'].sort());
+		expect(fs.readdirSync(path.dirname(next))).toEqual(['dist']);
+	});
+
 	it('after a rollback, keeps what the version people have has', async () => {
 		const { old, next } = await twoVersions();
 		await publish(next, old, 1);
@@ -115,19 +172,20 @@ describe('a publish after another', () => {
 });
 
 describe('when the old files do not come', () => {
-	const untouched = (out) => expect([read(out, B), read(out, A), read(out, 'index.html')]).toEqual(['b', null, 'page']);
+	const untouched = (out) => expect([read(out, B), read(out, A), read(out, 'index.html')]).toEqual(['b', null, PAGES['index.html']]);
 
 	it.each([
-		['there is no list yet', () => new Response('', { status: 404 }), 'status 404'],
+		['there is no list yet', () => new Response('', { status: 404 }), 'this version has no list'],
 		['the host is down', () => { throw new TypeError('fetch failed'); }, 'fetch failed'],
-		['the host answers with an error', () => new Response('', { status: 503 }), 'status 503'],
+		['the host answers with an error', () => new Response('', { status: 503 }), 'the list answers 503'],
 		['the answer is a page', () => new Response('<!doctype html>'), 'not valid JSON'],
 		['the list is half there', () => new Response('{"target":"release","files":{"_astro/Pa'), 'JSON'],
 		['the list has no sums', () => new Response(JSON.stringify({ target: 'release', files: { [A]: ['x', null] } })), 'damaged'],
 		['the list is the other address’s', () => new Response(JSON.stringify({ target: 'test', files: { [A]: [sum('a'), null] } })), 'the list there is for "test", not "release"'],
+		['the list is another build’s', () => new Response(JSON.stringify({ target: 'release', build: '0.9.0 zzz', published: day(0), files: { [A]: [sum('a'), null] } })), 'of different builds'],
 	])('goes on and says so: %s', async (_what, answer, why) => {
 		const { old, next } = await twoVersions();
-		const r = await publish(next, old, 1, { broken: (f) => (f === BUILD_FILES ? answer() : undefined) });
+		const r = await publish(next, old, 1, { waitMs: 30, broken: (f) => (f === BUILD_FILES ? answer() : undefined) });
 		untouched(next);
 		expect(r.kept).toBe(0);
 		expect(r.warnings.join()).toContain('No old files were kept');
@@ -154,8 +212,8 @@ describe('when the old files do not come', () => {
 
 	it('stops waiting for a host that never answers', async () => {
 		const { old, next } = await twoVersions();
-		const silent = (url, { signal }) => (url.endsWith(BUILD_FILES) ? host(old).get(url) : new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))));
-		const r = await keepOldFiles(next, 'release', { get: silent, now: day(1), pauseMs: 0, limitMs: 50 });
+		const silent = (url, { signal }) => (url.includes('?look=') ? host(old).get(url) : new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))));
+		const r = await keepOldFiles(next, 'release', { get: silent, now: day(1), pauseMs: 0, limitMs: 300 });
 		untouched(next);
 		expect(r.warnings.join()).toContain('2 old file(s) did not come');
 	});
@@ -168,14 +226,22 @@ describe('which files', () => {
 
 	it('drops the oldest first at the limit, never the version just before', () => {
 		const live = { ...entries(20, 'Older', day(20).toISOString()), ...entries(20, 'Newer', day(30).toISOString()), ...entries(20, 'Before', null) };
+		// Room for five of the oldest version's twenty: it goes as a whole.
 		const r = choose({}, live, { at, others: MOST_FILES - 45 });
-		expect([names(r, 'Before'), names(r, 'Newer'), names(r, 'Older'), r.over]).toEqual([20, 20, 5, 15]);
+		expect([names(r, 'Before'), names(r, 'Newer'), names(r, 'Older'), r.over]).toEqual([20, 20, 0, 20]);
+		expect(choose({}, live, { at, others: MOST_FILES - 60 }).keep.length).toBe(60);
 		const full = choose({}, live, { at, others: MOST_FILES });
 		expect([names(full, 'Before'), full.keep.length]).toEqual([20, 20]);
 	});
 
+	it('does not skip a version that does not fit to keep an older, smaller one, which needs its files too', () => {
+		const live = { ...entries(5, 'Older', day(20).toISOString()), ...entries(50, 'Newer', day(30).toISOString()), ...entries(20, 'Before', null) };
+		const r = choose({}, live, { at, others: MOST_FILES - 30 });
+		expect([names(r, 'Before'), names(r, 'Newer'), names(r, 'Older')]).toEqual([20, 0, 0]);
+	});
+
 	it('never goes past what Cloudflare takes', () => {
-		for (const others of [HOST_LIMIT - 110, HOST_LIMIT]) expect(choose({}, entries(50, 'Before', null), { at, others }).keep.length + others).toBeLessThanOrEqual(HOST_LIMIT);
+		for (const [others, kept] of [[HOST_LIMIT - 150, 50], [HOST_LIMIT - 149, 0], [HOST_LIMIT, 0]]) expect(choose({}, entries(50, 'Before', null), { at, others }).keep.length).toBe(kept);
 	});
 
 	it('takes a named file away by hand, and says when nothing has that name', async () => {
@@ -194,6 +260,7 @@ describe('which files', () => {
 	it('reads names, the start of a name, and "all"', () => {
 		expect(takenAway('_astro/a.js, playground/v/aa*')('playground/v/aab/x.js')).toBe(true);
 		expect(takenAway('_astro/a.js')('_astro/a.jsx')).toBe(false);
+		expect(takenAway('https://feybon.studio/_astro/a.js')('_astro/a.js')).toBe(true);
 		expect(takenAway('all')(A)).toBe(true);
 		expect(takenAway('')(A)).toBe(false);
 	});
