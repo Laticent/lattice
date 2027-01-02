@@ -136,6 +136,11 @@ export interface PackOptions {
   hero?: number;
   /** `tree`: score weights. */
   weights?: TreeWeights;
+  /**
+   * `tree`: never return a layout that another one beats on everything a viewer sees: no more empty space and no more crop, no
+   * smaller smallest tile, no smaller hero and no weaker lead, and clearly better on one of them (default `false`: the best score wins).
+   */
+  unbeaten?: boolean;
   /** `rows`: the tallest an item may be (default: 0.1 of the width inside the padding). */
   heightCap?: number;
   /** `rows`: the lowest the cap may fall, before every area shrinks, to fit `maxRows` and `maxHeight` (default: `heightCap`). */

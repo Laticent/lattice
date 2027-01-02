@@ -160,6 +160,34 @@ test('with `share` and `tiedHero`, the search finds the best of every arrangemen
   }
 });
 
+test('`unbeaten`: no arrangement that can be drawn beats the choice on everything a viewer sees, and without it some do', () => {
+  const r = rng(31);
+  const shapes = [1.5, 4 / 3, 16 / 9, 1, 0.75, 0.4628, 1.4145];
+  const trees = everyTree([0, 1, 2, 3]);
+  const beaten = { true: 0, false: 0 };
+  const sets = [{ items: [1.5, 1.5, 1.5, 1.5], F: 1, hero: 0 }]; // one large photo over three small: a plainer score shrinks both the lead and the smallest
+  for (let k = 0; k < 60; k++) sets.push({ items: Array.from({ length: 4 }, () => shapes[Math.floor(r() * shapes.length)]), F: [1.41, 3.4, 1, 0.62][k % 4], hero: (k % 5) - 1 });
+  for (const { items, F, hero } of sets) {
+    const seen = (template) => {
+      const drawn = pack(items.map((aspect) => ({ aspect, minWidth: 0, minHeight: 0 })), { width: 40, height: 1 }, { strategy: 'template', template, gap: GAP });
+      if (!drawn.ok || ![...toGrid(drawn).cols, ...toGrid(drawn).rows].every((v) => v > 1e-6)) return null;
+      const empty = 1 - Math.min(drawn.aspect, F) / Math.max(drawn.aspect, F);
+      const parts = drawn.rects.map((b) => ((b.w * b.h) / drawn.aspect) * (1 - empty));
+      const lead = hero < 0 ? 0 : parts[hero];
+      return { full: 1 - empty, small: Math.min(...parts), lead, margin: hero < 0 ? 0 : Math.min(1.02, lead / Math.max(...parts.filter((_p, i) => i !== hero))) };
+    };
+    const all = trees.map(seen).filter(Boolean);
+    for (const unbeaten of [true, false]) {
+      const got = seen(pack(items, { aspect: F }, { gap: GAP, hero, unbeaten, weights: { empty: 1.5, share: 0.3, tiedHero: 0.2 } }).arrangement);
+      const keys = Object.keys(got);
+      // A little more than the search's own margins, so a case on the edge of one cannot fail.
+      if (all.some((o) => keys.every((m) => o[m] >= got[m] - 1e-9) && (o.full > got.full + 0.006 || ['small', 'lead', 'margin'].some((m) => o[m] > got[m] * 1.021)))) beaten[unbeaten]++;
+    }
+  }
+  assert.equal(beaten.true, 0);
+  assert.ok(beaten.false > 0, 'the sets hold no case the option changes');
+});
+
 test('deterministic, and the work it reports is deterministic too', () => {
   const a = pack(PHOTOS, { aspect: 1.41 }, { gap: GAP });
   const b = pack([...PHOTOS], { aspect: 1.41 }, { gap: GAP });

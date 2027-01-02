@@ -23,6 +23,9 @@
  *   the full score (before the two track passes). A skipped root could never have been chosen, so
  *   the winner is the same root the full check picked.
  *
+ * With `unbeaten`, the best score is not the last word: a root that beats it on every measure a viewer
+ * sees (empty space, crop, smallest tile, the hero's size and lead) is taken instead (`beats`).
+ *
  * The dedupe keeps one of two mirror images, and their gutters fall in different places. So a root
  * that leaves a zero-size track is tried with its sides swapped before it is given up (`drawable`).
  */
@@ -417,6 +420,41 @@ function heroTerm(areas: number[], hi: number, hero: number, W: Required<TreeWei
   return (areas[hero] < hi - 1e-9 ? W.hero : 0) + (ties ? W.tiedHero : 0);
 }
 
+// What a viewer sees of a layout. `lead` and `margin` are the hero's share of the container and how far it leads, 0 without one.
+interface Look {
+  empty: number;
+  crop: number;
+  small: number;
+  lead: number;
+  margin: number;
+}
+const SAME = 1e-6; // a measure this little worse is not worse
+const SEEN_EMPTY = 0.005; // and one is better by what shows: half a point of empty space,
+const SEEN_SIZE = 1.02; // or a tile, or a lead, a fiftieth larger
+
+function lookOf(areas: number[], all: number, empty: number, crop: number, hero: number): Look {
+  const share = (1 - empty) / all;
+  const led = hero >= 0 && hero < areas.length && areas.length > 1;
+  const margin = led ? Math.min(CLEAR_LEAD, leadOf((1 << areas.length) - 1, hero, areas)) : 0;
+  return { empty, crop, small: Math.min(...areas) * share, lead: led ? areas[hero] * share : 0, margin };
+}
+
+/** Is `x` no worse than `y` on every measure, and better on one by what shows? */
+function beats(x: Look, y: Look): boolean {
+  if (x.empty > y.empty + SAME || x.crop > y.crop + SAME) return false;
+  if (x.small < y.small - SAME || x.lead < y.lead - SAME || x.margin < y.margin - SAME) return false;
+  return x.empty < y.empty - SEEN_EMPTY || x.small > y.small * SEEN_SIZE || x.lead > y.lead * SEEN_SIZE || x.margin > y.margin * SEEN_SIZE;
+}
+
+/** The score of a layout: its empty and cropped part, then the terms that read the tiles. The order of the sums is part of the result. */
+function scoreOf(areas: number[], all: number, empty: number, crop: number, hero: number, W: Required<TreeWeights>): number {
+  const hi = Math.max(...areas);
+  let score = W.empty * empty + crop + W.smallTile * Math.max(0, W.smallTileFloor - Math.min(...areas) / hi);
+  score += heroTerm(areas, hi, hero, W);
+  if (W.share > 0) score += W.share * shareTerm(areas, all, empty, hero);
+  return score;
+}
+
 /**
  * Pick the best-scoring valid root, or null when every root leaves a zero-size track or, wider
  * than the box, no height for its items once its gutters span the box's width.
@@ -424,7 +462,7 @@ function heroTerm(areas: number[], hi: number, hero: number, W: Required<TreeWei
 export function chooseTree(
   aspects: number[],
   F: number,
-  opts: { ordered: boolean; fit: 'tight' | 'fill'; stretch: number; columnGap: number; rowGap: number; hero: number; weights: Required<TreeWeights> },
+  opts: { ordered: boolean; fit: 'tight' | 'fill'; stretch: number; columnGap: number; rowGap: number; hero: number; weights: Required<TreeWeights>; unbeaten?: boolean },
 ): TreeChoice | null {
   const { ordered, fit, stretch, columnGap: gx, rowGap: gy, hero, weights: W } = opts;
   const n = aspects.length;
@@ -439,38 +477,44 @@ export function chooseTree(
 
   let best: TreeChoice | null = null;
   let scored = 0;
-  const areas = new Array<number>(n);
-  for (const c of first) {
-    if (best && c.least - best.score > SKIP_MARGIN) continue;
+  const buf = new Float64Array(n);
+  const measure = (c: (typeof first)[number]): number[] => {
+    areasOf(c.node, c.node.p + c.node.q, 1, gx, gy, buf);
+    return Array.from(buf);
+  };
+  // The choice this root gives when it scores better than `best`, or `best`.
+  const better = (c: (typeof first)[number], areas: number[], best: TreeChoice | null): TreeChoice | null => {
     scored++;
     const A = c.node.p + c.node.q;
-    const rects: Rect[] = [];
-    layout(c.node, 0, 0, A, 1, gx, gy, rects);
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (let i = 0; i < n; i++) {
-      const a = rects[i].w * rects[i].h;
-      areas[i] = a;
-      if (a < lo) lo = a;
-      if (a > hi) hi = a;
-    }
-    const ratio = lo / hi;
-    let score = W.empty * c.empty + c.crop + W.smallTile * Math.max(0, W.smallTileFloor - ratio);
-    score += heroTerm(areas, hi, hero, W);
-    if (W.share > 0) score += W.share * shareTerm(areas, A, c.empty, hero);
-    if (best && score - best.score > SKIP_MARGIN) continue;
+    const score = scoreOf(areas, A, c.empty, c.crop, hero, W);
+    if (best && score - best.score > SKIP_MARGIN) return best;
     // A layout wider than the box is drawn at the box's width, which shortens it while every
     // gutter keeps its size. Gutters as wide as the box leave its items no height there.
-    if (A > F) {
-      const h = (F - c.node.q) / c.node.p;
-      if (!(h > 0)) continue;
-    }
+    if (A > F && !((F - c.node.q) / c.node.p > 0)) return best;
+    const rects: Rect[] = [];
+    layout(c.node, 0, 0, A, 1, gx, gy, rects);
     const held = drawable(c.node, rects, ordered, gx, gy);
-    if (!held) continue;
+    if (!held) return best;
     const tree = canon(held.node);
-    if (!best || score < best.score - TIE || (Math.abs(score - best.score) <= TIE && tree < best.tree)) {
-      best = { node: held.node, A, rects: held.rects, ratio, empty: c.empty, crop: c.crop, score, tree, work: { arrangements: 0, scored: 0 } };
+    if (best && !(score < best.score - TIE || (Math.abs(score - best.score) <= TIE && tree < best.tree))) return best;
+    const ratio = Math.min(...areas) / Math.max(...areas);
+    return { node: held.node, A, rects: held.rects, ratio, empty: c.empty, crop: c.crop, score, tree, work: { arrangements: 0, scored: 0 } };
+  };
+  for (const c of first) if (!(best && c.least - best.score > SKIP_MARGIN)) best = better(c, measure(c), best);
+
+  // `unbeaten`: while some root beats the choice on every measure a viewer sees, take the best-scoring of those. Each step is
+  // better by what shows and worse in nothing, so it ends. A root with more empty space cannot beat it, and `first` is in that order.
+  for (let from: TreeChoice | null = opts.unbeaten ? best : null; from; ) {
+    const areas = from.rects.map((r) => r.w * r.h);
+    const look = lookOf(areas, from.A, from.empty, from.crop, hero);
+    let next: TreeChoice | null = null;
+    for (const c of first) {
+      if (c.empty > look.empty + SAME) break;
+      const own = measure(c);
+      if (beats(lookOf(own, c.node.p + c.node.q, c.empty, c.crop, hero), look)) next = better(c, own, next);
     }
+    if (next) best = next;
+    from = next;
   }
   if (best) best.work = { arrangements: roots.length, scored };
   return best;
