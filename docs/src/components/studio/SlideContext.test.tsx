@@ -818,6 +818,20 @@ describe('a field left open in a live session', () => {
 		expect(waitingWords('')).toEqual([]);
 	});
 
+	it('keeps the words a pause set aside when a co-editor saves the same field', async () => {
+		const p = await live();
+		p.show(mine, 1, mine);
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'my words' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		const now = `${mine}\n\n<!-- @say{theirs} -->`;
+		p.show(now, 1, now);
+		expect(p.say().value).toBe('theirs');
+		expect(waitingWords('').map((w) => w.text)).toEqual(['my words']);
+	});
+
 	it('keeps waiting words when only another slide has the same ones, and drops them when their own slide does', async () => {
 		const other = `${theirs}\n\n<!-- @say{TBD} -->`;
 		const words = { id: 'w1', field: 'say' as const, text: 'TBD', slide: mine, was: '' };
@@ -1042,6 +1056,21 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		expect(screen.queryByText(/has its own text/)).toBeNull();
 		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(d.slides()[1]).toContain('@say{A and B}');
+	});
+
+	it('keeps a comment at a pause, for the slide its author is on, and not once it is added', () => {
+		vi.useFakeTimers();
+		const d = deck();
+		type('New comment for this slide', 'about two');
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(waitingWords(DECK).map((w) => w.text)).toEqual(['about two']);
+		expect(screen.queryByText(/These words aren't on slide/)).toBeNull();
+		d.show(2);
+		expect(waitingWords(DECK).map((w) => w.slide)).toEqual([three]);
+		fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
+		expect(waitingWords(DECK)).toEqual([]);
+		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[3, 'about two']]);
 	});
 
 	it('does not say a slide was deleted when a comment was only not added yet', () => {

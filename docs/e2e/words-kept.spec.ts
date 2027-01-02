@@ -235,9 +235,23 @@ test('a comment stays in its box while the page is hidden and comes back @gecko'
 			return Object.keys(localStorage).some((k) => localStorage.getItem(k)?.includes('Check this'));
 		}, state);
 	expect(await see('hidden')).toBe(true);
-	expect(await see('visible')).toBe(false);
+	// Still kept: a phone can end the page next time without a word to it.
+	expect(await see('visible')).toBe(true);
 	await expect(box).toHaveValue('Check this');
 	await expect(page.getByRole('textbox', { name: 'New comment, not saved' })).toHaveCount(0);
+});
+
+test('a comment is kept at a pause, with the page in front, until it is added @gecko @webkit-phone', async ({ page }) => {
+	await open(page);
+	const box = await field(page, /^New comment for this slide$/, 'Comments');
+	await type(page, 'Check this');
+	const kept = () => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('Check this')));
+	await expect.poll(kept).toBe(true);
+	await expect(box).toBeFocused();
+	await expect(page.getByRole('textbox', { name: 'New comment, not saved' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add comment' }).filter({ visible: true }).first().click();
+	await expect(box).toHaveValue('');
+	await expect.poll(kept).toBe(false);
 });
 
 // The other fields that save on leaving. They are told the same way (save-fields.ts). Each is typed in and not left.

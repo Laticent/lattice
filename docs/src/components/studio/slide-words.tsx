@@ -84,6 +84,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	};
 	const reset = (text: string) => {
 		owner.current = undefined;
+		dropAside();
 		setDraft(text);
 	};
 	/** The slides whose words wait although nobody deleted them, to say so when somebody does. */
@@ -91,12 +92,14 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	const wait = (o: Owner) => {
 		const gone = o.deckId === here.deckId && place() < 0;
 		if (draft.trim()) keepWords(o.deckId, { id: key, field, text: draft, slide: o.slide, was: o.was, gone });
+		else dropAside();
+		kept.current = false; // they wait in a box of their own now, and this field drops them no more
 		if (!gone) alive.current.set(key, o);
 		owner.current = undefined;
 		done?.();
 	};
-	// KEPT ASIDE, in this browser, where a reload finds them: a comment, which only its own button saves, while the page is hidden;
-	// and in a live session every field's words, at each pause. A pause does not write into a shared deck. A co-editor can be
+	// KEPT ASIDE, in this browser, where a reload finds them, at each pause and when the page is hidden: a comment, which only its
+	// own button saves, and in a live session every field's words. A pause does not write into a shared deck. A co-editor can be
 	// moving this very slide, and the words would stay behind on the one before it. And a page that closes cannot send.
 	const shared = !!here.pin && !!write;
 	const away = React.useRef(false);
@@ -130,7 +133,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			away.current = gone;
 			const typed = unsaved(owner.current);
 			if (gone && (typed || !write)) keepAside();
-			if (!gone && (!typed || !write)) dropAside();
+			if (!gone && !typed) dropAside();
 		};
 	});
 	const keeps = !write || shared;
@@ -175,10 +178,11 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	 *  nothing is ever written over them from an older text. */
 	const pause = (): boolean => {
 		const o = owner.current;
-		if (!o || !write || !unsaved(o) || !isHere(o) || o.refused) return true;
+		if (!o || !unsaved(o) || !isHere(o) || o.refused) return true;
 		// Half a composed word, or words still on their way to the panel.
 		if (composing.current || o.sent) return false;
-		if (shared) {
+		// A phone can end a page without a word to it, so a comment does not wait for the page to hide.
+		if (shared || !write) {
 			keepAside();
 			return true;
 		}
@@ -209,7 +213,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	});
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each letter starts the wait again.
 	React.useEffect(() => {
-		if (!write || !owner.current?.typed) return;
+		if (!owner.current?.typed) return;
 		const tick = () => {
 			if (!pausing.current()) timer = setTimeout(tick, PAUSE_MS);
 		};
@@ -256,6 +260,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		if (!gone && !write) {
 			owner.current = undefined;
 			set(draft);
+			if (kept.current) keepAside();
 			return;
 		}
 		if (gone || !commit()) wait(o);
