@@ -428,7 +428,7 @@ interface Look {
   lead: number;
   margin: number;
 }
-const SAME = 1e-6; // a measure this little worse is not worse
+const SAME = 1e-6; // a measure this little worse is not worse (a part of the box for empty and crop, a part of the size for the rest)
 const SEEN_EMPTY = 0.005; // and one is better by what shows: half a point of empty space,
 const SEEN_SIZE = 1.02; // or a tile, or a lead, a fiftieth larger
 
@@ -442,7 +442,8 @@ function lookOf(areas: number[], all: number, empty: number, crop: number, hero:
 /** Is `x` no worse than `y` on every measure, and better on one by what shows? */
 function beats(x: Look, y: Look): boolean {
   if (x.empty > y.empty + SAME || x.crop > y.crop + SAME) return false;
-  if (x.small < y.small - SAME || x.lead < y.lead - SAME || x.margin < y.margin - SAME) return false;
+  const least = 1 - SAME; // relative, like SEEN_SIZE: two layouts of tiny tiles must not each beat the other
+  if (x.small < y.small * least || x.lead < y.lead * least || x.margin < y.margin * least) return false;
   return x.empty < y.empty - SEEN_EMPTY || x.small > y.small * SEEN_SIZE || x.lead > y.lead * SEEN_SIZE || x.margin > y.margin * SEEN_SIZE;
 }
 
@@ -466,7 +467,7 @@ export function chooseTree(
 ): TreeChoice | null {
   const { ordered, fit, stretch, columnGap: gx, rowGap: gy, hero, weights: W } = opts;
   const n = aspects.length;
-  const roots = enumerate(aspects, ordered, gx, gy, hero, W.share > 0 || W.tiedHero > 0);
+  const roots = enumerate(aspects, ordered, gx, gy, hero, W.share > 0 || W.tiedHero > 0 || opts.unbeaten === true);
   const first = roots.map((node) => {
     const { empty, crop } = fitStats(node.p + node.q, F, fit, stretch);
     // Every other term is ≥ 0, so this bounds the score from below.

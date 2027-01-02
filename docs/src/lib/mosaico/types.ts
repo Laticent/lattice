@@ -216,7 +216,7 @@ export interface PackResult {
   /**
    * What the search did. `tree`: distinct arrangements it kept, and how many it laid out and
    * scored (the rest lost on a lower bound). `rows`: one arrangement, and the bisection steps it
-   * took to fit `maxRows` as `scored`. Deterministic, so a benchmark can gate on it.
+   * took to fit `maxRows` as `scored`. `unbeaten` scores some again and counts them again. Deterministic, so a benchmark can gate on it.
    */
   work: { arrangements: number; scored: number };
   /**

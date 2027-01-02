@@ -205,6 +205,12 @@ test('a lead photo leads: it is clearly larger than every other, not tied with t
     assert.ok(areas[hero] >= 1.02 * Math.max(...others), `${photos.map((p) => p.toFixed(2))} @${stageAspect}: ${areas.map((a) => a.toFixed(3))}`);
   }
 });
+test('five photos of one shape, which cannot come out even, do not leave a third of the space empty', () => {
+  // The score alone picks 31.5% empty with a smaller smallest photo. Another layout beats it on both.
+  const pack = packCollage(Array(5).fill(0.8), { stageAspect: 1.41 });
+  assert.ok(pack.empty < 0.2, `${(pack.empty * 100).toFixed(1)}% empty`);
+});
+
 test('photos of one shape with no lead stay even', () => {
   for (const [n, shape, stageAspect, fit] of [[6, SHAPES.wide, 3.4, 'tight'], [4, 4 / 5, 1.41, 'fill'], [4, SHAPES.wide, 1, 'tight']]) {
     const r = packCollage(new Array(n).fill(shape), { stageAspect, fit });
