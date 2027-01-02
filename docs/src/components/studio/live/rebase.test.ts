@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
 import { flat, heapHeld } from '@/lib/heap-held.test-helper';
 import { rebase } from './live-controller';
-import { applyOnto } from './text-rebase';
+import { applyOnto, typeIn } from './text-rebase';
 
 // `rebase` places an outside write (Compose, AI apply, settings) onto a shared text that may have
 // moved on since the writer read it. Applying its result to `cur` must keep the remote change AND
@@ -107,5 +108,28 @@ describe('applyOnto, by brute force', () => {
 				checked++;
 			}
 		expect(checked).toBeGreaterThan(500);
+	});
+});
+
+describe('what the deck got goes into the session once (typeIn)', () => {
+	const was = '# A\n- one\n- two';
+	it.each([
+		['the deck is the session’s text', 'by # A\n- one\n- two\nlast', 'by # A\n- one\n- two\nlast', 'by # A\n- one\n- two\nlast'],
+		['the deck has one of the session’s lines', '# A\n- x\n- y\n- z\n- one\n- two', '# A\n- y\n- one\n- two', '# A\n- x\n- y\n- z\n- one\n- two'],
+		['the deck has the last of two stretches', '# A\n- one\nnew words\n- two\nlast', '# A\n- one\n- two\nlast', '# A\n- one\nnew words\n- two\nlast'],
+		['a line of its own after the last one', '# A\n- one\n- two\nhis', '# A\n- one\n- two\nhers', null],
+		['its own words, in another line', '# A\n- one\n- two his', '# A hers\n- one\n- two', '# A hers\n- one\n- two his'],
+		['a slide behind a line both have', '# A\n- one\n- two\nboth', '# A\n- one\n- two\nboth\n\n---\n\n## Mine\n', '# A\n- one\n- two\nboth\n\n---\n\n## Mine\n'],
+		['a bullet behind it', '# A\n- one\n- two\nboth\n', '# A\n- one\n- two\nboth\n- mine\n', '# A\n- one\n- two\nboth\n- mine\n'],
+		['a slide break alone behind it', '# A\n- one\n- two\nboth\n', '# A\n- one\n- two\nboth\n\n---\n', '# A\n- one\n- two\nboth\n\n---\n'],
+		['a code fence and a directive behind it', '# A\n- one\n- two\nboth\n', '# A\n- one\n- two\nboth\n```js\nx = 1\n```\n<!-- _class: big -->\n', '# A\n- one\n- two\nboth\n```js\nx = 1\n```\n<!-- _class: big -->\n'],
+		['signs behind it', '# A\n- one\n- two\nboth', '# A\n- one\n- two\nboth! 😀', '# A\n- one\n- two\nboth\n! 😀'],
+		['it is older than the session', '# A\n- one\n- two\nlast', '# A\n- one', '# A\n- one\n- two\nlast'],
+	])('%s', (_, session, deck, want) => {
+		const text = new Y.Doc().getText('t');
+		text.insert(0, session);
+		typeIn(text, was, deck);
+		if (want !== null) expect(text.toString()).toBe(want);
+		else expect(text.toString().split('\n').sort()).toEqual(['# A', '- one', '- two', 'hers', 'his']);
 	});
 });

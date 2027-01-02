@@ -216,7 +216,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SetSource, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckReadable, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -225,7 +225,7 @@ import { DEFAULT_TOUR, nextTour, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
-import { deckReadable, noSteps, onceRead, saveSharedCopy, useBootText, useDeckWait } from './use-deck-wait';
+import { noSteps, saveSharedCopy, useBootText, useDeckWait } from './use-deck-wait';
 import { useLocalSave } from './use-local-save';
 import { useRowFit } from './use-row-fit';
 import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
@@ -958,8 +958,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// The undo history takes the edit NOW, with the editor's exact account of it. Left to the commit
 			// effect, two edits a transition merges into one render (a paste, then typing elsewhere) would reach
 			// Filo as one change and undo as one step.
-			filoCommitRef.current(text);
+			// After the text is on its way to the save: an error in the history must cost an undo step, never the typing.
 			React.startTransition(() => setSourceRaw(text));
+			filoCommitRef.current(text);
 		},
 		[stampIntent, landSource],
 	);
@@ -3711,12 +3712,22 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	function createDeckFromChat(title: string, md: string): Promise<string | null> {
 		return afterLeaveAsk(mayLeave, () => openImportedDeck(md, title, undefined, true, 'Created'));
 	}
+	const pickRef = React.useRef<object | null>(null);
 	function loadDeck(d: StudioDeck) {
 		if (d.id !== deck.id && !mayLeave(() => loadDeck(d))) return;
+		const pick = {};
+		pickRef.current = pick;
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
-			void deckReadable(d.id).then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
+			const from = sourceOwnerRef.current;
+			// Not when another deck was picked or opened while this one was on its way.
+			const wanted = () => pickRef.current === pick && sourceOwnerRef.current === from;
+			const slow = setTimeout(() => wanted() && notify('Opening that deck…'), 1000);
+			void deckReadable(d.id)
+				.then(() => wanted() && loadDeck(d))
+				.catch(() => wanted() && notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }))
+				.finally(() => clearTimeout(slow));
 			return;
 		}
 		// Flush the current deck's edits before leaving it (the debounce may not
@@ -4157,7 +4168,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// the pane that is up: only a text that is here says which pane it opens in.
 			if (textAwaited(next.id)) setSource('', LOAD);
 			else showDeckText(text);
-			onceRead(() => shelfHooks.current.openAwaited(next.id));
+			void deckReadable(next.id).catch(() => {}).then(() => shelfHooks.current.openAwaited(next.id));
 		}
 	}
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
@@ -5476,11 +5487,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			setTimeout(() => setDecks(loadDeckList()), 0); // called from inside the editor's update, where React can already be at its limit
 			return saved ? id : undefined;
 		},
-		openSharedDeck: ({ deckId, title, source: shared }) => {
+		deckText: (id) => {
+			flushActiveDeck();
+			return loadSource(id);
+		},
+		openSharedDeck: ({ deckId, title, source: shared, on }) => {
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
 			const d = existing ?? createDeck(title, shared);
-			if (existing) saveSharedCopy(d.id, shared, () => saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared));
+			if (existing) saveSharedCopy(d.id, shared, () => saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared, on), on);
 			endWait(d.id); // the editor shows the session's text from here on, never the older one the vault still holds
 			setDecks(loadDeckList());
 			sourceOwnerRef.current = d.id;
@@ -6973,7 +6988,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			stop = m.startShelf({
 				deckId: () => deckIdRef.current,
 				source: () => sourceRef.current,
-				setSource: (t, intent) => shelfHooks.current.setSource(t, intent),
+				// Shown at once: a key pressed before a later render would be typed on the old text, and save over the merge (#4618).
+				setSource: (t, intent) => flushSync(() => shelfHooks.current.setSource(t, intent)),
 				cancelAutosave,
 				flush: () => shelfHooks.current.flushActiveDeck(),
 				cleared: writesStopped,

@@ -6,7 +6,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
-import { hydrate, UNSAVED_LS } from './deck-shelf-io';
+import { hydrate } from './deck-shelf-io';
 import { deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
@@ -94,7 +94,7 @@ describe("each tab's own boot text", () => {
 		expect(await text(deckPath('deck-a'))).toBe(edit);
 	});
 
-	it('control: with no slot of its own, the reload waits for the vault and the cut-off edit is gone (the shared slot is deck B)', async () => {
+	it('with no slot of its own, the reload waits for the vault, and the cut-off edit is there from its record (the shared slot is deck B)', async () => {
 		otherTabSwitchesToB();
 		await cutOff(() => saveSource('deck-a', `${deckA}- cut off by the reload\n`, { fromShell: true }));
 		tab.delete(TAB_BOOT_SRC_SS); // main's storage: one slot per origin
@@ -102,7 +102,7 @@ describe("each tab's own boot text", () => {
 		expect(loadSource('deck-a')).toBeNull();
 		await decksReady();
 		await deckVaultSettled();
-		expect(await text(deckPath('deck-a'))).toBe(deckA);
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- cut off by the reload\n`);
 	});
 
 	it('a small deck that is also the last used is in both slots, so a tab frozen mid-save keeps its edit without the event', () => {
@@ -116,6 +116,13 @@ describe("each tab's own boot text", () => {
 		saveSource('deck-a', big('a'), { fromShell: true });
 		expect(slot(), 'no older copy stays').toBeNull();
 		expect(shared()).toMatchObject({ id: 'deck-a', text: big('a') });
+	});
+
+	it('a 300 KB text pasted before the deck’s doc is open is still in the slot: how it was made would hold it a second time', () => {
+		reload();
+		const pasted = `${deckA}<!-- ${'x'.repeat(300 * 1024)} -->\n`;
+		saveSource('deck-a', pasted, { fromShell: true });
+		expect(shared()).toMatchObject({ id: 'deck-a', text: pasted });
 	});
 
 	it('holds one deck: the slot takes this tab’s deck when another tab switches, and moves when this tab switches', () => {
@@ -206,7 +213,7 @@ describe("each tab's own boot text", () => {
 		expect(slot()).toBeNull();
 	});
 
-	it('for a deck both slots hold, seeds and replays this tab’s text, not the shared slot’s (another tab’s)', async () => {
+	it('for a deck both slots of an older version hold, shows this tab’s text, and saves the lines of both', async () => {
 		const base = shelfInternals.fnv(deckA); // both texts are built on what the vault holds
 		const mine = `${deckA}- typed in this tab\n`;
 		tab.set(TAB_BOOT_SRC_SS, JSON.stringify({ id: 'deck-a', text: mine, base }));
@@ -215,16 +222,30 @@ describe("each tab's own boot text", () => {
 		expect(loadSource('deck-a')).toBe(mine);
 		await decksReady();
 		await deckVaultSettled();
-		expect(await text(deckPath('deck-a'))).toBe(mine);
+		const now = await text(deckPath('deck-a'));
+		expect(now.split('- typed in this tab')).toHaveLength(2);
+		expect(now.split('- typed in another tab')).toHaveLength(2);
 	});
 
-	it('a switch away mid-save keeps a copy from this tab’s slot while the shared slot holds another deck', async () => {
+	it('an older version’s shared slot with this tab’s text of a moment ago adds no line twice', async () => {
+		const base = shelfInternals.fnv(deckA);
+		tab.set(TAB_BOOT_SRC_SS, JSON.stringify({ id: 'deck-a', text: `${deckA}- one\n- two\n`, base }));
+		mem.set(BOOT_SRC_LS, JSON.stringify({ id: 'deck-a', text: `${deckA}- one\n`, base }));
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- one\n- two\n`);
+	});
+
+	it('a switch away mid-save keeps a record of the edit while the shared slot holds another deck', async () => {
 		otherTabSwitchesToB();
 		const edit = `${deckA}- typed, then switched\n`;
 		await cutOff(() => saveSource('deck-a', edit, { fromShell: true }));
 		saveActiveDeck('deck-b', 0); // this tab moves to B: its slot leaves deck A while A's save is still in flight
-		await expect.poll(() => JSON.parse(mem.get(UNSAVED_LS) ?? '{}')['deck-a']?.text).toBe(edit);
 		reload(); // the hung save goes with the page
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(edit);
 	});
 
 	it('a refused sessionStorage leaves no slot and saves as before', () => {

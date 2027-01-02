@@ -1,5 +1,6 @@
 import { buildDeckIndex, type DeckIndex } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import { bothTyped } from '@/lib/vault/text-steps';
 import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
@@ -9,7 +10,7 @@ import BUILTIN_PAGES from './builtin-pages.json';
 import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
 import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
-import { bindShelf } from './deck-shelf-bridge';
+import { bindShelf, TAB_LOCK, TYPED_PREFIX } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
@@ -17,6 +18,7 @@ import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
+import { EARLY_PREFIX, type Early, earlyTyped, sumOf as fnv, newPageName } from './typed-early';
 
 // Studio persistence — localStorage-backed, Studio-scoped (feybon-studio-*).
 // Three concerns, kept independent so a corrupt value in one never breaks the
@@ -448,15 +450,23 @@ export function loadSource(id: string): string | null {
  * the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
-export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
+export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number; on?: string } = {}): boolean {
 	if (opts.fromShell && awaited.has(id)) {
 		console.warn('feybon: refused a save of a deck whose text the editor does not have yet', id);
 		return false;
 	}
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
-	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
-	const raw = JSON.stringify(source);
+	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages, opts.on);
+	return saveToKey(id, source, opts);
+}
+/** `saveSource` for a deck in its localStorage key. */
+function saveToKey(id: string, source: string, opts: { fromShell?: boolean; pages?: number }): boolean {
+	// Another tab may have saved the deck to this key since this editor's text left it: that tab's lines stay (#4728).
+	const on = opts.fromShell ? openedText.get(id) : undefined;
+	const now = on === undefined ? null : loadSource(id);
+	const text = on === undefined || now === null || now === on ? source : bothTyped(on, now, normalizeSourceText(source));
+	const raw = JSON.stringify(text);
 	let error = writeOrError(SRC_PREFIX + id, raw);
 	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
 	if (error !== null) {
@@ -465,9 +475,10 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Another tab may move this key into the vault: what is typed next here is built on this text, not on the one opened.
-		if (openedText.has(id)) openedText.set(id, source);
+		if (opts.fromShell || openedText.has(id)) openedText.set(id, normalizeSourceText(source)); // as `loadSource` reads the key
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source), opts.pages) });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(text), text === source ? opts.pages : undefined) });
+		if (text !== source && openDeckId() === id) for (const fn of mergedListeners) fn({ deckId: id, from: source, text });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -522,14 +533,20 @@ function dropSource(id: string, files = true): void {
 // `saveSource` REFUSES it, before anything is queued. A save that fires before hydration therefore never reaches
 // the vault and can never write a short or canonical text over the real deck.
 
-/** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
+/** The text of the deck LAST USED in any tab (`BootSlot`), for studio.astro's pre-paint shell and the first slide.
  *  A cache, one slot per origin: what a NEW tab boots on. A reload boots on the tab's own deck, from `TAB_BOOT_SRC_SS`. */
 export const BOOT_SRC_LS = 'feybon-studio-boot-src';
 /** THIS TAB's open deck's text, the same shape, in sessionStorage beside `TAB_SS`: a reload of a tab whose deck is not
- *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
+ *  the last used paints its own text and ratio at once. One slot per tab, so it is
  *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
 export const TAB_BOOT_SRC_SS = 'feybon-studio-tab-boot-src';
-type BootSlot = { id?: string; text?: string; base?: string };
+/** `v: 1`: the text is only shown. What of it is not saved yet is in the page's records (typed-early.ts, typed-records.ts), and
+ *  `early` says how the text is made, so a page that types on it can say what it typed on. `sum`: the hash of the saved text it
+ *  stands on, for when a record cannot be read (`rescue`). Without `v`, an older version wrote it: the text may be the only
+ *  copy of a save, typed on the text that hashes to `base`. */
+type BootSlot = { id?: string; text?: string; v?: 1; early?: Early; sum?: string; base?: string };
+type FilledSlot = BootSlot & { id: string; text: string };
+const filled = (c: BootSlot | null): c is FilledSlot => typeof c?.id === 'string' && typeof c.text === 'string';
 // Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
 // shared slot alone, as before this slot existed (undefined: not read yet).
 let tabSlotMemo: BootSlot | null | undefined;
@@ -594,19 +611,35 @@ export function deckDirection(): 'vault' | 'local' {
 
 /** `text`: what `loadSource` hands out. `base`: the text the open deck's editor derives from; a save from the shell
  *  merges against it, so another tab's edit the editor has not taken yet is kept, not deleted. */
-/** `fromSum`: while this tab has saves the vault has not confirmed, the hash of the text the first of them was built
- *  on. The boot cache names it as its base, never the vault's newer text, which another tab may have saved: the next boot
- *  replays a cut-off save only onto the text it was built on (the iPhone journey probe, #4232). */
-type ShelfEntry = { text: string; base: string; fromSum?: string };
+type ShelfEntry = { text: string; base: string };
 const shelf = new Map<string, ShelfEntry>();
-/** The text this tab last knew the vault to hold, per deck: what the boot cache says its text was based on. */
+/** The text this tab last knew the vault to hold, per deck. */
 const vaultText = new Map<string, string>();
 /** The text this tab's editor derives from, for a deck that had no shelf entry when it opened: a built-in nothing had
- *  saved. `deckSourceFor` records it, and a save to the deck's localStorage key (before the vault is read) moves it on. It
- *  is the base of the first save to the vault here and of the first text heard from another tab; without it, the next save
- *  here deleted what the other tab typed (#4603). Never set for a saved deck this tab has not read yet.
+ *  saved, or a deck still in its localStorage key. `deckSourceFor` records it, and a save to that key (before the vault is
+ *  read) moves it on. It is the base of the first save to the vault here and of the first text heard from another tab;
+ *  without it, the next save here deleted what the other tab typed (#4603). Never set for a saved deck this tab has
+ *  not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
+/** A deck beside the open one (the copy of what a live session could not take) is not on the screen: a reload before its save lands
+ *  would lose it, so the person is told at once. */
+const noRoom = (deck: string): void => {
+	if (deck !== openDeckId()) reportSourceWriteError(deck, Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
+};
+/** What this page typed and no doc has yet. A new one for each page. */
+const newEarly = () =>
+	earlyTyped(newPageName(), {
+		get local() {
+			return localStorage;
+		},
+		get session() {
+			return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
+		},
+		spare: BOOT_SRC_LS,
+		full: noRoom,
+	});
+let early = newEarly();
 /** Decks this tab opened before the vault gave it their text: a deck too big for the boot cache, or one the cache could not
  *  hold. The editor has nothing of theirs, so the Studio shows them loading and `saveSource` refuses the shell's saves,
  *  until `deckSourceFor` hands the text over. Without it, a starter stood in for the deck, and what was typed on it was
@@ -621,15 +654,6 @@ export function sourceToOpen(deck: StudioDeck): string {
 	if (deckLoaded(deck.id)) return deckSourceFor(deck);
 	awaited.add(deck.id);
 	return '';
-}
-/** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
-function fnv(text: string): string {
-	let h = 0x811c9dc5;
-	for (let i = 0; i < text.length; i++) {
-		h ^= text.charCodeAt(i);
-		h = Math.imul(h, 0x01000193);
-	}
-	return `${text.length}:${(h >>> 0).toString(36)}`;
 }
 /** Whether this tab has a vault: unknown until `decksReady()`. New decks go to localStorage until it is known. */
 let shelfVault: 'unknown' | 'yes' | 'no' = 'unknown';
@@ -670,18 +694,38 @@ const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'va
  *  A slow first read (an iPhone's first visit took over 35 s in the iOS Simulator, #4457) must not hide a delete. */
 const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
+/** Say that this page is open, by a lock with its name, until it closes: while it holds, no other page takes in what this one
+ *  has waiting. From the page's first use of the store, so before anything is typed. */
+function holdPageLock(): void {
+	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+	void locks?.request?.(TAB_LOCK + early.page, () => new Promise<void>(() => {})).catch(() => {});
+}
 /** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
+	holdPageLock();
 	// This tab's own slot first: for the deck both slots hold, it is this tab's text, typed here.
-	for (const c of [readTabSlot(), read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS)]) {
-		if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
-			const text = normalizeSourceText(c.text);
-			// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
-			shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
-		}
+	for (const c of [readTabSlot(), read<BootSlot>(BOOT_SRC_LS)]) {
+		if (!filled(c) || !isVaultDeck(c.id)) continue;
+		keepOldSlot(c);
+		if (c.sum) early.copy(c.id, c.sum, normalizeSourceText(c.text));
+		if (!shelf.has(c.id)) shelveSlot(c);
 	}
+}
+/** A slot an older version left can hold text that was never saved: it goes into a record. */
+function keepOldSlot(c: FilledSlot): void {
+	if (c.v || typeof c.base !== 'string') return;
+	const text = normalizeSourceText(c.text);
+	const had = new Set(shelf.get(c.id)?.text.split('\n'));
+	// The shared slot can hold this tab's text of a moment ago: with no line of its own, it adds nothing.
+	if (!text.split('\n').every((l) => had.has(l))) early.keepOld(c.id, c.base, text);
+}
+function shelveSlot(c: FilledSlot): void {
+	// A deck this tab opened from its key: its editor shows that text, and the copy is another tab's by now.
+	const text = openedText.get(c.id) ?? normalizeSourceText(c.text);
+	shelf.set(c.id, { text, base: text });
+	if (c.early && text === c.text) early.know(c.id, text, c.early, shelf.get(c.id)?.base);
 }
 function shelfText(id: string): string | null {
 	if (!isVaultDeck(id)) return null;
@@ -694,79 +738,72 @@ export function deckLoaded(id: string): boolean {
 	seedBoot();
 	return shelf.has(id);
 }
-/** The text the cached text is built on: its first unconfirmed save's base, else the vault's text (`was`), else, before
- *  the vault is read, the base the cache already names. Naming the vault's text for a text built on an older one would
- *  replay it over another tab's newer save, deleting what that tab typed (the iPhone journey probe, #4232). */
-function cacheBase(id: string, was: string | undefined, prev: BootSlot | undefined): string | undefined {
-	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
-	if (fromSum != null) return fromSum;
-	if (was != null) return fnv(was);
-	return prev?.id === id ? prev.base : undefined;
+/** Settles once deck `id` can be opened, and rejects when the vault could not give it. A deck made just before a reload may
+ *  have no file yet: what was typed in it waits in a record, and is put in first. */
+export async function deckReadable(id: string): Promise<void> {
+	await decksReady();
+	if (!deckLoaded(id)) await ioMod?.arrives(id);
+	if (!deckLoaded(id)) throw new Error('the vault could not give this deck');
 }
-/** What this tab last put in the shared slot: its base, once another tab has overwritten the slot (`tabLeftLastUsed`). */
-let sharedWrote: BootSlot | null = null;
-/** Cache `id`'s text in the boot slots it belongs in: the shared slot when it is the deck last used in any tab, this tab's
- *  slot when it is this tab's open deck. Any other deck is not cached. A deck in BOTH roles goes in this tab's slot too only
- *  up to `TAB_SLOT_EAGER_MAX`: a sessionStorage write of a big deck is slow on Chromium (6 to 12 ms at 400 KB, against
- *  0.5 ms for localStorage), so a big deck's tab takes its own copy when another tab takes the last-used key
- *  (`tabLeftLastUsed`), and when the shared write is refused.
- *  `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
- *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
-type Kept = { id: string; text: string; base?: string };
-/** The decks the slots held other than `id`: a slot moving off one with a save in flight keeps its copy (deck-shelf-io). */
-function leftDecks(id: string, prevs: (BootSlot | null)[]): Kept[] {
-	const left = new Map<string, Kept>();
-	for (const p of prevs) {
-		if (!p?.id || p.id === id || typeof p.text !== 'string' || left.has(p.id)) continue;
-		left.set(p.id, { id: p.id, text: p.text, base: p.base });
-	}
-	return [...left.values()];
-}
-/** Write the shared slot (`raw`, or none when it does not fit). True when it holds `slot`. */
-function writeSharedSlot(slot: BootSlot | null, raw: string | null): boolean {
+/** Write the shared slot (`raw`, or none when it does not fit). True when it holds the text. */
+function writeSharedSlot(raw: string | null): boolean {
 	const ok = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
 	if (!ok) remove(BOOT_SRC_LS);
-	sharedWrote = ok ? slot : null;
 	return ok;
 }
 /** Write this tab's slot. Always when the deck is only this tab's; for a deck in both roles, when it is small, or when the
  *  shared write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it. */
-function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): boolean {
+function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): void {
 	const small = raw !== null && raw.length <= TAB_SLOT_EAGER_MAX;
 	if (shared === 'held' && !small && !leaving && !pageHidden()) {
 		if (hadSlot) writeTabSlot(null);
-		return false;
+		return;
 	}
-	const fits = raw !== null && raw.length <= BOOT_CACHE_MAX;
-	return writeTabSlot(fits ? raw : null, slot) && fits;
+	writeTabSlot(raw !== null && raw.length <= BOOT_CACHE_MAX ? raw : null, slot);
 }
-/** What `writeBootCache` writes for `id`: its slot (`raw` serialized), the base it names, and the decks the slots leave. */
-function bootSlotOf(id: string, toTab: boolean, toShared: boolean) {
+/** How `text` of `id` is made: this page's doc says so once it is open, else the slot or the stamp it came from. */
+function originOf(id: string, text: string): Early | undefined {
+	const at = ioMod?.stateOf(id, text);
+	const know = () => at && early.know(id, text, { on: at, runs: [], from: '' }, shelf.get(id)?.base);
+	if (!at?.view) know();
+	const known = early.originOf(id, text);
+	if (known) return known;
+	// Heard from the tab that saved it: that tab's copy says it, and this one goes over it.
+	const theirs = read<BootSlot>(BOOT_SRC_LS);
+	if (theirs?.early && theirs.id === id && theirs.text === text) early.know(id, text, theirs.early, shelf.get(id)?.base);
+	else know(); // the screen is behind this page's doc: another tab's line is in it and not shown yet
+	return early.originOf(id, text);
+}
+/** What a boot slot says of `id`; null when this tab has no text of it. */
+function slotFor(id: string): FilledSlot | null {
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
-	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
-	// hydration does not erase the record that the cached text is a save the vault never got.
-	const tabPrev = toTab ? readTabSlot() : null;
-	const prevs = [tabPrev, toShared ? read<BootSlot>(BOOT_SRC_LS) : null];
-	const base = cacheBase(id, vaultText.get(id), [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
-	const slot = text == null ? null : { id, text, ...(base ? { base } : {}) };
-	return { text, base, slot, raw: slot && JSON.stringify(slot), hadSlot: tabPrev !== null, left: leftDecks(id, prevs) };
+	if (text == null) return null;
+	const from = originOf(id, text);
+	const saved = vaultText.get(id);
+	const sum = saved === undefined ? early.copyOf(id)?.base : fnv(saved);
+	return { id, text, v: 1, ...(sum ? { sum } : {}), ...(from ? { early: from } : {}) };
 }
+function slotJson(slot: BootSlot): string {
+	const raw = JSON.stringify(slot);
+	// How it is made can hold the text a second time: a big deck's copy goes without that.
+	return raw.length > BOOT_CACHE_MAX && slot.early ? JSON.stringify({ ...slot, early: undefined }) : raw;
+}
+/** Cache `id`'s text in the boot slots it belongs in: the shared slot when it is the deck last used in any tab, this tab's
+ *  slot when it is this tab's open deck. Any other deck is not cached. A deck in BOTH roles goes in this tab's slot too only
+ *  up to `TAB_SLOT_EAGER_MAX`: a sessionStorage write of a big deck is slow on Chromium (6 to 12 ms at 400 KB, against
+ *  0.5 ms for localStorage), so a big deck's tab takes its own copy when another tab takes the last-used key
+ *  (`tabLeftLastUsed`), and when the shared write is refused. */
 function writeBootCache(id: string): void {
 	const toTab = openDeckId() === id;
 	const toShared = loadActiveDeck()?.deckId === id;
 	if (!toTab && !toShared) return;
-	const { text, base, slot, raw, hadSlot, left } = bootSlotOf(id, toTab, toShared);
-	if (text != null) learnSize(id, text);
+	const hadSlot = toTab && readTabSlot() !== null;
+	const slot = slotFor(id);
+	const raw = slot && slotJson(slot);
+	if (slot) learnSize(id, slot.text);
 	// Too big, or refused: no cache at all, never a stale one.
-	const inShared = toShared && writeSharedSlot(slot, raw);
-	const shared = !toShared ? 'no' : inShared ? 'held' : 'refused';
-	const cached = (toTab && writeOwnSlot(slot, raw, shared, hadSlot)) || inShared;
-	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
-	if (left.length || cached)
-		toIo((m) => {
-			for (const l of left) m.keepIfSaving(l);
-			if (cached && text != null) m.bootCacheNames(id, text, base);
-		});
+	const inShared = toShared && writeSharedSlot(raw);
+	if (toTab) writeOwnSlot(slot, raw, !toShared ? 'no' : inShared ? 'held' : 'refused', hadSlot);
 }
 /** This tab's open deck, typed and maybe not yet in the vault, goes in this tab's own slot now, for its next reload.
  *  Nothing when the slot already holds that text. */
@@ -842,25 +879,41 @@ const mergedListeners = new Set<(e: DeckMerged) => void>();
  *  The shell takes it as one undo step when its editor still shows `from` (and calls `acceptDeckText`). */
 export function onDeckMerged(fn: (e: DeckMerged) => void): () => void {
 	mergedListeners.add(fn);
+	// What came before the shell listened: its editor shows the text from then.
+	const deckId = openDeckId();
+	const e = deckId ? shelf.get(deckId) : undefined;
+	if (deckId && e && e.base !== e.text) fn({ deckId, from: e.base, text: e.text });
 	return () => mergedListeners.delete(fn);
 }
 export function acceptDeckText(id: string, text: string): void {
 	const e = shelf.get(id);
-	if (e && e.text === text) e.base = text;
+	if (e?.text === text) e.base = text;
+	else if (!e && openedText.has(id)) openedText.set(id, text); // still in its key
 }
 
 // The vault side, on first use.
 type ShelfIo = typeof import('./deck-shelf-io');
 let ioMod: ShelfIo | null = null;
+let ioP: Promise<ShelfIo> | null = null;
+/** One load for every caller, so work handed over while it loads arrives in the order it was made. */
 const io = (): Promise<ShelfIo> =>
-	import('./deck-shelf-io').then((m) => {
+	(ioP ??= import('./deck-shelf-io').then((m) => {
 		ioMod = m;
 		return m;
-	});
+	}).catch((err) => {
+		ioP = null;
+		throw err;
+	}));
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
+/** The part of it that has not been called: what is typed meanwhile goes after it. */
+const uncalled = new Set<object>();
 function toIo(fn: (m: ShelfIo) => unknown): void {
-	const p = io().then(fn);
+	const call = {};
+	uncalled.add(call);
+	const p = io()
+		.finally(() => uncalled.delete(call))
+		.then(fn);
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
@@ -940,7 +993,9 @@ export const shelfInternals = {
 		const text = normalizeSourceText(s); // the text `saveSource` fingerprints
 		return listEntry(n, text, known?.[4] === fnv(text) ? known[3] : undefined);
 	},
-	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
+	/** What this page typed and no doc has yet. */
+	early: () => early,
+	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), noRoom, loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
 	resetTabDeck: () => {
 		tabDeckInMemory = null;
@@ -948,7 +1003,6 @@ export const shelfInternals = {
 		bootDeckId = undefined;
 		setUrlDeck(undefined);
 		tabSlotMemo = undefined;
-		sharedWrote = null;
 	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
@@ -961,7 +1015,7 @@ export const shelfInternals = {
 };
 bindShelf(shelfInternals);
 
-function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
+function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number, on?: string): boolean {
 	seedBoot();
 	// A deck this tab opened before anything saved it stands on the text it opened, as if the shelf held that text: another
 	// tab may have saved it since, and this save merges from there.
@@ -975,15 +1029,17 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 		console.warn('feybon: refused a save of a deck not loaded yet', id);
 		return false;
 	}
-	const base = entry ? (fromShell ? entry.base : entry.text) : '';
-	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
-	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
-	shelf.set(id, { text: source, base: fromShell || !held ? source : held.base, ...(fromSum != null ? { fromSum } : {}) });
+	const base = on ?? (entry ? (fromShell ? entry.base : entry.text) : '');
+	shelf.set(id, { text: source, base: fromShell || !held ? source : held.base });
 	openedText.delete(id);
 	if (isNew) markVault(id, true);
+	// In this turn, for the page may be stopped after it: into the doc when it is open here, else into this page's record.
+	const io = uncalled.size ? null : ioMod;
+	const kept = io?.takesEdit(id, base) ? undefined : early.note(id, base, source, isNew);
+	if (io) void io.queueSave(id, base, source, kept);
+	else toIo((m) => m.queueSave(id, base, source, kept));
 	writeBootCache(id);
 	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source), pages) });
-	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
 function dropFromShelf(id: string, files = true): void {
@@ -1050,6 +1106,8 @@ export function resetShelfForTests(): void {
 	shelfBuilt = false;
 	shelfDrops.clear();
 	handing.clear();
+	uncalled.clear();
+	early = newEarly();
 	ending.clear();
 	ioMod?.reset();
 }
@@ -1202,10 +1260,10 @@ export function deckMetaFor(id: string): string {
  */
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
-	const waited = deckLoaded(deck.id) && awaited.delete(deck.id);
+	if (deckLoaded(deck.id)) awaited.delete(deck.id);
 	if (stored != null) {
-		if (waited) acceptDeckText(deck.id, stored); // the editor shows it from here on, so its next save starts from it
-		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
+		if (openedText.has(deck.id) || hasLegacySource(deck.id)) openedText.set(deck.id, stored); // over what its key holds now
+		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
 	const entry = loadIndex().find((e) => e.id === deck.id);
@@ -1353,7 +1411,9 @@ export function saveActiveDeck(deckId: string, slideIndex: number, line?: string
 	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
 	write(ACTIVE_LS, at);
 	setTabDeck(asActive(at));
-	if (was !== deckId || wasHere !== deckId) writeBootCache(deckId);
+	if (was === deckId && wasHere === deckId) return;
+	writeBootCache(deckId);
+	if (shelf.has(deckId)) toIo((m) => m.learnState(deckId));
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it
  *  can never dangle at a deck that no longer exists, which would make the app boot the
@@ -1462,6 +1522,7 @@ export function createDeck(title = 'Untitled deck', source?: string, { blank = f
 	index.push({ id, title, builtin: false });
 	saveIndex(index);
 	saveSource(id, body);
+	if (hasLegacySource(id)) openedText.set(id, normalizeSourceText(body)); // the editor shows it next
 	return { id, title: titleFromSource(body, title), slides: splitSlides(stripFrontMatter(body)) };
 }
 
@@ -2126,7 +2187,7 @@ export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → str
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, WORDS_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, WORDS_PREFIX, SAVED_SLIDE_KEY, TYPED_PREFIX, EARLY_PREFIX]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

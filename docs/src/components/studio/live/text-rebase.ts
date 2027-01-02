@@ -1,7 +1,9 @@
 // One edit, moved onto a text that has changed since. Its own module so Compose can merge a co-editor's change into its
 // emit (ComposeView.tsx) without loading the live session's transport.
 
+import type * as Y from 'yjs';
 import { unsliced } from '@/lib/filo/patch';
+import { bothTyped, stepped, stepsOf } from '@/lib/vault/text-steps';
 
 /**
  * The edit that turns `base` into `next`, located in `cur` (which may have moved on since `base`).
@@ -67,4 +69,48 @@ export function applyOnto(base: string, next: string, cur: string): string | nul
 	}
 	const edit = rebase(base, next, cur);
 	return edit ? cur.slice(0, edit.from) + edit.insert + cur.slice(edit.to) : null;
+}
+
+/** Of `add`, the words the session does not have, whole, each with what stands between it and the next one; and of what stands behind
+ *  a word it has, what it lacks: a slide break, say. `missing`: what it lacks of a stretch of `add`. */
+function lacking(add: string, missing: (from: number, to: number) => string): string {
+	let text = '';
+	let at = 0;
+	let fresh = false; // the word before goes in
+	const parts = add.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) ?? [];
+	for (const [n, part] of parts.entries()) {
+		const gone = missing(at, at + part.length);
+		const next = parts[n + 1];
+		at += part.length;
+		if (/^[\p{L}\p{N}]/u.test(part)) fresh = !!gone;
+		if (fresh) text += part;
+		else if (!/^[\p{L}\p{N}]/u.test(part)) text += gone || (next && missing(at, at + next.length) ? part : '');
+	}
+	return text;
+}
+
+/** Type into the session's `text` what its `deck` got since both were `left`. Another tab can have saved there what the session has
+ *  by now, or the start of it. What the deck lacks stays: it can be older than the session was. */
+export function typeIn(text: Y.Text, left: string, deck: string): void {
+	const now = text.toString();
+	if (deck === now) return;
+	// The last line has its line break in all three: what both typed after it then has one place, and a line added there stays one.
+	const lined = (t: string) => (!t || t.endsWith('\n') ? t : `${t}\n`);
+	const [was, there] = [lined(left), lined(now)];
+	let mine = was;
+	let kept = 0;
+	let short = 0;
+	const saved = lined(deck);
+	const lacks = stepsOf(there, saved);
+	for (const [at, out, add] of stepsOf(was, saved)) {
+		const fresh = lacking(add, (i, j) => lacks.map(([p, , more]) => saved.slice(Math.max(at + i, p), Math.min(at + j, p + more.length))).join(''));
+		if (fresh || (out && add)) mine = stepped(mine, [at + kept - short, out, fresh]);
+		else kept += out;
+		short += add.length - fresh.length;
+	}
+	const both = bothTyped(was, there, mine, true);
+	for (const [at, out, add] of stepsOf(now, now.endsWith('\n') || deck.endsWith('\n') ? both : both.replace(/\n$/, ''))) {
+		text.delete(at, out);
+		text.insert(at, add);
+	}
 }

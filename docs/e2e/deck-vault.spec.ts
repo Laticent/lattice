@@ -215,14 +215,16 @@ test.describe('a deck that was never saved, open in several tabs @crosswidth @we
 		await allHold(tabs, shipped, lines);
 	});
 
-	test('the same line changed in two tabs at once keeps both versions of it', async ({ profile }) => {
-		// The merge works by line: each tab's change deletes the old line and adds its own, so both stand, for the person
-		// to choose. A deck saved before merges the same way.
+	test('the same line changed in two tabs at once stays one line, with both changes in it', async ({ profile }) => {
+		// The merge works by letter: each tab adds the letters it typed, so neither writes the line again. Which comes first is the
+		// merge's choice, the same in both tabs. A deck saved before merges the same way.
 		const { tabs } = await tabsOn(profile, 2);
 		const line = '## Where to start.';
 		await Promise.all([edit(tabs[0], { replace: line, with: '## Where to start, said A.' }), edit(tabs[1], { replace: line, with: '## Where to start, said B.' })]);
-		for (const page of tabs)
-			await expect.poll(async () => ((await deckEditorText(page)) ?? '').split('\n').filter((l) => l.startsWith('## Where to start')).sort(), { timeout: 30_000 }).toEqual(['## Where to start, said A.', '## Where to start, said B.']);
+		const shown = async (page: Page) => ((await deckEditorText(page)) ?? '').split('\n').filter((l) => l.startsWith('## Where to start'));
+		for (const page of tabs) await expect.poll(async () => (await shown(page)).map((l) => l.replace(', said A', '').replace(', said B', '')), { timeout: 30_000 }).toEqual([line]);
+		for (const page of tabs) await expect.poll(async () => (await shown(page)).map((l) => l.length), { timeout: 30_000 }).toEqual(['## Where to start, said A, said B.'.length]);
+		expect(await shown(tabs[0])).toEqual(await shown(tabs[1]));
 	});
 
 	test('a tab that typed and closed: what it saved is kept when the other tab types', async ({ profile }) => {

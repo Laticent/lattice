@@ -64,8 +64,11 @@ export type LiveHost = {
 	 *  without it the controller compares against its last feed, which lags a render. */
 	currentSource?: () => string;
 	goToSlide: (fullIndex: number) => void;
-	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
-	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;
+	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. `on`: the text its save
+	 *  stands on, after a reload. */
+	openSharedDeck: (opts: { deckId?: string; title: string; source: string; on?: string }) => string;
+	/** The text deck `id` has in this browser now, with what was typed here last. */
+	deckText?: (id: string) => string | null;
 	/** Keep `source` as a deck of its own in the list, without opening it: this person's text, when it can't go into the session.
 	 *  `deckId`: into this copy, made a moment ago. Returns the copy's deck id, or undefined when it could not be saved. */
 	keepCopy?: (source: string, deckId?: string) => string | undefined;

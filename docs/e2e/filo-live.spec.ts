@@ -17,7 +17,7 @@ import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
 import { storagePin } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressNotice, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
-import { onVault, savedText, storedDecks } from './vault-profile';
+import { onVault, saved, savedText, sha, storedDecks } from './vault-profile';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -202,6 +202,14 @@ const openNotesOfTwo = async (page: Page) => {
 	await openSection(page, CHROME.slideTab.notes);
 };
 
+/** `page` starts a live session with its open deck, as Host. */
+async function startSession(page: Page): Promise<void> {
+	await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+	await page.locator('#live-start-name').fill('Host');
+	await page.getByRole('button', { name: 'Start live session' }).click();
+	await expect(page.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+}
+
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
@@ -246,10 +254,7 @@ async function liveSession(
 	const deck = fault.deck ?? DECK;
 	await setEditorContent(host, deck);
 	await expect.poll(() => sourceOf(host)).toBe(deck);
-	await host.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
-	await host.locator('#live-start-name').fill('Host');
-	await host.getByRole('button', { name: 'Start live session' }).click();
-	await expect(host.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	await startSession(host);
 	if (fault.viewer) {
 		await host.getByRole('button', { name: 'Link permission' }).click();
 		await host.getByRole('menuitem', { name: 'Can view' }).click();
@@ -303,6 +308,11 @@ const shown = (page: Page) =>
 		for (const w of copy.querySelectorAll('[contenteditable="false"], .cm-ySelectionCaret')) w.remove();
 		return [...copy.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n');
 	});
+/** The same, in a page that may have opened in Compose. */
+const inSource = async (page: Page) => {
+	await toSourceIfCompose(page);
+	return shown(page);
+};
 async function bothShow({ host, guest }: Pair, want: (s: string) => boolean, message: string): Promise<void> {
 	for (const [who, page] of [['host', host], ['guest', guest]] as const) await expect.poll(async () => want(await shown(page)), { message: `${who}: ${message}`, timeout: 20_000 }).toBe(true);
 }
@@ -417,6 +427,92 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect(current).toBeFocused();
 		await host.keyboard.press('ArrowLeft');
 		await expect(strip.locator('button[data-unit="0"]')).toBeFocused();
+	});
+
+	// The deck is open in an ordinary tab too, and both tabs save it (#4693). A reload joins the session again, and what the
+	// other tab typed meanwhile has to come into it, not be taken out of the deck (#4710).
+	for (const who of ['guest', 'host'] as const) test(`the ${who}'s deck open in a second tab as well: what either types is there once, for everyone, also after a reload`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const a = pair[who];
+		const other = who === 'guest' ? pair.host : pair.guest;
+		const b = await a.context().newPage();
+		await gotoStudio(b);
+		const typeAfter = async (page: Page, line: string, text: string) => {
+			await page.bringToFront();
+			await caretInSource(page, line);
+			await page.keyboard.press('Enter');
+			await page.keyboard.type(text, { delay: 30 });
+		};
+		await typeAfter(b, 'Body two.', 'From the second tab.');
+		await typeAfter(a, 'Body one.', 'From the session.');
+		let want = DECK.replace('Body two.', 'Body two.\nFrom the second tab.').replace('Body one.', 'Body one.\nFrom the session.');
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => inSource(page), { message: name, timeout: 20_000 }).toBe(want);
+
+		await typeAfter(b, 'Body three.', 'Just before the reload.');
+		await typeAfter(a, 'From the session.', 'And here.');
+		await a.reload();
+		await a.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		want = want.replace('From the session.', 'From the session.\nAnd here.').replace('Body three.', 'Body three.\nJust before the reload.');
+		for (const [name, page] of Object.entries({ [who]: a, other, second: b })) await expect.poll(() => inSource(page), { message: `${name}, after the reload`, timeout: 30_000 }).toBe(want);
+		// Both close: the deck is what the vault has of it.
+		const own = a.context();
+		await a.close();
+		await b.close();
+		const later = await own.newPage();
+		await gotoStudio(later);
+		await expect.poll(() => inSource(later), { message: 'the saved deck, opened again', timeout: 20_000 }).toBe(want);
+	});
+
+	test('a guest reloads, and meanwhile the host types and a second tab does too: both are there once, for everyone', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info);
+		const second = await guest.context().newPage();
+		await gotoStudio(second);
+		const at = guest.url();
+		await guest.goto('about:blank'); // the reload, held open for as long as the host types
+		await host.bringToFront();
+		await caretInSource(host, 'Body two.');
+		await host.keyboard.press('Enter');
+		await host.keyboard.type('From the host.', { delay: 30 });
+		await caretInSource(host, 'Body one.');
+		for (let i = 0; i < 'one.'.length; i++) await host.keyboard.press('Backspace');
+		await host.keyboard.type('1, changed.', { delay: 30 });
+		const want = DECK.replace('Body two.', 'Body two.\nFrom the host.').replace('Body one.', 'Body 1, changed.').replace('Body three.', 'Body three. Back.\nFrom the second tab.');
+		await second.bringToFront();
+		await caretInSource(second, 'Body three.');
+		await second.keyboard.press('Enter');
+		await second.keyboard.type('From the second tab.', { delay: 30 });
+		await expect.poll(() => savedText(second), { timeout: 20_000 }).toContain('From the second tab.');
+		await guest.bringToFront();
+		await guest.goto(at);
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		// Typed after the return, so that everything the reload brought is there by the time this is.
+		await caretInSource(guest, 'Body three.');
+		await guest.keyboard.type(' Back.', { delay: 30 });
+		for (const [name, page] of Object.entries({ guest, second, host })) await expect.poll(() => inSource(page), { message: name, timeout: 30_000 }).toBe(want);
+	});
+
+	test('a guest who only views, with the deck open in a second tab: what they type there stays in the deck', async ({ browser }, info) => {
+		const { host, guest } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
+		const b = await guest.context().newPage();
+		await gotoStudio(b);
+		await b.bringToFront();
+		await caretInSource(b, 'Body two.');
+		await b.keyboard.press('Enter');
+		await b.keyboard.type('Only mine.', { delay: 30 });
+		await expect.poll(() => savedText(b), { timeout: 20_000 }).toContain('Only mine.');
+		const mine = DECK.replace('Body two.', 'Body two.\nOnly mine.');
+		await host.bringToFront();
+		await caretInSource(host, 'Body one.');
+		await host.keyboard.press('Enter');
+		await host.keyboard.type('From the host.', { delay: 30 });
+		const both = mine.replace('Body one.', 'Body one.\nFrom the host.');
+		await expect.poll(() => inSource(b), { timeout: 30_000 }).toBe(both);
+		await guest.reload();
+		await guest.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		await expect.poll(() => inSource(guest), { message: 'the session stays as it is', timeout: 20_000 }).toBe(DECK.replace('Body one.', 'Body one.\nFrom the host.'));
+		// Something saved after the rejoin: by then the deck has taken that in too.
+		await host.keyboard.type(' More.', { delay: 30 });
+		await expect.poll(() => inSource(b), { timeout: 30_000 }).toBe(both.replace('From the host.', 'From the host. More.'));
 	});
 
 	test('a settings write is undone by the person who made it, past a newer edit of the other person', async ({ browser }, info) => {
@@ -571,24 +667,36 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 
 	// What is typed between the cut and the new editor: put in by hand here, in one task, so it is there on any machine. It
 	// goes into the deck. When it can't (made to fail here), it is a deck of its own, or, when that fails too, behind a button.
-	for (const how of ['goes into the deck', 'is a deck of its own when it cannot', 'waits behind a button when no copy can be saved']) test(`what is typed in a cut-off editor ${how}`, async ({ browser }, info) => {
+	// That deck is not on screen and is saved at each letter: its later saves are held back here, so the page always goes before
+	// they land. With no room to keep them for the next start, the author is told.
+	for (const how of ['goes into the deck', 'is a deck of its own when it cannot', 'is a deck of its own when it cannot, in the next tab too', 'is a deck of its own, with a warning when the storage is full', 'waits behind a button when no copy can be saved']) test(`what is typed in a cut-off editor ${how}`, async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
 		const inDeck = how === 'goes into the deck';
 		const full = how.startsWith('waits');
+		const noRoom = how.endsWith('storage is full');
 		await caretInSource(host, 'Body two.');
-		await host.evaluate(async ([inDeck, full]) => {
+		await host.evaluate(async ([inDeck, full, noRoom]) => {
 			const w = window as unknown as { __feybonFailDraw?: string; __copied?: string };
 			Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void (w.__copied = t) } });
 			// Each fails once, in this order: the link, putting the typing into the deck, saving a copy of it.
+			let saves = 0;
+			const ask = navigator.locks.request.bind(navigator.locks) as (...a: unknown[]) => Promise<unknown>;
+			navigator.locks.request = ((name: string, ...rest: unknown[]) => (name.startsWith('feybon-deck-doc:deck-') && ++saves > 1 ? new Promise(() => {}) : ask(name, ...rest))) as typeof navigator.locks.request;
+			const set = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (k: string, v: string) {
+				if (noRoom && /^feybon-studio-(typed|early)-/.test(k)) throw new DOMException('full', 'QuotaExceededError');
+				set.call(this, k, v);
+			};
 			const faults = ['link', ...(inDeck ? [] : ['cut']), ...(full ? ['copy'] : [])];
 			Object.defineProperty(w, '__feybonFailDraw', { configurable: true, get: () => faults[0], set: () => void faults.shift() });
 			for (const c of 'QRS') {
 				document.execCommand('insertText', false, c);
 				for (let i = 0; i < 5; i++) await Promise.resolve(); // the editor reads each letter; the new editor waits for a task of its own
 			}
-		}, [inDeck, full]);
-		if (!inDeck && !full) await expectNotice(host, /It’s in a copy/);
+		}, [inDeck, full, noRoom]);
+		if (noRoom) await expectNotice(host, /storage is full/);
+		else if (!inDeck && !full) await expectNotice(host, /It’s in a copy/);
 		await caretInSource(guest, 'Body three.');
 		await guest.keyboard.type('T');
 		await host.keyboard.type('!'); // at the same place, with no click
@@ -600,12 +708,18 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 			await expect.poll(() => host.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '')).toContain('Body two.QRS');
 		}
 		expect(await copiesIn(host)).toBe(inDeck || full ? 0 : 1);
-		if (inDeck || full) return;
-		await host.reload();
-		await deckSwitcher(host).click();
-		await host.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
-		await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
-		await expect(host.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
+		if (inDeck || full || noRoom) return;
+		let next = host;
+		if (how.endsWith('next tab too')) {
+			next = await host.context().newPage();
+			const studio = new URL(host.url());
+			await host.close();
+			await next.goto(`${studio.origin}${studio.pathname}`);
+		} else await host.reload();
+		await deckSwitcher(next).click();
+		await next.getByRole('menuitem').filter({ hasText: '(my copy)' }).first().click();
+		if (next === host) await host.getByRole('button', { name: 'End session', exact: true }).click(); // the session went on after the reload
+		await expect(next.locator('.cm-content'), 'the copy lacks what was typed').toContainText('Body two.QRS');
 	});
 
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
@@ -1168,6 +1282,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await leave(host);
 		await rail(host, 0).click();
 		await expect(say).toHaveValue('about two, and more');
+		await saved(host); // what was put in the deck by mistake would be in its file now
 		expect(await slideWith(host, 'about two'), 'nobody asked for the words on a slide').toBeUndefined();
 		await host.getByRole('button', { name: 'Put on this slide' }).click();
 		await bothHold(pair, (x) => x.includes('@say{about two, and more}'), 'the words did not reach the slide they were put on');
@@ -1187,6 +1302,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await guest.getByRole('button', { name: 'Put on slide 2' }).click();
 		await bothHold(pair, (x) => x.includes('@handout{for the reader}'), 'the words did not go back to their slide');
 		expect(await slideWith(host, 'for the reader')).toBe('# Two');
+		for (const page of [host, guest]) expect((await sourceOf(page)).match(/^# Two$/gm), 'the slide is there once (#4884)').toHaveLength(1);
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {
@@ -1619,5 +1735,42 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		await host.evaluate(() => (window as unknown as { __dropNetwork: () => void }).__dropNetwork());
 		await openLivePanel(guest);
 		await expect(guest.locator('input[aria-label="Invite link"]'), 'the heir hosts after the grace period').toBeVisible({ timeout: 90_000 });
+	});
+});
+
+// What is typed in a cut-off editor goes into a copy, a deck nobody has opened. A page that reloads at once, or up to 2 s
+// later, cuts off that copy's saves: every letter must still be stored. Four moments, from "in the same task" on.
+for (const tag of ['@plain', '@webkit-tablet', '@gecko']) test.describe(`a copy across a reload ${tag}`, () => {
+	for (const wait of [null, 0, 150, 400]) test(`keeps every letter, reloaded ${wait === null ? 'in the same task' : `after ${wait} ms`}`, async ({ browser }, info) => {
+		const ctx = await (await sessionBrowser(browser)).newContext({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport, storageState: storagePin({ deck: false }) });
+		open.push(ctx);
+		await onVault(ctx);
+		await localRelay().attach(ctx);
+		const page = await ctx.newPage();
+		await gotoStudio(page);
+		await setEditorContent(page, DECK);
+		await expect.poll(() => sourceOf(page)).toBe(DECK);
+		await startSession(page);
+		await caretInSource(page, 'Body two.');
+		const letters = 'QRSUVWXYZ';
+		const loaded = page.waitForEvent('load', { timeout: 60_000 });
+		await page
+			.evaluate(async ([letters, wait]) => {
+				// Each fails once: the link to the session, then putting the typing into the deck. So it goes into a copy.
+				const faults = ['link', 'cut'];
+				Object.defineProperty(window, '__feybonFailDraw', { configurable: true, get: () => faults[0], set: () => void faults.shift() });
+				for (const c of letters) {
+					document.execCommand('insertText', false, c);
+					for (let i = 0; i < 5; i++) await Promise.resolve();
+				}
+				if (wait === null) location.reload();
+				else setTimeout(() => location.reload(), wait);
+			}, [letters, wait] as const)
+			.catch(() => {}); // the reload can end the page before it answers
+		await loaded;
+		// In the copy, or in the deck when the page put it there after all.
+		const typed = DECK.replace('Body two.', `Body two.${letters}`);
+		const want = [await sha(page, typed.replace('# Live deck', '# Live deck (my copy)')), await sha(page, typed)];
+		await expect.poll(async () => Object.values(await storedDecks(page)).some((h) => want.includes(h)), { message: 'typed letters were lost', timeout: 20_000 }).toBe(true);
 	});
 });

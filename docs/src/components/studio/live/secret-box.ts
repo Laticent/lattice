@@ -4,6 +4,8 @@
 // kept in IndexedDB: a script can ask WebCrypto to use it, but nothing can read its bytes, so a
 // copy of the browser's storage on disk is not a copy of the secrets.
 
+import { b64, unb64 } from '@/lib/base64';
+
 const DB = 'feybon-live';
 const STORE = 'keys';
 
@@ -57,15 +59,6 @@ function sealingKey(): Promise<CryptoKey> {
 	});
 	return boxKey;
 }
-
-// Chunked: spreading a whole buffer into one call overflows the argument limit past ~125 KB, which
-// silently broke every save of a long chat (red team round 3, finding 2).
-const b64 = (u: Uint8Array) => {
-	let s = '';
-	for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
-	return btoa(s);
-};
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** `text`, sealed: `s1.<iv>.<ciphertext>`. */
 export async function seal(text: string): Promise<string> {

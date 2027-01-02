@@ -105,17 +105,16 @@ snapped, and an edit whose save the reload cut off was lost: the vault never got
 (`followups.d/4344-p1`, now deleted).
 
 Each tab now also caches its own deck in sessionStorage, `feybon-studio-tab-boot-src`, in the same shape as the shared
-slot (`{ id, text, base }`). `writeBootCache(id)` decides by role and size:
+slot (`{ id, text, v: 1, early? }` since 2026-12-29; see the next section). `writeBootCache(id)` decides by role and size:
 - **The deck last used** goes in the shared slot, as before.
 - **This tab's deck, when another tab's deck is the last used,** goes in the tab's slot.
 - **A deck in both roles** (the usual case) also goes in the tab's slot when it is 64 KB or less (`TAB_SLOT_EAGER_MAX`),
   or when the shared write was refused. A bigger one goes in the shared slot alone, and the tab's slot is cleared.
 - **When another tab moves the last-used key off this tab's deck,** this tab hears it (the `storage` event,
-  `heardActive`) and copies its open deck's text from memory into its own slot, with the base it last put in the shared
-  slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
+  `heardActive`) and copies its open deck's text from memory into its own slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
   only a change of deck counts.
 - **Any other deck** is not cached. So a tab that hears another tab's save no longer moves the shared slot onto its
-  own deck. The pre-paint read (`studio.astro`), `seedBoot` and the replay in `hydrate` take the tab's slot first and
+  own deck. The pre-paint read (`studio.astro`) and `seedBoot` take the tab's slot first and
 the shared slot after. For a deck both slots hold, the tab's slot wins, because that text was typed in this tab.
 
 - **Bounded.** One slot per tab, at most 512 KB like the shared one. It lives in the tab's own sessionStorage, not the
@@ -123,12 +122,12 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
 - **Deleted decks.** A purge or clear-all drops the slot in the tab that deletes. Another tab's slot for a deleted deck
   is never read: a slot seeds the shelf only for a deck the index marks as a vault deck, and the pre-paint reads it only
   for a deck the index lists. The tab's next deck switch overwrites it.
-- **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. If a save is in flight when the tab
-  is duplicated, the copy can replay the same edit onto the same base. A new tab opening the deck last used through the
-  shared slot has the same race on main, so this adds a trigger, not a new kind of defect.
+- **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. The copy is only shown: the save in
+  flight stays the first tab's (next section).
 - **A tab iOS Safari restores** has no sessionStorage, so neither its own deck record nor its slot survives. Its address
   does: since 2026-12-20 the tab's deck rides in `/studio/?deck=<id>`, and boot reads it first
-  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save Safari's kill cut off is still lost.
+  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save
+  Safari's kill cut off is in that page's record in localStorage.
 - **Cost, and why the size split.** A sessionStorage write of a big deck is slow on Chromium. Measured in the sandbox's
   Chromium (median of 40, a fresh value each time): about 0.1 ms at 20 KB, 0.4 ms at 100 KB, and 6 to 12 ms at 400 KB,
   against 0.5 ms for localStorage at 400 KB. Writing both slots on every save would add that to each autosave pause on a
@@ -144,7 +143,7 @@ the shared slot after. For a deck both slots hold, the tab's slot wins, because 
   the other tabs have open, so the bound could evict a live tab's unsaved text. The per-tab slot needs no eviction.
 
 Held by `docs/e2e/boot-cache-per-tab.spec.ts` on Chromium, WebKit and Gecko. Tab C holds the vault's lock, so tab A's
-save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, the replayed save
+save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, its save
 lands. A second arm types while A's deck is still the last used, then C switches and A reloads. Both arms are red on
 the old build. A third, Chromium only, models a discarded tab. CDP freezes tab A mid-save,
 A's sessionStorage is copied at that moment, and a fresh page restored with it boots after C's switch. It must show
@@ -155,6 +154,153 @@ dispatches the hide first: headless Chromium keeps every page visible, so `visib
 Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap,
 deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
+
+### What a page typed, until the vault has it (2026-12-29)
+
+Two tabs on one deck lost or doubled lines when a save was slow or a tab closed in the middle of one (#4617, #4618,
+#4660, #4661, #4728). There were two causes. A new page took a closed tab's slot, and with it its Yjs client id, so two
+different edits got the same item numbers and Yjs dropped one. And a page that started from another tab's startup copy
+saved that tab's text as its own edit.
+
+**Each opening of a deck has its own random client id.** The slot still names the pending file, not the writer.
+
+**What a page typed is written to localStorage in the save's own turn**, under the page's name (new on every load):
+- `feybon-studio-typed-<page>-<deck>`: the Yjs updates the vault does not have yet.
+- `feybon-studio-early-<page>-<deck>`: what was typed before the deck's Yjs doc was open here, as text steps (the
+  letters that changed) on a named state. `playSteps` gives the letters ids from the record, so whoever puts the steps in, and however often,
+  makes the same letters. This half is in the Studio's first load, so it has no Yjs (1.3 KB).
+
+A page saves its own record. Another page takes it in only once the page that wrote it has closed: each page holds the
+Web Lock `feybon-tab-<page>` from its first use of the store, and an open tab waits on that lock to pick up what a
+closing tab leaves. A record goes at the first landing 10
+seconds or more after a page saw its owner closed, once the vault has it; until then it can be put in again and changes
+nothing. One that fits nothing goes after 7 days. With localStorage full, the
+startup copy makes room, then the tab's own sessionStorage takes the record.
+
+**iOS keeps what is written as the page is hidden, in the Simulator** (`docs/scripts/ios-safari/storage-probe.mjs`, 53
+readings on iOS 26.2). In no run did Safari lose an entry the page said it had written on `visibilitychange`, at 400 KB
+too, with Safari killed at once, 1 s or 5 s later. `pagehide` did not run on an app switch or behind another tab, so the
+save on `visibilitychange` (`use-local-save.ts`) is the one that counts there. Not shown: a closed tab, and a real iPhone,
+which has less memory and freezes pages in the background.
+
+**A startup copy is shown, never saved again.** It carries how its text was made (`early`) when that is known. A page that
+shows another tab's unsaved line uses this for two things:
+- It ignores a file that lacks the line, because that file is older than the screen.
+- An edit there, such as deleting the line, goes in as steps on that exact state, so it reaches the other tab's letters.
+
+**An edit names the state it was typed on, never only the text.** Two states can read the same: a line deleted and put
+back has new letters. A page that does not know the state names the text, and the first page to put the edit in works the
+state out: deck.md if it still is that text, else the deck's first version. It notes that state in an entry of its own,
+`feybon-studio-early-at-<page>-<deck>`. It never writes the closed page's own entry again: Firefox and WebKit can show
+that page's last words up to 1.5 s late, and a second write would lose them. A state that
+already has the edit's own letters is never the one: another tab took the edit in and its line was deleted since.
+
+**A new deck starts empty, and is saved at once.** Its first version is the empty text, and what is typed first goes on top
+as steps, like any later edit. Before, the text typed first was the first version, so two pages that began one new deck
+made two, and text deleted since could come back. An empty first version still has one letter, put in and taken out: the
+edits hang on it, so they fit this deck and no other history. A built-in deck nobody saved has a text of its own: that is
+its first version, and the first edit goes on top as steps too.
+
+**A save keeps every letter that did not change** (`stepsOf` in `text-steps.ts`, `applyEdit` in `deck-doc.ts`). The editor
+hands over the whole text. The save used to write a changed line again as a new line, so two tabs that typed on one line
+each wrote it, and it stood there twice. Now lines that are in both texts stay, a line that changed keeps its letters, and
+only what was typed goes in. Lines are paired by how much of the old line is left in the new one. A line that was parted, or
+two that were joined, is compared word by word instead. A deck's first version and an edit from outside keep the old way
+(`applyLineDiff`): two devices, perhaps on two versions of the code, must make the same letters of them.
+
+**What two pages type at one place has a fixed order** (`idFor`). Yjs puts the lower client id first. A page has several,
+side by side: a whole line stays ahead of what is typed at the start of the next one, and a line put below the last one stays
+below what is typed at the end of that.
+
+**What is typed on a line that another page takes out stays, on a line of its own** (`markId`, `markEmpty`). A line that goes
+whole leaves a mark in its place: a letter put in and taken out again, which no text shows. The break goes there.
+
+**A step that only takes letters out is counted** (`cutsId`). New letters carry their page's name, so a record's typing is
+never put in twice. A letter that went carries nobody's name, so a step that only deletes was played again on a later state
+with the same text, and took out what had been typed there since. Each such step now leaves one entry in a second list of the
+same doc.
+
+**A merge that runs two lines together gets its line break back** (`appliedApart`, `partLines`). Two pages can type on one
+empty line, or one can take out the break the other's line stands on, and Yjs then puts "one" and "two" side by side:
+"onetwo". A save writes whole lines, so letters on one line are always one run of one page's; two runs side by side had a
+break between them. It goes in wherever another page's letters come in: from its record, from the deck's files, from an edit
+made outside. A line that already read so before is left alone, and so are two people's letters inside one line. The break goes right behind the last letter of
+the first line, ahead of what was deleted there, and its client id is made from the two items it stands between. Yjs brings
+pages to one text only when an item names the two it was put between. A page that knows of fewer deleted letters can make a
+second break beside the first: at worst an empty line, never two texts.
+
+**One change that comes to two tabs is there once** (`onlyOnce` in `deck-doc.ts`, `oneIsMore` in `text-steps.ts`). With one
+live session open in two tabs of a browser, both save what the other person typed. A change that is whole in both goes in
+once. So does a text that one tab has up to a later letter than the other, when what they share is a whole word or more than
+7 letters. Not covered: a short word that stops half typed in one tab, and a text that arrives letter by letter in one tab
+and whole in the other. `main` does worse in both.
+
+**A guest's last words outlive a reload** (`takeLeft`, `bringBack` in `live-controller.ts`, #4710). The page leaves its copy
+of the session's doc behind when it goes. Three texts meet when it comes back: the one the page left with, the session's, and
+the deck's. What the page had typed goes into the session, then what the deck got since (`typeIn`). Another tab can have saved
+in the deck what the session has too: that goes in once. What the deck lacks stays in the session, for the deck can be the older
+one. A guest who may only view keeps it in their own deck. A deck that is older and has another word in one place puts that
+word back. It takes a browser so full that the page could write neither the deck nor its record before it went.
+
+**A big paste is compared for a fixed amount of work** (`WORK_MAX` and `ALIKE_MAX` in `text-steps.ts`). The limits count words
+and letters, not time, so every page makes the same letters. Past them, as with 50 KB pasted over 50 KB, a line that changed
+goes out and comes in whole. Words another tab types in
+such a line at that moment stay, as a line of their own.
+
+**What a joined session puts in the editor is noted as shown** (`saveSharedCopy`, #4884). Otherwise the next save is merged
+from the text before it, and puts the same slide in again.
+
+**What still shows text twice:** one tab moves a line or a slide, and another types in it at the old place. The moved text is
+new letters, so what the other typed stays at the old place. No words are lost, and `main` does worse in the same orders.
+
+**What can still look odd, with no letter lost:** two tabs that type on one empty line can share it, letters typed exactly
+where another tab deletes or puts in whole lines can end up at the start of the next line, and a letter one tab deletes from
+a line another tab writes again can come back. Each is under 1 in 1,000 random runs.
+
+**A startup copy can hold words the store refuses.** The tab that typed them is still open and the browser is full. Then the
+files are older than the screen, so the page keeps the copy (`borrowed`, `textWith` with `waits`) until that tab has room
+or closes.
+
+**A page remembers how the text on its screen was made, not only the newest text.** Until the editor listens, the screen can
+show an older text than the page's store. The next keys stand on what is on the screen. Before, they were kept as typed on a
+text with no state, which no later page could place.
+
+**A startup copy can be behind its page's doc.** Another tab's line comes into the doc a moment before it is on the screen.
+The copy then names the doc's state and the step from that text to the one shown (`view`). What the next page types on the
+copy goes in as a save from a stale tab does, with the same letters in every tab. Before, such a copy named no state: a
+line typed on it waited for a text that never came back, and went after 7 days.
+
+**An edit's first version is the text its record stands on**, not the text the page opened: that one can hold the words of
+pages that closed, which are in the record as steps.
+
+**A delete clears only the records it saved to the Trash with the deck.** One that shows here only after that stays.
+
+**Copies an older version left** (`base`, no `v`, and `feybon-studio-unsaved`) have only text, so they cannot be put in
+twice safely. The first landing asks each one once: it goes in if the deck still is the text it was typed on, in deck.md
+or in the doc files, and it is removed either way.
+
+**Going back to an older version** hides what is only in a record: that version does not read them. On the next start of
+this version the line is there again, unless its record stopped fitting and 7 days have gone by.
+
+**A page that comes back to the front looks again** (`comeBack` in `deck-shelf-io.ts`). iOS stops a hidden tab, so it can
+miss what another tab said. Each deck is read again, an edit the vault refused is tried again, and the records of pages that
+closed meanwhile are waited for.
+
+**A line is on the screen only once the page's own doc has it** (`hear`). A line shown straight from a file, with the doc
+still without it, could not be deleted: the delete found nothing to take out, and the line came back with the next read.
+
+**What a page hears while it can't show it is read later, never dropped.** A landing can have read the vault before the
+change, and a deck on its way to the Trash shows nothing. Both note the deck in `missed`, and it is read when that work ends.
+
+**A listed deck with no file is made from its closed pages' records** (`unborn`, `fromRecords`), by whichever page starts
+next, on that deck or another.
+
+**What stays:** two tabs that type at the same spot at the same moment keep both words, in either order. In a browser
+without Web Locks every page looks closed, so a record can be taken in early.
+
+Held by `two-tabs-start.test.ts` (with letters typed at random, and decks the version before saved), `text-steps.test.ts`,
+`deck-vault-beside.test.ts` and `deck-vault-tabs.test.ts` (random orders of up to three
+tabs, with hiding, deletes, Undo and refused writes), and by `docs/e2e/two-tabs-one-text.spec.ts` in Chromium, WebKit and Firefox.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
@@ -177,6 +323,21 @@ next save. `deckSourceFor` now records the text this tab opened (`openedText`), 
 heard merge from it. A saved deck this tab has not read has no text to record: `sourceToOpen` opens it as waiting, with
 no editor, and its saves are refused until `deckSourceFor` hands its text over (#4725). When the vault turns out to hold
 no file for it, the text handed over is its starter, recorded like any other.
+
+**A new deck still in its key (#4728, 2026-12-29).** Until the vault has been read, a new deck's text is in its localStorage
+key, and every tab that has it open saves there. Five things took another tab's line away in that window, on main too:
+- a save wrote this tab's whole text over the key. It now adds what was typed here to what the key holds (`bothTyped`);
+- the tab that moved the deck into the vault took the key's text as its own without telling its editor
+  (`takeDeckIntoVault`). It now tells it, as for a text heard from the vault;
+- a deck made here never recorded what its editor shows, so its saves had nothing to compare the key with (`createDeck`);
+- a tab read the shared startup copy only at its first save, and took another tab's text there as what its editor showed
+  (`seedBoot`). A tab that has the deck open keeps the text it opened;
+- a tab passed over what the vault said while the key was there, and nothing told it that the key had gone. The `storage`
+  event for the removed key now makes it read the deck.
+
+Held by `two-tabs-start.test.ts` "a deck still in its key, any order": on main, 216 of 300 orders lose or bring back a line.
+When both tabs change the same lines in the key, the other tab's stand and the lines typed here follow them, so a line one
+tab deleted can stay.
 
 ## Storage desk D1: the one backup, refreshed
 
@@ -233,9 +394,8 @@ hand back over the other's attempt: that tab's crash goes uncounted, once. No da
   text.
 - **No base for a new deck.** Its first update holds the whole text. Compaction, and the lease that elects who
   compacts, stay in slice 6. Until then a deck's update files grow by at most one a minute of editing.
-- **A boot cache newer than the vault** means a save the tab could not finish. The cache records which vault text it
-  came from: when the vault still holds that text, the cached text is saved again; otherwise another tab saved later,
-  and the vault wins.
+- **A boot cache newer than the vault** means a save the tab could not finish. The cache is only shown. The edit itself is
+  in that page's own record, and any page can put it in (see "What a page typed, until the vault has it").
 - **Outside-edit adoption runs only on open** (a deck.md that differs from the doc and from its stamp). Walking Drive
   revisions is slice 6's work.
 

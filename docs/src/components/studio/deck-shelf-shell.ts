@@ -7,7 +7,7 @@
 //     otherwise the shell saves now, so the merge folds in what was typed since and comes back once more.
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
 import type { TextIntent } from './studio-filo';
-import { acceptDeckText, decksReady, onDeckMerged, textAwaited } from './studio-store';
+import { acceptDeckText, deckReadable, onDeckMerged, textAwaited } from './studio-store';
 
 export type ShelfShell = {
 	/** The open deck's id. */
@@ -24,13 +24,14 @@ export type ShelfShell = {
 
 export function startShelf(s: ShelfShell): () => void {
 	let gone = false;
-	const answer = () => {
-		if (!gone && !s.cleared()) s.openAwaited(s.deckId());
+	const answer = (id = s.deckId()) => {
+		if (!gone && !s.cleared()) s.openAwaited(id);
 	};
 	const start = () => {
-		void decksReady()
+		const id = s.deckId();
+		void deckReadable(id)
 			.catch((e) => console.warn('feybon: the deck shelf could not read the storage vault', e))
-			.then(answer);
+			.then(() => answer(id));
 	};
 	const ric = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
 	if (typeof ric === 'function') ric(start, { timeout: 2000 });
@@ -39,10 +40,13 @@ export function startShelf(s: ShelfShell): () => void {
 		if (deckId !== s.deckId() || s.cleared()) return;
 		// The editor holds nothing of this deck yet, so there is nothing to merge or to save.
 		if (textAwaited(deckId)) return answer();
-		if (s.source() === from) {
+		if (s.source() === text) acceptDeckText(deckId, text);
+		else if (s.source() === from) {
 			s.cancelAutosave();
 			s.setSource(text, { label: 'Changes from another tab', origin: 'sync', on: from });
-			acceptDeckText(deckId, text);
+			// A live session can refuse it, as it does for someone who only views. Taken as shown all the same, the next save
+			// would take the other tab's lines out of the deck.
+			if (s.source() !== from) acceptDeckText(deckId, text);
 		} else s.flush();
 	});
 	return () => {

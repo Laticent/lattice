@@ -54,7 +54,7 @@ export type StorageCategory = {
 type CategoryDef = { key: string; label: string; match: (k: string) => boolean };
 const CATEGORY_DEFS: CategoryDef[] = [
 	// A deck's source and the small hash the Studio writes beside it (Filo's reload sidecar, FILO_SUM_PREFIX).
-	{ key: 'sources', label: 'deck sources', match: (k) => k.startsWith('feybon-studio-src-') || k === 'feybon-studio-boot-src' || k.startsWith('feybon-studio-filo-sum-') || k === 'feybon-studio-list-titles' || k.startsWith('feybon-studio-saved-slide') },
+	{ key: 'sources', label: 'deck sources', match: (k) => k.startsWith('feybon-studio-src-') || k === 'feybon-studio-boot-src' || k.startsWith('feybon-studio-filo-sum-') || k === 'feybon-studio-list-titles' || k.startsWith('feybon-studio-saved-slide') || k.startsWith('feybon-studio-typed-') || k.startsWith('feybon-studio-early-') },
 	{ key: 'checkpoints', label: 'checkpoints', match: (k) => k.startsWith('feybon-studio-snap-') },
 	// The legacy thread key, and the Yjs store's localStorage fallback (chat-store.ts CHAT_DOC_PREFIX): both are chats.
 	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('feybon-studio-chat-') || k.startsWith('feybon-studio-chatdoc-') },

@@ -15,7 +15,7 @@ beforeAll(loadStudioPanels);
 vi.mock('@/components/DeckPreview', () => import('@/test/deck-preview.stub'));
 
 // The shelf's read of the next deck, held by the test: `deckLoaded` says no for it, `sourceToOpen` leaves it waiting for its
-// text, and `decksReady` waits on `gate`. All of them, since the store's own functions do not see a mocked export.
+// text, and `decksReady` and `deckReadable` wait on `gate`. All of them, since the store's own functions do not see a mocked export.
 const held = new Set<string>();
 const waits = new Set<string>();
 let gate: Promise<void> | null = null;
@@ -35,6 +35,10 @@ vi.mock('./studio-store', async (importOriginal) => {
 			return m.deckSourceFor(d);
 		},
 		decksReady: () => gate ?? m.decksReady(),
+		deckReadable: async (id: string) => {
+			await gate;
+			await m.deckReadable(id);
+		},
 	};
 });
 
@@ -53,23 +57,32 @@ beforeEach(() => {
 	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 });
 
-/** Render on the doomed deck, hold the next deck's read, and delete the doomed deck: the switch is pending. */
-async function deleteWithSwitchPending(): Promise<{ release: () => void }> {
+/** Render on the doomed deck. */
+async function openShell(): Promise<void> {
 	const { default: StudioShell } = await import('./StudioShell');
-	const { loadDeckList } = await import('./studio-store');
 	render(<StudioShell options={options} />);
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15_000 });
 	await waitFor(() => expect(editorText()).toContain('keep me'));
+}
+/** The shelf's read of `ids` waits until the function this gives is run. */
+function hold(ids: string[]): () => void {
+	for (const id of ids) held.add(id);
+	let go!: () => void;
+	gate = new Promise((done) => {
+		go = done;
+	});
+	return () => {
+		held.clear();
+		go();
+	};
+}
+/** Render on the doomed deck, hold the next deck's read, and delete the doomed deck: the switch is pending. */
+async function deleteWithSwitchPending(): Promise<{ release: () => void }> {
+	const { loadDeckList } = await import('./studio-store');
+	await openShell();
 	const next = loadDeckList().find((d) => d.id !== 'doomed');
 	expect(next, 'a deck to move to').toBeDefined();
-	held.add(next?.id as string);
-	let release!: () => void;
-	gate = new Promise<void>((r) => {
-		release = () => {
-			held.clear();
-			r();
-		};
-	});
+	const release = hold([next?.id as string]);
 	await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
 	// The row's trash button shows on hover: the click goes to the button itself (decks.spec.ts does the same).
 	await waitFor(() => expect(document.querySelector('button[aria-label="Delete Doomed deck"]')).not.toBeNull());
@@ -121,4 +134,19 @@ describe('an Undo while the delete is still moving to the next deck', () => {
 		expect(stored).toContain('Z');
 		expect(stored).not.toContain('finish: nimbus');
 	});
+});
+
+it('two decks picked one after the other before the vault is read: the last one picked opens', async () => {
+	const names = ['bee', 'cee'];
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }, ...names.map((id) => ({ id, title: `${id} deck`, builtin: false }))]));
+	for (const id of names) localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(`# ${id} deck\n\n- text of ${id}\n`));
+	await openShell();
+	const release = hold(names);
+	for (const id of names) {
+		await userEvent.setup().click(document.querySelector('[data-demo="deck-switcher"]') as HTMLElement);
+		fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`${id} deck`) }));
+	}
+	await act(async () => release());
+	await waitFor(() => expect(editorText()).toContain('text of '));
+	expect(editorText()).toContain('text of cee');
 });

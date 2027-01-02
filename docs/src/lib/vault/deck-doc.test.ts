@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { flat, heapHeld } from '../heap-held.test-helper';
-import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, spliceTo, textAt, threeWayText } from './deck-doc';
+import { adoptOutside, appliedApart, applyEdit, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, firstVersion, hasPending, headOf, holds, loadDoc, localSave, onlyOnce, partLines, playSteps, spliceTo, textAt } from './deck-doc';
+import { bothTyped, diffOf, newPageId, stepsOf } from './text-steps';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
 console.log(`deck-doc.test seed ${SEED} (DECK_DOC_SEED to rerun)`);
@@ -46,6 +47,7 @@ const clone = (doc: Y.Doc, clientID: number) => {
 	return d;
 };
 
+const lineDiff = (a: string, b: string) => diffOf(a.split('\n'), b.split('\n'));
 /** The edits the line-by-line applyLineDiff made, one per changed line: [position, characters deleted, text inserted]. */
 function perLineEdits(from: string, to: string): [number, number, string][] {
 	const total = from.split('\n').length;
@@ -191,14 +193,6 @@ describe('localSave: three-way from a stale tab (finding 3)', () => {
 	});
 });
 
-describe('threeWayText', () => {
-	it('keeps both sides and is the identity on one side', () => {
-		expect(threeWayText('a\nb\nc', 'A\nb\nc', 'a\nb\nC')).toBe('A\nb\nC');
-		expect(threeWayText('a', 'a', 'z')).toBe('z');
-		expect(threeWayText('a', 'z', 'a')).toBe('z');
-	});
-});
-
 describe('loadDoc: an update on a rebuilt base (finding 2b-ii)', () => {
 	it('sets the update aside instead of letting it sit silently in pendingStructs', () => {
 		const original = withText(21, 'one\ntwo\nthree');
@@ -264,7 +258,7 @@ describe('adoptOutside: an outside edit on a fork at the chained base (findings 
 				const saved = d.clientID;
 				d.clientID = clientIdFor(`outside:${rev}`);
 				const cur = docText(d);
-				d.transact(() => applyLineDiff(d.getText(DECK_TEXT), cur, threeWayText(baseText, outside, cur)));
+				d.transact(() => applyLineDiff(d.getText(DECK_TEXT), cur, bothTyped(baseText, cur, outside)));
 				d.clientID = saved;
 			}
 		}
@@ -552,5 +546,288 @@ describe('what an open deck doc keeps in memory', () => {
 		}
 		expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 25 MB or more
 		expect(ytext.toString()).toBe(lines.join('\n'));
+	});
+});
+
+describe('appliedApart: two pages’ words on one empty line', () => {
+	const start = (text: string) => {
+		const d = deckDoc(7);
+		localSave(d, '', text || '\n');
+		if (!text) localSave(d, '\n', '');
+		return d;
+	};
+	/** A page's edits from `on` to each of `texts`. */
+	const page = (on: Y.Doc, by: number, ...texts: string[]) => {
+		let from = docText(on);
+		const steps = texts.flatMap((to) => {
+			const made = stepsOf(from, to);
+			from = to;
+			return made;
+		});
+		return playSteps(on, headOf(on), [{ by: 3 * 2 ** 50 + by, steps }]) as Uint8Array;
+	};
+	const into = (on: Y.Doc, ...updates: Uint8Array[]) => {
+		const d = clone(on, 99);
+		for (const u of updates) appliedApart(d, u);
+		return d;
+	};
+	/** Every order the updates can come in. */
+	const orders = <T,>(x: readonly T[]): T[][] => (x.length < 2 ? [[...x]] : x.flatMap((it, i) => orders([...x.slice(0, i), ...x.slice(i + 1)]).map((rest) => [it, ...rest])));
+
+	it.each([['an empty deck', ''], ['a deck whose last line is empty', '# A\n']])('on %s: each keeps its own line, in any order they come', (_what, text) => {
+		const on = start(text);
+		const typed = [page(on, 1001, `${text}one`), page(on, 1002, `${text}tw`, `${text}two`), page(on, 1003, `${text}three`)];
+		const got = orders(typed).map((o) => docText(into(on, ...o)));
+		expect(new Set(got).size).toBe(1);
+		expect(got[0].slice(text.length).split('\n').sort()).toEqual(['one', 'three', 'two']);
+	});
+	it('a line that one page typed and the next one typed on, before, in and after its words: one line', () => {
+		for (const next of ['Hello world', '# Hello', 'Hel-lo', 'Hell']) {
+			const on = start('');
+			const first = page(on, 1001, 'Hello');
+			const seen = into(on, first);
+			expect(docText(into(on, first, page(seen, 1002, next)))).toBe(next);
+			expect(docText(into(on, page(seen, 1002, next)))).toBe(''); // it stands on letters that are not here yet
+		}
+	});
+	it('what one page types on in its line after the break came: it lands on its own line', () => {
+		const on = start('');
+		const [one, two] = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const more = (by: number, first: Uint8Array, to: string) => page(into(on, first), by, to);
+		const d = into(on, one, two, more(1003, one, 'one more'), more(1004, two, 'two more'));
+		expect(docText(d).split('\n').sort()).toEqual(['one more', 'two more']);
+	});
+	it('a break a person took out does not come back with the same updates', () => {
+		const on = start('');
+		const updates = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const d = into(on, ...updates);
+		const joined = docText(d).replaceAll('\n', ' ');
+		localSave(d, docText(d), joined);
+		for (const u of updates) appliedApart(d, u);
+		expect(docText(d)).toBe(joined);
+	});
+	it('a deck with no line break in it, emptied, then typed in on two pages: each keeps its own line', () => {
+		const on = start('old');
+		localSave(on, 'old', '');
+		expect(docText(into(on, page(on, 1001, 'one'), page(on, 1002, 'two'))).split('\n').sort()).toEqual(['one', 'two']);
+	});
+	it('two docs that took the same updates in another order, and then each other: one text, one break', () => {
+		const on = start('');
+		const [one, two] = [page(on, 1001, 'one'), page(on, 1002, 'two')];
+		const [a, b] = [into(on, one, two), into(on, two, one)];
+		appliedApart(a, encodeDoc(b));
+		appliedApart(b, encodeDoc(a));
+		expect(docText(a)).toBe(docText(b));
+		expect(docText(a).split('\n').sort()).toEqual(['one', 'two']);
+	});
+});
+
+it('playSteps on a screen that was behind the doc: the line it did not show stays, and what was typed and deleted there counts', () => {
+	const doc = withText(1, 'a\nb\n');
+	localSave(doc, 'a\nb\n', 'a\nunseen\nb\n');
+	const view = stepsOf('a\nunseen\nb\n', 'a\nb\n');
+	const play = () => playSteps(doc, headOf(doc), [{ by: 1001, steps: [...stepsOf('a\nb\n', 'a\nb\nmine\n'), ...stepsOf('a\nb\nmine\n', 'b\nmine\n')] }], view) as Uint8Array;
+	expect(play()).toEqual(play());
+	Y.applyUpdate(doc, play());
+	expect(docText(doc)).toBe('unseen\nb\nmine\n');
+});
+
+describe('two pages’ saves of one deck, neither having seen the other', () => {
+	const docOf = (text: string) => {
+		const d = deckDoc(7);
+		localSave(d, '', text);
+		return d;
+	};
+	/** Seeds that once left pages apart, or ran two lines together. */
+	const FOUND = [334, 392, 508, 677, 1289, 1475];
+	const WORDS = ['', '', '- a', '- b', '# H', 'x'];
+	const lines = (r: () => number) => Array.from({ length: Math.floor(r() * 5) }, () => WORDS[Math.floor(r() * WORDS.length)]);
+	const changed = (r: () => number, text: string, tag: string) => {
+		const L = text.split('\n');
+		for (let k = 0; k < 1 + r() * 3; k++) {
+			const x = Math.floor(r() * (L.length + 1));
+			const q = r();
+			if (q < 0.4) L.splice(x, 0, `${tag}${k}`);
+			else if (q < 0.6) L.splice(x, 1);
+			else if (x < L.length) L[x] += `${tag}${k}`;
+		}
+		return L.join('\n');
+	};
+
+	it('any two edits, in either order: one text, with every word of both in it once', () => {
+		const r = rng(SEED + 40);
+		for (let round = 0; round < 4_000; round++) {
+			const on = docOf(lines(r).join('\n'));
+			const was = docText(on);
+			const [a, b] = [clone(on, 3 * 2 ** 50 + (round % 2)), clone(on, 3 * 2 ** 50 + 1 - (round % 2))];
+			const texts = [changed(r, was, 'p'), changed(r, was, 'q')];
+			for (const [i, d] of [a, b].entries()) {
+				localSave(d, was, texts[i]);
+				expect(docText(d)).toBe(texts[i]);
+			}
+			const [ua, ub] = [encodeDoc(a), encodeDoc(b)];
+			appliedApart(a, ub);
+			appliedApart(b, ua);
+			appliedApart(a, encodeDoc(b)); // the breaks each put in
+			appliedApart(b, encodeDoc(a));
+			const what = JSON.stringify([was, ...texts, docText(a)]);
+			expect(docText(b), what).toBe(docText(a));
+			for (const w of texts.flatMap((x) => x.match(/[pq]\d/g) ?? [])) expect(docText(a).split(w), what).toHaveLength(2);
+		}
+	});
+	it('two to four pages, edits and exchanges in any order: all end on one text, with no word in it twice', () => {
+		const wrong: string[] = [];
+		for (const seed of [...(process.env.DECK_DOC_PAGES_FROM ? [] : FOUND), ...Array.from({ length: Number(process.env.DECK_DOC_PAGES_N ?? 2_000) }, (_, i) => Number(process.env.DECK_DOC_PAGES_FROM ?? 0) + i)]) {
+			const r = rng(seed);
+			const on = docOf(lines(r).join('\n'));
+			const pages = Array.from({ length: 2 + (seed % 3) }, () => clone(on, 3 * 2 ** 50 + Math.floor(r() * 2 ** 50)));
+			const take = (i: number, j: number) => void appliedApart(pages[i], encodeDoc(pages[j]));
+			for (let k = 0; k < 14; k++) {
+				const i = Math.floor(r() * pages.length);
+				if (r() < 0.55) {
+					const was = docText(pages[i]);
+					const next = changed(r, was, `${'pqrs'[i]}${k}_`);
+					localSave(pages[i], was, next);
+				} else take(i, (i + 1 + Math.floor(r() * (pages.length - 1))) % pages.length);
+			}
+			for (let pass = 0; pass < 4; pass++) for (const i of pages.keys()) for (const j of pages.keys()) if (i !== j) take(i, j);
+			const texts = [...new Set(pages.map(docText))];
+			const words = texts[0].match(/[pqrs]\d+_\d/g) ?? [];
+			if (texts.length > 1 || new Set(words).size < words.length) wrong.push(`${seed}: ${JSON.stringify(texts)}`);
+		}
+		expect(wrong).toEqual([]);
+	}, 120_000);
+	it('a line put above one that changes stays above it, and one put below stays below', () => {
+		const was = 'one\ntwo\nthree';
+		for (const [mine, theirs, both] of [
+			['one\ntwo!\nthree', 'one\nnew\ntwo\nthree', 'one\nnew\ntwo!\nthree'],
+			['one\ntwo!\nthree', 'one\ntwo\nnew\nthree', 'one\ntwo!\nnew\nthree'],
+			['one\ntwo\nthree!', 'one\ntwo\nnew\nthree', 'one\ntwo\nnew\nthree!'],
+			['one\ntwo\nthree!', 'one\ntwo\nthree\nnew', 'one\ntwo\nthree!\nnew'],
+		])
+			for (const ids of [[11, 12], [12, 11]].map((x) => x.map((id) => 3 * 2 ** 50 + id))) {
+				const on = docOf(was);
+				const [a, b] = ids.map((id) => clone(on, id));
+				localSave(a, was, mine);
+				localSave(b, was, theirs);
+				appliedApart(a, encodeDoc(b));
+				expect(docText(a)).toBe(both);
+				expect(bothTyped(was, theirs, mine)).toBe(both);
+			}
+	});
+	describe('typed on a line that the other one took out', () => {
+		const START = '# A\none two\nnext\nlast\n';
+		const page = (of: Y.Doc) => clone(of, newPageId());
+		/** The doc once one page has gone from START to `a`, the other to `b`, and each has what the other did. */
+		const both = (a: string, b: string) => {
+			const on = docOf(START);
+			const [x, y] = [page(on), page(on)];
+			localSave(x, START, a);
+			localSave(y, START, b);
+			const [ux, uy] = [encodeDoc(x), encodeDoc(y)];
+			appliedApart(x, uy);
+			appliedApart(y, ux);
+			appliedApart(x, encodeDoc(y));
+			appliedApart(y, encodeDoc(x));
+			expect(docText(y)).toBe(docText(x));
+			return x;
+		};
+		it.each([
+			['its start', '# A\nnext\nlast\n', '# A\nXXone two\nnext\nlast\n', '# A\nXX\nnext\nlast\n'],
+			['its end', '# A\nnext\nlast\n', '# A\none twoXX\nnext\nlast\n', '# A\nXX\nnext\nlast\n'],
+			['two that went', '# A\nlast\n', '# A\none twoXX\nnextYY\nlast\n', '# A\nXX\nYY\nlast\n'],
+			['the line after it', '# A\nnext\nlast\n', '# A\none two\nXXnext\nlast\n', '# A\nXXnext\nlast\n'],
+			['the last one', '# A\none two\nnext\n', '# A\none two\nnext\nlastXX\n', '# A\none two\nnext\nXX'],
+		])('at %s: it stands where that line was', (_, a, b, text) => {
+			for (let i = 0; i < 20; i++) expect(docText(both(a, b))).toBe(text); // a page's id is random, and orders what two typed at one place
+		});
+		it('a person joins it to the next line: it stays joined on every page', () => {
+			const one = both('# A\nnext\nlast\n', '# A\nXXone two\nnext\nlast\n');
+			const two = page(one);
+			localSave(two, docText(two), '# A\nXXnext\nlast\n');
+			appliedApart(two, encodeDoc(one));
+			appliedApart(one, encodeDoc(two));
+			expect([docText(one), docText(two)]).toEqual(['# A\nXXnext\nlast\n', '# A\nXXnext\nlast\n']);
+		});
+	});
+	it('a line that ran together before stays as it is when something else comes in', () => {
+		const on = docOf('a\n');
+		const [one, two] = [clone(on, 11), clone(on, 12)];
+		localSave(one, 'a\n', 'a\none');
+		localSave(two, 'a\n', 'a\ntwo');
+		Y.applyUpdate(one, encodeDoc(two)); // as an older version did
+		const joined = docText(one);
+		expect(['a\nonetwo', 'a\ntwoone']).toContain(joined);
+		const other = clone(one, 13);
+		localSave(other, joined, `new\n${joined}`);
+		appliedApart(one, encodeDoc(other));
+		expect(docText(one)).toBe(`new\n${joined}`);
+		expect(partLines(one, loadDoc(9, encodeDoc(one), []).joined)).toEqual([]);
+	});
+	it('a deck’s first version keeps the bytes every version of the code has written: two devices make the same letters', async () => {
+		const sum = async (text: string) => Buffer.from(await crypto.subtle.digest('SHA-256', firstVersion('deck', { text, sha: 'sha' }, { text, sha: 'sha' }).slice())).toString('hex').slice(0, 16);
+		expect(await Promise.all(['# A\n\none\n', '# A\n\none', 'x'].map(sum))).toEqual(['6ccb8a9ddd40ce81', '9f8a249fb7873899', 'e04a7246b7a43398']);
+	});
+	it('applyEdit refuses a text that is not the doc’s', () => {
+		expect(() => applyEdit(docOf('a').getText(DECK_TEXT), 'b', 'c')).toThrow('not at `from`');
+	});
+});
+
+describe('the same lines typed in two pages are there once (onlyOnce)', () => {
+	const TEXT = '# A\n- two\n';
+	const base = withText(1, TEXT);
+	/** Page `id`, which has `docs`, puts `add` in front of `before`: its doc, and its update alone. */
+	const page = (id: number, docs: Y.Doc[], ...adds: [add: string, before: string][]) => {
+		const d = deckDoc(id);
+		for (const other of docs) Y.applyUpdate(d, encodeDoc(other));
+		const had = Y.encodeStateVector(d);
+		for (const [add, before] of adds) d.getText(DECK_TEXT).insert(docText(d).lastIndexOf(before), add);
+		return { d, typed: Y.encodeStateAsUpdate(d, had) };
+	};
+	/** Two pages typed `- one`, and the one further down went. Then a page that had only page `on` typed `- new` in front of `before`, and
+	 *  one that had only the other typed the same. */
+	const newOn = (on: 2 | 3, before: string) => {
+		const pages = [2, 3].map((id) => page(id, [base], ['- one\n', '- two']).d);
+		const both = page(4, pages).d;
+		both.getText(DECK_TEXT).delete(docText(both).lastIndexOf('- one'), 6);
+		const first = page(5, [pages[on - 2]], ['- new\n', before]);
+		const last = page(6, [pages[3 - on]], ['- new\n', before]);
+		for (const u of [encodeDoc(first.d), last.typed]) Y.applyUpdate(both, u);
+		expect(docText(both).split('- new')).toHaveLength(3);
+		onlyOnce(both, last.typed);
+		return docText(both);
+	};
+	it.each([2, 3] as const)('a line behind a copy that went, and the same one behind the copy that stayed, page %i first', (on) => {
+		expect(newOn(on, '- two')).toBe('# A\n- one\n- new\n- two\n');
+	});
+	// Not when the page with the copy that stayed takes the other's in: the line is there twice then (#4693: none in 2,000 random runs).
+	it('a line in front of a copy that went, and the same one in front of the copy that stayed', () => {
+		expect(newOn(2, '- one')).toBe('# A\n- new\n- one\n- two\n');
+	});
+	it('three lines, one of them typed in another page and one in a third', () => {
+		const first = page(2, [base], ['- one\n', '- two']).d;
+		const third = page(4, [base], ['- one\n- next\n', '- two']);
+		const both = page(9, [first, third.d]).d;
+		onlyOnce(both, third.typed);
+		// Its id is between theirs, so it goes between the line of one and the line of the other.
+		const last = page(3, [base], ['- one\n- next\n', '- two'], ['- new\n', '- one']);
+		Y.applyUpdate(both, last.typed);
+		onlyOnce(both, last.typed);
+		expect(docText(both)).toBe('# A\n- new\n- one\n- next\n- two\n');
+	});
+	it('two lines, the second in front of the first', () => {
+		const add: [string, string][] = [['- one\n', '- two'], ['- new\n', '- one']];
+		const { d } = page(2, [base], ...add);
+		const last = page(3, [base], ...add);
+		Y.applyUpdate(d, last.typed);
+		onlyOnce(d, last.typed);
+		expect(docText(d)).toBe('# A\n- new\n- one\n- two\n');
+	});
+	it('words in a line, where the other page has typed on', () => {
+		const { d } = page(2, [base], ['next ', 'two']);
+		const last = page(3, [base], ['next word ', 'two']);
+		Y.applyUpdate(d, last.typed);
+		onlyOnce(d, last.typed);
+		expect(docText(d)).toBe('# A\n- next word two\n');
 	});
 });
