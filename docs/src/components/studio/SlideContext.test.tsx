@@ -7,7 +7,7 @@ import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
 import { listComments } from './slide-comments';
-import { waitingWords } from './waiting-words';
+import { keepWords, waitingWords } from './waiting-words';
 
 // The module under test reads the lint core synchronously; in the app, its loader awaits this first.
 beforeAll(() => loadAuthoring());
@@ -682,7 +682,7 @@ describe('a field left open in a live session', () => {
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
 		const say = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: SAY });
-		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
+		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)), ended: () => { shared = false; } };
 	}
 	const both = `${theirs}\n\n---\n\n${mine}`;
 
@@ -796,6 +796,53 @@ describe('a field left open in a live session', () => {
 		fireEvent.blur(p.say());
 		expect(p.onMutate).toHaveBeenCalledTimes(1);
 		expect(aside()).not.toContain('about mine');
+	});
+
+	it('leaves no old words behind when the session ends while the author types', async () => {
+		const p = await live();
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		vi.useFakeTimers();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'abc' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		expect(waitingWords('')).toHaveLength(1);
+		p.ended();
+		p.show(mine, 1, mine);
+		fireEvent.change(p.say(), { target: { value: 'abc def' } });
+		act(() => void vi.advanceTimersByTime(1000));
+		vi.useRealTimers();
+		expect(p.onMutate).toHaveBeenCalledTimes(1);
+		expect(waitingWords('')).toEqual([]);
+	});
+
+	it('keeps waiting words when only another slide has the same ones, and drops them when their own slide does', async () => {
+		const other = `${theirs}\n\n<!-- @say{TBD} -->`;
+		const words = { id: 'w1', field: 'say' as const, text: 'TBD', slide: mine, was: '' };
+		keepWords('', words);
+		const p = await live(false);
+		p.show(mine, 2, `${other}\n\n---\n\n${mine}`);
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('TBD');
+		expect(waitingWords('')).toHaveLength(1);
+		const done = `${mine}\n\n<!-- @say{TBD} -->`;
+		p.show(done, 2, `${other}\n\n---\n\n${done}`);
+		await waitFor(() => expect(waitingWords('')).toEqual([]));
+	});
+
+	it('keeps the space before the next word when the page was hidden at it', async () => {
+		const p = await live(false);
+		p.onMutate.mockImplementation((fn: (c: string) => string) => {
+			fn(mine);
+			return true;
+		});
+		act(() => p.say().focus());
+		fireEvent.change(p.say(), { target: { value: 'Thank the ' } });
+		fireEvent.blur(p.say()); // told it was left; the caret is still there
+		const saved = `${mine}\n\n<!-- @say{Thank the} -->`;
+		p.show(saved, 1, saved);
+		expect(p.say().value).toBe('Thank the ');
 	});
 
 	it('does not save half a composed word', async () => {

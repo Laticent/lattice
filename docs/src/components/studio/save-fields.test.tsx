@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { saveFieldsOnHide } from './save-fields';
+import { onHideOrShow, saveFieldsOnHide } from './save-fields';
 
 // The page going away while somebody types (#4929). The real browsers are in e2e/words-kept.spec.ts; what they do not do on
 // demand is here: Firefox cutting a save off as the tab closes.
@@ -13,14 +13,15 @@ afterEach(() => {
 });
 const setup = () => {
 	const onBlur = vi.fn();
+	const onFocus = vi.fn();
 	stop = saveFieldsOnHide();
 	render(
 		<>
-			<textarea aria-label="Note" onBlur={onBlur} />
+			<textarea aria-label="Note" onBlur={onBlur} onFocus={onFocus} />
 			<button type="button">Elsewhere</button>
 		</>,
 	);
-	return { onBlur, note: screen.getByLabelText('Note') };
+	return { onBlur, onFocus, note: screen.getByLabelText('Note') };
 };
 
 describe('saveFieldsOnHide', () => {
@@ -54,5 +55,31 @@ describe('saveFieldsOnHide', () => {
 		expect(onBlur).toHaveBeenCalledTimes(3);
 		window.dispatchEvent(new Event('pagehide'));
 		expect(onBlur).toHaveBeenCalledTimes(3);
+	});
+
+	it('gives the field its focus back when the page returns with the caret still in it', () => {
+		const { onFocus, note } = setup();
+		note.focus();
+		expect(onFocus).toHaveBeenCalledTimes(1);
+		const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+		document.dispatchEvent(new Event('visibilitychange'));
+		state.mockReturnValue('visible');
+		document.dispatchEvent(new Event('visibilitychange'));
+		expect(onFocus).toHaveBeenCalledTimes(2);
+		// The page is merely shown: nobody was told anything.
+		document.dispatchEvent(new Event('visibilitychange'));
+		expect(onFocus).toHaveBeenCalledTimes(2);
+	});
+
+	it('says that the page goes before any field is told it was left, whoever listened first', () => {
+		const { onBlur, note } = setup();
+		const order: string[] = [];
+		onBlur.mockImplementation(() => order.push('left'));
+		const off = onHideOrShow((away) => order.push(away ? 'going' : 'back'));
+		note.focus();
+		window.dispatchEvent(new Event('pagehide'));
+		off();
+		expect(order.indexOf('going')).toBeLessThan(order.indexOf('left'));
+		expect(order).toContain('left');
 	});
 });

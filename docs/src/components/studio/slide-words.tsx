@@ -119,7 +119,14 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		};
 	});
 	const keeps = !write || shared;
-	React.useEffect(() => (keeps ? onHideOrShow((gone) => hide.current(gone)) : undefined), [keeps]);
+	React.useEffect(() => {
+		if (!keeps) return;
+		const stop = onHideOrShow((gone) => hide.current(gone));
+		return () => {
+			stop();
+			away.current = false;
+		};
+	}, [keeps]);
 	/** Where the words go now: the slide and the text they were started on, or nothing for the slide shown. Null: nowhere. */
 	const target = (o?: Owner): Start | null | undefined => {
 		const at = place();
@@ -137,7 +144,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		if (o ? !unsaved(o) : draft === saved) {
 			owner.current = undefined; // nothing was typed, so the field shows what comes next
 			if (o && !isHere(o)) setDraft(saved);
-			if (o?.typed) dropAside();
+			dropAside();
 			return true;
 		}
 		const to = target(o);
@@ -167,6 +174,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		else {
 			o.sent = { draft, saved: now };
 			o.kept = true;
+			dropAside(); // kept in a session that has ended since
 			if (now === saved) landed(o);
 		}
 		return true;
@@ -258,6 +266,9 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 			wait(o);
 			setKey(newKey());
 		}
+		// The page was hidden while the author typed: the caret is still here, and so is the space before their next word.
+		const field = document.activeElement;
+		if (!followed && !unsaved(o) && draft.trim() === saved && field instanceof HTMLTextAreaElement && field.value === draft) return;
 		reset(saved);
 	}, [saved, visit]);
 	return { field, saved, draft, key, set, reset, begin, commit, leave, place, composing };
@@ -310,7 +321,14 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 	const mine = [note, say, handout, alt, comment].map((w) => w.key).join();
 	const [list, arrived] = React.useMemo(() => {
 		const others = all.filter((w) => !mine.split(',').includes(w.id));
-		const there = others.filter((w) => w.field !== 'comment' && !w.gone && slides.some((c) => slideNote(c, w.field as NoteName) === w.text.trim()));
+		// Their own slide, whatever else has the same words: the slide they were typed on, with them in it, and no twin of it without.
+		const there = others.filter((w) => {
+			if (w.field === 'comment' || w.gone) return false;
+			const name = w.field;
+			const rest = (c: string) => setSlideNote(c, name, '').trim();
+			const same = slides.filter((c) => rest(c) === rest(w.slide));
+			return same.length > 0 && same.every((c) => slideNote(c, name) === w.text.trim());
+		});
 		return [others.filter((w) => !there.includes(w)), there];
 	}, [all, mine, slides]);
 	React.useEffect(() => {

@@ -88,6 +88,39 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 	});
 }
 
+for (const tag of ['@gecko', '@webkit-phone']) {
+	test(`a note typed in the slide itself is in the deck after a reload ${tag}`, async ({ page }) => {
+		await open(page);
+		const compose = page.getByRole('button', { name: 'Compose — rich editor' }).or(page.getByRole('radio', { name: 'Compose — rich editor' })).filter({ visible: true });
+		if (await compose.count()) await compose.first().click();
+		await page.getByRole('button', { name: /^Add a say note/ }).filter({ visible: true }).first().click();
+		const box = page.locator('.cs-comment-field').filter({ visible: true }).first();
+		await box.click();
+		await expect(box).toBeFocused();
+		await type(page, 'Thank the team');
+		await page.reload();
+		await waitForStudioPaint(page);
+		expect(await text(page)).toContain('@say{Thank the team}');
+	});
+
+	test(`the chat's menu still opens after the app was left and came back ${tag}`, async ({ page }) => {
+		await open(page);
+		await page.getByRole('button', { name: 'Toggle Chat' }).filter({ visible: true }).first().click();
+		const box = page.locator('textarea[aria-label*="Mastro"], textarea[placeholder*="Ask"]').filter({ visible: true }).first();
+		await box.click();
+		await expect(box).toBeFocused();
+		// What a phone does: the page is hidden and shown again, and the field is never blurred.
+		await page.evaluate(() => {
+			for (const state of ['hidden', 'visible']) {
+				Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+				document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+			}
+		});
+		await page.keyboard.type('/');
+		await expect(page.getByRole('listbox').filter({ visible: true }).first()).toBeVisible();
+	});
+}
+
 test('one Undo takes back a stretch of typing, with one notice @gecko', async ({ page }) => {
 	await open(page);
 	await field(page, NOTE);
