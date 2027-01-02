@@ -71,10 +71,11 @@ describe('a tap that wobbles', () => {
 				heard = true;
 			};
 			document.addEventListener('touchmove', hear);
-			fireEvent.touchStart(el, { touches: touches(100, 100, fingers) });
+			fireEvent.touchStart(el, { touches: touches(100, 100, fingers), changedTouches: touches(100, 100, fingers) });
 			const sites = path.map(([dx, dy]) => {
 				heard = false;
-				fireEvent.touchMove(el, { touches: touches(100 + dx, 100 + dy, fingers) });
+				const moved = touches(100 + dx, 100 + dy, fingers);
+				fireEvent.touchMove(el, { touches: moved, changedTouches: moved });
 				return !heard;
 			});
 			document.removeEventListener('touchmove', hear);
