@@ -369,6 +369,19 @@ const TOKEN_DEFAULTS: Record<string, string> = {
 	'--vt-tick-halo': 'rgba(255,255,255,.70)',
 	'--vt-exit-bg': 'rgba(255,255,255,.14)',
 	'--vt-exit-ink': '#ffffff',
+	// The shape of the bar and of its buttons, so a host can give them its own. Continue is the filled one; Pause
+	// and Stop take `--vt-exit-*`.
+	'--vt-font': 'system-ui,-apple-system,sans-serif',
+	'--vt-caption-border': '0 solid transparent',
+	'--vt-caption-shadow': '0 10px 34px rgba(0,0,0,.40)',
+	'--vt-exit-hover': 'var(--vt-exit-bg)',
+	'--vt-go-bg': 'var(--vt-caption-ink)',
+	'--vt-go-ink': 'var(--vt-caption-bg)',
+	'--vt-go-hover': 'var(--vt-go-bg)',
+	'--vt-control-radius': '16px',
+	'--vt-control-border': '0 solid transparent',
+	'--vt-control-font': '600 13px/1 var(--vt-font)',
+	'--vt-control-focus': '2px solid currentColor',
 	// The caption's type size for every boxed style (`scrim` sets its own, larger). A phone raises
 	// it in `ensureDefaultTokens`; a host that sets it un-layered wins at every width.
 	'--vt-caption-size': '13.5px',
@@ -644,6 +657,10 @@ function ensureDefaultTokens(doc: Document): void {
 	// Exit is never smaller than its circle, so `max()` keeps a bigger one as it is.
 	const phone =
 		'@media (max-width:699px){:root{--vt-caption-size:15px}}' +
+		// The buttons read their fill through `--b`, because their own style is inline and a `:hover` rule could not beat it.
+		'.vetrina-controls button{--b:var(--vt-exit-bg)}.vetrina-controls .vetrina-continue{--b:var(--vt-go-bg)}' +
+		'@media (hover:hover){.vetrina-controls button:hover{--b:var(--vt-exit-hover)}.vetrina-controls .vetrina-continue:hover{--b:var(--vt-go-hover)}}' +
+		'.vetrina-controls button:focus-visible{outline:var(--vt-control-focus);outline-offset:2px}' +
 		// A tablet is a finger too, whatever its width.
 		'@media (max-width:699px),(pointer:coarse){' +
 		".vetrina-pause::before,.vetrina-continue::before,.vetrina-exit::before{content:'';position:absolute;left:50%;top:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}}" +
@@ -666,16 +683,18 @@ function ensureDefaultTokens(doc: Document): void {
 //   progress the bar, with a beat-progress ring in place of the live dot (fed by stage.progress).
 const HINT = 'click anywhere to take over';
 // What the idle caption says when the run holds stray input, where a press no longer takes over.
-const HINT_PAUSE = 'press anywhere to pause';
-const HINT_STOP = 'press Stop to end';
+const HINT_PAUSE = 'Press anywhere to pause';
+const HINT_STOP = 'Press Stop to end';
 const PAUSED = 'Paused';
 const EXIT_ICON =
 	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
 	'stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-const PLAY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>';
-const STOP_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>';
+/** Solid, as on any player: an outlined square reads as a checkbox. */
+const icon = (shape: string) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${shape}</svg>`;
+const PAUSE_ICON = icon('<rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/>');
+const PLAY_ICON = icon('<path d="M6 5.2a1.5 1.5 0 0 1 2.27-1.29l11.2 6.8a1.5 1.5 0 0 1 0 2.58l-11.2 6.8A1.5 1.5 0 0 1 6 18.8z"/>');
+const STOP_ICON = icon('<rect x="5" y="5" width="14" height="14" rx="1.5"/>');
 
 /** How far off the bottom the bar floats, to clear a host's bottom chrome. Less on a short window (a phone on its
  *  side), where 78px would put it across the middle of the page. */
@@ -833,18 +852,18 @@ function buildButtons(doc: Document, onExit: () => void, controls?: StageControl
 	exit.setAttribute('aria-live', 'off');
 	// A press on these buttons leaves the keyboard where it was, so Continue returns to the same place.
 	exit.addEventListener('mousedown', (e) => e.preventDefault());
-	const pill = 'flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;border-radius:16px;font:600 13px/1 system-ui,-apple-system,sans-serif;white-space:nowrap;';
-	const quiet = 'color:var(--vt-exit-ink);background:var(--vt-exit-bg);';
+	const pill = 'flex:none;position:relative;pointer-events:auto;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;border:var(--vt-control-border);border-radius:var(--vt-control-radius);font:var(--vt-control-font);white-space:nowrap;background:var(--b);';
+	const quiet = 'color:var(--vt-exit-ink);';
 	const pause = controls.onPause ? button('vetrina-pause', PAUSE_ICON, controls.onPause) : null;
 	const go = button('vetrina-continue', `${PLAY_ICON}<span>Continue</span>`, controls.onContinue);
 	const stop = button('vetrina-exit', `${STOP_ICON}<span>Stop</span>`, onExit);
 	if (pause) {
 		pause.setAttribute('aria-label', 'Pause');
-		pause.style.cssText = `${pill}${quiet}width:32px;`;
+		pause.style.cssText = `${pill}${quiet}width:32px;padding:0;`;
 		exit.append(pause);
 	}
-	go.style.cssText = `${pill}padding:0 14px 0 12px;color:var(--vt-caption-bg);background:var(--vt-caption-ink);`;
-	stop.style.cssText = `${pill}${quiet}padding:0 13px 0 11px;`;
+	go.style.cssText = `${pill}padding:0 12px 0 10px;border-color:transparent;color:var(--vt-go-ink);`;
+	stop.style.cssText = `${pill}${quiet}padding:0 12px 0 10px;`;
 	exit.append(go, stop);
 	// Stop stays last in the bar, whatever stands beside it: it is where the viewer looks for the way out.
 	const setPaused: BuiltDock['setPaused'] = (on, canContinue) => {
@@ -876,7 +895,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 	}
 	let top = placement === 'top';
 	const glass =
-		'background:var(--vt-caption-bg);color:var(--vt-caption-ink);box-shadow:0 10px 34px rgba(0,0,0,.40);' +
+		'background:var(--vt-caption-bg);color:var(--vt-caption-ink);border:var(--vt-caption-border);box-shadow:var(--vt-caption-shadow);' +
 		'backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);';
 
 	// The narration — the say() text and the accessible spine (the only live region, so the
@@ -1126,7 +1145,7 @@ function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bot
 			const hole = doc.createElement('span');
 			hole.style.cssText = 'width:16px;height:16px;border-radius:50%;background:var(--vt-caption-bg);display:grid;place-items:center;';
 			const label = doc.createElement('b');
-			label.style.cssText = 'font:800 8px/1 system-ui,sans-serif;color:var(--vt-caption-ink);letter-spacing:.02em;';
+			label.style.cssText = 'font:800 8px/1 var(--vt-font);color:var(--vt-caption-ink);letter-spacing:.02em;';
 			hole.appendChild(label);
 			ring.appendChild(hole);
 			narration.style.cssText = 'flex:1 1 auto;min-width:0;line-height:1.35;text-align:center;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
@@ -1251,7 +1270,7 @@ export function createStage(opts: StageOptions): Stage {
 	// tokens are "applied via setProperty, never concatenated into cssText" — the source
 	// disagreed with it, which #1400 logged and did not own. Assigning the layout first and
 	// setting the tokens after makes the doc true and removes the read-back entirely.
-	layer.style.cssText = `position:fixed;inset:0;z-index:${opts.zIndex ?? 2147482000};pointer-events:none;font:500 14px system-ui,-apple-system,sans-serif;`;
+	layer.style.cssText = `position:fixed;inset:0;z-index:${opts.zIndex ?? 2147482000};pointer-events:none;font:500 14px var(--vt-font);`;
 	if (opts.theme) for (const [k, v] of Object.entries(opts.theme.tokens)) layer.style.setProperty(k, v);
 
 	const cursor = doc.createElement('div');

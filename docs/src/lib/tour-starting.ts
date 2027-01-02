@@ -45,16 +45,16 @@ function draw(what: string, stop: () => void, back: boolean, gone: AbortSignal):
 	bar.className = 'tour-starting';
 	bar.style.cssText =
 		'position:fixed;z-index:2147482000;left:50%;bottom:min(78px,12vh);transform:translateX(-50%);display:flex;align-items:center;gap:12px;' +
-		'width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:14px;background:rgba(12,14,20,.92);color:#fff;' +
-		'box-shadow:0 10px 34px rgba(0,0,0,.4);font:500 15px/1.4 system-ui,-apple-system,sans-serif;';
+		'width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:9px 9px 9px 15px;border:var(--vt-caption-border);border-radius:var(--vt-caption-radius);background:var(--vt-caption-bg);color:var(--vt-caption-ink);' +
+		'box-shadow:var(--vt-caption-shadow);font:500 15px/1.4 var(--vt-font);';
 	const ring = document.createElement('span');
-	ring.style.cssText = 'flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;';
+	ring.style.cssText = 'flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ctl-wash-hover);border-top-color:var(--accent);';
 	const words = document.createElement('span');
 	words.setAttribute('role', 'status');
 	const button = document.createElement('button');
 	button.type = 'button';
 	button.textContent = 'Stop';
-	button.style.cssText = 'pointer-events:auto;flex:none;position:relative;height:32px;padding:0 14px;border:0;border-radius:16px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;';
+	button.style.cssText = 'pointer-events:auto;flex:none;position:relative;height:32px;padding:0 12px;box-sizing:border-box;border:var(--vt-control-border);border-radius:var(--vt-control-radius);cursor:pointer;background:var(--vt-exit-bg);color:var(--vt-exit-ink);font:var(--vt-control-font);';
 	// A finger gets 44 px, as on the tour's own Stop.
 	const reach = document.createElement('span');
 	reach.style.cssText = 'position:absolute;inset:-6px;';

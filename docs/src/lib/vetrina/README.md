@@ -578,12 +578,25 @@ The token set covers **every color the stage draws** (`--vt-accent`,
 `--vt-cursor-*`, the narration dock's `--vt-caption-bg` / `--vt-caption-ink` /
 `--vt-caption-hint`, the `scrim` style's `--vt-caption-scrim` darkening — which
 pairs with `--vt-caption-ink`, so darken one and lighten the other — the cue
-halos, the Exit control). Prefer JS? Pass a
+halos, the buttons). Prefer JS? Pass a
 `theme: { accent }` object — a convenience that writes the tokens for you. Either
 way accent colors are **validated**: a pale/same-hue value is lifted to a
 legibility floor (the cursor can't go invisible), and any `url()` / `image()` /
 control-char value is **rejected** (token values are host-trusted, never
 wire/AI content).
+
+The bar and its buttons take your app's own look from these. Each has a default, so set only what you need:
+
+| Token | What it styles |
+|---|---|
+| `--vt-font` | the font of the caption and the buttons |
+| `--vt-caption-border`, `--vt-caption-shadow` | the bar's edge and shadow, as `border` and `box-shadow` values |
+| `--vt-exit-bg`, `--vt-exit-ink`, `--vt-exit-hover` | Pause, Stop and Exit: fill, text, fill under the mouse |
+| `--vt-go-bg`, `--vt-go-ink`, `--vt-go-hover` | Continue, the one button that stands out |
+| `--vt-control-radius`, `--vt-control-border`, `--vt-control-font` | the shape and text of every button |
+| `--vt-control-focus` | the ring on the button that has the keyboard, as an `outline` value |
+
+Feybon sets them in one place, `docs/src/styles/tailwind.css`, from its own button tokens.
 
 The **narration dock** carries the narration (a polite live region) and an
 always-reachable **Stop** button, beside **Pause** or **Continue** (with `onStray: 'end'`, a
@@ -616,8 +629,8 @@ what happens with a walk that keeps live regions reachable: the narration is one
 so the walk goes into the stage and marks its sibling, Exit, inert. The docs
 site's `PersistentSurface` skips it.
 
-Backgrounds are deliberately translucent (with a backdrop blur) so
-the deck shows through; retint via `--vt-caption-bg`. The `'progress'` ring is fed
+The default background is translucent, with a blur, so the deck shows through.
+Set `--vt-caption-bg` to change it; a solid color works too. The `'progress'` ring is fed
 by the storyboard interpreter (`stage.progress(beat, total)`); a raw `Walkthrough`
 that never reports progress just leaves the ring empty.
 

@@ -28,6 +28,31 @@
  * the same file, so the site runs what the kit ships. What follows here is the site's own. */
 @import '../components/ui/tokens.css';
 
+/* The tour's bar in the house look (lib/vetrina draws it, and knows no brand): a raised panel like a popover, with
+ * Pause and Stop as outline buttons and Continue as the filled one. Unlayered, so it beats the library's defaults.
+ * The sign that a tour is starting (lib/tour-starting.ts) reads the same values. */
+:root {
+	--vt-font: var(--font-body);
+	--vt-caption-bg: var(--ctl-surface);
+	--vt-caption-ink: var(--ctl-ink-strong);
+	--vt-caption-hint: var(--ctl-ink-muted);
+	--vt-caption-scrim: var(--ctl-surface);
+	--vt-caption-radius: var(--ctl-radius-xl);
+	--vt-caption-border: 1px solid var(--ctl-line);
+	--vt-caption-shadow: var(--ctl-shadow-lg);
+	--vt-exit-bg: var(--ctl-surface);
+	--vt-exit-ink: var(--ctl-ink-strong);
+	--vt-exit-hover: var(--ctl-hover);
+	--vt-go-bg: var(--ctl-fill);
+	--vt-go-ink: var(--ctl-on-fill);
+	--vt-go-hover: var(--ctl-fill-hover);
+	--vt-control-radius: var(--ctl-radius-md);
+	--vt-control-border: 1px solid var(--ctl-line);
+	--vt-control-font: var(--ctl-font-weight) var(--ctl-font-size) / 1 var(--ctl-font);
+	--vt-control-focus: var(--ctl-focus-width) solid var(--ctl-ring-edge);
+}
+
+
 :root {
 	/* Compose's gold: the accent with a fifth of the heading ink, so its word clears AA on the bar AND on the
 	 * selected chip in every palette and mode (measured: 5.23:1 at worst, laguna light; plain --accent fell to

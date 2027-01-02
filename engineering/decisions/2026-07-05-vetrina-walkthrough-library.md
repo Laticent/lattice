@@ -404,6 +404,11 @@ lesson on a desktop, a phone and a tablet held both ways.
 demand, 3 to 5 s on a slow connection, and until then nothing showed that the press was taken. `docs/src/lib/tour-starting.ts`
 puts a small bar there with Stop until the tour's own bar comes. It is not part of the library, which is what is loading.
 
+**The buttons look like the app they run in.** The owner tried them on a phone and found them off brand: dark see-through
+pills in every theme. Vetrina still knows no brand. It gained `--vt-*` tokens for the font, the bar's edge and the
+buttons, and the docs site sets them from the control layer (`--ctl-*`) in `docs/src/styles/tailwind.css`. An app that
+sets nothing keeps the pills.
+
 **Known limits.** A frame from another origin cannot be listened to, so it takes no presses during a run. A listener the host put on
 `window` in the capture phase before the run started sees the event first.
 
