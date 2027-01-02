@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T00:52:26Z
+updated: 2027-01-02T01:15:11Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -17,7 +17,7 @@ unblocks: 1.0.0 (#3449)
 
 ## Where it stands
 All six Studio tours have a phone and a tablet version, and one test runs every tour on phone, tablet and desktop, both ways up. Everything is pushed.
-With #4907 at `7b538fb` merged in, 185 of 188 browser tests passed. The three failures, all in WebKit, came from pointing at a panel before it had slid in and closing a late one too soon; `450271f` fixes both, and its WebKit reruns on a busy machine are going. Still owed after #4907's last push: one full run and the WebKit practice of the iPhone and iPad script.
+With #4907 at `7b538fb` merged in, 185 of 188 browser tests passed. The three failures, all in WebKit, came from pointing at a panel before it had slid in and closing a late one too soon; `450271f` fixes both. The step test also undercounted time on a busy machine; that is corrected, and it still fails when panels close after a second or the cursor stays on a title. WebKit repeats on a busy machine are going. Still owed after #4907's last push: one full run and the WebKit practice of the iPhone and iPad script.
 Unverified: the iPhone and iPad Simulator, and real devices.
 
 ## Open questions
