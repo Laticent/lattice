@@ -36,6 +36,11 @@ on:
       - '.github/workflows/studio-test-publish.yml'
       - '.github/actions/publish-studio/**'
   workflow_dispatch:
+    inputs:
+      take_away:
+        description: Old files to take offline, by name, separated by spaces (_astro/name.hash.js, a start with *, or all). Usually empty.
+        required: false
+        type: string
 
 # One publish at a time; let an in-progress one finish, as docs.yml does. Its own group: a push to main must never
 # replace a release that waits for its turn in studio-publish.yml's.
@@ -85,3 +90,4 @@ jobs:
         with:
           target: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          take-away: ${{ inputs.take_away }}

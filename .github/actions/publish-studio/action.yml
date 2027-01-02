@@ -11,6 +11,9 @@ inputs:
   cloudflare-token:
     description: The CLOUDFLARE_API_TOKEN secret
     required: true
+  take-away:
+    description: Old files not to keep any longer, by name (RELEASE.md, "The Studio")
+    default: ''
 runs:
   using: composite
   steps:
@@ -56,6 +59,16 @@ runs:
       env:
         FLAG: ${{ steps.to.outputs.flag }}
       run: node docs/scripts/stage-studio-origin.mjs $FLAG
+
+    # A Studio that is open during this publish goes on loading its own version's files for 30 days. This step never stops a
+    # publish: what it cannot fetch is left out, and the summary says so.
+    - name: Keep the files of earlier versions
+      shell: bash
+      continue-on-error: true
+      env:
+        TARGET: ${{ inputs.target }}
+        TAKE_AWAY: ${{ inputs.take-away }}
+      run: node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY"
 
     # `main` is the project's production branch, so `--branch=main` is feybon.studio. Any other branch is a separate
     # deployment at https://<branch>.feybon-studio.pages.dev, and leaves feybon.studio alone.

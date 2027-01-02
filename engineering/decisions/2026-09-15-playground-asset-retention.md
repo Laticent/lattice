@@ -16,6 +16,11 @@ summary: >
 
 # A deploy deletes every previous playground asset hash, and an open page 404s
 
+**Update 2027-01-02, feybon.studio only.** The owner decided: a publish keeps earlier versions' files for 30 days
+(`docs/scripts/keep-old-files.mjs`, #3449). It works on the staged folder, so the build still has one engine folder and
+Option A's `assetVersion()` problem does not arise. The kept files are not on the service worker's list: a file on it is never evicted,
+so 30 days of versions would pile up in each browser. feybon.com keeps nothing, as before.
+
 **Symptom.** A tab that has been open across a deploy fails on the next asset it
 fetches. The reported instance was `theme crepuscolo (404)` after switching palette
 in the Playground. Nothing in the settings panel caused it, which is why it stayed

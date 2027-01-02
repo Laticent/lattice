@@ -30,6 +30,10 @@ on:
         description: The release to publish, as its tag (v1.0.1)
         required: true
         type: string
+      take_away:
+        description: Old files to take offline, by name, separated by spaces (_astro/name.hash.js, a start with *, or all). Usually empty.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -90,3 +94,4 @@ jobs:
         with:
           target: release
           cloudflare-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          take-away: ${{ inputs.take_away }}

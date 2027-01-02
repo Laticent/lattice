@@ -193,6 +193,11 @@ checks that the files are there again at the switch.
 server's `/` gives. **The record cannot be read within a second:** the page of the kept release, never the network's
 newest; a copy of the record sits beside the stored pages for this.
 
+**What we do until then (the owner, 2027-01-02).** Each publish keeps the files of earlier versions online for 30 days,
+at most 15,000 files in all (`docs/scripts/keep-old-files.mjs`; RELEASE.md, "The Studio"). Measured on two builds of
+2027-01-02: one that changes the engine adds 1,795 files and 59 MB, so about six versions fit. That is enough for
+releases. On the test address, busy days reach the limit before the 30 days.
+
 **Where old files live.** At one release a week, 120 days is about 17 releases and up to 46,500 files. Cloudflare
 Pages allows [100,000 on paid plans and 20,000 on the free
 one](https://developers.cloudflare.com/pages/platform/limits/). On a paid plan each publish carries the kept files. On

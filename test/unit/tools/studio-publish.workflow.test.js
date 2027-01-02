@@ -77,6 +77,21 @@ test('the shared recipe sends each target to its own branch, and refuses any oth
   for (const bad of ['', 'main', 'Release']) assert.deepEqual(run(bad), [1, '']);
 });
 
+test('the files of earlier versions are added after staging, before the deploy, and a failure there stops nothing', () => {
+  const steps = action.runs.steps;
+  const at = (re) => steps.findIndex((s) => re.test(s.run ?? s.uses ?? ''));
+  const keep = at(/keep-old-files\.mjs/);
+  assert.ok(at(/stage-studio-origin\.mjs/) < keep && keep < at(/wrangler-action/));
+  assert.equal(steps[keep]['continue-on-error'], true);
+  // The target picks the address the old files come from, so the two addresses cannot mix.
+  assert.deepEqual(steps[keep].env, { TARGET: '${{ inputs.target }}', TAKE_AWAY: '${{ inputs.take-away }}' });
+  assert.equal(steps[keep].run, 'node docs/scripts/keep-old-files.mjs "$TARGET" --take-away "$TAKE_AWAY"');
+  for (const wf of [release, toTest]) {
+    assert.equal(wf.on.workflow_dispatch.inputs.take_away.required, false);
+    assert.equal(publishStep(wf).with['take-away'], '${{ inputs.take_away }}');
+  }
+});
+
 test('the workflows that start each other use the titles that exist', () => {
   assert.deepEqual(release.on.workflow_run.workflows, [npmRelease.name]);
   for (const name of [release.name, toTest.name]) assert.ok(live.on.workflow_run.workflows.includes(name), name);

@@ -248,6 +248,8 @@ the name "Feybon Test", `+test` in the version, and `noindex`. Its decks are its
 own. A release publishes its tag to feybon.studio (`studio-publish.yml`; RELEASE.md
 § The Studio). feybon.com still follows `main`. To stage the test copy locally:
 `node docs/scripts/stage-studio-origin.mjs --test` after the build.
+Both addresses keep the files of earlier versions for 30 days, each its own
+(`docs/scripts/keep-old-files.mjs`; RELEASE.md § The Studio).
 
 **Two origins, one build.** `npm run build` writes the whole site, `/studio/`
 included, and two staging scripts cut it for its two hosts:

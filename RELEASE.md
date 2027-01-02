@@ -693,6 +693,16 @@ feybon.studio changes only with a release. A push to `main` goes to the test add
   its decks. The repair is the next release. Until then, do not re-run that release's runs: that publishes it again.
   Never roll back to a build whose page names no version (in its source, `feybon-build`; builds up to early January
   2027): the publish cannot compare with it, and stops until a build that names one is live.
+- **Old files stay online for 30 days** after their version was replaced, so a Studio that is open during a publish can
+  still load its own parts. Opening or reloading always gets the newest version. The limit is 15,000 files, the oldest go
+  first; a release that changes the engine adds about 1,800, so about six fit. If old files cannot be fetched, the publish
+  goes out without them and the run's summary says so (`docs/scripts/keep-old-files.mjs`).
+- **To take a bad old file offline at once:** publish the fix first. Then run the publish by hand with the version that is
+  live, and name the file under "Old files to take offline": `_astro/Panel.a1b2c3d4.js`, a start like
+  `playground/v/b5c60392ef73/*`, or `all`. The summary says how many went. Then purge the file in Cloudflare (Caching →
+  Purge Cache), or its cache can go on answering. Two copies stay out of reach: one a browser has already stored, and the
+  one at the old deployment's own address, until you delete that deployment. A rollback to a version that had the file
+  brings it back.
 - **Never re-run an old "Publish the Studio" run that a push started** (before rc.3). A re-run uses the old workflow and
   would put that day's build on feybon.studio. GitHub allows it for 30 days.
 
