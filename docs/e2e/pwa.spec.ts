@@ -70,6 +70,10 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 		// Unvisited page → the branded offline fallback.
 		await page.goto(`${origin}/never-visited-while-online/`);
 		await expect(page.getByRole('heading', { name: "You're offline" })).toBeVisible();
+		// In our own fonts, which the worker saved beside the page.
+		await expect
+			.poll(() => page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')).sort()))
+			.toEqual(['Outfit', 'Playfair Display']);
 	} finally {
 		server.closeAllConnections();
 		server.close();

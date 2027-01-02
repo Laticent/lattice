@@ -1,0 +1,71 @@
+---
+// THE OFFLINE PAGE (/offline/), which the service worker (docs/public/sw.js) answers with when a page is in neither the
+// network nor its store. A directory page, not offline.html: Cloudflare Pages redirects *.html, and a redirected answer
+// cannot be replayed for a navigation.
+//
+// IT MUST DRAW WITH NOTHING ELSE SAVED. Everything it needs is in this one file: the colors, the button, and the mark as
+// SVG in the page (a copy of public/feybon-mark-min.svg; an <img> would need a second saved file). The two fonts are the
+// one exception. The worker saves them beside the page (`saveOffline`), and without them the page falls back.
+//
+// The default palette only, light or dark as the person chose on the site, else as the device is set. Every palette
+// would be 80 KB.
+import { HOUSE, HOUSE_BODY, HOUSE_BUTTON, HOUSE_DISPLAY } from '../../lib/house-look.js';
+import outfitUrl from '../../playground/fonts/outfit-600.woff2?url';
+import playfairUrl from '../../playground/fonts/playfair-display-700.woff2?url';
+
+const vars = (mode: 'light' | 'dark') => `color-scheme:${mode};${Object.entries(HOUSE[mode]).map(([k, v]) => `--${k}:${v};`).join('')}--bond:${mode === 'light' ? '#003D66' : '#4FA8DA'};`;
+const css = `
+@font-face{font-family:Outfit;font-weight:100 900;font-display:swap;src:url("${outfitUrl}") format("woff2")}
+@font-face{font-family:'Playfair Display';font-weight:400 900;font-display:swap;src:url("${playfairUrl}") format("woff2")}
+:root{${vars('light')}}
+@media (prefers-color-scheme:dark){:root{${vars('dark')}}}
+:root[data-mode="light"]{${vars('light')}}
+:root[data-mode="dark"]{${vars('dark')}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--text-body);font:400 16px/1.6 ${HOUSE_BODY};text-align:center}
+main{box-sizing:border-box;width:100%;max-width:32rem;padding:32px 24px;display:grid;justify-items:center;gap:16px}
+.mark{width:72px;height:72px}
+h1{margin:0;font:700 32px/1.2 ${HOUSE_DISPLAY};letter-spacing:-.01em;color:var(--text-heading)}
+p{margin:0}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding-top:8px}
+.btn{${HOUSE_BUTTON}font-family:inherit;border:1px solid var(--border);background:var(--bg);color:var(--text-heading)}
+.btn.first{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.btn:hover{text-decoration:underline}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bond{stroke:var(--bond)}.halo{fill:var(--bg)}
+`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Offline — Feybon</title>
+		<link rel="preload" href={outfitUrl} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={playfairUrl} as="font" type="font/woff2" crossorigin />
+		<script is:inline>
+			try {
+				var mode = localStorage.getItem('feybon-docs-mode');
+				if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-mode', mode);
+			} catch (e) {}
+		</script>
+		<style is:inline set:html={css} />
+	</head>
+	<body>
+		<main>
+			<svg class="mark" aria-hidden="true" viewBox="0 0 128 128" fill="none"><g transform="rotate(45 64 64)" stroke-linecap="round"><line x1="31" y1="31" x2="97" y2="31" stroke="#003D66" class="bond" stroke-width="6.4"/><line x1="97" y1="31" x2="97" y2="97" stroke="#003D66" class="bond" stroke-width="6.4"/><line x1="97" y1="97" x2="31" y2="97" stroke="#003D66" class="bond" stroke-width="6.4"/><line x1="31" y1="97" x2="31" y2="31" stroke="#003D66" class="bond" stroke-width="6.4"/></g><circle cx="64.0" cy="17.3" r="12.7" fill="#FAF7F2" class="halo"/><circle cx="64.0" cy="17.3" r="11.0" fill="#5B86B8"/><circle cx="110.7" cy="64.0" r="12.7" fill="#FAF7F2" class="halo"/><circle cx="110.7" cy="64.0" r="11.0" fill="#A8628A"/><circle cx="64.0" cy="110.7" r="12.7" fill="#FAF7F2" class="halo"/><circle cx="64.0" cy="110.7" r="11.0" fill="#D08C42"/><circle cx="17.3" cy="64.0" r="12.7" fill="#FAF7F2" class="halo"/><circle cx="17.3" cy="64.0" r="11.0" fill="#7B72C0"/><circle cx="64.0" cy="64.0" r="16.2" fill="#FAF7F2" class="halo"/><circle cx="64.0" cy="64.0" r="14.0" fill="#C8A040"/><circle cx="64.0" cy="64.0" r="10.4" fill="none" stroke="#7A5A10" stroke-width="1.5" opacity="0.55"/></svg>
+			<h1>You're offline</h1>
+			<p>This page isn't saved on this device. Pages you've opened before still work without a connection.</p>
+			<div class="row">
+				<button class="btn first" type="button" id="again">Try again</button>
+				<a class="btn" href="/">Go to the home page</a>
+			</div>
+		</main>
+		<script is:inline>
+			document.getElementById('again').addEventListener('click', function () {
+				location.reload();
+			});
+		</script>
+	</body>
+</html>

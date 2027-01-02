@@ -172,7 +172,7 @@ for (const c of PROVIDER_CASES) {
 		await preview.locator('a.video-poster').click();
 		await expect(page.locator('.pg-video-modal[role="dialog"] iframe')).toHaveAttribute('src', c.embed, { timeout: 15_000 });
 		// A tracker-blocking browser can blank the frame unseen, so the way out is always on screen.
-		await expect(page.locator('.pg-video-modal a[target="_blank"]')).toHaveText(`Not playing? Open on ${c.label} ↗`);
+		await expect(page.locator('.pg-video-modal a[target="_blank"]')).toHaveText(`Not playing? Open on ${c.label}`);
 		await expect(page.locator('.pg-video-modal a[target="_blank"]')).toHaveAttribute('href', c.watch);
 	});
 }

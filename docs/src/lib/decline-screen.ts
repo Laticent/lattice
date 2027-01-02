@@ -9,6 +9,7 @@
 
 import { floorSummary } from './browser-floor';
 import { continueAnyway, ensureDeviceTier, type TierState } from './device-tier';
+import { HOUSE_BUTTON } from './house-look.js';
 import { browserName, reportRows, reportText } from './system-report';
 
 const SCREEN_ID = 'feybon-device-decline';
@@ -93,7 +94,7 @@ function setAppInert(on: boolean): void {
 }
 let focusBefore: Element | null = null;
 
-const BUTTON = 'font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;cursor:pointer;';
+const BUTTON = `font-family:inherit;${HOUSE_BUTTON}`;
 
 export function showDecline(): void {
 	if (document.getElementById(SCREEN_ID)) return;
@@ -115,7 +116,7 @@ export function showDecline(): void {
 	screen.dataset.testid = 'device-decline';
 
 	const card = el('div', 'max-width:34rem;display:flex;flex-direction:column;gap:14px;');
-	const title = el('h1', 'margin:0;font-size:clamp(22px,4vw,28px);line-height:1.2;font-weight:700;color:var(--text-heading,CanvasText);outline:none;', "Feybon can't run well in this browser.");
+	const title = el('h1', 'margin:0;font-size:clamp(22px,4vw,28px);line-height:1.2;font-weight:700;font-family:var(--font-display,Georgia,serif);color:var(--text-heading,CanvasText);outline:none;', "Feybon can't run well in this browser.");
 	title.id = `${SCREEN_ID}-title`;
 	title.tabIndex = -1;
 	const leadP = el('p', 'margin:0;font:inherit;font-size:16px;line-height:1.5;', lead);
@@ -136,7 +137,7 @@ export function showDecline(): void {
 			},
 		);
 	});
-	const go = el('button', `${BUTTON}background:none;border:0;padding:9px 2px;color:var(--text-body,CanvasText);text-decoration:underline;text-underline-offset:3px;font-weight:500;`, 'Continue anyway');
+	const go = el('button', `${BUTTON}background:none;border:0;padding:10px 2px;color:var(--text-body,CanvasText);text-decoration:underline;text-underline-offset:3px;`, 'Continue anyway');
 	go.type = 'button';
 	go.addEventListener('click', () => {
 		continueAnyway(sessionStore());
