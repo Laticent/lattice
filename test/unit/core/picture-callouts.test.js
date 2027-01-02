@@ -355,3 +355,14 @@ test('callouts take the deck chart faces', () => {
   assert.match(css, /section > \.picture-callouts \{[^}]*font-family: var\(--chart-text-face\);/);
   assert.match(css, /\.picture-callout-n \{[^}]*font-family: var\(--chart-figure-face\);[^}]*tabular-nums lining-nums;/);
 });
+
+test('the preview lays its text out before it waits for the fonts, so a label is not measured in the fallback face', async () => {
+  // A face is fetched once text that uses it is laid out: `fonts.ready` read before that answers at once.
+  const order = [];
+  const documentElement = { hasAttribute: () => false, get offsetHeight() { order.push('layout'); return 0; } };
+  const fonts = { get ready() { order.push('ready'); return Promise.resolve(); } };
+  const list = { hasAttribute: () => false, parentElement: null, previousElementSibling: null, closest: () => null };
+  const root = { ownerDocument: { documentElement, fonts }, querySelectorAll: (q) => (q.includes('picture-callouts') && !q.includes('grid') ? [list] : []) };
+  await require('../../../lib/transformers/picture-callouts.js').applyToDom(root);
+  assert.deepEqual(order, ['layout', 'ready']);
+});

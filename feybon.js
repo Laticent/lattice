@@ -3603,7 +3603,8 @@ if (hasFlowchart) {
 }
 
 // A picture's callouts (lib/core/picture-callouts.js): the page's placer, embedded only when a slide has some, so every
-// other export stays the size it was. It places once fonts are ready, and again on `resize`: a reader's resize (a trusted
+// other export stays the size it was. It asks for every face and places once they are in (`fonts.ready` alone can answer
+// before the page has asked for any, and a label then kept the fallback face's width), and again on `resize`: a reader's resize (a trusted
 // event) places once, from an animation frame callback in the same rendering update, after the frame's other resize
 // listeners have moved things; a resize this file
 // dispatches (equalizeCardTagsInPage) places at once, so the PDF capture never races it. The size, ink and snapped rings
@@ -3613,7 +3614,7 @@ const HAS_PICTURE_CALLOUTS = highlightedSlides.some((s) => s.includes('class="pi
 if (CALLOUT_GRID || HAS_PICTURE_CALLOUTS) {
   try {
     const { PICTURE_CALLOUTS_IIFE } = require('./lib/export/picture-callouts-page.generated.js');
-    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__feybonPictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();addEventListener('resize',onResize)})();\n</script>`;
+    pictureCalloutsScript = `${ENGINE_SCRIPT_OPEN}\n${PICTURE_CALLOUTS_IIFE}\n(function(){var P=globalThis.__feybonPictureCallouts;if(!P)return;var f=0;function go(){P.placeAll(document)${CALLOUT_GRID ? ';P.drawGrids(document)' : ''}}function onResize(e){if(!e.isTrusted)return go();if(!f)f=requestAnimationFrame(function(){f=0;go()})}if(document.fonts)(${SETTLE_FONTS_SRC})(document.fonts,2000).then(go,go);else go();addEventListener('resize',onResize)})();\n</script>`;
   } catch (_e) {
     console.warn('  ⚠ the picture-callout placer is not built (run npm run build) — callouts on pictures export as a list a reader hears but cannot see.');
   }

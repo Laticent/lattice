@@ -467,6 +467,9 @@ section > .picture-callouts > .picture-callout > .picture-callout-text,
 /* A chip: a plate on the photo, number first, on every composition. Near-opaque and ringed with the hairline, so it
  * reads on a light screenshot as well as a dark photo, and in a PDF, which draws no backdrop blur. */
 section > .picture-callouts[data-style="chip"] > .picture-callout {
+  /* The placer sets the width it measured, padding included; the cap is the words' 16em and the padding. */
+  box-sizing: border-box;
+  max-inline-size: calc(16em + 0.35em + 0.75em);
   padding: 0.35em 0.75em 0.35em 0.35em;
   border-radius: var(--radius-full);
   background: color-mix(in oklab, var(--bg) 94%, transparent);
@@ -498,6 +501,8 @@ section > .picture-callouts[data-style="pin"] > .picture-callout { position: sta
 /* A pill: the number sits inside it, inset by the same space on every side, both centered on one line (owner,
  * 2026-12-12). The end padding is a little wider than the number's inset so the words breathe. */
 section > .picture-callouts:is([data-style="leader"], [data-placing]) > .picture-callout:is([data-look="plate"], [data-look="tag"]) {
+  box-sizing: border-box;
+  max-inline-size: calc(16em + 0.3em + 0.95em); /* the words' 16em and the padding */
   gap: 0.45em;
   padding-block: 0.3em;
   padding-inline: 0.3em 0.95em;
