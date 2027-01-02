@@ -50,6 +50,9 @@ export const SPOKEN_TOURS: readonly string[] = TOURS.map((t) => t.id);
 
 export const tourMeta = (id: string): TourMeta => TOURS.find((t) => t.id === id) ?? TOURS[0];
 
+/** The tour after this one; null after the last. */
+export const nextTour = (id: string): TourMeta | null => TOURS.find((t) => t.id === tourMeta(id).next) ?? null;
+
 /** The scripts, fetched on the first start: they and the storyboard engine they compile to stay
  *  out of the Studio's startup bundle. */
 export const loadTours = (): Promise<typeof import('./build')> => import('./build');

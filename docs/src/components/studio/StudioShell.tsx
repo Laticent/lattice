@@ -218,7 +218,7 @@ import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type Switc
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 import { DEGRADED_TOAST_MS } from './toast-duration';
-import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
+import { DEFAULT_TOUR, nextTour, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 import type { UndoDoorbell } from './undo-doorbell';
@@ -4611,8 +4611,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const testWelcomeSound = React.useCallback(async () => (await (tourVoiceRef.current ?? loadTourVoice())).testTourSound(), [loadTourVoice]);
 	// The end card for the tour that just ended: its heading, and the tour after it (none = the lessons).
-	const nextId = tourMeta(endTour).next;
-	const tourAfter = nextId ? tourMeta(nextId) : null;
+	const tourAfter = nextTour(endTour);
 	const endCard = React.useMemo(() => ({ title: tourMeta(endTour).endTitle ?? 'That’s the tour', next: tourAfter }), [endTour, tourAfter]);
 	const startNextTour = React.useCallback(() => {
 		if (!tourAfter) return;

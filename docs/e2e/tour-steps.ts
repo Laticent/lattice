@@ -53,114 +53,127 @@ const EDITOR = /studio-pane-editor/;
 const PREVIEW = /studio-pane-preview/;
 const PRESENT = 'Present';
 
-function script(tour: Tour, device: Device): Row[] {
+/** What a script needs to know about the screen it runs on. */
+const layout = (device: Device) => {
 	const phone = device === 'phone';
-	const wide = device === 'tabletSideways' || device === 'desktop';
-	const touch = device !== 'desktop';
-	const narrow = device === 'tabletNarrow';
-	const menu = /^(Menu|More controls)\b/;
-	// A phone's sheet holds both scopes under one name; beside the slide the heading names the scope.
-	const deckTitle = phone ? 'Settings' : 'Deck settings';
-	const slideTitle = phone ? 'Settings' : 'Slide settings';
-	switch (tour) {
-		case 'welcome': {
-			const write: Row = { says: 'This is where you write, the way', at: phone ? /Compose — rich editor/ : EDITOR };
-			const layout: Row = { says: 'The name above each slide is its layout', at: /^Layout: / };
-			const source: Row = { says: 'Want the Markdown itself? Source', at: /Markdown source/ };
-			const preview: Row = { says: 'And here is the result', at: PREVIEW };
-			const strip: Row[] = [
-				{ says: 'Every slide in your deck lives in this strip', at: /Slide navigator/, slides: [1, 3] },
-				{ says: 'New slide brings you', at: /^New slide/ },
-			];
-			const look: Row = { says: 'Deck settings hold the palette', at: /Choose deck palette/, open: deckTitle, menu: !phone && !wide };
-			const posture: Row = { says: 'Read shows only the slides', at: /(Read|Write|Craft) — / };
-			const ends: Row[] = [
-				{ says: 'When you’re ready, Present plays', at: /^Present/, menu: narrow },
-				{ says: 'Everything you can send someone lives under Share', at: /^Share/, menu: narrow },
-				{ says: 'That is the whole shape of it' },
-			];
-			if (phone) return [{ says: 'Welcome to Feybon' }, write, layout, source, preview, ...strip, look, { says: 'Search finds everything', at: /^Search/, open: 'Menu', menu: true }, ...ends];
-			const tools: Row[] = wide ? [{ says: 'Reshape shows', at: /^Reshape slide/ }, source, { says: 'Some problems have one sure fix', at: /^Fix all issues/ }] : [layout, source];
-			return [{ says: 'Welcome to Feybon' }, write, preview, ...strip, ...tools, posture, look, { says: 'Search finds everything', at: /^Search/ }, ...ends];
-		}
-		case 'read':
-			return [
-				{ says: 'This is Read' },
-				{ says: 'The strip along the bottom', at: /Slide navigator/, slides: [1, 3] },
-				{ says: 'Light and dark are in the menu', at: /^Dark/, open: 'Menu', menu: true },
-				{ says: 'Read as an article turns', at: /^Read as an article/, article: true },
-				{ says: 'Back to the deck', at: /^Back to the deck/ },
-				{ says: 'And Edit this slide', at: /^Edit this slide/ },
-				{ says: 'Present and Share are', at: /^Present/, menu: narrow },
-				{ says: 'That is Read' },
-			];
-		case 'craft': {
-			const deck: Row = { says: 'Deck settings change the whole deck', at: wide ? /^Deck scope/ : /^Slide & deck/, open: deckTitle, menu: !phone && !wide };
-			const slide: Row = { says: 'Slide settings change the slide', at: wide ? /^Slide settings/ : /^Slide scope/, open: slideTitle };
-			const tail: Row[] = [
-				{ says: 'Version history keeps', at: /^Version history/, open: 'Version history', menu: true },
-				{ says: 'And Settings is your workspace', at: /^Settings/, open: 'Settings', menu: true },
-				{ says: 'That is every panel' },
-			];
-			const named = (bar: RegExp, row: RegExp) => (wide ? bar : row);
-			return [
-				{ says: phone ? 'This is the full workshop' : 'This is Craft', at: phone || wide ? /^Toggle Coach/ : menu },
-				{ says: 'Coach reads your deck', at: phone || wide ? /^Toggle Coach/ : /^Coach/, open: 'Coach', menu: !phone && !wide },
-				{ says: 'Chat is the assistant', at: phone || wide ? /^Toggle Chat/ : /^Chat/, open: 'Chat', menu: !phone && !wide },
-				{ says: 'Live lets you', at: named(/^Toggle Live/, /^Live/), open: 'Live', menu: !wide },
-				{ says: 'Library holds', at: named(/^Open Library/, /^Library/), open: 'Library', menu: !wide },
-				{ says: 'Views are for', at: named(/^Toggle Reader views/, /^Reader views/), open: 'Reader views', menu: !wide },
-				...(wide ? [slide, deck] : [deck, slide]),
-				...tail,
-			];
-		}
-		case 'present':
-			return [
-				{ says: 'Present plays your deck full screen', at: /^Present/, open: PRESENT, part: true, menu: narrow },
-				{ says: touch ? 'Swipe to move' : 'Move with the arrow keys', at: /^Next slide/, open: PRESENT, slides: [1, 2] },
-				{ says: 'Slides', at: /^Slides/, open: PRESENT },
-				{ says: 'Venue sets', at: /^Venue/, open: PRESENT },
-				{ says: 'Rehearse is', at: /^Rehearse/, open: PRESENT },
-				{ says: 'Fullscreen', at: /^Fullscreen/, open: PRESENT },
-				{ says: 'Captions show', at: /^Captions/, open: PRESENT },
-				{ says: 'The rail shows', at: /^Progress rail/, open: PRESENT },
-				{ says: touch ? 'Press the X' : 'Click the X', at: /^Exit present/, open: PRESENT, part: true },
-				{ says: 'That is Present' },
-			];
-		case 'share': {
-			const row = (says: string, at: RegExp): Row => ({ says, at, open: 'Share' });
-			return [
-				{ ...row('Share is where', /^Share/), menu: narrow },
-				row('Collaborate live', /^Collaborate live/),
-				row('Present link', /^Present link/),
-				row('PDF gives', /^PDF/),
-				row('PowerPoint and', /^PowerPoint/),
-				row('Images gives', /^Images/),
-				row('Print deck', /^Print deck/),
-				row('Webpage is', /^Webpage/),
-				row('Captions makes', /^Captions/),
-				row('Below that is the source', /^Markdown/),
-				{ says: 'That is everything you need' },
-			];
-		}
-		case 'first-look': {
-			const compose = phone ? /Compose — rich editor/ : EDITOR;
-			const result = phone ? /^Preview|studio-pane-preview/ : PREVIEW;
-			return [
-				{ says: 'The Studio builds' },
-				{ says: 'Start with a blank deck', at: /You tell the story/ },
-				{ says: '…“My First Deck.”', at: /New deck/ },
-				{ says: 'Three lines of Markdown', at: compose },
-				{ says: '…a boardroom title', at: result, draws: /Q4 Board Update/ },
-				{ says: 'One number that matters', at: compose },
-				{ says: 'The whole slide is the metric', at: result, draws: /127%/ },
-				{ says: 'A few values in a list', at: compose },
-				{ says: '…and the engine draws the chart', at: result, draws: /Where the platform bet is paying off/ },
-				{ says: 'That fast', draws: /Where the platform bet is paying off/ },
-			];
-		}
-	}
+	return {
+		phone,
+		wide: device === 'tabletSideways' || device === 'desktop',
+		touch: device !== 'desktop',
+		narrow: device === 'tabletNarrow',
+		// A phone's sheet holds both scopes under one name; beside the slide the heading names the scope.
+		deckTitle: phone ? 'Settings' : 'Deck settings',
+		slideTitle: phone ? 'Settings' : 'Slide settings',
+	};
+};
+type Layout = ReturnType<typeof layout>;
+
+function welcomeRows({ phone, wide, narrow, deckTitle }: Layout): Row[] {
+	const write: Row = { says: 'This is where you write, the way', at: phone ? /Compose — rich editor/ : EDITOR };
+	const names: Row = { says: 'The name above each slide is its layout', at: /^Layout: / };
+	const source: Row = { says: 'Want the Markdown itself? Source', at: /Markdown source/ };
+	const preview: Row = { says: 'And here is the result', at: PREVIEW };
+	const strip: Row[] = [
+		{ says: 'Every slide in your deck lives in this strip', at: /Slide navigator/, slides: [1, 3] },
+		{ says: 'New slide brings you', at: /^New slide/ },
+	];
+	const look: Row = { says: 'Deck settings hold the palette', at: /Choose deck palette/, open: deckTitle, menu: !phone && !wide };
+	const posture: Row = { says: 'Read shows only the slides', at: /(Read|Write|Craft) — / };
+	const ends: Row[] = [
+		{ says: 'When you’re ready, Present plays', at: /^Present/, menu: narrow },
+		{ says: 'Everything you can send someone lives under Share', at: /^Share/, menu: narrow },
+		{ says: 'That is the whole shape of it' },
+	];
+	if (phone) return [{ says: 'Welcome to Feybon' }, write, names, source, preview, ...strip, look, { says: 'Search finds everything', at: /^Search/, open: 'Menu', menu: true }, ...ends];
+	const tools: Row[] = wide ? [{ says: 'Reshape shows', at: /^Reshape slide/ }, source, { says: 'Some problems have one sure fix', at: /^Fix all issues/ }] : [names, source];
+	return [{ says: 'Welcome to Feybon' }, write, preview, ...strip, ...tools, posture, look, { says: 'Search finds everything', at: /^Search/ }, ...ends];
 }
+
+function readRows({ narrow }: Layout): Row[] {
+	return [
+		{ says: 'This is Read' },
+		{ says: 'The strip along the bottom', at: /Slide navigator/, slides: [1, 3] },
+		{ says: 'Light and dark are in the menu', at: /^Dark/, open: 'Menu', menu: true },
+		{ says: 'Read as an article turns', at: /^Read as an article/, article: true },
+		{ says: 'Back to the deck', at: /^Back to the deck/ },
+		{ says: 'And Edit this slide', at: /^Edit this slide/ },
+		{ says: 'Present and Share are', at: /^Present/, menu: narrow },
+		{ says: 'That is Read' },
+	];
+}
+
+function craftRows({ phone, wide, deckTitle, slideTitle }: Layout): Row[] {
+	const deck: Row = { says: 'Deck settings change the whole deck', at: wide ? /^Deck scope/ : /^Slide & deck/, open: deckTitle, menu: !phone && !wide };
+	const slide: Row = { says: 'Slide settings change the slide', at: wide ? /^Slide settings/ : /^Slide scope/, open: slideTitle };
+	const tail: Row[] = [
+		{ says: 'Version history keeps', at: /^Version history/, open: 'Version history', menu: true },
+		{ says: 'And Settings is your workspace', at: /^Settings/, open: 'Settings', menu: true },
+		{ says: 'That is every panel' },
+	];
+	const named = (bar: RegExp, row: RegExp) => (wide ? bar : row);
+	return [
+		{ says: phone ? 'This is the full workshop' : 'This is Craft', at: phone || wide ? /^Toggle Coach/ : /^(Menu|More controls)\b/ },
+		{ says: 'Coach reads your deck', at: phone || wide ? /^Toggle Coach/ : /^Coach/, open: 'Coach', menu: !phone && !wide },
+		{ says: 'Chat is the assistant', at: phone || wide ? /^Toggle Chat/ : /^Chat/, open: 'Chat', menu: !phone && !wide },
+		{ says: 'Live lets you', at: named(/^Toggle Live/, /^Live/), open: 'Live', menu: !wide },
+		{ says: 'Library holds', at: named(/^Open Library/, /^Library/), open: 'Library', menu: !wide },
+		{ says: 'Views are for', at: named(/^Toggle Reader views/, /^Reader views/), open: 'Reader views', menu: !wide },
+		...(wide ? [slide, deck] : [deck, slide]),
+		...tail,
+	];
+}
+
+function presentRows({ touch, narrow }: Layout): Row[] {
+	return [
+		{ says: 'Present plays your deck full screen', at: /^Present/, open: PRESENT, part: true, menu: narrow },
+		{ says: touch ? 'Swipe to move' : 'Move with the arrow keys', at: /^Next slide/, open: PRESENT, slides: [1, 2] },
+		{ says: 'Slides', at: /^Slides/, open: PRESENT },
+		{ says: 'Venue sets', at: /^Venue/, open: PRESENT },
+		{ says: 'Rehearse is', at: /^Rehearse/, open: PRESENT },
+		{ says: 'Fullscreen', at: /^Fullscreen/, open: PRESENT },
+		{ says: 'Captions show', at: /^Captions/, open: PRESENT },
+		{ says: 'The rail shows', at: /^Progress rail/, open: PRESENT },
+		{ says: touch ? 'Press the X' : 'Click the X', at: /^Exit present/, open: PRESENT, part: true },
+		{ says: 'That is Present' },
+	];
+}
+
+function shareRows({ narrow }: Layout): Row[] {
+	const row = (says: string, at: RegExp): Row => ({ says, at, open: 'Share' });
+	return [
+		{ ...row('Share is where', /^Share/), menu: narrow },
+		row('Collaborate live', /^Collaborate live/),
+		row('Present link', /^Present link/),
+		row('PDF gives', /^PDF/),
+		row('PowerPoint and', /^PowerPoint/),
+		row('Images gives', /^Images/),
+		row('Print deck', /^Print deck/),
+		row('Webpage is', /^Webpage/),
+		row('Captions makes', /^Captions/),
+		row('Below that is the source', /^Markdown/),
+		{ says: 'That is everything you need' },
+	];
+}
+
+function firstLookRows({ phone }: Layout): Row[] {
+	const compose = phone ? /Compose — rich editor/ : EDITOR;
+	const result = phone ? /^Preview|studio-pane-preview/ : PREVIEW;
+	return [
+		{ says: 'The Studio builds' },
+		{ says: 'Start with a blank deck', at: /You tell the story/ },
+		{ says: '…“My First Deck.”', at: /New deck/ },
+		{ says: 'Three lines of Markdown', at: compose },
+		{ says: '…a boardroom title', at: result, draws: /Q4 Board Update/ },
+		{ says: 'One number that matters', at: compose },
+		{ says: 'The whole slide is the metric', at: result, draws: /127%/ },
+		{ says: 'A few values in a list', at: compose },
+		{ says: '…and the engine draws the chart', at: result, draws: /Where the platform bet is paying off/ },
+		{ says: 'That fast', draws: /Where the platform bet is paying off/ },
+	];
+}
+
+const SCRIPTS: Record<Tour, (on: Layout) => Row[]> = { welcome: welcomeRows, read: readRows, craft: craftRows, present: presentRows, share: shareRows, 'first-look': firstLookRows };
+const script = (tour: Tour, device: Device): Row[] => SCRIPTS[tour](layout(device));
 
 type Seen = {
 	say: string;
