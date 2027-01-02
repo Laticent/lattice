@@ -105,7 +105,7 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
  *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
 function warnIfShort(r: DeckMoveReport): DeckMoveReport {
 	const why = r.reasons?.length ? `: ${r.reasons.slice(0, 3).join('; ')}${r.reasons.length > 3 ? `; and ${r.reasons.length - 3} more` : ''}` : '';
-	if (r.stopped || r.failed) console.warn(`feybon: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again ${r.typedIn ? 'when the typing pauses' : 'next start'}`);
+	if (r.stopped || r.failed) console.warn(`feybon: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again ${r.typedIn ? `when the typing pauses${r.failed > r.typedIn.length ? ', the rest next start' : ''}` : 'next start'}`);
 	return r;
 }
 /** Count a deck that stayed in its key, with why. */
