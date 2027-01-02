@@ -30,6 +30,8 @@ export function installWholePage(win) {
 	// no button is under it. A page that scrolls, or has no such place, gets room at its end instead, so all of it can be scrolled clear.
 	// It writes only what changed, so a finger already on Reload finds the card as it was.
 	const place = () => {
+		// A page cut off in its head has no body yet, and no button the card could lie on.
+		if (!doc.body) return;
 		const at = line.getBoundingClientRect();
 		const gone = -root.getBoundingClientRect().top;
 		// A page pinched larger says it is less high than it is, and one whose bars have slid away the other way round.

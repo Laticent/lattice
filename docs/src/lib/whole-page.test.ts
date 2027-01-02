@@ -117,6 +117,14 @@ describe('installWholePage', () => {
 		expect(root.lastElementChild).toBe(root.ownerDocument.body);
 	});
 
+	it('shows the line, and finds no fault, on a page cut off in its head, which has no body yet', async () => {
+		const p = page();
+		p.root.ownerDocument.body.remove();
+		// A throw in the timer would end this wait.
+		await second(20);
+		expect(p.line()).not.toBeNull();
+	});
+
 	it('says nothing on a page that keeps arriving, however slowly, or whose files do', async () => {
 		for (const what of ['more', 'file'] as const) {
 			const p = page();
