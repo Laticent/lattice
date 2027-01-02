@@ -1,5 +1,5 @@
 // @vitest-environment-options { "url": "https://example.test/" }
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordEngineUrl, resetEngineBase } from './engine-base';
 import { allowSecondTries, engineCameFrom, engineModuleBase, resetEngineFolders, withSecondFolder } from './engine-module';
 import { __setEngineImportForTests, ensureEngine } from './load-engine';
@@ -45,6 +45,23 @@ describe('withSecondFolder', () => {
 		expect(asked).toEqual([ENGINE, r(1), ENGINE]);
 		allowSecondTries();
 		await expect(withSecondFolder(ENGINE, load)).resolves.toBe(r(2));
+	});
+
+	it('asks in other folders after a reload, because Safari still remembers what failed before it', async () => {
+		vi.useFakeTimers();
+		const page = async () => {
+			vi.advanceTimersByTime(500);
+			vi.resetModules();
+			const { asked, load } = loader(() => false);
+			await expect((await import('./engine-module')).withSecondFolder(ENGINE, load)).rejects.toThrow();
+			return asked[1];
+		};
+		const before = await page();
+		const after = await page();
+		vi.useRealTimers();
+		expect(before).toMatch(/\/playground\/r\d+\/v\//);
+		expect(after).toMatch(/\/playground\/r\d+\/v\//);
+		expect(after).not.toBe(before);
 	});
 
 	it('has no second folder without a service worker in charge, or for another address', async () => {

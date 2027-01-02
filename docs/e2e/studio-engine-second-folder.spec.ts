@@ -16,13 +16,15 @@ const loseOneFile = (from = '', everywhere = '') => (source: string) => {
 	if (source.split(at).length !== 2) throw new Error('sw.js no longer has one fetch listener written this way: update this edit');
 	return source.replace(
 		at,
-		`const did = { lose: '${from}', everywhere: '${everywhere}', lost: 0, second: 0, back: '' };
+		`const did = { lose: '${from}', everywhere: '${everywhere}', lost: 0, second: 0, back: '', failed: [] };
 self.addEventListener('message', (event) => { Object.assign(did, event.data); event.ports[0].postMessage(did); });
 ${at}
 	const path = new URL(event.request.url).pathname;
 	if (did.back && event.request.mode === 'navigate') did.lose = '';
+	// As real Safari does: an address that failed once fails in this tab for good, also after a reload.
+	if (did.failed.includes(path)) return event.respondWith(Response.error());
 	if (/^\\/playground\\/r[\\de]+\\/v\\//.test(path)) did.second++;
-	if (did.lose.split(' ').includes(did.everywhere ? path.replace(/\\/r[\\de]+\\//, '/') : path)) { did.lost++; return event.respondWith(Response.error()); }`,
+	if (did.lose.split(' ').includes(did.everywhere ? path.replace(/\\/r[\\de]+\\//, '/') : path)) { did.lost++; did.failed.push(path); return event.respondWith(Response.error()); }`,
 	);
 };
 /** A file only charts import, also the callout layer. */

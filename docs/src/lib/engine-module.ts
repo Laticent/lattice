@@ -21,8 +21,11 @@ import { engineBase } from './engine-base';
 const FOLDER = /\/playground\/(?:r\d+(?:e\d+)?\/)?v\//;
 /** The folder number the running engine came from, 0 for the plain one; null while none runs. */
 let engineFolder: number | null = null;
-/** The last folder number asked for. Never used twice, so no failure is remembered there. */
-let lastFolder = 0;
+/**
+ * The last folder number asked for. Never used twice, so no failure is remembered there. It starts at the time, not at 0: real
+ * Safari keeps a failure across a reload in the same tab, so the page after a Reload needs numbers the page before never used.
+ */
+let lastFolder = Date.now();
 /** The files whose second try failed too, by plain address. Each gets one, or every edit would ask for 50 files again. */
 const spent = new Set<string>();
 
