@@ -47,7 +47,13 @@
 export { embedSrc, isEmbeddable, providerShape } from '../../../lib/core/video-providers.mjs';
 
 import { embedSrc, PROVIDERS, providerFor, providerShape } from '../../../lib/core/video-providers.mjs';
+import { HOUSE_BUTTON, house, houseFont } from '../lib/house-look.js';
 import { frameGeom } from './frame-geom.js';
+
+/** A drawn icon (Lucide, ISC), never a typed glyph (HARD RULE #29). */
+const icon = (size, paths) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${paths}</svg>`;
+const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+const OPENS_A_TAB = '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>';
 
 /** A row by key — the async TikTok path and the Instagram origin check read theirs. */
 const rowFor = (key) => PROVIDERS.find((p) => p.key === key);
@@ -182,18 +188,18 @@ function play(poster) {
 				: `width:min(92vw,960px);aspect-ratio:16/9;max-height:${SHELL_ROOM};`) +
 			'border-radius:12px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);background:#000;' +
 			// Centered "Loading…" shown until the player <iframe> is added (TikTok resolve).
-			"display:grid;place-items:center;color:rgba(255,255,255,.7);font:500 14px system-ui,sans-serif;";
+			`display:grid;place-items:center;color:rgba(255,255,255,.7);font:500 14px/1.5 ${houseFont};`;
 		shell.textContent = 'Loading…';
 		const btn = document.createElement('button');
 		btn.type = 'button';
 		btn.setAttribute('aria-label', 'Close video');
-		btn.textContent = '✕';
+		btn.innerHTML = icon(16, CLOSE);
 		// On the backdrop's corner, not inside the player: TikTok draws its logo and Instagram its menu in
 		// the player's own top-right, and a button laid over either hides it and takes its taps.
 		btn.style.cssText =
 			'position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1;' +
-			'width:34px;height:34px;border:0;border-radius:50%;cursor:pointer;' +
-			'background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:34px;padding:0;';
+			'width:34px;height:34px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;' +
+			'background:rgba(0,0,0,.65);color:#fff;padding:0;';
 		btn.addEventListener('click', (e) => { e.stopPropagation(); close(); });
 		root.appendChild(btn);
 		root.appendChild(shell);
@@ -215,7 +221,7 @@ function play(poster) {
 		const foot = document.createElement('div');
 		foot.style.cssText =
 			'position:absolute;inset-inline:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 16px;display:flex;' +
-			'flex-direction:column;align-items:center;gap:4px;text-align:center;font:500 13px system-ui,sans-serif;pointer-events:none;';
+			`flex-direction:column;align-items:center;gap:4px;text-align:center;font:500 13px/1.35 ${houseFont};pointer-events:none;`;
 		const note = document.createElement('div');
 		note.setAttribute('role', 'status');
 		note.style.cssText = 'color:#fff;display:none;max-width:min(92vw,420px);';
@@ -225,8 +231,9 @@ function play(poster) {
 			out.href = href;
 			out.target = '_blank';
 			out.rel = 'noreferrer noopener';
-			out.textContent = `Not playing? Open on ${providerLabel} ↗`;
-			out.style.cssText = 'color:rgba(255,255,255,.82);text-decoration:underline;pointer-events:auto;';
+			out.textContent = `Not playing? Open on ${providerLabel}`;
+			out.insertAdjacentHTML('beforeend', icon(14, OPENS_A_TAB));
+			out.style.cssText = 'display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:underline;text-underline-offset:3px;pointer-events:auto;';
 			foot.appendChild(out);
 		}
 		root.appendChild(foot);
@@ -306,18 +313,17 @@ function play(poster) {
 			if (!modal || modal.root !== root) return;
 			foot.remove(); // this card carries its own "Open on" link
 			shell.textContent = '';
-			shell.style.background = 'rgba(6,10,18,.96)';
-			shell.style.padding = '24px';
-			shell.style.gap = '12px';
+			// A card in the page's own palette, as tall as its words: no player is coming to fill the shell.
+			shell.style.cssText = `position:relative;box-sizing:border-box;width:min(92vw,360px);display:grid;justify-items:center;gap:16px;padding:24px;border:1px solid ${house('border')};border-radius:12px;background:${house('bg')};color:${house('text-body')};font:400 16px/1.5 ${houseFont};text-align:center;`;
 			const msg = document.createElement('div');
 			msg.textContent = "Couldn't load the player here.";
-			msg.style.cssText = 'color:rgba(255,255,255,.72);font:500 14px system-ui,sans-serif;text-align:center;';
 			const a = document.createElement('a');
 			a.href = href || '#';
 			a.target = '_blank';
 			a.rel = 'noreferrer noopener';
-			a.textContent = 'Open on TikTok ↗';
-			a.style.cssText = 'color:#fff;font:600 15px system-ui,sans-serif;text-decoration:underline;';
+			a.textContent = 'Open on TikTok';
+			a.insertAdjacentHTML('beforeend', icon(16, OPENS_A_TAB));
+			a.style.cssText = `${HOUSE_BUTTON}background:${house('accent')};color:${house('on-accent')};`;
 			shell.appendChild(msg);
 			shell.appendChild(a);
 		};

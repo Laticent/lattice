@@ -31,6 +31,8 @@
 // A cross-origin stage would have forced all three to be re-implemented in
 // inline strings, which is the cost that ruled out architecture S.
 
+import { HOUSE, HOUSE_BODY } from '@/lib/house-look.js';
+import outfitUrl from '@/playground/fonts/outfit-600.woff2?url';
 import { AGENTS_MARK, agentTag, frameAgentsUrl } from '../../../../../lib/core/frame-agents.mjs';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
@@ -152,9 +154,8 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'#fey-film .feybon{margin:0;padding:0;}' +
 		// The chrome row's own typography, and it lives HERE rather than in the shared sheet
 		// on purpose: `stage-chrome.js` is injected into the console too, where a font-family
-		// would overwrite the site's. This document has no site font to inherit — the deck's
-		// registered faces belong to the SLIDE — so the audience chrome states a stack instead
-		// of silently rendering the caption crawl in the browser's serif default.
+		// would overwrite the site's. The deck's sheet brings Outfit with it (deck-render.ts
+		// `previewFontFaceCss`), so the audience chrome names the house face, with its stand-ins.
 		'#fey-chrome{position:absolute;left:0;right:0;bottom:0;z-index:30;pointer-events:none;padding:0 clamp(16px,4vw,48px) clamp(10px,1.6vh,18px);' +
 		// The chrome's PALETTE, baked in. It is not painted from the opener any more —
 		// that ran one step after the chrome first rendered, and in that window
@@ -164,7 +165,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// The opener still writes these inline for a LIVE palette change (`paintStageTokens`),
 		// and inline beats this rule, which is the ordering we want.
 		(standalone ? chromeDecls : '') +
-		"font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4;}" +
+		'font-family:' + HOUSE_BODY + ';line-height:1.4;}' +
 		// BORDER-BOX, and SCOPED to the chrome row. A bare `*{box-sizing:border-box}` would
 		// reach the deck as well, and the deck's own sheet is the authority on how the deck
 		// measures — this row is the only thing here that is ours. Without it the row's own
@@ -546,7 +547,8 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	// room watches `about:blank` for as long as the deck takes to render, which on a
 	// cold engine is seconds — and a blank white window on a projector reads as a
 	// crash. Deliberately not the chrome stylesheet: it is three lines of inline CSS
-	// so it cannot itself be waiting on anything.
+	// so it cannot itself be waiting on anything. Its words are in the house look: dark in both modes, like the
+	// letterbox that follows it, in Outfit from the file the Studio has already loaded (`swap`: the words never wait for it).
 	/** How long a written deck document has to show the agents file's mark (`watchAgents`). */
 	const AGENTS_DEADLINE_MS = 10_000;
 	let agentsTimer = 0;
@@ -554,9 +556,10 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	let unloadedDoc = '';
 	const HOLDING =
 		'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stage</title>' +
-		'<style>html,body{margin:0;height:100%;background:#15110D;color:#B6A488;' +
-		"font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center}" +
-		'p{font-size:.95rem;letter-spacing:.02em}</style></head><body id="fey-holding"><p>Preparing the stage…</p></body></html>';
+		'<style>@font-face{font-family:Outfit;font-weight:100 900;font-display:swap;src:url("' + new URL(outfitUrl, location.href).href + '") format("woff2")}' +
+		'html,body{margin:0;height:100%;background:' + HOUSE.dark.bg + ';color:' + HOUSE.dark['text-body'] + ';' +
+		'font-family:' + HOUSE_BODY + ';display:flex;align-items:center;justify-content:center}' +
+		'p{font-size:1.125rem;font-weight:500}</style></head><body id="fey-holding"><p>Preparing the stage…</p></body></html>';
 
 	/**
 	 * Is the Stage still OUR document?

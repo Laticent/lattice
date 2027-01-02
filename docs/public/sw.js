@@ -94,9 +94,24 @@ const isEngineChunk = (suffix) => /^esm\/chunk-[A-Za-z0-9_-]+\.js$/.test(suffix)
 const HASH_DIR = /\/playground\/v\/([0-9a-f]{8,})\//;
 const sameHashDir = (a, b) => a.match(HASH_DIR)?.[1] === b.match(HASH_DIR)?.[1];
 
+/** Save the offline page, then the two fonts it names, so it opens in our own type. A font that fails costs only the look. */
+async function saveOffline() {
+	const pages = await caches.open(PAGES);
+	await pages.add(OFFLINE_URL);
+	try {
+		const html = await (await pages.match(OFFLINE_URL)).text();
+		const assets = await caches.open(ASSETS);
+		const fonts = [...html.matchAll(/href="(\/_astro\/[^"]+\.woff2)"/g)].map((m) => m[1]);
+		// Each on its own: one that fails leaves the other, and the page falls back to the device's fonts.
+		await Promise.allSettled(fonts.map(async (font) => (await assets.match(font)) || assets.add(font)));
+	} catch {
+		// The page falls back to the device's own fonts.
+	}
+}
+
 self.addEventListener('install', (event) => {
 	event.waitUntil(
-		caches.open(PAGES).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()),
+		saveOffline().then(() => self.skipWaiting()),
 	);
 });
 
@@ -113,10 +128,7 @@ self.addEventListener('activate', (event) => {
 			// Re-stash the offline fallback: install runs once per worker VERSION,
 			// but storage pressure can evict the entry in between. Best-effort —
 			// an activate while offline must not reject the whole event.
-			caches
-				.open(PAGES)
-				.then((cache) => cache.add(OFFLINE_URL))
-				.catch(() => {}),
+			saveOffline().catch(() => {}),
 			// Retire the pages of routes that no longer exist. A deploy never purges the
 			// runtime page cache, so without this an offline visitor keeps being served a
 			// cached /drawing-board/ or /workbench/ instead of the redirect. Targeted, so it

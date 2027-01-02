@@ -22,6 +22,8 @@
  * control — a sighted keyboard user has to SEE it to use it, so `sr-only` alone
  * (never revealed) would be the wrong tool.
  */
+import { HOUSE_BUTTON, house, houseFont } from '../lib/house-look.js';
+
 interface Props {
 	/** The `id` of the `<main>` to jump to. Must carry `tabindex="-1"`. */
 	href?: string;
@@ -29,31 +31,15 @@ interface Props {
 	label?: string;
 }
 const { href = '#main-content', label = 'Skip to main content' } = Astro.props;
+// The rule is a string because an inline <style> takes no values, and its stand-ins are the house look's.
+const css = `
+	/* Off-screen rather than display:none / visibility:hidden: both take the link out of the tab order. */
+	.fey-skip-link { position: absolute; left: -9999px; top: 0; z-index: 9999; ${HOUSE_BUTTON} border-radius: 0 0 6px 0; background: ${house('accent')}; color: ${house('on-accent')}; font-family: ${houseFont}; }
+	/* :focus, not :focus-visible: this is only ever reached by keyboard, and a missed reveal is an invisible focused control. */
+	.fey-skip-link:focus { left: 0; outline: 2px solid ${house('on-accent')}; outline-offset: -4px; }
+`;
 ---
 
 <a class="fey-skip-link" href={href}>{label}</a>
 
-<style is:inline>
-	/* Off-screen rather than `display:none` / `visibility:hidden` — both of those
-	   remove the link from the tab order, which would defeat the whole point. */
-	.fey-skip-link {
-		position: absolute;
-		left: -9999px;
-		top: 0;
-		z-index: 9999;
-		padding: 10px 16px;
-		border-radius: 0 0 6px 0;
-		background: var(--accent, #4338ca);
-		color: var(--on-accent, #fff);
-		font: 600 14px/1.2 system-ui, sans-serif;
-		text-decoration: none;
-	}
-	/* `:focus`, not `:focus-visible` — this is only ever reached BY keyboard, and
-	   `:focus-visible` heuristics vary enough that a missed reveal means an
-	   invisible focused control. */
-	.fey-skip-link:focus {
-		left: 0;
-		outline: 2px solid var(--on-accent, #fff);
-		outline-offset: -4px;
-	}
-</style>
+<style is:inline set:html={css} />

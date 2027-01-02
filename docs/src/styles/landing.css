@@ -126,6 +126,10 @@
 }
 @keyframes db-ico-spin { to { transform: rotate(360deg); } }
 
+/* A guided tour's words (lib/vetrina) in the site's face. The library writes its own font on the layer's style attribute,
+ * which only an important rule beats; changing it there would change every exported webpage that carries the Guide. */
+.vetrina-stage { font-family: var(--font-body) !important; }
+
 /* Derived, mode-level tokens (palette-agnostic), mirroring the portal. */
 :root,
 html[data-mode='light'] {
