@@ -367,12 +367,27 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		// Each try of the move waits until a save has landed, as on a slow phone.
 		await profile.addInitScript(
 			({ deck, src }) => {
-				const w = window as unknown as { __pause?: boolean };
+				// The next save wakes the move; `__pause` lets every later try go at once.
+				const w = window as unknown as { __pause: () => void };
+				let paused = false;
+				const waiting: (() => void)[] = [];
+				const wake = () => {
+					for (const go of waiting.splice(0)) go();
+				};
+				w.__pause = () => {
+					paused = true;
+					wake();
+				};
+				const set = Storage.prototype.setItem;
+				Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+					set.call(this, k, v);
+					if (k === src) wake();
+				};
 				// On the prototype: WebKit can drop what is set on `navigator.locks` itself.
 				const real = LockManager.prototype.request as (...args: unknown[]) => Promise<unknown>;
 				LockManager.prototype.request = async function (this: LockManager, name: string, opts: LockOptions, fn: unknown) {
-					const was = localStorage.getItem(src);
-					while (name === `feybon-deck-doc:${deck}` && was !== null && !w.__pause && localStorage.getItem(src) === was) await new Promise((r) => setTimeout(r, 20));
+					if (name === `feybon-deck-doc:${deck}` && !paused && localStorage.getItem(src) !== null)
+						await new Promise<void>((done) => waiting.push(done));
 					return real.call(this, name, opts, fn);
 				} as typeof LockManager.prototype.request;
 			},
@@ -391,9 +406,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 			await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toContain(lines.at(-1));
 		}
 		expect(gaveUp, 'the move never met a save in all its tries').toBe(true);
-		await page.evaluate(() => {
-			(window as unknown as { __pause: boolean }).__pause = true;
-		});
+		await page.evaluate(() => (window as unknown as { __pause: () => void }).__pause());
 		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key), { timeout: 30_000, message: 'the deck stayed in localStorage' }).toBeNull();
 		// The vault's file has every line, once.
 		const found = async () => {
