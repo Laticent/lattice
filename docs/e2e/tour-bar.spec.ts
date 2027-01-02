@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, gotoStudio, test } from './studio-fixture';
+import { halfCoveredNow, watchHalfCovered } from './tour-half-covered';
 
 // The tour's bar holds still. Its two buttons are 44 px, side by side, and stand in the same place whatever the line is
 // and whether the tour talks or is paused (owner, 2027-01-02: icon buttons, side by side). Text enlarged on the
@@ -72,6 +73,21 @@ test('with enlarged text on the smallest phone they stand one above the other @m
 	const { toggle, stop } = await places(page);
 	expect(stop[0]).toBe(toggle[0]);
 	expect(stop[1] - toggle[1]).toBe(48);
+});
+
+// Seen 2027-01-02 on an upright tablet: part of New slide stuck out from behind the bar. On a phone the bar's foot stood on
+// the line of the slide strip.
+test('at no width does the bar cover part of a button, or touch the slide strip', async ({ page }) => {
+	await watchHalfCovered(page);
+	await onTurn(page);
+	const gap = () => page.evaluate(() => (document.querySelector('[data-strip]')?.closest('[data-tour-clear]')?.getBoundingClientRect().top ?? 0) - (document.querySelector('.vetrina-caption')?.getBoundingClientRect().bottom ?? 0));
+	const wrong: string[] = [];
+	for (const width of [320, 390, 430, 600, 699, 700, 768, 820, 900, 980, 1060, 1180, 1280, 1440]) {
+		await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 });
+		await expect.poll(gap, { message: `${width} px: the bar is 12 px or more above the strip` }).toBeGreaterThanOrEqual(11.5);
+		for (const h of await halfCoveredNow(page)) wrong.push(`${width} px: ${h}`);
+	}
+	expect(wrong).toEqual([]);
 });
 
 test("in the Playground the bar is off Prev and Next before the tour's first words @crosswidth @webkit-phone @webkit-tablet", async ({ page }) => {

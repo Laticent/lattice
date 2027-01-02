@@ -50,9 +50,11 @@ test('a tour whose recordings once failed to load speaks at its next start, with
 
 	const before = await spoken(page);
 	await start(page, 'present');
-	// It says so and stands still. Play asks again; refused again, the tour goes on with its captions.
-	await expect(line(page)).toContainText("The voice didn't load.", { timeout: 30_000 });
+	// It says so and stands still. Play asks again. Refused again, the next Play goes on without the voice.
+	await expect(line(page)).toHaveText("The voice didn't load. Press Play to try again.", { timeout: 30_000 });
 	const asked = refused;
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(line(page)).toHaveText("The voice still won't load. Press Play to go on without it.", { timeout: 30_000 });
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(line(page)).toContainText('Present plays', { timeout: 30_000 });
 	await expect(line(page)).toContainText('Move with', { timeout: 30_000 });

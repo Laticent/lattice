@@ -52,6 +52,8 @@ const sourcesNotDists = {
   name: 'guide-player-sources',
   setup(build) {
     build.onResolve({ filter: /^(@\/lib\/(vetrina|cadenza)|@laticent\/battuta)$/ }, (args) => ({ path: SOURCES[args.path] }));
+    // The Guide never shows a caption, so the page does not carry Vetrina's caption bar (bare-dock.ts says more).
+    build.onResolve({ filter: /^\.\/dock\.js$/ }, () => ({ path: path.join(DOCS_SRC, 'lib', 'vetrina', 'bare-dock.ts') }));
     build.onResolve({ filter: /read-along-core\.generated\.js$/ }, () => ({ path: path.join(ROOT, 'lib', 'core', 'chart-values-speech.js') }));
   },
 };

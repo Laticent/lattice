@@ -299,10 +299,10 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		await page.getByRole('option', { name: 'How do I present?', exact: true }).tap();
 		await expect(page.locator(STAGE)).toContainText('Click Present');
 		const m = await exitFloor(page);
-		expect(m.drawn).toBeLessThan(44); // the button stays small; only the hit area grows
+		expect(m.drawn).toBe(44);
 		expect(m.hit, 'every axis and corner of the 44px square hits Stop').toBe(8);
 		expect(m.font).toBe(15);
-		await page.touchscreen.tap(m.corner.x, m.corner.y); // outside the drawn button
+		await page.touchscreen.tap(m.corner.x, m.corner.y); // its very corner
 		await expect(page.locator(STAGE)).toHaveCount(0);
 		await expect(page.getByRole('dialog', { name: 'Present' })).toHaveCount(0);
 	});

@@ -2,9 +2,11 @@ import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CaptionTrack } from '@/lib/battuta';
 import { normalizeMatch } from '@/lib/battuta';
+import { placeBubble } from './dock';
 import { findCueWord, normalizeCueWord } from './narrate';
+import type { RectLike } from './rect';
 import { run } from './runner';
-import { createStage, placeBubble, type RectLike, type Stage } from './stage';
+import { createStage, type Stage } from './stage';
 import { resolveTheme } from './theme';
 
 // A hang guard without a clock (HARD RULE #32, F1/F4): test/helpers/regex-trace.js records every regex a call runs and

@@ -143,7 +143,8 @@ export interface RunOptions<A> {
 }
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
-const VOICE_LOST = "The voice didn't load. Play tries again, or goes on without it.";
+// One button, one meaning at a time: the first time Play asks for the voice again, the next time it goes on without.
+const VOICE_LOST = ["The voice didn't load. Press Play to try again.", "The voice still won't load. Press Play to go on without it."];
 const SUPPRESS_MS = 350; // swallow the tail of a resolving gesture after awaitUser
 
 /** Module-level single-flight latch (I6d): only one walkthrough runs at a time. */
@@ -196,9 +197,9 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 	const holds = onStray !== 'end';
 	const clock = createClock();
 	bindClock(signal, clock);
-	const narrator = pausable(opts.narrate ?? SILENT_NARRATOR, clock, (heard) => (heard ? (askedAgain = false) : voiceLost()));
+	const narrator = pausable(opts.narrate ?? SILENT_NARRATOR, clock, (heard) => (heard ? (lost = 0) : voiceLost()));
 	/** The voice did not load and Play tried again. A second failure in a row goes on with the captions. */
-	let askedAgain = false;
+	let lost = 0; // lines in a row whose voice did not load
 
 	// A VOICED RUN DOCKS ITS CAPTION AT THE EDGE, even when the host asked for `'cursor'`.
 	//
@@ -344,9 +345,8 @@ export function run<A>(opts: RunOptions<A>): RunHandle {
 		showPaused();
 	}
 	function voiceLost(): void {
-		if (onStray !== 'pause' || stopped || userPaused || askedAgain) return;
-		askedAgain = true;
-		note = VOICE_LOST;
+		if (onStray !== 'pause' || stopped || userPaused || lost >= VOICE_LOST.length) return;
+		note = VOICE_LOST[lost++];
 		pauseForUser(false);
 	}
 	const unseen = () => root.ownerDocument.visibilityState === 'hidden';

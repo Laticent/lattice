@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
 import { LESSONS } from '../src/lib/lesson-catalog';
 import { expect, gotoStudio, openShowMe, test } from './studio-fixture';
+import { watchHalfCovered } from './tour-half-covered';
 
 // THE TOUR NEVER COVERS WHAT IT POINTS AT (owner, 2027-01-01: "things we want to highlight are obscured by close").
 // Each time the cursor lands, in every tour a width offers, three things are measured: the tour's bar and buttons are
-// off the target, the spot under the cursor really is the target, and no other note of the app is under the bar.
+// off the target, the spot under the cursor really is the target, and no other note of the app is under the bar. Nor does
+// the bar ever cover half a button (seen 2027-01-02: part of New slide stuck out from behind it on an upright tablet).
 // A whole pane is taller than what is left beside the bar, so there the spot under the cursor is what must be free.
 
 test.describe.configure({ timeout: 240_000 });
@@ -31,6 +33,7 @@ async function hurry(page: Page): Promise<void> {
 
 /** Record every landing from the page itself, since a test that polled would miss the short ones. */
 async function watchLandings(page: Page): Promise<void> {
+	await watchHalfCovered(page);
 	await page.addInitScript(() => {
 		const log: Landing[] = [];
 		Object.assign(window, { __landings: log, __ran: false });
@@ -53,6 +56,7 @@ async function watchLandings(page: Page): Promise<void> {
 					if (cross(bar, r)) problems.push(`the bar covers it: bar ${Math.round(bar.top)}-${Math.round(bar.bottom)}, target ${Math.round(r.top)}-${Math.round(r.bottom)}`);
 				} else if (at.y > bar.top && at.y < bar.bottom && at.x > bar.left && at.x < bar.right) problems.push('the bar covers the spot it points at');
 				for (const note of document.querySelectorAll('[data-present-hint], [data-sonner-toast], [aria-label="Dismiss hint"]')) if (cross(bar, note.getBoundingClientRect())) problems.push(`the bar is over a note: ${note.textContent?.slice(0, 40)}`);
+				problems.push(...(window as unknown as { __halfCovered: () => string[] }).__halfCovered());
 				const entry = { what: target instanceof Element ? (target.getAttribute('aria-label') ?? target.id ?? target.tagName).slice(0, 40) : 'a region', line: document.querySelector('.vetrina-narration')?.textContent?.slice(0, 50) ?? '', problem: problems.join('; ') };
 				log.push(entry);
 				if (!(target instanceof Element)) return;

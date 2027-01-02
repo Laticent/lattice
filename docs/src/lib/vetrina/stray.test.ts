@@ -475,14 +475,19 @@ describe('pausing by the host, a hidden tab, and the voice', () => {
 			expect(takes).toEqual(['one', 'one', 'two']);
 		});
 
-		it('failing again, it goes on with the captions and does not ask at each line', async () => {
+		it('failing again, it says that Play goes on without it, and then does not ask at each line', async () => {
 			const takes: string[] = [];
-			start(lines('one', 'two', 'three'), { narrate: flaky(takes, false, false, false, false) });
+			start(lines('one', 'two', 'three'), { narrate: flaky(takes, false, false, false, false, false) });
 			await step(500);
+			expect(note()).toBe("The voice didn't load. Press Play to try again.");
+			cont()?.click();
+			await step(500);
+			expect(handle?.paused).toBe(true);
+			expect(note()).toBe("The voice still won't load. Press Play to go on without it.");
 			cont()?.click();
 			await step(500);
 			expect(handle?.paused).toBe(false);
-			expect(takes).toEqual(['one', 'one', 'two', 'three']);
+			expect(takes).toEqual(['one', 'one', 'one', 'two', 'three']);
 		});
 
 		it('after a line that was heard, a new failure is said again', async () => {

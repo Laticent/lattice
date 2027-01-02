@@ -23,7 +23,7 @@ A press on Stop counts even if the phone leaves out its click: the Simulator's l
 The owner's answer behind the PR: "pause the tour when someone taps" (command center event 4cb68048-9539-82e7-a986-0d773a0a7de5).
 
 ## Open questions
-- None for the owner. Settled: the exported Guide may grow (event c47317f9-016f-8c59-8fcf-a046da2f7146, asked at 5.4 KB; it is 8.0 KB now, say so on the card).
+- None for the owner. Settled: the exported Guide may grow (event c47317f9-016f-8c59-8fcf-a046da2f7146, asked at 5.4 KB; the bar is out of the export since, which is now 5.3 KB smaller than on main, say so on the card).
 
 ## Next steps, in order
 1. **P1 · Touch script and short sound script on the final head**

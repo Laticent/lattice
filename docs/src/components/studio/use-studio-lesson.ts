@@ -8,6 +8,7 @@ import type { LessonActions, LessonEnv } from './lessons/lesson-kit';
 import type { ClipNarrator } from './lessons/lesson-voice';
 import { markDone, nextLesson } from './lessons/progress';
 import { runCommand, type StudioCommand } from './studio-commands';
+import { TOUR_LOOK } from './tours/tour-look';
 import { useTourHolds } from './use-tour-holds';
 
 // useStudioLesson — runs one lesson against the live Studio.
@@ -152,10 +153,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			actions,
 			play: next.play,
 			narrate: next.narrate,
-			// `bar` at every width. Measured on the real Studio (2026-10-06, decision record §Caption): the
-			// phone's former `scrim` painted 34% of the screen and covered the control the lesson was
-			// pointing at in two of three beats (Add slide, the gallery card); `bar` covered none.
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar' },
+			theme: TOUR_LOOK,
 			onStop: (reason: StopReason) => {
 				// Only a finished lesson earns a toast. Whoever stopped it is getting on with their work.
 				if (reason !== 'complete') return;

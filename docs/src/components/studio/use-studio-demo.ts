@@ -7,6 +7,7 @@ import { buildTypeOps } from './demo-typing';
 import type { StudioActions } from './studio-actions';
 import { DEFAULT_TOUR, loadTours, SPOKEN_TOURS, tourMeta } from './tours';
 import type { buildTour as BuildTour } from './tours/build';
+import { TOUR_LOOK } from './tours/tour-look';
 import { useTourHolds } from './use-tour-holds';
 
 // useStudioDemo — the seam that lets the framework-free Vetrina engine drive the live
@@ -195,10 +196,7 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			// A spoken tour plays the recorded voice, which leans toward the cursor's target; the others stay silent.
 			narrate: SPOKEN_TOURS.includes(tourIdRef.current) ? voiceRef.current?.tourNarrator(soundRef.current, meta.dir) : undefined,
 			type,
-			// The cursor + cues track the live app accent (recolor on the reskin beat), falling
-			// back to the house blue. `bar` at every width, as the lessons have it: the phone's former `scrim`
-			// covered the slide strip a tour points at, and put Exit on top of the menu button.
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar' },
+			theme: TOUR_LOOK,
 			onStop: (reason: StopReason) => {
 				const cur = bindRef.current;
 				if (practice) {

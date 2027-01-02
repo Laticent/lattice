@@ -444,8 +444,9 @@ header menu) can't move, so with `caption: 'bar'` or `'progress'` the bar moves 
 stands at its `placement` edge if the target is clear there, at the other edge if it isn't, and right down on
 the bottom edge if neither is clear. A target too big to clear anywhere, such as a whole pane, gets the place that covers least of it; on a very
 small screen that can still be part of it. For a target over half the window tall the bar moves before anything scrolls, since lifting it
-clear would push its head under your header. If your app has controls of its own along that edge, name them with
-`theme.keepClear: () => element`: the bar stays off them too, unless that would put it on what the tour points at. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
+clear would push its head under your header. If your app has controls along its edges (a header, a button that floats over the page), name them with
+`theme.keepClear: () => elements`: the bar stands 12 px beyond them, so it never half covers one. What the tour points at comes first,
+and the bar moves no further than a quarter of the window. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
 
 It never leaves from under a finger: while one of its buttons is pressed, and until the click that follows, the bar
 stays where it is, so a press on Stop is not lost. And if a phone leaves out the click of a tap, which it can do when the page changes
@@ -556,8 +557,9 @@ The run also pauses by itself while the tab is hidden, and goes on by itself whe
 asks the narrator's `canSpeak()`: if the browser would keep the sound back until a press, or the narrator has no
 `canSpeak`, it stays paused and shows Play. A pause the viewer made always waits for the viewer.
 
-A voice can also fail to load. A narrator says so with `onUnheard()`; the run pauses with "The voice didn't load. Play
-tries again, or goes on without it.", and Play speaks the line again. If that fails too, the run goes on with its captions.
+A voice can also fail to load. A narrator says so with `onUnheard()`; the run pauses with "The voice didn't load. Press
+Play to try again.", and Play speaks the line again. If that fails too, it pauses with "The voice still won't load. Press Play to
+go on without it.", and goes on with its captions. It still asks for each later line, so the voice comes back when it can.
 
 Your app can pause the run too:
 

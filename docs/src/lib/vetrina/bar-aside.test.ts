@@ -11,7 +11,8 @@ const box = (left: number, top: number, width: number, height: number) => new DO
 let stage: Stage;
 const bar = () => document.querySelector<HTMLElement>('.vetrina-caption') as HTMLElement;
 /** Where the bar stands, from the styles that seat it: jsdom lays nothing out. */
-const barBox = () => box(12, bar().style.top ? 14 : H - (edge() === 'low' ? 14 : 78) - BAR, W - 24, BAR);
+const barBox = () => box(12, (bar().style.top ? 14 : H - (edge() === 'low' ? 14 : 78) - BAR) + moved(), W - 24, BAR);
+const moved = () => Number.parseFloat(bar().style.getPropertyValue('translate').split(' ')[1] ?? '0');
 const target = (r: DOMRect) => {
 	const el = document.createElement('button');
 	el.getBoundingClientRect = () => r;
@@ -45,16 +46,49 @@ describe('the bar steps aside', () => {
 		expect(edge()).toBe('bottom');
 	});
 
-	it("keeps off the app's own controls while it points at nothing, and what it points at comes first", async () => {
-		stage.destroy();
-		const own = target(box(0, 720, W, 100)); // Prev and Next, under the bar at the bottom
-		stage = createStage({ root: document.body, onExit: () => {}, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'still', keepClear: () => own }) });
-		bar().getBoundingClientRect = barBox;
-		await vi.waitFor(() => expect(edge()).toBe('top'));
-		await stage.point(target(box(340, 20, 40, 40)));
-		expect(edge()).toBe('bottom');
-		await stage.point(target(box(20, 300, 80, 40)));
-		expect(edge()).toBe('top');
+	describe("the app's own controls", () => {
+		const own = (...boxes: DOMRect[]) => {
+			stage.destroy();
+			const els = boxes.map(target);
+			stage = createStage({ root: document.body, onExit: () => {}, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'still', keepClear: () => els }) });
+			bar().getBoundingClientRect = barBox;
+		};
+		const bottom = () => bar().getBoundingClientRect().bottom;
+
+		it('it stands 12px above them, one over the other, and stays there from target to target', async () => {
+			own(box(230, 715, 144, 44), box(0, 766, W, 48)); // New slide, over the strip of slides
+			await stage.point(target(box(20, 300, 80, 40)));
+			expect([edge(), bottom()]).toEqual(['bottom', 703]);
+			expect(document.documentElement.style.getPropertyValue('--vt-chrome-bottom')).toBe(`${H - 703 + BAR}px`);
+			await stage.point(target(box(230, 715, 144, 44))); // New slide itself is clear of it now
+			expect([edge(), bottom()]).toEqual(['bottom', 703]);
+		});
+
+		it('touching one is not clear of it', async () => {
+			own(box(0, H - 78, W, 48));
+			await stage.point(target(box(20, 300, 80, 40)));
+			expect(bottom()).toBe(H - 78 - 12);
+		});
+
+		it('at the top it stands below the rows there', async () => {
+			own(box(0, 0, W, 54), box(0, 54, W, 48));
+			await stage.point(target(box(20, 720, 80, 40)));
+			expect([edge(), bar().getBoundingClientRect().top]).toEqual(['top', 114]);
+		});
+
+		it('one beside it, or not on the page, does not move it', async () => {
+			own(box(380, 715, 8, 44), box(0, 0, 0, 0));
+			await stage.point(target(box(20, 300, 80, 40)));
+			expect(bottom()).toBe(H - 78);
+		});
+
+		it('controls too tall to clear send it to the other edge, and what it points at comes first', async () => {
+			own(box(0, 500, W, 320));
+			await stage.point(target(box(20, 300, 80, 40)));
+			expect(edge()).toBe('top');
+			await stage.point(target(box(340, 20, 40, 40)));
+			expect(edge()).not.toBe('top');
+		});
 	});
 
 	it('stays put under a finger on Stop, so the press is not lost, and steps aside after it', async () => {

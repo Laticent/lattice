@@ -33,9 +33,9 @@ export interface Theme {
 	/** Which edge the narration dock sits at (default 'bottom'). A curated choice, not a
 	 *  free coordinate; shape (corner radius) is the CSS `--vt-caption-radius` token. */
 	placement?: 'top' | 'bottom';
-	/** Something of the app's own that the bar should not stand on, say the controls along its bottom edge. What the
-	 *  tour points at comes first; while it points at nothing, the bar stands clear of this. Asked each time. */
-	keepClear?: () => Element | null;
+	/** The app's own controls along its edges: a header, a button that floats over the page. The bar stands beyond them,
+	 *  so it never half covers one. What the tour points at comes first. Asked each time the cursor aims. */
+	keepClear?: () => Iterable<Element>;
 	/** The narration dock STYLE — a curated set, not free CSS (default 'bar'):
 	 *   - 'bar'      full-width caption bar, Exit as an icon (the safe, universal default);
 	 *   - 'split'    a clean text-only caption + a separate Exit chip in the corner;
@@ -120,7 +120,7 @@ export interface ResolvedTheme {
 	pace: number; // duration multiplier (slow > 1 > fast)
 	pointer: 'arrow' | 'ring' | 'dot';
 	placement: 'top' | 'bottom'; // which edge the narration dock sits at
-	keepClear: (() => Element | null) | undefined; // the app's own controls the bar stays off when it can
+	keepClear: (() => Iterable<Element>) | undefined; // the app's own controls the bar stays off when it can
 	caption: 'bar' | 'split' | 'scrim' | 'progress' | 'cursor' | 'none'; // the narration dock style ('none' = pointer layer only)
 	bounds: 'viewport' | 'host'; // what box the chrome is clamped to
 	speed: 'slow' | 'moderate' | 'fast'; // the preset NAME (pacing needs it; `pace` is only its multiplier)
