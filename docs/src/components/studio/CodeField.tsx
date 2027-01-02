@@ -12,6 +12,7 @@ import { completionKeys } from '@/playground/completion-keys.js';
 import { cssTokenCompletion } from './css-token-complete';
 import { tapKeepsCaret } from './editor-tap-caret';
 import { codeFieldTheme, studioHighlight } from './editor-theme';
+import { typedTextFirst } from './editor-typed-text-first';
 
 // A small, single-purpose CodeMirror 6 field — syntax highlighting + line numbers
 // for the Component studio's CSS and skeleton inputs. WRAP, DON'T REINVENT: it
@@ -120,6 +121,7 @@ export function CodeField({
 						EditorView.lineWrapping,
 						// A tap that focuses the field keeps its caret on a busy phone (#4744).
 						tapKeepsCaret(),
+						typedTextFirst,
 						EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
 						EditorState.readOnly.of(readOnly),
 						EditorView.editable.of(!readOnly),

@@ -244,8 +244,9 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 		Promise.all([import('../../lib/vetrina/index.js'), loadTours(), SPOKEN_TOURS.includes(tourIdRef.current) ? import('./tours/tour-voice') : null]).then(async ([engine, tours, voice]) => {
 			buildRef.current = tours.buildTour;
 			voiceRef.current = voice;
-			// A spoken tour waits for its clip list: a line is found by its text, and one spoken before the list
-			// arrives would play as captions only. A slow network does not hold the tour hostage past this.
+			// A spoken tour waits for its clip list, so the first caption and its voice come together. A slow
+			// network does not hold the tour hostage past this: the caption shows, and the line itself waits for
+			// the list (lesson-voice.ts, LIST_WAIT_MS).
 			if (voice && soundRef.current) await Promise.race([voice.tourVoiceReady(tourMeta(tourIdRef.current).dir), new Promise((r) => setTimeout(r, 2500))]);
 			return engine;
 		}),

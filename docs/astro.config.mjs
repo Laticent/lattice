@@ -12,6 +12,7 @@ import { defineConfig } from 'astro/config';
 import { BRAND } from '../lib/core/brand.mjs';
 import { isIndexable, MOVED_ROUTES } from './src/lib/discovery.mjs';
 import { makeLastmod } from './src/lib/lastmod.mjs';
+import { voiceListsVersion } from './src/lib/voice-lists-version.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
@@ -143,6 +144,7 @@ export default defineConfig({
 		// `dist/` (a check: grep the built chunks for `__feybonLiveFeedHold`).
 		define: {
 			__FEYBON_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
+			__FEYBON_VOICE_LISTS__: JSON.stringify(voiceListsVersion(path.resolve(import.meta.dirname, 'public/lesson-voice'))),
 			__FEYBON_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
 		},
 		// Cadenza imports the FTT format by package name; the site reads it as SOURCE, the same

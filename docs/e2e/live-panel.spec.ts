@@ -83,3 +83,52 @@ test('@a11y @webkit-phone the panel and a person\'s menu have no axe findings, i
 		await page.mouse.move(0, 0); // resting state: a hovered row has its own, lower contrast (a recorded follow-up)
 	}
 });
+
+// Held sideways the whole panel scrolls, rows and fields together (#4819), so the message field began below the screen and
+// nobody saw that there is a chat. It is held at the bottom edge until you type in it.
+test.describe('a phone held sideways', () => {
+	test.use({ hasTouch: true, isMobile: true }); // the `mobile` project is a narrow window without touch
+	test('@mobile @webkit-phone on a phone held sideways, the message field shows before any tap, and while you type', async ({ page }) => {
+		await page.setViewportSize({ width: 874, height: 292 });
+		await open(page, '?modal=1');
+		const field = page.getByRole('textbox', { name: 'Message everyone' });
+		await expect(field).toBeVisible();
+		const sheet = page.locator('[data-live-modal-sheet]');
+		/** Rows of the field that are off the screen or covered. */
+		const hidden = (visible: number) => field.evaluate((el, visible) => {
+			const f = el.getBoundingClientRect();
+			let rows = 0;
+			for (let y = Math.ceil(f.top); y < Math.floor(f.bottom); y++) if (y < 0 || y >= visible || !el.contains(document.elementFromPoint(f.left + f.width / 2, y))) rows++;
+			return rows;
+		}, visible);
+		// The people and the chat are longer than the screen: that is what pushed the field off it.
+		await expect.poll(() => sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+		await expect.poll(() => hidden(292), 'before any tap').toBe(0);
+		await sheet.evaluate((el) => { el.scrollTop = el.scrollHeight / 4; });
+		await expect.poll(() => hidden(292), 'after scrolling the panel').toBe(0);
+		await sheet.evaluate((el) => { el.scrollTop = 0; });
+		await field.tap();
+		await page.evaluate(() => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 60 });
+			vv.dispatchEvent(new Event('resize'));
+		});
+		await expect.poll(() => hidden(60), 'with the keyboard up').toBe(0);
+	});
+
+	// The home bar of an iPhone: 20px along the bottom edge, which no browser here has by itself. The sheet pads itself by it, and
+	// a sticky box counts that padding too, so a `bottom` of the same 20px left a second strip with the chat showing in it (#4836).
+	test('@mobile over a home bar, nothing of the panel shows under the message field', async ({ page }) => {
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 20 } });
+		await page.setViewportSize({ width: 874, height: 292 });
+		await open(page, '?modal=1');
+		const sheet = page.locator('[data-live-modal-sheet]');
+		await expect.poll(() => sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+		expect(await sheet.evaluate((el) => getComputedStyle(el).paddingBottom), 'the home bar is there').toBe('20px');
+		for (const part of [0, 0.5, 1]) {
+			await sheet.evaluate((el, part) => { el.scrollTop = (el.scrollHeight - el.clientHeight) * part; }, part);
+			await expect.poll(() => sheet.locator('.panel-dock').evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom), `scrolled to ${part}`).toBe(20);
+		}
+	});
+});

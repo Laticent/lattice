@@ -7,7 +7,7 @@ the native form and the only one that can name a library.
 ## Add one
 
 ```sh
-npx changeset
+npm run changeset
 ```
 
 It asks which packages changed and how much, then writes a file like this. You
@@ -27,7 +27,7 @@ every series rendered in its light color. It now reads the palette after.
 
 - **The front matter** names each package that changed and its bump: `patch`
   (a fix), `minor` (something new, or a change that breaks nothing), `major` (it
-  breaks a deck or a caller). Only the sixteen packages that publish can be named
+  breaks a deck or a caller). Only the twenty-two packages that publish can be named
   (`tools/release-packages.js` `PUBLISH_SET`); the gate rejects any other.
 - **A library is `0.x`, so a break in one is `minor`.** Changesets would take a
   `major` on `0.1.0` to `1.0.0`, ending the library's `0.x` line, so the gate rejects
@@ -41,7 +41,7 @@ every series rendered in its light color. It now reads the palette after.
 
 A change nobody using the packages can see (tests, CI, docs tooling) needs no
 changeset, and neither does a change to the docs site, the Studio or the
-Playground alone, since none of them ships in a package. `npx changeset --empty` records that on purpose, if you want a record.
+Playground alone, since none of them ships in a package. `npm run changeset -- --empty` records that on purpose, if you want a record.
 
 ## What happens to it
 

@@ -40,7 +40,9 @@ Studio's Live panel. It knows **peers and bytes**; the app knows **screens**. It
   rejoin tokens only by id (`tokenId`, SHA-256), so it can check a knock but never knock with
   one. `state.heir` names the heir everywhere; `state.minTerm` is the floor a guest persists;
   a host carries `succession()` across its own reload; one that comes back only to `end()` sets `yields`,
-  so that it leaves the session to a regent who took it over;
+  so that it leaves the session to a regent who took it over. `end()` also reaches
+  members whose link is down right then: it stays in the room for up to `END_WAIT_MS` to tell each as they come
+  back (`{ wait: 0 }` tells only who is there);
 - **media** — `session.setMedia(stream, { maxBitrate })` sends a stream's tracks (a call's microphone),
   capped at `maxBitrate` bits per second when given, to every admitted member and to each one admitted later, never to a stranger; `SessionOptions.media` gets
   a member's stream (`add`) and its end (`drop`), and a stream from a peer that is not admitted yet
@@ -58,6 +60,14 @@ the link can reconnect under the old id. A guest stops trusting the host's id th
 drops and sends it nothing until a fresh signed hello; a member whose link drops leaves every
 roster at once, and comes back only when the host vouches for it (`roster?`). The host's word is a
 vouch, not a proof: per-member signing keys would make it one, and are not built yet.
+
+- **nothing lost for good** — members compare what they have (a digest and a state vector, about 50 bytes): 2 s after someone stops
+  writing, every 30 s, after a message the transport gave up, and when a change waits for one that never came. The other side
+  sends only what is missing (`heal.ts`). It needs `have`, `since` and `gap` on the document's `Stream`; the Yjs adapter has them
+  (`yjsHave`, `yjsSince`, `yjsGap`). Without them a lost message stays lost until a link is replaced.
+- **a line that carries nothing is named** — `getState().stuck` lists the members our changes do not reach just now, and
+  `getState().tooBig` says that the document does not fit in one message (16 MB), so someone lacks it. It goes away once the
+  document is small enough and has been sent. `yjsAll` leaves out deleted text that only an undo still needs.
 
 It does **not** own the document. The app passes its own replicated streams in (`Stream`), so Yjs
 stays the app's dependency, and the transport is passed in too (`Transport`) — the way Trama takes

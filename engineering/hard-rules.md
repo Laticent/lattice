@@ -78,7 +78,7 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
 ### #10 — Record every user-visible change in a changeset
 
 - **#10 — Record every user-visible change in a changeset** as it lands — one
-  file per PR (`npx changeset`), each package with its bump (`major` breaks a
+  file per PR (`npm run changeset`), each package with its bump (`major` breaks a
   deck/consumer), first line one plain sentence. A `changelog.d/` fragment still
   works; the release converts it. **Never edit a `CHANGELOG.md`** — a shared region
   ejected seven PRs from the merge queue in one evening (#1593). *(gated —

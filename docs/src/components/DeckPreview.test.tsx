@@ -645,25 +645,43 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 		}
 	});
 
-	it('the Reload button marks the tab before it reloads, so the reloaded page knows', async () => {
+	/** An engine that never loads: Retry, then press Reload, with the page's own reload stood in for. */
+	const pressReload = async (props: Partial<React.ComponentProps<typeof DeckPreview>>, then: (reload: ReturnType<typeof vi.fn>) => void | Promise<void>) => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const reload = vi.fn();
 		const realLocation = window.location;
 		Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, reload } });
 		try {
 			whenReady.mockImplementation(() => Promise.reject(new Error('Importing a module script failed.')));
-			const { getByText } = render(<DeckPreview options={opts} sample="# A" drawn={false} loader reloadSafe aria-label="p" />);
-			await waitFor(() => expect(getByText('Retry')).toBeTruthy());
-			fireEvent.click(getByText('Retry'));
-			await waitFor(() => expect(getByText('Reload')).toBeTruthy());
-			fireEvent.click(getByText('Reload'));
-			expect(sessionStorage.getItem('feybon-preview-engine-reloaded')).toBe('1');
-			expect(reload).toHaveBeenCalledTimes(1);
+			const { findByText } = render(<DeckPreview options={opts} sample="# A" drawn={false} loader aria-label="p" {...props} />);
+			fireEvent.click(await findByText('Retry'));
+			fireEvent.click(await findByText('Reload'));
+			await then(reload);
 		} finally {
 			sessionStorage.removeItem('feybon-preview-engine-reloaded');
 			Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
 			warn.mockRestore();
 		}
+	};
+
+	it('the Reload button marks the tab before it reloads, so the reloaded page knows', () =>
+		pressReload({ reloadSafe: true }, (reload) => {
+			expect(sessionStorage.getItem('feybon-preview-engine-reloaded')).toBe('1');
+			expect(reload).toHaveBeenCalledTimes(1);
+		}));
+
+	it.each([
+		['is done', true],
+		['fails', false],
+	])('the Reload button waits for the save, and reloads once it %s', async (_, works) => {
+		let settle = () => {};
+		const save = vi.fn(() => new Promise<void>((ok, no) => (settle = () => (works ? ok() : no(new Error('the store is full'))))));
+		await pressReload({ reloadByHand: true, beforeReload: save }, async (reload) => {
+			expect(save).toHaveBeenCalledTimes(1);
+			expect(reload).not.toHaveBeenCalled();
+			settle();
+			await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+		});
 	});
 
 	it('a host that is NOT reload-safe ignores a reloaded mark: it keeps Retry', async () => {

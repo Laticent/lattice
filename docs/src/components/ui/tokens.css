@@ -208,6 +208,133 @@
 	max-height: var(--vvh);
 	box-shadow: 0 8rem var(--bg), 0 16rem var(--bg), 0 24rem var(--bg);
 }
+/* THE FIELD YOU TAP STAYS IN VIEW (#4819, #4872): ui/touch-overlay-phone.ts scrolls it there; here it gets the room. A tall field
+ * shrinks to the panel's body (`100cqh`), one line at least, or the line being typed could be outside it; only then is the
+ * body a size container (the outer one, where one scroller is inside another: a size container does not grow with what is in it).
+ * A field with its own `min-height` caps that at `100cqh` too. Sideways has a cap of its own, below. A heading that sticks to the
+ * top would cover the field, so it lets go. */
+@media (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (min-height: 501px) {
+	.lx-sheet-bottom .flex-1.overflow-y-auto:not(.overflow-y-auto *):has(textarea:is(:focus, [data-typing-held])) {
+		container-type: size;
+	}
+	.lx-sheet-bottom .flex-1.overflow-y-auto textarea:is(:focus, [data-typing-held]) {
+		max-height: max(100cqh, calc(1lh + 6px));
+		overflow-y: auto;
+	}
+}
+@media (pointer: coarse) {
+	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) .sticky.top-0 {
+		position: relative;
+		inset: auto;
+	}
+	/* A picture pinned at the top of a centered dialog (a photo's details) stays only where it leaves the fields room: under 30rem
+	 * of visible height, or 40rem while you type, its `top` goes far below zero, so it scrolls with them. On a tablet it is up to
+	 * 351px tall, the dialog's own rows take 194px, and pinned it covered the whole field. */
+	.lx-dialog-motion .sticky.top-0 {
+		top: min(0px, (var(--vvh) - var(--pin-room, 30rem)) * 1000);
+	}
+	.lx-dialog-motion:has(input:focus, textarea:focus, [data-typing-held]) {
+		--pin-room: 40rem;
+	}
+}
+/* A PHONE HELD SIDEWAYS (#4819): the keyboard and Safari's bar over it leave about 60 px of the page, or 16 px with a second tab
+ * open (iPhone 17 Pro Simulator), and a panel's fixed rows (title, tabs, search) took 155 px, so the field being typed in had
+ * none. There the whole sheet scrolls, and those rows leave with the fields. The query is `LANDSCAPE_PHONE_QUERY` (lib/use-breakpoint.ts). It reads the two classes every panel's main
+ * scroller carries (`flex-1 overflow-y-auto`: `PanelBody` and the panels that scroll themselves), so a new panel gets it:
+ *   - a scroller with a field or a setting in it, or one inside another, opens to its full height, so one scroll moves
+ *     everything (`min-height: auto` is what keeps it that tall; `min-width: 0` keeps it as wide as the phone in a row);
+ *   - a list with none (search results, a chat) stays its own scroller and takes what the rows leave, two lines at
+ *     least, so its scroll position and its "is this tile on screen" checks keep working (`0px`, not the class's `0%`: a
+ *     percentage counts as the list's full height inside a parent that is as tall as its content);
+ *   - a dock (`panel-dock`) stays at the bottom edge until you type;
+ *   - while you type, the sheet is never shorter than one line of text (1.5rem). The rest goes down, not up: Safari's bar
+ *     starts about 9 px below what it reports as visible.
+ * `[data-typing-held]` counts as focus in all of it (ui/touch-overlay-phone.ts): a tap on a button takes the focus first, and
+ * without it the field grew back and the button moved away before the click.
+ * A notice stands at the bottom right at this width (356 px, ui/sonner.tsx), so the room for it comes off a panel's right side:
+ * off the bottom it left no row at all. While you type, a notice behind the keyboard needs none. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+	.lx-sheet-bottom {
+		--sheet-scrolls: 1; /* read by ui/swipe-dismiss.ts: there a finger on the title scrolls before it closes */
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.lx-sheet-bottom :is(.flex-1, .h-full).min-h-0:not(.overflow-y-auto) {
+		flex: 1 1 auto;
+		height: auto;
+		min-width: 0;
+		min-height: auto;
+		overflow: visible;
+	}
+	.lx-sheet-bottom .flex-1.overflow-y-auto {
+		flex: 1 1 0px;
+		min-height: 2rem;
+	}
+	.lx-sheet-bottom .flex-1.overflow-y-auto:has(textarea, [contenteditable="true"], [role="combobox"], [role="switch"], input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])),
+	.lx-sheet-bottom .overflow-y-auto .flex-1.overflow-y-auto {
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: auto;
+		overflow: visible;
+	}
+	.lx-sheet-bottom .panel-dock {
+		position: sticky;
+		bottom: 0; /* the sheet's own padding already keeps it above the iPhone's home bar; the shadow is the strip behind that */
+		box-shadow: 0 env(safe-area-inset-bottom) var(--bg);
+	}
+	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) {
+		bottom: calc(var(--kb) - max(0px, 1.5rem - var(--vvh)));
+		min-height: 1.5rem;
+	}
+	/* A tall field shrinks to what the keyboard leaves, one line at least, and scrolls inside, or the line being typed would be
+	 * above the strip. At one line it has no padding, and the line itself gets lower where the strip is lower than it (24px, and
+	 * the line of a speaker note is 26px): Safari lines up the top of a line it cannot show whole as you type, and the foot of
+	 * the letters went below the edge (iPhone 17 Pro Simulator). `--tw-leading` is the field's own line height. */
+	:is(.lx-sheet-bottom, .lx-dialog-motion) textarea:is(:focus, [data-typing-held]) {
+		min-height: 0;
+		max-height: max(calc(var(--vvh) - 4px), calc(1lh + 2px));
+		padding-block: clamp(0px, calc((var(--vvh) - 2.5rem) / 4), 0.5rem);
+		line-height: clamp(1.25em, calc(var(--vvh) - 4px), calc(var(--tw-leading, 1.5) * 1em));
+		overflow-y: auto;
+	}
+	/* A bar at the bottom would cover that field, and a dock taller than the strip would hold its own field above it. */
+	.lx-sheet-bottom:has(input:focus, textarea:focus, [data-typing-held]) :is(.sticky, .panel-dock) {
+		position: relative;
+		inset: auto;
+		box-shadow: none;
+	}
+	/* A CENTERED DIALOG (search, New slide, a photo's details): while you type it takes the whole strip, and it scrolls as one
+	 * too, so the field is not left in a box 32px shorter than the strip. Its list of results keeps its own scrolling. */
+	.lx-dialog-motion[role$="dialog"]:has(input, textarea) {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.lx-dialog-motion[role$="dialog"]:has(input:focus, textarea:focus, [data-typing-held]) {
+		max-height: max(var(--vvh), 1.5rem);
+		translate: -50% var(--vv-top);
+		&.p-6 {
+			padding-block: clamp(0px, calc((var(--vvh) - 1.5rem) / 2), 1.5rem); /* its usual 48px alone is taller than the strip */
+		}
+		& > * {
+			flex-shrink: 0;
+		}
+		.overflow-y-auto {
+			min-height: 6rem;
+		}
+		.overflow-y-auto:has(textarea, input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])) {
+			overflow: visible;
+		}
+	}
+	@media (min-width: 601px) {
+		.lx-sheet-bottom.p-0 {
+			padding-right: min(var(--toast-reach) * 100, 396px);
+			padding-bottom: env(safe-area-inset-bottom);
+		}
+		.lx-sheet-bottom.p-0:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
+			padding-right: min(max(0px, var(--toast-reach) - var(--kb)) * 100, 396px);
+		}
+	}
+}
 @media (prefers-reduced-motion: no-preference) {
 	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
 	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }

@@ -58,7 +58,7 @@ const CATEGORY_DEFS: CategoryDef[] = [
 	{ key: 'checkpoints', label: 'checkpoints', match: (k) => k.startsWith('feybon-studio-snap-') },
 	// The legacy thread key, and the Yjs store's localStorage fallback (chat-store.ts CHAT_DOC_PREFIX): both are chats.
 	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('feybon-studio-chat-') || k.startsWith('feybon-studio-chatdoc-') },
-	{ key: 'drafts', label: 'chat drafts', match: (k) => k.startsWith('feybon-studio-chatdraft-') },
+	{ key: 'drafts', label: 'unsent words', match: (k) => k.startsWith('feybon-studio-chatdraft-') || k.startsWith('feybon-studio-words-') },
 	{ key: 'comments', label: 'review comments', match: (k) => k.startsWith('feybon-studio-comments-') },
 	{ key: 'snapshots', label: 'preview snapshots', match: (k) => k === 'feybon-studio-last-slide' || k === 'feybon-docs-pg-last-slide' },
 	// Catch-all for every OTHER feybon- key (settings, instructions, overlay prefs, the

@@ -7,7 +7,7 @@
 		"voice": { "openrouter": "hexgrad/kokoro-82m", "gemini": "gemini-3.8-flash-lite-tts" }
 	},
 	"pinned": {
-		"tourVoice": { "openrouter-voice": "google/gemini-3.1-flash-tts-preview" }
+		"tourVoice": { "openrouter-voice": "google/gemini-3.8-flash-lite-tts" }
 	},
 	"families": {
 		"chat": {

@@ -24,9 +24,11 @@ import { setToastLift, TOAST_LIFT_VAR } from '@/components/ui/toast-reach';
 export const LIFTED_OFFSET = { bottom: `calc(24px + var(${TOAST_LIFT_VAR}, 0px))` };
 export const LIFTED_MOBILE_OFFSET = { bottom: `calc(16px + max(env(safe-area-inset-bottom, 0px), var(${TOAST_LIFT_VAR}, 0px)))` };
 
-/** How far a box reaching `top` px down a `viewportHeight` px window covers the window's bottom; null for a box with no size. */
+/** How far a box reaching `top` px down a `viewportHeight` px window covers the window's bottom; null for a box with no size, and for
+ *  one that reaches the window's top: it stands beside the toast, not under it (the Playground's walk bar on a phone held
+ *  sideways), and lifting by it would push the toast out of view. */
 export function toastLift(rect: { top: number; height: number; width: number }, viewportHeight: number): number | null {
-	if (rect.height <= 0 || rect.width <= 0) return null;
+	if (rect.height <= 0 || rect.width <= 0 || rect.top <= 0) return null;
 	const lift = Math.round(viewportHeight - rect.top);
 	return lift > 0 ? lift : null;
 }
