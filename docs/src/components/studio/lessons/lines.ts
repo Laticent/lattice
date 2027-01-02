@@ -136,7 +136,7 @@ export const LESSON_LINES = {
 		tab: 'Choose the Asides tab.',
 		/** A phone has no Stage. */
 		stage: 'When you present, press Stage. Your slides open in a second window, and you can read your notes in this one.',
-		share: 'A webpage you share includes your notes, unless you choose to leave them out.',
+		share: 'A webpage or an editable PowerPoint includes your notes, unless you choose to leave them out.',
 		write: 'Press here and write what you want to remember. It saves with the deck when you leave this box.',
 	},
 	// POLISH — checking and changing a deck that already has its words.
@@ -147,7 +147,7 @@ export const LESSON_LINES = {
 		menu: 'Coach is in the menu, the three lines at the top right. Press it.',
 		choose: 'Choose Coach.',
 		craft: 'Coach sits with the other panels. Press Craft to show them.',
-		list: 'These scores sum up the deck. Anything to fix is listed below, the most important first, each with its slide, or Deck for the whole deck.',
+		list: 'These scores sum up the deck. Below them is what to fix first.',
 		next: 'Coach can fix some of these for you. To see how, search this app for “fix”.',
 	},
 	'fix-all': {
@@ -167,7 +167,7 @@ export const LESSON_LINES = {
 		press: 'This button names the slide’s layout. Press it.',
 		pick: 'Each of these is the same words with another look. Pick this one.',
 		/** The same box holds the other layouts. */
-		layouts: 'Under Same text, new layout, you can change the layout itself and keep your words.',
+		layouts: 'This list changes the layout itself. Your words stay.',
 		close: 'Press Done.',
 		/** Source has the Reshape button instead, when its bar has room. */
 		reshape: 'Press Reshape.',
