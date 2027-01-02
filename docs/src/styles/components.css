@@ -343,10 +343,11 @@
 		height: 100vh;
 		transform: translateX(-100%);
 		transition: transform 0.2s ease;
-		box-shadow: var(--shadow-lg);
 	}
+	/* The shadow only while it is open: closed, the list waits just past the edge and would shade the page. */
 	body.cnav-open .clayout-nav {
 		transform: translateX(0);
+		box-shadow: var(--shadow-lg);
 	}
 	body.cnav-open .cnav-scrim {
 		display: block;

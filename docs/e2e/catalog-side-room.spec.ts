@@ -53,6 +53,7 @@ test.describe('a panel that slides in', () => {
 	test("@smoke the catalog's list, opened from its button, keeps clear of the camera", async ({ page }) => {
 		await openWithCutout(page, '/layouts/anchor/title/');
 		const open = page.locator('body.cnav-open');
+		await expect(page.locator('#cnav-aside'), 'closed, it casts no shadow on the page').toHaveCSS('box-shadow', 'none');
 		await expect(async () => {
 			if ((await open.count()) === 0) await page.locator('#cnav-toggle').tap();
 			await expect(open).toHaveCount(1, { timeout: 1000 });
