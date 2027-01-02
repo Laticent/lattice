@@ -89,7 +89,7 @@ describe('the lesson catalog', () => {
 			const build = await loadLesson(l.id);
 			expect(build, l.id).not.toBeNull();
 			for (const mobile of [true, false]) {
-				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false })).toBe('function');
+				expect(typeof build?.({ mobile, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, blank: () => false, deckId: () => 'a' })).toBe('function');
 			}
 		}
 	});
@@ -205,7 +205,7 @@ const ending = (run: () => Promise<unknown>): Promise<'done' | 'stopped'> =>
 		),
 	);
 
-const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, ...over });
+const env = (over: Partial<LessonEnv> = {}): LessonEnv => ({ mobile: false, palette: 'cuoio', palettes: ['cuoio', 'carbone'], can: () => true, ownMode: () => false, blank: () => false, deckId: () => 'a', ...over });
 
 /** The screen `use-breakpoint` reads. */
 function screen(kind: 'phone' | 'phone on its side' | 'desktop'): void {
@@ -238,13 +238,14 @@ describe('a lesson ends as done only when it was', () => {
 		expect(log).toContain(`say:${SHARED_LINES.stuck}`);
 	});
 
-	it('"Fix all" with nothing to fix says so, changes nothing, and stays to be done', async () => {
+	it('"Fix all" with nothing to fix says so and brings a slide that needs it', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const build = await loadLesson('fix-all');
 		const { log, ctx } = harness('waits');
 		onScreen({ 'data-assessed-chars': '120' });
-		expect(await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' }))(ctx))).toBe('stopped');
-		expect(log).toContain(`say:${LESSON_LINES['fix-all'].nothing}`);
-		expect(log.some((l) => l.startsWith('run:'))).toBe(false);
+		await ending(async () => build?.(env({ can: (id) => id !== 'fix-all' || log.includes('append') }))(ctx));
+		expect(log.indexOf(`say:${LESSON_LINES['fix-all'].nothing}`)).toBeGreaterThan(-1);
+		expect(log.filter((l) => l === 'append')).toHaveLength(1);
 	});
 
 	it('"Fix all" never says there is nothing to fix before the Studio has checked the deck', async () => {

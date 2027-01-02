@@ -4535,6 +4535,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		get ownMode() {
 			return ownModeRef.current();
 		},
+		get blank() {
+			return isBlankDeck(sourceRef.current);
+		},
+		get deckId() {
+			return deckIdRef.current;
+		},
 		get commands() {
 			return commandsRef.current;
 		},
@@ -4544,7 +4550,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Add a slide after the last one and show it — the "do it for me" step of "How do I write a
 		// slide?". Two frames let the new source parse before the preview is asked to show it.
 		appendSlide: (md: string) => {
-			const next = setSource((s) => `${s.replace(/\s+$/, '')}\n\n---\n\n${md}\n`, { label: 'Add slide', origin: 'studio' });
+			const next = setSource((s) => `${s.replace(/\s+$/, '')}${isBlankDeck(s) ? '\n\n' : '\n\n---\n\n'}${md}\n`, { label: 'Add slide', origin: 'studio' });
 			splitApiRef.current.expand('b');
 			// The last chunk of `next`, once the hub holds it (the hub clamps past the end).
 			goToChunk(Number.MAX_SAFE_INTEGER, { after: next, origin: 'lesson', grab: hasFinePointer() });
@@ -7556,7 +7562,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{/* Slide-level findings — severity-ranked full-width cards; per-finding AI fix
 			    cycles IN the pill then splits into Apply / Discard, the diff below. */}
 			{shownFindings.length > 0 && (
-				<ArchCard tag={<IntentTag intent={shownFindings.some((f) => f.severity === 'error') ? 'fix' : 'review'} label="FINDINGS" />} title={`${rankedFindings.length + photoFindings.length} to address`}>
+				<ArchCard tag={<IntentTag intent={shownFindings.some((f) => f.severity === 'error') ? 'fix' : 'review'} label="FINDINGS" />} demo="coach-findings" title={`${rankedFindings.length + photoFindings.length} to address`}>
 					<p className="text-xs leading-relaxed text-muted-foreground">Ranked by severity. {ai.ready ? 'Fix one with AI — review the diff before it lands (spends on your key; billed to generate, not to apply).' : 'Connect a model in Settings to fix these with AI.'}</p>
 					{/* Batch actions — DRAFT every fixable finding, or apply the reviewed proposals
 					    at once. Never a blind apply-all: "Draft all" only drafts (each still gets a

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { LESSON_LINES, type LessonId, SHARED_LINES } from '../src/components/studio/lessons/lines';
 import { LESSON_TRACKS, LESSONS } from '../src/lib/lesson-catalog';
 import { isTurn } from './lesson-turns';
-import { notices } from './notices';
+import { notices, pressNotice } from './notices';
 import { expect, openLessons, test } from './studio-fixture';
 
 // EVERY LESSON, ON EVERY SCREEN, THE WAY A PERSON TAKES IT (engineering/decisions/2026-10-05-studio-lessons.md §Every
@@ -412,6 +412,155 @@ test.describe('from where a regular left off', () => {
 			await page.locator('[data-lesson="write-slide"]').click();
 			await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
 		});
+	});
+});
+
+// AFTER THE FIRST LESSON the open deck is the blank one it made, and the next lesson starts there.
+const openDeckText = (page: Page) =>
+	page.evaluate(() => {
+		const id = (JSON.parse(localStorage.getItem('feybon-studio-active') ?? '{}') as { deckId?: string }).deckId;
+		return JSON.parse(localStorage.getItem(`feybon-studio-src-${id}`) ?? '""') as string;
+	});
+async function fromBlank(page: Page, id: string, by: 'finger' | 'mouse' | 'nobody'): Promise<string[]> {
+	await page.goto('/studio/');
+	await shown(page, '[data-demo="deck-switcher"]').click();
+	await page.locator('[data-demo="new-deck"]').click();
+	await expect(shown(page, '[data-demo="deck-switcher"]')).toContainText('Untitled');
+	await openLessons(page);
+	await page.locator(`[data-lesson="${id}"]`).click();
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+	return follow(page, by);
+}
+/** What the lesson puts on the deck's first slide. */
+const FIRST: Partial<Record<LessonId, RegExp>> = { 'add-chart': /@meta\{(chart, )?bar|@meta\{bar/, 'add-table': /@meta\{table/, 'add-comparison': /@meta\{split-compare/, 'add-image': /@meta\{image/ };
+test.describe('from the blank deck the first lesson leaves', () => {
+	for (const [name, by, use] of [
+		['a desktop', 'mouse', {}],
+		['a phone', 'finger', PHONE],
+	] as const) {
+		for (const { id } of LESSONS) {
+			test(`${id} finishes, on ${name}`, async ({ browser }) => {
+				const context = await browser.newContext(use);
+				const page = await context.newPage();
+				const said = await fromBlank(page, id, by);
+				expect(await doneList(page), `the lesson did not finish. It said:\n${said.join('\n')}`).toContain(id);
+				expect(said).not.toContain(SHARED_LINES.takeover);
+				if (id === 'add-slide') expect(said.at(-1)).toBe(LESSON_LINES['add-slide'].first);
+				if (['present', 'reshape', 'coach'].includes(id)) expect(said).toContain(SHARED_LINES.blank);
+				const first = FIRST[id as LessonId];
+				if (first) await expect.poll(() => openDeckText(page)).toMatch(first);
+				await context.close();
+			});
+		}
+	}
+	test('write-slide, for someone who only watches, makes one slide', async ({ page }) => {
+		const said = await fromBlank(page, 'write-slide', 'nobody');
+		expect(said).toContain(LESSON_LINES['write-slide'].made);
+		await expect.poll(() => openDeckText(page)).toMatch(/^\s*## Your next idea/);
+	});
+});
+
+// ALL OF THEM, IN A ROW, the way the Studio offers them: each starts from the "Lesson done" notice of the one before, on the
+// deck that one left. The person only closes what the lesson left open.
+for (const [name, by, use] of [
+	['a desktop', 'mouse', {}],
+	['a phone', 'finger', PHONE],
+] as const) {
+	test(`every lesson in a row, each on the deck the last one left, on ${name}`, async ({ browser }) => {
+		test.setTimeout(600_000);
+		const context = await browser.newContext(use);
+		const page = await context.newPage();
+		await page.goto(`/studio/?lesson=${LESSONS[0].id}`);
+		await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+		for (const [n, { id }] of LESSONS.entries()) {
+			const said = await follow(page, by);
+			expect((await doneList(page)).includes(id), `${id} did not finish. It said:\n${said.join('\n')}`).toBe(true);
+			expect.soft(said, id).not.toContain(SHARED_LINES.takeover);
+			const next = LESSONS[n + 1];
+			if (!next) break;
+			for (let i = 0; i < 4 && (await page.locator('[role="dialog"]').filter({ visible: true }).count()); i++) {
+				const exit = shown(page, '[aria-label="Exit present"]');
+				if (await exit.count()) await exit.click();
+				else await page.keyboard.press('Escape');
+			}
+			await pressNotice(page, `Lesson done. Next: ${next.question}`, 'Start');
+			await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+		}
+		await context.close();
+	});
+}
+
+// A PRESS ON A CONTROL THE LINE NAMES is doing what the lesson says. It goes on, and the lesson still finishes.
+test.describe('a control the line names', () => {
+	const until = async (page: Page, line: string) => {
+		for (let s = await look(page); s && s.line !== line; s = await look(page)) {
+			if (isTurn(s.line)) await page.mouse.click(s.x, s.y);
+			await page.waitForFunction(([sel, was]) => (document.querySelector(`${sel} .vetrina-narration`)?.textContent ?? null) !== was, [STAGE, s.line] as const, { timeout: 45_000 });
+		}
+		await expect(page.locator(STAGE)).toContainText(line);
+	};
+	const finishes = async (page: Page, id: string) => {
+		await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 60_000 });
+		expect(await doneList(page)).toContain(id);
+	};
+	test('the search box, and a card that is not Blank', async ({ page }) => {
+		await open(page, 'add-slide');
+		await until(page, LESSON_LINES['add-slide'].cards);
+		await shown(page, 'input[aria-label="Search slides"]').click();
+		await page.keyboard.type('quote');
+		await page.locator('[data-demo="picker-cards"] [aria-label^="Insert quote"]').first().click();
+		await finishes(page, 'add-slide');
+		await expect.poll(() => deckText(page)).toMatch(/@meta\{quote/);
+	});
+	test('Strip speaker notes', async ({ page }) => {
+		await open(page, 'share-html');
+		await until(page, LESSON_LINES['share-html'].download);
+		const strip = page.getByRole('switch', { name: 'Strip speaker notes' });
+		await strip.click();
+		await finishes(page, 'share-html');
+		await expect(strip).toBeChecked();
+	});
+	test('Editable text', async ({ page }) => {
+		await open(page, 'share-pptx');
+		await until(page, LESSON_LINES['share-pptx'].editable);
+		const editable = page.getByRole('switch', { name: 'Editable text' });
+		const was = await editable.isChecked();
+		await editable.click();
+		await finishes(page, 'share-pptx');
+		expect(await editable.isChecked()).toBe(!was);
+	});
+	test('Strip speaker notes is on a phone’s screen when it is named', async ({ browser }) => {
+		const context = await browser.newContext(PHONE);
+		const page = await context.newPage();
+		await open(page, 'share-html');
+		for (let s = await look(page); s && s.line !== LESSON_LINES['share-html'].download; s = await look(page)) {
+			if (isTurn(s.line)) await page.touchscreen.tap(s.x, s.y);
+			await page.waitForFunction(([sel, was]) => (document.querySelector(`${sel} .vetrina-narration`)?.textContent ?? null) !== was, [STAGE, s.line] as const, { timeout: 45_000 });
+		}
+		await expect(page.getByRole('switch', { name: 'Strip speaker notes' })).toBeInViewport({ ratio: 1 });
+		await expect(shown(page, '[data-demo="html-download"]')).toBeInViewport({ ratio: 1 });
+		await context.close();
+	});
+	test('Coach goes to the list of what to fix', async ({ page }) => {
+		await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), FIXABLE);
+		await open(page, 'coach');
+		await until(page, LESSON_LINES.coach.next);
+		const list = shown(page, '[data-demo="coach-findings"]');
+		await expect(list).toBeInViewport();
+		// The cursor sets off once the line has been read.
+		const onList = (sel: string) => {
+			const at = document.querySelector(`${sel} .vetrina-cursor`)?.getBoundingClientRect();
+			const box = document.querySelector('[data-demo="coach-findings"]')?.getBoundingClientRect();
+			return !!at && !!box && at.left >= box.left && at.right <= box.right && at.top >= box.top && at.bottom <= box.bottom;
+		};
+		await page.waitForFunction(onList, STAGE, { timeout: 15_000 });
+	});
+	test('reshape works on a bar chart, the slide its other ending names', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify('<!-- @meta{bar} -->\n\n## Sales by region\n\n- North\n  - 40\n- South\n  - 30\n')));
+		await page.goto('/studio/?lesson=reshape');
+		await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+		await follow(page, 'mouse');
+		expect(await doneList(page)).toContain('reshape');
 	});
 });
 

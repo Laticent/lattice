@@ -19,6 +19,10 @@ export const SHARED_LINES = {
 	upright: 'Turn your phone upright, and we’ll go on from here.',
 	/** The step's control is missing, or pressing it did nothing. The lesson ends here and is not marked done. */
 	stuck: 'I can’t find the next step on this screen, so this lesson stops here. Nothing else in your deck changes.',
+	/** New deck leaves a deck with no slides, and some lessons have nothing to work on there: they bring a slide. */
+	blank: 'This deck is blank, so I’ll add a slide to work with. Undo takes it back.',
+	/** Compose offers the gallery by this name while the deck is blank (EmptyDeckStart.tsx). */
+	browse: 'This deck is blank. Press Browse all to see every kind of slide.',
 	/** Getting to the text, by the control each screen has for it. */
 	openCompose: 'Your text is under Compose. Press it.',
 	openSource: 'Your text is under Source. Press it.',
@@ -33,17 +37,17 @@ export const LESSON_LINES = {
 	'new-deck': {
 		press: 'Your decks live under the deck name at the top. Press it.',
 		choose: 'Choose New deck.',
-		done: 'A blank deck, saved as you type. Your other decks are in that same menu.',
+		done: 'Here’s a blank deck, saved as you type. The menu under the deck name has New deck and your other decks.',
 	},
 	'import-deck': {
 		what: 'Import opens a deck from a file. It comes in as a new deck, and this one stays as it is.',
 		kinds: 'Import opens a Markdown text file, a Feybon file, or a webpage saved from Feybon.',
 		/** The limit people meet first: an ordinary PowerPoint is refused (deck-import.ts NO_SOURCE_PPTX). */
-		exports: 'A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.',
+		exports: 'A PowerPoint or PDF from another app won’t open here. One made here opens if you saved it with Re-openable in Feybon turned on.',
 		press: 'Your decks live under the deck name at the top. Press it.',
 		row: 'Import deck is here. It asks for a file, so this time I’ll bring in a small sample.',
 		pick: 'The sample is in the list with your own decks. Press it.',
-		done: 'The sample is a deck of its own now. For your file, choose Import deck under the deck name.',
+		done: 'I brought in a small sample as its own deck. For your file, choose Import deck under the deck name.',
 	},
 	'write-slide': {
 		/** Source: the Markdown is the lesson. */
@@ -51,16 +55,18 @@ export const LESSON_LINES = {
 		dashes: 'Three dashes on their own line start a new slide. Hash signs start its heading: one on a title slide, two on most others.',
 		/** Compose, the default since 2026-11-10: no markup to learn. */
 		plainCompose: 'You write here the way you would in any document, and each slide appears in the preview.',
-		headingCompose: 'To make a line the slide’s heading, start it with hash signs and a space: one on a title slide, two on most others.',
-		turn: 'Your turn: press these words and change one.',
-		idle: 'Nothing has changed yet. Type over any word when you’re ready, and the slide will follow.',
+		headingCompose: 'When a slide has a heading, it’s in the box marked Title.',
+		turn: 'Your turn: press here and type something.',
+		idle: 'Nothing has changed yet. Type something when you’re ready, and the slide will follow.',
 		live: 'The slide follows every change you make.',
 		made: 'I added a slide for you to try. Change any word and it follows. Undo takes it back.',
 	},
 	'add-slide': {
 		press: 'To add a ready-made slide (a chart, a big number, a comparison), press New slide.',
-		cards: 'Each card is one kind of slide. Type in the search box to find one by name.',
+		cards: 'Each card is one kind of slide. The search box finds one by name.',
 		pick: 'Pick a card. Blank is the simplest place to start.',
+		/** The same, on a blank deck. */
+		first: 'That’s your deck’s first slide, ready for your words.',
 		placed: 'The new slide goes after the one you were on, ready for your words.',
 	},
 	// A deck's palette and the Studio's are two settings. This lesson changes the deck's, and names the other one.
@@ -119,7 +125,7 @@ export const LESSON_LINES = {
 		search: 'I’ll type image in the search box.',
 		pick: 'Pick image.',
 		/** The Studio blocks another site's picture until the author imports it (WebImagesNotice.tsx). */
-		edit: 'Replace the sample link with your picture’s address. If you’re asked to import it, press Import them.',
+		edit: 'Replace the sample link with your picture’s web address. If you see a button called Import them, press it.',
 		/** Compose shows the picture, not its link: a press opens its panel. */
 		editCompose: 'Press the picture, then Replace photo to use your own.',
 	},
@@ -135,9 +141,9 @@ export const LESSON_LINES = {
 		choose: 'Choose Slide settings.',
 		tab: 'Choose the Asides tab.',
 		/** A phone has no Stage. */
-		stage: 'When you present, press Stage. Your slides open in a second window, and you can read your notes in this one.',
-		share: 'A webpage or an editable PowerPoint includes your notes, unless you choose to leave them out.',
-		write: 'Press here and write what you want to remember. It saves with the deck when you leave this box.',
+		stage: 'When you present, a button called Stage puts your slides in a second window. If your notes don’t show in this one, press Notes.',
+		share: 'A webpage, an editable PowerPoint, or a file that is Re-openable in Feybon can carry your notes.',
+		write: 'Press here and write what you want to remember. It saves with the deck.',
 	},
 	// POLISH — checking and changing a deck that already has its words.
 	coach: {
@@ -147,12 +153,12 @@ export const LESSON_LINES = {
 		menu: 'Coach is in the menu, the three lines at the top right. Press it.',
 		choose: 'Choose Coach.',
 		craft: 'Coach sits with the other panels. Press Craft to show them.',
-		list: 'These scores sum up the deck. Below them is what to fix first.',
-		next: 'Coach can fix some of these for you. To see how, search this app for “fix”.',
+		list: 'Coach scores the deck here. Anything to fix is listed further down.',
+		next: 'Fix all can fix some problems for you. The next lesson in the list shows how.',
 	},
 	'fix-all': {
 		what: 'Some problems have one sure fix, like a card whose title and text share a line. Fix all makes those fixes together.',
-		nothing: 'Fix all has nothing to fix in this deck right now, so this lesson stops here.',
+		nothing: 'Nothing in this deck needs fixing, so I’ll add a slide that does. Undo takes it back.',
 		press: 'Press Fix all.',
 		/** A narrow editor folds it away. */
 		more: 'Fix all is under the three dots above your text. Press them.',
@@ -163,11 +169,11 @@ export const LESSON_LINES = {
 	},
 	reshape: {
 		what: 'Most slides come in more than one look, and your words stay the same in each.',
-		unavailable: 'This slide has only one look. Go to another slide, like a chart, and start this lesson again.',
+		unavailable: 'This layout has only one look. Go to another slide, like a bar chart, and start this lesson again.',
 		press: 'This button names the slide’s layout. Press it.',
 		pick: 'Each of these is the same words with another look. Pick this one.',
 		/** The same box holds the other layouts. */
-		layouts: 'This list changes the layout itself. Your words stay.',
+		layouts: 'The layouts under Same text, new layout keep your words.',
 		close: 'Press Done.',
 		/** Source has the Reshape button instead, when its bar has room. */
 		reshape: 'Press Reshape.',
@@ -192,16 +198,15 @@ export const LESSON_LINES = {
 		what: 'A webpage is one file that plays your deck in any browser, even offline. Nobody needs Feybon to open it.',
 		share: 'It lives under Share. Press Share.',
 		html: 'Press Webpage.',
-		download: 'Choose light or dark, and whether your speaker notes come along, then press Download webpage.',
-		next: 'Send that file like any other. Whoever opens it can page through the slides or press Present.',
+		download: 'Your speaker notes go in the file unless you turn on Strip speaker notes. When you’re ready, press Download webpage.',
+		next: 'Send that file like any other. Whoever opens it can page through the slides, or read them as an article.',
 	},
 	'share-pptx': {
 		what: 'Feybon can save your deck as a PowerPoint file, with your slides in order. Hidden slides aren’t among them.',
 		share: 'It lives under Share. Press Share.',
 		pptx: 'Press PowerPoint.',
-		editable: 'Turn on Editable text if someone will change the words in PowerPoint.',
+		editable: 'With Editable text on, people can change the words. With it off, each slide is a picture.',
 		download: 'When you’re ready, press Download PowerPoint.',
-		next: 'Without Editable text, each slide arrives as a picture, so nobody can change its words.',
 	},
 } as const satisfies Record<string, Record<string, string>>;
 

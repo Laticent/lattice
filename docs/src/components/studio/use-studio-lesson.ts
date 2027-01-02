@@ -96,6 +96,9 @@ export type StudioLessonBindings = {
 	palettes: readonly string[];
 	/** This deck sets its own Color Mode, so the Studio's light or dark does not move it. */
 	ownMode: boolean;
+	/** The open deck has no slides yet. */
+	blank: boolean;
+	deckId: string;
 	applyPalette: (name: string) => void;
 	appendSlide: (markdown: string) => void;
 	/** Open or close the tablet's or desktop's ☰ menu. */
@@ -127,7 +130,6 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 		const next = pending.current;
 		pending.current = null;
 		if (!next) return null;
-		const b = bindRef.current;
 		const actions: LessonActions = {
 			run: (id) => {
 				runCommand(bindRef.current.commands, id);
@@ -185,7 +187,7 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			bindRef.current.stopDemo();
 			lesson.stop();
 			const b = bindRef.current;
-			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c), ownMode: () => bindRef.current.ownMode };
+			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c), ownMode: () => bindRef.current.ownMode, blank: () => bindRef.current.blank, deckId: () => bindRef.current.deckId };
 			// Inside the gesture when the module is already here (search was open): build or unlock now.
 			const early = voiceModule ? ensureNarrator(voiceModule) : null;
 			// The kit loads with the lesson, not with the Studio: only `press` needs it at run time,

@@ -9,7 +9,7 @@ import { hasFinePointer } from '@/lib/use-breakpoint';
 import { storyboard } from '../../../lib/vetrina/index.js';
 import { aim, type LessonActions, type LessonBuild, type LessonCtx, SEL, tell as sayOnly, settle, TURN_MS, yourTurn } from './lesson-kit';
 import { LESSON_LINES, SHARED_LINES } from './lines';
-import { AT, composing, editorText, find, lesson, letThemType, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
+import { AT, composing, editorText, find, lesson, letThemType, named, needsSlide, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 /** The slide "Write a slide" adds when it does the step for the user. */
 const SAMPLE_SLIDE = '## Your next idea\n\n- One point per line\n- Keep each slide to one message';
@@ -36,9 +36,9 @@ const E = LESSON_LINES['export-pdf'];
 const presentDialog = (): boolean => document.querySelector('[role="dialog"][aria-label="Present"]') != null;
 const deckName = (): string => document.querySelector(SEL.deckSwitcher)?.textContent ?? '';
 
-const newDeck = lesson(async (ctx) => {
-	const was = deckName();
-	const made = () => !on(SEL.newDeck) && deckName() !== was;
+const newDeck = lesson(async (ctx, env) => {
+	const was = env.deckId();
+	const made = () => !on(SEL.newDeck) && env.deckId() !== was;
 	const who = await step(ctx, { say: N.press, target: SEL.deckSwitcher, perform: (a) => a.run('new-deck'), effect: () => on(SEL.newDeck) || made() });
 	if (who === 'user') await step(ctx, { say: N.choose, target: SEL.newDeck, perform: (a) => a.press(SEL.newDeck), effect: made });
 	await tell(ctx, { say: N.done, point: SEL.deckSwitcher });
@@ -121,18 +121,31 @@ const writeSlide = lesson(async (ctx) => {
 /** Open the slide gallery through New slide, which splits in place into Before | After. */
 export async function openGallery(ctx: LessonCtx, L: { press: string }): Promise<void> {
 	const open = () => on(SEL.pickerSearch);
+	// A blank deck in Compose has a start grid where New slide would be.
+	await settle(ctx, () => on(SEL.addSlide) || on(AT.browseAll) || on(AT.editThisSlide), 8000);
+	if (on(AT.browseAll)) {
+		await step(ctx, { say: S.browse, target: AT.browseAll, perform: (a) => a.press(AT.browseAll), effect: open });
+		return;
+	}
 	// At the Read stop the strip offers Edit this slide where New slide would be.
 	if (on(AT.editThisSlide)) await openEditor(ctx);
 	await step(ctx, { say: L.press, target: SEL.addSlide, perform: (a) => a.run('insert'), effect: () => open() || on(SEL.addAfter) });
 	if (!open()) await step(ctx, { say: S.after, target: SEL.addAfter, perform: (a) => a.press(SEL.addAfter), effect: open });
 }
 
-const addSlide = lesson(async (ctx) => {
+/** Blank, or the first card when a search has left Blank out. */
+const ANY_CARD = [SEL.pickerBlank, `${AT.cards} [aria-label^="Insert "]`];
+
+const addSlide = lesson(async (ctx, env) => {
+	const blank = env.blank();
 	await openGallery(ctx, A);
-	await tell(ctx, { say: A.cards, point: SEL.pickerSearch });
-	await step(ctx, { say: A.pick, target: SEL.pickerBlank, perform: (a) => a.press(SEL.pickerBlank), effect: () => !on(SEL.pickerSearch) });
+	// The search box and every card are theirs to use: these two lines name them.
+	const allow = [SEL.pickerSearch, AT.cards];
+	const picked = () => !on(SEL.pickerSearch);
+	await tell(ctx, { say: A.cards, point: SEL.pickerSearch, allow });
+	if (!picked()) await step(ctx, { say: A.pick, target: ANY_CARD, allow, perform: (a) => a.press(ANY_CARD), effect: picked });
 	await showSlide(ctx);
-	await tell(ctx, { say: A.placed, circle: SEL.preview });
+	await tell(ctx, { say: blank ? A.first : A.placed, circle: SEL.preview });
 });
 
 const deckRow = named('[role="menuitem"]', 'Slide & deck');
@@ -163,7 +176,8 @@ const changeTheme = lesson(async (ctx, env) => {
 	await tell(ctx, { say: T.studio });
 });
 
-const present = lesson(async (ctx) => {
+const present = lesson(async (ctx, env) => {
+	await needsSlide(ctx, env);
 	await step(ctx, { say: P.press, target: SEL.present, perform: (a) => a.run('present'), effect: presentDialog });
 	// Present fills a phone on its side too, so this line never asks for the phone to be turned.
 	if (hasFinePointer()) await sayOnly(ctx, { say: P.keys });

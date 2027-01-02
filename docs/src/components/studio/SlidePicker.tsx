@@ -410,7 +410,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 				</p>
 			)}
 
-			<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [touch-action:pan-y] sm:px-5">
+			<div ref={scrollRef} data-demo="picker-cards" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [touch-action:pan-y] sm:px-5">
 				{/* POOLED PREVIEWS. The frames live in one layer inside this scroll content rather than one
 				    per tile, so they are re-pointed instead of destroyed as you scroll — which is what stops
 				    WebKit retaining a document per tile browsed. See preview-pool.tsx. The grid itself is

@@ -8,7 +8,7 @@
 
 import { readBreakpoint, readLandscapePhone } from '@/lib/use-breakpoint';
 import { loadSettings } from '../studio-store';
-import { type Aim, aim, tell as kitTell, type LessonActions, type LessonBuild, type LessonCtx, type LessonEnv, SEL, settle, yourTurn } from './lesson-kit';
+import { type Aim, aim, tell as kitTell, type LessonActions, type LessonBuild, type LessonCtx, type LessonEnv, letThem, SEL, settle, yourTurn } from './lesson-kit';
 import { SHARED_LINES } from './lines';
 
 const S = SHARED_LINES;
@@ -35,6 +35,10 @@ export const AT = {
 	deckSettings: '[aria-label="Slide & deck"]',
 	slideScope: '[aria-label="Slide scope"]',
 	deckScope: '[aria-label="Deck scope"]',
+	/** The start grid's way into the gallery, on a blank deck in Compose. */
+	browseAll: '[data-empty-start] > button',
+	/** The gallery's cards, all of them. */
+	cards: '[data-demo="picker-cards"]',
 	/** A phone's sheets cover the slide, and this is their way back to it. */
 	sheetBack: '[role="dialog"] button[aria-label^="Back to"]',
 } as const satisfies Record<string, Aim>;
@@ -68,6 +72,16 @@ function shown(el: HTMLElement): boolean {
 export async function stopHere(ctx: LessonCtx, beat: Tell): Promise<never> {
 	await kitTell(ctx, beat);
 	throw new LessonStopped();
+}
+
+/** A slide with a few looks, for a lesson that needs a slide and finds a blank deck. */
+const SAMPLE_SLIDE = '<!-- @meta{title} -->\n\n# Your first idea\n\nOne line that says why it matters.';
+
+/** This lesson needs a slide. On a blank deck it brings one, and says so. */
+export async function needsSlide(ctx: LessonCtx, env: LessonEnv): Promise<void> {
+	if (!env.blank()) return;
+	await tell(ctx, { say: S.blank, act: (a) => a.appendSlide(SAMPLE_SLIDE) });
+	await settle(ctx, () => !env.blank());
 }
 
 async function lost(ctx: LessonCtx, target: Aim, what: string): Promise<never> {
@@ -110,12 +124,12 @@ export async function find(ctx: LessonCtx, target: Aim): Promise<void> {
 }
 
 /** A turn whose result is checked. `effect` is what must be true after it, whoever did it. */
-export type Step = Omit<Turn, 'missing' | 'perform'> & { perform: NonNullable<Turn['perform']>; effect: () => boolean };
+export type Step = Omit<Turn, 'missing' | 'perform' | 'done'> & { perform: NonNullable<Turn['perform']>; effect: () => boolean };
 
 /** Point at a control, let the person use it or do it for them, and check that it did its job. */
 export async function step(ctx: LessonCtx, beat: Step): Promise<'user' | 'lesson'> {
 	await find(ctx, beat.target);
-	const who = await yourTurn(ctx, beat);
+	const who = await yourTurn(ctx, { ...beat, done: beat.effect });
 	if (!(await settle(ctx, beat.effect, 8000))) await lost(ctx, beat.target, 'the press changed nothing');
 	return who === 'user' ? 'user' : 'lesson';
 }
@@ -139,29 +153,12 @@ export async function showSlide(ctx: LessonCtx): Promise<void> {
 	await step(ctx, { say: S.openPreview, target: AT.previewPane, perform: (a) => a.press(AT.previewPane), effect: () => on(SEL.preview) });
 }
 
-/** Let the person press and type in the editor without ending the lesson, until `stop`. It listens from before the line that
- *  asks them to, so a key that follows the press at once counts too. `used` says whether they did anything yet. */
-export function letThemType(ctx: LessonCtx): { used: () => boolean; stop: () => void } {
-	let open = true;
-	let used = false;
-	const inEditor = (e: Event): boolean => {
+/** Let the person press and type in the editor, until `stop`. */
+export const letThemType = (ctx: LessonCtx) =>
+	letThem(ctx, (e) => {
 		const at = e.type === 'keydown' ? document.activeElement : e.target;
-		return open && at instanceof Node && !!document.querySelector(SEL.editor)?.contains(at);
-	};
-	const listen = async (): Promise<void> => {
-		while (open) {
-			await ctx.awaitUser({ match: inEditor });
-			used = true;
-		}
-	};
-	listen().catch(() => {}); // rejects when the run ends, which the lesson's own beat reports
-	return {
-		used: () => used,
-		stop: () => {
-			open = false;
-		},
-	};
-}
+		return at instanceof Node && !!document.querySelector(SEL.editor)?.contains(at);
+	});
 
 /** The editor's text as it stands, to tell a change from a press. */
 export const editorText = (): string => document.querySelector(`${SEL.editor} [contenteditable="true"]`)?.textContent ?? '';

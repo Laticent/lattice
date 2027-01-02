@@ -7,7 +7,7 @@
 
 import { type LessonActions, type LessonBuild, SEL, settle, visible } from './lesson-kit';
 import { LESSON_LINES, SHARED_LINES as S } from './lines';
-import { AT, composing, element, find, lesson, named, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
+import { AT, composing, element, find, lesson, named, needsSlide, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
 const C = LESSON_LINES.coach;
 const F = LESSON_LINES['fix-all'];
@@ -16,7 +16,11 @@ const M = LESSON_LINES['light-dark'];
 
 const coachRow = named('[role="menuitem"]', 'Coach');
 
-const coach = lesson(async (ctx) => {
+/** The list of what to fix, in the same panel as the scores. Absent when there is nothing. */
+const FINDINGS = '[data-demo="coach-findings"]';
+
+const coach = lesson(async (ctx, env) => {
+	await needsSlide(ctx, env);
 	await tell(ctx, { say: C.what });
 	const open = () => on(SEL.coachRead);
 	// Coach's button is a toggle: asking someone to press it while Coach is open would close it.
@@ -28,7 +32,9 @@ const coach = lesson(async (ctx) => {
 	}
 	if (!open()) await step(ctx, { say: C.press, target: SEL.coach, perform: (a) => a.run('coach'), effect: open });
 	await tell(ctx, { say: C.list, point: SEL.coachRead, circle: SEL.coachRead });
-	await tell(ctx, { say: C.next });
+	// The list is below the scores, out of sight: go to it for the line about fixing.
+	if (await settle(ctx, () => on(FINDINGS), 2000)) await find(ctx, FINDINGS);
+	await tell(ctx, { say: C.next, point: FINDINGS });
 });
 
 const fixRow = named('[role="menuitem"], [role="dialog"] button', 'Fix all issues');
@@ -36,13 +42,19 @@ const fixRow = named('[role="menuitem"], [role="dialog"] button', 'Fix all issue
 /** The Studio's root, once it has checked the deck's text. */
 const CHECKED = '[data-assessed-chars]';
 
+/** A slide with one mistake Fix all can repair, for a deck with none: each card's title and text share a line. */
+const TO_FIX = '<!-- @meta{cards-grid} -->\n\n## Three bets\n\n- **Speed.** Ship every week\n- **Trust.** Keep each promise\n- **Reach.** Open two markets';
+
 const fixAll = lesson(async (ctx, env) => {
 	// The command is in the action list only while there is something to fix, which the Studio knows once it has checked the
-	// deck. On a slow phone that is after the lesson starts, and "nothing to fix" before then is false.
+	// deck. On a slow phone that is after the lesson starts, and "nothing needs fixing" before then is false.
 	const fixed = () => !env.can('fix-all');
 	await tell(ctx, { say: F.what });
 	if (!(await settle(ctx, () => !fixed() || element(CHECKED) != null, 20_000))) await stopHere(ctx, { say: S.stuck });
-	if (fixed()) await stopHere(ctx, { say: F.nothing, point: SEL.fixAll });
+	if (fixed()) {
+		await tell(ctx, { say: F.nothing, act: (a) => a.appendSlide(TO_FIX) });
+		if (!(await settle(ctx, () => !fixed(), 20_000))) await stopHere(ctx, { say: S.stuck });
+	}
 	await openEditor(ctx);
 	if (on(SEL.fixAll)) await step(ctx, { say: F.press, target: SEL.fixAll, perform: (a) => a.run('fix-all'), effect: fixed });
 	else {
@@ -62,7 +74,8 @@ const KEEPS = '[aria-labelledby="lm-keeps"] [role="option"][aria-selected="false
 const DONE = named('[role="dialog"] button', 'Done');
 const lookNow = (): string => document.querySelector('[role="dialog"] [data-look][aria-pressed="true"]')?.textContent ?? '';
 
-const reshape = lesson(async (ctx) => {
+const reshape = lesson(async (ctx, env) => {
+	await needsSlide(ctx, env);
 	await tell(ctx, { say: R.what });
 	await openEditor(ctx);
 	const button = element(SEL.reshape);

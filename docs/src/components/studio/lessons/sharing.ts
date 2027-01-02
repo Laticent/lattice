@@ -15,13 +15,17 @@ const P = LESSON_LINES['share-pptx'];
 
 const EDITABLE = '[role="switch"][aria-label="Editable text"]';
 
+/** The line before the download names it. */
+const STRIP = '[role="switch"][aria-label="Strip speaker notes"]';
+
 const shareHtml = lesson(async (ctx) => {
 	await tell(ctx, { say: H.what });
 	await step(ctx, { say: H.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.shareHtml) });
 	await step(ctx, { say: H.html, target: SEL.shareHtml, perform: (a) => a.press(SEL.shareHtml), effect: () => on(SEL.htmlDownload) });
 	// No `perform`: downloading a file is the one step a lesson never takes for the user.
 	await find(ctx, SEL.htmlDownload);
-	await yourTurn(ctx, { say: H.download, target: SEL.htmlDownload });
+	await find(ctx, STRIP);
+	await yourTurn(ctx, { say: H.download, target: SEL.htmlDownload, allow: [STRIP] });
 	await tell(ctx, { say: H.next });
 });
 
@@ -30,11 +34,10 @@ const sharePptx = lesson(async (ctx) => {
 	await step(ctx, { say: P.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.sharePptx) });
 	await step(ctx, { say: P.pptx, target: SEL.sharePptx, perform: (a) => a.press(SEL.sharePptx), effect: () => on(SEL.pptxDownload) });
 	await find(ctx, EDITABLE);
-	await tell(ctx, { say: P.editable, point: EDITABLE });
+	await tell(ctx, { say: P.editable, point: EDITABLE, allow: [EDITABLE] });
 	// No `perform`, as above. Scrolled to first: on a phone the button is below the switch.
 	await find(ctx, SEL.pptxDownload);
-	await yourTurn(ctx, { say: P.download, target: SEL.pptxDownload });
-	await tell(ctx, { say: P.next });
+	await yourTurn(ctx, { say: P.download, target: SEL.pptxDownload, allow: [EDITABLE] });
 });
 
 export const SHARING = {
