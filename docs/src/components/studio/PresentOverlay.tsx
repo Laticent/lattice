@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, RotateCcw, Rows3, Sparkles, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, RotateCcw, Rows3, Sparkles, Square, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
@@ -3085,16 +3085,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			<div
 				// Immersive takes NONE of the docked padding: a responsive `sm:px-5` would come later in the stylesheet than
 				// the safe-area padding and win on every landscape phone, putting the Exit ✕ under the notch (checker F4).
-				className={cn('pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'gap-1.5 px-3 py-3 sm:gap-2 sm:px-5 sm:py-3.5', fadeCls)}
+				className={cn('group/bar pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'gap-1.5 px-3 py-3 sm:gap-2 sm:px-5 sm:py-3.5', fadeCls)}
 				data-present-chrome="top"
 			>
 				<button type="button" onClick={onClose} className="grid shrink-0 place-items-center rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
 				{/* Live (§7.2): who leads this showing, and the way back to them. */}
 				{live?.presentingToAll && (
-					<span data-smoke="chip" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold text-foreground" data-live-presenting>
-						<span className="hidden sm:inline">Presenting to everyone</span>
-						{muted && <span className="hidden font-normal text-muted-foreground md:inline">· Voice is off, so nobody hears narration</span>}
-						<button type="button" onClick={live.onStopPresentingToAll} className="text-[var(--accent)] hover:underline">Stop</button>
+					<span data-smoke="chip" className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold text-foreground" data-live-presenting>
+						<span className="hidden truncate sm:inline">Presenting to everyone</span>
+						{muted && <span className="hidden truncate font-normal text-muted-foreground lg:inline">· Voice is off, so nobody hears narration</span>}
+						<button type="button" onClick={live.onStopPresentingToAll} aria-label="Stop presenting to everyone" className="-my-1 -mr-2.5 inline-flex shrink-0 items-center gap-1.5 self-stretch rounded-full py-1 pr-2.5 pl-1 text-[var(--accent)] hover:underline max-sm:-ml-2.5 max-sm:pl-2.5"><Square aria-hidden="true" className="size-3 shrink-0 fill-current" /><span>Stop</span></button>
 					</span>
 				)}
 				{follow && (detached ? (
@@ -3180,8 +3180,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				</DropdownMenu>
 				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
 				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
-				<div data-smoke="lens" className="flex min-w-0 justify-center">
-					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} labelClassName="max-sm:sr-only" menuClassName="bg-card shadow-xl" />
+				<div data-smoke="lens" className="flex min-w-0 justify-center max-lg:shrink-0">
+					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} labelClassName="max-sm:sr-only group-has-[[data-live-presenting],[data-live-following]]/bar:max-lg:sr-only" menuClassName="bg-card shadow-xl" />
 				</div>
 			</div>
 

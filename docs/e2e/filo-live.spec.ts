@@ -1367,6 +1367,22 @@ const burst = (page: Page, keys: string[]) =>
 
 const BUILT = 'Built in place';
 
+/** What does not fit in Present's top bar: a control past its edge, or two that overlap. */
+const barFit = (bar: HTMLElement) => {
+	const edge = bar.getBoundingClientRect();
+	const shown = [...bar.querySelectorAll<HTMLElement>(':scope > button, :scope > [data-smoke="chip"], [data-smoke="lens"] > *')].filter((e) => e.getBoundingClientRect().width > 0);
+	const wrong: string[] = [];
+	let last = edge.left;
+	for (const e of shown) {
+		const r = e.getBoundingClientRect();
+		const name = e.getAttribute('aria-label') ?? e.textContent;
+		if (r.right > edge.right + 0.5) wrong.push(`${name} ends ${Math.round(r.right - edge.right)}px past the edge`);
+		if (r.left < last - 0.5) wrong.push(`${name} overlaps the control before it by ${Math.round(last - r.left)}px`);
+		last = r.right;
+	}
+	return wrong;
+};
+
 /** Every word shown in Present's top bar, with its contrast on what is painted behind it: the lower of two readings, over
  *  a white slide and over a black one. The browser resolves each color itself (a 1x1 canvas), so any notation is read right. */
 const barWords = async () => {
@@ -1466,16 +1482,43 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		}
 	});
 
-	// An upright phone's bar has no room for "Following Desk" and "Full deck": they were cut to "Following" and "F.". The
-	// presenter's name is the news, so it stays whole; the view keeps its icon, and a screen reader still hears both.
-	test("on an upright phone a follower's bar shows the presenter's name whole", async ({ browser }, info) => {
-		const { guest } = await presenting(browser, info);
-		await guest.setViewportSize({ width: 390, height: 714 });
-		const chip = guest.locator('[data-live-following]');
-		await expect(chip).toHaveText('Following Host');
-		const top = guest.locator('[data-present-chrome="top"]');
-		await expect(top.getByText('Full deck')).toHaveCount(1);
-		expect(await top.evaluate((bar) => [...bar.querySelectorAll<HTMLElement>('.truncate')].filter((e) => e.scrollWidth > e.clientWidth && !e.matches('.max-sm\\:sr-only')).map((e) => e.textContent)), 'words cut short in the bar').toEqual([]);
+	// THE BAR HOLDS ALL ITS CONTROLS, for the presenter and a follower. "Presenting to everyone" never gave way, so at 820px
+	// the last controls were 161px past the edge; upright, "Following Desk" and "Full deck" were cut to "Following" and "F.".
+	// Now the live chip gives way, and a short name is whole even upright.
+	test('the top bar keeps every control on the screen, whole and apart, at each width', async ({ browser }, info) => {
+		const { host, guest } = await presenting(browser, info);
+		for (const [who, page] of [
+			['presenter', host],
+			['follower', guest],
+		] as const) {
+			for (const size of [
+				{ width: 390, height: 714 },
+				{ width: 820, height: 1000 },
+				{ width: 874, height: 600 },
+				{ width: 1024, height: 768 },
+			]) {
+				await page.setViewportSize(size);
+				const at = `${who}, ${size.width} wide`;
+				const bar = page.locator('[data-present-chrome="top"]');
+				expect(await bar.evaluate(barFit), at).toEqual([]);
+				if (who === 'presenter') {
+					await expect(bar.getByRole('button', { name: 'Stop presenting to everyone' })).toHaveText('Stop');
+					continue;
+				}
+				await expect(bar.locator('[data-live-following]')).toHaveText('Following Host');
+				expect(await bar.getByText('Host').evaluate((e) => e.scrollWidth <= e.clientWidth), `${at}: the name is whole`).toBe(true);
+				// A long name gives way, and only the name does.
+				await bar.getByText('Host').evaluate((e) => {
+					const was = e.textContent;
+					(e.lastChild as Text).data = 'Alexandra Montgomery-Featherstonehaugh';
+					e.setAttribute('data-was', was ?? '');
+				});
+				expect(await bar.evaluate(barFit), `${at}, a long name`).toEqual([]);
+				await bar.locator('[data-was]').evaluate((e) => {
+					(e.lastChild as Text).data = 'Host';
+				});
+			}
+		}
 	});
 
 	test("a burst of presses on the presenter's Stage reveals one item each, on the console and the follower", async ({ browser }, info) => {
