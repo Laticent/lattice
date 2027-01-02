@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 218304,
+	"bytes": 216864,
 	"lines": [
 		{
 			"key": "877127d7052a",
@@ -136,11 +136,11 @@
 			}
 		},
 		{
-			"key": "74aac341070a",
-			"text": "Three dashes on their own line start a new slide. A hash sign and a space start its heading.",
-			"file": "74aac341070a.mp3",
-			"bytes": 37584,
-			"speechMs": 6208,
+			"key": "2c28c1849cdd",
+			"text": "Three dashes on their own line start a new slide. Hash signs start its heading: one on a title slide, two on most others.",
+			"file": "2c28c1849cdd.mp3",
+			"bytes": 50400,
+			"speechMs": 8330,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -151,150 +151,185 @@
 								"display": "Three",
 								"spoken": "Three",
 								"start": 0,
-								"end": 240,
+								"end": 232,
 								"charOffset": 0
 							},
 							{
 								"display": "dashes",
 								"spoken": "dashes",
-								"start": 240,
-								"end": 720,
+								"start": 232,
+								"end": 697,
 								"charOffset": 6
 							},
 							{
 								"display": "on",
 								"spoken": "on",
-								"start": 720,
-								"end": 960,
+								"start": 697,
+								"end": 930,
 								"charOffset": 13
 							},
 							{
 								"display": "their",
 								"spoken": "their",
-								"start": 960,
-								"end": 1201,
+								"start": 930,
+								"end": 1162,
 								"charOffset": 16
 							},
 							{
 								"display": "own",
 								"spoken": "own",
-								"start": 1201,
-								"end": 1441,
+								"start": 1162,
+								"end": 1395,
 								"charOffset": 22
 							},
 							{
 								"display": "line",
 								"spoken": "line",
-								"start": 1441,
-								"end": 1681,
+								"start": 1395,
+								"end": 1627,
 								"charOffset": 26
 							},
 							{
 								"display": "start",
 								"spoken": "start",
-								"start": 1681,
-								"end": 1921,
+								"start": 1627,
+								"end": 1860,
 								"charOffset": 31
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1921,
-								"end": 2161,
+								"start": 1860,
+								"end": 2092,
 								"charOffset": 37
 							},
 							{
 								"display": "new",
 								"spoken": "new",
-								"start": 2161,
-								"end": 2401,
+								"start": 2092,
+								"end": 2325,
 								"charOffset": 39
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 2401,
-								"end": 2676,
+								"start": 2325,
+								"end": 2591,
 								"charOffset": 43
 							}
 						],
 						"start": 0,
-						"end": 3127,
+						"end": 3028,
 						"charOffset": 0
 					},
 					{
-						"display": "A hash sign and a space start its heading.",
+						"display": "Hash signs start its heading: one on a title slide, two on most others.",
 						"words": [
 							{
-								"display": "A",
-								"spoken": "A",
-								"start": 3321,
-								"end": 3561,
+								"display": "Hash",
+								"spoken": "Hash",
+								"start": 3215,
+								"end": 3448,
 								"charOffset": 50
 							},
 							{
-								"display": "hash",
-								"spoken": "hash",
-								"start": 3561,
-								"end": 3801,
-								"charOffset": 52
-							},
-							{
-								"display": "sign",
-								"spoken": "sign",
-								"start": 3801,
-								"end": 4041,
-								"charOffset": 57
-							},
-							{
-								"display": "and",
-								"spoken": "and",
-								"start": 4041,
-								"end": 4281,
-								"charOffset": 62
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 4281,
-								"end": 4521,
-								"charOffset": 66
-							},
-							{
-								"display": "space",
-								"spoken": "space",
-								"start": 4521,
-								"end": 4761,
-								"charOffset": 68
+								"display": "signs",
+								"spoken": "signs",
+								"start": 3448,
+								"end": 3680,
+								"charOffset": 55
 							},
 							{
 								"display": "start",
 								"spoken": "start",
-								"start": 4761,
-								"end": 5002,
-								"charOffset": 74
+								"start": 3680,
+								"end": 3913,
+								"charOffset": 61
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 5002,
-								"end": 5242,
+								"start": 3913,
+								"end": 4145,
+								"charOffset": 67
+							},
+							{
+								"display": "heading:",
+								"spoken": "heading,",
+								"start": 4145,
+								"end": 4644,
+								"charOffset": 71
+							},
+							{
+								"display": "one",
+								"spoken": "one",
+								"start": 5041,
+								"end": 5274,
 								"charOffset": 80
 							},
 							{
-								"display": "heading.",
-								"spoken": "heading.",
-								"start": 5242,
-								"end": 5757,
+								"display": "on",
+								"spoken": "on",
+								"start": 5274,
+								"end": 5506,
 								"charOffset": 84
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 5506,
+								"end": 5739,
+								"charOffset": 87
+							},
+							{
+								"display": "title",
+								"spoken": "title",
+								"start": 5739,
+								"end": 6204,
+								"charOffset": 89
+							},
+							{
+								"display": "slide,",
+								"spoken": "slide,",
+								"start": 6204,
+								"end": 6470,
+								"charOffset": 95
+							},
+							{
+								"display": "two",
+								"spoken": "two",
+								"start": 6697,
+								"end": 6929,
+								"charOffset": 102
+							},
+							{
+								"display": "on",
+								"spoken": "on",
+								"start": 6929,
+								"end": 7162,
+								"charOffset": 106
+							},
+							{
+								"display": "most",
+								"spoken": "most",
+								"start": 7162,
+								"end": 7394,
+								"charOffset": 109
+							},
+							{
+								"display": "others.",
+								"spoken": "others.",
+								"start": 7394,
+								"end": 7893,
+								"charOffset": 114
 							}
 						],
-						"start": 3321,
-						"end": 6208,
+						"start": 3215,
+						"end": 8330,
 						"charOffset": 50
 					}
 				],
-				"duration": 6208
+				"duration": 8330
 			}
 		},
 		{
@@ -438,221 +473,186 @@
 			}
 		},
 		{
-			"key": "bf41c68b3f03",
-			"text": "To make a line the slide’s heading, start it with a hash sign and a space.",
-			"file": "bf41c68b3f03.mp3",
-			"bytes": 29664,
-			"speechMs": 4887,
+			"key": "5df0210b36b3",
+			"text": "When a slide has a heading, it’s in the box marked Title.",
+			"file": "5df0210b36b3.mp3",
+			"bytes": 19728,
+			"speechMs": 3223,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "To make a line the slide’s heading, start it with a hash sign and a space.",
+						"display": "When a slide has a heading, it’s in the box marked Title.",
 						"words": [
 							{
-								"display": "To",
-								"spoken": "To",
+								"display": "When",
+								"spoken": "When",
 								"start": 0,
-								"end": 231,
+								"end": 178,
 								"charOffset": 0
-							},
-							{
-								"display": "make",
-								"spoken": "make",
-								"start": 231,
-								"end": 462,
-								"charOffset": 3
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 462,
-								"end": 693,
-								"charOffset": 8
+								"start": 178,
+								"end": 355,
+								"charOffset": 5
 							},
 							{
-								"display": "line",
-								"spoken": "line",
-								"start": 693,
-								"end": 924,
-								"charOffset": 10
+								"display": "slide",
+								"spoken": "slide",
+								"start": 355,
+								"end": 533,
+								"charOffset": 7
 							},
 							{
-								"display": "the",
-								"spoken": "the",
-								"start": 924,
-								"end": 1156,
-								"charOffset": 15
+								"display": "has",
+								"spoken": "has",
+								"start": 533,
+								"end": 710,
+								"charOffset": 13
 							},
 							{
-								"display": "slide’s",
-								"spoken": "slide’s",
-								"start": 1156,
-								"end": 1618,
-								"charOffset": 19
+								"display": "a",
+								"spoken": "a",
+								"start": 710,
+								"end": 888,
+								"charOffset": 17
 							},
 							{
 								"display": "heading,",
 								"spoken": "heading,",
-								"start": 1618,
-								"end": 2114,
-								"charOffset": 27
+								"start": 888,
+								"end": 1269,
+								"charOffset": 19
 							},
 							{
-								"display": "start",
-								"spoken": "start",
-								"start": 2339,
-								"end": 2570,
+								"display": "it’s",
+								"spoken": "it’s",
+								"start": 1443,
+								"end": 1620,
+								"charOffset": 28
+							},
+							{
+								"display": "in",
+								"spoken": "in",
+								"start": 1620,
+								"end": 1798,
+								"charOffset": 33
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 1798,
+								"end": 1975,
 								"charOffset": 36
 							},
 							{
-								"display": "it",
-								"spoken": "it",
-								"start": 2570,
-								"end": 2801,
-								"charOffset": 42
+								"display": "box",
+								"spoken": "box",
+								"start": 1975,
+								"end": 2153,
+								"charOffset": 40
 							},
 							{
-								"display": "with",
-								"spoken": "with",
-								"start": 2801,
-								"end": 3033,
-								"charOffset": 45
+								"display": "marked",
+								"spoken": "marked",
+								"start": 2153,
+								"end": 2508,
+								"charOffset": 44
 							},
 							{
-								"display": "a",
-								"spoken": "a",
-								"start": 3033,
-								"end": 3264,
-								"charOffset": 50
-							},
-							{
-								"display": "hash",
-								"spoken": "hash",
-								"start": 3264,
-								"end": 3495,
-								"charOffset": 52
-							},
-							{
-								"display": "sign",
-								"spoken": "sign",
-								"start": 3495,
-								"end": 3726,
-								"charOffset": 57
-							},
-							{
-								"display": "and",
-								"spoken": "and",
-								"start": 3726,
-								"end": 3957,
-								"charOffset": 62
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 3957,
-								"end": 4188,
-								"charOffset": 66
-							},
-							{
-								"display": "space.",
-								"spoken": "space.",
-								"start": 4188,
-								"end": 4453,
-								"charOffset": 68
+								"display": "Title.",
+								"spoken": "Title.",
+								"start": 2508,
+								"end": 2889,
+								"charOffset": 51
 							}
 						],
 						"start": 0,
-						"end": 4887,
+						"end": 3223,
 						"charOffset": 0
 					}
 				],
-				"duration": 4887
+				"duration": 3223
 			}
 		},
 		{
-			"key": "f2e6c6520304",
-			"text": "Your turn: press these words and change one.",
-			"file": "f2e6c6520304.mp3",
-			"bytes": 17568,
-			"speechMs": 2880,
+			"key": "c6ffa5edc234",
+			"text": "Your turn: press here and type something.",
+			"file": "c6ffa5edc234.mp3",
+			"bytes": 16704,
+			"speechMs": 2715,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Your turn: press these words and change one.",
+						"display": "Your turn: press here and type something.",
 						"words": [
 							{
 								"display": "Your",
 								"spoken": "Your",
 								"start": 0,
-								"end": 242,
+								"end": 211,
 								"charOffset": 0
 							},
 							{
 								"display": "turn:",
 								"spoken": "turn,",
-								"start": 242,
-								"end": 520,
+								"start": 211,
+								"end": 452,
 								"charOffset": 5
 							},
 							{
 								"display": "press",
 								"spoken": "press",
-								"start": 934,
-								"end": 1177,
+								"start": 812,
+								"end": 1023,
 								"charOffset": 11
 							},
 							{
-								"display": "these",
-								"spoken": "these",
-								"start": 1177,
-								"end": 1419,
+								"display": "here",
+								"spoken": "here",
+								"start": 1023,
+								"end": 1234,
 								"charOffset": 17
-							},
-							{
-								"display": "words",
-								"spoken": "words",
-								"start": 1419,
-								"end": 1662,
-								"charOffset": 23
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1662,
-								"end": 1904,
-								"charOffset": 29
+								"start": 1234,
+								"end": 1445,
+								"charOffset": 22
 							},
 							{
-								"display": "change",
-								"spoken": "change",
-								"start": 1904,
-								"end": 2147,
-								"charOffset": 33
+								"display": "type",
+								"spoken": "type",
+								"start": 1445,
+								"end": 1656,
+								"charOffset": 26
 							},
 							{
-								"display": "one.",
-								"spoken": "one.",
-								"start": 2147,
-								"end": 2425,
-								"charOffset": 40
+								"display": "something.",
+								"spoken": "something.",
+								"start": 1656,
+								"end": 2319,
+								"charOffset": 31
 							}
 						],
 						"start": 0,
-						"end": 2880,
+						"end": 2715,
 						"charOffset": 0
 					}
 				],
-				"duration": 2880
+				"duration": 2715
 			}
 		},
 		{
-			"key": "f155b185f6a0",
-			"text": "Nothing has changed yet. Type over any word when you’re ready, and the slide will follow.",
-			"file": "f155b185f6a0.mp3",
-			"bytes": 30672,
-			"speechMs": 5064,
+			"key": "cd05168cabe5",
+			"text": "Nothing has changed yet. Type something when you’re ready, and the slide will follow.",
+			"file": "cd05168cabe5.mp3",
+			"bytes": 27216,
+			"speechMs": 4468,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -663,129 +663,115 @@
 								"display": "Nothing",
 								"spoken": "Nothing",
 								"start": 0,
-								"end": 362,
+								"end": 344,
 								"charOffset": 0
 							},
 							{
 								"display": "has",
 								"spoken": "has",
-								"start": 362,
-								"end": 543,
+								"start": 344,
+								"end": 516,
 								"charOffset": 8
 							},
 							{
 								"display": "changed",
 								"spoken": "changed",
-								"start": 543,
-								"end": 905,
+								"start": 516,
+								"end": 860,
 								"charOffset": 12
 							},
 							{
 								"display": "yet.",
 								"spoken": "yet.",
-								"start": 905,
-								"end": 1113,
+								"start": 860,
+								"end": 1057,
 								"charOffset": 20
 							}
 						],
 						"start": 0,
-						"end": 1453,
+						"end": 1380,
 						"charOffset": 0
 					},
 					{
-						"display": "Type over any word when you’re ready, and the slide will follow.",
+						"display": "Type something when you’re ready, and the slide will follow.",
 						"words": [
 							{
 								"display": "Type",
 								"spoken": "Type",
-								"start": 1598,
-								"end": 1779,
+								"start": 1519,
+								"end": 1691,
 								"charOffset": 25
 							},
 							{
-								"display": "over",
-								"spoken": "over",
-								"start": 1779,
-								"end": 2141,
+								"display": "something",
+								"spoken": "something",
+								"start": 1691,
+								"end": 2207,
 								"charOffset": 30
-							},
-							{
-								"display": "any",
-								"spoken": "any",
-								"start": 2141,
-								"end": 2503,
-								"charOffset": 35
-							},
-							{
-								"display": "word",
-								"spoken": "word",
-								"start": 2503,
-								"end": 2684,
-								"charOffset": 39
 							},
 							{
 								"display": "when",
 								"spoken": "when",
-								"start": 2684,
-								"end": 2865,
-								"charOffset": 44
+								"start": 2207,
+								"end": 2379,
+								"charOffset": 40
 							},
 							{
 								"display": "you’re",
 								"spoken": "you’re",
-								"start": 2865,
-								"end": 3046,
-								"charOffset": 49
+								"start": 2379,
+								"end": 2551,
+								"charOffset": 45
 							},
 							{
 								"display": "ready,",
 								"spoken": "ready,",
-								"start": 3046,
-								"end": 3435,
-								"charOffset": 56
+								"start": 2551,
+								"end": 2920,
+								"charOffset": 52
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3611,
-								"end": 3792,
-								"charOffset": 63
+								"start": 3088,
+								"end": 3260,
+								"charOffset": 59
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3792,
-								"end": 3973,
-								"charOffset": 67
+								"start": 3260,
+								"end": 3432,
+								"charOffset": 63
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 3973,
-								"end": 4155,
-								"charOffset": 71
+								"start": 3432,
+								"end": 3604,
+								"charOffset": 67
 							},
 							{
 								"display": "will",
 								"spoken": "will",
-								"start": 4155,
-								"end": 4336,
-								"charOffset": 77
+								"start": 3604,
+								"end": 3776,
+								"charOffset": 73
 							},
 							{
 								"display": "follow.",
 								"spoken": "follow.",
-								"start": 4336,
-								"end": 4724,
-								"charOffset": 82
+								"start": 3776,
+								"end": 4145,
+								"charOffset": 78
 							}
 						],
-						"start": 1598,
-						"end": 5064,
+						"start": 1519,
+						"end": 4468,
 						"charOffset": 25
 					}
 				],
-				"duration": 5064
+				"duration": 4468
 			}
 		},
 		{

@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 105552,
+	"bytes": 127872,
 	"lines": [
 		{
 			"key": "e3e7c496a863",
@@ -135,11 +135,11 @@
 			}
 		},
 		{
-			"key": "0c2bb863312a",
-			"text": "Each card is one kind of slide. Type in the search box to find one by name.",
-			"file": "0c2bb863312a.mp3",
-			"bytes": 27504,
-			"speechMs": 4531,
+			"key": "66ed78486517",
+			"text": "Each card is one kind of slide. The search box finds one by name.",
+			"file": "66ed78486517.mp3",
+			"bytes": 31680,
+			"speechMs": 5224,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -150,136 +150,115 @@
 								"display": "Each",
 								"spoken": "Each",
 								"start": 0,
-								"end": 207,
+								"end": 277,
 								"charOffset": 0
 							},
 							{
 								"display": "card",
 								"spoken": "card",
-								"start": 207,
-								"end": 415,
+								"start": 277,
+								"end": 554,
 								"charOffset": 5
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 415,
-								"end": 622,
+								"start": 554,
+								"end": 831,
 								"charOffset": 10
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 622,
-								"end": 829,
+								"start": 831,
+								"end": 1108,
 								"charOffset": 13
 							},
 							{
 								"display": "kind",
 								"spoken": "kind",
-								"start": 829,
-								"end": 1037,
+								"start": 1108,
+								"end": 1385,
 								"charOffset": 17
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 1037,
-								"end": 1244,
+								"start": 1385,
+								"end": 1662,
 								"charOffset": 22
 							},
 							{
 								"display": "slide.",
 								"spoken": "slide.",
-								"start": 1244,
-								"end": 1482,
+								"start": 1662,
+								"end": 1980,
 								"charOffset": 25
 							}
 						],
 						"start": 0,
-						"end": 1871,
+						"end": 2500,
 						"charOffset": 0
 					},
 					{
-						"display": "Type in the search box to find one by name.",
+						"display": "The search box finds one by name.",
 						"words": [
 							{
-								"display": "Type",
-								"spoken": "Type",
-								"start": 2038,
-								"end": 2245,
+								"display": "The",
+								"spoken": "The",
+								"start": 2724,
+								"end": 3001,
 								"charOffset": 32
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 2245,
-								"end": 2453,
-								"charOffset": 37
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 2453,
-								"end": 2660,
-								"charOffset": 40
 							},
 							{
 								"display": "search",
 								"spoken": "search",
-								"start": 2660,
-								"end": 2867,
-								"charOffset": 44
+								"start": 3001,
+								"end": 3278,
+								"charOffset": 36
 							},
 							{
 								"display": "box",
 								"spoken": "box",
-								"start": 2867,
-								"end": 3075,
-								"charOffset": 51
+								"start": 3278,
+								"end": 3555,
+								"charOffset": 43
 							},
 							{
-								"display": "to",
-								"spoken": "to",
-								"start": 3075,
-								"end": 3282,
-								"charOffset": 55
-							},
-							{
-								"display": "find",
-								"spoken": "find",
-								"start": 3282,
-								"end": 3489,
-								"charOffset": 58
+								"display": "finds",
+								"spoken": "finds",
+								"start": 3555,
+								"end": 3832,
+								"charOffset": 47
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 3489,
-								"end": 3697,
-								"charOffset": 63
+								"start": 3832,
+								"end": 4109,
+								"charOffset": 53
 							},
 							{
 								"display": "by",
 								"spoken": "by",
-								"start": 3697,
-								"end": 3904,
-								"charOffset": 67
+								"start": 4109,
+								"end": 4386,
+								"charOffset": 57
 							},
 							{
 								"display": "name.",
 								"spoken": "name.",
-								"start": 3904,
-								"end": 4142,
-								"charOffset": 70
+								"start": 4386,
+								"end": 4704,
+								"charOffset": 60
 							}
 						],
-						"start": 2038,
-						"end": 4531,
+						"start": 2724,
+						"end": 5224,
 						"charOffset": 32
 					}
 				],
-				"duration": 4531
+				"duration": 5224
 			}
 		},
 		{
@@ -379,6 +358,90 @@
 					}
 				],
 				"duration": 3730
+			}
+		},
+		{
+			"key": "5e357c282d8c",
+			"text": "That’s your deck’s first slide, ready for your words.",
+			"file": "5e357c282d8c.mp3",
+			"bytes": 18144,
+			"speechMs": 2953,
+			"leadMs": 46,
+			"track": {
+				"cues": [
+					{
+						"display": "That’s your deck’s first slide, ready for your words.",
+						"words": [
+							{
+								"display": "That’s",
+								"spoken": "That’s",
+								"start": 0,
+								"end": 225,
+								"charOffset": 0
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 225,
+								"end": 449,
+								"charOffset": 7
+							},
+							{
+								"display": "deck’s",
+								"spoken": "deck’s",
+								"start": 449,
+								"end": 674,
+								"charOffset": 12
+							},
+							{
+								"display": "first",
+								"spoken": "first",
+								"start": 674,
+								"end": 899,
+								"charOffset": 19
+							},
+							{
+								"display": "slide,",
+								"spoken": "slide,",
+								"start": 899,
+								"end": 1156,
+								"charOffset": 25
+							},
+							{
+								"display": "ready",
+								"spoken": "ready",
+								"start": 1375,
+								"end": 1824,
+								"charOffset": 32
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 1824,
+								"end": 2049,
+								"charOffset": 38
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 2049,
+								"end": 2274,
+								"charOffset": 42
+							},
+							{
+								"display": "words.",
+								"spoken": "words.",
+								"start": 2274,
+								"end": 2531,
+								"charOffset": 47
+							}
+						],
+						"start": 0,
+						"end": 2953,
+						"charOffset": 0
+					}
+				],
+				"duration": 2953
 			}
 		},
 		{
