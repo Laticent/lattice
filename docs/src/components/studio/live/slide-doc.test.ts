@@ -275,6 +275,30 @@ it('a slide that stays is whole: words its author took back and a place they gav
 	}
 });
 
+it('a step with nothing left in it: Undo goes on to the one before, and keeps that slide whole too', () => {
+	for (const empty of [1, 3]) {
+		const { decks: [ann, ben], sync } = people(DECK, 2);
+		const told = vi.fn();
+		ann.onStays = told;
+		const added = addSlideAfter(DECK, 0, '# New\n\nhers');
+		ann.write(added.source, { slide: added.active, moved: added.moved });
+		for (let k = 0; k < empty; k++) {
+			ann.history.stopCapturing();
+			put(ann, 'line b', ' w');
+		}
+		sync();
+		put(ben, 'hers', ' HIS');
+		ben.write(ben.toString().replace(' w'.repeat(empty), ''));
+		sync();
+		const was = ann.toString();
+		expect(was).toContain('# New\n\nhers HIS');
+		ann.history.undo();
+		agree(sync, [ann, ben], was);
+		expect(told).toHaveBeenCalledOnce();
+		expect(ann.history.undoStack).toHaveLength(0);
+	}
+});
+
 it('two people at random: when Undo says that a slide stays, no word in the deck changes', () => {
 	// What it added elsewhere still goes: an empty line at the end of the slide above.
 	const words = (d: SlideDoc) => d.toString().replace(/\n{3,}---/g, '\n\n---');
