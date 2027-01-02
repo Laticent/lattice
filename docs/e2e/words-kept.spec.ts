@@ -241,14 +241,18 @@ test('a comment stays in its box while the page is hidden and comes back @gecko'
 	await expect(page.getByRole('textbox', { name: 'New comment, not saved' })).toHaveCount(0);
 });
 
-const commentKept = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('Check this')));
-
-test('a comment is kept at a pause, with the page in front, until it is added @gecko @webkit-phone', async ({ page }) => {
+/** A new comment that was typed and not added, once the pause has kept it. */
+async function pausedComment(page: Page) {
 	await open(page);
 	const box = await field(page, /^New comment for this slide$/, 'Comments');
 	await type(page, 'Check this');
-	const kept = () => commentKept(page);
+	const kept = () => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-words-') && localStorage.getItem(k)?.includes('Check this')));
 	await expect.poll(kept).toBe(true);
+	return { box, kept };
+}
+
+test('a comment is kept at a pause, with the page in front, until it is added @gecko @webkit-phone', async ({ page }) => {
+	const { box, kept } = await pausedComment(page);
 	await expect(box).toBeFocused();
 	await expect(page.getByRole('textbox', { name: 'New comment, not saved' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Add comment' }).filter({ visible: true }).first().click();
@@ -257,11 +261,7 @@ test('a comment is kept at a pause, with the page in front, until it is added @g
 });
 
 test('a comment its author deleted does not come back after a reload @gecko @webkit-phone', async ({ page }) => {
-	await open(page);
-	const box = await field(page, /^New comment for this slide$/, 'Comments');
-	await type(page, 'Check this');
-	const kept = () => commentKept(page);
-	await expect.poll(kept).toBe(true);
+	const { box, kept } = await pausedComment(page);
 	for (let i = 0; i < 'Check this'.length; i++) await page.keyboard.press('Backspace');
 	await expect(box).toHaveValue('');
 	await page.reload();
