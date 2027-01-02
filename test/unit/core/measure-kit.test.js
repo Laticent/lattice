@@ -15,6 +15,16 @@ const never = () => new Promise(() => {});
 
 test.beforeEach(() => kit.forget());
 
+// A list on a mocked clock, with every pack it gets, for the cases past the cap.
+function lateList(t) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const list = d.getElementById('l');
+  const calls = [];
+  return { d, list, calls };
+}
+
 test('run: every shape known now finishes in the same task, with no frame between', () => {
   const d = doc();
   const list = d.getElementById('l');
@@ -54,11 +64,7 @@ test('stability rule: a second run on a list being measured is refused, and a la
 
 test('cap: finishes with what is known when a shape never arrives', async (t) => {
   // The cap is a timer, so the test moves a mocked clock past it rather than sleeping three caps' worth.
-  mock.timers.enable({ apis: ['setTimeout'] });
-  t.after(() => mock.timers.reset());
-  const d = doc();
-  const list = d.getElementById('l');
-  const calls = [];
+  const { list, calls } = lateList(t);
   kit.run({ list, attr: 'data-x', sources: [() => 1, never], finish: (v) => calls.push(v), cap: 20 });
   await tick();
   mock.timers.tick(19);
@@ -177,4 +183,125 @@ test('aspectOfImage forgets a URL whose image is broken now', () => {
   assert.equal(kit.aspectOfImage(mk(true, 0, 0)), null);
   const p = kit.aspectOfImage(mk(false, 0, 0));
   assert.equal(typeof p.then, 'function', 'an old shape does not answer for a broken image');
+});
+
+test('a late item: a list packed at the cap without it is packed once more when it arrives, and never again', async (t) => {
+  const { d, list, calls } = lateList(t);
+  const arrive = [];
+  const late = () => new Promise((r) => { arrive.push(r); });
+  kit.run({ list, attr: 'data-x', sources: [() => 1, late, late], finish: (v) => calls.push(v), cap: 20 });
+  const reg = kit.registryOf(d);
+  mock.timers.tick(20);
+  assert.deepEqual(calls, [[1, null, null]]);
+  arrive[0](2);
+  await tick();
+  assert.equal(calls.length, 1, 'not packed for each arrival');
+  assert.equal(reg.runs.size, 1, 'an export still waits for the last one');
+  arrive[1](3);
+  await tick();
+  assert.deepEqual(calls[1], [1, 2, 3]);
+  assert.equal(calls.length, 2);
+  assert.equal(reg.runs.size, 0);
+});
+
+test('a late item that never loads changes nothing, and settle() ends the wait for one', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const d = doc();
+  const calls = [];
+  const arrive = [];
+  const late = () => new Promise((r) => { arrive.push(r); });
+  for (const id of ['l', 'm']) kit.run({ list: d.getElementById(id), attr: 'data-x', sources: [late], finish: (v) => calls.push(v), cap: 20 });
+  mock.timers.tick(20);
+  assert.deepEqual(calls, [[null], [null]]);
+  arrive[0](null);
+  await tick();
+  assert.equal(calls.length, 2, 'a broken picture: the slide stays');
+  assert.equal(kit.registryOf(d).settle(), 1);
+  assert.equal(calls.length, 2, 'already packed with what is known');
+  arrive[1](4);
+  await tick();
+  assert.equal(calls.length, 2, 'an export has read the slide: it may not move after');
+});
+
+// An SVG with no size of its own: the browser rounds it (300 x 188 in Firefox), the file says 800 x 500.
+const svgPage = (answer) => {
+  const d = new JSDOM('<!doctype html><body><img id="i"></body>', { url: 'https://deck.test/' }).window.document;
+  const asked = [];
+  d.defaultView.fetch = (url) => { asked.push(url); return answer(url); };
+  const img = (src, w, h) => {
+    const el = d.createElement('img');
+    Object.defineProperties(el, { complete: { value: true }, naturalWidth: { value: w }, naturalHeight: { value: h } });
+    el.setAttribute('src', src);
+    return el;
+  };
+  return { asked, img };
+};
+const reply = (type, body) => Promise.resolve({ ok: true, status: 200, headers: { get: () => type }, text: () => Promise.resolve(body) });
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"/>';
+
+test('an SVG answers with the shape its file states, not the one the browser rounded, and at once when seen before', async () => {
+  const { asked, img } = svgPage(() => reply('image/svg+xml', SVG));
+  for (const src of ['/a.svg', 'blob:https://deck.test/1']) {
+    assert.equal(await kit.aspectOfImage(img(src, 300, 188)), 1.6);
+    assert.equal(kit.aspectOfImage(img(src, 300, 188)), 1.6, 'known, in the same task');
+  }
+  assert.equal(asked.length, 2);
+  assert.equal(kit.aspectOfImage(img(`data:image/svg+xml,${encodeURIComponent(SVG)}`, 300, 188)), 1.6, 'its own address holds the text');
+});
+
+test('the browser\'s own number stands for a photo, for another site\'s SVG, and for a file the page may not read', async () => {
+  const { asked, img } = svgPage((url) => (/refused/.test(url) ? Promise.reject(new Error('refused')) : reply('image/png', '')));
+  assert.equal(kit.aspectOfImage(img('/photo.jpg', 801, 533)), 801 / 533);
+  assert.equal(kit.aspectOfImage(img('https://other.test/a.svg', 300, 188)), 300 / 188);
+  assert.deepEqual(asked, []);
+  assert.equal(await kit.aspectOfImage(img('blob:https://deck.test/photo', 801, 533)), 801 / 533);
+  assert.equal(kit.aspectOfImage(img('blob:https://deck.test/photo', 801, 533)), 801 / 533, 'asked once');
+  assert.equal(await kit.aspectOfImage(img('/refused.svg', 300, 188)), 300 / 188);
+  assert.equal(kit.aspectOfImage(img('/gone.svg', 0, 0)), null, 'a broken picture has no shape');
+});
+
+test('a slide\'s shape comes from its size, so a hidden slide has one', () => {
+  const d = new JSDOM('<!doctype html><body><section style="display:none;width:960px;height:720px"></section></body>').window.document;
+  assert.equal(kit.slideAspectOf(d.querySelector('section')), 4 / 3);
+  d.querySelector('section').style.cssText = 'display:none;width:100%;height:100%';
+  assert.equal(kit.slideAspectOf(d.querySelector('section')), undefined, 'a percentage is not a size');
+});
+
+test('an SVG whose text never comes: the browser\'s number stands in at the cap, and the exact shape still wins later', async (t) => {
+  const { d, list, calls } = lateList(t);
+  let release;
+  kit.run({ list, attr: 'data-x', sources: [() => 2, () => new Promise((r) => { release = r; }), never], standIn: (i) => (i === 1 ? 1.59 : null), finish: (v) => calls.push(v), cap: 50 });
+  mock.timers.tick(50);
+  assert.deepEqual(calls, [[2, 1.59, null]]);
+  kit.registryOf(d).settle();
+  kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { release = r; })], standIn: () => 1.59, finish: (v) => calls.push(v), cap: 50 });
+  mock.timers.tick(50);
+  release(1.6);
+  await tick();
+  assert.deepEqual(calls.slice(1), [[1.59], [1.6]]);
+});
+
+test('a second run on a list that still waits for a late item takes over from the first', async (t) => {
+  const { d, list, calls } = lateList(t);
+  let first;
+  kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { first = r; })], finish: (v) => calls.push(['first', ...v]), cap: 50 });
+  mock.timers.tick(50);
+  let second;
+  assert.equal(kit.run({ list, attr: 'data-x', sources: [() => new Promise((r) => { second = r; })], finish: (v) => calls.push(['second', ...v]), cap: 50 }), true);
+  first(1);
+  second(2);
+  await tick();
+  assert.deepEqual(calls, [['first', null], ['second', 2]], 'the first run packs nothing more');
+  assert.equal(await kit.registryOf(d).idle(10), true);
+});
+
+test('nobody waits for a list that has left the page', async () => {
+  const d = doc();
+  const list = d.getElementById('l');
+  kit.run({ list, attr: 'data-x', sources: [never], finish: () => {} });
+  const reg = kit.registryOf(d);
+  list.remove();
+  assert.equal(await reg.idle(60000), true);
+  assert.equal(reg.runs.size, 0);
 });

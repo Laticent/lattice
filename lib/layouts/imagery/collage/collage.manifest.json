@@ -88,7 +88,7 @@
     },
     {
       "title": "Your photos come in mixed shapes",
-      "body": "Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so nothing is cropped by default."
+      "body": "Phone portraits, square product shots and wide landscapes can share one slide. The layout reads each shape and gives every photo a tile of its own shape, so nothing is cropped by default. The one exception is half a percent of a photo's side, to line up two photos of nearly the same shape."
     },
     {
       "title": "You want the order to be the packer's call, or yours",

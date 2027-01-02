@@ -151,7 +151,7 @@ export function pack(items: ReadonlyArray<Item | number>, container: Container, 
     if (!(typeof v === 'number' && Number.isFinite(v) && v >= 0)) throw new RangeError(`mosaico: weights.${k} must be a finite number ≥ 0, got ${v}`);
   }
 
-  const best = chooseTree(aspects, F, { ordered, fit, stretch, columnGap, rowGap, hero, weights });
+  const best = chooseTree(aspects, F, { ordered, fit, stretch, columnGap, rowGap, hero, weights, unbeaten: options.unbeaten === true });
   if (!best) return { ok: false, reason: 'no-valid-layout' };
 
   // Draw it: at full height when the layout is narrower than the box, else at full width. The

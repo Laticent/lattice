@@ -235,7 +235,8 @@ Lengths follow the unit rule above. Options for `tree`:
 | `fit` | `'tight'` | `'tight'` never crops; `'fill'` may stretch the layout by up to `stretch` to close empty space, and the stretch is reported as `crop` |
 | `stretch` | `0.08` | the most a `'fill'` layout may stretch |
 | `hero` | `-1` | index of an item that must hold the largest tile |
-| `weights` | `DEFAULT_TREE_WEIGHTS` | `{ empty, smallTile, smallTileFloor, hero }`: the score is `empty·empty + crop + smallTile·max(0, smallTileFloor − smallest/largest area) + hero` (when the hero is not largest) |
+| `weights` | `DEFAULT_TREE_WEIGHTS` | `{ empty, smallTile, smallTileFloor, hero, tiedHero, share }`: the score is `empty·empty + crop + smallTile·max(0, smallTileFloor − smallest/largest area) + hero` (when the hero is not largest) `+ tiedHero` (when it leads by under 2%) `+ share·` the mean of `2·(1/√(n·share of the container) − 1)`, the hero counting twice. `tiedHero` and `share` are 0 by default. With gutters of a tenth of the container's height or more, the search can miss the best layout of five or six items |
+| `unbeaten` | `false` | `true` never returns a layout that another one it found beats on everything a viewer sees: no worse in empty space, crop, the smallest tile, or the hero's size and lead, and better in one by half a point of empty space or 2% in size. The result may then score a little worse than the best |
 
 An item is a number or `{ aspect }`. An aspect that is missing, not finite, or outside (0.05, 20)
 is read as 1:1, the stand-in for an item whose shape is not known yet.

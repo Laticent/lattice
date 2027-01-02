@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { packCollage, stageAspectEstimate, MAX_PHOTOS, FILL_MAX } = require('../../../lib/layouts/imagery/collage/collage.pack');
+const { pack } = require('@laticent/mosaico');
+const { packCollage, stageAspectEstimate, MAX_PHOTOS, FILL_MAX, PHOTO_WEIGHTS } = require('../../../lib/layouts/imagery/collage/collage.pack');
 
 // The owner's six shoe photos: 9:16, 4:5, 3:2, 1:1, 4:5, 1:1.
 const SHOES = [9 / 16, 0.8, 1.5, 1, 0.8, 1];
@@ -71,10 +72,9 @@ test('free order may reorder; written order still indexes the result', () => {
 
 test('free order is never worse than ordered on the score that picks layouts', () => {
   for (const stage of [1.0, 1.41, 1.9, 3.4]) {
-    const free = packCollage(SHOES, { stageAspect: stage, gap: GAP, order: 'free' });
-    const ordered = packCollage(SHOES, { stageAspect: stage, gap: GAP, order: 'ordered' });
-    const score = (r) => r.empty + r.crop + 1.5 * Math.max(0, 0.4 - r.ratio);
-    assert.ok(score(free) <= score(ordered) + 1e-9, `stage ${stage}`);
+    const free = pack(SHOES, { aspect: stage }, { gap: GAP, order: 'free', weights: PHOTO_WEIGHTS });
+    const ordered = pack(SHOES, { aspect: stage }, { gap: GAP, order: 'ordered', weights: PHOTO_WEIGHTS });
+    assert.ok(free.score <= ordered.score + 1e-9, `stage ${stage}`);
   }
 });
 
@@ -169,13 +169,11 @@ test('the exact set the checker found with a negative track packs cleanly', () =
 
 test('free order scores at least as well as ordered on 300 random sets (the dedupe used to drop the better layout)', () => {
   const rnd = seeded(11);
-  const score = (r) => r.empty + r.crop + 1.5 * Math.max(0, 0.4 - r.ratio);
   for (let k = 0; k < 300; k++) {
     const a = randomSet(rnd);
-    const stage = STAGES[Math.floor(rnd() * STAGES.length)];
-    const free = packCollage(a, { stageAspect: stage, order: 'free' });
-    const ordered = packCollage(a, { stageAspect: stage, order: 'ordered' });
-    assert.ok(score(free) <= score(ordered) + 1e-9, `${JSON.stringify(a)} @${stage}: free ${score(free)} vs ordered ${score(ordered)}`);
+    const aspect = STAGES[Math.floor(rnd() * STAGES.length)];
+    const score = (order) => pack(a, { aspect }, { order, gap: 0.012, weights: PHOTO_WEIGHTS }).score;
+    assert.ok(score('free') <= score('ordered') + 1e-9, `${JSON.stringify(a)} @${aspect}: free ${score('free')} vs ordered ${score('ordered')}`);
   }
 });
 
@@ -186,6 +184,37 @@ test('hero on three equal photos packs as tightly as with no hero (the dedupe us
     assert.ok(r.empty <= base.empty + 0.1, `hero ${hero}: ${r.empty} vs ${base.empty}`);
     const areas = tileSizes(r, 0.012).map((t) => t.w * t.h);
     assert.equal(areas.indexOf(Math.max(...areas)), hero, `hero ${hero} holds the largest tile`);
+  }
+});
+
+// The slides the old score left half empty: it compared the photos only with each other (§13 of the note).
+const SHAPES = { wide: 3 / 2, hd: 16 / 9, tall: 9 / 16, four: 4 / 3, page: 1754 / 1240 };
+const shares = (r, stage) => tileSizes(r, 0.012).map((t) => (t.w * t.h * Math.min(1, stage / r.ar) ** 2) / stage);
+test('a lead photo is not put in a thin column beside two others, two thirds of the slide empty', () => {
+  const r = packCollage([SHAPES.wide, SHAPES.wide, SHAPES.hd], { stageAspect: 1.41, order: 'ordered', hero: 1 });
+  assert.ok(r.empty < 0.3, `${r.empty} empty`);
+});
+test('a lead photo leads: it is clearly larger than every other, not tied with them', () => {
+  for (const [photos, hero, stageAspect, bleed] of [
+    [[SHAPES.wide, SHAPES.wide, SHAPES.wide, SHAPES.wide], 2, 1, false],
+    [[1, 1, 1], 1, 1, true],
+    [[SHAPES.hd, SHAPES.wide, SHAPES.hd, SHAPES.wide], 2, 1, false],
+  ]) {
+    const areas = shares(packCollage(photos, { stageAspect, hero, bleed }), stageAspect);
+    const others = areas.filter((_a, i) => i !== hero);
+    assert.ok(areas[hero] >= 1.02 * Math.max(...others), `${photos.map((p) => p.toFixed(2))} @${stageAspect}: ${areas.map((a) => a.toFixed(3))}`);
+  }
+});
+test('five photos of one shape, which cannot come out even, do not leave a third of the space empty', () => {
+  // The score alone picks 31.5% empty with a smaller smallest photo. Another layout beats it on both.
+  const pack = packCollage(Array(5).fill(0.8), { stageAspect: 1.41 });
+  assert.ok(pack.empty < 0.2, `${(pack.empty * 100).toFixed(1)}% empty`);
+});
+
+test('photos of one shape with no lead stay even', () => {
+  for (const [n, shape, stageAspect, fit] of [[6, SHAPES.wide, 3.4, 'tight'], [4, 4 / 5, 1.41, 'fill'], [4, SHAPES.wide, 1, 'tight']]) {
+    const r = packCollage(new Array(n).fill(shape), { stageAspect, fit });
+    assert.ok(r.ratio > 0.9, `${n} of ${shape} @${stageAspect}: smallest is ${r.ratio} of the largest`);
   }
 });
 

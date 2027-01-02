@@ -102,7 +102,7 @@
     "site": {
       "clones": 126,
       "duplicatedLines": 2222,
-      "complexOver15": 374,
+      "complexOver15": 372,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -110,22 +110,22 @@
     "studio": {
       "clones": 107,
       "duplicatedLines": 1940,
-      "complexOver15": 207,
+      "complexOver15": 206,
       "worstComplexity": 479,
       "cycles": 0,
       "hubModules": 16
     },
     "tests": {
-      "clones": 2547,
-      "duplicatedLines": 45068,
+      "clones": 2545,
+      "duplicatedLines": 44966,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 371,
-      "duplicatedLines": 7201,
+      "clones": 370,
+      "duplicatedLines": 7155,
       "complexOver15": 402,
       "worstComplexity": 105,
       "cycles": 0,
@@ -600,8 +600,7 @@
     "docs/src/lib/mosaico/region.ts::largestWithin#0": 15,
     "docs/src/lib/mosaico/region.ts::leafRegion#0": 15,
     "docs/src/lib/mosaico/template.ts::shareOut#0": 15,
-    "docs/src/lib/mosaico/tree.ts::chooseTree#0": 21,
-    "docs/src/lib/mosaico/tree.ts::enumerate#0": 25,
+    "docs/src/lib/mosaico/tree.ts::enumerate#0": 21,
     "docs/src/lib/old-browser-notice.es5.js::advice#0": 15,
     "docs/src/lib/old-browser-notice.es5.js::identify#0": 15,
     "docs/src/lib/old-browser-notice.es5.js::show#0": 19,
@@ -1167,7 +1166,7 @@
     "lib/layout/gate.js::replaceFencedBlocks#0": 18,
     "lib/layout/gate.js::validateManifest#0": 21,
     "lib/layout/scaffold.js::manifestObject#0": 17,
-    "lib/layouts/imagery/collage/collage.pack.js::packCollage#0": 17,
+    "lib/layouts/imagery/collage/collage.pack.js::packCollage#0": 16,
     "lib/layouts/imagery/scene/scene.transform.js::applyToDom#0": 15,
     "lib/layouts/index.js::checkKernel#0": 20,
     "lib/layouts/index.js::checkPane#0": 48,

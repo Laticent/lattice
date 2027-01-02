@@ -2782,6 +2782,14 @@ function registerCliThemes(engine) {
   ]);
 }
 
+/** A collage packs by its photos' shapes, and a web photo's is on the web: read under `--allow-remote` only. */
+function webPhotoSizer(sections) {
+  if (!flags['allow-remote']) return undefined;
+  return require('./lib/export/web-photo-sizes.js').webPhotoSizes(collageStamp.webPhotosOf(sections), (missing) => {
+    for (const u of missing) console.warn(`  ⚠ the size of a web photo could not be read, so its collage may be arranged differently here than in the Studio: ${u}`);
+  });
+}
+
 function engineSlides(deckSource = rawMd) {
   const feybonEngine = require('./lib/engine');
   // `htmlAndMathml` — KaTeX's default, and the ONLY setting under which math is
@@ -2902,6 +2910,7 @@ function engineSlides(deckSource = rawMd) {
   // with their own slides; the engine has already numbered the shown slides 1..N without the hidden ones.
   const all = topLevelSectionStrings(html);
   const shown = all.filter((sec) => !isHiddenSection(sec));
+  const sizeOnWeb = webPhotoSizer(shown);
   const out = shown.map((sec, i) => {
     // Re-tag the slide index, then apply the per-section image fixups the
     // engine's basic-mode render doesn't: wrap half-canvas prose in
@@ -2917,7 +2926,7 @@ function engineSlides(deckSource = rawMd) {
     s = imageDimensions.stampImageComposition(s);
     // Collage: pack the photo grid from each photo's header size (the structure step already
     // ran in the engine render; only the CLI can read files).
-    s = collageStamp.stampCollage(s, deckBaseUrl, parseFloat(_geom.width) / parseFloat(_geom.height));
+    s = collageStamp.stampCollage(s, deckBaseUrl, parseFloat(_geom.width) / parseFloat(_geom.height), sizeOnWeb);
     // Logo wall: size every mark to the same area from its inlined `<svg>` (the swap above runs
     // before this loop), the same plan the live preview makes from the fetched marks.
     s = logoWallPack.stampWall(s, parseFloat(_geom.width) / parseFloat(_geom.height));

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {
-  readDimensions, stampImageBucket, stampImageComposition, bgUrlOf, urlToLocalPath, dimensionsOf,
+  readDimensions, stampImageBucket, stampImageComposition, bgUrlOf, urlToLocalPath, dimensionsOf, dimensionsOfDataUri,
 } = require('../../../lib/core/image-dimensions');
 
 test('dimensionsOf fails safe (no throw) on malformed/truncated input', () => {
@@ -154,4 +154,42 @@ test('dimensionsOf never throws on truncations of a valid rotated JPEG', () => {
   for (let n = 0; n < full.length; n++) {
     assert.doesNotThrow(() => dimensionsOf(full.subarray(0, n)), `truncated to ${n} bytes`);
   }
+});
+
+// ── an SVG's size, as its file states it (#4887) ────────────────────────────────────────
+const svg = (text) => dimensionsOf(Buffer.from(text));
+
+test('an SVG\'s size is read from its own first tag, whatever stands before it', () => {
+  const box = { w: 800, h: 500 };
+  assert.deepEqual(svg('<!-- was <svg width="1" height="9"> --><svg viewBox="0 0 800 500"/>'), box, 'a tag in a comment is not the drawing');
+  assert.deepEqual(svg(`<?xml version="1.0"?><!--${'x'.repeat(5000)}--><svg viewBox="0 0 800 500"/>`), box, 'past the first 2 KB');
+  assert.deepEqual(svg(`<!--${'x'.repeat(70000)}--><svg viewBox="0 0 800 500"/>`), box, 'past the first 64 KB');
+  assert.deepEqual(svg('<svg stroke-width="2" data-width="9" data-height="1" width="800" height="500"/>'), box, 'only its own width');
+  assert.deepEqual(svg('<svg aria-label="a > b" viewBox="0 0 800 500"/>'), box, 'a ">" inside quotes does not end the tag');
+  for (const [mark, encoding] of [[[0xff, 0xfe], 'le'], [[0xfe, 0xff], 'be']]) {
+    const body = Buffer.from('<svg viewBox="0 0 800 500"/>', 'utf16le');
+    if (encoding === 'be') body.swap16();
+    assert.deepEqual(dimensionsOf(Buffer.concat([Buffer.from(mark), body])), box, `UTF-16 ${encoding}`);
+  }
+});
+
+test('an SVG\'s units are read, a percentage is not a size, and none at all is null', () => {
+  const shape = (text) => { const d = svg(text); return d && d.w / d.h; };
+  assert.equal(shape('<svg:svg xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 800 500"/>'), 1.6, 'the namespace spelled out');
+  assert.equal(shape('<svg width="800." height="500."/>'), 1.6);
+  assert.equal(shape('<svg width="50em" height="30em" viewBox="0 0 8 5"/>'), 50 / 30);
+  assert.equal(shape('<svg width="210mm" height="297mm"/>').toFixed(9), (210 / 297).toFixed(9));
+  assert.equal(shape('<svg width="1in" height="96px"/>'), 1);
+  assert.equal(shape('<svg width="100%" height="100%" viewBox="0,0 3,2"/>'), 1.5);
+  assert.equal(shape('<svg width="100%" height="40"/>'), null);
+  assert.equal(svg('<svg viewBox="0 0 800"/>'), null);
+  assert.equal(svg('<svg viewBox="0 0 0 500"/>'), null);
+  assert.equal(svg('<p>not a drawing</p>'), null);
+});
+
+test('dimensionsOfDataUri reads a picture carried in its own address, as a file would be', () => {
+  const jpeg = jpegWithOrientation(4000, 3000, 6);
+  assert.deepEqual(dimensionsOfDataUri(`data:image/jpeg;base64,${jpeg.toString('base64')}`), { w: 3000, h: 4000 });
+  assert.deepEqual(dimensionsOfDataUri(`data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg viewBox="0 0 800 500"/>')}`), { w: 800, h: 500 });
+  for (const none of ['https://a.test/x.png', 'data:text/plain,hello', 'data:image/png', 'data:image/svg+xml,%', 'data:image/png;base64,AAAA']) assert.equal(dimensionsOfDataUri(none), null, none);
 });

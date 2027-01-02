@@ -117,8 +117,75 @@ test('weights steer the goal: a heavier empty-space weight never leaves more emp
     const heavy = pack(items, container, { gap: GAP, weights: { empty: 50, smallTile: 0 } });
     assert.ok(heavy.empty <= plain.empty + 1e-9, `case ${k}: ${heavy.empty} > ${plain.empty}`);
   }
-  assert.deepEqual(DEFAULT_TREE_WEIGHTS, { empty: 1, smallTile: 1.5, smallTileFloor: 0.4, hero: 0.5 });
+  assert.deepEqual(DEFAULT_TREE_WEIGHTS, { empty: 1, smallTile: 1.5, smallTileFloor: 0.4, hero: 0.5, tiedHero: 0, share: 0 });
   assert.ok(Object.isFrozen(DEFAULT_TREE_WEIGHTS));
+});
+
+// Every arrangement of items `ids`, as the strings `pack` reports.
+function everyTree(ids) {
+  if (ids.length === 1) return [String(ids[0])];
+  const out = [];
+  for (let m = 1; m < (1 << ids.length) - 1; m++) {
+    const [left, right] = [1, 0].map((side) => everyTree(ids.filter((_id, i) => ((m >> i) & 1) === side)));
+    for (const l of left) for (const r of right) out.push(`V(${l},${r})`, `H(${l},${r})`);
+  }
+  return out;
+}
+
+test('with `share` and `tiedHero`, the search finds the best of every arrangement that can be drawn', () => {
+  const r = rng(29);
+  const shapes = [1.5, 4 / 3, 16 / 9, 1, 0.75, 0.4628, 1.4145];
+  const weights = { ...DEFAULT_TREE_WEIGHTS, empty: 1.5, share: 0.3, tiedHero: 0.2 };
+  const trees = everyTree([0, 1, 2, 3]);
+  for (let k = 0; k < 24; k++) {
+    const items = Array.from({ length: 4 }, () => shapes[Math.floor(r() * shapes.length)]);
+    const F = [1.41, 3.4, 1, 0.62][k % 4];
+    const hero = (k % 5) - 1;
+    const scoreOf = (template) => {
+      const drawn = pack(items.map((aspect) => ({ aspect, minWidth: 0, minHeight: 0 })), { width: 40, height: 1 }, { strategy: 'template', template, gap: GAP });
+      if (!drawn.ok || ![...toGrid(drawn).cols, ...toGrid(drawn).rows].every((v) => v > 1e-6)) return Infinity;
+      const areas = drawn.rects.map((b) => b.w * b.h);
+      const empty = 1 - Math.min(drawn.aspect, F) / Math.max(drawn.aspect, F);
+      const [lo, hi] = [Math.min(...areas), Math.max(...areas)];
+      const parts = areas.map((a) => (a / drawn.aspect) * (1 - empty));
+      const heavy = areas.map((_a, i) => (i === hero ? 2 : 1));
+      const mean = parts.reduce((t, p, i) => t + heavy[i] * 2 * (1 / Math.sqrt(4 * p) - 1), 0) / heavy.reduce((a, b) => a + b);
+      const next = Math.max(...areas.filter((_a, i) => i !== hero));
+      const led = hero < 0 ? 0 : (areas[hero] < hi - 1e-9 ? weights.hero : 0) + (areas[hero] < 1.02 * next ? weights.tiedHero : 0);
+      return weights.empty * empty + weights.smallTile * Math.max(0, weights.smallTileFloor - lo / hi) + led + weights.share * mean;
+    };
+    const best = Math.min(...trees.map(scoreOf));
+    const found = pack(items, { aspect: F }, { gap: GAP, hero, weights });
+    assert.ok(Math.abs(found.score - best) < 1e-6, `case ${k}: ${items.map((a) => a.toFixed(3))} @${F} hero ${hero}: ${found.score} (${found.arrangement}), best ${best}`);
+  }
+});
+
+test('`unbeaten`: no arrangement that can be drawn beats the choice on everything a viewer sees, and without it some do', () => {
+  const r = rng(31);
+  const shapes = [1.5, 4 / 3, 16 / 9, 1, 0.75, 0.4628, 1.4145];
+  const trees = everyTree([0, 1, 2, 3]);
+  const beaten = { true: 0, false: 0 };
+  const sets = [{ items: [1.5, 1.5, 1.5, 1.5], F: 1, hero: 0 }]; // one large photo over three small: a plainer score shrinks both the lead and the smallest
+  for (let k = 0; k < 60; k++) sets.push({ items: Array.from({ length: 4 }, () => shapes[Math.floor(r() * shapes.length)]), F: [1.41, 3.4, 1, 0.62][k % 4], hero: (k % 5) - 1 });
+  for (const { items, F, hero } of sets) {
+    const seen = (template) => {
+      const drawn = pack(items.map((aspect) => ({ aspect, minWidth: 0, minHeight: 0 })), { width: 40, height: 1 }, { strategy: 'template', template, gap: GAP });
+      if (!drawn.ok || ![...toGrid(drawn).cols, ...toGrid(drawn).rows].every((v) => v > 1e-6)) return null;
+      const empty = 1 - Math.min(drawn.aspect, F) / Math.max(drawn.aspect, F);
+      const parts = drawn.rects.map((b) => ((b.w * b.h) / drawn.aspect) * (1 - empty));
+      const lead = hero < 0 ? 0 : parts[hero];
+      return { full: 1 - empty, small: Math.min(...parts), lead, margin: hero < 0 ? 0 : Math.min(1.02, lead / Math.max(...parts.filter((_p, i) => i !== hero))) };
+    };
+    const all = trees.map(seen).filter(Boolean);
+    for (const unbeaten of [true, false]) {
+      const got = seen(pack(items, { aspect: F }, { gap: GAP, hero, unbeaten, weights: { empty: 1.5, share: 0.3, tiedHero: 0.2 } }).arrangement);
+      const keys = Object.keys(got);
+      // A little more than the search's own margins, so a case on the edge of one cannot fail.
+      if (all.some((o) => keys.every((m) => o[m] >= got[m] - 1e-9) && (o.full > got.full + 0.006 || ['small', 'lead', 'margin'].some((m) => o[m] > got[m] * 1.021)))) beaten[unbeaten]++;
+    }
+  }
+  assert.equal(beaten.true, 0);
+  assert.ok(beaten.false > 0, 'the sets hold no case the option changes');
 });
 
 test('deterministic, and the work it reports is deterministic too', () => {

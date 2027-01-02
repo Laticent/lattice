@@ -76,6 +76,15 @@ export interface TreeWeights {
   smallTileFloor?: number;
   /** Added when the hero item does not hold the largest tile (default 0.5). */
   hero?: number;
+  /** Added when the hero item holds the largest tile only in a tie: another is within 2% of it (default 0). */
+  tiedHero?: number;
+  /**
+   * Weight of how small the tiles are on the container itself (default 0): the mean over the items of
+   * `2·(1/√(n·share) − 1)`, `share` being the tile's part of the container and the hero counting twice. It is 0 when every
+   * item has 1/n of the container. `smallTile` only compares tiles with each other, so an even layout of small tiles
+   * pays nothing there.
+   */
+  share?: number;
 }
 
 /** Every length option follows the unit rule on `Container`: a fraction of it, or its own unit when it has a size. */
@@ -127,6 +136,11 @@ export interface PackOptions {
   hero?: number;
   /** `tree`: score weights. */
   weights?: TreeWeights;
+  /**
+   * `tree`: never return a layout that another one beats on everything a viewer sees: no more empty space and no more crop, no
+   * smaller smallest tile, no smaller hero and no weaker lead, and clearly better on one of them (default `false`: the best score wins).
+   */
+  unbeaten?: boolean;
   /** `rows`: the tallest an item may be (default: 0.1 of the width inside the padding). */
   heightCap?: number;
   /** `rows`: the lowest the cap may fall, before every area shrinks, to fit `maxRows` and `maxHeight` (default: `heightCap`). */
@@ -202,7 +216,7 @@ export interface PackResult {
   /**
    * What the search did. `tree`: distinct arrangements it kept, and how many it laid out and
    * scored (the rest lost on a lower bound). `rows`: one arrangement, and the bisection steps it
-   * took to fit `maxRows` as `scored`. Deterministic, so a benchmark can gate on it.
+   * took to fit `maxRows` as `scored`. `unbeaten` scores some again and counts them again. Deterministic, so a benchmark can gate on it.
    */
   work: { arrangements: number; scored: number };
   /**
@@ -250,8 +264,9 @@ export interface TreeJoin extends TreeNodeBase {
   cut: 'V' | 'H';
   l: TreeNode;
   r: TreeNode;
-  /** Cached dedupe signature. */
+  /** Cached dedupe signature, in two parts. */
   s?: number | string;
+  s2?: number | string;
 }
 
 /** CSS grid output: track sizes in layout units and one 1-based [rowStart, colStart, rowEnd, colEnd] per item. */
