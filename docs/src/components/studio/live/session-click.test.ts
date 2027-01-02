@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { setFrontMatterTerms, type TermEntry } from '@/lib/front-matter';
 import { termEntries } from '@/lib/resolve-narration';
+import { stepsOf } from '@/test/text-delta';
 import { addAfterAt, deleteAt, dropAt, moveAt } from '../deck-apply';
 import { mergeTerms, onMovedSlide, placeIn, slideIn, wordsShown } from './session-click';
 import { editOf, TextCarry } from './text-carry';
@@ -20,7 +21,7 @@ function deck(...slides: string[]) {
 	const y = doc.getText('t');
 	y.insert(0, text);
 	const carry = new TextCarry(text);
-	y.observe((e) => carry.changed(e.delta, y.toString()));
+	y.observe((e) => carry.changed(stepsOf(e.delta), y.toString()));
 	const theirs = (edit: (s: string) => string) => {
 		const e = editOf(y.toString(), edit(y.toString()));
 		if (e) y.applyDelta([...(e.from ? [{ retain: e.from }] : []), ...(e.to > e.from ? [{ delete: e.to - e.from }] : []), ...(e.insert ? [{ insert: e.insert }] : [])]);

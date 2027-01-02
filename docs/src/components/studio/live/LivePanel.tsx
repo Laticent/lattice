@@ -821,7 +821,7 @@ function StartCard({ actions, defaultName, source }: { actions: LiveActions; def
 			{tooBig && (
 				<p role="status" className="rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] leading-relaxed text-muted-foreground" data-live-too-big>
 					<span className="block font-semibold text-foreground">{DECK_TOO_BIG.message}</span>
-					{DECK_TOO_BIG.description}
+					{DECK_TOO_BIG.before}
 				</p>
 			)}
 			<Button type="button" disabled={!name.trim()} onMouseDown={(e) => e.preventDefault()} onClick={start} className="w-full gap-1.5">

@@ -2,30 +2,35 @@ import 'fake-indexeddb/auto';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { YSyncConfig, ySync } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
 import { unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
+import { MAX_MESSAGE } from '@/lib/tavola';
+import { yjsAll } from '@/lib/tavola/adapters/yjs';
+import { signHello } from '@/lib/tavola/hostkey';
+import { toBase64Url } from '@/lib/tavola/link';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
+import { encodeControl, PROTOCOL_VERSION, TAG_DOC } from '@/lib/tavola/protocol';
 import type { Transport } from '@/lib/tavola/types';
 import { seeded } from '@/test/seeded';
-import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
+import { addAfterAt, deleteAt, deleteSlide, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
 import { MAX_DECK_BYTES } from './deck-size';
 import { followBus } from './follow-bus';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveShell, LiveTheme, Placer } from './live-store';
-import { endSaved, NO_RECORDS, readSealedJoin, storeSealedJoin, takeLiveIntent } from './live-store';
+import { endSaved, HOST_KEY, NO_RECORDS, readSealedJoin, storeSealedJoin, takeLiveIntent } from './live-store';
 import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
-import { editOf } from './text-carry';
+import { SlideDoc } from './slide-doc';
+import { sessionLink } from './slide-editor';
 
 // The Studio's controller over the in-memory network: the real controller, Tavola and Yjs, with
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
 // controller rather than in Tavola (checker round 2, findings 2, 4 and 5; red-team round 2, 2).
 
-const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>() }));
+const net = vi.hoisted(() => ({ current: null as MemoryNetwork | null, joins: 0, leaves: [] as string[], held: new Set<unknown>(), fault: undefined as ((data: Uint8Array, to: string) => 'lost' | undefined) | undefined }));
 vi.mock('@/lib/tavola/adapters/trystero', () => ({
 	trysteroTransport: (room: string, secret: string): Transport => {
 		const t = (net.current as MemoryNetwork).join(room, secret);
@@ -258,6 +263,16 @@ async function hostSession(over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().status === 'live', h);
 	return { h, notes: sh.notes };
 }
+/** The notices that stay, and are still up, on this person's screen. */
+function stickiesOf(c: Ctl) {
+	const up = new Set<string>();
+	// biome-ignore lint/suspicious/noExplicitAny: the person's shell.
+	((c as any).host as LiveHost).notifySticky = (m) => {
+		up.add(m);
+		return () => void up.delete(m);
+	};
+	return up;
+}
 /** `sh`'s browser opens the invite link, asks to join as `name`, and is let in. */
 async function enter(h: Ctl, sh: ReturnType<typeof shell>, name: string, d: LiveDeps) {
 	// Each guest is its own browser: no rejoin token left by the one before (jsdom shares storage).
@@ -280,6 +295,13 @@ async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
 	sessionStorage.removeItem('feybon-live-share');
 	return { g: await enter(h, sh, name, deps(`${name}-deck`, over)), notes: sh.notes };
 }
+/** A host, and Amina, who has been told that she is in. */
+async function joined() {
+	const { h } = await hostSession();
+	const { g, notes } = await guestOf(h, 'Amina');
+	await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+	return { h, g, notes };
+}
 
 // A member's records pass the theme gate, whose checker the Studio loads on first use (a dynamic import:
 // real file reads, not the clock). Load it once here, on the real clock, so a test's poll budget measures
@@ -292,7 +314,8 @@ beforeAll(async () => {
 afterAll(stopCounting);
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: [...FAKED] });
-	net.current = createMemoryNetwork();
+	net.fault = undefined;
+	net.current = createMemoryNetwork((data, _from, to) => net.fault?.(data, to));
 	net.joins = 0;
 	net.leaves = [];
 	net.held.clear();
@@ -327,12 +350,57 @@ describe('LiveController (second-round trio)', () => {
 		expect(gNotes).toContain('The host ended the session, but your copy of the deck stays.');
 	});
 
-	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
+	it('a deck never grows past what a newcomer can open, and what the others write goes on', async () => {
+		const { h, notes } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => !!g.collab(), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
+		shared(g).slides.insert(0, 'x');
+		await until(() => shared(h).slides.toString() === shared(g).slides.toString(), h, g);
+		const before = shared(h).slides.toString();
+		// A changed browser writes straight into its document, in messages that are each small enough.
+		for (const part of ['a', 'b']) {
+			shared(g).doc.transact(() => {
+				for (let k = 0; k < 12_000; k++) shared(g).doc.getText('letters').insertEmbed(0, { id: `${part}${k}`, key: 'm', fresh: true });
+			});
+			await drain(h, g);
+		}
+		expect(notes.filter((n) => n.includes('too large'))).toEqual(["Someone's change was too large, so you don't have it."]);
+		const late = await guestOf(h, 'Ben');
+		await until(() => late.notes.some((n) => n.startsWith('You joined')), h, g, late.g);
+		expect(shared(late.g).slides.toString()).toBe(before);
+		expect(shared(h).slides.toString()).toBe(before);
+		shared(h).slides.insert(0, 'y');
+		await drain(h, g);
+		expect(shared(h).slides.toString()).toBe(`y${before}`);
+		expect(shared(g).slides.toString()).toContain(`y${before.slice(0, 20)}`);
+	});
+
+	it('a newcomer whose deck cannot be taken is told so, and somebody typing meanwhile never opens an empty one', async () => {
 		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+		const shared = (c: Ctl) => (c as any).rt as { slides: SlideDoc; doc: Y.Doc };
+		// More slides than a newcomer takes, which only a changed browser can have.
+		shared(h).doc.transact(() => {
+			for (let k = 0; k < 20_001; k++) shared(h).doc.getText('letters').insertEmbed(0, { id: `a${k}`, key: 'm', fresh: true });
+		});
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.lobby()?.stage === 'too-big', h, g);
+		for (const word of ['one', 'two']) {
+			shared(h).slides.insert(0, word);
+			await drain(h, g);
+		}
+		// The words reached this browser and wait for the rest.
+		expect(shared(g).doc.store.pendingStructs).not.toBeNull();
+		expect(g.collab()).toBeNull();
+		expect(g.lobby()?.stage).toBe('too-big');
+	});
+
+	it("a render from before the shared deck landed neither leaves the session nor pushes the guest's old deck", async () => {
+		const { h, g, notes } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
 		// The guest bound while a render that still showed its own deck was committed and its effect not yet run (a
 		// loaded machine widens that gap). That effect now runs, with the deck the guest had open before it joined.
@@ -349,11 +417,9 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it('a render of the shared deck with text the session never had is not pushed: the Studio is shown the session text, then edits and a switch work', async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g, notes } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const shown: string[] = [];
 		// biome-ignore lint/suspicious/noExplicitAny: spy on what the guest's shell is told to show.
 		(g as any).host.setSource = (s: string) => shown.push(s);
@@ -378,7 +444,7 @@ describe('LiveController (second-round trio)', () => {
 		const { g, notes } = await guestOf(h, 'Amina', { deckId: 'shared-deck', source: '# Copy from before\n' });
 		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
 		g.update(deps('shared-deck', { source: '# Copy from before\n' }));
 		// The switch to the session's text can land a render after another update: a second render still shows the copy.
@@ -389,11 +455,9 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it("a co-editor's change and its undo, both before the Studio's next feed: the Studio is shown the undo", async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
 		g.update(deps('shared-deck', { source: before }));
 		// The host's Studio, as the shell keeps it: what the controller sets, read back at once (the source ref).
@@ -414,11 +478,9 @@ describe('LiveController (second-round trio)', () => {
 	});
 
 	it("in a practice run, a co-editor's change and its undo inside one render leave the kept-aside text on the undo", async () => {
-		const { h } = await hostSession();
-		const { g, notes } = await guestOf(h, 'Amina');
-		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const { h, g } = await joined();
 		// biome-ignore lint/suspicious/noExplicitAny: the shared text each side holds.
-		const shared = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const shared = (c: Ctl) => (c as any).rt.slides.toString() as string;
 		const before = shared(h);
 		g.update(deps('shared-deck', { source: before }));
 		// The host is in a tour's practice run: the shell keeps the shared text aside, and React applies the update at render.
@@ -949,7 +1011,7 @@ describe('what you share (2026-10-12)', () => {
 		const { h } = await hostSession();
 		const { g } = await guestOf(h, 'Amina');
 		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
-		const yOf = (c: Ctl) => (c as any).rt.ytext as { toString(): string; insert(i: number, t: string): void };
+		const yOf = (c: Ctl) => (c as any).rt.slides as { toString(): string; insert(i: number, t: string): void };
 		yOf(g).insert(yOf(g).toString().length, 'peer\n');
 		await until(() => yOf(h).toString().endsWith('peer\n'), h, g);
 		const withPeer = yOf(h).toString();
@@ -965,10 +1027,19 @@ describe('what you share (2026-10-12)', () => {
 	async function typingHost() {
 		const { h, notes } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
-		const { ytext: y, doc, session } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc; session: { getState: () => { me: object } } };
+		const { slides: y, doc, session } = (h as any).rt as { slides: SlideDoc; doc: Y.Doc; session: { getState: () => { me: object } } };
 		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 		const hostShell = (h as any).host as LiveHost;
-		const editor = new YSyncConfig(y, null); // what the editor's binding names itself in a change
+		const theirs = new Y.Doc();
+		const theirSlides = new SlideDoc(theirs);
+		const pass = (from: Y.Doc, to: Y.Doc) => Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)), 'peer');
+		/** A co-editor's edit, made in their own browser. */
+		const peer = (edit: (slides: SlideDoc) => void) => {
+			pass(doc, theirs);
+			edit(theirSlides);
+			pass(theirs, doc);
+			return y.toString();
+		};
 		let studio = y.toString();
 		hostShell.setSource = (s) => {
 			studio = s;
@@ -985,12 +1056,12 @@ describe('what you share (2026-10-12)', () => {
 			studio: () => studio,
 			/** Text typed in Source: the editor writes the shared text. */
 			type(at: number, text: string) {
-				doc.transact(() => y.insert(at, text), editor);
+				y.type([{ from: at, to: at, insert: text }]);
 				return y.toString();
 			},
 			/** Text deleted in Source. */
 			erase(at: number, n: number) {
-				doc.transact(() => y.delete(at, n), editor);
+				y.type([{ from: at, to: at + n, insert: '' }]);
 				return y.toString();
 			},
 			/** A Studio write as the shell makes it: `edit` of the text `on` (the newest one, unless it says). True when it went in. */
@@ -1003,20 +1074,11 @@ describe('what you share (2026-10-12)', () => {
 				const next = h.collab()?.click(make, loose, on);
 				return next != null && (next === was || !!h.collab()?.write(was, next));
 			},
-			/** The co-editor's edit, as their Studio makes it: the one stretch that differs. */
+			/** The co-editor's edit, as their Studio makes it. */
 			peerMakes(edit: (s: string) => string) {
-				const e = editOf(y.toString(), edit(y.toString()));
-				if (e) Y.transact(doc, () => {
-					if (e.to > e.from) y.delete(e.from, e.to - e.from);
-					if (e.insert) y.insert(e.from, e.insert);
-				}, 'peer', false);
-				return y.toString();
+				return peer((slides) => slides.write(edit(slides.toString())));
 			},
-			/** The co-editor's edit. */
-			peer(edit: (text: Y.Text) => void) {
-				Y.transact(doc, () => edit(y), 'peer', false);
-				return y.toString();
-			},
+			peer,
 			viewOnly() {
 				const state = session.getState();
 				session.getState = () => ({ ...state, me: { ...state.me, role: 'view' } });
@@ -1153,9 +1215,21 @@ describe('what you share (2026-10-12)', () => {
 		return { ...t, copies };
 	}
 
+	it('Undo of a slide that someone else has written in leaves it there, and says so', async () => {
+		const t = await typingHost();
+		const was = t.y.toString();
+		const added = `${was}\n\n---\n\n# New\n\nmine`;
+		expect(t.h.collab()?.write(was, added)).toBe(true);
+		const both = t.peer((slides) => slides.insert(slides.length, ' and hers'));
+		expect(both).toContain('mine and hers');
+		expect(t.h.collab()?.undo()).toBe(true);
+		expect(t.y.toString()).toContain('\n\n---\n\n# New\n\nmine and hers');
+		expect(t.notes.at(-1)).toBe('Slide kept: someone else wrote on it.');
+	});
+
 	// #4874: a change over the limit went to nobody, nor did anything built on it. It is refused before it goes in.
 	describe('a change that is too big for the session', () => {
-		const NOTE = "That's too big for a live session (over 15 MB). It wasn't added.";
+		const NOTE = "That's too big for a live session (over 15 MB, with the slides deleted in it). It wasn't added.";
 		const huge = 'x'.repeat(MAX_DECK_BYTES);
 		it('pasted into the editor: not added, said so, and the session goes on', async () => {
 			const t = await typingHost();
@@ -1198,7 +1272,7 @@ describe('what you share (2026-10-12)', () => {
 			for (const c of 'abc') expect(write?.(t.y.toString(), c.repeat(6_000_000))).toBe(true);
 			const { g } = await guestOf(t.h, 'Amina');
 			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared text.
-			expect((g as any).rt.ytext.length).toBe(6_000_000);
+			expect((g as any).rt.slides.length).toBe(6_000_000);
 			expect(told).toEqual([]);
 		});
 		it('undo does not bring back more than there is room for by now', async () => {
@@ -1207,7 +1281,7 @@ describe('what you share (2026-10-12)', () => {
 			const a = 'a'.repeat(9_000_000);
 			expect(write?.(t.y.toString(), a)).toBe(true);
 			// biome-ignore lint/suspicious/noExplicitAny: the session's undo.
-			(t.h as any).rt.um.stopCapturing();
+			(t.h as any).rt.slides.history.stopCapturing();
 			expect(write?.(a, 'small')).toBe(true);
 			const theirs = t.peer((y) => y.insert(y.length, 'b'.repeat(9_000_000)));
 			expect(t.h.collab()?.undo(), 'answered: the notice says why, not "nothing to undo"').toBe(true);
@@ -1217,30 +1291,224 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.h.collab()?.undo()).toBe(true);
 			expect(t.y.length).toBe(9_000_000);
 		});
-		it('measures the whole text once, not at every key', () => {
-			const y = new Y.Doc().getText('source');
-			const fits = roomIn(y);
+		it('measures the whole deck once, not at every key', () => {
+			const doc = new Y.Doc();
+			const y = doc.getText('letters');
 			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2));
-			let measured = 0;
-			y.toString = () => {
+			let measured = -1; // once at the start
+			const fits = roomIn(doc, () => {
 				measured++;
-				return Y.Text.prototype.toString.call(y);
-			};
+				return yjsAll(doc).length;
+			});
+			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2 + 3000));
+			y.delete(0, MAX_DECK_BYTES / 2 + 3000);
+			const tried = vi.fn(() => 0);
+			const now = () => '';
+			for (let i = 0; i < 50; i++) expect(fits('A', now, tried)).toBe(true);
+			expect(measured, 'typing').toBe(0);
+			const some = 'A'.repeat(2000);
 			for (let i = 0; i < 50; i++) {
-				expect(fits('A', () => '')).toBe(true);
-				y.insert(i, 'A');
+				expect(fits(some, now, tried)).toBe(true);
+				y.insert(i, some);
 			}
 			expect(measured).toBe(1);
-			const most = 'y'.repeat(MAX_DECK_BYTES);
-			expect(fits(most, () => '')).toBe(false);
-			expect(fits(most, () => y.toString()), 'in place of all of it').toBe(true);
+			expect(tried).not.toHaveBeenCalled();
+			const most = 'y'.repeat(MAX_DECK_BYTES - 1000);
+			expect(fits(most, now, () => MAX_DECK_BYTES + 1)).toBe(false);
+			expect(fits(most, now, () => MAX_DECK_BYTES)).toBe(true);
+		});
+		it('a deleted slide still takes room, so a newcomer always gets the deck', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const two = `# A\n\n${'a'.repeat(6_000_000)}\n\n---\n\n# B\n\n${'b'.repeat(6_000_000)}`;
+			expect(write?.(t.y.toString(), two)).toBe(true);
+			const x = deleteSlide(two, 1);
+			expect(write?.(two, x.source, '', { slide: x.active, moved: x.moved })).toBe(true);
+			expect(t.y.length).toBeLessThan(6_001_000);
+			expect(write?.(x.source, `${x.source}${'c'.repeat(6_000_000)}`), 'would make 18 MB').toBe(false);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			expect((g as any).rt.slides.toString()).toBe(t.y.toString());
+		});
+		const pair = (a: string, b: string, size: number) => `# A\n\n${a.repeat(size)}\n\n---\n\n# B\n\n${b.repeat(size)}`;
+		it.each(['the editor', 'another writer'])('slides replaced by others as large, from %s: the old ones still take room, so it is refused when both are too much', async (from) => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const old = pair('a', 'b', 7_000_000);
+			expect(write?.(t.y.toString(), old)).toBe(true);
+			const view = new EditorView({ state: EditorState.create({ doc: old, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			const put = (insert: string) => {
+				if (from === 'the editor') view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert } });
+				else write?.(t.y.toString(), insert);
+			};
+			// The Studio's own write keeps a slide that is only reworded: here the last one goes, and another comes first.
+			put(from === 'the editor' ? pair('c', 'd', 7_000_000).replaceAll('# ', '# New ') : `# C\n\n${'c'.repeat(7_000_000)}\n\n---\n\n# A\n\n${'a'.repeat(7_000_000)}`);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			expect(t.y.toString() === old).toBe(true);
+			expect(view.state.doc.toString() === old).toBe(true);
+			expect(yjsAll(t.y.doc).length).toBeLessThanOrEqual(MAX_DECK_BYTES);
+			const small = pair('c', 'd', 200_000).replaceAll('# ', '# New ');
+			put(small);
+			expect(t.y.toString() === small, 'there is room for these').toBe(true);
+			view.destroy();
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			expect((g as any).rt.slides.toString() === small).toBe(true);
+		});
+		it('a deck too big to get to a newcomer: their joining screen says so', async () => {
+			const h = new Made(shell().host, deps('host-deck', { source: 'x'.repeat(MAX_MESSAGE) }));
+			h.actions.start('Sam');
+			await until(() => h.view().status === 'live', h);
+			sessionStorage.removeItem('feybon-live-share');
+			const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+			await until(() => g.lobby()?.stage === 'too-big', h, g);
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's session.
+			expect((g as any).rt.gotDoc).toBe(false);
+		});
+		it('a deck that does not arrive, for any other reason: the joining screen says it is opening, until it is here', async () => {
+			const { h } = await hostSession();
+			net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+			const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+			await until(() => g.view().status === 'live', h, g);
+			expect(g.lobby()?.stage).toBe('opening');
+			net.fault = undefined;
+			// The next change shows that something is missing.
+			expect(h.collab()?.write(h.collab()?.seed() ?? '', `${h.collab()?.seed()}more\n`)).toBe(true);
+			await until(() => g.lobby() === null, h, g);
+			expect(g.collab()).not.toBeNull();
+		});
+		describe('the host is gone before the deck arrived', () => {
+			/** Amina is let in and is the heir, and no message with the deck gets to her. */
+			const emptyHanded = async (viewer: boolean) => {
+				const { h } = await hostSession();
+				const have: Ctl[] = [];
+				if (viewer) {
+					have.push((await guestOf(h, 'Chen')).g);
+					h.actions.setRole(h.view().people.find((p) => p.name === 'Chen')?.id ?? '', 'view');
+				}
+				net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+				const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+				await until(() => g.view().heir === 'you', h, g, ...have);
+				return { h, g, have };
+			};
+			// biome-ignore lint/suspicious/noExplicitAny: the host's tab is gone.
+			const gone = (h: Ctl) => net.current?.drop((h as any).rt.session.getState().selfId);
+			it.each([false, true])('nobody can send it (someone who only views is there: %s): the joining screen says so, and the session is left', async (viewer) => {
+				const { h, g, have } = await emptyHanded(viewer);
+				expect(g.lobby()?.stage).toBe('opening');
+				gone(h);
+				await until(() => g.view().isHost, g, ...have);
+				await tick(10_000); // how long she waits for somebody who has it
+				await until(() => g.lobby()?.stage === 'no-deck', g, ...have);
+				expect(g.view().status).not.toBe('live');
+				g.lobbyActions.cancel();
+				expect(g.lobby()).toBeNull();
+			});
+			it('two people are opening it, and nobody has it: both are told', async () => {
+				const { h, g } = await emptyHanded(false);
+				const ben = await enter(h, shell(), 'Ben', deps('ben-deck', {}));
+				await until(() => ben.view().status === 'live', h, g, ben);
+				gone(h);
+				await until(() => g.view().isHost, g, ben);
+				await tick(10_000);
+				await until(() => g.lobby()?.stage === 'no-deck', g, ben);
+				for (let k = 0; k < 12 && ben.lobby()?.stage !== 'no-deck'; k++) {
+					await tick(10_000);
+					await settle(ben);
+				}
+				expect(ben.lobby()?.stage).toBe('no-deck');
+			});
+			it('who is opening it may only view: they are told, but not while the host can still come back', async () => {
+				const { h } = await hostSession();
+				net.fault = (m) => (m[0] === TAG_DOC ? 'lost' : undefined);
+				const g = await enter(h, shell(), 'Amina', deps('amina-deck', {}));
+				await until(() => g.view().status === 'live', h, g);
+				h.actions.setRole(h.view().people.find((p) => p.name === 'Amina')?.id ?? '', 'view');
+				await settle(h, g);
+				gone(h);
+				await settle(g); // the news gets to them
+				await tick(50_000);
+				await settle(g);
+				expect(g.lobby()?.stage).toBe('opening');
+				await tick(12_000);
+				await until(() => g.lobby()?.stage === 'no-deck', g);
+				expect(g.view().status).not.toBe('live');
+			});
+			it('someone else who edits has it: it comes from them', async () => {
+				const { h, g } = await emptyHanded(false);
+				// biome-ignore lint/suspicious/noExplicitAny: her address.
+				const amina = (g as any).rt.session.getState().selfId;
+				net.fault = (m, to) => (m[0] === TAG_DOC && to === amina ? 'lost' : undefined);
+				const { g: ben } = await guestOf(h, 'Ben');
+				await until(() => ben.collab() !== null, h, ben);
+				gone(h);
+				await until(() => g.view().isHost, g, ben);
+				await tick(25_000);
+				await settle(g, ben);
+				expect(g.lobby()?.stage, 'she hosts, has no deck yet, and stays').toBe('opening');
+				net.fault = undefined;
+				// biome-ignore lint/suspicious/noExplicitAny: Ben's shared deck. His change shows that something is missing.
+				(ben as any).rt.slides.insert(0, 'more\n');
+				await until(() => g.lobby() === null, g, ben);
+				// biome-ignore lint/suspicious/noExplicitAny: the shared deck each side holds.
+				expect((g as any).rt.slides.toString()).toBe((ben as any).rt.slides.toString());
+				expect(g.collab()).not.toBeNull();
+			});
+		});
+		it('breaks that a code fence hides count too: closing it makes each one a slide', () => {
+			const fits = roomIn(new Y.Doc(), () => MAX_DECK_BYTES - 1_000_000);
+			const put = 'x'.repeat(2000);
+			expect(fits(put, () => '- a point\n'.repeat(2000), () => MAX_DECK_BYTES + 1), 'a list begins no slide').toBe(true);
+			for (const line of ['---', '* * *', '___', '===', '## S']) expect(fits(put, () => `${line}\n`.repeat(1000), () => MAX_DECK_BYTES + 1), line).toBe(false);
+		});
+		it('very many tiny slides: each stores more than its words, and that counts', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const full = `# A\n\n${'a'.repeat(MAX_DECK_BYTES - 20_000)}\n`;
+			expect(write?.(t.y.toString(), full)).toBe(true);
+			expect(write?.(full, full + '\n---\n\nx\n'.repeat(150))).toBe(false);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			const view = new EditorView({ state: EditorState.create({ doc: full, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			view.dispatch({ changes: { from: full.length, insert: '\n---\n\nx\n'.repeat(150) } });
+			expect(t.y.toString() === full).toBe(true);
+			view.destroy();
+		});
+		it('a deck of 14 MB: a newcomer gets all of it, though the message it came in was lost, and so was one typed meanwhile', async () => {
+			const t = await typingHost();
+			const big = `# A\n\n${'a'.repeat(7_000_000)}\n\n---\n\n# B\n\n${'b'.repeat(7_600_000)}`;
+			expect(t.h.collab()?.write(t.y.toString(), big)).toBe(true);
+			// Every message with the deck is lost until a later change has come, and nobody is told. Then one more change is.
+			let lose: 'deck' | 'change' | 'none' = 'deck';
+			const lost: number[] = [];
+			net.fault = (m) => {
+				if (m[0] !== TAG_DOC || lose === 'none' || (lose === 'deck' && m.length < 1_000_000)) return undefined;
+				if (lose === 'change') lose = 'none';
+				lost.push(m.length);
+				return 'lost';
+			};
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared deck.
+			const rt = (g as any).rt;
+			expect(t.h.collab()?.write(big, big.replace('# A', '# A, first'))).toBe(true);
+			await until(() => rt.doc.store.pendingStructs !== null, t.h, g);
+			expect(lost[0]).toBeGreaterThan(14_000_000);
+			expect(rt.gotDoc, 'not let in on a change without the deck').toBe(false);
+			lose = 'none';
+			await until(() => rt.slides.toString() === t.y.toString(), t.h, g);
+			expect(rt.gotDoc).toBe(true);
+			lose = 'change';
+			expect(t.h.collab()?.write(t.y.toString(), big.replace('# A', '# A, typed'))).toBe(true);
+			await until(() => lose === 'none' && rt.slides.toString() === t.y.toString(), t.h, g);
+			expect(lost.at(-1)).toBeLessThan(1000);
+			expect(rt.slides.toString()).toContain('# A, typed');
 		});
 		it('counts bytes, not letters, and always lets text out', async () => {
 			const t = await typingHost();
 			const before = t.y.toString();
 			const wide = '\u4e00'.repeat(Math.floor(MAX_DECK_BYTES / 3));
 			expect(t.h.collab()?.write(before, before + wide)).toBe(false);
-			const most = wide.slice(before.length);
+			const most = wide.slice(before.length + 300); // room for what the deck keeps beside its letters
 			expect(t.h.collab()?.write(before, before + most)).toBe(true);
 			expect(t.h.collab()?.write(before + most, before)).toBe(true);
 			expect(t.y.toString()).toBe(before);
@@ -1394,7 +1662,7 @@ describe('what you share (2026-10-12)', () => {
 			const was = t.key();
 			const before = t.y.toString();
 			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
-			(t.view.plugin(ySync) as any).update = () => {
+			(t.view.plugin(sessionLink) as any).update = () => {
 				throw new Error('Maximum update depth exceeded');
 			};
 			t.type('x');
@@ -1430,7 +1698,7 @@ describe('what you share (2026-10-12)', () => {
 			const before = t.y.toString();
 			t.type('x');
 			// biome-ignore lint/suspicious/noExplicitAny: the plugin that ties the editor to the shared text.
-			(t.view.plugin(ySync) as any).update = () => {
+			(t.view.plugin(sessionLink) as any).update = () => {
 				throw new Error('Maximum update depth exceeded');
 			};
 			t.view.dispatch({ changes: { from: 0, to: 1 } }); // back to a text the session has had
@@ -1773,7 +2041,7 @@ describe('what you share (2026-10-12)', () => {
 		// letters typed at one place by them.
 		const theirs = new Y.Doc();
 		[t.doc.clientID, theirs.clientID] = [1, 2];
-		const yt = theirs.getText('source');
+		const yt = new SlideDoc(theirs);
 		const sync = () => {
 			Y.applyUpdate(theirs, Y.encodeStateAsUpdate(t.doc, Y.encodeStateVector(theirs)));
 			Y.applyUpdate(t.doc, Y.encodeStateAsUpdate(theirs, Y.encodeStateVector(t.doc)), 'peer');
@@ -1838,7 +2106,7 @@ describe('what you share (2026-10-12)', () => {
 		(g as any).host.goToSlide = go;
 		g.actions.setShare({ typing: false });
 		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		h.update({ ...deps('host-deck'), activeSlide: 1 });
 		h.actions.bringEveryone();
 		await until(() => notes.some((n) => /The host is on slide/.test(n)), h, g);
@@ -1959,6 +2227,79 @@ describe('LiveController: the session look', () => {
 		expect(reloaded.view().people.some((p) => p.name === 'Amina')).toBe(true);
 	});
 
+	it("a host's save from before slides had ids comes back whole, blank lines and front matter included", async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
+		await (h as any).saveHost();
+		h.dispose();
+		const text = '---\ntitle: Old\n---\n\n\n# One\n\n---\n# Two\n\n\n---\n\n# Three\n\n';
+		const old = new Y.Doc();
+		old.getText('source').insert(0, text);
+		const save = JSON.parse(sessionStorage.getItem(HOST_KEY) as string);
+		sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...save, doc: btoa(String.fromCharCode(...Y.encodeStateAsUpdate(old))) }));
+		const back = new Made(shell().host, deps('host-deck', { source: text }));
+		await back.resume();
+		await until(() => back.view().status === 'live', back);
+		expect(back.collab()?.seed()).toBe(text);
+		const { g } = await guestOf(back, 'Amina');
+		await until(() => !!g.collab(), back, g);
+		expect(g.collab()?.seed()).toBe(text);
+	});
+
+	it('a guest whose host comes back in a newer version is told to reload, keeps its copy, and joins again after the reload', async () => {
+		const { h } = await hostSession();
+		const sh = shell();
+		const stays: { message: string; label?: string }[] = [];
+		sh.host.notifySticky = (message, { label }) => {
+			stays.push({ message, label });
+			return () => {};
+		};
+		const g = await enter(h, sh, 'Amina', deps('Amina-deck'));
+		await until(() => !!g.collab(), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: the room, the key and the guest's id.
+		const { room, secret, key } = (h as any).rt;
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's id in the room.
+		const to = (g as any).rt.session.getState().me.id as string;
+		h.dispose();
+		const newer = (net.current as MemoryNetwork).join(room, secret);
+		const sig = await signHello(key, newer.selfId, to);
+		await until(() => g.view().status === 'live', g);
+		newer.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION + 1, invite: { title: 'T', hostName: 'H' }, chain: [], key: toBase64Url(key.publicRaw), sig }), to);
+		await until(() => g.view().status !== 'live', g);
+		expect(stays).toEqual([{ message: 'The host has a newer Feybon. Reload this page to join again.', label: 'Reload' }]);
+		await eventually(() => sessionStorage.getItem('feybon-live-join') !== null, g);
+	});
+
+	it('a guest whose host is back in an older version is told whom to ask, without a button that could not help', async () => {
+		const { h } = await hostSession();
+		const sh = shell();
+		const stays: unknown[] = [];
+		sh.host.notifySticky = (message, opts) => {
+			stays.push({ message, ...opts });
+			return () => {};
+		};
+		const g = await enter(h, sh, 'Amina', deps('Amina-deck'));
+		await until(() => !!g.collab(), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: what Tavola reports; its own test covers when.
+		(g as any).seatGone({ stage: 'outdated', hostIsOlder: true });
+		expect(stays).toEqual([{ message: 'The host is back in an older Feybon. Ask them to reload.' }]);
+	});
+
+	// It would be untrue by then, and the notice that the new session is over stays up only where no other does.
+	it.each([true, false])('the notice about another version (the host is older: %s) is gone once another session starts', async (hostIsOlder) => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const up = stickiesOf(g);
+		// biome-ignore lint/suspicious/noExplicitAny: what Tavola reports; its own test covers when.
+		(g as any).seatGone({ stage: 'outdated', hostIsOlder });
+		expect(up.size).toBe(1);
+		g.actions.start('Amina');
+		await until(() => g.view().status === 'live', g);
+		expect([...up]).toEqual([]);
+	});
+
+
 	it('a host that reloads while its deck still waits for its text keeps the shared text, and is back once the text is here', async () => {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
@@ -2049,12 +2390,7 @@ describe('LiveController: the session look', () => {
 		const { h } = await hostSession();
 		const { g, notes } = await guestOf(h, 'Amina');
 		await until(() => g.view().status === 'live', h, g);
-		const up = new Set<string>();
-		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
-		((g as any).host as LiveHost).notifySticky = (m) => {
-			up.add(m);
-			return () => void up.delete(m);
-		};
+		const up = stickiesOf(g);
 		h.leaveNow();
 		await until(() => g.view().status !== 'live', h, g);
 		expect([...up]).toEqual(['The host ended the session, but your copy of the deck stays.']);
@@ -2584,7 +2920,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		expect(moves.some((m) => m.view === 'foundry')).toBe(false);
 		// Typing now (a local edit to the shared text), then the host opens Coach: a Go, not a move.
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		const before = moves.length;
 		h.update(deps('host-deck', { panel: 'coach', view: 'compose' }));
 		await until(() => asks.some((a) => a.includes('opened Coach')), h, g);
@@ -2652,7 +2988,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		expect(g.view().following).toBe(hostId);
 		// The screen is now where it was told; the leader moves on while this person types: a Go, not a move.
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		lead.set('section', 'motion');
 		lead.flush();
 		await until(() => asks.some((a) => a.includes('is in Motion')), h, g);
@@ -2762,7 +3098,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		// biome-ignore lint/suspicious/noExplicitAny: ages the leader's absence.
 		(g as any).presentGoneAt = Date.now() - 4000;
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		place(3);
 		await until(() => asks.some((a) => a.includes('is presenting')), h, g);
 		expect(seen).toEqual([]);
@@ -2911,7 +3247,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 			sh.host.actionBusy = () => busy;
 			g.actions.follow(hostId);
 			// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-			(g as any).rt.ytext.insert(0, 'x');
+			(g as any).rt.slides.insert(0, 'x');
 			h.update(deps('host-deck', { slideCount: 6, activeSlide: 4 }));
 			await drain(h, g);
 			expect(asks).toEqual([]);
@@ -3091,7 +3427,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		await until(() => g.view().status === 'live', h, g);
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		h.update(deps('host-deck', { slideCount: 5, activeSlide: 3 }));
 		await until(() => asks.some((a) => a.includes('is on slide 4')), h, g);
 		expect(slides).toEqual([]);
@@ -3128,7 +3464,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const g = await enter(h, sh, 'Amina', deps('g-deck'));
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		h.update(deps('host-deck', { panel: 'coach', view: 'compose' }));
 		await settle(h, g);
 		expect(moves).toEqual([]);
@@ -3269,7 +3605,7 @@ describe('LiveController: present together', () => {
 		const { h } = await hostSession();
 		const { g, opened, asks } = await member(h, 'Amina');
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		h.actions.presentToEveryone(true);
 		await until(() => asks.some((a) => a.includes('presenting to everyone')), h, g);
 		expect(opened).toEqual([]);
@@ -3581,7 +3917,7 @@ describe('LiveController: present together', () => {
 		const { h } = await hostSession();
 		const { g, opened, asks } = await member(h, 'Amina');
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
-		(g as any).rt.ytext.insert(0, 'x');
+		(g as any).rt.slides.insert(0, 'x');
 		h.actions.tourForEveryone('first-look');
 		await until(() => asks.some((a) => a.includes('is showing')), h, g);
 		await settle(h, g);

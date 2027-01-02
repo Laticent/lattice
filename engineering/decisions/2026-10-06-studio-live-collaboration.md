@@ -376,6 +376,7 @@ back for the editor.
 
 - **Solo path unchanged.** Outside a session, nothing in this note loads. The collab
   bundle is a lazy import triggered by "Start live session" or a `#live=` link.
+- **Since 2027-01-01 the shared text is made of slides with ids: §6.4.** The rest of this list is how it began.
 - **During a session the `Y.Text` is the source of truth.** The editor binds to it with
   `yCollab` (from `y-codemirror.next`). The React `source` state becomes a mirror,
   updated from the `Y.Text` observer, so the preview, Coach, lint and every other reader
@@ -409,11 +410,83 @@ back for the editor.
 
 | Yjs type | Content |
 |---|---|
-| `Y.Text('source')` | the deck markdown |
+| one `Y.Text` and one `Y.Map` | the letters of the slides with their markers, and the notes on each slide (§6.4). Before 2027-01-01: `Y.Text('source')`, the deck markdown |
 | awareness (not persisted) | name, color, role, active slide, caret, mic/cam/speaking, following |
 
 Chat is not in the document: it travels as Tavola posts (§5.7). Comments stay local for now; syncing them as a `Y.Array` is the comments note's planned
 path and a later slice.
+
+### 6.4 Each slide has an id (2027-01-01; replaces the plain `Y.Text` of §6.1)
+
+**The fault.** In one plain text, a moved slide is a delete here and a copy there. Letters someone else typed into
+it meanwhile stay behind, and two people who move, paste or restore at once lose lines or meet their words on
+another slide. Each rule added to place them afterwards fixed some cases and caused others.
+
+**The model** (`docs/src/components/studio/live/slide-doc.ts`). One `Y.Text` holds all the letters, and a marker in
+it opens each slide: its id and how its break is written. A `Y.Map` of notes says what changed since: the slide's
+place (a key between two others, which no other key equals, `slide-key.ts`), its break, whether it is deleted. A move writes one note and
+touches no letter, so letters typed meanwhile go along. A delete is a note too: a letter typed after it, by
+someone who had not heard of it, brings the slide back.
+
+**The deck is still plain text.** `toString()` is the deck, byte for byte, and every writer that holds a whole text
+(the slide panel, Compose, AI, a restore) goes through `write(next)`, which reads the change as slide moves, adds,
+deletes and edits (`slide-match.ts`). The fuzz in `slide-doc.test.ts` holds it to that: the text after a write is
+the text that was written, and everyone ends with the same. One person's Undo brings back the exact text, but for the fault of
+Yjs named under **Undo**.
+
+**Which slide is which.** Slides that read the same are paired first, a slide that reads the same elsewhere was moved
+there, and only what is left is compared by title and wording. A paste over a whole slide changes only the lines that
+differ when it is the same slide rewritten. When it is another slide, the pasted one is new and the old one is deleted
+(below). The new one stands above it: should the old one come back, an open code block in it would hold the new one too.
+
+**One change is one message.** A move, paste or rewrite is one transaction, so nobody sees the deck in between and every
+caret keeps its slide. New words go in before the ones they replace come out. Yjs would otherwise put them level with
+what someone else types right behind, and the ids of the two browsers would decide the order.
+
+**A break that was taken back** leaves its marker in the letters, because someone else can have typed behind it. Until a
+Redo it is no slide: its letters belong to the ones before them in the text, whoever cuts there since. Sorting it by its
+key instead once put two paragraphs in the wrong order (the check of #4879).
+
+**A deleted slide comes back whole** when someone typed in it without knowing. It shows for as long as it holds those
+words. Once anybody changes it, it is a slide like any other, whatever anybody takes back: otherwise an Undo took away what
+the others wrote on it. That is why this is noted in a map of its own (`kept`), which Undo does not track.
+
+**Every way to take a slide away works like a delete**, with its letters still in it: a paste of another slide over it, and the
+Undo of a slide that was added, copied or written by AI (`takesBack`). Undo alone would take out its author's letters and leave
+what somebody else typed there without its title (83 of 28,500 random sessions after an Undo or a paste, now none). Where
+somebody else has written in it, Undo leaves the slide as it is and says so (what the
+same step did elsewhere, such as moving the slide next to it, is still undone). Words of theirs
+that an Undo here brought back count as theirs, though Yjs writes them anew under this browser's number. Taking back and deleting
+are two notes (`back`, `gone`): Yjs cannot bring a note back once another was written over it. Which step is taken back is read from Yjs's own lists,
+never from a letter's number: a letter that an Undo brought back has a new one.
+
+What someone adds to a line stands right behind that line's last letter (`putLetters`). Yjs would put it behind everything
+deleted there as well. A slide moved to the deck's end loses its last blank line, so the mover's Undo brought that line back in
+the middle of the word a co-editor had typed since.
+
+**The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
+new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows
+yet cannot leave an editor showing other text than the deck.
+
+**Blank lines are put right after each step, not once at the end** (`even`, in `agree`). Whether a break needs a blank line
+depends on the words above it, and those change when the front matter ends elsewhere or a slide is cut in two. Words can stand
+with the front matter too: a line typed right under it, or what follows on its closing line. Leaving those out is what made
+`settle` act in about 1 of 500 edits on decks with broken front matter (the check of #4879).
+
+**What another browser sends is not trusted.** An oversized or malformed message is refused before it changes anything
+(`fitsSession`). The limits hold for the whole document, wherever in it something is put and also for messages that wait for an
+earlier one, and nobody can take a marker away. So a newcomer can open what the others have, as long as it fits in one message
+(`MAX_MESSAGE`); deleted slides are in it too.
+
+**Undo** tracks one person's own changes and keeps nobody else's letters from standing. Yjs itself now and then puts back
+other letters when the same words were taken out and brought back more than once; a plain `Y.Text` does the same.
+
+**Versions.** Two shapes of document cannot share a session, so `PROTOCOL_VERSION` is 3. A newcomer on either
+side is told to reload. A member whose host comes back newer is told so and leaves with its copy. Version 2
+members ignore a newer hello, so a host that comes back also says hello in theirs and turns their knock down:
+"The host didn't let you back in, but your copy stays". A host's save from before is read in on its next load. A
+first host whose older tab wakes up after someone took over believes the session is its own, and nothing can tell that
+tab to reload. So whoever follows the new host is told instead, and asks them to.
 
 ## 7. Transport and infrastructure
 
@@ -1186,7 +1259,7 @@ the session clock. No Feybon server is involved.
 | Trystero 0.26.0 | Peer discovery over Nostr relays, then WebRTC connections | No server and no cost; pinned exactly, since 0.26 changed its API |
 | Yjs 13.6 | The shared deck text, as a CRDT (edits merge automatically, even concurrent or offline ones) | The standard for collaborative editing |
 | y-protocols (awareness) | Carets and who is on which slide | Yjs's own presence channel |
-| y-codemirror.next 0.3 | Binds Yjs to the editor; per-person undo | The official binding |
+| `slide-doc.ts` and `slide-editor.ts` (ours) | Each slide under an id; the editor's binding, carets and per-person undo | `y-codemirror.next` binds one plain text, where a moved slide is a delete and a copy (§6.4) |
 | lib0 | Yjs's binary encoding | Required by Yjs |
 | Tavola (ours) | Knock and admit, the roster gate, rejoin tokens, the cap, the session clock, the post channel | What no library does; the transport plugs in |
 

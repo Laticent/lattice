@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { stepsOf } from '@/test/text-delta';
 import { editOf, type Span, TextCarry } from './text-carry';
 
 const put = (t: string, e: Span | null) => (e ? t.slice(0, e.from) + e.insert + t.slice(e.to) : t);
@@ -24,7 +25,7 @@ function sharedText(text: string) {
 	let ids = [...text].map(() => id++);
 	const idsOf = new Map([[text, ids]]);
 	y.observe((e) => {
-		carry.changed(e.delta, y.toString());
+		carry.changed(stepsOf(e.delta), y.toString());
 		const next = [...ids];
 		let at = 0;
 		for (const op of e.delta) {
@@ -188,7 +189,7 @@ describe('TextCarry', () => {
 		t.carry.pin('pin', t.now());
 		const opened = t.now();
 		for (let i = 0; i < 20_001; i++) {
-			t.carry.changed([{ insert: 'x' }], `${i}`);
+			t.carry.changed([{ from: 0, to: 0, insert: 'x' }], `${i}`);
 			t.carry.drawn(`${i}`);
 		}
 		expect(t.carry.viewOf(opened)?.place(`${opened}y`)).toBeNull();
@@ -198,7 +199,7 @@ describe('TextCarry', () => {
 		const t = new Y.Doc().getText('t');
 		t.insert(0, 'a');
 		const carry = new TextCarry('a');
-		t.observe((e) => carry.changed(e.delta, t.toString()));
+		t.observe((e) => carry.changed(stepsOf(e.delta), t.toString()));
 		t.insert(0, 'P'); // theirs
 		const placed = carry.viewOf('a')?.place('ax');
 		t.insert(2, 'x'); // mine: Compose shows `ax`, and the shared text is `Pax`

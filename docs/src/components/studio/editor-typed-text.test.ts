@@ -4,8 +4,12 @@ import { join } from 'node:path';
 import { history, undo } from '@codemirror/commands';
 import { EditorView, keymap } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Awareness } from 'y-protocols/awareness';
+import * as Y from 'yjs';
 import { readTypedText } from './editor-typed-text';
 import { typedTextFirst } from './editor-typed-text-first';
+import { SlideDoc } from './live/slide-doc';
+import { sessionEditor } from './live/slide-editor';
 
 // What docs/e2e/typed-text-arriving.spec.ts and filo-live.spec.ts do in real browsers, one part at a time. jsdom is neither iOS
 // nor Android, so each test puts the read off the way CodeMirror does there.
@@ -15,14 +19,27 @@ const observer = () => (view as unknown as { observer: Observer }).observer;
 const text = () => view.state.doc.toString();
 const theirs = () => view.dispatch({ changes: { from: 0, insert: 'theirs ' } });
 
+/** The same text in a live session's editor. */
+function inSession() {
+	view.destroy();
+	const slides = new SlideDoc(new Y.Doc());
+	slides.seed('one にほん');
+	view = new EditorView({ doc: slides.toString(), extensions: [typedTextFirst, sessionEditor(slides, new Awareness(slides.doc))], parent: document.body });
+	view.focus();
+	return slides;
+}
+
+/** Undo or Redo, as a phone asks for it. */
+const ask = (inputType: string) => view.contentDOM.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true }));
+
 /** The browser turns the last three letters into `to`, and CodeMirror puts the read off. */
-async function typeAndWait(to: string) {
+async function typeAndWait(to: string, was = 'one にほん') {
 	const node = view.contentDOM.lastElementChild?.firstChild as Text;
 	observer().flushSoon();
 	node.data = node.data.slice(0, -3) + to;
 	document.getSelection()?.collapse(node, node.data.length);
 	await Promise.resolve();
-	expect(text()).toBe('one にほん');
+	expect(text()).toBe(was);
 }
 
 beforeEach(() => {
@@ -64,6 +81,28 @@ describe('readTypedText', () => {
 		expect(text()).toBe('theirs one にほん\n');
 	});
 
+	it("in a live session, the phone's own Undo takes back the word that waits, and Redo brings it back", async () => {
+		const slides = inSession();
+		slides.history.captureTimeout = 0;
+		view.dispatch({ changes: { from: 3, insert: '!' }, selection: { anchor: view.state.doc.length + 1 } });
+		await typeAndWait('日本', 'one! にほん');
+		ask('historyUndo');
+		expect(text()).toBe('one! にほん');
+		ask('historyRedo');
+		expect(text()).toBe('one! 日本');
+		expect(slides.toString()).toBe('one! 日本');
+	});
+
+	it("in a live session, the phone's own Redo keeps a word typed after an Undo", async () => {
+		const slides = inSession();
+		view.dispatch({ changes: { from: 0, insert: 'E ' }, selection: { anchor: view.state.doc.length + 2 } });
+		slides.history.undo();
+		await typeAndWait('日本');
+		ask('historyRedo');
+		expect(text()).toBe('one 日本');
+		expect(slides.toString()).toBe('one 日本');
+	});
+
 	it('does nothing where nothing waits, and forgets an editor that is gone', () => {
 		const before = view.state;
 		readTypedText();
@@ -96,25 +135,23 @@ describe('every way in takes the typed text first', () => {
 	it('a live session: each change to the shared text reads the typing just before', () => {
 		const lines = read('live/live-controller.ts').split('\n');
 		const at = (re: RegExp) => lines.flatMap((l, i) => (re.test(l) ? [i] : []));
-		const writes = lines.flatMap((l) => l.match(/Y\.applyUpdate\(doc, (?:\w|\.)+|\bytext\.(?:insert|delete)\(\w+|\bum\.(?:undo|redo)\(/g) ?? []);
+		const writes = lines.flatMap((l) => l.match(/Y\.applyUpdate\(doc, (?:\w|\.)+|\bslides\.(?:open|seed|write|type|insert|delete)\(\w+|\bhistory\.(?:undo|redo)\(/g) ?? []);
 		expect(writes).toEqual([
 			// The session's start, before an editor is there.
-			'Y.applyUpdate(doc, fromB64',
-			'ytext.insert(0',
+			'slides.open(d',
 			// A co-editor's change.
 			'Y.applyUpdate(doc, u',
 			// The Studio's own, in `push`, which only `write` calls.
-			'ytext.delete(from',
-			'ytext.insert(from',
-			'um.undo(',
-			'um.redo(',
+			'slides.write(text',
+			'history.undo(',
+			'history.redo(',
 		]);
-		expect(lines[at(/Y\.applyUpdate\(doc, u, REMOTE\)/)[0] - 1].trim()).toBe('readTypedText();');
+		expect(lines[at(/applyRemote: \(u/)[0] + 1].trim()).toBe('readTypedText();');
 		expect(lines[at(/private write\(on: string/)[0] + 1].trim()).toBe('readTypedText();');
 		expect(at(/this\.push\(r, /)).toHaveLength(1);
 		const session = lines[at(/undo: \(\) => /)[0]];
-		expect(session).toContain('undo: () => (readTypedText(), !!r.um.undo())');
-		expect(session).toContain('redo: () => (readTypedText(), !!r.um.redo())');
+		expect(session).toContain('undo: () => (readTypedText(), !!r.slides.history.undo())');
+		expect(session).toContain('redo: () => (readTypedText(), !!r.slides.history.redo())');
 	});
 
 	it('each CodeMirror editor is one that `readTypedText` reads', () => {
