@@ -456,7 +456,8 @@ Undo of a slide that was added, copied or written by AI (`takesBack`). Undo alon
 what somebody else typed there without its title (83 of 28,500 random sessions after an Undo or a paste, now none). Where
 somebody else has written in it, Undo leaves the slide as it is and says so. Words of theirs
 that an Undo here brought back count as theirs, though Yjs writes them anew under this browser's number. Taking back and deleting
-are two notes (`back`, `gone`): Yjs cannot bring a note back once another was written over it.
+are two notes (`back`, `gone`): Yjs cannot bring a note back once another was written over it. Which step is taken back is read from Yjs's own lists,
+never from a letter's number: a letter that an Undo brought back has a new one.
 
 **The deck is what its writer meant, checked after every change** (`settle`). Should the steps ever leave anything else,
 new slides hold the text. The random tests fail when this is needed (`remade` is 0); it is there so that a case nobody knows

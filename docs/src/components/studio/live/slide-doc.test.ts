@@ -249,6 +249,72 @@ it('words of somebody else that an Undo brought back still count as theirs', () 
 	}
 });
 
+it('a slide that stays is whole: words its author took back and a place they gave it stay too', () => {
+	for (const [me, other] of [[0, 1], [1, 0]]) {
+		for (const change of ['title', 'line', 'move']) {
+			const { decks, sync } = people(DECK, 2);
+			const [ann, ben] = [decks[me], decks[other]];
+			const added = addSlideAfter(DECK, 0, '# New\n\nhers\n\nlast');
+			ann.write(added.source, { slide: added.active, moved: added.moved });
+			if (change === 'move') {
+				const moved = moveSlide(ann.toString(), added.active, 0);
+				ann.write(moved.source, { slide: moved.active, moved: moved.moved });
+			} else {
+				ann.history.stopCapturing();
+				ann.write(ann.toString().replace(change === 'title' ? '# New' : '\n\nlast', change === 'title' ? '# Title' : ''));
+				ann.history.undo();
+			}
+			sync();
+			put(ben, 'hers', ' HIS');
+			sync();
+			const was = ann.toString();
+			expect(was).toContain('# New\n\nhers HIS\n\nlast');
+			ann.history.undo();
+			agree(sync, [ann, ben], was);
+		}
+	}
+});
+
+it('two people at random: when Undo says that a slide stays, no word in the deck changes', () => {
+	// What it added elsewhere still goes: an empty line at the end of the slide above.
+	const words = (d: SlideDoc) => d.toString().replace(/\n{3,}---/g, '\n\n---');
+	let stayed = 0;
+	// The first four lost words when the step was guessed from the letters.
+	for (const seed of [4408, 7267, 9826, 13709, ...Array.from({ length: RUNS }, (_, k) => k + 1)]) {
+		const r = seeded(seed);
+		const { decks, sync } = people('# A\n\nbody a\n\n---\n\n# B\n\nbody b', 2);
+		let stays = false;
+		for (const d of decks) {
+			d.history.captureTimeout = 0;
+			d.onStays = () => { stays = true; };
+		}
+		for (let k = 0; k < 26; k++) {
+			const [d, c, a, b] = [decks[r(2)], r(12), r(1000), r(1000)];
+			const was = d.toString();
+			const n = was.split('\n---\n').length;
+			const at = a % (was.length + 1);
+			if (c < 4) {
+				const before = words(d);
+				stays = false;
+				d.history.undo();
+				if (stays) {
+					stayed++;
+					expect(words(d), `seed ${seed}, step ${k}`).toBe(before);
+				}
+			} else if (c === 4) d.history.redo();
+			else if (c < 7) d.type([{ from: at, to: at, insert: ` w${k}` }]);
+			else if (c === 7) d.type([{ from: Math.max(0, at - 1 - (b % 5)), to: at, insert: b % 2 ? '' : 'new' }]);
+			else if (n > 1 || c === 8 || c === 11) {
+				const i = a % n;
+				const x = c === 9 ? deleteSlide(was, i) : c === 10 ? moveSlide(was, i, (i + 1 + (b % (n - 1))) % n) : c === 8 && b % 3 === 0 ? duplicateSlide(was, i) : addSlideAfter(was, i, `# N${k}\n\nhers\n\nlast`);
+				d.write(x.source, { slide: x.active, moved: x.moved });
+			}
+			if (r(4)) sync();
+		}
+	}
+	expect(stayed).toBeGreaterThan(0);
+});
+
 it('an Undo frees the room of words typed in a slide, and none of a new slide', () => {
 	const { decks: [ann] } = people(DECK, 1);
 	const last = () => ann.freedBy(ann.history.undoStack.at(-1) as (typeof ann.history.undoStack)[number]);

@@ -561,13 +561,20 @@ export class SlideDoc {
 	private steps: Step[] = [];
 	/** A slide stayed when its author took it back, because somebody else has written in it. */
 	onStays?: () => void;
-	/** For a step that is being taken back: the slides that keep their letters. */
+	/** For a step that is being taken back: the slides that keep their letters and notes, as markers and as ids. */
 	private readonly whole = new WeakMap<Step, Set<unknown>>();
 	/** Whether Undo takes `item` out. A marker stays: someone else's letters can follow it by now. So do the letters of a new slide. */
 	private takesBack(item: Y.Item): boolean {
 		if (item.content instanceof Y.ContentEmbed) return false;
-		const step = item.parent === this.letters && this.steps.findLast((s) => Y.isDeleted(s.insertions, item.id));
-		return !step || !isIn(this.whole.get(step) ?? this.takeBack(step), item);
+		// The step Yjs has just taken off its lists. The number of a letter doesn't say: one that an Undo brought back has a new one.
+		const left = new Set([...this.history.undoStack, ...this.history.redoStack]);
+		const step = this.steps.find((s) => !left.has(s));
+		if (!step) return true;
+		const whole = this.whole.get(step) ?? this.takeBack(step);
+		if (item.parentSub === null) return !isIn(whole, item);
+		// Every new slide has the note `live`, and it goes: when nothing does, Yjs takes the step before as well.
+		const [id, what] = item.parentSub.split('/');
+		return what === 'live' || !whole.has(id);
 	}
 	/** The letters that taking back `step` takes out of the document. */
 	freedBy(step: Step): string {
@@ -607,7 +614,7 @@ export class SlideDoc {
 	 *  now, all of it stays, not only their words. */
 	private takeBack(step: Step): Set<unknown> {
 		const made = this.madeBy(step);
-		const whole = new Set<unknown>(made.flat().map(([marker]) => marker));
+		const whole = new Set<unknown>(made.flat().flatMap(([marker, { id }]) => [marker, id]));
 		this.whole.set(step, whole);
 		const back = made.length ? this.broughtBack() : [];
 		const mine = (r: Run) => !r.text.trim() || (r.client === this.doc.clientID && !back.some((b) => b.from < r.clock + r.len && r.clock < b.to));
