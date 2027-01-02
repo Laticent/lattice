@@ -418,6 +418,10 @@ const CLIP_RETRY_MS = 1500;
 const CLIP_TRIES = 10;
 /** The longest a member waits with no clip arriving at all, while the host keeps saying it is packing. */
 const CLIP_WAIT_MS = 45_000;
+/** After a sentence was given up: what the next one in line still gets, in tries without a word and in all. Short, so a
+ *  presenter who is gone does not hold up every sentence, and long enough for the sound to come back at the next clip. */
+const CLIP_NEXT_TRIES = 3;
+const CLIP_NEXT_WAIT_MS = 10_000;
 /** The longest the host works on one clip. Past it the next sentence gets its turn: one that hangs must not silence the rest. */
 const CLIP_PACK_MS = 30_000;
 /** The host answers one member at most this many requests in CLIP_WINDOW_MS; a flood of asks buys no flood of bytes. */
@@ -2925,7 +2929,7 @@ export class LiveController {
 		const w = this.clipWait.get(h);
 		const host = this.roomPresentHost;
 		if (!w) return;
-		if (!this.roomPresent || !host || w.tries >= CLIP_TRIES || w.misses >= CLIP_TRIES || Date.now() - w.since >= CLIP_WAIT_MS) {
+		if (!this.roomPresent || !host || w.misses >= CLIP_TRIES || this.clipRanOut(h, w)) {
 			this.clipWait.delete(h);
 			for (const f of w.subs) f(null);
 			return;
@@ -2933,6 +2937,20 @@ export class LiveController {
 		w.tries++;
 		this.post({ k: 'cw', h }, host);
 		w.timer = setTimeout(() => this.askClipNow(h), CLIP_RETRY_MS);
+	}
+
+	/** Member: whether the wait for this clip is over. ONLY THE FIRST IN LINE, the sentence being read, runs out: a slide's
+	 *  sentences are asked for together, so one long gap used to end them all, and the clips that came a few seconds later
+	 *  were dropped: the talk went on silent. The ones behind it keep asking, each with a short wait of its own. */
+	private clipRanOut(h: string, w: { tries: number; since: number }): boolean {
+		const now = Date.now();
+		if (w.tries < CLIP_TRIES && now - w.since < CLIP_WAIT_MS) return false;
+		if (this.clipWait.keys().next().value !== h) return false;
+		for (const next of this.clipWait.values()) {
+			next.tries = Math.min(next.tries, CLIP_TRIES - CLIP_NEXT_TRIES);
+			next.since = Math.max(next.since, now - CLIP_WAIT_MS + CLIP_NEXT_WAIT_MS);
+		}
+		return true;
 	}
 
 	/** Member: the host is packing, one clip at a time, so every sentence still waiting starts its tries again. Counted from
@@ -2953,6 +2971,8 @@ export class LiveController {
 		const w = typeof p.h === 'string' ? this.clipWait.get(p.h) : undefined;
 		if (p.busy === true) this.restartClipTries(false);
 		else if (w && p.d === undefined) w.misses++;
+		// Too late for its own sentence, but the presenter is sending again: the ones still waiting get their whole wait.
+		else if (!w && p.d !== undefined) this.restartClipTries(true);
 		else this.takeClip(p);
 	}
 	/** Member: the host's answer to a request. Only what was asked for, from the presenter, bounded. */

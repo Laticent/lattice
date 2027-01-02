@@ -3434,6 +3434,77 @@ describe('LiveController: present together', () => {
 			g.dispose();
 		});
 
+		/** Four sentences asked for together, as a slide's are, and a presenter's answers at a pace of the test's own. */
+		const fourWaiting = async () => {
+			const { h, g } = await presenting(async () => null);
+			// biome-ignore lint/suspicious/noExplicitAny: the presenter's answers, handed over by the test.
+			const gg = g as any;
+			gg.post = () => {};
+			const d = btoa(String.fromCharCode(...clip(400).bytes));
+			const from = Date.now();
+			/** When each sentence was heard (seconds after the ask), or given up (negative). */
+			const end: Record<string, number> = {};
+			for (const n of ['1', '2', '3', '4']) void g.actions.askClip(n.repeat(16), 40).then((c) => void (end[n] = Math.round((Date.now() - from) / 1000) * (c ? 1 : -1)));
+			return {
+				end,
+				comes: (n: number) => gg.clipAnswer({ k: 'clip', h: String(n).repeat(16), m: 'audio/mpeg', d }),
+				/** `n` seconds, each with the presenter saying it is still working, or saying nothing. */
+				pass: async (n: number, busy = false) => {
+					for (let i = 0; i < n * 2; i++) {
+						await tick(500);
+						if (busy) gg.clipAnswer({ k: 'clip', h: '4'.repeat(16), busy: true });
+					}
+				},
+				done: () => {
+					h.dispose();
+					g.dispose();
+				},
+			};
+		};
+
+		it('one sentence that never comes is given up alone: the ones behind it are heard when they come', async () => {
+			const t = await fourWaiting();
+			t.comes(1);
+			// A choked presenter: 45 s of "still working" end the second sentence, as on the iPhone run of #4843.
+			await t.pass(46, true);
+			t.comes(3);
+			await t.pass(3);
+			t.comes(4);
+			await t.pass(1);
+			expect(t.end).toEqual({ 1: 0, 2: -45, 3: 46, 4: 49 });
+			t.done();
+		});
+
+		it('two lost in a presenter\'s silence are given up one after the other, and the sound comes back at the third', async () => {
+			const t = await fourWaiting();
+			await t.pass(21);
+			expect(t.end, 'witness: two are lost').toEqual({ 1: -15, 2: -20 });
+			t.comes(3);
+			await t.pass(12);
+			t.comes(4);
+			await t.pass(1);
+			expect(t.end).toEqual({ 1: -15, 2: -20, 3: 21, 4: 33 });
+			t.done();
+		});
+
+		it('a clip too late for its own sentence gives the ones behind it their whole wait again', async () => {
+			const t = await fourWaiting();
+			await t.pass(16);
+			t.comes(1);
+			await t.pass(12);
+			t.comes(2);
+			await t.pass(1);
+			expect(t.end).toEqual({ 1: -15, 2: 28 });
+			t.done();
+		});
+
+		it('a presenter who is gone holds up each further sentence for 5 s at most', async () => {
+			const t = await fourWaiting();
+			await t.pass(40);
+			expect(t.end).toEqual({ 1: -15, 2: -20, 3: -24, 4: -29 });
+			t.done();
+		});
+
 		/** Everyone asks for a sentence the presenter is still packing; `cut` happens, and each waiting time is read on the fake clock. */
 		const waitedThrough = async (members: Ctl[], cut: () => void) => {
 			const ended = new Map<Ctl, number>();

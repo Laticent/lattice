@@ -304,8 +304,9 @@ let voicePromise: Promise<VoiceModel | null> | null = null;
 const CLOCKED_RUNGS = new Set(['openrouter-tts', 'gemini-tts', 'kokoro']);
 /** How long a read waits for the selected voice to be ready before reading the slide on captions alone. */
 export const PREPARE_WAIT_MS = 2500;
-/** The longest a sentence waits for the presenter's clip; the live session normally answers, or gives up, well before. */
-const ROOM_CLIP_WAIT_MS = 90_000;
+/** The longest a sentence waits for the presenter's clip, counted from when it was asked for, ahead of its turn. The live
+ *  session ends every wait itself, one sentence after another, so this is only the backstop. */
+const ROOM_CLIP_WAIT_MS = 300_000;
 /** Voices whose preparation outlasted PREPARE_WAIT_MS and is still pending. A later slide skips the wait for them,
  *  instead of freezing its first word for another 2.5 s each time (#3333's maker-checker, F3). Keyed by the voice
  *  object, so a fresh voice (and every test's stub) starts clean; an entry is dropped when preparation settles. */
