@@ -5,7 +5,7 @@ import { installWholePage } from './whole-page.js';
 const second = (n: number) => vi.advanceTimersByTimeAsync(n * 1000);
 
 /** A page that is still coming in. */
-function page() {
+function page(heights = {}) {
 	const doc = document.implementation.createHTMLDocument();
 	let state = 'loading';
 	Object.defineProperty(doc, 'readyState', { get: () => state });
@@ -16,6 +16,7 @@ function page() {
 		performance: { getEntriesByType: () => files },
 		setInterval,
 		clearInterval,
+		...heights,
 		getComputedStyle: () => ({ visibility: 'visible' }),
 	};
 	installWholePage(win as unknown as Window & typeof globalThis);
@@ -71,8 +72,9 @@ describe('installWholePage', () => {
 
 	// A screen 800 px high, the card 62 px high and 12 px from its foot, a button at 700 to 744.
 	const rect = (top: number, height: number) => ({ left: 0, right: 300, width: 300, top, height, bottom: top + height }) as DOMRect;
-	const withButton = async (cardTop: (up: number) => number) => {
-		const p = page();
+	const withButton = async (cardTop: (up: number) => number, heights = {}) => {
+		const p = page(heights);
+		for (const what of ['clientHeight', 'scrollHeight']) Object.defineProperty(p.root, what, { value: 800 });
 		p.root.ownerDocument.body.insertAdjacentHTML('beforeend', '<button>Next</button>');
 		const next = p.root.querySelector('button') as HTMLButtonElement;
 		next.getBoundingClientRect = () => rect(700, 44);
@@ -88,6 +90,10 @@ describe('installWholePage', () => {
 
 	it('stands clear of a button that would lie under it, and of its bar', async () => {
 		expect(await withButton((up) => 726 - up)).toBe('109px');
+	});
+
+	it('stands clear of it on a page pinched larger too, which says it is less high than it is', async () => {
+		expect(await withButton((up) => 726 - up, { scrollY: 0, innerHeight: 615 })).toBe('109px');
 	});
 
 	it('goes back to the foot, and never hangs, where nothing it does moves it clear', async () => {

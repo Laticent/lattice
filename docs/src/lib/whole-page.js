@@ -26,7 +26,9 @@ export function installWholePage(win) {
 	// every second: the page may still be coming, and a phone turns.
 	const place = () => {
 		line.style.marginBottom = '0px';
-		if (win.scrollY + win.innerHeight < doc.documentElement.scrollHeight - 1) return;
+		// A page pinched larger says it is less high than it is, and one whose bars have slid away the other way round.
+		const root = doc.documentElement;
+		if (win.scrollY + Math.max(win.innerHeight, root.clientHeight) < root.scrollHeight - 1) return;
 		const buttons = [...doc.querySelectorAll('a[href],button,input,select,textarea')].filter((b) => !line.contains(b) && win.getComputedStyle(b).visibility === 'visible').map((b) => b.getBoundingClientRect());
 		let up = 0;
 		// Counted, so no page can hold it here for good.
