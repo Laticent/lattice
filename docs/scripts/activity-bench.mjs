@@ -20,38 +20,15 @@
 // transaction.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { galleryDeck } from './lib/gallery-deck.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const URL = process.env.URL || 'https://localhost:4430/studio/';
 const CPU = Number(process.env.CPU || 4);
 const OUT = process.env.OUT || '';
 const SKIP = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const GALLERY_SLIDES = Number(process.env.SLIDES || 40);
 const FRAME = '[aria-label="Live deck preview"] iframe.live';
-
-/** The first `n` slides of the gallery deck, split fence-aware (a bare /\n---\n/ cuts inside a mermaid block). */
-function galleryDeck(n) {
-	const src = fs.readFileSync(path.join(HERE, '../../test/integration/baseline-decks/gallery.md'), 'utf8');
-	const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/.exec(src)?.[0] ?? '';
-	const chunks = [[]];
-	let fence = false;
-	for (const line of src.slice(fm.length).split('\n')) {
-		if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-		if (!fence && /^-{3,}\s*$/.test(line)) {
-			chunks.push([]);
-			continue;
-		}
-		chunks[chunks.length - 1].push(line);
-	}
-	return `${fm}${chunks
-		.map((c) => c.join('\n').trim())
-		.filter(Boolean)
-		.slice(0, n)
-		.join('\n\n---\n\n')}\n`;
-}
 
 /** Renderer PSS in MB for this run's renderers only (descendants of this Node process, which launched Chromium), or
  *  null off Linux. Never a bare `pgrep`: another browser on the machine would count. */

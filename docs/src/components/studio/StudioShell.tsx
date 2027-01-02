@@ -36,7 +36,6 @@ import { Toaster } from '@/components/ui/sonner';
 import { Switch } from '@/components/ui/switch';
 import { toolbarClass } from '@/components/ui/toolbar';
 import { Tip } from '@/components/ui/tooltip';
-import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout-effect';
 import { type SplitSide, useResizableSplit } from '@/components/ui/use-resizable-split';
 import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
@@ -153,7 +152,7 @@ import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
 import { doneLessons, markOffered, wasOffered } from './lessons/progress';
 import { RESERVED_LAYOUT_NAMES, RESERVED_PALETTE_NAMES } from './library/reserved-names';
-import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
+import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey, ViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { LeaveLiveDialog } from './live/LeaveLiveDialog';
 import { afterLeaveAsk, type LeaveAsk } from './live/leave-ask';
@@ -170,6 +169,7 @@ import { seedStatus } from './mastro-seed';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
+import { Gate, GateOpen, useGateChange, useOpenGate, WhenShut } from './open-gate';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { previewPageRuns, useDeckPages } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
@@ -188,7 +188,8 @@ import { SlideRail } from './SlideRail';
 import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
-import { SettingsDock } from './settings-dock';
+import { SearchBar, WhileSearching } from './search-bar';
+import { createDockSlot, SettingsDock } from './settings-dock';
 import { SETTINGS_SECTION_EVENT } from './settings-map';
 import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, setCommentRelay } from './slide-comments';
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
@@ -1146,6 +1147,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [revealCraft, setRevealCraft] = React.useState(false);
 	const revealCraftRef = React.useRef(revealCraft);
 	revealCraftRef.current = revealCraft;
+	// A reveal asked for in a transition that has not rendered yet: Escape in that moment must still drop the pane it was
+	// for (`dropReveal`). Cleared once the reveal itself has rendered, or has receded.
+	const revealAskedRef = React.useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `revealCraft` is the trigger, not an input.
+	React.useEffect(() => {
+		revealAskedRef.current = false;
+	}, [revealCraft]);
 	const effectiveStop: Posture = revealCraft ? 'craft' : quietened ? 'write' : posture;
 	// Move the dial: clear any transient quiet and persist the stop. Panel open/close is
 	// ORTHOGONAL to posture (T2 §4.5) — the dial changes the chrome CEILING (Craft shows
@@ -1155,6 +1163,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the coach. (The mount + breakpoint-flip defaults still seed the arrangement.)
 	const changePosture = React.useCallback((p: Posture) => {
 		setQuietened(false);
+		revealAskedRef.current = false;
 		setRevealCraft(false);
 		setPosture(p);
 	}, [setPosture]);
@@ -1167,7 +1176,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because the reveal only holds while a summoned panel is docked.
 	const revealCraftDock = React.useCallback(() => {
 		setQuietened(false);
-		if (postureRef.current !== 'craft') setRevealCraft(true);
+		if (postureRef.current === 'craft') return;
+		revealAskedRef.current = true;
+		setRevealCraft(true);
 	}, []);
 	// Panel state — ONE side pane at a time (engineering/decisions/2026-11-15-one-side-pane.md,
 	// which supersedes the two-slot model of 2026-07-06-studio-activity-bar.md). Every side pane —
@@ -1204,6 +1215,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The group setters keep the old functional-update API. A non-null result TAKES the slot
 	// (replacing a pane of either group); a null result closes the slot only when this group
 	// holds it, so clearing one group never stomps the other (the restore path relies on that).
+	// A docked pane opens and closes as a TRANSITION where a person presses for it: building one renders the shell and the
+	// whole pane (a third of a second of a slowed CPU in one go), and React hands a transition's render back to the page
+	// every few milliseconds. The pane still appears in one commit, never half-built.
+	// `paneMoves` counts them, inside the transition, so `paneAskedRef` is true only while one is still to render: also after
+	// a press that changed nothing.
+	const paneAskedRef = React.useRef(false);
+	/** Whether a pane docks beside the editor in the layout on screen; anything else is a sheet. */
+	const dockedPaneRef = React.useRef<(pane: StudioPaneId | null) => boolean>(() => false);
+	const [paneMoves, setPaneMoves] = React.useState(0);
+	const paneMove = React.useCallback((move: () => void) => {
+		paneAskedRef.current = true;
+		React.startTransition(() => {
+			setPaneMoves((n) => n + 1);
+			move();
+		});
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `paneMoves` is the trigger, not an input.
+	React.useEffect(() => {
+		paneAskedRef.current = false;
+	}, [paneMoves]);
 	const setActiveAssistant = React.useCallback((next: AssistantPaneId | null | ((prev: AssistantPaneId | null) => AssistantPaneId | null)) => {
 		setActivePane((p) => {
 			const prev = isAssistantPane(p) ? p : null;
@@ -1322,24 +1353,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setActiveSettings((prev) => ((typeof v === 'function' ? v(prev !== null) : v) ? prev ?? 'slide' : null));
 	}, [setActiveSettings]);
 	const setInspectorScope = React.useCallback((s: 'slide' | 'deck') => setActiveSettings(s), [setActiveSettings]);
-	const [historyOpen, setHistoryOpen] = React.useState(false); // Version-history sheet (an action, not a deck setting — lives outside the inspector)
+	// Version-history sheet (an action, not a deck setting — lives outside the inspector). Overlays that cover the Studio
+	// without moving it keep their open flag in a gate, so opening one does not render the shell (open-gate.tsx).
+	const historyGate = useOpenGate();
 	// Its two tabs: History (the open deck's saved versions) and Deleted (every deck and photo in the vault's Trash).
 	const [historyTab, setHistoryTab] = React.useState<'history' | 'deleted'>('history');
 	// Every way in opens History (the top bar, its overflow, ⌘K, the editor) except the Deleted ones, which ask for it:
 	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
-	const wantDeletedRef = React.useRef(false);
+	const historyTabRef = React.useRef(historyTab);
+	historyTabRef.current = historyTab;
+	const setHistoryOpen = React.useCallback((open: boolean) => {
+		// Asked first: setting a state to the value it has can still render the shell once.
+		if (open && historyTabRef.current !== 'history') setHistoryTab('history');
+		historyGate.set(open);
+	}, [historyGate]);
 	const removeDeckRef = React.useRef<(id: string) => void>(() => {});
 	const purgeStagedDeckRef = React.useRef<(id: string) => boolean>(() => false);
 	const openDeleted = React.useCallback(() => {
-		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
-		setHistoryOpen(true);
-	}, []);
-	useIsomorphicLayoutEffect(() => {
-		if (!historyOpen) return;
-		setHistoryTab(wantDeletedRef.current ? 'deleted' : 'history');
-		wantDeletedRef.current = false;
-	}, [historyOpen]);
+		historyGate.set(true);
+	}, [historyGate]);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
 	// The switcher's menu holds Deleted: its code loads as the menu opens, so the list is ready when it is picked.
 	React.useEffect(() => {
@@ -1413,14 +1446,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	const viewRef = React.useRef(view);
 	viewRef.current = view;
-	const [shareOpen, setShareOpen] = React.useState(false);
+	const shareGate = useOpenGate();
+	const setShareOpen = shareGate.set;
 	// Which step the Share sheet opens on. "Export as PDF…" opens it straight on the PDF step;
 	// every other opener gets the menu, so this falls back to 'menu' whenever the sheet closes.
 	const [shareStart, setShareStart] = React.useState<'menu' | 'pdf'>('menu');
-	React.useEffect(() => {
-		if (!shareOpen) setShareStart('menu');
-	}, [shareOpen]);
-	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+	useGateChange(shareGate, (open) => { if (!open) setShareStart('menu'); });
+	const feedbackGate = useOpenGate();
+	const setFeedbackOpen = feedbackGate.set;
 	// What the popup starts from when the chat opens it (`/feedback <text>`); the menu's Send feedback starts it blank.
 	const [feedbackPrefill, setFeedbackPrefill] = React.useState('');
 	React.useEffect(() => {
@@ -1430,8 +1463,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		addEventListener(OPEN_FEEDBACK_EVENT, heard);
 		return () => removeEventListener(OPEN_FEEDBACK_EVENT, heard);
-	}, []);
-	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	}, [setFeedbackOpen]);
+	const workspaceGate = useOpenGate();
+	const setWorkspaceOpen = workspaceGate.set;
 	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
 	// shows an empty box that then fills in (see `openMenu`).
 	const [menuOpen, setMenuOpen] = React.useState(false);
@@ -1441,13 +1475,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const open = () => setWorkspaceOpen(true);
 		addEventListener(SETTINGS_SECTION_EVENT, open);
 		return () => removeEventListener(SETTINGS_SECTION_EVENT, open);
-	}, []);
-	const shareMounted = useLatch(shareOpen);
+	}, [setWorkspaceOpen]);
 	// Where Slide settings' loading shell records the slide as it was when the panel opened, so
 	// the pane's reset reverts to that even when the panel's code arrives after an edit (panel-shells.tsx).
 	const slideBaseline = React.useRef<SlideBaseline | null>(null);
 	const libraryMounted = useLatch(libraryOpen);
-	const workspaceMounted = useLatch(workspaceOpen);
 	// Sessions that ended without a clean unload — the crash sentinel's harvest
 	// (lib/crash-sentinel.ts). Collected once on mount, BEFORE anything else can
 	// write to storage.
@@ -1549,7 +1581,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Present is the heaviest thing the Studio opens (a second render surface, plus a
 	// popup window when the Stage is used) — the crumb is what tells a later
 	// crash report that the heap climb started here.
-	const openShare = React.useMemo(() => whenOpen(() => setShareOpen(true)), [whenOpen]);
+	const openShare = React.useMemo(() => whenOpen(() => setShareOpen(true)), [whenOpen, setShareOpen]);
 	// An empty deck has nothing to play: every door to Present (button, tab, palette, menu) says so instead of opening a
 	// blank slide numbered 1 (2026-11-17-compose-empty-deck.md).
 	const openPresent = React.useCallback(() => { if (stillOpening()) return; if (isBlankDeck(sourceRef.current)) { notify('Add a slide to present.'); return; } crashCrumb('action', 'opened Present'); if (livePresentRef.current) setPresentByRoom(true); setPresentOpen(true); }, [stillOpening]);
@@ -1688,7 +1720,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			document.removeEventListener('visibilitychange', onVisibility);
 		};
 	}, [presentOpen]);
-	const [cmdOpen, setCmdOpen] = React.useState(false);
+	const cmdGate = useOpenGate(); // search (⌘K)
+	const setCmdOpen = cmdGate.set;
 	const [moreOpen, setMoreOpen] = React.useState(false); // the compact "⋯ More" overflow menu
 	const [shortcutsOpen, setShortcutsOpen] = React.useState(false); // the "?" list of keyboard shortcuts
 	const [insertOpen, setInsertOpen] = React.useState(false);
@@ -1723,12 +1756,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
 	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
 	// as it closes (Advanced › Crash reports › View).
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen || crashOpen;
-	React.useEffect(() => {
-		if (!drawerPendingReturn || drawerChildOpen) return;
-		setDrawerPendingReturn(false);
-		setMoreOpen(true);
-	}, [drawerPendingReturn, drawerChildOpen]);
+	const drawerChildOpen = lensesOpen || libraryOpen || insertOpen || iconsOpen || liveOpen || crashOpen;
+	const drawerChildGates = React.useMemo(() => [feedbackGate, historyGate, workspaceGate, cmdGate], [feedbackGate, historyGate, workspaceGate, cmdGate]);
 	// Deck Inspector sections as pill-tabs (ordered by reach): Look leads; the
 	// read-aloud groups (Pace, Delivery, Terms) fold into one Speech tab so the panel
 	// isn't a wall of five stacked groups. (Supersedes 2026-07-03-slide-settings-pill-tabs
@@ -1737,7 +1766,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Live: say which settings panel and section are open, and open the ones a person we follow is in.
 	// The Live session decides when (one typing gate); these only decide how.
 	const deckSectionIdsRef = React.useRef<string[]>([]);
-	useViewKey('shown', workspaceOpen ? 'setup' : null);
 	useAppliedKey('inspector', (v) => {
 		if (v === null) return;
 		if (v === 'deck' || v === 'slide') revealCraftDock();
@@ -4212,7 +4240,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// else undefined → a built-in palette. Drives the `extraTheme` everywhere a deck
 	// is rendered/exported so a saved theme is honored, not just previewed.
 	const activeTheme = React.useMemo(() => (RESERVED_PALETTE_NAMES.has(palette) ? undefined : savedThemes.find((t) => t.name === palette)), [savedThemes, palette]);
-	const extraTheme = activeTheme ? { name: activeTheme.name, css: activeTheme.css } : undefined;
+	// One object per theme: every preview takes it, and a fresh one on each render would hand each of them new props.
+	const extraTheme = React.useMemo(() => (activeTheme ? { name: activeTheme.name, css: activeTheme.css } : undefined), [activeTheme]);
 	// Saved (Foundry) themes shaped for the grouped picker.
 	// A record saved under a shipped name before saves were guarded is left out: picking
 	// it would select the shipped theme, so the entry would do nothing it says.
@@ -4598,9 +4627,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [coachOpen, slideSettingsOpen, lessonActive, demoActive, startLesson]);
 	// Search is where lessons are found, so opening it fetches the lesson voice. Ready by the pick,
 	// the narrator is built inside that click and iOS lets it play (use-studio-lesson.ts §THE VOICE).
-	React.useEffect(() => {
-		if (cmdOpen) warmLessons();
-	}, [cmdOpen, warmLessons]);
+	useGateChange(cmdGate, (open) => { if (open) warmLessons(); });
 	// ── First-run welcome (2026-10-20-first-run-onboarding.md) ─────────────
 	// A first-time visitor on the production site gets the start card once, a moment after the Studio
 	// settles. It is the click that unlocks audio and the place to test sound before anything speaks.
@@ -4670,6 +4697,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const settingsDocked = craftDocks && inspectorOpen;
 	const assistantDocked = craftDocks && assistantOpen;
 	const tabletInspectorDocked = tabletDocks && effectiveStop === 'craft' && inspectorOpen;
+	dockedPaneRef.current = (pane) => desktopDocks || (tabletDocks && effectiveStop === 'craft' && isSettingsPane(pane));
 	// What lies BEHIND every phone panel, named for its back chevron. Two answers, because
 	// the header and the ⋯ menu render in BOTH views — a flat "Deck" would be a lie inside
 	// Foundry, which is the same class of mistake as the "‹ Studio" this replaces.
@@ -4881,7 +4909,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
 			});
 		}
-	}, []);
+	}, [setWorkspaceOpen]);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
 	// person can act on, with the backup one tap away in Workspace → General. Cancelling the event marks it told,
 	// once ever. Not over an open dialog, where a toast sits above the dialog and takes its button's clicks: left
@@ -4898,7 +4926,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
 		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
-	}, []);
+	}, [setWorkspaceOpen]);
 	// NOTE: the standalone "Rewrite lead" AI action (runMastroAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
 	// deck edits, so a single static rewrite chip is redundant (succession doc §2, P2a).
@@ -5227,6 +5255,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// key ever writes the persisted `posture`: quieting the noise for a moment must
 	// not mutate a user's saved home (2026-07-17-studio-persona-dial.md, rule R2/R3).
 	React.useEffect(() => {
+		const dropReveal = () => {
+			if (revealCraftRef.current || revealAskedRef.current) { setActiveAssistant(null); setActiveSettings(null); }
+			revealAskedRef.current = false;
+			setRevealCraft(false);
+		};
+		// Escape closes a pane that is a sheet. One that was asked for and has not rendered yet cannot hear the key itself, so
+		// Escape drops it here, also when its button's tip used the key: once open the sheet lies above that. A docked pane
+		// stays, as it does once it is open.
+		const dropAskedSheet = () => {
+			const docked = dockedPaneRef.current;
+			if (paneAskedRef.current) setActivePane((p) => (docked(p) ? p : null));
+		};
 		const onKey = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 				e.preventDefault();
@@ -5246,7 +5286,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// and desync the suspend/restore (M4 red-team finding 2).
 				// ⌘. quiets to Write — the opposite of a Craft reveal, so drop any reveal first.
 				// If we're dismissing a TRANSIENT reveal, close its summoned panel(s) too (see Esc).
-				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft(false); setQuietened((v) => !v); }
+				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => !v); }
 			} else if (e.key === 'Escape' && !e.defaultPrevented && closeFocusedPaneRef.current()) {
 				// Esc inside a DOCKED pane closes that pane (2026-11-15-one-side-pane.md) and hands focus
 				// back to the rail button that opens it. Only when focus is in the pane and not in a text
@@ -5260,12 +5300,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// hidden and pop back on the next Craft visit (adversarial-trio R4). A panel opened at
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
-				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft((v) => (v ? false : v)); setQuietened((v) => (v ? false : v)); }
+				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => (v ? false : v)); }
+				dropAskedSheet();
 			}
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [setActiveAssistant, setActiveSettings]);
+	}, [setActiveAssistant, setActiveSettings, setWorkspaceOpen, setCmdOpen]);
 	// Foundry is its own full-screen surface; never sit quietened OR craft-revealed
 	// behind it, but SUSPEND-and-RESTORE either transient so exiting Foundry returns
 	// you to the exact surface you left — not a posture you didn't choose (R5). Present
@@ -7118,11 +7159,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const changePaneOpen = (open: boolean) => {
 		if (!open) setPaneReq(null);
 	};
-	const feedbackMounted = useLatch(feedbackOpen);
 	const appVersion = useVersionLine();
-	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
-	const cmdMounted = useLatch(cmdOpen);
 	const coachMounted = useLatch(coachOpen);
 	const chatSheetMounted = useLatch(chatOpen);
 	const liveSheetMounted = useLatch(liveOpen);
@@ -8620,12 +8658,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 
 	// The docked settings (desktop, tablet): the column in the split is an empty slot, and this host
-	// draws the panel over it — mounted from the first open, hidden while there is no slot.
-	const [settingsSlot, setSettingsSlot] = React.useState<HTMLDivElement | null>(null);
+	// draws the panel over it — mounted from the first open, hidden while it is closed.
+	const [settingsSlot] = React.useState(createDockSlot);
 	const [mainEl, setMainEl] = React.useState<HTMLElement | null>(null);
-	const settingsDockEver = useEverTrue(!!settingsSlot);
+	const settingsPlaced = settingsShown && !mobile;
+	const settingsDockEver = useEverTrue(settingsPlaced);
 	const settingsDock = settingsDockEver ? (
-		<SettingsDock slot={settingsSlot} container={mainEl} className="bg-background">
+		<SettingsDock shown={settingsPlaced} slot={settingsSlot} container={mainEl} className="bg-background">
 			{inspectorScopeContent}
 		</SettingsDock>
 	) : null;
@@ -8688,7 +8727,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<span className="flex-1" />
 				{issues > 0 && (
 					<Tip label={issueHint}>
-						<button type="button" onClick={() => { revealCraftDock(); setActiveAssistant('coach'); }} aria-label={`${issues} issue${issues > 1 ? 's' : ''}: ${issueHint}`} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold normal-case tracking-normal text-[var(--warn)] transition-colors hover:bg-[color-mix(in_srgb,var(--warn)_16%,transparent)]" data-out={EDIT_FIT.c}><AlertTriangle className="size-3" /><span data-out={EDIT_FIT.issueLong}>{issues} issue{issues > 1 ? 's' : ''}</span><span data-in="1">{issues}</span></button>
+						<button type="button" onClick={() => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); })} aria-label={`${issues} issue${issues > 1 ? 's' : ''}: ${issueHint}`} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold normal-case tracking-normal text-[var(--warn)] transition-colors hover:bg-[color-mix(in_srgb,var(--warn)_16%,transparent)]" data-out={EDIT_FIT.c}><AlertTriangle className="size-3" /><span data-out={EDIT_FIT.issueLong}>{issues} issue{issues > 1 ? 's' : ''}</span><span data-in="1">{issues}</span></button>
 					</Tip>
 				)}
 				{hasSelection && (
@@ -8735,7 +8774,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				{/* Slide-settings launcher — on DESKTOP the activity bar's Slide icon owns this
 				    (a duplicate here would break the e2e strict 'Slide settings' locator); on
 				    tablet/mobile the editor header is the opener. */}
-				{compact && <Tip label="Slide settings — look, status, chrome, notes"><Button variant="ghost" size="icon-sm" onClick={() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }} aria-label="Slide settings" data-out={EDIT_FIT.a}><FileSliders className="size-[18px]" /></Button></Tip>}
+				{compact && <Tip label="Slide settings — look, status, chrome, notes"><Button variant="ghost" size="icon-sm" onClick={() => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); })} aria-label="Slide settings" data-out={EDIT_FIT.a}><FileSliders className="size-[18px]" /></Button></Tip>}
 				{/* MORE: what the row has moved out to fit its pane (EDIT_FIT), in the row's own order. Shown from step 2 by CSS; its
 				    items are read from the row's step when it opens, so it lists exactly what the row is not showing. */}
 				<DropdownMenu
@@ -8763,11 +8802,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						}}
 					>
 						{moreFit >= 5 && <DropdownMenuItem onSelect={openFind} className="gap-2"><TextSearch className="size-4" />Find and replace</DropdownMenuItem>}
-						{moreFit >= 5 && issues > 0 && <DropdownMenuItem onSelect={() => { revealCraftDock(); setActiveAssistant('coach'); }} className="gap-2"><AlertTriangle className="size-4 text-[var(--warn)]" />{issues} issue{issues > 1 ? 's' : ''}: open the Coach</DropdownMenuItem>}
+						{moreFit >= 5 && issues > 0 && <DropdownMenuItem onSelect={() => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); })} className="gap-2"><AlertTriangle className="size-4 text-[var(--warn)]" />{issues} issue{issues > 1 ? 's' : ''}: open the Coach</DropdownMenuItem>}
 						{moreFit >= 3 && <DropdownMenuItem disabled={reshapeVariants.length === 0} onSelect={() => { moreOpensPopoverRef.current = document.querySelector('#studio-pane-editor [aria-label="More editor actions"]') as HTMLElement | null; }} className="gap-2"><Shapes className="size-4" />Reshape slide…</DropdownMenuItem>}
 						{moreFit >= 3 && <DropdownMenuItem disabled={!fixableIssues} onSelect={fixAllIssues} className="gap-2"><ListChecks className="size-4" />Fix all issues</DropdownMenuItem>}
 						{moreFit >= 2 && <DropdownMenuItem onSelect={() => setHistoryOpen(true)} className="gap-2"><History className="size-4" />Version history</DropdownMenuItem>}
-						{moreFit >= 2 && compact && <DropdownMenuItem onSelect={() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }} className="gap-2"><FileSliders className="size-4" />Slide settings</DropdownMenuItem>}
+						{moreFit >= 2 && compact && <DropdownMenuItem onSelect={() => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); })} className="gap-2"><FileSliders className="size-4" />Slide settings</DropdownMenuItem>}
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{splitUsable && (
@@ -9224,8 +9263,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const activityBar = (
 		<ActivityRail
 			state={{ assistant: activeAssistant, settings: activeSettings, recent: lastPane }}
-			onAssistant={(id) => { notePane(); setActiveAssistant((p) => (p === id ? null : id)); }}
-			onSettings={(id) => { notePane(); setActiveSettings((p) => (p === id ? null : id)); }}
+			onAssistant={(id) => paneMove(() => { notePane(); setActiveAssistant((p) => (p === id ? null : id)); })}
+			onSettings={(id) => paneMove(() => { notePane(); setActiveSettings((p) => (p === id ? null : id)); })}
 			onWorkspace={() => setWorkspaceOpen(true)}
 		/>
 	);
@@ -9344,7 +9383,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *             carries there (Library, Lenses) — because the row hides that ⋯ too, so
 	 *             everything reachable THROUGH it is also displaced.
 	 * `bp === 'tablet'` rather than `compact`, matching the gates on the controls this
-	 * stands in for; `searchExpanded` is already `!mobile`, so no phone branch is owed.
+	 * stands in for; `WhileSearching` answers false on a phone, so no phone branch is owed.
 	 *
 	 * NOT the "Search / commands" row the tablet ⋯ carries. It opens the very field this
 	 * menu only exists underneath.
@@ -9362,7 +9401,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setCmdOpen(false);
 		fn();
 	};
-	const searchExpanded = cmdOpen && !mobile;
 	/**
 	 * A MENU ROW IS VISIBLE EXACTLY WHEN ITS INLINE TWIN IS NOT — otherwise the same action
 	 * has two homes at the same moment, which is the duplication this row keeps removing
@@ -9370,22 +9408,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *
 	 * Two things decide it. The WIDTH LADDER is CSS (`Present` is `md:inline-flex`, so its
 	 * menu row is `md:hidden`), and it has to stay CSS so the pre-paint skeleton can mirror
-	 * it. Whether the SEARCH has taken the row is React state, and when it has, every inline
+	 * it. Whether the SEARCH has taken the row is `cmdGate`'s, and when it has, every inline
 	 * control is gone at every width — so the menu shows everything again.
 	 */
-	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
 	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
 	// with Theme, Light / dark and Show me drilling in) ships with the shell; see `overflowMenu`. The handlers
 	// live here, where the state is.
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: openShare,
-		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
-		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
-		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
+		coach: () => paneMove(() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))),
+		chat: () => paneMove(() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))),
+		inspector: () => paneMove(() => setActiveSettings((p) => (p ? null : 'deck'))),
 		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
-		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
-		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },
+		library: () => paneMove(() => { if (desktop) revealCraftDock(); setLibraryOpen(true); }),
+		lenses: () => paneMove(() => { if (desktop) revealCraftDock(); setLensesOpen(true); }),
 		history: () => setHistoryOpen(true),
 		live: openLive,
 		shortcuts: () => setShortcutsOpen(true),
@@ -9394,10 +9431,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	};
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
-	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
+	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? 'md:hidden' : undefined);
+	const noTwin = () => undefined;
 	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
 	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15 to over 30 s (#4169).
-	const overflowMenu = (
+	const overflowMenu = (searching: boolean) => (
 		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
 				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
@@ -9409,7 +9447,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						tours={TOURS}
 						toursOn={toursOn && !demoActive}
 						run={menuRunWrapped}
-						twin={menuTwin}
+						twin={searching ? noTwin : menuTwin}
 						mode={mode === 'dark' ? 'dark' : 'light'}
 						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
 						onStartTour={(id) => fromOverflow(() => showMe(id))()}
@@ -9571,7 +9609,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				openShare();
 			}),
 		},
-		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => { revealCraftDock(); setLensesOpen(true); } },
+		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => paneMove(() => { revealCraftDock(); setLensesOpen(true); }) },
 		...(insertLayouts.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
 		// The slide menu's actions, for the slide in view (2026-10-27-slide-structure-strip.md §11): only where the strip
 		// edits, and each only while it would do something.
@@ -9595,18 +9633,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Coach, Fix all, light/dark and slide settings each had a button and no row: a learner who
 		// searched "check", "fix", "dark" or "notes" found nothing, and their lessons had no verb to
 		// do the step with (2026-10-05-studio-lessons.md §Building and Polish).
-		{ id: 'coach', group: 'actions', label: 'Coach — check this deck', icon: Gauge, keywords: ['check', 'lint', 'issues', 'problems', 'review'], run: () => { revealCraftDock(); setActiveAssistant('coach'); } },
+		{ id: 'coach', group: 'actions', label: 'Coach — check this deck', icon: Gauge, keywords: ['check', 'lint', 'issues', 'problems', 'review'], run: () => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); }) },
 		...(fixableIssues > 0 ? [{ id: 'fix-all', group: 'actions', label: 'Fix all issues', icon: ListChecks, keywords: ['fix', 'repair', 'clean up'], run: fixAllIssues } satisfies StudioCommand] : []),
 		// Formatting is an authoring step (lib/authoring/code-format/): it rewrites the source in the
 		// editor, so the row is offered only while the deck has a fenced block to format.
 		...(/^\s{0,3}(?:```|~~~)/m.test(source) ? [{ id: 'format-code', group: 'actions', label: 'Format code blocks', icon: Braces, keywords: ['format', 'prettier', 'pretty print', 'indent', 'code'], run: () => runFormatCode(editorRef.current, notify) } satisfies StudioCommand] : []),
 		{ id: 'toggle-mode', group: 'actions', label: 'Switch light / dark mode', icon: SunMoon, keywords: ['dark', 'light', 'night', 'mode'], run: toggleMode },
-		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } },
+		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }) },
 		{ id: 'foundry', group: 'actions', label: 'Foundry — Palette & Layout Studio', icon: PencilRuler, run: () => setView('foundry') },
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
-		{ id: 'library', group: 'actions', label: 'Library — saved palettes & layouts', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
+		{ id: 'library', group: 'actions', label: 'Library — saved palettes & layouts', icon: FileBox, run: () => paneMove(() => { revealCraftDock(); setLibraryOpen(true); }) },
 		{ id: 'workspace', group: 'actions', label: 'Settings', icon: SettingsCog, keywords: ['workspace', 'preferences', 'options'], run: () => setWorkspaceOpen(true) },
 		{ id: 'shortcuts', group: 'actions', label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['keys', 'hotkeys', 'help', '?'], run: () => setShortcutsOpen(true) },
 		{ id: 'watch-demo', group: 'actions', label: 'Watch demo — the Studio drives itself', icon: MonitorPlay, run: () => showMe() },
@@ -9631,12 +9669,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A search waits for this open's sync, so one typed before the shelf hydrated still sees every deck: the palette
 	// asks once per keystroke and would otherwise keep an empty answer until the next one.
 	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
-	React.useEffect(() => {
-		if (!cmdOpen) return;
+	useGateChange(cmdGate, (open) => {
+		if (!open) return;
 		deckSyncRef.current = Promise.all([decksReady(), import('@/lib/deck-search-client')])
 			.then(([, m]) => m.studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
 			.catch(() => {});
-	}, [cmdOpen]);
+	});
 	const deckSearch = React.useMemo(
 		() => ({
 			search: (q: string) =>
@@ -9648,7 +9686,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		[],
 	);
 	const cmdProps = {
-				open: cmdOpen,
 				onOpenChange: setCmdOpen,
 				// Running a command is a deliberate departure, not a dismissal: the drawer
 				// must not follow you to wherever the command took you. Without this, all
@@ -9674,8 +9711,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// 834 — so `idlePill` is off there and the ⋯ menu's "Search / commands" row plus ⌘K stay
 	// the way in. Phones keep the sheet: its bottom-docked field is a solved keyboard problem
 	// (reported from a real device), not a stylistic difference.
-	const cmdInline = !mobile ? <CommandPalette inline {...cmdProps} /> : null;
-	const cmdPalette = mobile && cmdMounted ? <CommandPalette {...cmdProps} /> : null;
+	const cmdInline = !mobile ? <GateOpen of={cmdGate}>{(open) => <CommandPalette inline open={open} {...cmdProps} />}</GateOpen> : null;
+	const cmdPalette = mobile ? <Gate of={cmdGate}>{(open) => <CommandPalette open={open} {...cmdProps} />}</Gate> : null;
 	/**
 	 * THE ROW YIELDS ITS RIGHT-HAND SIDE WHILE THE FIELD IS OPEN (owner's call, 2026-08-17:
 	 * "we should reclaim space by hiding everything to the right").
@@ -9761,7 +9798,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
+			<SearchBar search={cmdGate} mobile={mobile} className={(searching) => cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -9773,7 +9810,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// it is neutralized in CommandPalette.tsx, and that note is the one to read before
 				// touching this, because lifting either clip ALONE paints nothing and invites the
 				// wrong conclusion. The scroll valve is KEPT: it never had to be traded away.
-				searchExpanded ? 'relative z-30 overflow-visible' : 'overflow-x-auto overscroll-x-contain', compact ? 'sm:gap-1.5 sm:px-2.5' : 'sm:gap-3 sm:px-3.5', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+				searching ? 'relative z-30 overflow-visible' : 'overflow-x-auto overscroll-x-contain', compact ? 'sm:gap-1.5 sm:px-2.5' : 'sm:gap-3 sm:px-3.5', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 				{/* SCROLLABLE WHEN IT OVERFLOWS — the failure mode, made survivable. Everything
 				    above is about making the row FIT; this is about what happens the day it
 				    doesn't. Today the tail simply leaves the screen, silently, and on a tablet
@@ -9893,7 +9930,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    you are not using while searching are the right ones to spend.
 				    Idle is untouched, so `studio-shell-parity` and the SSR skeleton do not
 				    move; the open state is guarded by `studio-header-fit`'s open-state test. */}
-				{searchExpanded ? overflowMenu : (<>
+				<WhileSearching search={cmdGate} mobile={mobile} instead={overflowMenu(true)}>
 
 				{/* NO RULE HERE ANY MORE. Search, appearance and tours are ONE band — utilities —
 				    and a rule inside a band is what made the row's banding read as arbitrary
@@ -9995,12 +10032,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						)}
 					</PanelLoader>
 				)}
-				{!mobile && overflowMenu}</>)}
+				{!mobile && overflowMenu(false)}</WhileSearching>
 
 				{/* Library + Workspace + account — on DESKTOP these live in the left activity
 				    bar's Globals group; on compact they're in the ⋯ overflow (above). So the
 				    top bar carries neither here. */}
-			</header>
+			</SearchBar>
 			)}
 
 			{/* ── Body ─────────────────────────────────────────────────── */}
@@ -10114,9 +10151,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
 							<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
 							<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-							<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
-							<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
-							<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+							<BarIcon label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" variant="bar" active={coachOpen} onClick={() => paneMove(() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')))}><Gauge className="size-[17px]" /></BarIcon>
+							<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => paneMove(() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')))}><ChatIcon className="size-[17px]" /></BarIcon>
+							<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => paneMove(() => setActiveSettings((p) => (p ? null : 'deck')))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 							<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 							<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
 							<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={openShare}><Share2 className="size-[17px]" /></BarIcon>
@@ -10145,7 +10182,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							<>
 								<ResizablePanel id="studio-settings" data-studio-pane="" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-r border-border bg-background">
 									{/* Empty: the settings are drawn over this box by `settingsDock`, which outlives it. */}
-									<div ref={setSettingsSlot} className="min-h-0 flex-1" />
+									<div ref={settingsSlot.ref} className="min-h-0 flex-1" />
 								</ResizablePanel>
 								<ResizableHandle aria-label="Resize settings panel" />
 							</>
@@ -10226,7 +10263,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							<>
 								<ResizableHandle aria-label="Resize inspector panel" />
 								<ResizablePanel id="studio-tablet-inspector" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-l border-border bg-background">
-									<div ref={setSettingsSlot} className="min-h-0 flex-1" />
+									<div ref={settingsSlot.ref} className="min-h-0 flex-1" />
 								</ResizablePanel>
 							</>
 						)}
@@ -10328,27 +10365,29 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 
 			{/* ── Overlays ─────────────────────────────────────────────── */}
-			{shareMounted && (
+			{drawerPendingReturn && !drawerChildOpen && <WhenShut gates={drawerChildGates} onShut={() => { setDrawerPendingReturn(false); setMoreOpen(true); }} />}
+			<Gate of={shareGate}>{(shareOpen) => (
 				<PanelLoader panel={sharePanel} sheet open={shareOpen} shell={(body) => <ShareShell open={shareOpen} onOpenChange={setShareOpen} deckTitle={deckTitle}>{body}</ShareShell>}>
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
-			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}
+			)}</Gate>
+			<Gate of={feedbackGate}>{(feedbackOpen) => <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}</Gate>
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}
 			{aiStatusWanted && <PanelLoader panel={mastroStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
-			{workspaceMounted && (
+			<Gate of={workspaceGate}>{(workspaceOpen) => (<>
+				<ViewKey name="shown" value={workspaceOpen ? 'setup' : null} />
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
 					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} appearance={{ palette, mode, saved: savedMenu, onPalette: applyPalette, onMode: toggleMode }} onOpenShortcuts={() => setShortcutsOpen(true)} onOpenFeedback={() => setFeedbackOpen(true)} />}
 				</PanelLoader>
-			)}
+			</>)}</Gate>
 			{/* Version history — an ACTION (save/restore snapshots), not a deck setting,
 			    so it lives in its own sheet off the top bar rather than in the inspector
 			    (which is now settings-only). Restore stays always-visible (not hover-only)
 			    so it works on touch. */}
-			{historyMounted && (
+			<Gate of={historyGate}>{(historyOpen) => (
 			<PanelSheet open={historyOpen} onOpenChange={setHistoryOpen} side="right" width="sm">
 				<PanelHeader
 					icon={<History />}
@@ -10408,7 +10447,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					)}
 				</HistoryOrDeleted>
 			</PanelSheet>
-			)}
+			)}</Gate>
 			{/* Compact (tablet/mobile): Library is the right Sheet. Desktop-Craft renders it
 			    docked in the assistant slot instead (above), so the sheet is compact-only.
 			    Gated on the compose view like its Mastro/Lenses sheet peers, so it never

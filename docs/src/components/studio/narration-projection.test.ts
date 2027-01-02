@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// The engine render is the one heavy dependency — stub `buildDeckRender` to return a
+// The engine render is the one heavy dependency — stub `liveDeckRender` to return a
 // fixed rendered-deck HTML so the test exercises the REAL glue (split → sanitize →
 // parse → the shared `projectDeckToSpeech` from the player-core bundle) without
 // booting the engine. currentPaletteMode is stubbed to a valid pair (its value is
 // irrelevant — narration text is theme-invariant).
 const html = vi.hoisted(() => ({ current: '' }));
-vi.mock('./deck-render', () => ({ buildDeckRender: vi.fn(async () => ({ html: html.current })) }));
+vi.mock('./deck-render', () => ({ liveDeckRender: vi.fn(async () => ({ html: html.current })) }));
 vi.mock('@/playground/single-slide-render', () => ({ currentPaletteMode: () => ({ palette: 'indaco', mode: 'light' }) }));
 
 import { projectDeckSpeech } from './narration-projection';
@@ -18,7 +18,7 @@ describe('projectDeckSpeech — live narration from the shared DOM projection', 
 		html.current =
 			'<section data-class="stats"><h2>Total revenue</h2><p>Up strongly this quarter</p></section>' +
 			'<section data-class="quote"><h2>What they said</h2><p>A ringing endorsement</p></section>';
-		const out = await projectDeckSpeech(opts, 'ignored — buildDeckRender is stubbed');
+		const out = await projectDeckSpeech(opts, 'ignored — liveDeckRender is stubbed');
 		expect(out).toHaveLength(2);
 		// The real shared kernel ran: each slide's heading + prose is spoken, in order.
 		expect(out[0]).toContain('Total revenue');
@@ -61,7 +61,7 @@ describe('projectDeckSpeech — live narration from the shared DOM projection', 
 describe('projectSectionsToSpeech — project ALREADY-rendered sections (no second render)', () => {
 	it('projects each section in place, index-aligned, with no engine render', async () => {
 		// The export download (`shareCaptions`) already holds the rendered sections, so it
-		// projects them directly — no second `buildDeckRender`. This is that shared path.
+		// projects them directly — no second `liveDeckRender`. This is that shared path.
 		const { projectSectionsToSpeech } = await import('./narration-projection');
 		const sections = [
 			'<section data-class="kpi"><h2>ARR grew</h2><p>Forty percent</p></section>',

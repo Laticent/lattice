@@ -14,7 +14,7 @@
  * the toast covered the sheet's own buttons instead.
  */
 
-export const TOAST_LIFT_VAR = '--studio-toast-lift';
+import { setToastLift, TOAST_LIFT_VAR } from '@/components/ui/toast-reach';
 
 /**
  * The toaster offsets that read the lift, for every toaster with something at the bottom to clear (the Studio, the
@@ -48,15 +48,12 @@ function reach(el: HTMLElement): { top: number; height: number; width: number } 
  * Every source's lift, keyed by its registration. The token is the HIGHEST of them: the sources are all things at the
  * bottom of the window (the strip stack, a floating New slide door, the Playground's walk bar), so clearing the tallest
  * clears all.
- * One token (`--studio-toast-lift`) and one place that writes it, so no caller adds a number of its own.
+ * One token (`--studio-toast-lift`, on the toaster: ui/toast-reach.ts `setToastLift`) and one place that sets it, so no
+ * caller adds a number of its own.
  */
 const lifts = new Map<object, number>();
 function publish(): void {
-	const root = document.documentElement;
-	let top = 0;
-	for (const v of lifts.values()) top = Math.max(top, v);
-	if (top > 0) root.style.setProperty(TOAST_LIFT_VAR, `${top}px`);
-	else root.style.removeProperty(TOAST_LIFT_VAR);
+	setToastLift(Math.max(0, ...lifts.values()));
 }
 function setLift(key: object, lift: number | null): void {
 	if (lift == null) lifts.delete(key);

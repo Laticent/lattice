@@ -65,6 +65,26 @@ beforeEach(() => {
 	whenReady.mockImplementation(() => Promise.resolve());
 });
 
+describe('DeckPreview — the first draw is a task of its own', () => {
+	// Everything the commit left queued as microtasks runs before any new task can.
+	const microtasks = async () => {
+		for (let i = 0; i < 50; i++) await Promise.resolve();
+	};
+	it('does not run on at the end of the commit that mounted it', async () => {
+		render(<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />);
+		await microtasks();
+		expect(whenReady).toHaveBeenCalled();
+		expect(renderInto).not.toHaveBeenCalled();
+		await waitFor(() => expect(renderInto).toHaveBeenCalled());
+	});
+
+	it("the Studio's own preview draws at once: nothing goes ahead of its first slide", async () => {
+		render(<DeckPreview liveLayout options={opts} sample="# A" drawn={false} aria-label="p" />);
+		await microtasks();
+		expect(renderInto).toHaveBeenCalled();
+	});
+});
+
 describe('DeckPreview — theme threading', () => {
 	it('re-renders when the extra-theme CSS changes under a STABLE name (re-saved edit)', async () => {
 		const { rerender } = render(<DeckPreview options={opts} sample="# A" drawn={false} paletteOverride="ocean" extraTheme={{ name: 'ocean', css: '/* @theme ocean */ v1' }} aria-label="p" />);
@@ -948,6 +968,35 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 		rerender(<DeckPreview options={opts} sample="# B" drawn={false} onRender={onRender} onPaint={onPaint} aria-label="p" />);
 		await waitFor(() => expect(onRender).toHaveBeenCalledTimes(2));
 		expect(onPaint, 'an abandoned render reported a paint of a slide it never drew').toHaveBeenCalledTimes(1);
+	});
+});
+
+// The preview pool keeps a tile's first picture for good, so it must know a late or failed draw from a good one.
+describe('DeckPreview — onRender says whether it drew what is asked for now', () => {
+	const ok = { ok: true, slides: 1, error: null, writePath: 'patch' };
+
+	it('false for a render the props overtook, then true for the new one', async () => {
+		let land: (v: typeof ok) => void = () => {};
+		renderInto.mockImplementationOnce(() => new Promise((r) => {
+			land = r;
+		}));
+		const onRender = vi.fn();
+		const at = (palette: string) => <DeckPreview options={opts} sample="# A" paletteOverride={palette} drawn={false} onRender={onRender} aria-label="p" />;
+		const { rerender } = render(at('indaco'));
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(1));
+		renderInto.mockImplementation(() => Promise.resolve(ok));
+		rerender(at('cuoio'));
+		await act(async () => land(ok));
+		await waitFor(() => expect(onRender).toHaveBeenCalledTimes(2));
+		expect(onRender.mock.calls).toEqual([[false], [true]]);
+	});
+
+	it('false for a render that failed', async () => {
+		renderInto.mockImplementation(() => Promise.resolve({ ok: false, slides: 0, error: 'no', writePath: 'patch' }));
+		const onRender = vi.fn();
+		render(<DeckPreview options={opts} sample="# A" drawn={false} onRender={onRender} aria-label="p" />);
+		await waitFor(() => expect(onRender).toHaveBeenCalled());
+		expect(onRender).toHaveBeenLastCalledWith(false);
 	});
 });
 

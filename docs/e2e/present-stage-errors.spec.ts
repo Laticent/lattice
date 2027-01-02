@@ -109,7 +109,11 @@ test('a live Stage keeps its deck when a rebuild fails while a rewrite is in fli
 	await expect(stage.locator('#fey-rail [role="group"]')).toHaveCount(0);
 	// …and before it says `ready`, the next rebuild fails.
 	await setFail(page, true);
-	await repaint('rgb(160, 40, 40)');
+	// A new accent alone reuses the deck's render, so nothing in it could fail: this change is a palette, which renders again.
+	await page.evaluate(() => {
+		document.documentElement.setAttribute('data-palette', 'indaco');
+		window.dispatchEvent(new CustomEvent('feybon-chrome-change'));
+	});
 	await expect(buildOutcome(page)).toHaveAttribute('data-stage-build', 'failed');
 	// A LATER signal before reading the keep: one more change that builds. If the failure had closed the Stage, that
 	// close (and the console's re-render) is done by the time this build lands, so the reads below cannot run early.

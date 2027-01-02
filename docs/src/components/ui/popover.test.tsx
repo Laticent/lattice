@@ -138,15 +138,15 @@ describe('the keyboard inside a frame', () => {
 	});
 	it('is assumed while a field has focus, and gone after', () => {
 		mount(true);
-		expect(kb()).toBe('0px');
+		expect(kb()).toBe('');
 		type(true);
 		expect(kb()).toBe('339px');
 		type(false);
-		expect(kb()).toBe('0px');
+		expect(kb()).toBe('');
 	});
 	it('is never assumed on a page of its own, which Safari tells', () => {
 		mount(false);
 		type(true);
-		expect(kb()).toBe('0px');
+		expect(kb()).toBe('');
 	});
 });

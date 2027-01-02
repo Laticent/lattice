@@ -82,6 +82,9 @@ export type RenderMarkdownOpts = {
 	 *  for all of a deck's slides (lib/core/pane-css.js `stablePaneScope`). Set by the single-slide frame
 	 *  only; an export leaves it unset and keeps the exact-classes sheet. */
 	stablePaneSheet?: boolean;
+	/** Leave `css` empty: the caller composes it with the result's `restyle()`, in a task of its own, so a whole deck's
+	 *  slides and its sheet are not one freeze. */
+	lateSheet?: boolean;
 	/** The build-precomposed default preview sheet (theme-font-urls.mjs `PREPARED_PREVIEW_FILE`): the
 	 *  engine uses it in place of composing one, and only for a preview render of the default `cuoio`
 	 *  HD deck with no panes while neither `feybon` nor `cuoio` is registered (lib/engine/index.js). */

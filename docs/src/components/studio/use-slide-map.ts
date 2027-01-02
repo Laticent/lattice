@@ -38,10 +38,13 @@ export function useSlideMap() {
 		} catch {}
 	}, []);
 	const toggle = React.useCallback(() => {
-		setFailed(false);
-		setOn((was) => {
-			remember(!was);
-			return !was;
+		// A transition, like a docked pane: the map's first render is long, and React hands the page back between pieces.
+		React.startTransition(() => {
+			setFailed(false);
+			setOn((was) => {
+				remember(!was);
+				return !was;
+			});
 		});
 	}, []);
 	const onReady = React.useCallback(() => setReady(true), []);

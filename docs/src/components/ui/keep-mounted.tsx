@@ -49,8 +49,8 @@ export const Frozen = React.memo(
 /**
  * Scrolls `target` to the top when it mounts. Key it on a show counter and render it INSIDE the
  * kept content, not beside it: it then runs in the render where that content is visible again. A
- * reset run from the parent can land while the content is still `display: none` — the settings dock
- * becomes visible one render after it opens — and scrolling a box with no layout does nothing.
+ * reset run from the parent can land while the content is still `display: none`, and scrolling a box
+ * with no layout does nothing.
  */
 export function ScrollTopOnMount({ target }: { target: React.RefObject<HTMLElement | null> }) {
   React.useLayoutEffect(() => {

@@ -26,6 +26,10 @@ function startKeyboardInset(): (() => void) | null {
 	const vv = window.visualViewport;
 	if (!vv) return null;
 	const root = document.documentElement;
+	// A variable on <html> is inherited, so writing one restyles the whole page.
+	const clear = () => {
+		for (const name of ['--kb', '--vvh', '--vv-top']) if (root.style.getPropertyValue(name)) root.style.removeProperty(name);
+	};
 	const read = () => {
 			// A pinch zoom shrinks the visual viewport too, and it is not a keyboard: read as one, it shrank an open dialog and
 			// dragged it along as the person panned (#4421). Zoomed in, the height is scaled back to the page's own pixels and
@@ -42,6 +46,9 @@ function startKeyboardInset(): (() => void) | null {
 			// as well counted the slide twice and the drawer stood that far below the keyboard's top. `clientHeight` keeps
 			// the whole height; `innerHeight` is the larger one while Safari's toolbar is tucked away.
 			const kb = Math.max(0, Math.max(window.innerHeight, root.clientHeight) - height - top);
+			// AT REST, PUBLISH NOTHING. With no keyboard and no slide the :root fallbacks (0px, 100dvh, 0px: ui/tokens.css)
+			// already say what is measured here, and every phone panel paid a restyle of the app on opening to repeat them.
+			if (Math.round(kb) === 0 && Math.round(top) <= 0 && Math.round(height) === Math.round(window.innerHeight)) return clear();
 			root.style.setProperty('--kb', `${Math.round(kb)}px`);
 			// The VISIBLE height. `dvh` is not a substitute: with the keyboard up iOS still
 			// reports a dvh spanning the area behind the URL bar, so a sheet sized from it
@@ -75,9 +82,7 @@ function startKeyboardInset(): (() => void) | null {
 		// keyboard that has closed, with nothing on screen to explain it. Same for
 		// `--vvh`, whose :root fallback (100dvh) is the right answer once no sheet is
 		// open and nothing is publishing a measured value.
-		root.style.removeProperty('--kb');
-		root.style.removeProperty('--vvh');
-		root.style.removeProperty('--vv-top');
+		clear();
 	};
 }
 

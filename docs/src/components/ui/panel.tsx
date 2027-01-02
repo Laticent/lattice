@@ -543,10 +543,13 @@ function usePanelKeyboard(open: boolean, mobile: boolean, dialogClassName?: stri
 function skipHeaderActions(e: Event) {
 	const box = e.currentTarget;
 	if (!(box instanceof HTMLElement)) return;
-	const tabbable = [...box.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]')].filter(
+	// No actions in the header, nothing to skip; and the walk stops at the first control it finds. `checkVisibility`
+	// resolves style on the spot, in the middle of the open.
+	if (!box.querySelector('[data-panel-actions]')) return;
+	const first = [...box.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]')].find(
 		(el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true),
 	);
-	if (!tabbable[0]?.closest('[data-panel-actions]')) return;
+	if (!first?.closest('[data-panel-actions]')) return;
 	e.preventDefault();
 	box.focus({ preventScroll: true });
 }

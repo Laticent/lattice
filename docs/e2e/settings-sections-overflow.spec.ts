@@ -67,6 +67,8 @@ test('@crosswidth @webkit-tablet @gecko every settings section fits its panel at
 				const inPanel = page.getByRole('button', { name: 'Slide scope', pressed: false });
 				if (await inPanel.count()) await inPanel.first().click();
 				else await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+				// The panes swap a few frames after the press; until then the deck's own section menu is still on screen.
+				await expect(page.getByRole('button', { name: /^Deck settings sections/ })).toHaveCount(0);
 			}
 			const names = await sectionNames(page);
 			expect(names.length).toBeGreaterThan(3);

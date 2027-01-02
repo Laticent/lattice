@@ -75,9 +75,17 @@ describe('trimmedCss', () => {
 	it('yields while it walks a large sheet', async () => {
 		const doc = slideDoc();
 		const sheet = sheetFor(doc, Array.from({ length: 1000 }, (_, i) => `.r${i} { color: red; }`).join('\n'));
-		let pauses = 0;
-		await trimmedCss(doc, async () => void pauses++, [sheet]);
-		expect(pauses).toBe(2);
+		// Each rule costs 1 ms on this clock, so a slice is 8 rules whatever machine runs the test.
+		let clock = 0;
+		vi.spyOn(performance, 'now').mockImplementation(() => clock);
+		const query = doc.querySelector.bind(doc);
+		vi.spyOn(doc, 'querySelector').mockImplementation((s: string) => { clock++; return query(s); });
+		const slices: number[] = [];
+		let from = 0;
+		await trimmedCss(doc, async () => { slices.push(clock - from); from = clock; }, [sheet]);
+		vi.restoreAllMocks();
+		expect(slices).toHaveLength(124);
+		expect(Math.max(...slices)).toBe(8);
 	});
 });
 

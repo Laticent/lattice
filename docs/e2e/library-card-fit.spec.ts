@@ -118,6 +118,8 @@ test('@smoke the docked Library card rows fit at BOTH ends of the panel drag ran
 	await seedOneOfEach(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.getByRole('button', { name: CHROME.library }).click();
+	// The pane is drawn a moment after the press; until then the first handle on the page is another pane's.
+	await expect(page.getByRole('button', { name: `Delete ${KINDS[0]}` })).toBeVisible();
 
 	const widths: Record<string, number> = {};
 	for (const end of ['min', 'max'] as const) {

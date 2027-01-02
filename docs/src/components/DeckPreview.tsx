@@ -1,3 +1,4 @@
+import { nextTask } from '@laticent/squadra';
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
 import { isChunkLoadError, recoverStaleDeploy, savedInTime } from '@/lib/chunk-load';
@@ -198,9 +199,10 @@ export type DeckPreviewProps = {
 	 * inactive-host render that bails fires nothing. Lets a parent that hosts its own parent-side
 	 * layer over this preview re-sync it to the freshly rendered slide (Present re-pins the
 	 * chart-detail hit-surface here). It can fire per coalesced keystroke on a live-editing host, so
-	 * keep the handler cheap and idempotent.
+	 * keep the handler cheap and idempotent. `current`: this render drew what the props ask for now. False for a render
+	 * that failed or was abandoned, and for one still in flight when the props moved on.
 	 */
-	onRender?: () => void;
+	onRender?: (current: boolean) => void;
 	/**
 	 * Fires once the frame SHOWS the render: at commit when the document is already the new one (a patch, or a write
 	 * that has navigated), and on the frame's `load` when a full write was still holding the old document at commit.
@@ -301,6 +303,17 @@ export type PreviewLead = { inputs: { sample: string; slideMarkdown: string; dra
 function previewTrace(e: string) {
 	const w = window as unknown as { __feybonPreviewTrace?: string[] };
 	if (w.__feybonPreviewTrace) w.__feybonPreviewTrace.push(`${Math.round(performance.now())} ${e}`);
+}
+
+/**
+ * A host's first draw is a task of its own. With the engine loaded nothing before it really waits, so it ran on at the
+ * end of the commit that mounted the host: opening Present drew its screen and wrote its slide in one freeze, and tiles
+ * mounted together all wrote theirs in one. Not the Studio's own preview: at startup nothing may go ahead of its slide.
+ */
+async function ownFirstTask(first: { current: boolean }, live: boolean | undefined): Promise<void> {
+	const wait = first.current && !live;
+	first.current = false;
+	if (wait) await nextTask();
 }
 
 /**
@@ -864,6 +877,7 @@ export function DeckPreview({
 	// full-write host (Finish, Foundry, Layout) can't strobe. First paint / eager hosts
 	// flush immediately. See `engineering/decisions/2026-07-15-frame-aligned-preview-render.md`.
 	const paintedRef = React.useRef(false);
+	const firstDrawRef = React.useRef(true);
 	// Edits collapsed into the NEXT committed paint — stamped on the host at render time so
 	// the perf overlay's COALESCE chip reports what one paint absorbed.
 	const coalesceRef = React.useRef(0);
@@ -955,9 +969,12 @@ export function DeckPreview({
 			if (!outlived(epoch, clock)) engineLoadFailed(err);
 			return undefined;
 		}
+		await ownFirstTask(firstDrawRef, liveLayout);
 		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
-		const status = await renderRef.current();
+		const drawing = renderRef.current();
+		const asked = issuedKeyRef.current;
+		const status = await drawing;
 		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its
 		// own spinning affordance, unchanged here). `ok:false` is the engine/theme error signal; the
@@ -1036,7 +1053,7 @@ export function DeckPreview({
 		// Committed-render signal for a parent hosting its own layer over this preview (Present re-pins
 		// here). Gated on a real `status` so a deferred inactive-host bail (status undefined) doesn't
 		// fire it — matches the prop contract and can't drive a phantom re-pin on a host that didn't paint.
-		if (status) onRenderRef.current?.();
+		if (status) onRenderRef.current?.(isCurrent(asked, status.ok));
 		if (status && status.error !== 'renderer disposed') firePaint();
 		if (status) watchOverflow();
 		return { heavy: status?.writePath === 'write' };
@@ -1085,11 +1102,11 @@ export function DeckPreview({
 	// Draw what is new, or say the frame already shows it (its paint re-arms the shell's saved slide).
 	const toDrawRef = React.useRef(toDraw);
 	toDrawRef.current = toDraw;
+	const isCurrent = React.useCallback((asked: unknown[] | null, ok: boolean = true) => ok && !!asked && toDrawRef.current().key.every((v, i) => v === asked[i]), []);
 	const settle = React.useCallback(() => {
-		const last = issuedKeyRef.current;
-		if (last && toDrawRef.current().key.every((v, i) => v === last[i])) firePaint();
+		if (isCurrent(issuedKeyRef.current)) firePaint();
 		else schedulerRef.current?.schedule();
-	}, [firePaint]);
+	}, [firePaint, isCurrent]);
 	// A lead text renders on the host's own frame (the hub's frame lane), not one frame later.
 	React.useEffect(() => {
 		if (lead) Object.assign(lead, { run: () => schedulerRef.current?.schedule(true), settle });
@@ -1187,6 +1204,7 @@ export function DeckPreview({
 			hungTimerRef.current = 0;
 			pendingRendersRef.current.clear();
 			paintedRef.current = false;
+			firstDrawRef.current = true;
 			firstRenderFiredRef.current = false;
 		},
 		[],

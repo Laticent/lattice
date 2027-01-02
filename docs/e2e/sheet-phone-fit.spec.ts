@@ -36,7 +36,8 @@ async function open(page: Page, which: Which, query = '') {
 	await expect(page.locator(`[data-proof=${which}]`)).toBeVisible();
 }
 
-/** Set the visible area as Safari reports it, tell its listeners, and wait until the surface's hook has published it. */
+/** Set the visible area as Safari reports it, tell its listeners, and wait until the surface's hook has published it.
+ *  With nothing covering the page it publishes nothing, and `:root`'s own `100dvh` stands (ui/keyboard-inset.ts). */
 async function setVisible(page: Page, { cut = 0, offsetTop = 0 }: { cut?: number; offsetTop?: number }) {
 	const height = await page.evaluate(
 		({ cut, offsetTop }) => {
@@ -51,7 +52,7 @@ async function setVisible(page: Page, { cut = 0, offsetTop = 0 }: { cut?: number
 		},
 		{ cut, offsetTop },
 	);
-	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vvh').trim())).toBe(`${height}px`);
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vvh').trim())).toBe(cut || offsetTop ? `${height}px` : '100dvh');
 }
 
 type Box = { top: number; bottom: number; left: number; right: number };

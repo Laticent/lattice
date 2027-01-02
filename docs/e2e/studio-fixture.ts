@@ -1170,6 +1170,21 @@ export async function writeDeck(page: Page, deck: string, slides: number): Promi
  */
 export async function openInspector(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.deckScope }).first().click();
+	await settingsPaneShows(page, 'Deck settings');
+}
+
+/** Click the always-visible Slide settings button (desktop) and wait until the pane shows the slide's settings. */
+export async function openSlidePane(page: Page): Promise<void> {
+	await page.getByRole('button', { name: CHROME.slideSettings }).filter({ visible: true }).first().click();
+	await settingsPaneShows(page, 'Slide settings');
+}
+
+/**
+ * A docked pane opens as a React transition, so it is drawn a few frames after the press. Until then the pane before it,
+ * or none, is on screen: a spec that acts or reads at once gets the wrong one, and "no such row" passes on nothing.
+ */
+async function settingsPaneShows(page: Page, name: 'Deck settings' | 'Slide settings'): Promise<void> {
+	await expect(page.locator('[data-settings-dock]').getByRole('heading', { name, exact: true })).toBeVisible();
 }
 
 /**

@@ -74,7 +74,7 @@ import { STAGE_CHROME_CSS } from './stage-chrome.js';
  * strings and could never have seen the difference — so the comment is the only place the
  * distinction can live, and it may as well be accurate.
  */
-export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]) }) {
+export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreUrl = '', a11yDefs = '', pad = { factor: 0.012, floor: 0 }, standalone = false, chromeDecls = '', token = '', lang = 'en', webOrigins = /** @type {string[]} */ ([]), authoredCss = [css] }) {
 	// Web images the reader has not allowed become the drawn placeholder (trio follow-up 11),
 	// BEFORE the sanitizer, so it sees the final markup; the policy below refuses the rest.
 	// The site's own origin is not a web image: it serves the `sample:` art (remote-ref.js withOwnOrigin).
@@ -139,7 +139,7 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + ' data-feybon-chromeless data-feybon-preview><head><meta charset="utf-8">' +
 		// Remote-subresource containment, before any content (#1753). The Stage renders the
 		// same untrusted deck HTML the other preview frames do, so it takes the same policy.
-		previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl, html), webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(css)], scriptNonce: PAGE_SCRIPT_NONCE }) +
+		previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl, html), webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(...authoredCss)], scriptNonce: PAGE_SCRIPT_NONCE }) +
 		(standalone ? '<title>Stage</title>' : '') +
 		'<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">' +
 		// A plugin's document stylesheet (KaTeX's), beside the runtime, only when the stage holds its output.

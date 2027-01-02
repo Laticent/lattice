@@ -15,6 +15,8 @@ let unmounts = 0;
 let reshapes = 0;
 /** Samples the mock reports a paint for (DeckPreview's `onPaint`), so a test can say which slides land. Empty: none paints. */
 const paints = new Set<string>();
+/** The last `onRender` the mock was handed: a finished draw, whenever a test says so, of the props it holds or not. */
+let renderNow: ((current: boolean) => void) | undefined;
 /** The last `onPaint` the mock was handed, so a test can deliver a paint of any source at any moment. */
 let paintNow: ((p: { sample: string; extraCss: string | undefined }) => void) | undefined;
 vi.mock('@/components/DeckPreview', async () => {
@@ -28,6 +30,7 @@ vi.mock('@/components/DeckPreview', async () => {
 				};
 			}, []);
 			paintNow = props.onPaint as typeof paintNow;
+			renderNow = props.onRender as typeof renderNow;
 			React.useEffect(() => {
 				const s = String(props.sample);
 				if (paints.has(s)) (props.onPaint as ((p: { sample: string; extraCss: string | undefined }) => void) | undefined)?.({ sample: s, extraCss: props.extraCss as string | undefined });
@@ -42,8 +45,11 @@ vi.mock('@/components/DeckPreview', async () => {
 	};
 });
 
+// The camera is stubbed: it asks `still`, as the real one does before and after it draws, and hands back a picture.
+vi.mock('./pool-capture', async (real) => ({ ...(await real<typeof import('./pool-capture')>()), captureSlot: async (_slot: unknown, still: () => boolean) => (still() ? new Blob(['picture']) : null) }));
+
 import { slotShows } from './pool-capture';
-import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
+import { APPLY_MS, BASE_SLOTS, CAPTURE_INPUT_QUIET_MS, CAPTURE_QUIET_MS, CAPTURE_SETTLE_MS, captureWait, FRAME_BLEED, HARD_MAX_SLOTS, hearInput, PARK_MS, PENDING_HARD_MS, PooledThumbFace, type PoolReport, PreviewPool, paintedIsCurrent, RELEASE_GRACE, readerQuietFor, SHAPE_SPARE, showsOther, slotRoom, tierSlotCaps } from './preview-pool';
 
 // A controllable IntersectionObserver: jsdom has none, and the pool's no-IO fallback treats
 // every tile as in band, which would make every assertion here vacuous.
@@ -1340,6 +1346,156 @@ describe('a slot handed another slide is hidden until it paints it, and never fo
 		rerender(<One sample="# B" />);
 		settle();
 		expect(shown(container)).toEqual(['# B:shown']);
+		unmount();
+	});
+});
+
+describe('a slot offers its picture to the tile that holds it (onPicture)', () => {
+	const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
+	function One({ sample = '# A', theme, onPicture }: { sample?: string; theme?: { name: string; css: string }; onPicture: (capture: () => Promise<Blob | null>) => void }) {
+		return (
+			<PreviewPool>
+				<div data-testid="tile-0">
+					<PooledThumbFace options={{ ...options }} sample={sample} extraTheme={theme} onPicture={onPicture} className="aspect-video w-full" />
+				</div>
+			</PreviewPool>
+		);
+	}
+	const away = (c: HTMLElement) => {
+		intersect(face(c, 0), false);
+		settle(RELEASE_GRACE + APPLY_MS + 50);
+	};
+	const back = (c: HTMLElement) => {
+		intersect(face(c, 0), true);
+		settle(); // the pass that hands the slot out
+		settle(1000);
+	};
+
+	it('when the draw ended while the tile was out of reach, and the tile came back', () => {
+		const onPicture = vi.fn();
+		const { container, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture, 'no tile holds the slot, so there is nobody to offer to').not.toHaveBeenCalled();
+		back(container);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not before the draw of what it holds now has ended', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.(true));
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		back(container);
+		expect(onPicture, 'the frame still shows the slide it drew before').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not from a frame that was blanked meanwhile, until it has drawn again', () => {
+		const onPicture = vi.fn();
+		const { container, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		away(container);
+		act(() => renderNow?.(true));
+		settle(PARK_MS + 1000);
+		back(container);
+		expect(onPicture, 'the frame is still blank').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('when the tile was handed new props with the same values just after the draw', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.(true));
+		settle(CAPTURE_SETTLE_MS - 10);
+		rerender(<One onPicture={onPicture} />);
+		settle();
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not when an older slide finished drawing after the tile moved on, held or not', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		settle();
+		act(() => renderNow?.(false));
+		settle(1000);
+		expect(onPicture, 'the tile held the slot').not.toHaveBeenCalled();
+		away(container);
+		act(() => renderNow?.(false));
+		back(container);
+		expect(onPicture, 'the tile came back').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('not of the old slide when the tile changes while the frame settles', () => {
+		const onPicture = vi.fn();
+		const { container, rerender, unmount } = render(<One onPicture={onPicture} />);
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.(true));
+		rerender(<One sample="# B" onPicture={onPicture} />);
+		settle();
+		settle(1000);
+		expect(onPicture, 'the new slide has not drawn').not.toHaveBeenCalled();
+		act(() => renderNow?.(true));
+		settle(1000);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+
+	it('when a host hands over a fresh theme object with the same rules, while the frame settles or the picture waits', async () => {
+		let taken: Promise<Blob | null> | undefined;
+		const onPicture = vi.fn((capture: () => Promise<Blob | null>) => {
+			taken ??= capture(); // the map takes no second offer while the first is waiting
+		});
+		const tile = (css = 'section{}') => <One theme={{ name: 'mine', css }} onPicture={onPicture} />;
+		const { container, rerender, unmount } = render(tile());
+		intersect(face(container, 0), true);
+		settle();
+		act(() => renderNow?.(true));
+		rerender(tile());
+		settle();
+		settle(CAPTURE_SETTLE_MS);
+		expect(onPicture).toHaveBeenCalledTimes(1);
+		// The frame shows a slide, and the picture is still in the queue when the next fresh object comes.
+		const frame = container.querySelector('[data-testid="deck-preview"]')?.appendChild(document.createElement('iframe'));
+		if (frame?.contentDocument) frame.contentDocument.body.innerHTML = '<div class="feybon"><section></section></div>';
+		rerender(tile());
+		settle();
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(CAPTURE_QUIET_MS + CAPTURE_INPUT_QUIET_MS + 4000);
+		});
+		expect(await taken).toBeInstanceOf(Blob);
+		// Other rules under the same name are another picture.
+		onPicture.mockClear();
+		rerender(tile('section{color:red}'));
+		settle();
+		settle(1000);
+		expect(onPicture).not.toHaveBeenCalled();
 		unmount();
 	});
 });

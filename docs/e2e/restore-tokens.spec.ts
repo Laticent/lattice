@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, livePreview, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, livePreview, openSection, openSlidePane, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The RESTORE tokens from the Studio's side: in a deck that moves the bar to the left, the slide
 // panel's Spectrum edge offers Top as an ordinary choice, writes `spectrum-top`, and the live
@@ -30,7 +30,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await setEditorContent(page, DECK);
 		// THE CONTROL: the deck's left bar is what the slide paints before any choice.
 		await expect.poll(async () => (await painted(page)).classes).toContain('spectrum-left');
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await openSection(page, 'Accent');
 		// The head names what the slide inherits; the default is listed as a choice of its own.
 		await expect(page.getByRole('combobox', { name: 'Spectrum edge' }).filter({ visible: true }).first()).toContainText('Auto — Left');

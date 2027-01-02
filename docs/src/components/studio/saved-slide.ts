@@ -28,6 +28,7 @@
 //   dropStaleSavedSlide  runs in the Studio once the deck is loaded: fades the copy out if the deck changed since
 //                     it was saved (another tab, another device), so an old slide never stays up.
 
+import { SLICE_MS } from '@/lib/in-slices';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
 import { showCss } from '../../../../lib/runtime/glow-apply.mjs';
 import { SAVED_SLIDE_KEY, SAVED_SLIDE_MAX, type SavedSlide } from './saved-slide-core';
@@ -89,14 +90,18 @@ export function linkedSheets(doc: Document): CSSStyleSheet[] {
  * The style rules of `doc`'s linked and adopted sheets that can apply to it, as CSS text. Grouping rules (@media,
  * @supports, @layer, @container) keep their prelude and only the rules inside that apply; every other at-rule
  * (@font-face, @property, @keyframes, @layer statements) is kept whole. Inline <style> elements are skipped: they stay
- * in the copied markup. `pause` is awaited every ~400 rules so a caller can yield to input.
+ * in the copied markup. `pause` is awaited every few milliseconds of work, by the clock and not by a count of rules: 400
+ * rules is 10 ms on a fast desktop and froze the page for 100 ms on a slow one.
  */
 export async function trimmedCss(doc: Document, pause: Yield = async () => {}, sheets: CSSStyleSheet[] = linkedSheets(doc)): Promise<string> {
 	const out: string[] = [];
-	let n = 0;
+	let since = performance.now();
 	const walk = async (rules: CSSRuleList, acc: string[]) => {
 		for (let i = 0; i < rules.length; i++) {
-			if (++n % 400 === 0) await pause();
+			if (performance.now() - since >= SLICE_MS) {
+				await pause();
+				since = performance.now();
+			}
 			const rule = rules[i] as CSSRule & { selectorText?: string; cssRules?: CSSRuleList };
 			if (rule.selectorText !== undefined) {
 				if (ruleApplies(doc, rule.selectorText)) acc.push(rule.cssText);

@@ -58,7 +58,8 @@ describe('useKeyboardInset', () => {
 		// Zoomed to 3x and panned: a third of the height, 200px down.
 		Object.assign(vv, { scale: 3, offsetTop: 200 });
 		vv.set(844 / 3);
-		expect(read()).toEqual(['0px', '844px', '0px']);
+		// At rest: nothing published, so the :root fallbacks (0px, 100dvh, 0px) hold.
+		expect(read()).toEqual(['', '', '']);
 		// The keyboard comes up over it: 336px of the page, 112 of the zoomed pixels.
 		vv.set((844 - 336) / 3);
 		expect(read()).toEqual(['336px', '508px', '0px']);
@@ -71,13 +72,14 @@ describe('useKeyboardInset', () => {
 		expect(kb()).toBe('');
 
 		const { unmount } = render(<Probe active={true} />);
-		await waitFor(() => expect(kb()).toBe('0px')); // open, no keyboard yet
+		await waitFor(() => expect(vv.listenerCount).toBeGreaterThan(0));
+		expect(kb()).toBe(''); // open, no keyboard yet: the :root fallback, 0px, is already right
 
 		vv.set(508); // keyboard up: 844 - 508 = 336
 		await waitFor(() => expect(kb()).toBe('336px'));
 
 		vv.set(844); // dismissed
-		await waitFor(() => expect(kb()).toBe('0px'));
+		await waitFor(() => expect(kb()).toBe(''));
 
 		unmount();
 		// Not "0px" — REMOVED. A leftover declaration would keep every later sheet
@@ -90,11 +92,23 @@ describe('useKeyboardInset', () => {
 		vi.stubGlobal('innerHeight', 844);
 		const vv = fakeViewport(844);
 		render(<Probe active={true} />);
-		await waitFor(() => expect(kb()).toBe('0px'));
+		await waitFor(() => expect(vv.listenerCount).toBeGreaterThan(0));
+		expect(kb()).toBe('');
 
 		// iOS overscroll can briefly report a visual viewport TALLER than innerHeight.
 		vv.set(900);
 		await waitFor(() => expect(kb()).toBe('0px'));
+	});
+
+	it('writes nothing on <html> when a panel opens with no keyboard up: a write there restyles the whole app', () => {
+		vi.stubGlobal('innerHeight', 844);
+		fakeViewport(844);
+		const watch = new MutationObserver(() => {});
+		watch.observe(document.documentElement, { attributes: true });
+		const { unmount } = render(<Probe active={true} />);
+		unmount();
+		expect(watch.takeRecords()).toHaveLength(0);
+		watch.disconnect();
 	});
 
 	it('does nothing while inactive — no listener runs for the life of the page', () => {

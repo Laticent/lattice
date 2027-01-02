@@ -524,18 +524,36 @@ describe('Present — the console keeps the instruments the second window carrie
 // source because the hazard is in the SOURCE — a rendered `<style>` looks identical either
 // way, so no behavioral assertion can tell the two apart.
 describe('PresentOverlay — the audience-chrome stylesheet is a text child', () => {
-	it('never reaches the DOM through dangerouslySetInnerHTML', async () => {
+	it('never reaches the DOM through parsed markup', async () => {
 		const { readFileSync } = await import('node:fs');
 		const { join } = await import('node:path');
 		// From the vitest root (`docs/`), not `import.meta.url` — under Vite that is an http
 		// URL, not a file one, and `fileURLToPath` throws on it.
-		const src = readFileSync(join(process.cwd(), 'src/components/studio/PresentOverlay.tsx'), 'utf8');
+		const read = (file: string) => readFileSync(join(process.cwd(), 'src/components/studio', file), 'utf8');
 		// The sink itself, in the shape that makes the terminator inert.
-		expect(src).toContain('<style>{STAGE_CHROME_CSS}</style>');
-		// And no `<style>` anywhere in this file takes parsed markup. Deliberately scoped to
+		const sink = read('present/present-styles.ts');
+		expect(sink).toMatch(/sheet\.textContent = `\$\{STAGE_CHROME_CSS\}\\n\$\{SMOKE_CSS\}`;/);
+		expect(sink).not.toMatch(/\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML\(/);
+		// And no `<style>` in the overlay takes parsed markup. Deliberately scoped to
 		// `<style` rather than banning the prop outright: it has legitimate uses elsewhere in
 		// a React tree, and a rule that fires on those would be turned off rather than obeyed.
-		const parsedStyle = /<style[^>]*\bdangerouslySetInnerHTML/.test(src);
-		expect(parsedStyle).toBe(false);
+		expect(/<style[^>]*\bdangerouslySetInnerHTML/.test(read('PresentOverlay.tsx'))).toBe(false);
+	});
+
+	// A sheet that comes or goes restyles every element of the Studio, so opening and closing Present must move none
+	// (2026-12-27-studio-open-freezes.md).
+	it('is in the page once before Present opens, and no open or close adds or removes a sheet', () => {
+		const sheets = () => [...document.querySelectorAll('style, link[rel="stylesheet"]')];
+		const before = sheets();
+		const mine = before.filter((el) => el.hasAttribute('data-present-css'));
+		expect(mine).toHaveLength(1);
+		expect(mine[0].textContent).toContain('.fey-cc-band');
+		expect(mine[0].textContent).toContain('[data-immersive]');
+		const overlay = (open: boolean) => <PresentOverlay open={open} onClose={() => {}} options={options} slides={slides} />;
+		const { rerender } = render(overlay(true));
+		expect(screen.getByRole('dialog', { name: 'Present' })).toBeTruthy();
+		expect(sheets()).toEqual(before);
+		rerender(overlay(false));
+		expect(sheets()).toEqual(before);
 	});
 });

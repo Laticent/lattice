@@ -2,7 +2,7 @@
   "$schema": "./ui.manifest.schema.json",
   "name": "toast-reach",
   "kind": "helper",
-  "purpose": "Where the toasts stand. useToastReach() publishes --toast-reach on <html>: how far a toast at the bottom reaches up the window, removed when none does. toastBoxes() lists where each toast settles.",
+  "purpose": "Where the toasts stand. useToastReach() publishes --toast-reach on <html>: how far a toast at the bottom reaches up the window, removed when none does. toastBoxes() lists where each toast settles. setToastLift() raises the toasts over what sits at the bottom of the window.",
   "whenToUse": [
     {
       "title": "Making room under a toast",
@@ -27,10 +27,12 @@
   ],
   "exports": [
     "TOASTER_REGION",
+    "TOAST_LIFT_VAR",
     "TOAST_PHONE_QUERY",
     "TOAST_REACH_GAP",
     "TOAST_REACH_VAR",
     "ToastBox",
+    "setToastLift",
     "toastBoxes",
     "toastReach",
     "useToastReach"
@@ -43,6 +45,7 @@
   },
   "cssVars": [
     "--offset",
+    "--studio-toast-lift",
     "--toast-reach"
   ],
   "themeColors": [],

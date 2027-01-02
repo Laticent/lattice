@@ -4,6 +4,10 @@
 // refuses. share-export.ts re-exports the public half, so its callers are unchanged.
 
 import { splitSections } from '@laticent/ordito';
+import { nextTask } from '@laticent/squadra';
+import { fenceGrammarsMissing } from '@/lib/ensure-hljs-language';
+import { pluginDataMissing } from '@/lib/ensure-plugin-data';
+import { pluginLibrariesFor, pluginLibrariesReady } from '@/lib/ensure-plugin-libraries';
 import { ensureEngine } from '@/lib/load-engine';
 import type { FeybonPlaygroundEngine } from '@/lib/playground-global';
 import { pluginsUsed } from '@/lib/plugin-use';
@@ -62,6 +66,9 @@ export type DeckRender = {
 	 *  from `SingleSlideOptions.webOrigins`. The capture frame and the print document load
 	 *  those and export every other web image as the placeholder. */
 	webOrigins?: string[];
+	/** The part of `css` the deck's author wrote (its `style:`), for a reader that asks what the author's rules fetch and
+	 *  must not walk the engine's 1.5 MB to find out. */
+	authorCss?: string;
 };
 
 /** The bound `ensureTheme` puts its own waits under: none for the live surfaces, `exportStep` for an export. */
@@ -155,10 +162,14 @@ export async function buildDeckRender(
 	extraCss?: string,
 	styles: 'scoped' | 'flat' = 'scoped',
 	photos: DeckPhotos = 'inline',
+	/** Draw the slides and compose the sheet in two tasks, so a press between them is answered. */
+	inTwoTasks = false,
 ): Promise<DeckRender> {
 	const PG = await ensureReady(options);
 	const theme = await ensureTheme(options, palette, mode, extra, source);
-	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}) });
+	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}), ...(inTwoTasks ? { lateSheet: true } : {}) });
+	if (inTwoTasks) await nextTask();
+	const sheet = inTwoTasks && out.restyle ? out.restyle() : out.css;
 	const { previewFontFaceCss } = await loadDeckRenderFonts();
 	// Every surface built from this render is a reader's view (an export, the print panel, the Article, narration), so a
 	// hidden slide leaves here, once, off the engine's own mark.
@@ -173,22 +184,58 @@ export async function buildDeckRender(
 		const text = sanitizeStyleText(PG.deckStyleCss?.(source, out.html, { scoped }) ?? '');
 		return text ? `\n/* front-matter style */\n${text}` : '';
 	};
+	const authorCss = deckPart(true);
 	return {
 		html: shown.html,
 		hidden: shown.hidden,
 		// Saved local-component CSS (extraCss) rides last so the deck's `.<name>`
 		// slides export with their styles — same composition as the live preview.
-		css: out.css + deckPart(true) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
+		css: sheet + authorCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
 		mode,
 		geom: { w: out.width || 1280, h: out.height || 720 },
 		runtimeUrl: options.runtimeUrl,
 		fontCss: previewFontFaceCss(),
 		dagreUrl: options.dagreUrl,
 		webOrigins: options.webOrigins ?? [],
+		authorCss,
 		...(out.flatCss !== undefined
 			? { flatCss: unwrapFlatSheet(out.flatCss) + deckPart(false) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '') }
 			: {}),
 	};
+}
+
+/**
+ * Did every file this deck's render waits for arrive? Each loader lets the render go on without its file: math stays as
+ * its source, an icon as its code, a code block without its colors. A render like that must not be kept.
+ */
+async function inputsArrived(options: SingleSlideOptions, source: string): Promise<boolean> {
+	const faces = createThemeFetcher(options.themeBase).pluginFacesActive().split(',');
+	return (
+		pluginLibrariesReady(pluginLibrariesFor(source)) &&
+		!pluginDataMissing(source) &&
+		pluginsUsed(source, FACED_PLUGINS).every((p) => faces.includes(p)) &&
+		!(await fenceGrammarsMissing(source))
+	);
+}
+
+let live: { key: readonly unknown[]; render: Promise<DeckRender> } | null = null;
+
+/**
+ * The whole deck rendered for a surface that stays in this tab (`'scoped'`, `'live'`), kept until one of its inputs
+ * changes. Present asks twice as it opens, for the Stage's document and for the narration, and again on every reopen;
+ * each render is one long task on a long deck (engineering/decisions/2026-12-27-studio-open-freezes.md).
+ * `extraCss` carries the Library's photo stamp, so a photo that changed under its name is a new key.
+ */
+export function liveDeckRender(options: SingleSlideOptions, source: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, extraCss?: string): Promise<DeckRender> {
+	const key = [options, source, palette, mode, extra?.name, extra?.css, extraCss];
+	if (live && key.every((v, i) => v === live?.key[i])) return live.render;
+	const render = buildDeckRender(options, source, palette, mode, extra, extraCss, 'scoped', 'live', true);
+	const mine = { key, render };
+	live = mine;
+	// Neither a failed render nor one drawn without a file that did not load is an answer to keep: the next ask tries again.
+	const drop = () => { if (live === mine) live = null; };
+	render.then(async () => { if (!(await inputsArrived(options, source))) drop(); }).catch(drop);
+	return render;
 }
 
 /** `buildDeckRender`'s one on-demand module. Exported so a surface's idle warm-up

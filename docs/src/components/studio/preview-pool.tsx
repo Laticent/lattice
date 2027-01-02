@@ -374,6 +374,16 @@ export const RELEASE_GRACE = 600;
  */
 export const PARK_MS = 5000;
 
+/** Whether a frame that drew `a` has nothing to draw for `b`, as DeckPreview decides it: by value. A host may hand a fresh
+ *  `extraTheme` or `options` object with the same content on every render, and such a change draws nothing and reports
+ *  nothing. Of `options`, only the web origins are drawn. */
+function drawsSame(a: PooledPreviewProps | null | undefined, b: PooledPreviewProps | null): boolean {
+	if (!a || !b) return false;
+	const drawn = (p: PooledPreviewProps): Record<string, unknown> => ({ ...p, options: p.options?.webOrigins?.join(' ') ?? '', extraTheme: p.extraTheme && `${p.extraTheme.name}\n${p.extraTheme.css}` });
+	const [x, y] = [drawn(a), drawn(b)];
+	return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => x[k] === y[k]);
+}
+
 /** How long a slot handed a different slide stays hidden waiting to paint it, counted from when THAT slot began waiting.
  *  Past this it shows whatever it holds, so no tile stays blank indefinitely. It is deliberately far past a slow phone's
  *  full write: an earlier 1.5 s backstop showed the old slide on the new tile whenever a paint landed late under load
@@ -856,12 +866,15 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		},
 		[],
 	);
+	/** The props each slot's frame shows, whether or not a tile held the slot when it drew. No entry: blank, failed, or an
+	 *  older render landed last. A picture is offered of nothing else: a tile keeps its first one, and it is stored. */
+	const drew = React.useRef(new Map<number, PooledPreviewProps>());
 	const offer = React.useCallback(
 		(index: number) => {
 			const s = slotsRef.current[index];
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
 			const handler = t?.picture?.current;
-			if (!alive.current || !s || !t || !handler || s.props !== t.props) return;
+			if (!alive.current || !s || !t || !handler || s.props !== t.props || !drawsSame(drew.current.get(index), s.props)) return;
 			const tileId = t.id;
 			const props = s.props;
 			handler(
@@ -872,13 +885,14 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 							run: async () => {
 								// The capture code is its own chunk: every pool host loads this file, and only the slide map captures.
 								const { captureSlot, slotShows, SCROLLED } = await import('./pool-capture');
-								// Still this tile with these props, and the frame itself shows them: true before the capture and after it.
-								const same = () => {
+								// Still this tile with these props, by value, and the frame itself shows them: true before the capture and after it.
+								const holds = () => {
 									const now = slotsRef.current[index];
-									return !!now && now.tileId === tileId && now.props === props && tiles.current.get(tileId)?.props === props && slotShows(slotEls.current.get(index), props);
+									return !!now && now.tileId === tileId && drawsSame(now.props, props) && drawsSame(tiles.current.get(tileId)?.props, props);
 								};
+								const same = () => holds() && slotShows(slotEls.current.get(index), props);
 								// A full write still loading is waited for (a few times), never captured.
-								if (!same() && tries++ < 8 && slotsRef.current[index]?.tileId === tileId && slotsRef.current[index]?.props === props) {
+								if (!same() && tries++ < 8 && holds()) {
 									window.setTimeout(() => {
 										if (!alive.current) return resolve(null);
 										captureQueue.current.push(job);
@@ -917,7 +931,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		if (!s?.pending || !paintedIsCurrent(s.props, painted)) return;
 		setSlots((prev) => prev.map((x, j) => (j === index && x.pending ? { ...x, pending: false } : x)));
 	}, []);
-	const slotRendered = React.useCallback(
+	const offerSoon = React.useCallback(
 		(index: number) => {
 			const s = slotsRef.current[index];
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
@@ -927,6 +941,30 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		},
 		[offer],
 	);
+	const slotRendered = React.useCallback(
+		(index: number, current: boolean) => {
+			const s = slotsRef.current[index];
+			if (current && s?.props && !s.parked) drew.current.set(index, s.props);
+			else drew.current.delete(index);
+			offerSoon(index);
+		},
+		[offerSoon],
+	);
+	// A SLOT THAT GOT ITS TILE BACK, or new props with the same values, draws nothing: its frame already shows them, so no
+	// render reports. A frame that finished drawing while its tile was briefly out of reach of a scroll then never offered
+	// its picture, and the tile stayed without a poster (studio-map-posters.spec.ts, WebKit, 27 of 224 runs).
+	// In an effect, never in the pass itself: `offer` reads the committed slots. A parked frame is blank, and a remounted
+	// (`gen`) or trimmed one is another document, so what they drew before does not count.
+	const heldAs = React.useRef<typeof slots>([]);
+	React.useEffect(() => {
+		const before = heldAs.current;
+		heldAs.current = slots;
+		for (const i of [...drew.current.keys()]) if (!slots[i] || slots[i].parked || slots[i].gen !== before[i]?.gen) drew.current.delete(i);
+		slots.forEach((s, i) => {
+			if (before[i]?.tileId === s.tileId && before[i].props === s.props) return;
+			if (s.tileId !== null && drawsSame(drew.current.get(i), s.props)) offerSoon(i);
+		});
+	}, [slots, offerSoon]);
 
 	const api = React.useMemo<PoolApi>(
 		() => ({
@@ -1081,7 +1119,7 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 								style={{ top: clip.top, left: clip.left, width: clip.width, height: clip.height, visibility: hidden ? 'hidden' : 'visible' }}
 							>
 								<div data-slide-frame className="absolute overflow-hidden" style={{ top: s.rect.top - clip.top, left: s.rect.left - clip.left, width: s.rect.width, height: s.rect.height, ...slideFrameStyle('flat') }}>
-									{s.props ? <DeckPreview {...(s.parked ? parkedProps(s.props) : s.props)} drawn={s.props.drawn ?? hasDrawnFence(s.props.sample)} chromeless active className="size-full" aria-hidden onRender={() => slotRendered(i)} onPaint={(painted) => slotPainted(i, painted)} /> : null}
+									{s.props ? <DeckPreview {...(s.parked ? parkedProps(s.props) : s.props)} drawn={s.props.drawn ?? hasDrawnFence(s.props.sample)} chromeless active className="size-full" aria-hidden onRender={(current) => slotRendered(i, current)} onPaint={(painted) => slotPainted(i, painted)} /> : null}
 								</div>
 							</div>
 						);
