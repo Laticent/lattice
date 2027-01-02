@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T00:23:14Z
+updated: 2027-01-02T00:27:39Z
 budget: 0 agent runs (Opus)
-goal: every tour works on phone, tablet and desktop, and each step shows what it talks about
+goal: Studio tours work on every screen
 waits_on: "#4907"
 unblocks: 1.0.0 (#3449)
 ---
