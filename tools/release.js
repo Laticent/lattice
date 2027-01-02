@@ -577,9 +577,19 @@ function countVersionSections(file) {
   return (fs.readFileSync(file, 'utf8').match(/^## \d+\.\d+/gm) || []).length;
 }
 
-/** What feybon.studio is built from, minus what no one sees there: site pages (feybon.com follows main), tests and notes. */
+/**
+ * What feybon.studio is built from: the paths whose push publishes the test Studio (.github/workflows/studio-test-publish.yml;
+ * studio-publish.workflow.test.js holds the two lists together). Left out: what no one sees there, which is site pages
+ * (feybon.com follows main), tests, and notes under docs/. A Markdown file elsewhere counts: the chat reads the design skills.
+ */
 const STUDIO_SOURCES = [
-  'docs', 'lib', 'palettes', ':!docs/src/content', ':!docs/e2e*', ':!docs/route-budget*', ':!*.md', ':!*.test.*', ':!*package.json',
+  'docs', 'lib', 'palettes', 'exemplars', 'examples/media', 'feybon.js', 'package-lock.json',
+  'design/skills', 'design/kit', 'design/editorial.md', 'design/design-principles.md',
+  'tools/build-*-core.js', 'tools/lib/share-esm.js', 'tools/lib/lastra-closure.js', 'tools/prepare.js',
+];
+const NOT_STUDIO = [
+  ':!docs/src/content', ':!docs/src/test', ':!docs/scripts/ios-safari', ':!docs/e2e*', ':!docs/route-budget*', ':!docs/*.md',
+  ':!*.test.*', ':!*package.json',
 ];
 
 /**
@@ -594,7 +604,7 @@ function studioLeftBehind(root, engine, bumps) {
   if (bumps.has(rp.ENGINE)) return [];
   const tag = `v${engine.version}`;
   if (!tagExists(tag, root)) throw new Error(`no tag ${tag}, so this cannot tell whether the Studio changed since the last release. Fetch the tags (git fetch --tags).`);
-  return git(['diff', '--name-only', tag, 'HEAD', '--', ...STUDIO_SOURCES], { cwd: root }).split('\n').filter(Boolean);
+  return git(['diff', '--name-only', tag, 'HEAD', '--', ...STUDIO_SOURCES, ...NOT_STUDIO], { cwd: root }).split('\n').filter(Boolean);
 }
 
 /** The engine patch that takes the Studio along; '' when none is needed. Prints why. */
@@ -992,6 +1002,7 @@ module.exports = {
   awaitOnNpm,
   bootstrapPrepare,
   versionPrepare,
+  STUDIO_SOURCES,
   pinCandidate,
   engineGroup,
   prepare,

@@ -65,6 +65,7 @@ const NOT_TRIMMED = {
   'tools/marp-inventory.mjs': 'no CLI render',
   'tools/quality-assessment.js': 'no CLI render',
   'tools/regression-gate.mjs': 'no CLI render (renders through tools/lib/golden-render.mjs)',
+  'tools/release.js': 'no CLI render (names feybon.js as a file the Studio is built from)',
   'tools/screenshot-slides.js': 'no CLI render',
   'tools/structure.js': 'no CLI render',
   'tools/trial-publish.js': 'pdf (through the installed bin)',

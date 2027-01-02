@@ -701,8 +701,9 @@ It releases everything on `main`, not only the fix. Look at the fix on the test 
    itself (about 70 minutes).
 2. When npm holds the engine: npmjs.com → `@laticent/feybon` → Staged Packages → approve, with 2FA. The release run is red
    until you do.
-3. Actions → **Release (publish)** → Run workflow, if step 2 was needed (4 minutes). Then feybon.studio follows by itself
-   (6 to 14 minutes), and people have the fix the next time they open the Studio.
+3. After step 2: open the red **Release (publish)** run and choose **Re-run failed jobs** (4 minutes). Do not use "Run
+   workflow" here: it takes the newest `main`, and would tag and publish work merged since. Then feybon.studio follows by
+   itself (6 to 14 minutes), and people have the fix the next time they open the Studio.
 
 ## The GitHub release zip
 

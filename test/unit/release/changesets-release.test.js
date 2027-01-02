@@ -1094,8 +1094,20 @@ describe('the Studio goes along: feybon.studio changes only with a new engine ve
     }
   });
 
+  test('everything the Studio is built from counts: its chat reads the design skills, its layouts their docs', (t) => {
+    const f = after(t, {});
+    t.mock.method(console, 'log', () => {});
+    for (const file of ['design/skills/feybon-deck.md', 'design/kit/index.json', 'design/editorial.md', 'lib/base/base.docs.md', 'package-lock.json', 'palettes/x/x.css', 'exemplars/a.md', 'examples/media/a.jpg', 'feybon.js', 'tools/build-theme-core.js']) {
+      f.git('reset', '-q', '--hard', 'v1.0.0');
+      f.write(file, file === 'package-lock.json' ? '{ "lockfileVersion": 3 }' : 'x');
+      f.git('add', '-A');
+      f.git('commit', '-q', '-m', file);
+      assert.doesNotThrow(() => prepare(f, { dry: true }), file); // without the patch: "nothing to release"
+    }
+  });
+
   test('no patch for what nobody sees in the Studio: a site page, a test, a note', (t) => {
-    const f = after(t, { 'docs/src/content/docs/a.mdx': 'x', 'docs/src/lib/a.test.ts': 'x', 'docs/src/lib/README.md': 'x', 'engineering/a.md': 'x', '.changeset/lib.md': LIB });
+    const f = after(t, { 'docs/src/content/docs/a.mdx': 'x', 'docs/src/lib/a.test.ts': 'x', 'docs/src/lib/README.md': 'x', 'docs/scripts/ios-safari/p.js': 'x', 'docs/e2e/a.spec.ts': 'x', 'engineering/a.md': 'x', '.changeset/lib.md': LIB });
     assert.match(prepare(f).name, /^libraries-/);
     assert.equal(f.version(ENGINE), '1.0.0');
     assert.throws(() => prepare(after(t, { 'docs/src/content/docs/a.mdx': 'x' })), /nothing to release/);

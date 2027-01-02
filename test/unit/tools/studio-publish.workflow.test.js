@@ -7,6 +7,7 @@ const { spawnSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { parse } = require('yaml');
+const { STUDIO_SOURCES } = require('../../../tools/release.js');
 
 const read = (f) => parse(readFileSync(join(__dirname, '../../../.github', f), 'utf8'));
 const release = read('workflows/studio-publish.yml');
@@ -24,6 +25,13 @@ test('a push to main publishes the test address only', () => {
   assert.ok(toTest.on.push.paths.includes('packages/feybon/package.json'));
   assert.equal(publishStep(toTest).with.target, 'test');
   assert.equal(publishStep(release).with.target, 'release');
+});
+
+test('what publishes the test Studio is what a release counts as a Studio change', () => {
+  // Besides the sources: the built dist/, the version file, and the publish itself.
+  const own = ['dist/**', 'packages/feybon/package.json', '.github/workflows/studio-test-publish.yml', '.github/actions/publish-studio/**'];
+  const paths = toTest.on.push.paths.filter((p) => !own.includes(p)).map((p) => p.replace(/\/\*\*$/, ''));
+  assert.deepEqual(paths.sort(), [...STUDIO_SOURCES].sort());
 });
 
 test('feybon.studio is published only from the release the script chose', () => {

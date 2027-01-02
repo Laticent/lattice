@@ -10,13 +10,21 @@ name: Publish the test Studio
 on:
   push:
     branches: [main]
-    # docs.yml's trigger set: the Studio is part of the same build, so whatever redeploys the site
-    # redeploys the test Studio.
+    # What the Studio is built from: docs.yml's trigger set, and what the chat and the samples read. Release (prepare)
+    # reads the same list to see whether the Studio changed (tools/release.js, STUDIO_SOURCES).
     paths:
       - 'docs/**'
       - 'dist/**'
       - 'palettes/**'
       - 'lib/**'
+      - 'exemplars/**'
+      - 'examples/media/**'
+      - 'feybon.js'
+      - 'package-lock.json'
+      - 'design/skills/**'
+      - 'design/kit/**'
+      - 'design/editorial.md'
+      - 'design/design-principles.md'
       # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
       - 'tools/build-*-core.js'
       - 'tools/lib/share-esm.js'
