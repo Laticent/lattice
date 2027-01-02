@@ -1,11 +1,13 @@
 import './studio-boot';
 import { type ComponentProps, StrictMode, useMemo } from 'react';
+import { isChunkLoadError, savedInTime } from '@/lib/chunk-load';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
 import { afterFirstSlideAndPause, firstSlideShown } from './first-slide';
 import { withUnpackedNames } from './lint-vocab-names';
 import StudioShell from './StudioShell.tsx';
+import { deckVaultSettled } from './studio-store';
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
 // ANCESTOR of the shell. That matters: StrictMode only double-invokes the
@@ -20,6 +22,18 @@ import StudioShell from './StudioShell.tsx';
 // "unsupported". Started here, at the island's module load, so it adds no tag to the Studio's HTML; the Studio's warm-up
 // decides the tier, or, on a first visit, the first slide that asks to bake its glow does.
 if (typeof document !== 'undefined') startDeviceGate({ firstSlide: firstSlideShown, probeAfter: () => new Promise<void>((resolve) => afterFirstSlideAndPause(resolve)) });
+
+function onShellDown(err: unknown): void {
+	window.__studioEarly?.drop();
+	// The saved slide of the start lies over the page until the preview draws, which now never happens. It would cover the card.
+	document.getElementById('studio-ssr-shell')?.setAttribute('data-preview', 'crashed');
+	noteError(err, 'studio boundary');
+	// Part of the app did not load: once the last save is in the vault, the page looks for one that can start and goes there by
+	// itself (lib/stale-deploy-recovery.js). If the save does not finish, the card stays and the person decides.
+	if (!isChunkLoadError(err)) return;
+	const look = () => (window as { __feybonPartFailed?: (words: string) => void }).__feybonPartFailed?.(String((err as Error)?.message ?? err));
+	void savedInTime(deckVaultSettled).then(look, () => {});
+}
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
@@ -37,7 +51,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    reaches `window.onerror`, so the recorder would otherwise have no idea
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
-			<ErrorBoundary label="Feybon Studio" onError={(err) => { window.__studioEarly?.drop(); noteError(err, 'studio boundary'); }}>
+			<ErrorBoundary label="Feybon Studio" onError={onShellDown}>
 				<StudioShell {...props} lintVocab={lintVocab} />
 			</ErrorBoundary>
 		</StrictMode>

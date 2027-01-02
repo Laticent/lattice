@@ -28,7 +28,7 @@ const IMPORTED = NAMED.find((f) => f !== MAIN) ?? '';
 
 /** A server that lacks `gone`, with a list of what was asked for. A path in `once` is served one time and is then gone.
  *  `secondTry`: the files are there again for Astro's second try, which asks under `?astro-retry=`. */
-async function publishedSite({ page, editWorker, secondTry, keeps, redirect }: { redirect?: (url: URL) => string | undefined; keeps?: boolean; secondTry?: boolean; page?: (html: string, url: URL) => string; editWorker?: (source: string) => string } = {}) {
+async function publishedSite({ page, editWorker, secondTry, keeps, redirect, missing, alias }: { missing?: (url: URL) => boolean; alias?: (pathname: string) => string; redirect?: (url: URL) => string | undefined; keeps?: boolean; secondTry?: boolean; page?: (html: string, url: URL) => string; editWorker?: (source: string) => string } = {}) {
 	const gone = new Set<string>();
 	const once = new Set<string>();
 	const asked: string[] = [];
@@ -39,10 +39,12 @@ async function publishedSite({ page, editWorker, secondTry, keeps, redirect }: {
 				gone.add(url.pathname);
 				return false;
 			}
+			if (missing?.(url)) return true;
 			return gone.has(url.pathname) && !(secondTry && url.searchParams.has('astro-retry'));
 		},
 		keeps,
 		redirect,
+		alias,
 		page: (html, url) => (page ? page(html, url) : withPreloads(html)),
 	});
 	const times = (path: string) => asked.filter((a) => a === path).length;
@@ -134,7 +136,7 @@ inEveryBrowser('the Studio waits for every startup file, not only its main scrip
 	}
 });
 
-inEveryBrowser('a script that never arrives causes no reload, and the page stops asking', async ({ page }) => {
+inEveryBrowser('a script that never arrives causes no reload, and the page stops asking after ten minutes', async ({ page }) => {
 	test.setTimeout(120_000);
 	const site = await publishedSite();
 	const loads = loadsOf(page);
@@ -143,7 +145,7 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 		await page.clock.install();
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		await waitIs(page, 'waiting');
-		await page.clock.fastForward(60_000);
+		await page.clock.fastForward(600_000);
 		await waitIs(page, 'stopped');
 		const asked = site.times(MAIN);
 		await page.clock.fastForward(60_000);
@@ -156,7 +158,7 @@ inEveryBrowser('a script that never arrives causes no reload, and the page stops
 	}
 });
 
-inEveryBrowser('a release that never starts reloads once, not for ever', async ({ page }) => {
+inEveryBrowser('a release that never starts reloads once, not for ever', async ({ page, browserName }) => {
 	test.setTimeout(120_000);
 	// The missing file is one the page does not name, so everything it names is here and the start still fails.
 	const site = await publishedSite({ page: () => PAGE.replace(`<link rel="modulepreload" href="${IMPORTED}">`, '') });
@@ -169,11 +171,15 @@ inEveryBrowser('a release that never starts reloads once, not for ever', async (
 		site.gone.add(IMPORTED);
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
 		// The second page fails as well, and its script has decided by then: it runs before Astro logs the failure.
-		await expect.poll(() => failures, { timeout: 30_000 }).toBe(2);
-		expect(loads.n).toBe(2);
-		await expect(page.locator('html')).not.toHaveAttribute('data-start-wait');
-		// The check above waits, and a third page would pass it too.
-		expect([loads.n, failures]).toEqual([2, 2]);
+		// Firefox names the file that is missing, not the one that asked for it, so there the page waits for it and never reloads.
+		const pages = browserName === 'firefox' ? 1 : 2;
+		await expect.poll(() => failures, { timeout: 30_000 }).toBe(pages);
+		// It goes on looking, for a newer build. Three more looks find this one, and none of them loads it again.
+		await waitIs(page, 'waiting');
+		const looks = () => site.asked.filter((a) => a.includes('__fresh=')).length;
+		const before = looks();
+		await expect.poll(looks, { timeout: 30_000 }).toBeGreaterThan(before + 2);
+		expect([loads.n, failures]).toEqual([pages, pages]);
 	} finally {
 		stop(site.server);
 	}
@@ -202,6 +208,55 @@ inEveryBrowser('an old page still moves to the new one at once', async ({ page }
 	const loads = loadsOf(page);
 	try {
 		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		expect(loads.n).toBe(2);
+	} finally {
+		stop(site.server);
+	}
+});
+
+// feybon.studio, 2027-01-02: for some seconds one server answered with the old page and the new one in turn. The old page started
+// from files the browser kept, its editor was a 404, and the Studio stayed on its error card until a press on Reload.
+// Here the server has the old page until it was asked `LOOKS` times for a fresh one, which is about 20 s.
+const LOOKS = 6;
+const OLD = MAIN.replace('.', '.OLD');
+function oldThenNew() {
+	const state = { looks: 0, isNew: () => state.looks > LOOKS };
+	const page = (_html: string, url: URL) => {
+		if (url.searchParams.has('__fresh')) state.looks++;
+		return state.isNew() ? PAGE : PAGE.replaceAll(MAIN, OLD);
+	};
+	return { state, page };
+}
+inEveryBrowser('an old page whose editor is gone goes to the new one by itself, once the server has it', async ({ page }) => {
+	test.setTimeout(120_000);
+	const { state, page: answer } = oldThenNew();
+	const editors = /\/_astro\/(?:Editor|ComposeView)\.[\w-]+\.js$/;
+	// The old build: this one's code under its own name, so it starts, and its editor is gone.
+	const site = await publishedSite({ page: answer, alias: (path) => (path === OLD ? MAIN : path), missing: (url) => !state.isNew() && editors.test(url.pathname) });
+	const loads = loadsOf(page);
+	try {
+		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		const card = page.getByRole('alert').filter({ hasText: "couldn't load part of the app" });
+		await expect(card).toBeVisible({ timeout: 15_000 });
+		// The picture of the start goes, or it lies over the card. It takes no press, so a press on the button cannot tell.
+		await expect(page.locator('#studio-ssr-shell')).toBeHidden();
+		await waitForStudioPaint(page);
+		expect(state.isNew(), 'it waited for the new build').toBe(true);
+		expect(loads.n).toBe(2);
+		await expect(card).toHaveCount(0);
+	} finally {
+		stop(site.server);
+	}
+});
+
+inEveryBrowser('an old page that cannot start goes to the new one, once the server has it', async ({ page }) => {
+	test.setTimeout(120_000);
+	const site = await publishedSite({ page: oldThenNew().page });
+	const loads = loadsOf(page);
+	try {
+		await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+		await waitIs(page, 'waiting');
 		await waitForStudioPaint(page);
 		expect(loads.n).toBe(2);
 	} finally {
@@ -268,7 +323,7 @@ ${at}
 			const loads = loadsOf(page);
 			await waitIs(page, 'waiting');
 			await expect.poll(() => askWorker<number>(page, {}), { timeout: 30_000 }).toBeGreaterThan(0);
-			await page.clock.fastForward(60_000);
+			await page.clock.fastForward(600_000);
 			await waitIs(page, 'stopped');
 			expect(loads.n).toBe(0);
 		} finally {

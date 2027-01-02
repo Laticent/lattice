@@ -112,7 +112,7 @@ function DefaultFallback({ error, reset, label }: { error: Error; reset: () => v
 				<button
 					type="button"
 					onClick={reset}
-					className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
+					className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[var(--accent)] font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
 				>
 					<RotateCcw className="size-3.5" aria-hidden="true" />
 					Try again
@@ -120,7 +120,7 @@ function DefaultFallback({ error, reset, label }: { error: Error; reset: () => v
 				<button
 					type="button"
 					onClick={() => window.location.reload()}
-					className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-[var(--text-heading)] hover:bg-[var(--accent-soft)]"
+					className="inline-flex items-center gap-1.5 rounded-lg border border-solid border-border bg-card font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--text-heading)] hover:bg-[var(--accent-soft)]"
 				>
 					Reload
 				</button>
@@ -158,7 +158,7 @@ function ChunkLoadFallback({ error }: { error: Error }) {
 			<button
 				type="button"
 				onClick={() => window.location.reload()}
-				className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
+				className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[var(--accent)] font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
 			>
 				<RotateCcw className="size-3.5" aria-hidden="true" />
 				Reload

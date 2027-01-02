@@ -245,6 +245,18 @@ card, so retention stays open for them. A tab whose probe found it current asks 
 once a minute, and the probe never swaps onto a redirect or a page that is not the app, such as
 a captive portal's sign-in page.
 
+## 2027-01-02: the Studio's error card looks for a page that can start
+
+Again not one of the options above: it changes nothing a publish sends. The live check after `03296b25b` failed on
+feybon.studio (run 53282061985). **From its trace:** one Cloudflare location answered with the old page and the new one in
+turn, 6 to 15 s after the publish. The old page started from files the browser kept, its editor was a 404, and the
+Studio stayed on "couldn't load part of the app" until a press on Reload. The saved start slide lay over half of that card.
+
+Since then a page whose start or whose part failed asks the server every 3 s for a minute and every 30 s for nine more
+(`standBy` in `docs/src/lib/stale-deploy-recovery.js`). It moves to another build after three looks in a row that found
+it, once that build's files are here. That ends the empty page. It does not keep the old files: a tab open since before a
+publish still loses a Studio panel, an export or a palette that it had not loaded yet, so retention stays open.
+
 ## What this note DID change
 
 **One false claim corrected, plus pointers — no behavior.** The correction is in

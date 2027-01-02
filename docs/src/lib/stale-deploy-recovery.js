@@ -48,19 +48,25 @@
 // WHEN THE START FAILED (#4651, the Studio only: `waitForStart`). A publish has a gap the other way round: for some seconds
 // the host serves the NEW page while one of its scripts is still a 404. Measured on feybon.studio, 2026-12-28: 404s from 10
 // to 21 s after a publish, and one first visit in 127 that never started, because Astro's one second try came too early too.
-// So when Astro gives up on the island because a script did not load, the page asks for every startup file it names, every
-// 3 s, for up to a minute. When all are here it replaces itself with `?__fresh=`. A new page is the only way on: WebKit
+// So when Astro gives up on the island because a script did not load, the page asks for every startup file it names and for the
+// page itself, every 3 s for a minute and every 30 s after that, for ten. It leaves for the page that can start: this one,
+// when all its files are here, or another build's, when that one's files are. A new page is the only way on: WebKit
 // remembers a failed import until the page goes.
 //   - A replace, not `location.reload()`: a reload may ask the server about each script again, and that server may still lack
 //     it. The files just fetched are in the browser's cache, and the new page starts from them. (Not in Safari's private
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
-//   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
+//   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for too, and
 //     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one, from what it stored. Only the server can.
 //   - The page that check brings is the one that opens: the worker holds it, so the new page cannot break off halfway.
-//   - Once in 10 minutes for a build and a tab, and no second wait in that time: a release that never starts must not reload
-//     for ever. By build, because the new page can come from a server that still has the old one, which may need its own wait.
-//   - The last look comes after the minute is over, so a phone that slept through the wait still gets its files. If one is
-//     still missing then, the page may be an old one after all: the first answer can have come from a server not yet updated.
+//   - This build again, only once in 10 minutes: a release that never starts must not reload for ever.
+//   - ONE SERVER CAN ANSWER WITH BOTH BUILDS IN TURN. Measured on feybon.studio, 2027-01-02: old, new, old, new, old page
+//     within 9 s, 6 to 15 s after a publish. So another build counts only after three looks in a row that found it, and two
+//     more for each move of the last 10 minutes, because a move can still land on the old page. Five moves at most.
+//
+// WHEN A PART DID NOT LOAD. An old page can start from files the browser kept and then miss the next one, as it did that day:
+// the editor was a 404, and the whole Studio was the card "couldn't load part of the app". Nothing can be typed there, so the
+// Studio calls `__feybonPartFailed(words)` and the page waits in the same way, for the files it asked for by then. The Studio
+// calls it once the last save is in the vault. The first look comes 3 s later, so a card nobody could read does not flash by.
 // `<html data-start-wait="waiting|stopped">` says where the wait stands, a signal a test can wait on.
 //
 // The function is SELF-CONTAINED on purpose: the Astro component inlines it with
@@ -152,13 +158,17 @@ export function installStaleDeployRecovery(win, opts) {
 		}
 	}
 
-	let leaving = false;
-	// Resolves true when it is swapping onto the fresh page, false when it is not. `beforeSwap`, when
-	// given, runs once the page is known stale and must settle first: the app makes its work durable
-	// there. If it rejects, nothing swaps.
-	function swapIfStale(tag, isStale, beforeSwap) {
-		const guardKey = guardKeyOf(tag);
-		if (swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
+	function note(key, value) {
+		try {
+			win.sessionStorage.setItem(key, value);
+			return true;
+		} catch (_) {
+			return false;
+		}
+	}
+
+	/** The server's page under a one-off address: that address, and the page's HTML, empty when it is not this app's. */
+	function askPage() {
 		const fresh = new URL(loc.href);
 		fresh.searchParams.set(PARAM, String(Date.now()));
 		return win
@@ -166,28 +176,35 @@ export function installStaleDeployRecovery(win, opts) {
 			// A redirect, or a page that is not this app (a captive portal answers 200 with its own sign-in
 			// page), says nothing about this site's deploy: never swap onto it.
 			.then((r) => (r.ok && !r.redirected ? r.text() : ''))
-			.then((html) => {
+			.then((html) => [fresh, html?.includes(`/${opts.island}.`) ? html : '']);
+	}
+
+	let leaving = false;
+	function go(fresh) {
+		// Two questions can be open at once (a failed preload and a failed start): only one leaves.
+		if (!leaving) loc.replace(fresh.pathname + fresh.search + fresh.hash);
+		leaving = true;
+		return true;
+	}
+
+	// Resolves true when it is swapping onto the fresh page, false when it is not. `beforeSwap`, when
+	// given, runs once the page is known stale and must settle first: the app makes its work durable
+	// there. If it rejects, nothing swaps.
+	function swapIfStale(tag, isStale, beforeSwap) {
+		const guardKey = guardKeyOf(tag);
+		if (swappedWithin(tag, GUARD_MS)) return Promise.resolve(false);
+		return askPage()
+			.then(([fresh, html]) => {
 				// No answer, not this page, or the live page still names what this page loaded: not stale.
-				if (!html?.includes(`/${opts.island}.`) || !isStale(html)) return false;
-				try {
-					win.sessionStorage.setItem(guardKey, String(Date.now()));
-				} catch (_) {
-					return false;
-				}
+				if (!html || !isStale(html) || !note(guardKey, String(Date.now()))) return false;
 				// Replace the stale copy in the browser cache, so the next plain visit to this
-				// URL inside the ten minutes gets the new page rather than another swap. Not after a failed start, whose
-				// page was the right one: that would only leave more time for the connection to drop before the swap.
+				// URL inside the ten minutes gets the new page rather than another swap.
 				const plain = new URL(loc.href);
 				plain.searchParams.delete(PARAM);
-				const refresh = tag.startsWith('#start') || win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
+				const refresh = win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
 				const ready = typeof beforeSwap === 'function' ? Promise.resolve().then(beforeSwap) : Promise.resolve();
 				return Promise.all([ready, refresh]).then(
-					() => {
-						// Two questions can be open at once (a failed preload and a failed start): only one leaves.
-						if (!leaving) loc.replace(fresh.pathname + fresh.search + fresh.hash);
-						leaving = true;
-						return true;
-					},
+					() => go(fresh),
 					() => false,
 				);
 			})
@@ -196,42 +213,87 @@ export function installStaleDeployRecovery(win, opts) {
 
 	win.addEventListener('error', onError, true);
 
-	function onStartFailed(ev) {
+	// The moves to another build in the last 10 minutes, as times. Without storage: null, and no move.
+	const MOVES = guardKeyOf('#moves');
+	function movesLately() {
+		try {
+			return JSON.parse(win.sessionStorage.getItem(MOVES) || '[]').filter((t) => Date.now() - t < 600000);
+		} catch (_) {
+			return null;
+		}
+	}
+
+	let standing = false;
+	/** Look until a page can start, this one or another build's, and go there. `tag`: which of this build's two tries it is. */
+	function standBy(tag, words, first) {
 		const el = islandOf();
-		// Only a script that did not load (each browser's words for it, chunk-load.ts). One that throws would throw again.
-		if (!el || ev.target !== el || !/dynamically imported module|importing a module script/i.test(ev.detail?.error?.message)) return;
+		if (standing || !el || !movesLately()) return;
+		standing = true;
 		const main = new URL(el.getAttribute('component-url'), loc.href).pathname;
-		const tag = `#start${main}`;
-		if (win.navigator.onLine === false || swappedWithin(tag, 600000)) return;
-		const until = Date.now() + 60000;
-		const say = (state) => doc.documentElement.setAttribute('data-start-wait', state);
-		const missing = new Set([main, el.getAttribute('renderer-url')]);
-		for (const link of doc.querySelectorAll('link[rel=modulepreload]')) missing.add(link.getAttribute('href'));
+		const guard = guardKeyOf(tag + main);
+		let others = 0; // looks in a row that found another build
+		const own = [main, el.getAttribute('renderer-url')];
+		for (const link of doc.querySelectorAll('link[rel=modulepreload]')) own.push(link.getAttribute('href'));
+		// Chromium and Firefox name the file that failed.
+		const named = /\/_astro\/[\w.-]+\.js/.exec(words);
+		if (named) own.push(named[0]);
+		const here = new Set();
+		const asked = new Set();
 		// The first look takes what this browser already holds. Later ones ask the server, whatever a cache made of its 404.
-		let cache = 'default';
+		const bring = (files) =>
+			Promise.all(
+				[...new Set(files)].map((file) => {
+					if (!file || here.has(file)) return null;
+					const cache = asked.has(file) ? 'no-cache' : 'default';
+					asked.add(file);
+					return win
+						.fetch(file, { cache })
+						// Read to the end, or the browser may not keep it.
+						.then((r) => r.blob().then(() => r.ok && /javascript/.test(r.headers.get('content-type')) && here.add(file)))
+						.catch(() => {});
+				}),
+			).then(() => files.every((file) => !file || here.has(file)));
+		const say = (state) => doc.documentElement.setAttribute('data-start-wait', state);
+		const since = Date.now();
 		const look = () => {
-			const last = Date.now() >= until;
-			const asked = [...missing].map((file) =>
-				win
-					.fetch(file, { cache })
-					// Read to the end, or the browser may not keep it.
-					.then((r) => r.blob().then(() => r.ok && /javascript/.test(r.headers.get('content-type')) && missing.delete(file)))
-					.catch(() => {}),
-			);
-			cache = 'no-cache';
-			Promise.all(asked)
-				.then(() => !missing.size && swapIfStale(tag, (html) => html.includes(main)))
-				.then((going) => going || (last && swapIfStale(main, (html) => !html.includes(main))))
+			const age = Date.now() - since;
+			(win.navigator.onLine === false
+				? Promise.resolve(false)
+				: bring(own).then((whole) =>
+						askPage().then(([fresh, html]) => {
+							if (html.includes(main)) {
+								others = 0;
+								return whole && !swappedWithin(tag + main, 600000) && note(guard, String(Date.now())) && go(fresh);
+							}
+							const files = html.match(/\/_astro\/[\w.-]+\.js(?=")/g);
+							const moves = movesLately();
+							if (!files || !moves || ++others < 3 + 2 * moves.length || moves.length > 4) return false;
+							return bring(files).then((all) => all && note(MOVES, JSON.stringify([...moves, Date.now()])) && go(fresh));
+						}),
+					)
+			)
+				.catch(() => false)
 				.then((going) => {
 					if (going) return;
-					if (last) say('stopped');
-					else win.setTimeout(look, 3000);
+					if (age >= 600000) say('stopped');
+					else win.setTimeout(look, age < 60000 ? 3000 : 30000);
 				});
 		};
 		say('waiting');
-		look();
+		if (first) win.setTimeout(look, first);
+		else look();
 	}
-	if (opts.waitForStart) win.addEventListener('astro:hydration-error', onStartFailed);
+
+	function onStartFailed(ev) {
+		const words = ev.detail?.error?.message;
+		// Only a script that did not load (each browser's words for it, chunk-load.ts). One that throws would throw again.
+		if (ev.target !== islandOf() || !/dynamically imported module|importing a module script/i.test(words)) return;
+		if (win.navigator.onLine !== false) standBy('#start', words, 0);
+	}
+	if (opts.waitForStart) {
+		win.addEventListener('astro:hydration-error', onStartFailed);
+		win.__feybonPartFailed = (words) => standBy('#part', words, 3000);
+	}
 
 	// The post-hydration hook (see AFTER HYDRATION above). `markers` are same-origin paths this page
 	// loaded from, such as the engine directory `/playground/v/<hash>/`. Its verdict lands on
