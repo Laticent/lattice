@@ -1,25 +1,25 @@
-import type { Extension } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
 import { YSyncConfig, yCollab, ySync, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { notify, notifyAction, notifySticky } from '@/lib/notify';
-import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
-import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
-import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
+import { dismissNotice, notify, notifyAction, notifySticky, stickyRaise } from '@/lib/notify';
+import { type AudioStats, cleanName, createHostKey, createSession, END_WAIT_MS, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
+import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
+import { readTypedText } from '../editor-typed-text';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
+import { DECK_TOO_BIG, MAX_DECK_BYTES } from './deck-size';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
-import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
-import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { liveTransport } from './live-transport';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
@@ -220,6 +220,55 @@ type Post =
 /** How long a dropped member shows as reconnecting before the chat says they left. A phone that
  *  backgrounds a tab drops its connection within seconds and comes back when the tab returns. */
 const AWAY_GRACE_MS = 60_000;
+const TOO_BIG = "That's too big for a live session (over 15 MB). It wasn't added.";
+
+const bytes = (text: string) => enc.encode(text).length;
+
+/** What still goes into a deck that is over the limit: typing, not a paste. */
+const TYPED_BYTES = 1000;
+/** Is there room for `put` in place of `gone`? */
+type Fits = (put: string, gone: () => string) => boolean;
+/** Measuring megabytes takes too long to do at every key, so this keeps an upper bound and measures only when that is over the limit. */
+export function roomIn(ytext: Y.Text): Fits {
+	let most = ytext.length * 3;
+	ytext.observe((e) => {
+		for (const d of e.delta) if (typeof d.insert === 'string') most += d.insert.length * 3;
+	});
+	return (put, gone) => {
+		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
+		most = bytes(ytext.toString());
+		if (most + put.length * 3 <= MAX_DECK_BYTES) return true;
+		const more = bytes(put) - bytes(gone());
+		// Over it already: the people in it have been told, and refusing every key would help nobody.
+		return most + more <= MAX_DECK_BYTES || (most > MAX_DECK_BYTES && more <= TYPED_BYTES);
+	};
+}
+
+type Step = Y.UndoManager['undoStack'][number];
+const textOf = (doc: Y.Doc, ds: Step['deletions'], deleted: boolean): string => {
+	let out = '';
+	doc.transact((tr) =>
+		Y.iterateDeletedStructs(tr, ds, (s) => {
+			if (s instanceof Y.Item && s.deleted === deleted && s.content instanceof Y.ContentString) out += s.content.str;
+		}),
+	);
+	return out;
+};
+/** Undo brings back text that others may have filled the room of meanwhile. */
+function guardUndo(um: Y.UndoManager, doc: Y.Doc, fits: Fits, refused: () => void): void {
+	for (const way of ['undo', 'redo'] as const) {
+		const run = um[way].bind(um);
+		um[way] = () => {
+			const step = um[`${way}Stack`].at(-1);
+			if (step && !fits(textOf(doc, step.deletions, true), () => textOf(doc, step.insertions, false))) {
+				refused();
+				// Not "nothing to undo": it is still there, and the person has been told why.
+				return step;
+			}
+			return run();
+		};
+	}
+}
 /** With the slide hidden, a "Bring everyone" stays in presence this long, then is withdrawn. */
 const SUMMON_SHOWN_MS = 6000;
 /** A "typing" post counts for this long; the typist re-sends at most every TYPING_POST_MS. */
@@ -339,7 +388,9 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
 /** How long a host that ended its session right after a reload waits for the others, to tell them. */
-const GOODBYE_MS = 15_000;
+const GOODBYE_MS = END_WAIT_MS;
+/** What someone in a session reads when the host takes them out of it. */
+const PUT_OUT = { removed: 'The host removed you, but your copy of the deck stays.', ended: 'The host ended the session, but your copy of the deck stays.' };
 const SWITCHED = 'You switched decks, so the live session ended.';
 
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
@@ -477,6 +528,8 @@ type Runtime = {
 	link: string;
 	startedAt: number;
 	ext: Extension;
+	/** Is there room for `put` in place of `gone`? */
+	fits: ReturnType<typeof roomIn>;
 	/** This browser's undo in the session: the binding's, so the Studio root's ⌘Z can reach it too, and `stopCapturing`
 	 *  splits a strip action into a step of its own. */
 	um: Y.UndoManager;
@@ -566,7 +619,14 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		keys: (s) => shell.current.keys(s),
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
-		notifySticky: (m, o) => notifySticky(m, o),
+		notifySticky: (m, o) => {
+			const up = notifySticky(m, o);
+			const raise = stickyRaise();
+			return () => {
+				if (stickyRaise() === raise) dismissNotice(up);
+			};
+		},
+		stickyLive: () => stickyRaise() > 0,
 		rerender,
 	};
 	return new LiveController(host, shell.current);
@@ -625,6 +685,10 @@ export class LiveController {
 	private readonly unsaved: Kept[] = [];
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	private offerTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Closes the notice that the last session is over: in a new session, or on another deck, it would read as news about that one. */
+	private closeOver: (() => void) | null = null;
+	/** The deck that notice is about. */
+	private overDeck: string | undefined;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
 	private boundDeck: string | null = null;
@@ -1018,7 +1082,7 @@ export class LiveController {
 			const { opened, key } = await this.openSave(save);
 			if (!opened.tokens.length) return done();
 			const session = createSession({
-				transport: trysteroTransport(save.room, opened.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN }),
+				transport: liveTransport(save.room, opened.secret),
 				// Nothing of the deck goes either way: everyone keeps the text they have.
 				doc: { encodeAll: () => Y.encodeStateAsUpdate(new Y.Doc()), applyRemote: () => {}, onLocal: () => () => {} },
 				host: { yields: true, name: save.name, key, tokens: opened.tokens, ...(opened.succession ? { succession: opened.succession } : {}), ...(opened.selfToken ? { selfToken: opened.selfToken } : {}), invite: { title: '', hostName: save.name, slides: 0, theme: '' } },
@@ -1026,7 +1090,7 @@ export class LiveController {
 			const end = () => {
 				clearTimeout(timer);
 				unsub();
-				if (session.getState().isHost) session.end();
+				if (session.getState().isHost) session.end({ wait: 0 }); // it has waited already
 				else {
 					session.leave();
 					this.host.notify('Someone else hosts the live session now, and it goes on.');
@@ -1176,8 +1240,12 @@ export class LiveController {
 			return rt?.session.getState().members.find((m) => m.client === client)?.id;
 		};
 		const docStream = {
-			encodeAll: () => Y.encodeStateAsUpdate(doc),
+			encodeAll: () => yjsAll(doc),
+			have: () => yjsHave(doc),
+			since: (have: Uint8Array) => yjsSince(doc, have),
+			gap: () => yjsGap(doc),
 			applyRemote: (u: Uint8Array) => {
+				readTypedText();
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;
@@ -1200,7 +1268,7 @@ export class LiveController {
 		const key = args.key ?? null;
 		const audio = new LiveAudio(() => this.host.rerender());
 		this.audio = audio;
-		const transport = trysteroTransport(args.room, args.secret, { relayUrls: LIVE_RELAYS, turnConfig: LIVE_TURN });
+		const transport = liveTransport(args.room, args.secret);
 		this.timeline = () => transport.timeline?.() ?? [];
 		this.pairs = () => transport.pairs?.().catch(() => []) ?? Promise.resolve([]);
 		const session = createSession({
@@ -1213,6 +1281,11 @@ export class LiveController {
 			}, drop: (from) => audio.dropRemote(from) },
 			transport: transport,
 			doc: docStream,
+			onResend: (to) => {
+				if (!rt) return;
+				if (rt.session.getState().isHost) this.bring(to, rt);
+				else if (to === this.hostId()) this.catchUp();
+			},
 			awareness: awStream,
 			...(args.host && key ? { host: { name: args.host.name, key, tokens: args.host.tokens, ...(args.host.succession ? { succession: args.host.succession } : {}), ...(args.host.selfToken ? { selfToken: args.host.selfToken } : {}), invite: { title: d.deckTitle, hostName: args.host.name, slides: d.slideCount, theme: this.inviteTheme() } } } : { hostFingerprint: args.hostFingerprint }),
 			...(args.token ? { token: args.token } : {}),
@@ -1223,17 +1296,34 @@ export class LiveController {
 		// The binding brings its own undo manager, scoped to THIS browser's changes, in place of
 		// CodeMirror's history (which would put everyone's edits on your undo stack).
 		const um = new Y.UndoManager(ytext);
-		const ext = [yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
+		// Only what is added here is measured: a co-editor's text was, on their side, and taking text out always goes.
+		const fits = roomIn(ytext);
+		const refuseTooBig = EditorState.changeFilter.of((tr) => {
+			if (!tr.docChanged || tr.annotation(ySyncAnnotation) !== undefined || tr.changes.newLength <= tr.changes.length) return true;
+			let put = '';
+			let gone = '';
+			const was = tr.startState.doc;
+			tr.changes.iterChanges((from, to, _c, _d, text) => {
+				put += text.toString();
+				if (to > from) gone += was.sliceString(from, to);
+			});
+			if (fits(put, () => gone)) return true;
+			this.host.notify(TOO_BIG);
+			return false;
+		});
+		guardUndo(um, doc, fits, () => this.host.notify(TOO_BIG));
+		const ext = [refuseTooBig, yCollab(ytext, aw, { undoManager: um }), keymap.of(yUndoManagerKeymap), EditorView.updateListener.of((u) => this.checkLink(u))];
 		// The LINK's fingerprint: a host that took over signs with its own key, certified by the link's.
 		const fingerprint = args.host?.succession?.fingerprint ?? key?.fingerprint ?? (args.hostFingerprint as string);
 		// The link is this page's address WITHOUT its query: a query can carry anything the host's
 		// address bar happened to hold (inversion round 2, item 6).
-		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, disposers: [], release: args.release ?? null };
+		rt = { session, view: presence.view, doc, ytext, aw, room: args.room, secret: args.secret, link: formatLink(location.origin + location.pathname, { room: args.room, secret: args.secret, host: fingerprint }), startedAt: args.startedAt ?? Date.now(), ext, fits, um, key, owner, chatN: 0, ...newSid(args.room), gotDoc: !!args.host, disposers: [], release: args.release ?? null };
 		rt.disposers.push(() => {
 			rt?.release?.();
 			if (rt) rt.release = null;
 		});
 		this.rt = rt;
+		this.dropOver();
 		// A session started in a tab that already chose what to hide (a reload, or a second session): make the presence match.
 		if (!(this.share.cursor && this.share.slide && this.share.typing && this.share.doing)) this.applyShare();
 		else this.publishDoing(d);
@@ -1281,14 +1371,7 @@ export class LiveController {
 							this.floorFrom.delete(to);
 							this.sinceAt.delete(to);
 							this.later(() => {
-								if (this.rt !== r) return;
-								// The records first: a look naming a shared theme is taken only once its record is here.
-								this.sendRecords(to);
-								// Every shared comment, before the newcomer can act on any.
-								for (const list of chunksWithin([...this.cmts.values()], HISTORY_BYTES / 2)) this.post({ k: 'cmts', list }, to);
-								this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, ...(this.look ? { look: this.look } : {}) }, to);
-								// A presentation in progress: the newcomer joins it where it is.
-								if (this.presentingToAll) this.post({ k: 'present', on: true, ...transportPost(this.transport) }, to);
+								if (this.rt === r) this.bring(to, r);
 							}, 400);
 						}
 						// A newcomer learns whether our microphone is on (who is speaking it measures itself).
@@ -1356,6 +1439,7 @@ export class LiveController {
 					this.sys('You can now only view, so your unsent messages were not sent.');
 				}
 				// The host is back (its link returned): catch up, and send what waited.
+				if (s.tooBig && !prev.tooBig) this.sayTooBig();
 				if (!s.isHost && s.stage === 'live' && prev.hostAway && !s.hostAway) this.catchUp();
 				if (s.token && s.token !== prev.token) {
 					const tok = s.token;
@@ -1879,11 +1963,35 @@ export class LiveController {
 			return;
 		}
 		if (s.stage === 'removed' || s.stage === 'ended') {
-			if (from === 'live' || this.bound) this.host.notify(s.stage === 'removed' ? 'The host removed you, but your copy of the deck stays.' : 'The host ended the session, but your copy of the deck stays.');
+			if (from === 'live' || this.bound) this.sayOver(PUT_OUT[s.stage]);
+			else if (s.stage === 'ended') this.sayOver('The host has ended this session.'); // back from a reload of their own
 			this.teardown('leave');
 			return;
 		}
 		if (s.stage === 'denied' || s.stage === 'full') clearJoinIntent();
+	}
+
+	/**
+	 * Tell a guest that their session is over, and leave it up until they close it: they may be looking elsewhere, and nothing
+	 * else on the screen says why. There is one place for a notice that stays, and whatever waits there matters more ("Couldn't
+	 * save a deck", text that reached nobody): then this one passes.
+	 */
+	private sayOver(message: string) {
+		if (this.unsaved.length || this.host.stickyLive?.() || !this.host.notifySticky) this.host.notify(message);
+		else {
+			this.overDeck = this.boundDeck ?? this.deps.deckId;
+			this.closeOver = this.host.notifySticky(message, {});
+		}
+	}
+
+	/** Another deck opened after `from`. A guest told just as they got in sees the shared deck open only after the notice: that is not leaving it. */
+	private leftOverDeck(from: string) {
+		if (from === this.overDeck && this.deps.deckId !== from) this.dropOver();
+	}
+
+	private dropOver() {
+		this.closeOver?.();
+		this.closeOver = null;
 	}
 
 	/** A guest opens the linked copy once it is admitted AND the host's document has arrived. */
@@ -1930,6 +2038,7 @@ export class LiveController {
 		}
 		const prev = this.deps;
 		this.deps = deps;
+		this.leftOverDeck(prev.deckId);
 		this.resumeHeldHost();
 		const r = this.rt;
 		const s = r?.session.getState();
@@ -2131,13 +2240,15 @@ export class LiveController {
 	 * the slide it put in, took out or moved.
 	 */
 	private write(on: string, next: string, who = '', known?: Known): boolean {
+		readTypedText();
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
-		const view = this.carry.viewOf(on);
-		// From before the session, or older than anything on screen: the words around the change say where it goes.
-		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
-		const placed = this.landing ? null : (view?.placeKnown(next, !who, known) ?? (edit && { edits: [edit], after: null }));
+		if (next.length > on.length && !r.fits(next, () => on)) {
+			this.host.notify(TOO_BIG);
+			return false;
+		}
+		const placed = this.landing ? null : this.place(r, on, next, !who, known);
 		if (!placed) {
 			this.refused(who);
 			return false;
@@ -2145,6 +2256,18 @@ export class LiveController {
 		if (placed.edits.length) this.push(r, placed.edits, next);
 		if (placed.after) this.carry.wrote(who, placed.after);
 		return true;
+	}
+
+	private sayTooBig() {
+		this.host.notifySticky?.(DECK_TOO_BIG.message, { description: DECK_TOO_BIG.description, type: 'warning' });
+	}
+
+	/** Where the change from `on` to `next` goes in the shared text, or null. `once`: no writer that shows `next` itself. */
+	private place(r: Runtime, on: string, next: string, once: boolean, known?: Known) {
+		const view = this.carry?.viewOf(on);
+		// From before the session, or older than anything on screen: the words around the change say where it goes.
+		const edit = view ? (once ? onMovedSlide(view, r.ytext.toString(), next) : null) : rebase(on, next, r.ytext.toString());
+		return view?.placeKnown(next, once, known) ?? (edit && { edits: [edit], after: null });
 	}
 
 	/** A click made on the text on screen, or on `on`, as the newest text with it in, or null when it is refused (session-click.ts). `make` runs
@@ -2170,10 +2293,10 @@ export class LiveController {
 	}
 
 	/** Written slide `i` of `text`, as its number in the newest shared text: -1 when a co-editor deleted it. */
-	private slideNow(i: number, text = this.screen): number {
+	private slideNow(i: number, text = this.screen, quiet = false): number {
 		const view = this.carry?.viewOf(text);
 		const at = view && this.carry ? slideIn(view, this.carry.newest, i) : null;
-		if (at === null) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
+		if (at === null && !quiet) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
 		return at ?? -1;
 	}
 
@@ -2364,7 +2487,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => (readTypedText(), !!r.um.undo()), redo: () => (readTypedText(), !!r.um.redo()), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the
@@ -2449,6 +2572,17 @@ export class LiveController {
 			},
 			() => {},
 		);
+	}
+
+	/** Host: give one member everything that is shared beside the deck, as it stands: on joining, and after a message was lost. */
+	private bring(to: string, r: Runtime) {
+		// The records first: a look naming a shared theme is taken only once its record is here.
+		this.sendRecords(to);
+		// Every shared comment, before the newcomer can act on any.
+		for (const list of chunksWithin([...this.cmts.values()], HISTORY_BYTES / 2)) this.post({ k: 'cmts', list }, to);
+		this.post({ k: 'tip', seq: this.seq, startedAt: r.startedAt, ...(this.look ? { look: this.look } : {}) }, to);
+		// A presentation in progress: the newcomer joins it where it is.
+		if (this.presentingToAll) this.post({ k: 'present', on: true, ...transportPost(this.transport) }, to);
 	}
 
 	private post(p: Post, to?: string) {
@@ -3157,7 +3291,7 @@ export class LiveController {
 		const people: LivePerson[] = s.members.map((m) => {
 			const st = byPeer.get(m.id);
 			const me = m.id === s.selfId;
-			return { id: m.id, name: m.name, color: m.color, role: m.role, me, slide: me ? this.deps.activeSlide : (st?.slide ?? null), ...(!me && st?.slideHidden ? { slideHidden: true } : {}), ...(!me && st?.doing ? { doing: st.doing } : {}), ...(!me && this.rt ? this.placeOfPeer(m.id) : {}), editing: !!st?.editingAt && this.now - st.editingAt < TYPING_MS && st.editingAt < this.now + 5000, mic: this.micOf(m.id, me), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) ? { volume: this.audio.volume(m.id) } : {}), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) && Object.keys(this.quality[m.id] ?? {}).length ? { quality: this.quality[m.id] } : {}), ...(!me && this.paths[m.id] ? { link: { kind: linkKind(this.paths[m.id]), detail: `${this.paths[m.id].local}→${this.paths[m.id].remote} (${this.paths[m.id].protocol})` } } : {}) };
+			return { id: m.id, name: m.name, color: m.color, role: m.role, me, slide: me ? this.deps.activeSlide : (st?.slide ?? null), ...(!me && st?.slideHidden ? { slideHidden: true } : {}), ...(s.stuck.includes(m.id) ? { stuck: true } : {}), ...(!me && st?.doing ? { doing: st.doing } : {}), ...(!me && this.rt ? this.placeOfPeer(m.id) : {}), editing: !!st?.editingAt && this.now - st.editingAt < TYPING_MS && st.editingAt < this.now + 5000, mic: this.micOf(m.id, me), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) ? { volume: this.audio.volume(m.id) } : {}), ...(!me && this.audio?.inCall && this.audio.hasStream(m.id) && Object.keys(this.quality[m.id] ?? {}).length ? { quality: this.quality[m.id] } : {}), ...(!me && this.paths[m.id] ? { link: { kind: linkKind(this.paths[m.id]), detail: `${this.paths[m.id].local}→${this.paths[m.id].remote} (${this.paths[m.id].protocol})` } } : {}) };
 		});
 		for (const [k, a] of this.away) {
 			if (!people.some((p) => p.name === a.name && p.color === a.color)) people.push({ id: `away:${k}`, name: a.name, color: a.color, role: a.role === 'host' && s.members.some((m) => m.role === 'host') ? 'edit' : a.role, slide: null, editing: false, mic: 'off', away: true });

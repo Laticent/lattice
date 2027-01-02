@@ -261,6 +261,14 @@ h3 {
 	line-height: 1.08;
 	margin: 0;
 }
+/* A title that ends in "…" hides what its box does not hold, and the line above is lower than the font: the tails of g, p
+   and y were cut by up to 0.11em. The box grows over them, and the equal negative margin leaves the layout as it was. */
+h1.truncate,
+h2.truncate,
+h3.truncate {
+	padding-block: 0.15em;
+	margin-block: -0.15em;
+}
 /* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
    narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this
    unlayered h2 rule beats any Tailwind class on the element. */
@@ -449,7 +457,10 @@ html[data-device-tier='lite'] *::after {
 .st-every { font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 600; color: var(--text-heading); }
 .st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
 .st-rooms a { font-weight: 600; color: var(--accent); }
-/* The footer's doors: three FAQ answers, the developer door, the Feybon Studio Desktop waitlist. */
+.cl-fine { display: grid; gap: 8px; line-height: 1.5; }
+.cl-fine p { margin: 0; text-wrap: balance; }
+.cl-fine a { font-weight: 600; }
+/* The footer's doors: three FAQ answers and the Feybon Studio Desktop waitlist. */
 /* One column no wider than the page: left to size itself, the track took the email field's full
  * width, and the footer scrolled sideways in a window narrower than the field and its button. */
 .st-footdoors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }

@@ -13,6 +13,8 @@ export const TAG_CONTROL = 0;
 export const TAG_DOC = 1;
 export const TAG_AWARENESS = 2;
 export const TAG_POST = 3;
+/** What a member has of the document, and what it lacks (heal.ts). A Tavola from before it ignores the tag. */
+export const TAG_HAVE = 4;
 
 /** Bumped on any incompatible change; a peer ignores a hello from another version.
  *  2 (2026-10-07): succession — hellos carry a cert chain, and the host role can move. */
@@ -162,7 +164,7 @@ export function cleanName(name: string): string {
 }
 
 /** The invite is shown in a stranger's lobby before anything is verified about them: keep it short. */
-function cleanInvite(i: Invite): Invite {
+export function cleanInvite(i: Invite): Invite {
 	return { title: i.title.slice(0, 120), hostName: cleanName(i.hostName), ...(typeof i.slides === 'number' && Number.isFinite(i.slides) ? { slides: Math.max(0, Math.floor(i.slides)) } : {}), ...(typeof i.theme === 'string' ? { theme: i.theme.slice(0, 40) } : {}) };
 }
 

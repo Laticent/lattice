@@ -1,4 +1,4 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Locator } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
 import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, pressAcrossPopoverClose, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
@@ -187,8 +187,11 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 	await shot(page, `chat-chip-${page.viewportSize()?.width}`);
 
 	await chip.click();
+	const search = page.getByRole('searchbox', { name: 'Search OpenRouter models' });
+	// With a mouse the menu opens in its search, ready to type.
+	if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) await expect(search).toBeFocused();
 	await page.getByRole('tab', { name: 'All', exact: true }).click();
-	await page.getByRole('searchbox', { name: 'Search OpenRouter models' }).fill('Big');
+	await search.fill('Big');
 	// A click, not `check()`: picking closes the popover, so the radio can be gone before `check()` reads it back
 	// (it timed out that way under load). The chip below is the proof the pick took.
 	await page.getByRole('radio', { name: /Big Model/ }).click();
@@ -236,6 +239,51 @@ test('@crosswidth @webkit-tablet @gecko a press on the message box while the cos
 	await expect(opener).toBeFocused();
 });
 
+// A phone held sideways shows the slide alone, but a chat opened upright stays open through the turn. Its screen is about
+// 340 px high: the model menu ran 160 px past the foot of it and did not scroll, so no model could be picked. Every panel
+// the chat opens there keeps inside the screen, and its last control can be reached.
+async function chatOnItsSide(page: Page) {
+	test.skip(!isPhone(page), 'a phone only: wider screens keep their own layout sideways');
+	const { panel } = await openMockedChat(page);
+	await page.setViewportSize({ width: 874, height: 338 });
+	return panel;
+}
+async function fitsTheScreen(panel: Locator, name: string) {
+	await expect(panel).toBeVisible({ timeout: 15_000 });
+	// Asked together, and again until it holds: a panel that fills in after it opens (the model list) moves its own foot.
+	await expect
+		.poll(
+			() =>
+				panel.evaluate((el) => {
+					const box = el.getBoundingClientRect();
+					for (const e of [el, ...el.querySelectorAll('*')]) if (getComputedStyle(e).overflowY === 'auto') e.scrollTop = e.scrollHeight;
+					const last = [...el.querySelectorAll('button, a, input')].filter((e) => e.getClientRects().length).pop()?.getBoundingClientRect();
+					return { onScreen: box.top >= -1 && box.bottom <= window.innerHeight + 1, footInPanel: !last || (last.top >= box.top - 1 && last.bottom <= box.bottom + 1) };
+				}),
+			{ message: `${name} is on the screen, down to its last control`, timeout: 15_000 },
+		)
+		.toEqual({ onScreen: true, footInPanel: true });
+}
+test('@webkit-phone @phone-smoke turned sideways with the chat open, the model menu fits the screen and a model can be picked', async ({ page }) => {
+	const panel = await chatOnItsSide(page);
+	await page.getByTestId('chat-model-chip-name').click();
+	// Not its search field: that raised the keyboard over the list, which left one row of it on an iPhone (#4421's rule).
+	await expect(panel).toBeFocused();
+	await fitsTheScreen(panel, 'the model menu');
+	await page.getByRole('tab', { name: 'All', exact: true }).click();
+	await page.getByRole('radio', { name: /Big Model/ }).click();
+	await expect(page.getByTestId('chat-model-chip-name')).toHaveText(/Big Model/);
+});
+test('@webkit-phone turned sideways with the chat open, the cost and Library panels fit the screen', async ({ page }) => {
+	const panel = await chatOnItsSide(page);
+	await page.getByRole('button', { name: /^Chat metrics:/ }).click();
+	await fitsTheScreen(panel, 'the cost panel');
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	await page.getByRole('button', { name: 'Attach from your Library' }).click();
+	await fitsTheScreen(panel, 'the Library panel');
+});
+
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every source: a saved provider and the on-device models', async ({ page }) => {
 	// The key store logs every path that removes a key or refuses to (`[feybon-key] …`). WebKit once
 	// read "needs a key" here after the source switch (followups 3079-p2): a failure carries the trace.
@@ -269,6 +317,45 @@ async function chipReachesEverySource(page: Page) {
 	await expect(chip).toHaveText('Test Model');
 	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', model: 'test/model' });
 }
+
+// The session figure came 0.1 to 0.4 s after the chip and pushed it 63 px to the left. A press begun in between ended
+// beside the chip and opened nothing. Every change to the page is recorded, so no moment has to be hit.
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the model chip holds still from its first frame, and as the figure grows', async ({ page }) => {
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await mockOpenRouter(page);
+	await gotoStudio(page);
+	await page.evaluate(() => {
+		const w = window as unknown as { __chip: string[] };
+		w.__chip = [];
+		const look = () => {
+			const chip = document.querySelector('[data-testid="chat-model-chip-name"]')?.closest('button');
+			// A sheet slides in and the chip moves with it: measured from the sheet's own edge. A docked panel stands at once.
+			const edge = chip?.closest('[role="dialog"], aside, section')?.getBoundingClientRect().right ?? 0;
+			const seen = chip ? `${Math.round(edge - chip.getBoundingClientRect().right)} px from the edge, figure ${!!chip.parentElement?.querySelector('[aria-label^="Chat metrics:"]')}` : '';
+			if (seen && w.__chip.at(-1) !== seen) w.__chip.push(seen);
+		};
+		new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+	});
+	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
+	const chip = page.getByTestId('chat-model-chip-name');
+	// The name from the catalog: the model module has loaded and answered.
+	await expect(chip).toHaveText('Test Model');
+	expect(await page.evaluate(() => (window as unknown as { __chip: string[] }).__chip)).toEqual([expect.stringMatching(/figure true$/)]);
+	const figure = page.getByRole('button', { name: /^Chat metrics:/ });
+	// Both measured in one step: on a phone the sheet may still be sliding up.
+	const grown = await figure.getByText('$0.00').evaluate((e) => {
+		const buttons = [e.closest('button'), document.querySelector('[data-testid="chat-model-chip-name"]')?.closest('button')];
+		const boxes = () => JSON.stringify(buttons.map((b) => b?.getBoundingClientRect()));
+		const before = boxes();
+		e.textContent = '$40.00'; // 0 is the widest digit
+		return { before, after: boxes() };
+	});
+	expect(grown.after).toBe(grown.before);
+	// One pixel apart: the figure's focus outline stays inside its own button.
+	await page.keyboard.press('Tab');
+	await figure.focus();
+	expect(await figure.evaluate((e) => `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineOffset}`)).toBe('solid -2px');
+});
 
 // The chip's popover prices a turn once the model catalog lands, in rows ABOVE the source switch.
 // If those rows arrive between a press and its release, the switch slides away under the pointer:

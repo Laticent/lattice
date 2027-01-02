@@ -71,8 +71,10 @@ export type LiveHost = {
 	keepCopy?: (source: string, deckId?: string) => string | undefined;
 	notify: (message: string) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
-	/** Stays until the person closes it or presses its button. */
-	notifySticky?: (message: string, opts: { label: string; onClick: () => void }) => void;
+	/** Stays until the person closes it or presses its button. Returns what closes it, if it is still the one up. */
+	notifySticky?: (message: string, opts: { label?: string; onClick?: () => void; description?: string; type?: 'warning' }) => () => void;
+	/** Whether such a notice is up now, whoever raised it: another would take its place. */
+	stickyLive?: () => boolean;
 	rerender: () => void;
 	/** Each front-matter key's text (deck-reset.ts). Passed in: importing it here would move it out of the Studio's own chunk,
 	 *  and the page would load more at startup. */
@@ -98,7 +100,7 @@ export type LiveHost = {
 };
 
 /** What the shell hands the session each render: its state, and what the session may do to it. */
-export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction' | 'notifySticky'>;
+export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction' | 'notifySticky' | 'stickyLive'>;
 
 /** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are all on screen. */
 export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, exact?: 'exact') => T;
@@ -107,11 +109,11 @@ export type Click = (text: string, now: Placer) => string | null;
 /** `click` makes a click aimed at `on` again on the newest text (session-click.ts), null when that is refused, and
  *  `mergeTerms` puts a saved Terms list over it. `write` puts a Studio change into the shared text: `next`, made on the text `on`, where `known` names the slide it put in, took out or moved (live-controller.ts). `shows` is the
  *  text on screen, `slideNow` the number a slide on it has in the newest text (-1 when it is gone, which the session has
- *  then said), `pin` keeps a text a gallery opened on, and `catchUp` gives the slide index every shared text before `to`, one by one (text-carry.ts `between`). */
+ *  then said, unless `quiet`), `pin` keeps a text a gallery opened on (one for each `who`), and `catchUp` gives the slide index every shared text before `to`, one by one (text-carry.ts `between`). */
 /** `undo` / `redo` step this browser's own changes in the session (the binding's Y.UndoManager), for
  *  the Studio root's ⌘Z when focus is outside the editor (Filo note §6.2). */
 /** What the editor needs to bind to the shared text. `key` changes when it must rebuild. */
-export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string, known?: Known) => boolean; shows: () => string; click: (make: Click, loose?: boolean, on?: string) => string | null; mergeTerms: (now: string, on: string, entries: Iterable<[string, TermEntry]>) => string | null; slideNow: (i: number, text?: string) => number; pin: (text: string) => void; catchUp: (hub: FocusHub, to: string) => void };
+export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string, known?: Known) => boolean; shows: () => string; click: (make: Click, loose?: boolean, on?: string) => string | null; mergeTerms: (now: string, on: string, entries: Iterable<[string, TermEntry]>) => string | null; slideNow: (i: number, text?: string, quiet?: boolean) => number; pin: (text: string, who?: string) => void; catchUp: (hub: FocusHub, to: string) => void };
 
 const read = (s: Storage, k: string): string | null => {
 	try {

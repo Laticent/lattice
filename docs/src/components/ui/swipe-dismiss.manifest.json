@@ -37,7 +37,9 @@
     "npm": [],
     "ui": []
   },
-  "cssVars": [],
+  "cssVars": [
+    "--sheet-scrolls"
+  ],
   "themeColors": [],
   "props": [
     {

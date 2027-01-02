@@ -1,9 +1,11 @@
 import { ChevronDown, Cloud, Cpu, KeyRound, Settings2 } from 'lucide-react';
 import * as React from 'react';
 import { readLedger } from '@/components/studio/ai/spend.js';
+import { raisesTouchKeyboard } from '@/components/ui/focus-return';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { modelDisplayName, nameFromId } from '@/lib/model-name';
+import { isRetired } from '@/lib/model-retired.js';
 import { openRouterKeyHint, providerKeyHint } from '@/lib/openrouter-key.js';
 import { providerLabel } from '@/lib/provider-registry.js';
 import { cn } from '@/lib/utils';
@@ -56,6 +58,11 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	}, []);
 
 	const cloud = status.generation === 'openrouter';
+	// The same answer before the model module has loaded: a cloud model that still exists is chosen and a key for
+	// it is stored (mastro-seed.ts). The figure stands from the first frame on it. Arriving 0.1 to 0.4 s later it pushed the
+	// chip 63 px to the left under a press, and the press opened nothing (model-spine.spec.ts, "holds still").
+	const r = status.readiness;
+	const priced = cloud || (status.generation === 'floor' && r?.source === 'cloud' && (r.state === 'ready' || r.state === 'warming') && !isRetired(r.provider, r.model));
 	// The cloud chat's prompt builders load on demand (mastro.ts `loadChatAgent`); until
 	// they land the readout prices an approximation, so re-price once they arrive.
 	const [agentReady, setAgentReady] = React.useState(0);
@@ -86,9 +93,9 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	// The chip is shown for EVERY selection — on-device and not-yet-ready included — because it
 	// names who will answer. Spend metrics are a cloud matter, so they follow a ready cloud model.
 	return (
-		<span className={cn('flex min-w-0 items-center gap-2 font-sans text-[11px] normal-case tracking-normal', className)}>
-			<ModelChip status={status} priced={cloud} turnEst={cloud ? turnEst : null} usd={usd} spend={spend} onRefresh={() => setPulse((p) => p + 1)} onManageModels={onManageModels} />
-			{cloud ? <MetricsMenu spend={spend} deckId={deckId} last={last} usd={usd} messages={messages} price={status.price} compact={compact} /> : null}
+		<span className={cn('flex min-w-0 items-center gap-px font-sans text-[11px] normal-case tracking-normal', className)}>
+			<ModelChip status={status} priced={priced} turnEst={cloud ? turnEst : null} usd={usd} spend={spend} onRefresh={() => setPulse((p) => p + 1)} onManageModels={onManageModels} />
+			{priced ? <MetricsMenu spend={spend} deckId={deckId} last={last} usd={usd} messages={messages} price={status.price} compact={compact} /> : null}
 		</span>
 	);
 }
@@ -163,10 +170,12 @@ function MetricsMenu({ spend, deckId, last, usd, messages, price, compact }: { s
 					type="button"
 					aria-label={`Chat metrics: ${sessionFmt} spent this session${pct != null ? `, context ${pct}% full` : ''}`}
 					title={spend.cap > 0 ? `This session: ${sessionFmt} of your $${spend.cap.toFixed(2)} cap` : `This session: ${sessionFmt}`}
-					className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground"
+					className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-muted-foreground hover:text-foreground [--ctl-focus-offset:-2px] data-[state=open]:text-foreground"
 				>
 					{fill != null && <ContextRing fill={fill} level={ctxLevel} />}
-					<span className={cn('font-semibold', over ? 'text-[var(--fail,#b3261e)]' : warn ? 'text-[var(--warn,#9a6a00)]' : 'text-foreground')}>{sessionFmt}</span>
+					{/* Room for any figure below $100 from the start, so the chip beside it holds still as the figure grows.
+					    The room is taken from the gap between the two, not from the model's name. */}
+					<span className={cn('min-w-[5.25ch] text-right font-semibold tabular-nums', over ? 'text-[var(--fail,#b3261e)]' : warn ? 'text-[var(--warn,#9a6a00)]' : 'text-foreground')}>{sessionFmt}</span>
 					{suggest && <span className="size-1.5 shrink-0 rounded-full bg-[var(--warn,#9a6a00)]" title="This conversation is long enough that compacting may pay off" />}
 					<ChevronDown className="size-3 shrink-0" />
 				</button>
@@ -440,7 +449,14 @@ function ModelChip({ status, priced, turnEst, usd, spend, onRefresh, onManageMod
 				className="w-[min(92vw,22rem)] p-3"
 				onOpenAutoFocus={(e) => {
 					e.preventDefault();
-					requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
+					// On touch the panel takes focus, not its search. The shared popover leaves a search field its focus
+					// (focus-return.ts `focusBoxOverField`), but here the list is the point: the keyboard rose over it, and on a
+					// phone held sideways left one row. With no search field (no key saved) the panel takes focus too.
+					const box = e.currentTarget as HTMLElement;
+					requestAnimationFrame(() => {
+						const field = searchRef.current;
+						(field && !raisesTouchKeyboard(field) ? field : box).focus({ preventScroll: true });
+					});
 				}}
 			>
 				<div className="mb-3 flex flex-col gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2.5 py-2 text-[12px]">

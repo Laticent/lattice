@@ -8,7 +8,8 @@
  * See engineering/decisions/2026-07-02-docs-pwa.md for the strategy choice.
  *
  * Strategies (GET only; anything else passes straight through):
- *   • Navigations (HTML)      network-first, cache fallback, then /offline/.
+ *   • Navigations (HTML)      network-first, cache fallback, then /offline/. A server
+ *     that stays silent for PAGE_WAIT_MS counts as no network for the Studio, if it is saved whole.
  *     Fresh content always wins when online — a deploy needs no SW version bump.
  *     Query-stringed navigations are served but never cached: Cache Storage
  *     ignores Cache-Control, and the OpenRouter OAuth callback (?code=…) — or
@@ -333,13 +334,109 @@ async function holdPage(request) {
 	return response;
 }
 
-/** Network-first: fresh page when online, cached copy (or offline page) when not. */
+// A SERVER THAT TAKES THE REQUEST AND NEVER ANSWERS. On a dead connection (a train, a lost line that still looks open) no request
+// fails, so a person who has the page saved looked at a blank one for as long as the browser waits, minutes. After PAGE_WAIT_MS
+// without a first word the saved copy opens. The late answer is thrown away: shown, it would replace a page in use; stored, it
+// would be the next offline start, whose own files were never fetched. But if it is another version, the next open waits for the
+// server however long it takes, so on a slow line a person sees the older one once and not each time (`newerCame`).
+//
+// ONLY THE STUDIO, AND ONLY WITH ITS OWN FILES. A slow line can be alive, and a server that was published again no longer has the
+// old page's files: without them the page opened with no engine, where waiting showed the new one. What is stored does not say
+// by itself that a page can start (a visit can end before its engine arrives), so the Studio says it, once it has drawn a slide
+// (`noteStarted`). Every other page keeps waiting, as does one the recovery asks for (`__fresh`,
+// src/lib/stale-deploy-recovery.js): it is there to get away from the saved copy.
+const PAGE_WAIT_MS = 5000;
+/** The saved page once the server has been silent too long. Never settles when there is none to open. */
+async function savedWhenSilent(request, late) {
+	await new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS));
+	const saved = !late.answered && (await savedWhole(request).catch(() => null));
+	if (!saved || late.answered) return new Promise(() => {});
+	late.opened = true;
+	return saved;
+}
+/** The saved copy of a page, if it has started before and its own files are still saved. */
+async function savedWhole(request) {
+	if (new URL(request.url).searchParams.has('__fresh')) return null;
+	const saved = await caches.match(request, { ignoreSearch: true });
+	return saved && (await canStart(request.url, await saved.clone().text())) ? saved : null;
+}
+/** The scripts and styles a page names, by path. Their names change with what is in them, so the list also says which page it is. */
+const pageFiles = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]))];
+/** Where the note of a start is kept: in the engine's own directory, so a newer version's note replaces it (`sweepEntries`). */
+const startNote = (url, engine) => new URL(`/playground/v/${engine}/started${new URL(url).pathname}`, url).href;
+/**
+ * The Studio drew a slide: note that this page starts, if the saved copy is this page. `files` is what the page has in it. A file the
+ * browser took from its own cache never came through this worker (Firefox, after a first visit), so it is stored now.
+ */
+async function noteStarted(url, { engine, files }) {
+	const saved = await (await caches.open(PAGES)).match(url, { ignoreSearch: true });
+	const html = saved ? await saved.text() : '';
+	const own = pageFiles(html);
+	if (serverMovedOn || html.match(HASH_DIR)?.[1] !== engine || !own.every((file) => files.includes(file))) return;
+	const assets = await caches.open(ASSETS);
+	for (const file of own) {
+		const at = new URL(file, url).href;
+		if (await assets.match(at)) continue;
+		const answer = await fetch(at);
+		if (!answer.ok) return;
+		await put(ASSETS, at, answer);
+	}
+	const note = startNote(url, engine);
+	const engineFiles = (await assets.keys()).map((key) => new URL(key.url).pathname).filter((path) => path.match(HASH_DIR)?.[1] === engine && !path.includes('/started/'));
+	const text = JSON.stringify({ own, engineFiles });
+	if ((await (await assets.match(note))?.text()) !== text) await put(ASSETS, note, new Response(text));
+	if (serverMovedOn) await assets.delete(note); // a script was gone while this was written (`fileGone`)
+}
+self.addEventListener('message', (event) => {
+	if (event.data?.type === 'studio-started') event.waitUntil(noteStarted(event.source.url, event.data).catch(() => {}));
+});
+/** Whether a saved page can start from what is stored: it did so before, and every file it had then is still here. */
+async function canStart(url, html) {
+	const engine = html.match(HASH_DIR)?.[1];
+	const assets = await caches.open(ASSETS);
+	const note = engine && (await assets.match(startNote(url, engine)));
+	if (!note) return false;
+	const { own, engineFiles } = JSON.parse(await note.text());
+	if (`${own}` !== `${pageFiles(html)}`) return false;
+	const stored = new Set((await assets.keys()).map((key) => new URL(key.url).pathname));
+	return [...own, ...engineFiles].every((file) => stored.has(file));
+}
+/**
+ * The server answers, and a script of the page in use is gone from it: another version is out. A part that was never stored (Present
+ * on a phone that fetches nothing ahead) can't open in this page any more, so its Reload has to bring the new one: no saved page
+ * opens on silence until a page has started again. Only a script says so. The Studio also asks for files that may not exist, such
+ * as the dark half of a palette that has none (src/lib/theme-fetch.ts).
+ */
+let serverMovedOn = false;
+async function fileGone(url) {
+	if (!serverMovedOn && /\.m?js$/.test(new URL(url).pathname)) await forgetStarts();
+}
+/** The late answer to a page that was opened from what is saved: whether it names another engine or other files. */
+async function newerCame(answer, saved) {
+	const files = (html) => `${html.match(HASH_DIR)?.[1]} ${pageFiles(html)}`;
+	if (answer.ok && files(await answer.text()) !== files(await saved.text())) await forgetStarts();
+}
+async function forgetStarts() {
+	serverMovedOn = true;
+	const assets = await caches.open(ASSETS);
+	for (const key of await assets.keys()) if (key.url.includes('/started/')) await assets.delete(key);
+}
+
+/** Network-first: fresh page when online, cached copy (or offline page) when not, or when the server stays silent. */
 async function networkFirst(event) {
 	const held = heldPage;
 	heldPage = null;
 	if (held && held.url === event.request.url.split('#')[0]) return held.response;
+	const late = { answered: false, opened: false };
+	const ask = fetch(event.request).finally(() => (late.answered = true));
 	try {
-		const response = await fetch(event.request);
+		const response = await Promise.race([ask, savedWhenSilent(event.request, late)]);
+		if (late.opened) {
+			const saved = response.clone();
+			event.waitUntil(ask.then((answer) => newerCame(answer, saved)).catch(() => {}));
+			return response;
+		}
+		serverMovedOn &&= !response.ok; // a page of the server's own: what it starts with is there
 		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
 		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
 		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
@@ -462,6 +559,7 @@ async function cacheFirst(event, cacheName) {
 		if (read) throw e;
 		return cachedOr(event.request, e);
 	}
+	if (response.status === 404 && cacheName === ASSETS) event.waitUntil(fileGone(event.request.url));
 	if (!read && !response.ok) return cachedOr(event.request, response);
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
@@ -477,6 +575,36 @@ async function cacheFirst(event, cacheName) {
 // its address holds the time. So that one asks the network without reading the cache, which may be the very thing that failed. Only JavaScript is stored: a sign-in page of
 // some network, answered with a 200, would replace the good copy.
 const RETRY_PARAMS = ['astro-retry', 'retry'];
+// THE ENGINE'S SECOND FOLDER. A new address for `engine.js` alone does not help when one of the 50 files it imports was
+// lost: those keep their addresses, and Safari remembers that one failed until the page goes. So the engine is asked for
+// again as `/playground/r<n>/v/<hash>/...` (src/lib/engine-module.ts), where every file it imports is new to the page too. Only this
+// worker knows the folder: it answers from the stored plain copy, or the network's, and stores under the plain address alone.
+// `r<n>e<m>` is for a file lost once the engine runs, a chart's for one: there the files the engine imported are the engine's own
+// modules, from its folder `m`, so the chart registers with that engine.
+const SECOND_FOLDER = /^\/playground\/r\d+(?:e(\d+))?\/v\//;
+async function plainCopy(event, plain) {
+	const stored = await caches.match(plain);
+	if (stored) return stored;
+	const answer = await fetch(plain);
+	if (answer.ok && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, plain, answer.clone()));
+	return answer;
+}
+async function fromSecondFolder(event, url) {
+	const path = url.pathname.replace(SECOND_FOLDER, '/playground/v/');
+	const engine = SECOND_FOLDER.exec(url.pathname)[1];
+	const file = path.slice(path.lastIndexOf('/') + 1);
+	if (engine && file.startsWith('chunk-')) {
+		const { entries } = await (await plainCopy(event, new URL('chunks.json', url.origin + path).href)).json();
+		if (entries['engine.js'].includes(file)) {
+			const running = engine === '0' ? path : path.replace('/v/', `/r${engine}/v/`);
+			return new Response(`export * from ${JSON.stringify(running)};`, { headers: { 'content-type': 'text/javascript' } });
+		}
+	}
+	const answer = await plainCopy(event, new URL(path, url).href);
+	// An answer of its own: the browser takes a module's address from its answer, and the plain one would lead its imports
+	// back to the first folder.
+	return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers: answer.headers });
+}
 async function secondTry(event, url) {
 	const engine = url.searchParams.has('retry');
 	const ownCopy = () => (engine ? caches.match(event.request) : undefined);
@@ -488,6 +616,7 @@ async function secondTry(event, url) {
 	let answer;
 	try {
 		answer = await fetch(event.request);
+		if (answer.status === 404) event.waitUntil(fileGone(url));
 		if (answer.ok) {
 			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
 			return answer;
@@ -527,6 +656,10 @@ self.addEventListener('fetch', (event) => {
 	}
 
 	if (url.origin === self.location.origin) {
+		if (SECOND_FOLDER.test(url.pathname)) {
+			event.respondWith(fromSecondFolder(event, url));
+			return;
+		}
 		if (SKIP_EXTENSIONS.test(url.pathname)) return;
 		// Content-hashed assets are IMMUTABLE: the hash IS the version, so a byte change ships
 		// under a NEW path (→ a cache miss → fetched fresh). Two families qualify — OUR

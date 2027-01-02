@@ -52,6 +52,9 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequi
 	};
 	const anchorRef = React.useRef<HTMLElement | null>(anchor ?? null);
 	anchorRef.current = anchor ?? null;
+	/** The More menu's button, kept past the close, which clears `anchor`: the trigger is hidden then and cannot take focus back. */
+	const backTo = React.useRef<HTMLElement | null>(null);
+	if (anchor) backTo.current = anchor;
 	// Read once per slide text, not once per render: the shell re-renders on every edit, and a slide that holds a phone
 	// photo is megabytes of text.
 	const classTokens = React.useMemo(() => getClassTokens(chunk), [chunk]);
@@ -76,7 +79,19 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequi
 					</button>
 				</PopoverTrigger>
 			</Tip>
-			<PopoverContent align="end" aria-label="Reshape slide: pick a look" className="w-[min(94vw,720px)] p-3">
+			<PopoverContent
+				align="end"
+				aria-label="Reshape slide: pick a look"
+				className="w-[min(94vw,720px)] p-3"
+				onCloseAutoFocus={(e) => {
+					const at = backTo.current;
+					backTo.current = null;
+					// Only focus nobody holds: a press elsewhere meanwhile keeps its own (ui/popover.tsx).
+					if (!at?.isConnected || document.activeElement !== document.body) return;
+					e.preventDefault();
+					at.focus({ preventScroll: true });
+				}}
+			>
 				<div className="mb-2 flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
 					<Shapes className="size-3 text-[var(--accent)]" />
 					Reshape <span className="text-[var(--text-heading)]">{component || 'slide'}</span> › pick a look

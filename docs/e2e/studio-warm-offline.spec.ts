@@ -6,7 +6,7 @@ import JSZip from 'jszip';
 import { keepNotices } from './notices';
 import { probeZip } from './probe-package';
 import { cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
-import { CHROME, openSettings, settingsSection, waitForStudioPaint } from './studio-fixture';
+import { CHROME, openSettings, setCodeEditorContent, settingsSection, waitForStudioPaint } from './studio-fixture';
 import { restoreAndReload } from './workspace-restore';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
@@ -228,8 +228,8 @@ const diagramDrawsOffline = async ({ page }: { page: Page }) => {
 		// focus(), not click(): offline on Gecko, Playwright's mouse input hangs once serve-dist's server is closed, even on
 		// the bare /offline/ page (the keyboard still works). studio-preview-sync.spec.ts covers the click online.
 		await editor.focus();
-		await page.keyboard.press('ControlOrMeta+a');
-		await page.keyboard.insertText('# Flow\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```\n');
+		// The helper, never a bare select-all and insert: see engineering/gotchas/browser-engine.md, "typing over a selection".
+		await setCodeEditorContent(page, 'Deck source', '# Flow\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```\n');
 		// Read the live frame through the page, not a contentFrame() locator: on Firefox the preview re-inserts its frame
 		// to keep the service worker (docs/src/lib/srcdoc-write.js), and Playwright's Firefox frame tree does not follow it.
 		const liveState = () =>

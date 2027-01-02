@@ -1,28 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { yStream } from '@/test/y-stream';
 import { createHostKey, type HostKey, signCert, signHello, tokenId, verifyChain } from './hostkey';
 import { formatLink, mintLink, parseFragment, toBase64Url } from './link';
 import { createMemoryNetwork, type MemoryNetwork } from './memory';
 import { type Control, cleanName, decodeControl, encodeControl, frame, PROTOCOL_VERSION, TAG_AWARENESS, TAG_DOC, TAG_POST } from './protocol';
-import { createSession, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, type Session, type SessionOptions, uniqueClients } from './session';
-import { type Clock, linkKind, type Stream, type Transport } from './types';
+import { createSession, END_WAIT_MS, HANDOFF_GRACE_MS, HOST_POLL_MS, MAX_POLL_ROUNDS, MAX_WAITING, type Session, type SessionOptions, uniqueClients } from './session';
+import { type Clock, linkKind, type Transport } from './types';
 
 // Every test runs whole sessions over the in-memory network, with a real Yjs document as the
 // stream, so the gate is tested against the bytes the Studio will actually send.
-
-function yStream(doc: Y.Doc): Stream {
-	return {
-		encodeAll: () => Y.encodeStateAsUpdate(doc),
-		applyRemote: (u) => Y.applyUpdate(doc, u, 'remote'),
-		onLocal(cb) {
-			const h = (u: Uint8Array, origin: unknown) => {
-				if (origin !== 'remote') cb(u);
-			};
-			doc.on('update', h);
-			return () => doc.off('update', h);
-		},
-	};
-}
 
 /** A clock the test advances by hand. */
 function fakeClock(start = 0): Clock & { advance(ms: number): void } {
@@ -1049,6 +1036,121 @@ describe('succession: a regency while the host is away (2026-10-07)', () => {
 			await settle(net);
 			for (const p of [a, c]) expect(p.s.getState().stage).toBe(takenOver ? 'live' : 'ended');
 		}
+	});
+
+	/** Counts how often `p` leaves the room. */
+	const leaves = (p: { t: Transport }) => {
+		const n = { left: 0 };
+		const leave = p.t.leave;
+		p.t.leave = () => {
+			n.left++;
+			return leave();
+		};
+		return n;
+	};
+
+	// A host that ends just after its own reload, or while a member's link is down, reached only whoever was connected at
+	// that moment: the others stayed "live", and the heir took the ended session over.
+	it('end() also reaches a member whose link is down, when it comes back, and its heir never takes over', async () => {
+		const { net, clock, h, a, c } = await trio();
+		net.cut(h.t.selfId, a.t.selfId);
+		await settle(net);
+		h.s.end();
+		await settle(net);
+		expect(c.s.getState().stage).toBe('ended');
+		expect(a.s.getState().stage).toBe('live');
+		await until(net, clock, END_WAIT_MS - 2000);
+		// Whoever finds the link now is turned away at once, not told that somebody was asked to let them in.
+		const stranger = guest(net, { clock, autoKnockName: 'Eve' });
+		await settle(net);
+		expect(stranger.s.getState().stage).toBe('denied');
+		net.heal(h.t.selfId, a.t.selfId);
+		await settle(net);
+		expect(a.s.getState().stage).toBe('ended');
+		await until(net, clock, ROUND);
+		expect(a.s.getState().isHost).toBe(false);
+	});
+
+	it('a host back from a reload that ends before anyone is back tells each of them, then goes', async () => {
+		const { net, clock, h, a, c } = await trio();
+		const tokens = h.s.exportTokens();
+		const { key: _k, selfToken, ...succession } = h.s.succession() as NonNullable<ReturnType<Session['succession']>>;
+		net.drop(h.t.selfId);
+		await settle(net);
+		const back = host(net, { clock, host: { name: 'Sharmarke', invite: { title: 'Q3', hostName: 'Sharmarke' }, key: KEY, tokens, selfToken, succession } });
+		back.s.end();
+		await settle(net);
+		for (const p of [a, c]) expect(p.s.getState().stage).toBe('ended');
+		// Both are told, so it does not wait out the rest.
+		const n = leaves(back);
+		await until(net, clock, 1000);
+		expect(n.left).toBe(1);
+	});
+
+	it('end() goes half a second later when everyone is there', async () => {
+		const { net, clock, h } = await trio();
+		const n = leaves(h);
+		h.s.end();
+		await settle(net);
+		expect(n.left).toBe(0);
+		await until(net, clock, 1000);
+		expect(n.left).toBe(1);
+	});
+
+	// A link can be dead for ten seconds and more before the transport says so.
+	it('end() reaches a member on a dead link nobody has noticed yet', async () => {
+		const { net, clock, h, a } = await trio();
+		const send = h.t.send;
+		h.t.send = (data, to) => (to === a.t.selfId ? undefined : send(data, to));
+		h.s.end();
+		await until(net, clock, 5000);
+		expect(a.s.getState().stage, 'witness: it did not hear the first one').toBe('live');
+		net.cut(h.t.selfId, a.t.selfId);
+		await settle(net);
+		h.t.send = send;
+		net.heal(h.t.selfId, a.t.selfId);
+		await settle(net);
+		expect(a.s.getState().stage).toBe('ended');
+	});
+
+	// Lost within moments of `end`, which looks as if it was heard. While the host is still there, the answer is the truth,
+	// not that it refuses them. And a link the transport replaces without a word is greeted again.
+	it.each(['lost a moment later', 'replaced without a word'])('end() is told again to a member whose link was %s', async (how) => {
+		const { net, clock, h, a, c } = await trio();
+		net.cut(h.t.selfId, c.t.selfId); // so the host has somebody to wait for
+		await settle(net);
+		const send = h.t.send;
+		h.t.send = (data, to) => (to === a.t.selfId ? undefined : send(data, to));
+		h.s.end();
+		await until(net, clock, 1000);
+		expect(a.s.getState().stage, 'witness: it did not hear the first one').toBe('live');
+		h.t.send = send;
+		if (how === 'replaced without a word') {
+			net.announce(a.t.selfId, h.t.selfId, 'leave');
+			await settle(net);
+			net.announce(a.t.selfId, h.t.selfId, 'join');
+			net.announce(h.t.selfId, a.t.selfId, 'join');
+		} else {
+			net.cut(h.t.selfId, a.t.selfId);
+			await settle(net);
+			net.heal(h.t.selfId, a.t.selfId);
+		}
+		await settle(net);
+		expect(a.s.getState().stage).toBe('ended');
+	});
+
+	it('end() stops waiting for a member who never comes back', async () => {
+		const { net, clock, h, a } = await trio();
+		net.cut(h.t.selfId, a.t.selfId);
+		await settle(net);
+		const n = leaves(h);
+		h.s.end();
+		await until(net, clock, END_WAIT_MS - 1000);
+		expect(n.left).toBe(0);
+		await until(net, clock, 2000);
+		expect(n.left).toBe(1);
+		// Longer than the grace, and the heir would take the session over before it hears that it is over.
+		expect(END_WAIT_MS).toBeLessThan(HANDOFF_GRACE_MS);
 	});
 
 	it('a first host whose tab was frozen (links come back, no reload) takes the session back the same way', async () => {

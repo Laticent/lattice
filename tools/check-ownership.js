@@ -9358,11 +9358,20 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
     file: 'lib/core/slide-camera.mjs',
     reads: ['text'],
-    sinks: { 'css-url': 2, 'property': 3, 'set-attribute': 3 },
+    sinks: { 'css-url': 2, 'property': 2, 'set-attribute': 4 },
     guards: 0,
     guard: 'none',
     why:
-      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The third property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it.',
+      'The slide camera rasterizes a clone of a finished slide: it absolutizes addresses the slide ALREADY loads (an `<img src>`, a `url()` in a `<style>`, whose `textContent` is the text it reads) and inlines a live canvas as a data: URL. It reads no slide text into an address and invents none. The second property write is `probeShadowAt2x`\'s `img.src`: a `data:` URL of a fixed SVG written as a literal in the file (the WebKit scaled-shadow probe, engineering/gotchas/export.md), with no slide text in it. The fourth attribute write is a small shot\'s `srcset`: the `data:` bytes of the smaller copy the camera drew itself, with its density, in place of the `src` it already wrote.',
+  },
+  {
+    file: 'lib/core/whole-draw.mjs',
+    reads: ['text'],
+    sinks: { 'attribute-template': 1, 'css-url': 4, 'property': 1 },
+    guards: 0,
+    guard: 'none',
+    why:
+      'Draws the camera\'s finished SVG image. The text it reads is a `<style>`\'s, through `cssUrlSpans`; words on the slide are never read (test/unit/core/whole-draw.test.js). It takes only `data:` addresses that a picture element, an inline style or a style sheet of that image already holds, and writes back `data:` ones: each picture a second time, percent-escaped (`inMarkup`), as its own witness, and a drawing that holds pictures once more with an empty drawing in place of each (its twin; that empty one carries the size the picture states, stripped of quotes and markup). An SVG loaded as an image runs no script and fetches nothing, and no web address can be read or written here.',
   },
   {
     file: 'lib/export/html-player.js',
@@ -9724,6 +9733,7 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/logo-wall-pack.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `--logo-mask:url(\'…\')` the logo-marks transformer wrote, to pack the wall.' },
   { file: 'lib/transformers/prose-projection.mjs', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: finds `url(#id)` fragment references, to follow a chart\'s own gradient ids; a fragment never fetches.' },
   { file: 'lib/layouts/connect/_qr-card/qr-general.transform.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `<a href>` markdown-it rendered from the card\'s own link, to draw it as a QR code; a link, never fetched.' },
+  { file: 'lib/core/whole-draw.mjs', shape: 'list-copy', count: 1, why: 'NOT A FETCH DECISION: `PICTURE_ATTRIBUTES`, the attributes of an `<img>`, `<image>`, `<feImage>` or `<input>` that can hold a picture, read only for a `data:` address in the slide\'s own finished image. A web address is not matched, and nothing here decides what may load.' },
   { file: 'lib/core/payload-elision.js', shape: 'url-reader', count: 1, why: 'NOT A FETCH DECISION: `OPENER` asks whether a `data:` URI\'s base64 opens where a URL value does (`](`, `url(`, `=`), only to decide which runs the readers may skip and put back; a run it rejects is read whole. The web-image blocker (`blockWebImages`) does not consult it and reads every character (PR #3153).' },
   { file: 'lib/authoring/lint-core.js', shape: 'url-reader', count: 1, why: 'A PREFILTER: `findWebMarkup` skips a deck that holds no tag, no `url(`, no `style:` and no Mermaid fence; everything it lets through is read with `scanHtml` and `cssRefSpans`. A miss here would skip a deck that holds no such text.' },
   { file: 'lib/authoring/lint-core.js', shape: 'attr-reader', count: 1, why: 'LINT, NOT AN ADDRESS: `author-script-defers` tells an inline `<script>` from one with a `src`; it reads no address.' },
@@ -11137,8 +11147,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // The ONLY paths allowed to spend our key — on-demand, opt-in, cost-printing (rule #24).
 // tools/probe-picture-tokens.mjs: measures what one picture costs per vision model (the Studio chat's budget gate table);
 // opt-in (OPENROUTER_ALLOW_SPEND=1), prints its planned call count first, --limit and --cap bound it; ~$1.4 for the whole catalog.
-// tools/record-lesson-voice.mjs: records the first-run tour's Gemini voice (14 short lines, ~1.5k characters, pennies); opt-in
-// (OPENROUTER_ALLOW_SPEND=1), prints its plan first, --limit bounds it. The lesson folders it also records use local Kokoro, no key.
+// tools/record-lesson-voice.mjs: records every tour and lesson line in the Studio's Gemini voice (178 short lines, about two dollars
+// a full pass with its re-takes) and has a listening model confirm the words that are easy to say wrong; opt-in (OPENROUTER_ALLOW_SPEND=1),
+// prints its plan first, --limit bounds it.
 // tools/tts-bench.mjs: S0 of 2026-11-11-voice-synthesis-spine.md. Measures TTS latency, the 429
 // onset by concurrency and packed-request cuts; on demand, opt-in, prints its spend and refuses a
 // plan above --max-usd (owner-approved small run, 2026-11-11).
@@ -11842,7 +11853,7 @@ function checkCalcoBoundary(errors, dir = CALCO_DIR) {
 const TAVOLA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'tavola');
 const TAVOLA_ADAPTERS = {
   'adapters/trystero.ts': ['trystero/nostr'],
-  'adapters/yjs.ts': ['yjs', 'y-protocols/awareness', 'lib0/decoding', 'lib0/encoding'],
+  'adapters/yjs.ts': ['yjs', 'y-protocols/awareness', 'lib0/decoding', 'lib0/encoding', 'lib0/hash/sha256'],
 };
 function checkTavolaBoundary(errors, dir = TAVOLA_DIR, adapters = TAVOLA_ADAPTERS) {
   const sanctioned = new Set(Object.values(adapters).flat());
@@ -15938,7 +15949,7 @@ function checkChangelogFragments(errors) {
  * It also holds the publish set (tools/release-packages.js): every workspace package publishes,
  * is held back by `.changeset/config.json` `ignore`, or is private, and the two lists agree. A
  * public package in neither list would publish the first time anyone cut a release. This is the
- * default check; the release runs the strict one, which also requires all thirteen to be public.
+ * default check; the release runs the strict one, which also requires every one of them to be public.
  */
 function checkChangesets(errors) {
   for (const problem of changesetProblems()) errors.push(problem);

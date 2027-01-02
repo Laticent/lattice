@@ -1,10 +1,11 @@
-import { ArrowLeftRight, ArrowUp, Check, ChevronDown, Copy, Crown, Eye, Headphones, Link2, LogOut, Mic, MicOff, MoreHorizontal, Pencil, PhoneOff, Presentation, Server, Share2, Sparkles, UserMinus, UsersRound, Volume2, VolumeX, Wifi, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowUp, Check, ChevronDown, Copy, Crown, Eye, Headphones, Link2, LogOut, Mic, MicOff, MoreHorizontal, Pencil, PhoneOff, Presentation, Server, Share2, Sparkles, UserMinus, UsersRound, Volume2, VolumeX, Wifi, WifiOff, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { PanelBody } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
@@ -12,8 +13,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { cleanName } from '@/lib/tavola';
 import { cn } from '@/lib/utils';
 import { CHAT_COMPOSER_FIELD, CHAT_COMPOSER_ROW, CHAT_COMPOSER_TOOLS } from '../panel-shells';
+import { DECK_TOO_BIG, overLimit } from './deck-size';
 import { LiveAvatar } from './LiveAvatar';
-import { elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, qualityLine, SLIDE_REF } from './live-model';
+import { elapsed, type LiveActions, type LiveChatLine, type LiveNote, type LivePerson, type LiveView, liveColor, poorLines, qualityLine, SLIDE_REF } from './live-model';
 import { LIVE_PRIVACY_HREF } from './privacy-link';
 
 // The Live panel — the collaboration PORTAL, not the workspace (§5.2 of
@@ -295,11 +297,39 @@ function YourSettings({ view, actions }: { view: LiveView; actions: LiveActions 
 	);
 }
 
+/** How the line to a person is: poor just now, or the kind of connection it is. */
+function LinkMark({ p }: { p: LivePerson }) {
+	if (p.away) return null;
+	if (p.stuck) return <WifiOff className="size-3 shrink-0 text-foreground" role="img" aria-label="Poor connection" data-live-stuck />;
+	if (!p.link) return null;
+	const Glyph = LINK_ICON[p.link.kind];
+	return <Glyph className="size-3 shrink-0 text-muted-foreground/70" role="img" aria-label={`${LINK_LABEL[p.link.kind]} (${p.link.detail})`} data-live-link={p.link.kind} />;
+}
+
+/** The same in words, in the person's menu. */
+function LinkDetail({ p }: { p: LivePerson }) {
+	if (!p.link) return null;
+	return (
+		<DropdownMenuLabel className="flex flex-col gap-0.5 py-1 text-[11px] font-normal text-muted-foreground" data-live-link-detail>
+			<span>Connection: {p.stuck ? 'poor just now' : LINK_LABEL[p.link.kind].toLowerCase()}</span>
+			<span className="font-mono text-[10.5px]">{p.link.detail}</span>
+		</DropdownMenuLabel>
+	);
+}
+
+function PoorLineNote({ names }: { names: string[] }) {
+	if (names.length === 0) return null;
+	return (
+		<p role="status" className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-stuck-note>
+			The connection to {new Intl.ListFormat('en').format(names)} is poor. Your latest changes may not have arrived yet. They get there on their own once it's better.
+		</p>
+	);
+}
+
 function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; actions: LiveActions }) {
 	const MicGlyph = p.mic === 'muted' ? MicOff : Mic;
 	const canManage = view.isHost && !p.me && p.role !== 'host';
 	const following = view.following === p.id;
-	const LinkGlyph = p.link && !p.away ? LINK_ICON[p.link.kind] : null;
 	return (
 		<li className={cn('group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-accent', p.away && 'opacity-55')} data-live-speaking={p.mic === 'speaking'}>
 			<LiveAvatar person={p} size={26} ring={p.mic === 'speaking'} />
@@ -313,7 +343,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 					{/* "You" sits here rather than beside the name: your row also carries the call buttons,
 					    and in the docked column a "(you)" beside the name squeezed the name itself out. */}
 					<span className="truncate">{p.me ? `You · ${whereLabel(p)}` : following ? `Following · ${whereLabel(p)}` : whereLabel(p)}</span>
-					{LinkGlyph && p.link && <LinkGlyph className="size-3 shrink-0 text-muted-foreground/70" role="img" aria-label={`${LINK_LABEL[p.link.kind]} (${p.link.detail})`} data-live-link={p.link.kind} />}
+					<LinkMark p={p} />
 				</div>
 				{p.changed && <div className="truncate text-[11px] font-medium text-[var(--accent)]">{p.changed}</div>}
 			</div>
@@ -337,12 +367,7 @@ function PersonRow({ p, view, actions }: { p: LivePerson; view: LiveView; action
 								<ArrowUp className="size-4 rotate-45" /> Go to slide {p.slide + 1}
 							</DropdownMenuItem>
 						)}
-						{p.link && (
-							<DropdownMenuLabel className="flex flex-col gap-0.5 py-1 text-[11px] font-normal text-muted-foreground" data-live-link-detail>
-								<span>Connection: {LINK_LABEL[p.link.kind].toLowerCase()}</span>
-								<span className="font-mono text-[10.5px]">{p.link.detail}</span>
-							</DropdownMenuLabel>
-						)}
+						<LinkDetail p={p} />
 						{canManage && (
 							<>
 								<DropdownMenuSeparator />
@@ -754,7 +779,8 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => void; onTypi
 }
 
 /** The panel body before a session: one card, your name, one action. */
-function StartCard({ actions, defaultName }: { actions: LiveActions; defaultName: string }) {
+function StartCard({ actions, defaultName, source }: { actions: LiveActions; defaultName: string; source: string }) {
+	const tooBig = React.useMemo(() => overLimit(source), [source]);
 	const [name, setName] = React.useState(defaultName);
 	// The button keeps the field's focus through the tap (`onMouseDown` preventDefault, the idiom
 	// table-controls uses). On a phone the sheet is 54px taller while a field has focus
@@ -764,7 +790,7 @@ function StartCard({ actions, defaultName }: { actions: LiveActions; defaultName
 		if (name.trim()) actions.start(name);
 	};
 	return (
-		<div className="flex flex-col gap-3 px-3.5 py-4">
+		<PanelBody padded={false} className="flex flex-col gap-3 px-3.5 py-4 *:shrink-0">
 			<div className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-[12px] leading-relaxed text-muted-foreground">
 				<UsersRound className="mx-auto mb-1.5 size-5 text-[var(--accent)]" />
 				Edit this deck together, live. Share a link; people knock, you let them in, and everyone sees the same deck, carets and slide.
@@ -792,10 +818,16 @@ function StartCard({ actions, defaultName }: { actions: LiveActions; defaultName
 				placeholder="How others will see you"
 				className="h-8 text-[12.5px]"
 			/>
+			{tooBig && (
+				<p role="status" className="rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] leading-relaxed text-muted-foreground" data-live-too-big>
+					<span className="block font-semibold text-foreground">{DECK_TOO_BIG.message}</span>
+					{DECK_TOO_BIG.description}
+				</p>
+			)}
 			<Button type="button" disabled={!name.trim()} onMouseDown={(e) => e.preventDefault()} onClick={start} className="w-full gap-1.5">
 				<Link2 className="size-4" /> Start live session
 			</Button>
-		</div>
+		</PanelBody>
 	);
 }
 
@@ -869,7 +901,7 @@ function LivePopoverContent(props: React.ComponentProps<typeof PopoverContent>) 
 	return <PopoverContent container={dialog} {...props} />;
 }
 
-export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: { view: LiveView; actions: LiveActions; now: number; defaultName?: string; headerSlot?: HTMLElement | null }) {
+export function LivePanel({ view, actions, now, source = '', defaultName = '', headerSlot }: { view: LiveView; actions: LiveActions; now: number; source?: string; defaultName?: string; headerSlot?: HTMLElement | null }) {
 	const chatEnd = React.useRef<HTMLLIElement>(null);
 	const chatCount = view.chat.length;
 	React.useEffect(() => {
@@ -883,7 +915,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 		<div ref={setRoot} className="group/live @container/live flex min-h-0 flex-1 flex-col" data-live-panel>
 			{live && headerSlot && createPortal(<SessionMenu view={view} actions={actions} now={now} />, headerSlot)}
 			{!live ? (
-				<StartCard actions={actions} defaultName={defaultName} />
+				<StartCard actions={actions} defaultName={defaultName} source={source} />
 			) : (
 				<>
 					{/* The session block scrolls rather than pushing the chat off the sheet, and on a phone it
@@ -904,6 +936,7 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 								)}
 							</div>
 						)}
+						<PoorLineNote names={poorLines(view.people)} />
 						{view.hostAway && (
 							<p className="mx-3.5 mt-3 rounded-lg border border-border bg-background px-2.5 py-2 text-[11.5px] text-muted-foreground" data-live-away-note>
 								{view.heir === 'you'
@@ -993,9 +1026,10 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 							<li ref={chatEnd} aria-hidden />
 						</ul>
 						<TypingNote names={view.typing} />
-						<div className="shrink-0 border-t border-border p-2.5">
-							{view.canChat ? <Composer onSend={actions.sendChat} onTyping={actions.chatTyping} /> : <p className="px-1 text-[11.5px] text-muted-foreground">You can view this session, so you can read the chat but not post.</p>}
-						</div>
+					</div>
+					{/* Beside the chat, not in it: on a phone held sideways it sticks to the screen's bottom edge from the first row on. */}
+					<div className="panel-dock shrink-0 border-t border-border bg-[var(--bg)] p-2.5">
+						{view.canChat ? <Composer onSend={actions.sendChat} onTyping={actions.chatTyping} /> : <p className="px-1 text-[11.5px] text-muted-foreground">You can view this session, so you can read the chat but not post.</p>}
 					</div>
 				</>
 			)}

@@ -19,6 +19,8 @@ on:
       - 'tools/lib/share-esm.js'
       - 'tools/lib/lastra-closure.js'
       - 'tools/prepare.js'
+      # llms.txt and llms-full.txt name this file's version, and the PR that sets a version may change nothing else above.
+      - 'packages/feybon/package.json'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

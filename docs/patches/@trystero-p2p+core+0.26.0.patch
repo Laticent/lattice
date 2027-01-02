@@ -1,3 +1,44 @@
+diff --git a/node_modules/@trystero-p2p/core/dist/action-wire.mjs b/node_modules/@trystero-p2p/core/dist/action-wire.mjs
+index b3948e4..7802757 100644
+--- a/node_modules/@trystero-p2p/core/dist/action-wire.mjs
++++ b/node_modules/@trystero-p2p/core/dist/action-wire.mjs
+@@ -19,7 +19,6 @@ const maxControlBufferedBytes = 1024 ** 2;
+ const buffLowEvent = "bufferedamountlow";
+ const channelCloseEvent = "close";
+ const channelErrorEvent = "error";
+-const backpressureWaitTimeoutMs = 1e4;
+ const makeActionError = (kind, message) => {
+ 	const error = mkErr(message);
+ 	error.kind = kind;
+@@ -37,11 +36,10 @@ const packet = (kind, id, size = controlHeaderSize) => {
+ 	return bytes;
+ };
+ const transferError = makeActionError;
+-const waitForBufferedAmountLow = (channel, signal, timeoutMs = backpressureWaitTimeoutMs) => {
++const waitForBufferedAmountLow = (channel, signal) => {
+ 	if (channel.readyState !== "open" || channel.bufferedAmount <= channel.bufferedAmountLowThreshold) return Promise.resolve(channel.readyState === "open");
+ 	return new Promise((res) => {
+ 		let settled = false;
+-		let timeout = null;
+ 		const finish = (didDrain) => {
+ 			if (settled) return;
+ 			settled = true;
+@@ -49,7 +47,6 @@ const waitForBufferedAmountLow = (channel, signal, timeoutMs = backpressureWaitT
+ 			channel.removeEventListener(channelCloseEvent, onCloseOrError);
+ 			channel.removeEventListener(channelErrorEvent, onCloseOrError);
+ 			signal?.removeEventListener("abort", onCloseOrError);
+-			resetTimer(timeout);
+ 			res(didDrain);
+ 		};
+ 		const onBufferLow = () => finish(true);
+@@ -58,7 +55,6 @@ const waitForBufferedAmountLow = (channel, signal, timeoutMs = backpressureWaitT
+ 		channel.addEventListener(channelCloseEvent, onCloseOrError);
+ 		channel.addEventListener(channelErrorEvent, onCloseOrError);
+ 		signal?.addEventListener("abort", onCloseOrError, { once: true });
+-		timeout = setTimeout(() => finish(false), timeoutMs);
+ 		if (channel.readyState !== "open" || signal?.aborted) {
+ 			finish(false);
+ 			return;
 diff --git a/node_modules/@trystero-p2p/core/dist/signal-handler.mjs b/node_modules/@trystero-p2p/core/dist/signal-handler.mjs
 index 9b51f90..6fdfa0d 100644
 --- a/node_modules/@trystero-p2p/core/dist/signal-handler.mjs

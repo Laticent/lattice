@@ -2027,6 +2027,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — Radix arms the outside-tap listener synchronously at mount.
 - **Commits** — #3418 (branch `claude/sheet-scrim-first-frame`), ported from #3278's `39b54851d`.
 
+## A button in an open sheet, dialog or menu ignores a tap on an iPhone
+
+- **Symptom** — in the iOS Simulator, in every sheet, dialog, menu and select, a tap whose finger moved 3 px did nothing (0 of 13; 6 px, 0 of 17). Near the top edge, with the phone sideways, a still finger did nothing either: Safari reports a move of 0 px there (run 53131069867). `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
+- **Cause** — `react-remove-scroll`, which Radix puts under every modal sheet, dialog, menu and select, calls `preventDefault` on each `touchmove` that has nothing to scroll under it, inside the overlay as well as outside. Safari on iOS sends no click for such a touch. Rendering a panel inside the sheet does not help: the sheet's own buttons have their moves stopped too.
+- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock hears every move again. The 8 px are the screen's, so a pinched page divides them by its zoom: with 8 CSS px at twice the size, Chromium had begun to pan before the lock heard a move, and the page behind moved with a slow drag. `ui/tap-wobble.test.tsx` covers each kind of overlay, and that each file brings the rule; `e2e/tap-wobble.spec.ts` the chat sheet and the pinched page.
+- **Triggered by** — a new overlay built on Radix without `ui/sheet.tsx`, `ui/dialog.tsx` or `ui/tap-away.tsx`, which import the rule.
+- **Removable when** — `react-remove-scroll` leaves a move within a tap's reach alone.
+- **Commits** — branch `fix/taps-in-a-locked-sheet`.
+
 ## The Playground's Explore tab shows a layout gallery, or reloads the preview, instead of the deck being edited
 
 - **Symptom** — a phone reader edits, taps Explore, sees their slide, and a moment later the preview is rewritten: with the `actors` gallery, or with their own deck from the top after a blank. `e2e/playground-tab-switch.spec.ts` read a replaced document on WebKit (3 to 4 runs in 16).
@@ -2239,6 +2248,28 @@ never turn "passed in headless" into "works on iOS."
 - **Fix** — the field remembers the texts it emitted and ignores a `value` that is one of them (`CodeField.tsx`
   `emittedRef`), as the deck editor's `isStaleEcho` does. Pinned by `editor-completion-keys.spec.ts` "typing fast into a
   CSS field loses no characters". Any other controlled CodeMirror surface needs the same echo check.
+
+## Text typed in Source is gone, or another tab's text is, when both come at once
+
+- **Symptom** — two tabs hold one deck. One saves a line while the other is being typed in, and now and then the line is
+  gone from both for good: 5 of 160 on Chromium and Firefox, typing at 90 to 230 ms a key. Or: in a live session a word
+  composed on iOS (にほん to 日本) keeps its step before last when a co-editor types: 27 of 40.
+  Or: a deck just opened holds the whole text of the deck before it.
+- **Cause** — two, one for each. React draws the editor 20 to 50 ms after the Studio took the new text in, and a letter
+  typed in between is made on the old text; the editor's whole text then replaced the new one. And CodeMirror reads some
+  steps one frame late (on iOS a step that makes a composed word shorter, and a new paragraph; on Android a held Enter or
+  Backspace), and drops what waits when a change from outside reaches it first.
+- **Fix** — `StudioShell.tsx` remembers a text the editor does not show yet (`unshownRef`) and puts the typing into it.
+  Where both changed the same words the typing stays and one Undo brings the other text back. A letter typed on the deck
+  that was open before is dropped.
+  `editor-typed-text.ts` `readTypedText()` reads what waits before any outside text is taken in. Every editor takes the
+  `typedTextFirst` extension (`editor-typed-text-first.ts`; the other file is loaded at start-up, so it imports only types
+  from CodeMirror). `editor-typed-text.test.ts` lists every way in, and a new one fails there until it does the
+  same. Browser tests: `typed-text-arriving.spec.ts`, and "keeps the step that waits" in `filo-live.spec.ts`.
+- **Not in Compose** — ProseMirror reads each step at once, and `ComposeView.tsx` holds outside text back until a
+  composition has ended.
+- **Triggered by** — any new way to put text in an editor that somebody may be typing in.
+- **Removable when** — never for the first cause. For the second, when CodeMirror reads what waits before it takes a change.
 
 ## An e2e that asserts a completion option is ABSENT passes before the menu opens
 

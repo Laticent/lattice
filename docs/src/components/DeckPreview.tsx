@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
-import { isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
+import { isChunkLoadError, recoverStaleDeploy, savedInTime } from '@/lib/chunk-load';
 import { engineBaseFor } from '@/lib/engine-base';
+import { allowSecondTries } from '@/lib/engine-module';
 import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
 import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
@@ -12,6 +13,7 @@ import {
 	type SingleSlideOptions,
 	type SingleSlideRenderer,
 } from '@/playground/single-slide-render';
+import { PreviewFailedCard } from './PreviewFailedCard';
 // The Nacre loader's CSS. Imported here beside the loader markup it styles (below). NOTE: this
 // does NOT gate payload by consumer — Vite co-locates it into a shared chunk (resolve-narration,
 // in single-slide-render's graph) that every DeckPreview host pulls, so Astro inlines the ~1.5KB
@@ -244,6 +246,8 @@ export type DeckPreviewProps = {
 	 * Retry and says to save first (the checker on PR #3385).
 	 */
 	reloadSafe?: boolean;
+	/** As `reloadSafe`, but only by the person's own press on the card's Reload button, never by itself: Present, in front of a room. */
+	reloadByHand?: boolean;
 	/**
 	 * Make the host's work durable before an automatic swap onto a newer deploy (`recoverStaleDeploy`). The Studio flushes
 	 * the deck and waits for its storage vault, since `pagehide` alone starts an async write a navigation may cut short.
@@ -340,6 +344,7 @@ export function DeckPreview({
 	onSparkFit,
 	loader = false,
 	reloadSafe = false,
+	reloadByHand = false,
 	beforeReload,
 	bake = null,
 	chartDetail = false,
@@ -434,6 +439,8 @@ export function DeckPreview({
 	// a reload and a new tab. Sticky until the engine loads. The button reloads only on a `reloadSafe` host, whose work
 	// a reload keeps.
 	const [reloadNeeded, setReloadNeeded] = React.useState(false);
+	// A part of the app that this slide needs, a chart's file for one, was lost twice (ensure-charts.ts). The card's words ask for a reload.
+	const [partLost, setPartLost] = React.useState(false);
 	const retriedRef = React.useRef(false);
 	// The inputs of the last render issued (`toDraw`), so a commit that only catches up with a lead render draws nothing.
 	const issuedKeyRef = React.useRef<unknown[] | null>(null);
@@ -443,9 +450,10 @@ export function DeckPreview({
 	// person opens loads it (engine-retry.mjs, PR #3385). So when the engine fails again here the card offers no button that
 	// would fail the same way: it tells the person to close the tab and open the page again. Only on a `reloadSafe` host;
 	// cleared once the engine loads.
+	const canReload = reloadSafe || reloadByHand;
 	const [reloaded, setReloaded] = React.useState(() => {
 		try {
-			return reloadSafe && sessionStorage.getItem(RELOADED_KEY) === '1';
+			return canReload && sessionStorage.getItem(RELOADED_KEY) === '1';
 		} catch {
 			return false;
 		}
@@ -987,6 +995,7 @@ export function DeckPreview({
 				setFailedOverSlide(false);
 				setStalled(false);
 				setFailedWhy(isFailure ? failureReason(String(status.error ?? '')) : '');
+				setPartLost(status.chunkLoad === true);
 			}
 			if (isFailure && status.chunkLoad) recoverIfStale();
 			// A render ran, so the engine is loaded.
@@ -1248,6 +1257,7 @@ export function DeckPreview({
 	// simply fail again; the point is to give the user agency instead of a dead blank box.
 	const retry = React.useCallback(() => {
 		retriedRef.current = true;
+		allowSecondTries();
 		issuedKeyRef.current = null;
 		setFailed(false);
 		setFailedOverSlide(false);
@@ -1259,12 +1269,15 @@ export function DeckPreview({
 	// (`reloadNeeded`). It marks the tab first, so the reloaded page knows a reload was already tried (`reloaded`).
 	const reload = React.useCallback(() => {
 		try {
-			sessionStorage.setItem(RELOADED_KEY, '1');
+			if (reloadNeeded) sessionStorage.setItem(RELOADED_KEY, '1');
 		} catch {
 			/* storage unavailable: the reloaded page offers Reload again */
 		}
-		window.location.reload();
-	}, []);
+		const go = () => window.location.reload();
+		// The last edit first. A save that fails or hangs does not hold the page: it writes on `pagehide` too.
+		if (beforeReload) void savedInTime(beforeReload).then(go, go);
+		else go();
+	}, [reloadNeeded, beforeReload]);
 
 	// `m-0` neutralizes the `<figure>` UA default margin (`0 40px`) — Tailwind
 	// preflight doesn't reach inside the studio island, and that 40px inline margin
@@ -1318,43 +1331,12 @@ export function DeckPreview({
 					</span>
 				</div>
 			)}
-			{/* #1164 — terminal failure affordance for a non-loader host (never shown on a loader host,
-			    which keeps its skeleton). Overlays the parked opacity:0 iframe with a minimal message +
-			    Retry, so a never-rendering preview reads as a recoverable failure, not a dead blank. */}
 			{failed && (
-				// The live-region role sits on the TEXT only — not the container — so a screen reader
-				// announces "couldn't render" without sweeping the focusable Retry button into the
-				// live-region update (which reads confusingly). Container is a block-level div.
-				<div className={cn('nacre-failed', failedOverSlide && 'nacre-failed--bar')}>
-					<span className="nacre-failed__text" role="status">
-						{reloadNeeded
-							? reloadSafe && reloaded
-								? failedOverSlide
-									? 'The slide engine still did not load after a reload. Close this tab and open the page again.'
-									: 'This preview couldn’t render — the slide engine still did not load after a reload; close this tab and open the page again.'
-								: reloadSafe
-								? failedOverSlide
-									? 'The slide engine still did not load. Reload, or open the page in a new tab.'
-									: 'This preview couldn’t render — the slide engine still did not load; reload, or open the page in a new tab.'
-								: failedOverSlide
-									? 'The slide engine still did not load. Save your work, then reload or open a new tab.'
-									: 'This preview couldn’t render — the slide engine still did not load; save your work, then reload the page or open it in a new tab.'
-							: failedOverSlide
-								? // The slide on screen is correct; what fails is everything after it. Short, so the bar stays one row.
-									stalled
-									? 'The preview stopped loading, so edits will not show here.'
-									: 'The slide engine did not load, so edits will not show here.'
-								: failedWhy
-									? `This preview couldn’t render — ${failedWhy.replace(/\.$/, '')}.`
-									: 'This preview couldn’t render.'}
-					</span>
-					{/* After a reload that did not help, no button: in Safari a reload or a page-opened tab fails the same way. */}
-					{!(reloadNeeded && reloadSafe && reloaded) && (
-						<button type="button" className="nacre-failed__retry" onClick={reloadNeeded && reloadSafe ? reload : retry}>
-							{reloadNeeded && reloadSafe ? 'Reload' : 'Retry'}
-						</button>
-					)}
-				</div>
+				<PreviewFailedCard
+					failure={{ overSlide: failedOverSlide, stalled, why: failedWhy, reloadNeeded, reloaded, partLost, canReload }}
+					onRetry={retry}
+					onReload={reload}
+				/>
 			)}
 		</figure>
 		{/* The chart mark-detail reveal (opt-in), PINNED mode: the preview box is pointer-events:none (a

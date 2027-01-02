@@ -129,6 +129,33 @@ function feybonFallbacks() {
 	return (window.__feybonWatched || []).filter((s) => /measured split (failed|did not load|did not finish)|structural split did not load|splitForPreview ran before splitReady/.test(s));
 }
 
+/** The deck in the Source editor: the editor's own document, or the fallback textarea's value. CodeMirror draws only the
+ *  lines near the screen, so the drawn text is a part of a long deck. */
+globalThis.feybonDeckView = () => (document.querySelector('[aria-label="Deck source"]') ?? document.querySelector('.cm-content'))?.cmTile?.root?.view;
+
+/**
+ * REPLACE THE WHOLE DECK in the focused editor `el` with one edit, the one CodeMirror's own paste handler makes: the text
+ * goes in through the editor, as `input.paste`.
+ *
+ * Not `selectAll` and `insertText`, which the probes used before. `selectAll` selects only the lines CodeMirror has drawn,
+ * and CodeMirror widens that to the whole deck only on iOS and in Chrome, and only while the caret is among those lines.
+ * With the caret elsewhere, a deck longer than the screen kept the rest (#4747: 1,019 of 2,095 characters stayed).
+ */
+globalThis.feybonReplaceDeck = function feybonReplaceDeck(el, text) {
+	el.focus();
+	if (el instanceof HTMLTextAreaElement) {
+		el.select();
+		if (!document.execCommand('insertText', false, text)) {
+			el.value = text;
+			el.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+		return;
+	}
+	const view = globalThis.feybonDeckView();
+	const insert = view.state.toText(text);
+	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert }, selection: { anchor: insert.length }, userEvent: 'input.paste', scrollIntoView: true });
+};
+
 /**
  * THE PROBE BASICS, shared like `feybonShowDeckEditor` (undo-probe.js and journeys-probe.js build their kits on it):
  * `step` records a named check and throws on a failed one; `until` waits for a signal with a deadline that names it;

@@ -21,6 +21,7 @@ import { isTypingTarget, shellKeyAction } from '@/lib/deck-nav';
 import { createFrameHosts, type FrameHosts } from '@/lib/frame-hosts';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
 import type { FocusHub } from '@/lib/fuoco/hub';
+import { isNativeScrollKey, keyScrollsDocument } from '@/lib/native-scroll-key';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import {
 	adjacentLayout,
@@ -57,6 +58,7 @@ import {
 import { createEngineBridge, type EngineBridge, type PreviewState } from '@/lib/playground-engine';
 import type { PlaygroundSync, SyncPorts } from '@/lib/playground-sync';
 import type { RenderedIndex } from '@/lib/rendered-index';
+import { PLAYGROUND_SIDEWAYS_QUERY, usePlaygroundSideways } from '@/lib/use-breakpoint';
 import { createCollageOverlay } from '@/playground/collage-host.js';
 import { applyDebug } from '@/playground/debug-overlay.js';
 import { getDebugOverride, onDebugOverrideChange } from '@/playground/debug-prefs.js';
@@ -134,6 +136,63 @@ type Walk =
 	| { kind: 'plan'; plan: Plan; index: number }
 	| { kind: 'deck'; label: string; index: number; count: number };
 
+/** One pane at a time: under the tab breakpoint, and on a phone held sideways, whatever its width. playground.css draws
+ *  both with the same two queries, so CSS and JS cannot disagree about who owns the layout. */
+const ONE_PANE_QUERY = `(max-width: 820px), ${PLAYGROUND_SIDEWAYS_QUERY}`;
+
+/** Whether the frame shows one slide at a time: Explore above the tab breakpoint, and a phone held sideways. */
+function useOneSlideStage(explore: boolean): boolean {
+	return usePlaygroundSideways() || explore;
+}
+
+/** A PHONE TURNED SIDEWAYS IN EDIT SHOWS EXPLORE. There is no room for an editor, and Explore already does what is wanted
+ *  then: the editor's deck, opened on the slide the caret is in, with Prev and Next. Upright again, Edit is back. It is
+ *  the same switch the toggle makes, so the words, the caret and the undo history are kept the same way. What is stored
+ *  stays Edit: the person never chose Explore. `fromEdit` says that turning back goes to Edit (`stayInExplore` ends that). */
+function useExploreSideways(view: 'read' | 'edit', setViewMode: (v: 'read' | 'edit', turned?: boolean) => void, fromEdit: React.RefObject<boolean>): void {
+	const sideways = usePlaygroundSideways();
+	React.useEffect(() => {
+		if (sideways && view === 'edit') {
+			fromEdit.current = true;
+			setViewMode('read', true);
+			try {
+				localStorage.setItem(VIEW_KEY, 'edit');
+			} catch {
+				/* private mode */
+			}
+		} else if (!sideways && fromEdit.current) {
+			fromEdit.current = false;
+			setViewMode('edit');
+		}
+	}, [sideways, view, setViewMode, fromEdit]);
+}
+/** Explore is the person's choice after all: a deck or a layout picked while the phone is sideways, or a tour that began there.
+ *  Turning back must not go to Edit then, which would put the picked deck over their own. */
+function stayInExplore(fromEdit: React.RefObject<boolean>): boolean {
+	if (!fromEdit.current) return false;
+	fromEdit.current = false;
+	try {
+		localStorage.setItem(VIEW_KEY, 'read');
+	} catch {
+		/* private mode */
+	}
+	return true;
+}
+/** The deck picked while sideways never came, so the person is where they were: turned from Edit, or back in it if the phone
+ *  is upright by now. */
+function backFromExplore(fromEdit: React.RefObject<boolean>, toEdit: () => void): void {
+	if (!window.matchMedia(PLAYGROUND_SIDEWAYS_QUERY).matches) {
+		toEdit();
+		return;
+	}
+	fromEdit.current = true;
+	try {
+		localStorage.setItem(VIEW_KEY, 'edit');
+	} catch {
+		/* private mode */
+	}
+}
+
 /** How long #preview takes to fade in (`playground.css`'s `#preview` transition), and
  *  therefore how long the instant-shell must stay behind it before being torn down. One
  *  declaration would be better than two, but a CSS transition duration is not readable
@@ -154,8 +213,6 @@ const SCROLL_IDLE_MS = 120;
 const LAND_ATTEMPTS = 2;
 /** How many guard windows a walk scroll still on its way may hold the observer for (see `walkEnRoute`). */
 const WALK_GUARD_CEILING = 4;
-/** Keys the browser scrolls a document for by itself. Pressing one is the reader moving the deck. */
-const NATIVE_SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The reveal's own backstop, and it MUST outlast the land's worst case
  *  (`LAND_SETTLE_MS x (1 + LAND_ATTEMPTS)`) or the frame fades in and then jumps — the
  *  #1588 shape the reveal gate exists to prevent. Derived rather than written as a
@@ -420,6 +477,10 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const walkRef = React.useRef<Walk | null>(null);
 	walkRef.current = walk;
 	const exploreSourceRef = React.useRef<string | null>(null);
+	const planBeforeTurnRef = React.useRef<Walk | null>(null);
+	const turnedFromEditRef = React.useRef(false);
+	/** A deck picked while turned from Edit is on its way. If none arrives Edit comes back, unless the person chose a view since. */
+	const pickLeftEditRef = React.useRef(false);
 	const planCacheRef = React.useRef(new Map<string, Plan>());
 	// Components whose plan the server ANSWERED for and that answer was not a plan (a 404 after a deploy, a malformed
 	// file). A thrown fetch never lands here: a reload aborts the fetch in flight, and treating that as "missing" would
@@ -468,7 +529,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 * When the reader last MOVED THE DECK, as opposed to naming a slide.
 	 *
 	 * `userInputAtRef` above conflates two opposite intents, and a land has to tell them
-	 * apart. A wheel or a drag says "I am here now" — the index must follow the deck, and a
+	 * apart. A wheel, a drag or a key the browser scrolls for (Space) says "I am here now" — the index must follow the deck, and a
 	 * land that finishes would scroll the reader off the position they chose. A step (Prev /
 	 * Next, an arrow key, Home / End, the Step list, a swipe) says the opposite: "put me on
 	 * slide N" — the deck must follow the index, and the land is the thing that will do it.
@@ -516,6 +577,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	 *  to about:blank and then silently declines to rebind for the rest of the session. */
 	const boundFrameDocRef = React.useRef<Document | null>(null);
 	const bindDeckInputRef = React.useRef<() => void>(() => {});
+	const setViewModeRef = React.useRef<(v: 'read' | 'edit') => void>(() => {});
 	const startWalkRef = React.useRef<(name: string, step: string | null, opts?: { warm?: boolean; keepEditedDraft?: boolean; revertTo?: string }) => Promise<boolean>>(async () => false);
 	// Mobile error reveal: ≤560px hides .pg-status, so the badge expands it inline.
 	const [errorOpen, setErrorOpen] = React.useState(false);
@@ -581,7 +643,6 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const lastIndexRef = React.useRef<(() => Promise<RenderedIndex>) | null>(null);
 	const lastRenderedSourceRef = React.useRef<string | null>(null);
 	const getMapIndex = React.useCallback(() => lastIndexRef.current?.() ?? null, []);
-	const [mapStacked, setMapStacked] = React.useState(false);
 	// Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame that is
 	// destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx).
 	const mapEver = useEverTrue(mapOn);
@@ -1070,7 +1131,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// (no plan exists for authored gallery decks — slide-index positions).
 				const w = walkRef.current;
 				if (viewRef.current === 'read' && w?.kind === 'deck' && w.count !== r.count) {
-					setWalk({ ...w, index: Math.min(w.index, Math.max(0, r.count - 1)), count: r.count });
+					// The ref too, now: opening on the caret's slide (below) can come before React commits, and wrote the old
+					// count of 0 back. The bar then stayed without a position.
+					const counted: Walk = { ...w, index: Math.min(w.index, Math.max(0, r.count - 1)), count: r.count };
+					walkRef.current = counted;
+					setWalk(counted);
 				}
 				// Land the walk position ONCE THE FRAME'S GEOMETRY HAS SETTLED, not here: at
 				// this point the in-iframe FIT agent has not rescaled the deck, and a scroll
@@ -1083,6 +1148,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				const targetWaits = openOn >= 0 && viewRef.current === 'read';
 				if (targetWaits && walkForRead !== null && walkRef.current !== null) {
 					exploreFlatRef.current = -1;
+					const opened = exploreSourceRef.current;
 					void (async () => {
 						try {
 							const ix = await r.index?.();
@@ -1091,7 +1157,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 							const page = pageOfFlat(ix, openOn);
 							const cur = walkRef.current;
 							const f = frameRef.current;
-							if (page < 0 || viewRef.current !== 'read' || !cur || !f) return;
+							// Another deck picked meanwhile opens on its own first slide.
+							if (page < 0 || viewRef.current !== 'read' || exploreSourceRef.current !== opened || !cur || !f) return;
 							// A deck walk's index is the page; a plan walk's is the slide group that page belongs to.
 							let at = page;
 							if (cur.kind === 'plan') {
@@ -1282,9 +1349,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// playground.css's single-pane block, so CSS and JS can't disagree about who
 	// owns layout. Below it, the Edit/Preview tabs are the sole authority and the
 	// group is `disabled` (the CSS flattens its flex row to one stacked column).
+	// A phone held sideways has one pane too, the slide, though it can be wider than the breakpoint.
 	const [splitActive, setSplitActive] = React.useState(true);
+	// The slide map: beside the preview on a wide window, under it where the panes stack.
+	const mapStacked = !splitActive;
 	React.useEffect(() => {
-		const mql = window.matchMedia('(max-width: 820px)');
+		const mql = window.matchMedia(ONE_PANE_QUERY);
 		const sync = () => setSplitActive(!mql.matches);
 		sync();
 		mql.addEventListener('change', sync);
@@ -1293,7 +1363,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Explore above the tab breakpoint shows one slide at a time (playground.css sizes the frame
 	// to one slide), so the frame's fit agent widens the gap between slides until a centered one
 	// shows none of its neighbors. Below it, Explore is a scrolling filmstrip and keeps its gap.
-	const stage = view === 'read' && splitActive;
+	const stage = useOneSlideStage(view === 'read' && splitActive);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `stage` is the explicit re-fit trigger; the fit agent reads the attribute off the frame.
 	React.useEffect(() => {
 		// The attribute is already on the frame by the time this runs; re-fit so the gap follows.
@@ -1610,7 +1680,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				walkRef.current = w;
 				setWalkNotice(null);
 			}
+			planBeforeTurnRef.current = null; // turning back must not bring that plan to this deck either
 			setSource(md);
+			if (turnedFromEditRef.current) exploreSourceRef.current = md; // the turned phone shows the editor's deck
 			saveSource();
 			setSourceVersion((v) => v + 1);
 			syncPickers();
@@ -1648,6 +1720,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const onPickLayout = React.useCallback(
 		(name: string) => {
 			if (!catalog[name]) return;
+			stayInExplore(turnedFromEditRef);
+			pickLeftEditRef.current = false;
+			exploreFlatRef.current = -1; // the caret's slide is of the deck before
 			// A PICK IS A BROWSE ACTION, IN BOTH MODES — it shows you that component. Reported
 			// from a real iPhone as the surprise it was: the same tap walked the component's
 			// twelve-slide GALLERY in Explore and loaded its one-slide SAMPLE in Edit, and on a
@@ -1712,6 +1787,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// and the examples (fetched on demand), so both land the same way.
 	const openGalleryDeck = React.useCallback(
 		(id: string, src: string) => {
+			stayInExplore(turnedFromEditRef);
+			exploreFlatRef.current = -1; // the caret's slide is of the deck before
 			// A gallery is a deck to explore — walk it in place (slide-index
 			// positions; no plan exists for authored decks). Always land in Explore,
 			// so loading one from Edit flips to the rendered view and the mode/pane
@@ -1722,6 +1799,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			walkRef.current = w;
 			setWalkNotice(null);
 			exploreSourceRef.current = src;
+			// The frame still shows the deck before. No landing or scroll of that one may say where this one is.
+			landEpochRef.current++;
+			bandSigRef.current = 'another deck';
 			viewRef.current = 'read';
 			setView('read');
 			try {
@@ -1770,7 +1850,13 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const loadDeck = React.useCallback(
 		async (id: string, path: string) => {
 			const seq = ++deckPickSeqRef.current;
+			if (stayInExplore(turnedFromEditRef)) pickLeftEditRef.current = true; // at the tap: the phone may turn back before the deck arrives
 			const viewAtPick = viewRef.current;
+			const failed = () => {
+				if (seq !== deckPickSeqRef.current || !pickLeftEditRef.current) return;
+				pickLeftEditRef.current = false;
+				backFromExplore(turnedFromEditRef, () => setViewModeRef.current('edit'));
+			};
 			// The same stale-tab path a plan fetch has: a 404 means a deploy replaced the staged tree
 			// while this tab sat open, and retrying can never succeed.
 			const stale = () => notifySticky('This page is out of date.', { label: 'Reload', onClick: () => window.location.reload() });
@@ -1779,15 +1865,18 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!res.ok) {
 					if (res.status === 404 && seq === deckPickSeqRef.current) stale();
 					else if (seq === deckPickSeqRef.current) setStatusLine('Gallery unavailable.', true);
+					failed();
 					return;
 				}
 				const src = await res.text();
 				// Drop the result if the reader picked something else, or left Explore for Edit,
 				// while it was in flight.
 				if (seq !== deckPickSeqRef.current || (viewAtPick === 'read' && viewRef.current !== 'read')) return;
+				pickLeftEditRef.current = false;
 				openGalleryDeck(id, src);
 			} catch {
 				if (seq === deckPickSeqRef.current) setStatusLine('Gallery unavailable.', true);
+				failed();
 			}
 		},
 		[galleriesBase, setStatusLine, openGalleryDeck],
@@ -1818,6 +1907,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			const parked = localStorage.getItem(BACKUP_KEY);
 			if (parked == null) return;
 			setSource(parked);
+			if (turnedFromEditRef.current) exploreSourceRef.current = parked;
 			saveSource();
 			setSourceVersion((v) => v + 1);
 			syncPickers();
@@ -1995,7 +2085,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			observeReadyRef.current = false;
 			landPendingRef.current = true;
 			// Published for tests, as the overlay stack and the Stage publish theirs: `data-pg-land` is `pending` while a
-			// land owns the position and `done` after, and `data-pg-lands` counts the lands that finished. The reveal waits
+			// land owns the position or a resize has asked for one, and `done` after, and `data-pg-lands` counts the lands that finished. The reveal waits
 			// for the land (`markLiveWhenSlidesVisible`), so at `.is-live` both say a land is behind it.
 			document.documentElement.dataset.pgLand = 'pending';
 			const start = Date.now();
@@ -2053,7 +2143,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				observeReadyRef.current = true;
 				landPendingRef.current = false;
 				const root = document.documentElement.dataset;
-				root.pgLand = 'done';
+				root.pgLand = landScheduledRef.current ? 'pending' : 'done';
 				root.pgLands = String(Number(root.pgLands || 0) + 1);
 			};
 			/** THE READER OUTRANKS THE LANDER — when they moved the DECK. A wheel or a drag
@@ -2275,7 +2365,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	/** Flip the surface. Entering Explore walks the remembered component; leaving
 	 * re-renders the untouched draft. Read mode never wrote it (invariant). */
 	const setViewMode = React.useCallback(
-		(v: 'read' | 'edit') => {
+		(v: 'read' | 'edit', turned = false) => {
+			pickLeftEditRef.current = false; // the person's own choice stands, whatever a deck on its way does
 			// RE-ENTERING THE MODE YOU ARE ALREADY IN IS A NO-OP, and it has to be said here
 			// rather than at each call site: both branches below COPY ONE SOURCE OVER THE
 			// OTHER, so re-entering destroys work. Clicking the already-active Explore tab
@@ -2332,7 +2423,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// Step list correctly has nothing to offer, and the URL sync drops params that
 				// no longer describe the screen.
 				const land = (repoint: boolean) => {
-					if (repoint && exploreSourceRef.current != null) {
+					if (repoint && (turned || exploreSourceRef.current != null)) {
 						// COMPARED AFTER NORMALIZING LINE ENDINGS. CodeMirror stores a document
 						// with its own line separator, so a source that arrived with CRLF comes
 						// back as LF and raw equality reports an edit nobody made — silently
@@ -2342,7 +2433,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 						// fetched deck) would open it with no message and nothing to grep for.
 						// Found by an independent checker.
 						const edited = getSource();
-						if (lf(edited) !== lf(exploreSourceRef.current)) {
+						const same = exploreSourceRef.current != null && lf(edited) === lf(exploreSourceRef.current);
+						// A TURNED PHONE WALKS THE EDITOR'S DECK, a layout's own deck too. As a plan walk, Next went on into the
+						// next layout, and turning back put that layout in the editor; and the address named the layout in
+						// Explore, so a reload forgot Edit. The plan is kept for when the phone is upright again.
+						if (!same || (turned && edited.trim())) {
+							planBeforeTurnRef.current = same ? walkRef.current : null;
 							exploreSourceRef.current = edited;
 							const w: Walk = { kind: 'deck', label: 'draft', index: 0, count: 0 };
 							setWalk(w);
@@ -2382,6 +2478,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// ONLY WHEN THE TEXT IS DIFFERENT. Explore normally shows what the editor holds, and copying it back
 				// replaced the whole document: the caret and the scroll went to the top and a backup of an
 				// unchanged deck was pushed. A gallery or a plan step is different text, and that still lands here.
+				const before = planBeforeTurnRef.current;
+				planBeforeTurnRef.current = null;
+				if (before && walkRef.current?.kind === 'deck' && walkRef.current.label === 'draft') {
+					walkRef.current = before;
+					setWalk(before);
+				}
 				if (changing && exploreSourceRef.current != null && lf(exploreSourceRef.current) !== lf(getSource())) {
 					backupDraft('Opened the deck in the editor');
 					setSource(exploreSourceRef.current);
@@ -2426,6 +2528,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
+	setViewModeRef.current = setViewMode;
+	useExploreSideways(view, setViewMode, turnedFromEditRef);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
 	// Applied automatically when the draft is pristine (identical UX on the
@@ -2621,14 +2725,6 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	React.useEffect(() => {
 		if (mapOn && lastRenderedSourceRef.current != null) setMapRendered({ source: lastRenderedSourceRef.current, key: ++mapKeyRef.current });
 	}, [mapOn]);
-	// Beside the preview on a wide window, under it where the panes stack (the same 820px as the split).
-	React.useEffect(() => {
-		const mq = window.matchMedia('(max-width: 820px)');
-		const read = () => setMapStacked(mq.matches);
-		read();
-		mq.addEventListener('change', read);
-		return () => mq.removeEventListener('change', read);
-	}, []);
 
 	// Walking writes the address bar (replaceState — shareable position, no
 	// history spam); leaving Explore strips our params.
@@ -2668,6 +2764,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const onSetView = (e: Event) => {
 			const v = (e as CustomEvent).detail;
 			if ((v === 'read' || v === 'edit') && v !== viewRef.current) setViewMode(v);
+			else if (v === 'read' && stayInExplore(turnedFromEditRef)) {
+				// The layout is walked again, at the step it was on, with its Step list, its address and the way to the next one.
+				const before = planBeforeTurnRef.current;
+				planBeforeTurnRef.current = null;
+				if (before?.kind === 'plan') void startWalkRef.current(before.plan.name, before.plan.slides[before.index]?.kind ?? null);
+			}
 		};
 		document.addEventListener('pg-set-view', onSetView);
 		return () => document.removeEventListener('pg-set-view', onSetView);
@@ -2717,7 +2819,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// A key the browser scrolls the frame for on its own (no shell action claims it) is the reader moving the
 			// deck too, and a walk scroll still on its way must stand down for it (`walkEnRoute`).
 			// Only inside the frame: the same key on the page outside it scrolls the page, not the deck.
-			if (NATIVE_SCROLL_KEYS.has(e.key) && (e.target as Node | null)?.ownerDocument !== document) userInputAtRef.current = Date.now();
+			const action = shellKeyAction(e, e.target as Element | null);
+			if (isNativeScrollKey(e)) userInputAtRef.current = Date.now();
+			// When it does move the deck, a land must not take it back, as for a wheel. A key that moves nothing leaves the
+			// land its job: no scroll event would follow to put the deck right.
+			if (!action && keyScrollsDocument(e)) driveAtRef.current = Date.now();
 			// Shift+Arrow jumps a whole component. Checked ahead of the kernel because the
 			// shell rule refuses every modified chord — correctly, since it cannot know
 			// which chords this surface has claimed.
@@ -2729,7 +2835,6 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				jumpLayout(dir as 1 | -1);
 				return;
 			}
-			const action = shellKeyAction(e, e.target as Element | null);
 			if (!action) return;
 			e.preventDefault();
 			userInputAtRef.current = Date.now();
@@ -2775,8 +2880,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const onDeckDrive = React.useCallback(() => {
 		const now = Date.now();
 		userInputAtRef.current = now;
-		// The ONE site that is a drive rather than a step, which is why the split costs one
-		// line here and nothing anywhere else.
+		// A drive, not a step. The two others: a key the browser scrolls for by itself (`onDeckKey`) and a scroll under a
+		// held press (`onDeckScroll`).
 		driveAtRef.current = now;
 	}, []);
 	const onDeckTouchEnd = React.useCallback(
@@ -2906,7 +3011,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const scrollRafRef = React.useRef<number | null>(null);
 	const onDeckScroll = React.useCallback(() => {
 		// A scroll under a press that is a drag is the reader dragging the deck (`onDeckPress`).
-		if (pressRef.current?.drag) userInputAtRef.current = Date.now();
+		if (pressRef.current?.drag) userInputAtRef.current = driveAtRef.current = Date.now();
 		if (scrollRafRef.current != null) return; // one read per frame
 		scrollRafRef.current = requestAnimationFrame(() => {
 			scrollRafRef.current = null;
@@ -3049,16 +3154,21 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// where they wheeled (the index reads whatever slide the final geometry puts under their
 		// offset), which beats the old behavior of pulling them back. Found by a checker.
 		let resizeAt = 0;
+		/** The land this resize asked for will not come. */
+		const noLand = () => {
+			landScheduledRef.current = false;
+			if (!landPendingRef.current) document.documentElement.dataset.pgLand = 'done';
+		};
 		const ro = new ResizeObserver(() => {
 			// Claimed SYNCHRONOUSLY, before the debounce: the frame's own rescale lands inside
 			// that window, and `onDeckGeometry` must already know a re-land is coming.
 			landScheduledRef.current = true;
+			document.documentElement.dataset.pgLand = 'pending';
 			if (!t) resizeAt = Date.now();
 			if (t) clearTimeout(t);
 			t = setTimeout(() => {
 				t = null;
-				landScheduledRef.current = false;
-				if (viewRef.current !== 'read' || previewCollapsedRef.current) return;
+				if (viewRef.current !== 'read' || previewCollapsedRef.current) return noLand();
 				const frame = frameRef.current;
 				frame?.contentWindow?.__feybonFit?.();
 				// THE READER OUTRANKS THE RE-LAND. A wheel inside the debounce window used to be
@@ -3069,15 +3179,16 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (frame && driveAtRef.current >= resizeAt) {
 					bandSigRef.current = bandSig(frameBands(frame, walkRef.current?.kind === 'plan'));
 					reconcileRef.current();
-					return;
+					return noLand();
 				}
+				landScheduledRef.current = false;
 				landWalkRef.current();
 			}, SCROLL_IDLE_MS);
 		});
 		ro.observe(wrap);
 		return () => {
 			if (t) clearTimeout(t);
-			landScheduledRef.current = false;
+			noLand();
 			ro.disconnect();
 		};
 	}, []);
