@@ -72,6 +72,24 @@ test.describe('links in Compose', () => {
 		expect(await savedDeck(page)).toBe(DECK);
 	});
 
+	// The refusal adds a line to a panel that only just fitted under its link: it goes above the link, whole, with Done in reach.
+	test('a link panel that grows near the foot of the window moves above the link, not off its edge', async ({ page }) => {
+		await openDeckInCompose(page, `${DECK}\n\n- One\n- Two\n- Three\n- A [last link](https://example.com/last)`);
+		const link = page.locator('.cs-host .ProseMirror a').last();
+		await link.click();
+		await expect(panel(page)).toBeVisible();
+		const at = (await link.boundingBox()) as { y: number; height: number };
+		const { height } = (await panel(page).boundingBox()) as { height: number };
+		// 4px between link and panel, and the 8px a panel keeps from the window's edge.
+		await page.setViewportSize({ width: page.viewportSize()?.width ?? 1440, height: Math.ceil(at.y + at.height + 4 + height + 8 + 4) });
+		await expect(panel(page)).toHaveAttribute('data-side', 'bottom');
+		await address(page).fill('javascript:alert(1)');
+		await address(page).press('Enter');
+		await expect(panel(page).getByRole('alert')).toBeVisible();
+		await expect(panel(page)).toHaveAttribute('data-side', 'top');
+		await expect(panel(page).getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 });
+	});
+
 	test('@crosswidth @webkit-phone Insert → Link at an empty caret writes a word to type over and links it', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await page.locator('.cs-host .ProseMirror p').filter({ hasText: 'The plan is ready.' }).click();
