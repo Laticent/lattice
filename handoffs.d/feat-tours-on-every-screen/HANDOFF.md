@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T05:09:47Z
+updated: 2027-01-02T05:35:38Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -38,9 +38,9 @@ None.
    - verify: every row prints pass
 3. **P1 · The card**
    - why: the 20 corrected lines are recorded, wording approved by the owner (event c47317f9).
-   - where: the clips are in `docs/public/lesson-voice/`; `SHARE.link` waits for the owner.
+   - where: the clips are in `docs/public/lesson-voice/`; the Present link row is gone (owner, event e718ced9).
    - done when: the card is posted.
-   - evidence: `node tools/record-lesson-voice.mjs --check` is clean.
+   - evidence: the recorder's `--check` is clean.
    - verify: `npm run queue:precheck`
 
 ## Gotchas met
