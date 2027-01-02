@@ -11,30 +11,35 @@ const NONE: SideInsets = { left: 0, right: 0 }
 let insets: SideInsets | null = null
 const readers = new Set<() => void>()
 
-/** An `env()` has no value of its own in script, so a box that wears it is measured and taken away again. */
-function measure(): SideInsets {
-  const probe = document.createElement("div")
-  probe.style.cssText = "position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)"
-  document.body.appendChild(probe)
-  const { paddingLeft, paddingRight } = getComputedStyle(probe)
-  probe.remove()
-  return { left: Number.parseFloat(paddingLeft) || 0, right: Number.parseFloat(paddingRight) || 0 }
-}
+/**
+ * A box as wide as the left strip and as tall as the right one. An `env()` has no value of its own in script, and no event
+ * says that it changed: a page can hear `resize` before the strips of a turned phone arrive, and a menu placed in between
+ * stayed under the camera. This box changes size with them, so it is watched.
+ */
+let probe: HTMLElement | null = null
+let watching: ResizeObserver | null = null
 
 function refresh() {
-  const next = measure()
+  const box = probe && getComputedStyle(probe)
+  const next = { left: Number.parseFloat(box?.width ?? "") || 0, right: Number.parseFloat(box?.height ?? "") || 0 }
   if (insets && next.left === insets.left && next.right === insets.right) return
   insets = next
   for (const tell of readers) tell()
 }
 
-/** The strips now. Measured once, then again only when the window changes size, as it does when the phone turns. */
+/** The strips now. The first call starts the watch, on `<html>`, so a page change that swaps `<body>` keeps it. */
 export function sideInsets(): SideInsets {
-  if (!insets) {
-    insets = measure()
-    window.addEventListener("resize", refresh)
+  if (!probe) {
+    probe = document.createElement("div")
+    probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;width:env(safe-area-inset-left,0px);height:env(safe-area-inset-right,0px)"
+    document.documentElement.appendChild(probe)
+    refresh()
+    if (typeof ResizeObserver === "function") {
+      watching = new ResizeObserver(refresh)
+      watching.observe(probe)
+    }
   }
-  return insets
+  return insets ?? NONE
 }
 
 function subscribe(tell: () => void) {
@@ -55,8 +60,9 @@ export function useEdgePadding(own: number | Sides | undefined): number | Sides 
   return { ...sides, left: Math.max(sides.left ?? 0, left), right: Math.max(sides.right ?? 0, right) }
 }
 
-/** For tests: measure again at the next read. */
+/** For tests: take the watch away, and measure again at the next read. */
 export function resetSideInsets(): void {
-  insets = null
-  window.removeEventListener("resize", refresh)
+  watching?.disconnect()
+  probe?.remove()
+  watching = probe = insets = null
 }

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { HelpTip } from '@/components/ui/help-tip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CUTOUT_LEFT, CUTOUT_RIGHT } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
@@ -479,9 +480,10 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 					</DialogFooter>
 				</form>
 				{/* Full screen: the whole picture as large as the screen allows. A tap anywhere, Escape or the close button returns to
-				    the details, with the fields as they were. Nested inside the details dialog, so closing it closes only itself. */}
+				    the details, with the fields as they were. Nested inside the details dialog, so closing it closes only itself. Black
+				    to every edge; the picture and the close button keep clear of a sideways phone's camera. */}
 				<Dialog open={full && !!url && !unreadable} onOpenChange={setFull}>
-					<DialogContent className="top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-black p-0 shadow-none sm:max-w-none [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:opacity-90" data-media-detail-full onClick={() => setFull(false)}>
+					<DialogContent className={cn('top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 bg-black p-0 shadow-none sm:max-w-none [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:opacity-90', CUTOUT_LEFT, CUTOUT_RIGHT)} data-media-detail-full onClick={() => setFull(false)}>
 						<DialogTitle className="sr-only">asset:{m.name}</DialogTitle>
 						{url && <img src={url} alt={m.caption ?? ''} className="block max-h-dvh max-w-full object-contain" draggable={false} />}
 					</DialogContent>

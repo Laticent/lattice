@@ -3,22 +3,25 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSideInsets, sideInsets, useEdgePadding } from '@/components/ui/screen-edge';
 
-/** jsdom knows no `env()`: answer the probe's two paddings with the strips of the phone being played. */
+/** jsdom knows no `env()` and has no ResizeObserver: answer the probe's two sides with the strips of the phone being played. */
 let strips = { left: 0, right: 0 };
+let told: (() => void) | null = null;
 const turn = (left: number, right: number) => {
 	strips = { left, right };
-	act(() => void window.dispatchEvent(new Event('resize')));
+	act(() => told?.());
 };
 
 describe('useEdgePadding', () => {
 	beforeEach(() => {
 		strips = { left: 0, right: 0 };
 		resetSideInsets();
-		vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({ paddingLeft: `${strips.left}px`, paddingRight: `${strips.right}px` }) as CSSStyleDeclaration);
+		vi.stubGlobal('ResizeObserver', class { constructor(tell: () => void) { told = tell; } observe() {} disconnect() { told = null; } });
+		vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({ width: `${strips.left}px`, height: `${strips.right}px` }) as CSSStyleDeclaration);
 	});
 	afterEach(() => {
-		vi.restoreAllMocks();
 		resetSideInsets();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	});
 
 	it("hands back the caller's own padding where the screen has no strip", () => {
@@ -39,11 +42,11 @@ describe('useEdgePadding', () => {
 		turn(0, 0);
 		expect(result.current).toBe(8);
 	});
-	it('measures once, not on every read, and leaves no probe behind', () => {
-		const before = document.body.childElementCount;
+	it('measures once, not on every read, with one probe for the page', () => {
+		const before = document.documentElement.childElementCount;
 		sideInsets();
 		sideInsets();
 		expect(window.getComputedStyle).toHaveBeenCalledTimes(1);
-		expect(document.body.childElementCount).toBe(before);
+		expect(document.documentElement.childElementCount).toBe(before + 1);
 	});
 });

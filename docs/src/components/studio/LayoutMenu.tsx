@@ -22,6 +22,7 @@ import { Check, LayoutTemplate } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { PersistentSurface, usePersistentIds } from '@/components/ui/persistent-surface';
+import { sideInsets } from '@/components/ui/screen-edge';
 import { type HeldSlide, heldAt, holdSlide, isSwallowed } from '@/lib/compose/held-slide';
 import type { DeckIndex } from '@/lib/deck-outline';
 import { unitText } from '@/lib/fuoco/outline';
@@ -110,12 +111,15 @@ function Placed({ anchor, open, slideNumber, children }: { anchor: HTMLElement |
 		const a = anchor.getBoundingClientRect();
 		const gap = 6;
 		const edge = 8;
+		const strip = sideInsets();
+		const from = Math.max(edge, strip.left);
+		const to = window.innerWidth - Math.max(edge, strip.right);
 		const width = Math.min(368, window.innerWidth * 0.92);
 		const below = window.innerHeight - a.bottom - gap - edge;
 		const above = a.top - gap - edge;
 		const down = below >= 320 || below >= above;
 		const room = Math.max(220, down ? below : above);
-		const left = Math.min(Math.max(edge, a.left + a.width / 2 - width / 2), window.innerWidth - width - edge);
+		const left = Math.min(Math.max(from, a.left + a.width / 2 - width / 2), to - width);
 		box.style.setProperty('--lm-left', `${Math.round(left)}px`);
 		box.style.setProperty('--lm-max', `${Math.round(room)}px`);
 		// Above: the box's top is its bottom edge less its height, which the max height bounds; measured after it is drawn.

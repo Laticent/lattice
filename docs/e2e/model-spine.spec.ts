@@ -287,15 +287,21 @@ test('@webkit-phone turned sideways with the chat open, the cost and Library pan
 // The camera's strip, at either side: the Library panel opens at the chat's left edge and lay 50 px into it (#4859).
 // Chromium only: no other browser can set the strips.
 test('@mobile turned sideways with the chat open, its panels keep clear of the camera', async ({ page }) => {
-	await reserveCutout(page);
 	const panel = await chatOnItsSide(page);
+	// The strips come after the turn, and under an open panel: no `resize` says so, and the panel has to move all the same.
+	const library = page.getByRole('button', { name: 'Attach from your Library' });
+	const nearest = () => panel.evaluate((el) => Math.min(...[el.getBoundingClientRect().left, innerWidth - el.getBoundingClientRect().right].map((side) => Math.round(side))));
+	await library.click();
+	await expect.poll(nearest).toBeLessThan(SIDE_INSET);
+	await reserveCutout(page);
 	await expectCutout(page);
-	for (const opener of [page.getByTestId('chat-model-chip-name'), page.getByRole('button', { name: /^Chat metrics:/ }), page.getByRole('button', { name: 'Attach from your Library' })]) {
+	await expect.poll(nearest).toBeGreaterThanOrEqual(SIDE_INSET);
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	for (const opener of [page.getByTestId('chat-model-chip-name'), page.getByRole('button', { name: /^Chat metrics:/ }), library]) {
 		await opener.click();
 		await expect(panel).toBeVisible();
-		await expect
-			.poll(() => panel.evaluate((el) => [el.getBoundingClientRect().left, innerWidth - el.getBoundingClientRect().right].map((side) => Math.round(side))).then((sides) => Math.min(...sides)))
-			.toBeGreaterThanOrEqual(SIDE_INSET);
+		await expect.poll(nearest).toBeGreaterThanOrEqual(SIDE_INSET);
 		await page.keyboard.press('Escape');
 		await expect(panel).toHaveCount(0, { timeout: 15_000 });
 	}
