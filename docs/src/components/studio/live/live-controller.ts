@@ -412,7 +412,8 @@ const CLIP_KEEP = 96;
 const CLIP_BYTES_KEEP = 24 * 1024 * 1024;
 const CLIP_MAX_BYTES = 1536 * 1024;
 const CLIP_HASH = /^[0-9a-f]{16}$/;
-/** A member asks again this often while a clip has not come (the presenter may not have made it yet), and gives up after. */
+/** A member asks again this often while a clip has not come (the presenter may not have made it yet), and gives up
+ *  after this many tries with no clip arriving at all. */
 const CLIP_RETRY_MS = 1500;
 const CLIP_TRIES = 10;
 /** The host answers one member at most this many requests in CLIP_WINDOW_MS; a flood of asks buys no flood of bytes. */
@@ -2949,6 +2950,10 @@ export class LiveController {
 		this.clipHaveBytes += bytes.length;
 		this.clipWait.delete(p.h);
 		if (w.timer) clearTimeout(w.timer);
+		// A clip that arrives shows the presenter is still packing, one at a time: the sentences behind it start
+		// their tries again. Counted from the first ask alone, a slow computer's last sentences were given up on
+		// while it was still working toward them, and they played silent.
+		for (const other of this.clipWait.values()) other.tries = 0;
 		for (const f of w.subs) f(clip);
 	}
 

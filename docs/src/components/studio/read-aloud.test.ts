@@ -38,6 +38,7 @@ const { unlockSpy, synthSampleSpy, voiceState, stageCtl } = vi.hoisted(() => ({
 		onState: null as null | ((e: { playing: boolean; index: number; error?: string; aborted?: boolean }) => void),
 		produce: null as null | ((s: string, o: { signal: AbortSignal }) => Promise<unknown>),
 		keyOf: null as null | ((s: string) => string),
+		produceTimeoutMs: null as null | number,
 		play: vi.fn(),
 		pause: vi.fn(),
 		resume: vi.fn(),
@@ -57,6 +58,7 @@ vi.mock('@/lib/suono', () => ({
 		decode: async () => ({ durationMs: 0, buffer: {} }),
 		play: () => ({ stop() {}, done: Promise.resolve({ ok: true }) }),
 		sequence: (o: {
+			produceTimeoutMs?: number;
 			produce?: (s: string, o: { signal: AbortSignal }) => Promise<unknown>;
 			keyOf?: (s: string) => string;
 			onItemStart?: (e: { index: number; onsetMs: number; durationMs: number }) => void;
@@ -66,6 +68,7 @@ vi.mock('@/lib/suono', () => ({
 			stageCtl.onState = o.onState ?? null;
 			stageCtl.produce = o.produce ?? null;
 			stageCtl.keyOf = o.keyOf ?? null;
+			stageCtl.produceTimeoutMs = o.produceTimeoutMs ?? null;
 			return {
 				play: stageCtl.play,
 				pause: stageCtl.pause,
@@ -513,6 +516,8 @@ describe('useReadAloud — the room as the voice', () => {
 		expect(voiceState.synthCalls).toBe(0);
 		// The decoded-clip cache key names the room, so a clip is never replayed as the member's own voice.
 		expect(stageCtl.keyOf?.('x')).toMatch(/^room\|/);
+		// The presenter's computer makes one clip at a time, so the last of a slide may rightly pass the library's 20 s.
+		expect(stageCtl.produceTimeoutMs).toBeGreaterThanOrEqual(60_000);
 	});
 
 	it("a member with a key of their own who plays muted and then unmutes into the room's voice spends none of it", async () => {

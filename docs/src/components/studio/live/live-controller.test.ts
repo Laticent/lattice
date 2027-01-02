@@ -3306,6 +3306,32 @@ describe('LiveController: present together', () => {
 			expect(served).toBeLessThanOrEqual(12);
 		});
 
+		it('a presenter slow to pack clips still gets every sentence to a member, and one gone quiet ends the wait', async () => {
+			const { g } = await presenting(async () => null);
+			// biome-ignore lint/suspicious/noExplicitAny: the presenter's answers, handed over at a pace of the test's own.
+			const gg = g as any;
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			try {
+				gg.post = () => {};
+				const d = btoa(String.fromCharCode(...clip(400).bytes));
+				const all = [1, 2, 3, 4, 5].map((n) => String(n).repeat(16));
+				const got: Record<string, number | null> = {};
+				for (const hash of all) void g.actions.askClip(hash, 40).then((c) => void (got[hash[0]] = c?.bytes.length ?? null));
+				// Six seconds a clip: the fourth comes 24 s after it was asked for, past one sentence's own tries.
+				for (const hash of all.slice(0, 4)) {
+					await vi.advanceTimersByTimeAsync(6000);
+					gg.takeClip({ k: 'clip', h: hash, m: 'audio/mpeg', d });
+				}
+				await vi.advanceTimersByTimeAsync(0);
+				expect(got).toEqual({ 1: 400, 2: 400, 3: 400, 4: 400 });
+				// Nothing more arrives: the fifth is given up, so its caption is not held for good.
+				await vi.advanceTimersByTimeAsync(20_000);
+				expect(got[5]).toBeNull();
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
 		it('a clip is not sent to the same member twice in a few seconds, however often they ask', async () => {
 			const { h, g } = await presenting(async () => clip(200));
 			let sent = 0;
