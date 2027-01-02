@@ -656,7 +656,8 @@ separately spin-off-able (an import gate enforces it). Vetrina's one dependency 
 in Suono — as something you wire in.
 
 The narrator is a small adapter you keep in your own app; it is not in this package. Feybon's is
-[`docs/src/lib/vetrina-narration/cadenza-narrator.ts`](https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-narration/cadenza-narrator.ts), to copy or adapt:
+[`docs/src/lib/vetrina-narration/cadenza-narrator.ts`](https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-narration/cadenza-narrator.ts), to copy or adapt.
+Change its `@/lib/…` imports to the matching `@laticent/…` packages:
 
 ```ts
 import { cadenzaNarrator } from './cadenza-narrator';

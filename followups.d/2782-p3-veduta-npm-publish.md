@@ -17,7 +17,7 @@ source: https://github.com/Laticent/feybon/pull/2782
               publish after the pool-capacity follow-up (2789-p2), or state in the release that those parts are unproven.
   update    — 2027-01-01 (#4918): Veduta joins the publish set for 1.0.0. Its README says the stage's price is
               unproven and may change before Veduta 1.0. This note closes when the release has gone out.
-  where     — docs/src/lib/veduta/package.json (AGPL-3.0-only), RELEASE.md.
+  where     — docs/src/lib/veduta/package.json (Apache-2.0), RELEASE.md.
   done when — a release publishes the package and the catalog status line changes.
   evidence  — an install of the published tarball in a clean directory.
   verify    — tier 0.

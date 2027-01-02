@@ -157,7 +157,8 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
       const { files } = JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8'));
       assert.ok(files.includes('CHANGELOG.md'), `${p.name}: "files" leaves out CHANGELOG.md`);
       const readme = fs.readFileSync(path.join(p.dir, 'README.md'), 'utf8');
-      assert.doesNotMatch(readme, /(from |import\()'(\.\/(index|react)|…)/, `${p.name}: a README example imports from this repository's folders`);
+      // A file of the reader's own (`./cadenza-narrator`) is fine; this package's source or build, by path, is not.
+      assert.doesNotMatch(readme, /(from |import\()['"](…|@\/|\.{1,2}\/(?!node_modules\/)([^'"]*\/)?(index|react|dist)\b)/, `${p.name}: a README example imports from this repository's folders`);
     }
   });
 
