@@ -30,10 +30,10 @@ const ENTRY = path.join(ROOT, 'lib', 'core', 'pdf-compose', '.bundle-entry.tmp.m
 const ENTRY_SRC = `
 import { composeDeckPdf as compose, makeHtmlToImageCamera } from './compose.mjs';
 import { createFontSubsetter } from './font-subset.mjs';
-import { captureSlide, captureSlideCanvas, encodeCanvas } from '../slide-camera.mjs';
+import { captureSlide, captureSlideCanvas, captureSlideCanvases, encodeCanvas } from '../slide-camera.mjs';
 import { toCanvas, toJpeg, getFontEmbedCSS } from 'html-to-image';
 const composeDeckPdf = (sections, host) => compose(sections, { subsetter: () => createFontSubsetter(host.harfbuzzWasm), ...host });
-globalThis.FeybonPdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
+globalThis.FeybonPdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, captureSlideCanvases, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
 `;
 
 /** The bundle's text. `minify: false` keeps names (tools/pdf-profile.mjs --names, so a CPU profile names functions). */

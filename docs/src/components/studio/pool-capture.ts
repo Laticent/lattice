@@ -151,14 +151,13 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 		const dpr = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 		// `face: 'screen'`: the picture the live tile shows. `hostFamilies`: the sheet carries every face this slide draws,
 		// so the camera leaves out the page's vendored rules for those families, as the chat's one-slide look does
-		// (deck-export.js `rasterizeSlidePreview`). `sheet: 'slide'`: only the rules that can reach this slide, not the
-		// frame's whole engine sheet (about 1.5 MB): a poster took 172 to 180 ms in Chromium with the whole sheet and
+		// (deck-export.js `rasterizeSlidePreview`). The picture carries only the rules that can reach this slide, not the
+		// frame's whole engine sheet (about 1.5 MB), the camera's default: a poster took 172 to 180 ms in Chromium with the whole sheet and
 		// 35 to 43 ms with this, against 47 ms with html-to-image (#4067; the same picture on every gallery slide).
 		let missing = false;
 		const canvas = await captureSlideCanvas(section, {
 			scale: (box.width * dpr) / w,
 			face: 'screen',
-			sheet: 'slide',
 			fontCss: fonts.css,
 			hostFamilies: fonts.vendored,
 			toDataUri: readDataUri,

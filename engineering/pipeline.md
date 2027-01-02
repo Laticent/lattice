@@ -695,7 +695,7 @@ the HTML and the image set do not follow the canvas, and a run that also writes 
 **Where the author chooses.** One front-matter line, `images:` (`original`, `90`, `optimized 90`); the CLI flag `--images` takes the same words
 (the flag wins); and in the Studio, a **Pictures** control in each export panel (PDF, PowerPoint, LibreOffice,
 Webpage), remembered per deck, seeded to "Deck setting" (`PicturesControl.tsx`, `export/images-override.js`). Each Studio
-export passes its setting down its own calls (`deck-export.js`, `canvasToPictureBlob(canvas, section, images)`); until the #2904
+export passes its setting down its own calls (`deck-export.js`, `canvasToPictureBlob(canvas, tone, images)`); until the #2904
 follow-up it sat in one module variable, so two exports started in the same frame could encode with each other's.
 
 Not done: the player still stores a repeated `<img src>` (a logo on every slide; each photo again in the

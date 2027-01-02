@@ -53,7 +53,7 @@ import { SVG_CHART_LAYOUTS } from '../../../../../lib/core/projection-catalog.ge
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import overflowMarkerCore from '../../../../../lib/core/resolve-overflow-marker.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
-import { captureSlideCanvas, pseudoContentText, startPictureChecks } from '../../../../../lib/core/slide-camera.mjs';
+import { captureSlideCanvases, forgetRules, pseudoContentText, startPictureChecks } from '../../../../../lib/core/slide-camera.mjs';
 import { expandStepPages } from '../../../../../lib/core/step-pages.mjs';
 import { applyStepAt } from '../../../../../lib/core/step-state.mjs';
 import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
@@ -72,9 +72,11 @@ import { buildSrcdoc, nUpCells } from '../../../playground/deck-preview.js';
 import { embedLayoutsInMarkdown } from '../../../playground/layout-core.generated.js';
 import { addPageStickyNotes } from '../../../playground/pdf-sticky-notes.js';
 import { downloadBlob } from '../download.js';
+import { isWebKit } from '../local-quota.ts';
 import { handoutPrintSheet } from './handout-sheet.mjs';
 import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
+import { PICTURES, photographAhead, picturesHeld } from './photograph-ahead.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
@@ -675,6 +677,9 @@ async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
 	}
 }
 
+/** Did an export photograph a slide since the camera's parsed stylesheet was last let go? */
+let photographed = false;
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -691,7 +696,12 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 	// fonts and Mermaid. Appending the frame empty worked only while nothing awaited between the append and the write
 	// (engineering/decisions/2026-11-12-gecko-srcdoc-rewrite-controller.md §4).
 	document.body.appendChild(host);
-	const dispose = () => host.remove();
+	const dispose = () => {
+		host.remove();
+		// Only after pictures: the slide check opens a frame too, and the slide map's next poster would parse the sheet again.
+		if (photographed) forgetRules();
+		photographed = false;
+	};
 	try {
 		// contentVisibility:false → no virtualization (every slide is laid out); no
 		// cursor / sync / print chrome. The FIT agent still scales + reveals against
@@ -1626,18 +1636,34 @@ export async function withCaptureFixups(section, capture, pixelRatioOverride, co
 // every capture on the page: lib/core/capture-style-properties.mjs.
 export { captureStyleProperties };
 
+/**
+ * How an export photographs its slides in this browser. WebKit (Safari, every iPhone browser) keeps or takes more memory with any
+ * of these on, so it has none of them, and works as it did before them (#4597, 40 slides, MB after a low-memory warning):
+ *   ownRules    a slide carries only its own rules. WebKit keeps something for every new stylesheet: 26 to 59 more than with one sheet.
+ *   sharedShot  a thumbnail is drawn from its slide's own shot, not in a second round of small shots at the end: about 50 more.
+ *   freeEarly   an image set's canvases are emptied once used. Firefox gives that memory back at once;
+ *               in WebKit an image set then took about 80 more at its peak. PowerPoint's canvases are emptied everywhere: 100 less.
+ */
+export const shotPlan = (webkit = isWebKit()) => ({ ownRules: !webkit, sharedShot: !webkit, freeEarly: !webkit });
+
 // THE SHARED CAMERA (lib/core/slide-camera.mjs): the one way a slide becomes a picture, the CLI's too. It lays the slide
 // out again with the page's own stylesheet instead of copying computed styles, so there is no style to drift: against a
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
 // Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
-function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null, again = false } = {}) {
-	return captureSlideCanvas(section, {
+async function shootSection(section, pixelRatio, fontEmbedCSS, log, face, opts) {
+	return (await shootSectionAt(section, [pixelRatio], fontEmbedCSS, log, face, opts))[0];
+}
+
+/** One slide at several device-pixel ratios, a canvas for each. */
+function shootSectionAt(section, pixelRatios, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
+	const plan = shotPlan();
+	photographed = true;
+	return captureSlideCanvases(section, pixelRatios, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
 		...(hostFamilies ? { hostFamilies } : {}),
-		scale: pixelRatio,
+		sheet: plan.ownRules ? 'slide' : 'page',
 		face,
-		again,
 		fontCss: fontEmbedCSS,
 		toDataUri: studioDataUri,
 		// The camera reads every `url()` in the page's CSS, and `studioDataUri` refuses a web address. One the deck has not
@@ -1931,34 +1957,30 @@ export function installSvgMatrix() {
 	return officePolicyCore.SVG_MATRIX;
 }
 
-export async function canvasToPictureBlob(canvas, section, images) {
-	const setting = images || {};
-	const { resolveImagePolicy } = imagePolicyCore;
-	const { choosePicture } = officePolicyCore;
+/** Whether a slide's picture is a photograph (`isContinuousTone`). Read off the laid-out slide, so inside the capture fixups. */
+async function slideIsPhoto(section, images) {
+	if (imagePolicyCore.resolveImagePolicy(images || {}).mode === 'original') return false;
 	const { isContinuousTone } = await import('@/lib/calco');
+	return isContinuousTone(section, installCssReader());
+}
+
+export async function canvasToPictureBlob(canvas, tone, images) {
 	// Both through the shared writers (lib/core/canvas-encode.mjs `encodeCanvas`) in the worker pool. The JPEG writer lands transparency
 	// on white itself; the browser's own JPEG encoder is not used, because its size depends on the engine (an iPhone's picture
 	// PowerPoint came out 43.3 MB where Chromium's was 12.5 MB).
 	const encode = async (format) => new Blob([await sharedPictureEncoder().encode(canvas, format)], { type: `image/${format.type}` });
 	const jpegOf = (quality) => encode({ type: 'jpeg', quality });
 	// The rule is the shared kernel's (`choosePicture`), so the command line chooses the same way.
-	const tone = !!section && resolveImagePolicy(setting).mode !== 'original' && isContinuousTone(section, installCssReader());
-	return choosePicture({ png: () => encode({ type: 'png' }), jpeg: jpegOf, size: (blob) => blob.size }, { tone }, setting);
+	return officePolicyCore.choosePicture({ png: () => encode({ type: 'png' }), jpeg: jpegOf, size: (blob) => blob.size }, { tone }, images || {});
 }
 
-// One slide of a picture PowerPoint: the screen face, PNG or JPEG by the picture policy (`canvasToPictureBlob`). BOTH
-// PowerPoint lanes take this picture: the worker lane transfers its bytes to the assembly worker, which base64s them there;
-// the main-thread fallback makes the data URL itself. The fallback used to take `rasterizeSection` instead, a lossless PNG
-// of the PDF's flat face for every slide: a different look, and 52 photo slides at about 3.5 times the worker lane's size.
-async function rasterizeSlidePicture(section, fontEmbedCSS, cornerTarget, log, images) {
-	try {
-		return await withCaptureFixups(section, async (_w, _h, pixelRatio) => {
-			const canvas = await shootSection(section, pixelRatio, fontEmbedCSS, log, 'screen');
-			return await canvasToPictureBlob(canvas, section, images);
-		}, undefined, cornerTarget, 'screen');
-	} catch (e) {
-		throw captureError(e);
-	}
+// One slide of a picture PowerPoint or LibreOffice file: the screen face, PNG or JPEG by the picture policy
+// (`canvasToPictureBlob`). BOTH PowerPoint lanes take this picture: the worker lane transfers its bytes to the assembly worker,
+// which base64s them there; the main-thread fallback makes the data URL itself. The fallback used to take `rasterizeSection`
+// instead, a lossless PNG of the PDF's flat face for every slide: a different look, and 52 photo slides at about 3.5 times the
+// worker lane's size.
+function shootSlidePicture(section, fontEmbedCSS, cornerTarget, log, images) {
+	return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face: 'screen', read: () => slideIsPhoto(section, images), encode: (canvas, tone) => canvasToPictureBlob(canvas, tone, images) });
 }
 
 // ── PDF (one-click image PDF) ─────────────────────────────────────────────────
@@ -2078,6 +2100,64 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
 	}
 }
 
+/**
+ * Photograph every slide with `photographAhead`, at this device's picture limit, telling the progress line as each one starts.
+ * @template T
+ * @param {HTMLElement[]} sections
+ * @param {((text: string, at?: object) => void) | undefined} onStatus
+ * @param {{ what?: string, shoot: (section: HTMLElement) => Promise<{ encoded: Promise<T> }>, place: (index: number, picture: T) => unknown }} opts
+ *   `what`: the word the progress line calls each one; `held`: how many pictures at once
+ */
+function photographSlides(sections, onStatus, { what = 'slide', held = picturesHeld(), shoot, place }) {
+	const total = sections.length;
+	return photographAhead(total, {
+		held,
+		shoot: (i) => {
+			onStatus?.('Rendering ' + what + ' ' + (i + 1) + ' of ' + total + '…', { current: i, total });
+			return shoot(sections[i]);
+		},
+		place,
+	});
+}
+
+/**
+ * Photograph one slide now, and start writing its picture. Resolves once the slide is photographed, with `encoded`, the picture
+ * still being written, so the caller can photograph the next slide meanwhile (`photographAhead`). The canvas is finished when
+ * the camera returns it (it reads a pixel back to make WebKit run the draw), so writing it after the capture fixups are undone
+ * changes nothing. What the writer must know about the laid-out slide is taken by `read`, before they are undone.
+ * @template R, T
+ * @param {HTMLElement} section
+ * @param {string} fontEmbedCSS
+ * @param {object | null} log
+ * @param {{ cornerTarget: string, face?: 'screen'|'export', pixelRatio?: number, thumbRatio?: number, freeCanvas?: boolean, read?: () => Promise<R>, encode: (canvas: HTMLCanvasElement, seen: R, thumb?: HTMLCanvasElement) => Promise<T> }} opts
+ *   `thumbRatio`: the same shot drawn once more at this ratio, handed to `encode` as `thumb`; `freeCanvas`: empty the canvases once written
+ * @returns {Promise<{ encoded: Promise<T> }>}
+ */
+async function shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face = 'export', pixelRatio, thumbRatio, freeCanvas = true, read, encode }) {
+	let canvas;
+	let thumb;
+	let seen;
+	try {
+		await withCaptureFixups(section, async (_w, _h, ratio) => {
+			[canvas, thumb] = await shootSectionAt(section, thumbRatio ? [ratio, thumbRatio] : [ratio], fontEmbedCSS, log, face);
+			seen = await read?.();
+		}, pixelRatio, cornerTarget, face);
+	} catch (e) {
+		throw captureError(e);
+	}
+	const encoded = encode(canvas, seen, thumb)
+		.catch((e) => {
+			throw captureError(e);
+		})
+		// Once written, a canvas has no reader: emptied here, it gives its 14.7 MB back now, not at the next garbage collection.
+		.finally(() => {
+			if (freeCanvas) for (const written of [canvas, thumb]) if (written) written.width = 0;
+		});
+	// Never an unhandled rejection while it waits its turn: the caller awaits it, and that is where a failure surfaces.
+	encoded.catch(() => {});
+	return { encoded };
+}
+
 // The legacy lane's JPEG flavor: same clone + draw, written by the shared JPEG writer, which lands transparency on
 // white (JPEG has no alpha; the browser's own encode composites stray transparency onto BLACK). NOT html-to-image's
 // toJpeg — its `backgroundColor` option overrides the slide's own background (see the header warning).
@@ -2086,30 +2166,6 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
 // wired parameter rots: the next caller wanting JPEG bytes in an alpha-capable container
 // would read this signature, pass 'png', and silently get a square corner. The kernel's
 // fail-safe default would mask that rather than catch it.
-/**
- * Photograph one slide now, and start writing its picture in the picture pool. Resolves once the slide is photographed,
- * with `encoded`, the picture's bytes (PNG or JPEG) still being written, so the caller can photograph the next slide meanwhile.
- * The same shot and the same writer as `rasterizeSectionToDataUrl`: the canvas is finished when the camera returns it (it
- * reads a pixel back to make WebKit run the draw), so writing it after the capture fixups are undone changes nothing.
- */
-async function shootThenEncode(section, fontEmbedCSS, pageFormat, cornerTarget, log) {
-	let canvas;
-	try {
-		canvas = await withCaptureFixups(section, (_w, _h, pixelRatio) => shootSection(section, pixelRatio, fontEmbedCSS, log, 'export'), undefined, cornerTarget);
-	} catch (e) {
-		throw captureError(e);
-	}
-	// BYTES, not a `data:` URL. The writer hands back bytes and jsPDF takes bytes; a base64 string between them was built
-	// here and decoded again there, a third larger in memory for every slide the print panel keeps (2026-11-11-deferred-asset-bytes.md §10).
-	const write = sharedPictureEncoder().encode(canvas, pageFormat === 'jpeg' ? { type: 'jpeg', quality: 95 } : { type: 'png' });
-	const encoded = write.catch((e) => {
-		throw captureError(e);
-	});
-	// Never an unhandled rejection while it waits its turn: the caller awaits it, and that is where a failure surfaces.
-	encoded.catch(() => {});
-	return { encoded };
-}
-
 async function rasterizeSectionToDataUrl(section, fontEmbedCSS, pageFormat, cornerTarget, log) {
 	if (pageFormat !== 'jpeg') return rasterizeSection(section, fontEmbedCSS, cornerTarget, log);
 	return withCaptureFixups(section, async (_w, _h, pixelRatio) => {
@@ -2184,36 +2240,29 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 		// each slide is photographed, it runs while this thread photographs the next one.
 		const pngPool = pageFormat === 'png' ? await import('./pdf-image-pool.js') : null;
 		pngPool?.startPngSet();
-		// PHOTOGRAPH THE NEXT SLIDE WHILE THE LAST ONE ENCODES. A slide's picture is written in the picture pool, off this
-		// thread, and this loop used to wait for it before photographing the next slide: 17 s of a 60 s, 50-slide print in
-		// Chromium and 21 s of 82 s in WebKit, measured on the owner's deck (2026-11-11-deferred-asset-bytes.md §8). Now at
-		// most ENCODE_WINDOW pictures wait at once, so a phone holds a few canvases (14.7 MB each at 2560 x 1440), not a
-		// deck's worth. The same pixels go to the same writer, so every image, and the file, is the same.
-		const ENCODE_WINDOW = 3;
-		const waiting = [];
-		const settleOldest = async () => {
-			const { index, encoded } = waiting.shift();
-			images[index] = await encoded;
-			// `'SLOW'`: what `addImage` resolves to on the sheet's `compress: true` document.
-			pngPool?.startPng(images[index], 'SLOW');
-		};
-		for (let i = 0; i < sections.length; i++) {
-			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-			// The corner target is `'pdf'`, NOT `pageFormat`. Those are different axes and this
-			// is the third place conflating them would have gone wrong (see the underlay note in
-			// rasterizeSectionToBlob): `pageFormat` is how each slide image is ENCODED for
-			// embedding, while the DESTINATION of every image this function produces is a PDF —
-			// both callers (`renderPdfBlob`'s sheet lane and the Print drawer) hand the result
-			// straight to `assembleSheetPdf`. Passing 'png' here would keep the rounded corner
-			// and composite its transparency onto the page, which is the pale-notch artifact the
-			// capability rule exists to prevent. lib/core/corner-export-capability.mjs.
-			waiting.push({ index: i, encoded: (await shootThenEncode(sections[i], fontEmbedCSS, pageFormat, 'pdf', log)).encoded });
-			if (waiting.length >= ENCODE_WINDOW) await settleOldest();
-			// Yield a macrotask between slides so the progress line paints (see the note
-			// in buildPdfBlobOnMainThread) — the per-slide clone is synchronous.
-			await new Promise((r) => setTimeout(r));
-		}
-		while (waiting.length) await settleOldest();
+		await photographSlides(sections, onStatus, {
+			// Three in every browser, as printing has done since the overlap came in (2026-11-11-deferred-asset-bytes.md §8).
+			held: PICTURES,
+			shoot: (section) => {
+				// The corner target is `'pdf'`, NOT `pageFormat`. Those are different axes and this
+				// is the third place conflating them would have gone wrong (see the underlay note in
+				// shootImageSetPicture): `pageFormat` is how each slide image is ENCODED for
+				// embedding, while the DESTINATION of every image this function produces is a PDF —
+				// both callers (`renderPdfBlob`'s sheet lane and the Print drawer) hand the result
+				// straight to `assembleSheetPdf`. Passing 'png' here would keep the rounded corner
+				// and composite its transparency onto the page, which is the pale-notch artifact the
+				// capability rule exists to prevent. lib/core/corner-export-capability.mjs.
+				//
+				// BYTES, not a `data:` URL. The writer hands back bytes and jsPDF takes bytes; a base64 string between them was built
+				// here and decoded again there, a third larger in memory for every slide the print panel keeps (2026-11-11-deferred-asset-bytes.md §10).
+				return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget: 'pdf', encode: (canvas) => sharedPictureEncoder().encode(canvas, pageFormat === 'jpeg' ? { type: 'jpeg', quality: 95 } : { type: 'png' }) });
+			},
+			place: (i, bytes) => {
+				images[i] = bytes;
+				// `'SLOW'`: what `addImage` resolves to on the sheet's `compress: true` document.
+				pngPool?.startPng(bytes, 'SLOW');
+			},
+		});
 		return { images, geom: { w, h }, pageFormat };
 	} finally {
 		dispose();
@@ -2778,20 +2827,23 @@ async function buildPptxViaWorker(sections, fontEmbedCSS, { size, props }, altTe
 			if (wake) { wake(); wake = null; }
 		});
 		worker.postMessage({ type: 'init', size, props });
-		for (let i = 0; i < total; i++) {
-			if (failure) throw failure;
-			while (i - acked >= pptxInFlight) {
-				await Promise.race([done, new Promise((r) => { wake = r; })]);
+		const { readLinks } = await import('@/lib/calco/reader');
+		await photographSlides(sections, onStatus, {
+			shoot: (section) => {
 				if (failure) throw failure;
-			}
-			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + total + '…', { current: i, total });
-			const bytes = await (await rasterizeSlidePicture(sections[i], fontEmbedCSS, 'pptx', log, images)).arrayBuffer();
-			// The slide's links as clear clickable boxes over the picture, as the main-thread path and the CLI write them
-			// (lib/core/office-links.js). Plain data: a Worker cannot read the slide's DOM.
-			const links = officeLinksCore.linkAreas((await import('@/lib/calco/reader')).readLinks(sections[i]));
-			worker.postMessage({ type: 'slide', index: i, bytes, altText: altTextFor(i), links }, [bytes]);
-			await new Promise((r) => setTimeout(r));
-		}
+				return shootSlidePicture(section, fontEmbedCSS, 'pptx', log, images);
+			},
+			place: async (i, blob) => {
+				if (failure) throw failure;
+				const bytes = await blob.arrayBuffer();
+				// The slide's links as clear clickable boxes over the picture, as the main-thread path and the CLI write them
+				// (lib/core/office-links.js). Plain data: a Worker cannot read the slide's DOM.
+				worker.postMessage({ type: 'slide', index: i, bytes, altText: altTextFor(i), links: officeLinksCore.linkAreas(readLinks(sections[i])) }, [bytes]);
+				// Room in the worker before the next slide is photographed: on LITE this one is assembled first.
+				while (!failure && i + 1 - acked >= pptxInFlight) await Promise.race([done, new Promise((r) => { wake = r; })]);
+				if (failure) throw failure;
+			},
+		});
 		if (failure) throw failure;
 		if (onStatus) onStatus('Building .pptx…', { current: total, total });
 		worker.postMessage({ type: 'finish' });
@@ -2850,9 +2902,8 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 	}
 	const [{ writePptx }, { readLinks }, { default: JSZip }] = await Promise.all([import('@/lib/calco/pptx'), import('@/lib/calco/reader'), import('jszip')]);
 	const slides = [];
-	for (let i = 0; i < sections.length; i++) {
-		if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-		const image = new Uint8Array(await (await rasterizeSlidePicture(sections[i], fontEmbedCSS, 'pptx', log, images)).arrayBuffer());
+	await photographSlides(sections, onStatus, {
+		shoot: (section) => shootSlidePicture(section, fontEmbedCSS, 'pptx', log, images),
 		// Alt text: the slide's own `@alt` note, else a neutral "Slide N".
 		//
 		// Read from the RECORD, not from the rasterized section. `sections` comes out of
@@ -2863,11 +2914,8 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 		// is lifted before the frame exists.
 		// The slide's links, as clear clickable boxes over the picture: the links a deck may carry, as the CLI's picture
 		// export writes them (lib/core/office-links.js).
-		slides.push({ image, frames: [], description: altTextFor(i), links: officeLinksCore.linkAreas(readLinks(sections[i])) });
-		// Yield between slides so the progress paints and input stays live (see the
-		// matching note in buildPdfDoc) — the per-slide rasterize is synchronous.
-		await new Promise((r) => setTimeout(r));
-	}
+		place: async (i, blob) => slides.push({ image: new Uint8Array(await blob.arrayBuffer()), frames: [], description: altTextFor(i), links: officeLinksCore.linkAreas(readLinks(sections[i])) }),
+	});
 	if (onStatus) onStatus('Building .pptx…', { current: sections.length, total: sections.length });
 	// Calco's writer, as the worker lane runs it (pptx-assemble-worker.js); our own `download`, because the
 	// blob has to pass through the re-openable step first.
@@ -2937,7 +2985,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 		let theme;
 		const unreadable = [];
 		const unembeddedFonts = [];
-		const progress = async (i) => {
+		const progress = (i) => {
 			if (onStatus) onStatus(`Rendering slide ${i + 1} of ${sections.length}…`, { current: i, total: sections.length });
 		};
 		if (editable) {
@@ -2951,11 +2999,11 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 					const canvas = await shootSection(sections[i], now.pixelRatio, fontEmbedCSS, log, 'screen');
 					// A background is a picture to store, and so is the whole slide a slide falls back to: a photograph is a JPEG.
 					// The foreground carries transparency, which only a PNG keeps.
-					const blob = kind === 'foreground' ? await canvasToPng(canvas) : await canvasToPictureBlob(canvas, kind === 'full' ? sections[i] : undefined, images);
+					const blob = kind === 'foreground' ? await canvasToPng(canvas) : await canvasToPictureBlob(canvas, kind === 'full' && (await slideIsPhoto(sections[i], images)), images);
 					return new Uint8Array(await blob.arrayBuffer());
 				},
 				guard: async (i, fn) => {
-					await progress(i);
+					progress(i);
 					try {
 						return await withCaptureFixups(
 							sections[i],
@@ -2997,26 +3045,10 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 			backgrounds = captured.backgrounds;
 			theme = captured.theme;
 		} else {
-			for (let i = 0; i < sections.length; i++) {
-				await progress(i);
-				let shot;
-				try {
-					shot = await withCaptureFixups(
-						sections[i],
-						async (_w, _h, pixelRatio) => {
-							const canvas = await shootSection(sections[i], pixelRatio, fontEmbedCSS, log, 'screen');
-							return new Uint8Array(await (await canvasToPictureBlob(canvas, sections[i], images)).arrayBuffer());
-						},
-						undefined,
-						format,
-						'screen',
-					);
-				} catch (e) {
-					throw captureError(e);
-				}
-				slides.push({ image: shot, frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) });
-				await new Promise((r) => setTimeout(r));
-			}
+			await photographSlides(sections, onStatus, {
+				shoot: (section) => shootSlidePicture(section, fontEmbedCSS, format, log, images),
+				place: async (i, blob) => slides.push({ image: new Uint8Array(await blob.arrayBuffer()), frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) }),
+			});
 		}
 		const { eng, summary } = provenance(meta, sections.length);
 		const { w, h } = slideGeom(sections[0]);
@@ -3237,33 +3269,28 @@ export async function exportChart(render, activeIndex, name, onStatus) {
 }
 
 // ── Image set (a .zip of one image per slide) ─────────────────────────────────
-// Rasterize one slide to a Blob in the chosen format at a chosen device-pixel
-// ratio. Uses toCanvas (not toPng/toJpeg) so PNG / JPEG / WebP all go through the
-// one canvas.toBlob encode — html-to-image has no toWebp, and canvas covers all
-// three with a quality arg. The pixelRatio is the image-set size preset (or the
-// thumbnail scale), already OOM-capped by the shared kernel.
-async function rasterizeSectionToBlob(section, fontEmbedCSS, format, quality, pixelRatio, FORMAT_META, log, again = false) {
-	return withCaptureFixups(section, async (_w, _h, pr) => {
-		const src = await shootSection(section, pr, fontEmbedCSS, log, 'screen', { again });
-		const meta = FORMAT_META[format] || FORMAT_META.png;
+// Photograph one slide, and write it in the chosen format at the image-set size preset and, when the set has thumbnails, at the
+// thumbnail scale too (both already OOM-capped by the shared kernel). `encoded` settles to `[image, thumbnail or null]`.
+function shootImageSetPicture(section, fontEmbedCSS, format, quality, { pixelRatio, thumbRatio }, FORMAT_META, log) {
+	const { mime } = FORMAT_META[format] || FORMAT_META.png;
+	const write = async (canvas) => {
 		// PNG and JPEG go through the shared writers in the worker pool, so the set is the same bytes in every browser and the CLI's.
 		// The JPEG writer lands transparency on white: JPEG has no alpha channel, and the browser's own encode painted it BLACK.
 		// WebP is lossy but DOES carry alpha, so it keeps the corner the capability table says it can hold
 		// (lib/core/corner-export-capability.mjs); it has no shared writer, and the browser encodes it.
-		if (meta.mime === 'image/png' || meta.mime === 'image/jpeg') {
-			const format = meta.mime === 'image/png' ? { type: 'png' } : { type: 'jpeg', quality: Math.min(100, Math.max(1, Math.round(quality))) };
-			return new Blob([await sharedPictureEncoder().encode(src, format)], { type: meta.mime });
+		if (mime === 'image/png' || mime === 'image/jpeg') {
+			const written = mime === 'image/png' ? { type: 'png' } : { type: 'jpeg', quality: Math.min(100, Math.max(1, Math.round(quality))) };
+			return new Blob([await sharedPictureEncoder().encode(canvas, written)], { type: mime });
 		}
 		const q = Math.min(1, Math.max(0.01, quality / 100));
-		const blob = await new Promise((resolve, reject) => src.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob returned null'))), meta.mime, q));
+		const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob returned null'))), mime, q));
 		// canvas.toBlob MUST fall back to image/png when the UA can't encode the requested type
 		// (e.g. WebP on older Safari / some WebViews). Reject rather than let the zip ship a `.webp`
 		// full of PNG bytes with a manifest that claims WebP — a clear error beats a silent mislabel.
-		if (blob.type !== meta.mime) {
-			throw new Error(`This browser can't encode ${meta.mime}. Try PNG.`);
-		}
+		if (blob.type !== mime) throw new Error(`This browser can't encode ${mime}. Try PNG.`);
 		return blob;
-	}, pixelRatio, format, 'screen');
+	};
+	return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget: format, face: 'screen', pixelRatio, thumbRatio, freeCanvas: shotPlan().freeEarly, encode: (canvas, _seen, thumb) => Promise.all([write(canvas), thumb ? write(thumb) : null]) });
 }
 
 // Export the whole deck as an image set — a .zip of one raster per slide plus
@@ -3287,16 +3314,26 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 		// image it thumbnails (matches the CLI + the manifest's recorded thumb dims).
 		const thumbScale = core.resolveThumbScale(options.thumbWidth, w, scale);
 
-		// (1) Full raster per slide, at the size preset — from the slide-mode render. (2) Its thumbnail right after it, at the small scale: it is the same image
-		// to the browser, which then need not read the pictures in it again (`again`).
+		// (1) Full raster per slide, at the size preset, and (2) its thumbnail: drawn from the same shot, or in a second round (`shotPlan`).
 		const images = [];
 		const thumbs = [];
-		const shoot = (section, at, again) => rasterizeSectionToBlob(section, fontEmbedCSS, options.format, options.quality, at, core.FORMAT_META, log, again);
-		for (let i = 0; i < sections.length; i++) {
-			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-			images.push(await shoot(sections[i], scale, !!options.thumbnails));
-			if (options.thumbnails) thumbs.push(await shoot(sections[i], thumbScale));
-			await new Promise((r) => setTimeout(r)); // yield so the progress line paints
+		const { sharedShot } = shotPlan();
+		const ratios = { pixelRatio: scale, thumbRatio: options.thumbnails && sharedShot ? thumbScale : undefined };
+		await photographSlides(sections, onStatus, {
+			shoot: (section) => shootImageSetPicture(section, fontEmbedCSS, options.format, options.quality, ratios, core.FORMAT_META, log),
+			place: (i, [image, thumb]) => {
+				images[i] = image;
+				if (thumb) thumbs[i] = thumb;
+			},
+		});
+		if (options.thumbnails && !sharedShot) {
+			await photographSlides(sections, onStatus, {
+				what: 'thumbnail',
+				shoot: (section) => shootImageSetPicture(section, fontEmbedCSS, options.format, options.quality, { pixelRatio: thumbScale }, core.FORMAT_META, log),
+				place: (i, [thumb]) => {
+					thumbs[i] = thumb;
+				},
+			});
 		}
 
 		// (3) Standalone vector assets. The SVG "look" (transparent/light/dark/print) renders

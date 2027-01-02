@@ -41,6 +41,17 @@ export function crc32(bytes: ArrayLike<number>, start = 0, end = bytes.length): 
 	return (c ^ 0xffffffff) >>> 0;
 }
 
+/** A filtered byte's distance from zero, read as signed: what the filter search adds up. */
+const ABS = Uint8Array.from({ length: 256 }, (_, i) => (i < 128 ? i : 256 - i));
+
+/** The PNG Paeth predictor: whichever of left, up and up-left is nearest to `a + b - c`, in that order on a tie. */
+function paeth(a: number, b: number, c: number): number {
+	const pa = Math.abs(b - c);
+	const pb = Math.abs(a - c);
+	const pc = Math.abs(a + b - c - c);
+	return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+}
+
 /** Rows read, filtered and deflated at a time: the encoder holds a band, never the whole picture (a 4K slide is 33 MB of pixels). */
 export const PNG_BAND = 64;
 
@@ -60,50 +71,51 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 		const bpp = opaque ? 3 : 4;
 		const stride = W * bpp;
 		const sink = deflateSink(Deflate);
-		let row = new Uint8Array(stride);
-		let up = new Uint8Array(stride);
+		// Both rows carry one pixel of zeros in front, so the first pixel reads its left neighbors like any other.
+		const end = bpp + stride;
+		let row = new Uint8Array(end);
+		let up = new Uint8Array(end);
 		for (let y0 = 0; y0 < H; y0 += PNG_BAND) {
 			const rows = Math.min(PNG_BAND, H - y0);
 			const d = readRows(y0, rows);
 			const out = new Uint8Array((stride + 1) * rows);
 			for (let r = 0; r < rows; r++) {
 				if (opaque) {
-						for (let i = r * W * 4, o = 0, end = i + W * 4; i < end; i += 4) {
-							if (d[i + 3] !== 255) {
-								sink.abort();
-								return null;
-							}
-							row[o++] = d[i];
-							row[o++] = d[i + 1];
-							row[o++] = d[i + 2];
+					for (let i = r * W * 4, o = bpp, stop = i + W * 4; i < stop; i += 4) {
+						if (d[i + 3] !== 255) {
+							sink.abort();
+							return null;
 						}
+						row[o++] = d[i];
+						row[o++] = d[i + 1];
+						row[o++] = d[i + 2];
 					}
-				else row.set(d.subarray(r * stride, (r + 1) * stride));
-				// Pick the filter with the smallest sum of absolute (signed) residuals, all five in ONE pass over the row.
+				} else row.set(d.subarray(r * stride, (r + 1) * stride), bpp);
+				let at = r * (stride + 1);
+				// Pick the filter with the smallest sum of absolute (signed) residuals, the lowest number on a tie, all five in ONE pass.
 				// `fast`: Sub for every row, no search: about 3x quicker and larger, for the test suites that render hundreds of decks.
-				let best: number;
-					if (fast) best = 1;
-				else {
+				let best = 1;
+				if (!fast) {
+					// A row the same as the one above (62% of the rows of nine gallery slides) needs no search: Up leaves nothing, and only a
+					// row of zeros ties with it, on None. `out` starts as zeros, so the filter's number is all there is to write.
+					let x = bpp;
+					let ink = 0;
+					while (x < end && row[x] === up[x]) ink |= row[x++];
+					if (x === end) {
+						out[at] = ink ? 2 : 0;
+						continue;
+					}
 					let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
-					for (let x = 0; x < stride; x++) {
+					for (x = bpp; x < end; x++) {
 						const v = row[x];
-						const a = x >= bpp ? row[x - bpp] : 0;
+						const a = row[x - bpp];
 						const b = up[x];
-						const c = x >= bpp ? up[x - bpp] : 0;
-						const p = a + b - c;
-						const pa = Math.abs(p - a);
-						const pb = Math.abs(p - b);
-						const pc = Math.abs(p - c);
-						const e0 = v;
-						const e1 = (v - a) & 0xff;
-						const e2 = (v - b) & 0xff;
-						const e3 = (v - ((a + b) >> 1)) & 0xff;
-						const e4 = (v - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 0xff;
-						s0 += e0 < 128 ? e0 : 256 - e0;
-						s1 += e1 < 128 ? e1 : 256 - e1;
-						s2 += e2 < 128 ? e2 : 256 - e2;
-						s3 += e3 < 128 ? e3 : 256 - e3;
-						s4 += e4 < 128 ? e4 : 256 - e4;
+						const c = up[x - bpp];
+						s0 += ABS[v];
+						s1 += ABS[(v - a) & 0xff];
+						s2 += ABS[(v - b) & 0xff];
+						s3 += ABS[(v - ((a + b) >> 1)) & 0xff];
+						s4 += ABS[(v - paeth(a, b, c)) & 0xff];
 					}
 					let bestSum = s0;
 					best = 0;
@@ -112,27 +124,12 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 					if (s3 < bestSum) { bestSum = s3; best = 3; }
 					if (s4 < bestSum) best = 4;
 				}
-				const at = r * (stride + 1);
-				out[at] = best;
-				for (let x = 0; x < stride; x++) {
-					const v = row[x];
-					const a = x >= bpp ? row[x - bpp] : 0;
-					const b = up[x];
-					let e: number;
-					if (best === 0) e = v;
-					else if (best === 1) e = v - a;
-					else if (best === 2) e = v - b;
-					else if (best === 3) e = v - ((a + b) >> 1);
-					else {
-						const c = x >= bpp ? up[x - bpp] : 0;
-						const p = a + b - c;
-						const pa = Math.abs(p - a);
-						const pb = Math.abs(p - b);
-						const pc = Math.abs(p - c);
-						e = v - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
-					}
-					out[at + 1 + x] = e;
-				}
+				out[at++] = best;
+				if (best === 0) out.set(row.subarray(bpp), at);
+				else if (best === 1) for (let x = bpp; x < end; x++) out[at++] = row[x] - row[x - bpp];
+				else if (best === 2) for (let x = bpp; x < end; x++) out[at++] = row[x] - up[x];
+				else if (best === 3) for (let x = bpp; x < end; x++) out[at++] = row[x] - ((row[x - bpp] + up[x]) >> 1);
+				else for (let x = bpp; x < end; x++) out[at++] = row[x] - paeth(row[x - bpp], up[x], up[x - bpp]);
 				const t = up;
 				up = row;
 				row = t;

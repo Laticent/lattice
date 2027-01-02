@@ -188,7 +188,8 @@ draw") made WebKit draw them, so an iPhone print now does the photo work it used
 ### 8.1 Shipped: photograph the next slide while the last one encodes
 
 `rasterizeDeckImages` photographs a slide (`shootThenEncode`) and starts its PNG in the picture pool, then photographs
-the next, holding at most three pictures waiting. Same pixels, same writer: all 50 pages and every image identical.
+the next, holding at most three pictures, in every browser and on every device (`PICTURES`). Since 2026-12-27 the loop is
+`photograph-ahead.js`, and PowerPoint, LibreOffice and image sets use it too, holding one on a LITE device and in a browser that does not report its memory (`picturesHeld`). Same pixels, same writer: all 50 pages and every image identical.
 Chromium 60 s → 55 s and 32 s → 20 s blocked; WebKit 82 s → 73.5 s.
 
 ### 8.2 Retired: `flattenChartSvgs` was an html-to-image workaround the camera does not need

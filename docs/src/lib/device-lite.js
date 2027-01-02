@@ -25,7 +25,7 @@ export function isLiteDevice(doc = globalThis.document) {
 export const LITE = Object.freeze({
 	/** Export picture encoders and narration packers: one worker each. */
 	workers: 1,
-	/** PDF and PowerPoint photo lanes: one slide bitmap waiting on the worker at a time. */
+	/** Every export's pictures: one slide waiting on a worker at a time (`picturesHeld` in photograph-ahead.js reads it too). */
 	exportInFlight: 1,
 	/** Preview iframe pool: the floor and the ceiling of live slide frames. */
 	baseSlots: 6,

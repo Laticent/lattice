@@ -33,7 +33,7 @@ const { canvasToPictureBlob, officePicturePolicy } = await import('./deck-export
 describe('each export keeps its own picture setting', () => {
 	it('three exports started together each encode by their own setting', async () => {
 		const canvas = {} as HTMLCanvasElement;
-		const runs = [null, { mode: 'original' }, { mode: 'optimized', quality: 40 }].flatMap((images) => [0, 1, 2].map(() => ({ images, blob: canvasToPictureBlob(canvas, undefined, images) })));
+		const runs = [null, { mode: 'original' }, { mode: 'optimized', quality: 40 }].flatMap((images) => [0, 1, 2].map(() => ({ images, blob: canvasToPictureBlob(canvas, false, images) })));
 		// Release the held encodes in a scrambled order (every seventh, wrapping) until every export has finished. Each
 		// step waits for the next encode to be asked for, a signal, not a pause.
 		let done = 0;
