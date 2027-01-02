@@ -80,13 +80,13 @@ function welcomeRows({ phone, wide, narrow, deckTitle }: Layout): Row[] {
 	const look: Row = { says: 'Deck settings hold the palette', at: /Choose deck palette/, open: deckTitle, menu: !phone && !wide };
 	const posture: Row = { says: 'Read shows only the slides', at: /(Read|Write|Craft) — / };
 	const ends: Row[] = [
-		{ says: 'When you’re ready, Present plays', at: /^Present/, menu: narrow },
+		{ says: 'When you’re ready, Present shows', at: /^Present/, menu: narrow },
 		{ says: 'Everything you can send someone lives under Share', at: /^Share/, menu: narrow },
 		{ says: 'That is the whole shape of it' },
 	];
-	if (phone) return [{ says: 'Welcome to Feybon' }, write, names, source, preview, ...strip, look, { says: 'Search finds everything', at: /^Search/, open: 'Menu', menu: true }, ...ends];
+	if (phone) return [{ says: 'Welcome to Feybon' }, write, names, source, preview, ...strip, look, { says: 'Search finds commands', at: /^Search/, open: 'Menu', menu: true }, ...ends];
 	const tools: Row[] = wide ? [{ says: 'Reshape shows', at: /^Reshape slide/ }, source, { says: 'Some problems have one sure fix', at: /^Fix all issues/ }] : [names, source];
-	return [{ says: 'Welcome to Feybon' }, write, preview, ...strip, ...tools, posture, look, { says: 'Search finds everything', at: /^Search/ }, ...ends];
+	return [{ says: 'Welcome to Feybon' }, write, preview, ...strip, ...tools, posture, look, { says: 'Search finds commands', at: /^Search/ }, ...ends];
 }
 
 function readRows({ narrow }: Layout): Row[] {
@@ -125,10 +125,10 @@ function craftRows({ phone, wide, deckTitle, slideTitle }: Layout): Row[] {
 
 function presentRows({ touch, narrow }: Layout): Row[] {
 	return [
-		{ says: 'Present plays your deck full screen', at: /^Present/, open: PRESENT, part: true, menu: narrow },
+		{ says: 'Present fills this window', at: /^Present/, open: PRESENT, part: true, menu: narrow },
 		{ says: touch ? 'Swipe to move' : 'Move with the arrow keys', at: /^Next slide/, open: PRESENT, slides: [1, 2] },
 		{ says: 'Slides', at: /^Slides/, open: PRESENT },
-		{ says: 'Venue sets', at: /^Venue/, open: PRESENT },
+		{ says: 'This is the venue', at: /^Venue/, open: PRESENT },
 		{ says: 'Rehearse is', at: /^Rehearse/, open: PRESENT },
 		{ says: 'Fullscreen', at: /^Fullscreen/, open: PRESENT },
 		{ says: 'Captions show', at: /^Captions/, open: PRESENT },
@@ -162,7 +162,7 @@ function firstLookRows({ phone }: Layout): Row[] {
 		{ says: 'The Studio builds' },
 		{ says: 'Start with a blank deck', at: /You tell the story/ },
 		{ says: '…“My First Deck.”', at: /New deck/ },
-		{ says: 'Three lines of Markdown', at: compose },
+		{ says: 'A few lines of text', at: compose },
 		{ says: '…a boardroom title', at: result, draws: /Q4 Board Update/ },
 		{ says: 'One number that matters', at: compose },
 		{ says: 'The whole slide is the metric', at: result, draws: /127%/ },
@@ -425,7 +425,7 @@ export async function stopHalfway(page: Page, device: Device): Promise<void> {
 	for (const [tour, says, open] of [
 		['craft', 'Chat is the assistant', 'Chat'],
 		['craft', 'Library holds', 'Library'],
-		['present', 'Venue sets', null],
+		['present', 'This is the venue', null],
 	] as const) {
 		await startTour(page, tour, device);
 		await expect(page.locator('.vetrina-narration')).toContainText(says, { timeout: 90_000 });

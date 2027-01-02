@@ -18,7 +18,7 @@ const FULLSCREEN = inside('[aria-label="Fullscreen"]');
 const STAGE = inside('[aria-label="Stage"]');
 const PRESENT = visible('[data-demo="present"]');
 
-export function presentSteps({ touch }: TourScreen): TourStep[] {
+export function presentSteps({ screen, touch }: TourScreen): TourStep[] {
 	return [
 		...reach(PRESENT, 'Present', {
 			say: L.intro,
@@ -36,7 +36,7 @@ export function presentSteps({ touch }: TourScreen): TourStep[] {
 		{ instant: true, act: (a) => a.press(inside('[aria-label="Previous slide"]')), settle: 300 },
 		{ say: touch ? L.slidesTouch : L.slides, point: inside('[aria-label="Slides"]'), settle: 700 },
 		{ say: L.venue, point: inside('[aria-label^="Venue"]'), settle: 700 },
-		{ say: L.rehearse, point: REHEARSE, settle: 700 },
+		{ say: screen === 'phone' ? L.rehearsePhone : L.rehearse, point: REHEARSE, settle: 700 },
 		// Stage needs 768 px, so the narrowest tablets leave it out of the line as a phone does.
 		{ say: touch ? L.screenTablet : L.screen, point: FULLSCREEN, when: () => STAGE() !== null, settle: 700 },
 		{ say: L.screenPhone, point: FULLSCREEN, when: () => STAGE() === null, settle: 700 },

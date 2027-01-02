@@ -32,14 +32,14 @@ export const TOUR_LINES = {
 	source: 'Want the Markdown itself? Source shows the same deck as plain text, for full control. Switch between the two whenever you like.',
 	/** Points at Compose from Source, for a visitor who chose Source. */
 	compose: 'Prefer not to see the markup? Compose is a visual editor for the same deck. Switch between the two whenever you like.',
-	fixAll: 'Some problems have one sure fix, like a slide with no heading. When your deck has one, Fix all lights up. Undo takes the fixes back.',
+	fixAll: 'Some problems have one sure fix, like a misspelled layout name. When your deck has one, Fix all lights up. Undo takes the fixes back.',
 	reshape: 'Reshape shows the slide you wrote in a different layout. Same words, a new arrangement.',
 	/** For a width with no Reshape button in sight: the name on each slide's divider opens the same choices (Compose). */
 	layout: 'The name above each slide is its layout. Press it to see the same words in a different arrangement.',
 	theme: 'Deck settings hold the palette and the theme: the colors and the style of the whole deck. Your words stay exactly where they are.',
 	posture: 'Read shows only the slides. Write is what you see now. Craft keeps every panel within reach, including the coach and the assistant.',
-	search: 'Search finds everything: every command, every slide, every lesson.',
-	present: 'When you’re ready, Present plays the deck full screen.',
+	search: 'Search finds commands, lessons, and any deck by the words in it.',
+	present: 'When you’re ready, Present shows just the slides, ready for the room.',
 	share: 'Everything you can send someone lives under Share, including a PDF.',
 	close: 'That is the whole shape of it. You write, Feybon designs, and you present. Would you like to go further?',
 } as const;
@@ -51,14 +51,21 @@ export const PLAYGROUND_VOICE_DIR = 'playground-tour';
 export const PLAYGROUND_LINES = {
 	hello: 'Welcome to the Playground. Every Feybon component lives here, one deck at a time, with a live editor one tap away.',
 	mode: 'This switch flips between Explore, which draws the deck, and Edit, which opens its Markdown. Same deck, two views.',
-	pick: 'Pick any component here. Search by name, and its whole deck loads: the title, every variant, and a stress test.',
+	pick: 'Pick any component here. Search by name, and its whole deck loads: the title, every variant, and, for most, a stress test.',
 	walk: 'Step through with the arrow keys. When a deck ends, it flows into the next component, so the catalog reads as one long story.',
+	/** A touch screen has no arrow keys. */
+	walkTouch: 'Swipe, or press Next, to step through. When a deck ends, it flows into the next component, so the catalog reads as one long story.',
 	step: 'The Step menu jumps to any slide in the deck.',
-	edit: 'In Edit you see the plain Markdown, with autocomplete for component names. Change a word, flip back, and the slide follows.',
+	edit: 'In Edit you see the plain Markdown, with mistakes underlined as you type. Change a word, flip back, and the slide follows.',
 	galleries: 'Galleries load complete decks: showcase decks, one deck for each family, and every example.',
 	setup: 'Deck settings hold the dials that apply to the whole deck: finish, size, and page numbers.',
-	palette: 'And the palette recolors everything. Layouts never name a color, so the same Markdown looks right in every theme, light or dark.',
+	/** The header's palette is the SITE's. A deck follows it only while it names none of its own. */
+	palette: 'This palette colors the site, and any deck that has not picked its own. A deck’s own palette is in Deck settings.',
+	/** Below the width that shows the header's palette, it is in the site menu. */
+	paletteMenu: 'The menu has a palette for the site, and for any deck that has not picked its own. A deck’s own palette is in Deck settings.',
 	close: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The Tour button replays this any time.',
+	/** Where the Tour button folds to its question mark (guided-tour.css). */
+	closeGlyph: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The question mark at the top replays this any time.',
 } as const;
 
 /** Read tour: the quiet view. */
@@ -66,10 +73,10 @@ export const READ_VOICE_DIR = 'tour-read';
 export const READ_LINES = {
 	intro: 'This is Read. Just the slides, full size, the way your audience will see them.',
 	strip: 'The strip along the bottom lists every slide by its title. Pick one to jump straight to it.',
-	theme: 'Light and dark are in the menu, next to Settings. Switch whenever you like: it never changes your deck.',
+	theme: 'Light and dark are in the menu, next to Settings. They change the app, and any deck that has not set its own color mode.',
 	article: 'Read as an article turns the deck into a page. It reads top to bottom, like a document.',
 	back: 'Back to the deck returns you to the slides.',
-	edit: 'And Edit this slide opens the editor, right where you were. Nothing in Read changes your deck.',
+	edit: 'And Edit this slide opens the editor, right where you were.',
 	actions: 'Present and Share are right here, too.',
 	close: 'That is Read. It is the quiet way to look at your work. Want to see the full workshop?',
 } as const;
@@ -80,14 +87,14 @@ export const CRAFT_LINES = {
 	intro: 'This is Craft, the full workshop. Most panels live in the bar on the left.',
 	introTablet: 'This is Craft, the full workshop. Every panel is in the menu, at the top right.',
 	introPhone: 'This is the full workshop. Coach, Chat and Deck have a button at the top. The other panels are in the menu.',
-	coach: 'Coach reads your deck and grades it. Structure, writing, contrast and style, with the weakest slide and the top fixes.',
+	coach: 'Coach reads your deck and grades it. Structure, writing, layout rules and style, with the weakest slide and the top fixes.',
 	chat: 'Chat is the assistant. Ask for a change in plain words, and the edit arrives as a diff you can apply or discard. It needs a model, which you connect in Settings. I will show you that last.',
 	live: 'Live lets you edit this deck together. Share a link, let people in, and up to four of you work in the same deck.',
-	library: 'Library holds what you reuse: themes, components, finishes, motions, images, videos and files. You can import a zip to add more.',
+	library: 'Library holds what you reuse: palettes, layouts, finishes, motions, images, videos and files. You can import a zip to add more.',
 	views: 'Views are for particular readers. A reader view is a subset of the deck, and you approve exactly what that reader sees.',
 	slide: 'Slide settings change the slide you are on: its canvas, type size, and speaker notes.',
 	deck: 'Deck settings change the whole deck at once: palette, theme, color mode, size, venue, page numbers and logo.',
-	history: 'Version history keeps snapshots of your deck. One is saved before every assistant edit, and you can save your own.',
+	history: 'Version history keeps snapshots of your deck. One is saved before the assistant’s changes go in, and you can save your own.',
 	setup: 'And Settings is your workspace: AI models, how the Studio looks, export, your data, and the voices.',
 	close: 'That is every panel. Craft is where a deck gets polished. Next, let me show you how to present it.',
 } as const;
@@ -95,16 +102,19 @@ export const CRAFT_LINES = {
 /** Present tour. */
 export const PRESENT_VOICE_DIR = 'tour-present';
 export const PRESENT_LINES = {
-	intro: 'Present plays your deck full screen. Press Present to begin.',
-	move: 'Move with the arrow keys, or these arrows. Escape leaves at any time.',
+	intro: 'Present fills this window with your deck. Press Present to begin.',
+	move: 'Move with the arrow keys, or these arrows. Escape leaves. In full screen, press it twice.',
 	moveTouch: 'Swipe to move from slide to slide, or press the arrows.',
 	slides: 'Slides, or the G key, shows every slide so you can jump anywhere.',
 	slidesTouch: 'Slides shows every slide, so you can jump anywhere.',
-	venue: 'Venue sets the size of the room, for this showing only.',
+	venue: 'This is the venue. It sizes the text for your room, for this showing only.',
 	rehearse: 'Rehearse is a practice run with a talk clock, so you can time yourself before the real thing.',
+	/** A phone hides the clock and shows only the pace. */
+	rehearsePhone: 'Rehearse is a practice run that tells you whether you are on pace, before the real thing.',
 	screen: 'Fullscreen, or F, hides the browser. Stage sends a clean copy of the deck to your second screen.',
 	screenTablet: 'Fullscreen gives the slide the whole screen. Stage sends a clean copy of the deck to a second screen.',
-	screenPhone: 'Fullscreen gives the slide the whole screen.',
+	/** Some browsers (Safari on an iPhone) refuse full screen and only our controls hide, so promise no more than that. */
+	screenPhone: 'Fullscreen gives the slide as much room as your browser allows.',
 	captions: 'Captions show the narration as text, and Narration speaks it aloud.',
 	guide: 'The rail shows the room how far along you are, and Highlight marks whatever is being narrated.',
 	exit: 'Click the X, or press Escape, and you are back in the Studio.',
@@ -134,7 +144,7 @@ export const FIRST_LOOK_LINES = {
 	open: 'The Studio builds boardroom slides from plain text. Watch.',
 	deck: 'Start with a blank deck…',
 	named: '…“My First Deck.”',
-	title: 'Three lines of Markdown…',
+	title: 'A few lines of text…',
 	titled: '…a boardroom title. Instantly.',
 	number: 'One number that matters…',
 	numbered: 'The whole slide is the metric.',

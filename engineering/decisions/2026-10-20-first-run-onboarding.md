@@ -76,7 +76,7 @@ The Playground tour moved to Vetrina in the same change, and `driver.js` left th
   timer, the global on/off and the production-only rule. It draws nothing now; it asks the page for
   the start card (`pg-tour-offer`). The island may not have hydrated when the timer fires, so the ask
   is also left on `window.__pgTourOffer` for the card to find when it mounts.
-- `playground-tour.js` holds the 10 steps, spoken from `PLAYGROUND_LINES` (folder `playground-tour`,
+- `playground-tour.js` holds the 10 stops (a stop whose control differs by screen has a line for each), spoken from `PLAYGROUND_LINES` (folder `playground-tour`,
   same Gemini voice). A step whose Explore/Edit mode differs from where the tour is gets a silent
   switch beat first, and a visitor who stops mid-tour is put back in the view they started in.
 - `?tour=1` forces the offer on any host, as `?welcome=1` does in the Studio.
