@@ -63,6 +63,22 @@ describe('the undo doorbell', () => {
 		expect(seen).toEqual([true, false]);
 	});
 
+	it('asks for the same keyboard as the editor, so a ring behind the slide does not bring it back', () => {
+		const asked: (string | null)[] = [];
+		const other = document.execCommand;
+		document.execCommand = vi.fn((...a: Parameters<typeof other>) => {
+			asked.push(document.activeElement?.getAttribute('inputmode') ?? null);
+			return other.apply(document, a);
+		});
+		const bell = createUndoDoorbell({ canUndo: () => true });
+		editor.setAttribute('inputmode', 'none');
+		bell.arm();
+		editor.removeAttribute('inputmode');
+		enabled = false;
+		bell.arm();
+		expect(asked).toEqual(['none', '']);
+	});
+
 	it('stays silent when the browser already has a step', () => {
 		enabled = true;
 		expect(createUndoDoorbell({ canUndo: () => true }).arm()).toBe(false);

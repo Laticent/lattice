@@ -59,6 +59,43 @@ for (const mode of ['Source', 'Compose'] as const) {
 	});
 }
 
+for (const mode of ['Source', 'Compose'] as const) {
+	// Safari reads `inputmode` for certain only when a field gets the focus, so the editor leaves and comes back in one go (use-turn-hold.ts).
+	for (const what of ['a caret', 'a selection'] as const) {
+		test(`in ${mode}, the keyboard is sent away by way of another field, and ${what}, the undo and the editor notice nothing @webkit-phone`, async ({ page }) => {
+			await openAt(page, mode);
+			if (what === 'a selection') await page.keyboard.press('Shift+ArrowLeft');
+			await page.evaluate(() => {
+				const w = window as unknown as { __went: string[]; __heard: string[] };
+				w.__went = [];
+				w.__heard = [];
+				const focus = HTMLElement.prototype.focus;
+				HTMLElement.prototype.focus = function (...a) {
+					if (!this.closest('[data-undo-doorbell]')) w.__went.push(`${this === (window as unknown as { __typedIn: Element }).__typedIn ? 'the editor' : this.tagName}, ${this.getAttribute('inputmode')}`);
+					focus.apply(this, a);
+				};
+				for (const type of ['blur', 'focusout']) document.activeElement?.addEventListener(type, (e) => !((e as FocusEvent).relatedTarget as Element | null)?.closest('[data-undo-doorbell]') && w.__heard.push(type));
+			});
+			const selected = () => page.evaluate(() => [getSelection()?.toString(), getSelection()?.anchorOffset, getSelection()?.focusOffset]);
+			const before = await selected();
+			await page.setViewportSize(SIDE);
+			await expect.poll(() => keyboard(page)).toBe('none');
+			await expect.poll(() => page.evaluate(() => (window as unknown as { __went: string[] }).__went)).toEqual(['INPUT, none', 'the editor, none']);
+			expect(await selected()).toEqual(before);
+			expect(await still(page)).toEqual({ editor: true, slide: true });
+			await page.setViewportSize(UP);
+			await expect(cinema(page)).toHaveCount(0);
+			expect(await keyboard(page)).toBe('shown');
+			expect(await selected()).toEqual(before);
+			expect(await page.evaluate(() => (window as unknown as { __heard: string[] }).__heard)).toEqual([]);
+			await page.keyboard.type('xyz');
+			await expect.poll(() => line(page)).toBe(what === 'a caret' ? 'Body one.xyz' : 'Body onexyz');
+			await page.keyboard.press('ControlOrMeta+z');
+			await expect.poll(() => line(page)).toBe('Body one.');
+		});
+	}
+}
+
 test('turned with nobody typing, the hidden editor is out of reach, and no keyboard comes on the turn back @mobile @webkit-phone @gecko', async ({ page }) => {
 	await openAt(page, 'Source');
 	await page.evaluate(() => (document.activeElement as HTMLElement).blur());
