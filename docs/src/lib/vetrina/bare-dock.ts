@@ -2,7 +2,7 @@
 //
 // `tools/build-guide-player.js` puts this file in the place of `dock.ts`. The Guide in an exported page is a pointer
 // layer and never shows a caption, so the page does not carry the bar, its buttons and the styles nobody will see.
-// That is why it exports everything `dock.ts` gives the stage (`guide-player.test.ts` holds the two lists equal).
+// That is why it exports everything `dock.ts` gives the stage (`bare-dock.test.ts` holds the two lists equal).
 
 import type { RectLike } from './rect.js';
 

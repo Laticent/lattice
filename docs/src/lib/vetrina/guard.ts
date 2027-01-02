@@ -380,7 +380,7 @@ export function swallowLateClick(win: Window): void {
 	win.addEventListener(
 		'click',
 		(e) => {
-			if (e.detail === 0 && inputSeam.trusted(e)) return; // a key made this one
+			if (e.detail === 0 || !inputSeam.trusted(e)) return; // a key made this one, or the tour's own press did
 			ac.abort();
 			e.preventDefault();
 			e.stopImmediatePropagation();

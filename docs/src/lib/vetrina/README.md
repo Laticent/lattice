@@ -445,7 +445,7 @@ stands at its `placement` edge if the target is clear there, at the other edge i
 the bottom edge if neither is clear. A target too big to clear anywhere, such as a whole pane, gets the place that covers least of it; on a very
 small screen that can still be part of it. For a target over half the window tall the bar moves before anything scrolls, since lifting it
 clear would push its head under your header. If your app has controls along its edges (a header, a button that floats over the page), name them with
-`theme.keepClear: () => elements`: the bar stands 12 px beyond them, so it never half covers one. What the tour points at comes first,
+`theme.keepClear: () => elements`: the bar stands 12 px beyond them. What the tour points at comes first,
 and the bar moves no further than a quarter of the window. `--vt-chrome-top` and `--vt-chrome-bottom` follow the bar.
 
 It never leaves from under a finger: while one of its buttons is pressed, and until the click that follows, the bar

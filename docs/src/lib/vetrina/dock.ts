@@ -14,7 +14,7 @@ const A = 'var(--vt-accent)';
 //            legible over ANY ground, which raw/generic hosts need).
 //   split    a clean text-only caption + a separate ✕ chip in the far corner.
 //   scrim    no box — a film-subtitle over a soft bottom gradient (most premium; assumes busy/
-//            dark content behind, which is why the Studio demo opts in).
+//            dark content behind).
 //   progress the bar, with a beat-progress ring in place of the live dot (fed by stage.progress).
 const HINT = 'click anywhere to take over';
 // What the idle caption says when the run holds stray input, where a press no longer takes over.
@@ -152,7 +152,7 @@ function buildButtons(doc: Document, onExit: () => void, controls?: StageControl
 		b.addEventListener('click', (e) => {
 			e.stopPropagation();
 			window.clearTimeout(late);
-			const go = armed ?? arm();
+			const go = (e.detail === 0 ? null : armed) ?? arm(); // a key's click has no finger behind it
 			drop();
 			go();
 		});
@@ -629,11 +629,12 @@ const GAP = 12;
 const meets = (a: RectLike, b: RectLike, by = 0): boolean => Math.min(r2(a).right, r2(b).right) - Math.max(a.left, b.left) > 1 && Math.min(r2(a).bottom, r2(b).bottom) - Math.max(a.top, b.top) > 1 - by;
 
 /** Where a bar stands. Each time the cursor aims: at its usual edge if the target is clear there, else at the other one,
- *  else right down on the bottom edge. At an edge it stands beyond the controls the app named (`theme.keepClear`), so it
- *  never half covers one; they stay put, and so does the bar. */
+ *  else right down on the bottom edge. At an edge it stands beyond the controls the app named (`theme.keepClear`), unless
+ *  that is more than a quarter of the window away. They stay put, and so does the bar. */
 export function placeBar(o: BarPlace): BarPlacer {
 	const { dock, placement } = o;
 	let side: Side = placement;
+	let shift = '';
 	const finger = holdWhilePressed(dock, stepAside);
 	/** How much of `aim` the bar covers where it stands now. Touching edges do not count: a target scrolled clear of the
 	 *  bar ends exactly there. */
@@ -677,10 +678,11 @@ export function placeBar(o: BarPlace): BarPlacer {
 			if (!cost) break;
 		}
 		stand(best, own);
-		const was = side;
+		const stayed = best === side && dock.style.translate === shift;
 		side = best;
+		shift = dock.style.translate;
 		o.onMoved();
-		if (best === was) return;
+		if (stayed) return;
 		// It arrives as itself in the new place. No slide: that would cross the very thing it is clearing.
 		if (!o.still) dock.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
 	}

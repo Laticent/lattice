@@ -34,7 +34,7 @@ export interface Theme {
 	 *  free coordinate; shape (corner radius) is the CSS `--vt-caption-radius` token. */
 	placement?: 'top' | 'bottom';
 	/** The app's own controls along its edges: a header, a button that floats over the page. The bar stands beyond them,
-	 *  so it never half covers one. What the tour points at comes first. Asked each time the cursor aims. */
+	 *  unless that is more than a quarter of the window away. What the tour points at comes first. Asked each time the cursor aims. */
 	keepClear?: () => Iterable<Element>;
 	/** The narration dock STYLE — a curated set, not free CSS (default 'bar'):
 	 *   - 'bar'      full-width caption bar, Exit as an icon (the safe, universal default);

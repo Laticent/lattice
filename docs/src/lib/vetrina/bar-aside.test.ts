@@ -1,5 +1,6 @@
 // The bar steps aside: wherever a run points, the caption bar is not on top of it (README, "The bar steps aside").
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { inputSeam } from './guard';
 import { createStage, type Stage } from './stage';
 import { resolveTheme } from './theme';
 
@@ -62,6 +63,26 @@ describe('the bar steps aside', () => {
 			expect(document.documentElement.style.getPropertyValue('--vt-chrome-bottom')).toBe(`${H - 703 + BAR}px`);
 			await stage.point(target(box(230, 715, 144, 44))); // New slide itself is clear of it now
 			expect([edge(), bottom()]).toEqual(['bottom', 703]);
+		});
+
+		it('fades in where it lands each time it moves, also when it keeps its edge', async () => {
+			const toast: DOMRect[] = [];
+			stage.destroy();
+			stage = createStage({ root: document.body, onExit: () => {}, controls: { onContinue: () => {} }, theme: resolveTheme({ motion: 'full', keepClear: () => toast.map(target) }) });
+			bar().getBoundingClientRect = barBox;
+			const fades = vi.fn(() => ({ finished: Promise.resolve(), cancel() {} }));
+			bar().animate = fades as never;
+			const el = target(box(20, 300, 80, 40));
+			await stage.point(el);
+			expect(fades).toHaveBeenCalledTimes(0);
+			toast.push(box(12, 700, W - 24, 60));
+			await stage.point(el);
+			expect(fades).toHaveBeenCalledTimes(1);
+			await stage.point(el);
+			expect(fades).toHaveBeenCalledTimes(1);
+			toast.pop();
+			await stage.point(el);
+			expect([bottom(), fades.mock.calls.length]).toEqual([H - 78, 2]);
 		});
 
 		it('touching one is not clear of it', async () => {
@@ -166,9 +187,12 @@ describe('the bar steps aside', () => {
 describe('a press on the bar’s buttons', () => {
 	const exits = vi.fn();
 	const stop = () => document.querySelector('.vetrina-exit') as HTMLElement;
-	const at = (type: string, x = 20, pointerId = 1) => stop().dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 20 }), { pointerId }));
+	const at = (type: string, x = 20, pointerId = 1) => stop().dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 20, detail: type === 'click' ? 1 : 0 }), { pointerId }));
 	const late = () => vi.advanceTimersByTimeAsync(500);
-	afterEach(() => vi.useRealTimers());
+	afterEach(() => {
+		vi.useRealTimers();
+		inputSeam.reset();
+	});
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
 		exits.mockClear();
@@ -182,6 +206,7 @@ describe('a press on the bar’s buttons', () => {
 		expect(exits).not.toHaveBeenCalled(); // the click is still due
 		await vi.advanceTimersByTimeAsync(400);
 		expect(exits).toHaveBeenCalledTimes(1);
+		inputSeam.trusted = () => true; // the browser's own click
 		at('click'); // later than it should have been
 		expect(exits).toHaveBeenCalledTimes(1);
 		stage.destroy();
@@ -204,11 +229,34 @@ describe('a press on the bar’s buttons', () => {
 		at('pointerup');
 		await late();
 		expect(exits).toHaveBeenCalledTimes(1);
+		inputSeam.trusted = () => true; // the browser's own click
 		const click = () => app.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 		click();
 		expect(pressed).not.toHaveBeenCalled();
 		click(); // only that one
 		expect(pressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("the tour's own press right after Play gets through, when the phone left out the click on Play", async () => {
+		const app = document.createElement('button');
+		document.body.append(app);
+		const pressed = vi.fn();
+		app.addEventListener('click', pressed);
+		at('pointerdown');
+		at('pointerup');
+		await late();
+		app.click();
+		expect(pressed).toHaveBeenCalledTimes(1);
+	});
+
+	it('a press that went up somewhere else does not decide what a later key does', () => {
+		const did: string[] = [];
+		stage.destroy();
+		stage = createStage({ root: document.body, onExit: exits, controls: { onContinue: () => did.push('play'), onPause: () => did.push('pause') }, theme: resolveTheme({ motion: 'still' }) });
+		document.querySelector('.vetrina-pause')?.dispatchEvent(Object.assign(new MouseEvent('pointerdown', { bubbles: true }), { pointerId: 1 }));
+		stage.setPaused?.(true, { canContinue: true });
+		document.querySelector<HTMLElement>('.vetrina-continue')?.click(); // Enter: a click with no finger behind it
+		expect(did).toEqual(['play']);
 	});
 
 	it('does what the button said when the finger came down, and a quick second press counts', async () => {
