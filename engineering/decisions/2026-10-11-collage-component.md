@@ -256,4 +256,4 @@ Between any two arrangements there is a point where the choice turns, and a crop
 
 **Cost.** Packing six photos took a median of 9.6 ms against 7.8 ms, and 22.9 ms against 16.4 ms at the 95th percentile.
 
-**Tried and dropped.** Drawing nearly meeting cuts as one: up to 4.8% of a photo cropped, and the counts did not improve. More weight on empty space: fewer emptier slides, and many more with a much smaller smallest photo. A `tiedHero` of 0.3: 24 fewer lost leads, and more emptier slides than the change the owner turned down. Scoring `bleed` with `share`: more cropping.
+**Tried and dropped.** Drawing nearly meeting cuts as one: up to 4.8% of a photo cropped, and the counts did not improve. More weight on empty space: fewer emptier slides, and many more with a much smaller smallest photo. A `tiedHero` of 0.3: in the first set 11 fewer lost leads and 5 more emptier slides; nearly every lead lost at 0.2 is lost on a slide that comes out fuller. Scoring `bleed` with `share`: more cropping.
