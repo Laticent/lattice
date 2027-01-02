@@ -17,10 +17,12 @@ const FIXABLE = '<!-- @meta{layout=cards-grid} -->\n\n# Bets\n\n- **Speed.** Shi
 /** In-page: a new visitor's Studio, with something to fix for the lesson that fixes. */
 const SEED = `localStorage.clear(); if (arguments[0]) localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(arguments[0]));`;
 
-/** In-page: the line on screen, where the cursor's tip is, and how the lesson stands. */
-const STATE = `const stage = document.querySelector('.vetrina-stage'); const r = stage && stage.querySelector('.vetrina-cursor') ? stage.querySelector('.vetrina-cursor').getBoundingClientRect() : null;
+/** In-page: the line on screen, where the cursor's tip is, how the lesson stands, and how long the page has spent drawing. Safari stands still for
+ *  seconds while the slide gallery draws, and the cursor cannot set off in that time either. */
+const STATE = `if (!window.feybonDrawn) { let was = performance.now(); window.feybonDrawn = 1; requestAnimationFrame(function tick() { const at = performance.now(); window.feybonDrawn += Math.min(at - was, 50); was = at; requestAnimationFrame(tick); }); }
+const stage = document.querySelector('.vetrina-stage'); const r = stage && stage.querySelector('.vetrina-cursor') ? stage.querySelector('.vetrina-cursor').getBoundingClientRect() : null;
 const line = stage && stage.querySelector('.vetrina-narration');
-return { w: innerWidth, h: innerHeight, ua: navigator.userAgent, on: !!stage, line: line ? line.textContent : '', x: r ? Math.round(r.left + r.width / 2) : -1, y: r ? Math.round(r.top + r.height / 2) : -1, done: localStorage.getItem('${DONE}') || '' };`;
+return { drawn: window.feybonDrawn, w: innerWidth, h: innerHeight, ua: navigator.userAgent, on: !!stage, line: line ? line.textContent : '', x: r ? Math.round(r.left + r.width / 2) : -1, y: r ? Math.round(r.top + r.height / 2) : -1, done: localStorage.getItem('${DONE}') || '' };`;
 
 /**
  * @param {(method: string, url: string, body?: unknown) => Promise<any>} wd run.mjs's WebDriver call
@@ -43,17 +45,20 @@ export async function runLessonsProbe(wd, id, { base, only, turn, tap, type, sho
 		} while (Date.now() < deadline);
 		return false;
 	};
-	/** The cursor at rest: it moved after the line went up, and has stopped; or 3 s passed without a move. Null when the line moved on first. */
+	/** The cursor at rest: it moved after the line went up, and has stopped; or 3 s of drawing passed without a move. Null when the line moved on first. */
 	const rest = async (line) => {
 		const first = last;
 		let was = last;
-		for (let since = Date.now(); ; ) {
+		for (let since = last.drawn, at = Date.now(); ; ) {
 			const moved = was.x !== first.x || was.y !== first.y;
-			if (Date.now() - since > (moved ? 400 : 3000)) return was;
+			if (moved ? Date.now() - at > 400 : was.drawn - since > 3000) return was;
 			await pause(100);
 			const s = await state();
 			if (!s.on || s.line !== line) return null;
-			if (s.x !== was.x || s.y !== was.y) since = Date.now();
+			if (s.x !== was.x || s.y !== was.y) {
+				since = s.drawn;
+				at = Date.now();
+			}
 			was = s;
 		}
 	};

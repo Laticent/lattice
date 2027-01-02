@@ -79,21 +79,28 @@ const look = (page: Page) =>
 			return stage ? { line: stage.querySelector('.vetrina-narration')?.textContent ?? '', x: r ? Math.round(r.left + r.width / 2) : -1, y: r ? Math.round(r.top + r.height / 2) : -1 } : null;
 		};
 		// At rest: the cursor moved after the line went up, and has stopped. The line goes up first (Vetrina waits for the eye,
-		// `registerMs`), so a cursor that is merely still may not have set off yet; on a loaded machine that wait stretches past
-		// any short pause. One that never moves is already there, or belongs to a line that points at nothing: 3 s settles it.
+		// `registerMs`), so a cursor that is merely still may not have set off yet. One that never moves is already there, or
+		// belongs to a line that points at nothing: 3 s settles it, counting only time the page spends drawing: WebKit
+		// stands still for seconds while the gallery draws, and the cursor cannot set off in that time either.
 		let last = read();
 		let first = last;
+		let drawn = 0;
+		let still = 0; // frames since the last change, and when that was
 		let since = performance.now();
-		for (let frames = 0; last; frames++) {
+		for (let was = performance.now(); last; ) {
 			const moved = last.x !== first?.x || last.y !== first?.y;
-			if (frames >= 4 && performance.now() - since > (moved ? 300 : 3000)) break;
+			if (moved ? still >= 3 && performance.now() - since > 300 : drawn > 3000) break;
 			await new Promise((r) => requestAnimationFrame(r));
+			const at = performance.now();
+			drawn += Math.min(at - was, 50);
+			was = at;
 			const now = read();
 			if (now?.line !== last.line) first = now;
 			if (now?.line !== last.line || now.x !== last.x || now.y !== last.y) {
-				frames = 0;
-				since = performance.now();
-			}
+				drawn = 0;
+				still = 0;
+				since = at;
+			} else still++;
 			last = now;
 		}
 		return last;
