@@ -139,8 +139,8 @@ const PROMISE: Record<LessonId, { before?: (p: Page) => Promise<unknown>; after:
 		before: deckText,
 		after: async (p, was) => {
 			await expect.poll(() => deckText(p)).toMatch(/@meta\{title, class=/);
-			const words = (t: string) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
-			expect(words(await deckText(p))).toBe(words(was as string));
+			const words = (t: string) => t.split('\n').filter((l) => l.trim() && !l.startsWith('<!--'));
+			expect(words(await deckText(p))).toEqual(words(was as string));
 		},
 	},
 	// The STUDIO's light or dark. The deck's text is not touched, and its slides follow: read on the second one, since a
