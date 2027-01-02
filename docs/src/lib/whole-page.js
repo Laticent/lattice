@@ -9,7 +9,7 @@
 // can look still for that long.
 //
 // IT NEVER RELOADS BY ITSELF, on purpose. A page cannot tell a broken line from a slow one, so a second copy asked for in vain slows the
-// first (measured, #4844). For the same reason the words are true of both, and say to wait first.
+// first (measured, #4844). For the same reason the words are true of both: it may come yet, so reload if it stays that way.
 //
 // SELF-CONTAINED on purpose: site/WholePage.astro inlines it with `Function.prototype.toString`, high in the head, where a page that
 // breaks off has it already. The line needs no style sheet and no script file.
@@ -22,6 +22,27 @@ export function installWholePage(win) {
 	let last = 0;
 	let had;
 	let line;
+	// The lowest place where it lies on no button. What is under it on a page that can still scroll comes out by scrolling. Asked again
+	// every second: the page may still be coming, and a phone turns.
+	const place = () => {
+		line.style.bottom = 'max(12px,env(safe-area-inset-bottom))';
+		const tall = win.innerHeight;
+		if (win.scrollY + tall < doc.documentElement.scrollHeight - 1) return;
+		const low = line.style.bottom;
+		const buttons = [...doc.querySelectorAll('a[href],button,input,select,textarea')].filter((b) => !line.contains(b) && win.getComputedStyle(b).visibility === 'visible').map((b) => b.getBoundingClientRect());
+		for (;;) {
+			const at = line.getBoundingClientRect();
+			const under = buttons.filter((b) => b.width && b.left < at.right && b.right > at.left && b.top < at.bottom && b.bottom > at.top);
+			if (!under.length) return;
+			const top = Math.min(...under.map((b) => b.top));
+			// No free place: the foot is the least bad one.
+			if (top - at.height < 24) {
+				line.style.bottom = low;
+				return;
+			}
+			line.style.bottom = `${tall - top + 12}px`;
+		}
+	};
 	const timer = win.setInterval(() => {
 		now++;
 		const mark = doc.getElementById('page-end');
@@ -29,7 +50,7 @@ export function installWholePage(win) {
 			win.clearInterval(timer);
 			return line?.remove();
 		}
-		if (line) return;
+		if (line) return place();
 		// Any file that comes in counts too: the line is alive then, and may be busy with it.
 		const has = doc.documentElement.textContent.length + win.performance.getEntriesByType('resource').length;
 		if (has !== had) last = now;
@@ -42,16 +63,16 @@ export function installWholePage(win) {
 		const token = (name, light, night) => `var(--${name},${dark ? night : light})`;
 		const bg = token('bg', '#FAF7F2', '#15110D');
 		const ink = token('text-heading', '#1E1A15', '#FAF7F2');
-		const edge = `1px solid ${token('border', '#8F887D', '#716454')}`;
 		const accent = token('accent', '#7A5A10', '#C8A040');
-		const side = (name) => `max(16px,env(safe-area-inset-${name}))`;
-		line.style = `position:fixed;inset:auto 0 0;z-index:9999;display:flex;flex-wrap:wrap;gap:12px 8px;align-items:center;padding:12px ${side('right')} max(12px,env(safe-area-inset-bottom)) ${side('left')};background:${bg};color:${ink};border-top:${edge};font:500 14px/1.45 var(--font-body,Outfit,system-ui,sans-serif)`;
+		const edge = (name) => `max(12px,env(safe-area-inset-${name}))`;
+		line.style = `position:fixed;bottom:${edge('bottom')};left:${edge('left')};right:${edge('right')};z-index:9999;box-sizing:border-box;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:1px solid ${token('border', '#8F887D', '#716454')};border-radius:12px;box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1);background:${bg};color:${ink};font:500 .875rem/1.4 var(--font-body,Outfit,system-ui,sans-serif)`;
 		doc.documentElement.append(line);
-		const button = (name, look) => `<button style="font:inherit;min-height:44px;padding:0 16px;border-radius:6px;cursor:pointer;${look}">${name}</button>`;
-		line.innerHTML = `<span style="margin-right:8px;text-wrap:balance">Part of this page is still missing. If nothing changes, reload it.</span> ${button('Reload', `background:${accent};color:${token('on-accent', '#FFFFFF', '#1E1A15')};border:1px solid ${accent}`)} ${button('Close', `background:${bg};color:${ink};border:${edge}`)}`;
-		const [, reload, close] = line.children;
+		const button = (name, look, inside) => `<button aria-label="${name}" style="font:inherit;box-sizing:border-box;min-height:44px;border-radius:6px;cursor:pointer;${look}">${inside}</button>`;
+		line.innerHTML = `<span style="flex:1 1 7.5em;min-width:0;margin-right:8px;text-wrap:balance">Part of this page is missing. Reload if it stays that way.</span> <span style="display:flex;align-items:center;gap:8px">${button('Reload', `padding:0 16px;background:${accent};color:${token('on-accent', '#FFFFFF', '#1E1A15')};border:1px solid ${accent}`, 'Reload')}${button('Close', 'width:44px;padding:0;display:grid;place-items:center;background:none;border:0;color:inherit', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</span>`;
+		const [reload, close] = line.querySelectorAll('button');
 		reload.onclick = () => win.location.reload();
 		// It lies over the foot of what did arrive. Once closed it stays away.
 		close.onclick = () => line.remove();
+		place();
 	}, 1000);
 }

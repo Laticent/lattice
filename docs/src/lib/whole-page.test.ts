@@ -49,7 +49,7 @@ describe('installWholePage', () => {
 		await second(8);
 		expect(p.line()).toBeNull();
 		await second(1);
-		expect(p.line()?.textContent).toBe('Part of this page is still missing. If nothing changes, reload it. Reload Close');
+		expect(p.line()?.textContent).toBe('Part of this page is missing. Reload if it stays that way. Reload');
 		const line = p.line();
 		await second(300);
 		expect(p.line()).toBe(line);

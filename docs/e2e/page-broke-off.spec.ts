@@ -5,7 +5,7 @@ import { DIST, serveDist } from './serve-dist';
 // A page whose HTML breaks off halfway starts nothing, and no browser says so (src/lib/whole-page.js). Each case has a server of its
 // own that sends a page in part, over a connection it then closes, or holds its end back.
 
-const line = (page: Page) => page.getByRole('alert').filter({ hasText: 'Part of this page is still missing. If nothing changes, reload it.' });
+const line = (page: Page) => page.getByRole('alert').filter({ hasText: 'Part of this page is missing. Reload if it stays that way.' });
 
 /** `cut` gives the byte where a page stops, or null for a whole one; `late` keeps the connection open there, until `release`.
  *  Otherwise it closes once the browser asks for a file that the page names, so once it has read what came: cut in the same
@@ -108,6 +108,32 @@ test('@crosswidth @gecko @webkit-tablet the Studio works without what follows it
 		// The mark ends the watch for good (whole-page.test.ts), so the line can't come later.
 		await expect(page.locator('#page-end.alone')).toBeAttached();
 		await expect(line(page)).toHaveCount(0);
+	} finally {
+		stop(server);
+	}
+});
+
+test('@crosswidth @gecko @webkit-tablet the line lies on no button, upright or sideways, and leaves the focus alone', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await site(markEnd, true);
+	try {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await visit(page, `${origin}/playground/`);
+		await expect(line(page)).toBeVisible({ timeout: 120_000 });
+		expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+		const next = page.getByRole('button', { name: 'Next slide' });
+		for (const [width, height] of [[390, 844], [320, 568], [874, 338], [1440, 900]]) {
+			await page.setViewportSize({ width, height });
+			// It looks for its place once a second.
+			await expect
+				.poll(async () => {
+					const [a, b] = [await line(page).boundingBox(), await next.boundingBox()];
+					if (!a || !b) return 'gone';
+					if (a.x < 0 || a.y < 0 || a.x + a.width > width || a.y + a.height > height) return 'off the screen';
+					return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height ? 'on Next' : 'free';
+				}, { message: `${width} by ${height}` })
+				.toBe('free');
+		}
 	} finally {
 		stop(server);
 	}
