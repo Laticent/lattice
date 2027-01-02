@@ -15,7 +15,7 @@ import { yjsAll } from '@/lib/tavola/adapters/yjs';
 import { firstKeys, keyBetween, keyDigits } from './slide-key';
 import { matched, rewritten, staying } from './slide-match';
 import { applied, type Change, lineEdits, type Place, stepsBetween } from './slide-steps';
-import { editOf, type Known, type Span } from './text-carry';
+import { editOf, type Known, type Span, sharedEnd } from './text-carry';
 
 /** A slide's marker. `under`: the slide it was cut from. `brk`: its break as written, when it is not `---`. `fm`: the front matter,
  *  which is no slide. `fresh`: a new slide, which shows once its author's words are in (`live`). */
@@ -927,11 +927,20 @@ export class SlideDoc {
 			this.agree();
 			this.arrange(next, known);
 			// What still differs: the front matter, words that went from one slide to another, and blank lines.
-			for (const e of lineEdits(this.toString(), next, true).reverse()) this.splice(e);
+			for (const e of lineEdits(this.toString(), next, true).reverse()) this.put(e);
 			const left = editOf(this.toString(), next);
-			if (left) this.splice(left);
+			if (left) this.put(left);
 			this.settle(next);
 		});
+	}
+	/** An edit of the Studio's. Lines put in at a slide's end are read as starting right behind its last word: with the blank line before them, not the one after.
+	 *  Somebody who moves the slide to the deck's end meanwhile takes the slide's last blank line out. */
+	private put({ from, to, insert }: Span): void {
+		const x = this.read().shown.find((s) => from >= s.from && from <= s.to);
+		const [words, rest] = x ? [x.slide.text.slice(0, from - x.from), x.slide.text.slice(from - x.from)] : ['', ''];
+		const most = from === to && insert.trim() && !insert.includes('---') && words.trim() && !rest.trim() ? words.length - words.trimEnd().length : 0;
+		const n = sharedEnd(words, insert, Math.min(most, insert.length));
+		this.splice({ from: from - n, to: to - n, insert: insert.slice(insert.length - n) + insert.slice(0, insert.length - n) });
 	}
 	/** The deck is what its writer meant. Where the steps above left anything else, or a broken document left no slide to write in,
 	 *  new slides hold it: an editor must never show other text than the deck it writes to. */
@@ -1011,7 +1020,7 @@ export class SlideDoc {
 		const [mine, meant] = [bodiesOf(now), bodiesOf(next)];
 		for (let k = mine.length - 1; k >= 0; k--) {
 			const { from, to } = mine[k];
-			for (const e of lineEdits(now.source.slice(from, to), next.source.slice(meant[k].from, meant[k].to)).reverse()) this.splice({ from: from + e.from, to: from + e.to, insert: e.insert });
+			for (const e of lineEdits(now.source.slice(from, to), next.source.slice(meant[k].from, meant[k].to)).reverse()) this.put({ from: from + e.from, to: from + e.to, insert: e.insert });
 		}
 	}
 

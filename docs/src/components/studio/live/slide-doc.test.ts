@@ -156,6 +156,23 @@ it.each([['one person', 1], ['three people', 3]] as const)('%s: after several st
 	expect(wrong.ours.length, wrong.ours.join('\n')).toBeLessThanOrEqual(wrong.yjs);
 }, 600_000);
 
+it.each([[1, 2], [2, 1], [1, 0], [2, 0]])('words saved on slide %i in the very moment somebody else moves it to place %i are on that slide, and nowhere else', (i, to) => {
+	const names = ['One', 'Two', 'Three'];
+	const slide = (name: string) => `# ${name}\n\nBody ${name}.`;
+	for (const words of ['\n\n<!-- @say{mine} -->', ' mine']) for (const order of [[0, 1], [1, 0]]) {
+		const { decks, pass, sync } = people(names.map(slide).join('\n\n---\n\n'), 2);
+		const was = decks[0].toString();
+		const moved = moveSlide(was, i, to);
+		// Neither has the other's change yet.
+		decks[0].write(was.replace(slide(names[i]), slide(names[i]) + words));
+		decks[1].write(moved.source, { slide: moved.active, moved: moved.moved });
+		for (const from of order) pass(from, 1 - from);
+		sync();
+		const want = moved.source.replace(slide(names[i]), slide(names[i]) + words);
+		expect(decks.map(String)).toEqual([want, want]);
+	}
+});
+
 it('a break typed, undone, typed higher up, undone and typed again leaves every paragraph in its place', () => {
 	const { decks: [d, other], sync } = people('# Plan\n\nAlpha one.\n\nBeta two.\n\n---\n\n# End\n\nbye\n', 2);
 	const was = d.toString();
