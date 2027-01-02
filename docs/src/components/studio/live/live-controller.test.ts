@@ -3332,6 +3332,41 @@ describe('LiveController: present together', () => {
 			}
 		});
 
+		/** Everyone asks for a sentence the presenter is still packing; `cut` happens, and each waiting time is read on the fake clock. */
+		const waitedThrough = async (members: Ctl[], cut: () => void) => {
+			const ended = new Map<Ctl, number>();
+			for (const g of members) void g.actions.askClip(HASH, 40).then((c) => void (c === null && ended.set(g, Date.now())));
+			await tick(2000);
+			expect(ended.size, 'witness: still waiting').toBe(0);
+			const at = Date.now();
+			cut();
+			for (let i = 0; i < 40 && ended.size < members.length; i++) await tick(500);
+			expect(ended.size, 'a listener was left waiting').toBe(members.length);
+			return members.map((g) => (ended.get(g) as number) - at);
+		};
+
+		it('a member whose own connection is cut during a wait goes on within 15 s', async () => {
+			const { h, g } = await presenting(() => new Promise(() => {}));
+			// biome-ignore lint/suspicious/noExplicitAny: the test drops the member's transport like a sleeping phone.
+			const [waited] = await waitedThrough([g], () => net.current?.drop((g as any).rt.session.getState().selfId));
+			expect(waited).toBeLessThanOrEqual(15_000);
+			h.dispose();
+			g.dispose();
+		});
+
+		it('a presenter whose connection is cut during a wait leaves nobody waiting, and the next host takes over', async () => {
+			const { h, g: amina } = await presenting(() => new Promise(() => {}));
+			const { g: chen } = await member(h, 'Chen');
+			await until(() => chen.view().present?.voice === true && amina.view().heir === 'you', h, amina, chen);
+			// biome-ignore lint/suspicious/noExplicitAny: the test drops the host's transport like a sleeping phone.
+			const waited = await waitedThrough([amina, chen], () => net.current?.drop((h as any).rt.session.getState().selfId));
+			expect(Math.max(...waited)).toBeLessThanOrEqual(15_000);
+			await until(() => amina.view().isHost && !chen.view().hostAway, amina, chen);
+			expect(chen.view().present ?? null, 'the presentation is over').toBeNull();
+			amina.dispose();
+			chen.dispose();
+		});
+
 		it('a clip is not sent to the same member twice in a few seconds, however often they ask', async () => {
 			const { h, g } = await presenting(async () => clip(200));
 			let sent = 0;
