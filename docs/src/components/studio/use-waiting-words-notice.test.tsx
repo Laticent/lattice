@@ -17,7 +17,8 @@ function Notice({ slides, ready = true, shown = false }: { slides: string[]; rea
 	useWaitingWordsNotice('d', shown, () => {}, slides, ready);
 	return null;
 }
-const settled = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+/** The check of kept words loads its rule first: once that is here, the check has run. */
+const settled = () => act(async () => void (await import('./words-arrived')));
 
 describe('useWaitingWordsNotice', () => {
 	it('says that words typed before the page closed are kept', async () => {

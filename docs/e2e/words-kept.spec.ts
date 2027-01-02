@@ -126,11 +126,12 @@ test('half a composed word is not saved at a pause, and the whole word is', asyn
 	test.skip(browserName !== 'chromium', 'only Chromium can be asked to compose');
 	await open(page);
 	const box = await field(page, NOTE);
+	await page.clock.install();
 	const ime = await page.context().newCDPSession(page);
 	await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
 	await expect(box).toHaveValue('にほ');
-	// Longer than several pauses. A wait for an absence: nothing else marks it.
-	await page.evaluate(() => new Promise((done) => setTimeout(done, 1500)));
+	// Three seconds of timers, in steps: the pause writes the deck, the page draws it, and only then does the deck's own save start.
+	for (let i = 0; i < 6; i++) await page.clock.runFor(500);
 	expect(await text(page)).not.toContain('@note');
 	await ime.send('Input.insertText', { text: '日本' });
 	await expect.poll(() => text(page)).toContain('@note{日本}');
