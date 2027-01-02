@@ -31,8 +31,10 @@ const WEBP_QUALITY = 0.82;
 /** What the person asked a photo to be stored as (the Add-photos dialog). Left out, the importer applies its
  *  automatic policy (`planImage`), which is what the chat's photo intake still uses.
  *   - `original`: the file's own pixels and type, no resize, only metadata (location, camera, caption) cut out.
- *     A type the Library cannot store (HEIC, AVIF) becomes JPEG, because there is nothing else to keep.
- *   - `jpeg`, `webp`: lossy, capped to `MAX_IMAGE_EDGE`. Transparency is lost (painted white).
+ *     A type the Library cannot store (HEIC, AVIF) becomes JPEG; a see-through AVIF becomes WebP, or PNG where the browser
+ *     cannot write WebP (`seeThrough`).
+ *   - `jpeg`: lossy, capped to `MAX_IMAGE_EDGE`. Transparency is lost (painted white).
+ *   - `webp`: lossy, the same cap. Transparency is kept.
  *   - `png`: lossless, capped to `MAX_IMAGE_EDGE`. A PNG already under the cap is kept as it is, never made bigger. */
 export type PhotoFormat = 'original' | 'jpeg' | 'webp' | 'png';
 export const PHOTO_FORMATS: PhotoFormat[] = ['original', 'jpeg', 'webp', 'png'];
@@ -109,7 +111,8 @@ const SVG_TARGET_EDGE = 2048;
  *     a lossy pass would hurt, and they rarely carry location). They stay in their format,
  *     so transparency survives.
  *   - AVIF is re-encoded to JPEG like the rest: its metadata sits in a container a byte scrub does not
- *     parse here, and a canvas re-encode removes it. (An AVIF with transparency loses it; rare for photos.)
+ *     parse here, and a canvas re-encode removes it. A see-through AVIF becomes WebP instead (`seeThrough`): a photo takes
+ *     about an eighth of a PNG's bytes, a flat logo a quarter to a half. A browser that cannot write WebP answers with a PNG.
  *   - PNG and WebP that are kept are stored with their pixels untouched and their metadata blocks
  *     (EXIF, XMP, text, comments) cut out by the image library's cleaners (`@laticent/lastra` `cleanAsync`, which yields to the page), so animation and transparency survive and
  *     location does not.
@@ -118,14 +121,14 @@ const SVG_TARGET_EDGE = 2048;
  *     Library does not store never reaches a backup that would have to drop it.
  *   - SVG is rasterized to PNG by `importImage`, never stored: an SVG opened as a document (a
  *     right-click "Open image in new tab" on a `blob:` URL) runs its script on the site's origin.
- * `width`/`height` are the DISPLAY size: the decoder has already applied EXIF rotation.
+ * `width`/`height` are the DISPLAY size: the decoder has already applied EXIF rotation. `clear`: `seeThrough` said so.
  */
-export function planImage(mime: string, width: number, height: number): ImagePlan {
+export function planImage(mime: string, width: number, height: number, clear = false): ImagePlan {
 	const long = Math.max(width, height);
 	const scale = long > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / long : 1;
 	const w = Math.max(1, Math.round(width * scale));
 	const h = Math.max(1, Math.round(height * scale));
-	if (JPEG_LIKE.has(mime)) return { reencode: true, width: w, height: h, mime: 'image/jpeg', downscaled: true };
+	if (JPEG_LIKE.has(mime)) return { reencode: true, width: w, height: h, mime: clear ? 'image/webp' : 'image/jpeg', downscaled: true };
 	if ((mime === 'image/png' || mime === 'image/webp') && scale < 1) return { reencode: true, width: w, height: h, mime, downscaled: true };
 	if (KEEP_AS_IS.has(mime)) return { reencode: false, width, height, mime, downscaled: false };
 	return { reencode: true, width: w, height: h, mime: 'image/png', downscaled: true };
@@ -146,6 +149,28 @@ async function decode(file: File): Promise<ImageBitmap> {
 				: `${file.name} couldn't be read. It may be a type this browser can't open, or too large for it to decode.`,
 		);
 	}
+}
+
+/**
+ * Does this picture show what is behind it anywhere? Read from the pixels: the file's header says only that it may, and a photo saved with an unused
+ * alpha plane has nothing to keep. Only an AVIF is asked: a camera's JPEG or HEIC never is (`CAMERA_PHOTO`), and PNG and WebP keep their
+ * own format. A strip at a time, so a large photo's pixels are never held twice; WebKit redraws the whole photo for each strip, so not a thin one.
+ */
+function seeThrough(mime: string, bitmap: ImageBitmap): boolean {
+	if (mime !== 'image/avif') return false;
+	const strip = document.createElement('canvas');
+	strip.width = bitmap.width;
+	strip.height = Math.min(1024, bitmap.height);
+	const g = strip.getContext('2d', { willReadFrequently: true });
+	if (!g) return false;
+	for (let y = 0; y < bitmap.height; y += strip.height) {
+		const rows = Math.min(strip.height, bitmap.height - y);
+		g.clearRect(0, 0, strip.width, strip.height);
+		g.drawImage(bitmap, 0, -y);
+		const { data } = g.getImageData(0, 0, strip.width, rows);
+		for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true; // a lossy file rounds a solid pixel down by a level or two
+	}
+	return false;
 }
 
 async function intrinsicSize(file: File): Promise<{ width: number; height: number }> {
@@ -273,6 +298,14 @@ export async function fileMetaFields(file: File, mime: string): Promise<Pick<New
 
 type Encoded = { blob: Blob; mime: string; width: number; height: number; original: boolean };
 
+/** The type a picture is re-encoded to when `format` was asked for. */
+function typeFor(format: PhotoFormat, mime: string, bitmap: ImageBitmap): string {
+	if (format === 'webp') return 'image/webp';
+	if (format === 'png' || (format === 'original' && mime === 'image/png')) return 'image/png';
+	if (format === 'original' && seeThrough(mime, bitmap)) return webpSupported() ? 'image/webp' : 'image/png';
+	return 'image/jpeg';
+}
+
 /** One photo, as one chosen format. Shared by the import and by the size measurement, so the sizes the
  *  dialog shows are the bytes the import writes. */
 async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: PhotoFormat): Promise<Encoded> {
@@ -288,7 +321,7 @@ async function encodeAs(file: File, bitmap: ImageBitmap, mime: string, format: P
 		if (cleaned) return { blob: new Blob([cleaned as BlobPart], { type: mime }), mime, width: bitmap.width, height: bitmap.height, original: true };
 	}
 	// Re-encode. `original` that could not be kept (HEIC, AVIF, an unreadable file) keeps the closest type.
-	const target = format === 'webp' ? 'image/webp' : format === 'png' || (format === 'original' && mime === 'image/png') ? 'image/png' : 'image/jpeg';
+	const target = typeFor(format, mime, bitmap);
 	if (target === 'image/webp' && !webpSupported()) throw new MediaImportError('This browser cannot save WebP. Choose JPEG or PNG.');
 	const scale = long > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / long : 1;
 	const width = Math.max(1, Math.round(bitmap.width * scale));
@@ -406,7 +439,7 @@ export async function importImage(file: File, scope: string, format?: PhotoForma
 			if (e.blob.size > MAX_MEDIA_FILE_BYTES) throw new MediaImportError(`${file.name} is still ${Math.round(e.blob.size / 1_048_576)} MB after it was converted; a photo may be at most ${Math.floor(MAX_MEDIA_FILE_BYTES / 1_048_576)} MB.`);
 			return { kind: 'image', name: mediaNameFromFile(file.name, 'image'), scope, blob: e.blob, mime: e.mime, bytes: e.blob.size, width: e.width, height: e.height, sourceName: file.name, original: e.original, ...fromFile };
 		}
-		const plan = planImage(mime, bitmap.width, bitmap.height);
+		const plan = planImage(mime, bitmap.width, bitmap.height, seeThrough(mime, bitmap));
 		const cleaned = !plan.reencode ? await cleanAsync(mime, new Uint8Array(await file.arrayBuffer())) : null;
 		if (!plan.reencode && cleaned) {
 			return { kind: 'image', name: mediaNameFromFile(file.name, 'image'), scope, blob: new Blob([cleaned as BlobPart], { type: mime }), mime, bytes: cleaned.length, width: plan.width, height: plan.height, sourceName: file.name, original: true, ...fromFile };
