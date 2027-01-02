@@ -140,7 +140,12 @@ export default function NavActions({
 							<Menu className="size-4" />
 						</Button>
 					</SheetTrigger>
-					<SheetContent side="right" className="w-80 max-w-[85vw] gap-0 p-0">
+					{/* The right border is the phone's own side inset, clear: held sideways, the links and the Close button
+					    (placed inside the border) stay out from under the camera cutout. It is 0 everywhere else. */}
+					<SheetContent
+						side="right"
+						className="w-[calc(20rem+env(safe-area-inset-right,0px))] max-w-[85vw] gap-0 border-r-[length:env(safe-area-inset-right,0px)] border-r-transparent p-0"
+					>
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">

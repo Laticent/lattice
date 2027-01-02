@@ -243,7 +243,8 @@ const paletteLabelCss = seedablePalettes
 		width: 100%;
 		max-width: var(--maxw, 1180px);
 		margin: 0 auto;
-		padding: 0 24px;
+		/* As .wrap (styles/landing.css): clear of the camera cutout on a phone held sideways. */
+		padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px));
 	}
 	.site-header-inner.wide {
 		max-width: none;
