@@ -38,6 +38,7 @@ import { activeRegister, applicableRegisters, applyRegister, type Reg, type Slid
 import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
 import { slideChange } from '@/lib/compose/slide-change';
+import { updateHoldingSlide } from '@/lib/compose/slide-hold';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { tapCaretPlugin } from '@/lib/compose/tap-caret';
@@ -4468,7 +4469,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					updateKeepingSlides(view, next, repaintPillsRef.current);
+					updateHoldingSlide(view, next, tr, () => updateKeepingSlides(view, next, repaintPillsRef.current));
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);

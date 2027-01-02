@@ -2,6 +2,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { takePendingSelection } from './pending-selection';
+import { scrollPane } from './slide-hold';
 
 /**
  * A TAP LEAVES THE CARET IN THE LINE UNDER THE FINGER (#4675, #4747 part 2).
@@ -210,7 +211,7 @@ function keepCaretInTappedLine(view: EditorView, at: Tapped, caret: Caret): void
 	const top = topOf(view, at.block);
 	if (textBlockAt(view.state.doc, now) === at.block && onLineOf(view, now, at.pos, top + at.down)) return;
 	// Safari can also have scrolled to its caret: the tapped line comes back under the finger.
-	if (Math.abs(top - at.top) > 1) paneOf(view.dom)?.scrollBy({ top: top - at.top, behavior: 'instant' });
+	scrollPane(view.dom, top - at.top);
 	const { node, offset } = view.domAtPos(at.pos);
 	view.dom.ownerDocument.getSelection()?.collapse(node, offset);
 	takePendingSelection(view);
@@ -222,12 +223,6 @@ function onLineOf(view: EditorView, pos: number, tapped: number, y: number): boo
 	const middles = (p: number) => [-1, 1].map((side) => view.coordsAtPos(p, side)).map(({ top, bottom }) => ({ at: (top + bottom) / 2, half: (bottom - top) / 2 }));
 	const line = middles(tapped).reduce((a, b) => (Math.abs(b.at - y) < Math.abs(a.at - y) ? b : a));
 	return middles(pos).some((m) => Math.abs(m.at - line.at) < line.half);
-}
-
-/** The pane that scrolls the editor, or null when nothing does. */
-function paneOf(el: Element | null): Element | null {
-	for (let p = el; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
-	return null;
 }
 
 /** Where the text block that holds `pos` starts, or null where there is none. */

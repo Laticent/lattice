@@ -149,3 +149,32 @@ test('@parity @webkit-phone the slide on show stays the tapped one', async ({ pa
 	await expect.poll(() => savedDeck(page)).toContain('night!.');
 	expect(new Set(await page.evaluate(() => (window as unknown as { __slides: number[] }).__slides))).toEqual(new Set([0]));
 });
+
+// Safari before 27 has no `overflow-anchor`, and there ProseMirror holds the scroll position itself (docs/src/lib/compose/slide-hold.ts,
+// #4926). It held on to the old slide's sticky bar, so a tap on another slide moved the text under the finger.
+test('@webkit-phone a tap on another slide leaves the text where it is, without the browser\'s own scroll anchoring', async ({ page }) => {
+	await page.addInitScript(() => {
+		let proto = Object.getPrototypeOf(document.createElement('p').style);
+		while (proto && !Object.getOwnPropertyDescriptor(proto, 'overflowAnchor')) proto = Object.getPrototypeOf(proto);
+		if (proto) delete proto.overflowAnchor;
+	});
+	await openDeckInCompose(page, DECK);
+	expect(await page.evaluate(() => document.body.style.overflowAnchor), 'the browser as Safari 26 is').toBeUndefined();
+	await caretAfter(page, 'The plan is done.');
+	for (const text of ['Read it.', 'Ten.']) {
+		const at = await lastChar(page, text, 3, 0.5);
+		// The end of the slide before it still shows, so that slide's bar sticks to the top.
+		at.y += await page.evaluate(([editor, text]) => {
+			const slide = [...document.querySelectorAll(`${editor} > .cs-slide`)].find((s) => s.textContent?.includes(text)) as Element;
+			const pane = slide.closest('.cs-host') as Element;
+			const was = pane.scrollTop;
+			pane.scrollTop += slide.getBoundingClientRect().top - pane.getBoundingClientRect().top - 120;
+			return was - pane.scrollTop;
+		}, [EDITOR, text] as const);
+		const stands = () => page.evaluate(([editor, text]) => [...document.querySelectorAll(`${editor} :is(p,td)`)].find((b) => b.textContent === text)?.getBoundingClientRect().top, [EDITOR, text] as const);
+		const before = (await stands()) as number;
+		await page.touchscreen.tap(at.x, at.y);
+		await expect(page.locator(`${EDITOR} > .cs-slide-active`), 'the tapped slide is the active one').toContainText(text);
+		expect(Math.abs(((await stands()) as number) - before), `how far "${text}" moved`).toBeLessThanOrEqual(1);
+	}
+});
