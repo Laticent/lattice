@@ -478,11 +478,13 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	walkRef.current = walk;
 	const exploreSourceRef = React.useRef<string | null>(null);
 	const planBeforeTurnRef = React.useRef<Walk | null>(null);
-	/** The layout that was walked before the turn is walked again, at the step it was on, with its Step list, its address and the way to the next one. */
-	const walkPlanBeforeTurnRef = React.useRef(() => {
+	/** The layout that was walked before the turn is walked again, with its Step list, its address and the way to the next one. At the step it was
+	 *  on, or at slide `at`. Only while its deck is still the one on screen, and not a layout or a gallery opened since. */
+	const walkPlanBeforeTurnRef = React.useRef((at?: number) => {
 		const before = planBeforeTurnRef.current;
 		planBeforeTurnRef.current = null;
-		if (before?.kind === 'plan') void startWalkRef.current(before.plan.name, before.plan.slides[before.index]?.kind ?? null);
+		const now = walkRef.current;
+		if (before?.kind === 'plan' && now?.kind === 'deck' && now.label === 'draft') void startWalkRef.current(before.plan.name, before.plan.slides[at ?? before.index]?.kind ?? null);
 	});
 	const turnedFromEditRef = React.useRef(false);
 	/** A deck picked while turned from Edit is on its way. If none arrives Edit comes back, unless the person chose a view since. */
@@ -1862,7 +1864,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (seq !== deckPickSeqRef.current) return;
 				// The person chose Explore meanwhile: a layout's own deck is walked again, with its Step list and its address.
 				if (!pickLeftEditRef.current) {
-					if (viewRef.current === 'read') walkPlanBeforeTurnRef.current();
+					if (viewRef.current === 'read') walkPlanBeforeTurnRef.current(walkRef.current?.index); // they may have stepped on
 					return;
 				}
 				pickLeftEditRef.current = false;

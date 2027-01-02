@@ -300,6 +300,8 @@ async function pickGallery(page: Page, sheet: Locator, n = 0) {
 	await sheet.locator('button', { hasText: /\d+\s+slides?/ }).nth(n).click();
 	return asked;
 }
+/** The layout the address names. */
+const layout = (page: Page) => new URL(page.url()).searchParams.get('c');
 async function turnUpright(page: Page) {
 	await page.setViewportSize({ width: 402, height: 714 });
 	await expect(page.locator('.pg-bar')).toBeVisible();
@@ -356,10 +358,32 @@ test.describe('a gallery that cannot load', () => {
 		await pickGallery(page, await galleriesInEditThenTurn(page));
 		await turnUpright(page);
 		await page.locator('[data-pg-mode=read]').click();
-		expect(new URL(page.url()).searchParams.get('c')).toBeNull();
+		expect(layout(page)).toBeNull();
+		await page.locator('.pg-walk-step.next').click();
+		await expect(page.locator('.pg-walk-pos')).toHaveText(/^2 \/ /);
 		send();
-		await expect.poll(() => new URL(page.url()).searchParams.get('c')).toBe('kpi');
+		await expect.poll(() => layout(page)).toBe('kpi');
 		await expect(page.locator('#pg-step')).not.toHaveText('—');
+		await expect(page.locator('.pg-walk-pos'), 'the slide they had stepped to').toHaveText(/^2 \/ /);
+	});
+
+	test('after another gallery opened: that one stays, not the layout from before the turn @webkit-phone @crosswidth', async ({ page }) => {
+		let asked = 0;
+		await page.route(/galleries\/.*\.md/, (route) => (asked++ ? fail(route) : route.continue()));
+		await open(page, 'read', [402, 714]);
+		await page.locator('[data-pg-mode=edit]').click();
+		await pickGallery(page, await galleriesInEditThenTurn(page));
+		await turnUpright(page);
+		const pos = page.locator('.pg-walk-pos');
+		await expect(pos).toHaveText(/^1 \/ \d{2}$/);
+		const opened = await pos.textContent();
+		await page.locator('#pg-galleries-trigger').click();
+		await pickGallery(page, page.locator('[data-slot="sheet-content"]'), 1);
+		await expect(page.getByText('Gallery unavailable.').first()).toBeAttached();
+		// A layout walked again is fetched first: give it the time that fetch needs.
+		await page.waitForLoadState('networkidle');
+		expect(layout(page)).toBeNull();
+		await expect(pos).toHaveText(opened ?? '');
 	});
 
 	test('leaves the person in Explore if they chose it since @webkit-phone @crosswidth', async ({ page }) => {
