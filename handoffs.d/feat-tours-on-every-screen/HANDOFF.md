@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T03:41:30Z
+updated: 2027-01-02T03:43:21Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
