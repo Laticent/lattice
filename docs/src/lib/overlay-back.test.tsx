@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __resetOverlayBack, useOverlayBack } from './overlay-back';
+import { __resetOverlayBack, pushOverlayBack, useOverlayBack } from './overlay-back';
 
 // The back-stack controller (#1226). These cases exist because the FIRST implementation
 // passed review, passed jsdom, and failed on the device — it owned one history entry per
@@ -68,6 +68,35 @@ beforeEach(() => {
 afterEach(() => {
 	push.mockRestore();
 	back.mockRestore();
+});
+
+describe('a level that goes first (a guided tour)', () => {
+	it('takes Back ahead of a sheet opened after it, leaves the sheet, and re-arms for it', async () => {
+		const onTour = vi.fn(() => off());
+		const onSheet = vi.fn();
+		const off = pushOverlayBack(onTour, { top: true });
+		await settle();
+		render(<Harness outer={true} inner={false} onOuter={onSheet} onInner={() => {}} />);
+		await settle();
+		expect(push).toHaveBeenCalledTimes(1); // still one entry for both
+		await userBack();
+		expect(onTour).toHaveBeenCalledTimes(1);
+		expect(onSheet).not.toHaveBeenCalled();
+		await settle();
+		expect(push).toHaveBeenCalledTimes(2); // the sheet has Back again
+		await userBack();
+		expect(onSheet).toHaveBeenCalledTimes(1);
+	});
+
+	it('ended another way, it takes its entry with it, once', async () => {
+		const off = pushOverlayBack(() => {}, { top: true });
+		await settle();
+		off();
+		off();
+		await settle();
+		expect(push).toHaveBeenCalledTimes(1);
+		expect(back).toHaveBeenCalledTimes(1);
+	});
 });
 
 describe('useOverlayBack', () => {

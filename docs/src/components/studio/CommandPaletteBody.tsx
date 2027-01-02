@@ -49,8 +49,7 @@ export type CommandPaletteProps = {
 	 * sometimes needs to: the mobile StudioDrawer re-opens itself when a surface it
 	 * launched goes away, and without this signal running any of ~31 commands from the
 	 * drawer's own "Search / commands" row sprang the drawer back up on top of the result
-	 * — including over a live guided tour, whose "click anywhere to take over" tap the
-	 * drawer's modal overlay then ate. (Red team, PR #1198.)
+	 * — including over a live guided tour, whose taps the drawer's modal overlay then ate. (Red team, PR #1198.)
 	 */
 	onRun?: () => void;
 	/**

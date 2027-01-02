@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { notify } from '@/lib/notify';
+import { showStarting } from '@/lib/tour-starting';
 import { usePlaygroundSideways } from '@/lib/use-breakpoint';
 import { PLAYGROUND_VOICE_DIR } from '../studio/tours/lines';
 
@@ -34,7 +36,12 @@ export function PlaygroundTourCard() {
 		// Inside the click: build the narrator now so this very gesture unlocks audio.
 		if (sound) voice.current?.prepareTourVoice(PLAYGROUND_VOICE_DIR);
 		setOpen(false);
-		import('@/components/playground/playground-tour.js').then((m) => m.startPlaygroundTour({ sound }));
+		const stopped = new AbortController();
+		const started = showStarting('tour', () => stopped.abort(), { back: true });
+		import('@/components/playground/playground-tour.js')
+			.then((m) => m.startPlaygroundTour({ sound, signal: stopped.signal }))
+			.catch(() => notify("The tour couldn't start.", { tone: 'error' }))
+			.finally(started);
 	};
 
 	if (!open || sideways) return null;

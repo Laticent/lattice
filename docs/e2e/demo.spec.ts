@@ -5,7 +5,7 @@ import { expect, expectNotice, gotoStudio, openShowMe, railButtons, readStorage,
 // lessons (lessons.spec.ts, engineering/decisions/2026-10-05-studio-lessons.md). It drives the
 // Studio's own setters (not synthetic
 // events), so the oracles are real cause→effect: the menu lists every tour, launching one mounts
-// the stage and builds a real deck, and each exit path (complete · take-over · Escape · Exit)
+// the stage and builds a real deck, and each way out (it finishes · Escape · Stop)
 // tears the stage down — LEAVING BEHIND the real "My First Deck" it built, never restoring the
 // viewer's prior deck, never duplicating it across runs. `first-look` types three slides:
 // title · big-number · radar.
@@ -80,12 +80,12 @@ test('@crosswidth opening Show me fetches the tours’ clip lists, before any pr
 test('re-running a tour never duplicates "My First Deck" (beforeSetup dedup)', async ({ page }) => {
 	await gotoStudio(page);
 
-	// First run — stop early via take-over once the deck exists; it's left behind.
+	// First run — stop early once the deck exists; it's left behind.
 	await startTour(page);
 	await expect(page.locator(STAGE)).toBeVisible();
 	await expect.poll(() => firstDeckCount(page), { timeout: 70_000 }).toBe(1);
 	const [id1] = await firstDeckIds(page);
-	await page.mouse.click(420, 520);
+	await page.keyboard.press('Escape');
 	await expect(page.locator(STAGE)).toHaveCount(0);
 	expect(await firstDeckIds(page)).toEqual([id1]); // the one deck is left behind
 
@@ -101,25 +101,9 @@ test('re-running a tour never duplicates "My First Deck" (beforeSetup dedup)', a
 			return ids.length === 1 && ids[0] !== id1; // deleted+recreated, never doubled
 		}, { timeout: 70_000 })
 		.toBe(true);
-	await page.mouse.click(420, 520);
+	await page.keyboard.press('Escape');
 	await expect(page.locator(STAGE)).toHaveCount(0);
 	expect(await firstDeckCount(page)).toBe(1); // still exactly one after the whole cycle
-});
-
-test('a real click mid-tour hands the wheel back, leaving "My First Deck" behind (take over)', async ({ page }) => {
-	await gotoStudio(page);
-	await startTour(page);
-	await expect(page.locator(STAGE)).toBeVisible();
-	// Let the opening beat mint the deck before we take over, so we can prove it stays.
-	await expect.poll(() => firstDeckCount(page), { timeout: 70_000 }).toBe(1);
-
-	// A genuine click away from the demo chrome = take over. The stage's nodes are
-	// pointer-events:none, so this lands on the Studio beneath it.
-	await page.mouse.click(420, 520);
-
-	await expect(page.locator(STAGE)).toHaveCount(0);
-	await expectNotice(page, 'yours to edit');
-	await expect.poll(() => firstDeckCount(page)).toBe(1);
 });
 
 test('pressing Escape hands the wheel back, leaving "My First Deck" behind', async ({ page }) => {
@@ -135,15 +119,13 @@ test('pressing Escape hands the wheel back, leaving "My First Deck" behind', asy
 	await expect.poll(() => firstDeckCount(page)).toBe(1);
 });
 
-test('the Exit button hands the wheel back, leaving "My First Deck" behind', async ({ page }) => {
+test('the Stop button hands the wheel back, leaving "My First Deck" behind', async ({ page }) => {
 	await gotoStudio(page);
 	await startTour(page);
 	await expect(page.locator(STAGE)).toBeVisible();
 	await expect.poll(() => firstDeckCount(page), { timeout: 70_000 }).toBe(1);
 
-	// The demo stage is aria-hidden (decorative auto-play; Escape is the a11y exit),
-	// so the on-screen Exit button is reached with includeHidden.
-	await page.getByRole('button', { name: 'Exit the demo', includeHidden: true }).click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
 	await expect(page.locator(STAGE)).toHaveCount(0);
 	await expectNotice(page, 'yours to edit');

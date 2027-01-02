@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { notify, notifyAction } from '@/lib/notify';
+import { showStarting } from '@/lib/tour-starting';
 import type { StopReason, Walkthrough } from '../../lib/vetrina';
 import { useLazyWalkthrough } from '../../lib/vetrina/react';
 import { LESSONS, loadLesson } from './lessons/catalog';
@@ -7,6 +8,8 @@ import type { LessonActions, LessonEnv } from './lessons/lesson-kit';
 import type { ClipNarrator } from './lessons/lesson-voice';
 import { markDone, nextLesson } from './lessons/progress';
 import { runCommand, type StudioCommand } from './studio-commands';
+import { TOUR_LOOK } from './tours/tour-look';
+import { useTourHolds } from './use-tour-holds';
 
 // useStudioLesson — runs one lesson against the live Studio.
 //
@@ -114,8 +117,8 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 	bindRef.current = bindings;
 	// The loaded script and its id, set just before `start()` so the configure closure can read them.
 	const pending = React.useRef<{ id: string; play: Walkthrough<LessonActions>; aim: typeof import('./lessons/lesson-kit').aim; narrate: ClipNarrator | undefined } | null>(null);
-	// The id of the most recent start request; a slow `import()` for an older request must not run.
-	const latest = React.useRef('');
+	// The most recent start request; a slow `import()` for an older or stopped request must not run.
+	const latest = React.useRef<object | null>(null);
 
 	const lesson = useLazyWalkthrough<LessonActions>(
 		rootRef,
@@ -150,16 +153,9 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			actions,
 			play: next.play,
 			narrate: next.narrate,
-			// Window scope, so a press inside a portalled menu or sheet counts as the user's turn
-			// rather than passing unseen.
-			takeover: { scope: 'window' },
-			// `bar` at every width. Measured on the real Studio (2026-10-06, decision record §Caption): the
-			// phone's former `scrim` painted 34% of the screen and covered the control the lesson was
-			// pointing at in two of three beats (Add slide, the gallery card); `bar` covered none.
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: 'bar' },
+			theme: TOUR_LOOK,
 			onStop: (reason: StopReason) => {
-				// Only a finished lesson earns a toast. A take-over is the user getting on with it, and
-				// a toast then would interrupt the very thing the lesson taught.
+				// Only a finished lesson earns a toast. Whoever stopped it is getting on with their work.
 				if (reason !== 'complete') return;
 				// Remembered, so search marks it Done, and the curriculum's next unfinished lesson is one
 				// click away. The click is a gesture, so the next lesson's voice can unlock in it.
@@ -174,11 +170,22 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 		() => import('../../lib/vetrina/index.js'),
 	);
 
+	useTourHolds(lesson, bindings.mobile);
+
 	const startLesson = React.useCallback(
 		(id: string) => {
-			latest.current = id;
 			bindRef.current.stopDemo();
 			lesson.stop();
+			const started = showStarting(
+				'lesson',
+				() => {
+					latest.current = null;
+					lesson.stop();
+				},
+				{ back: true },
+			);
+			const mine = {};
+			latest.current = mine; // after the sign: a lesson it takes the place of clears this
 			const b = bindRef.current;
 			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c) };
 			// Inside the gesture when the module is already here (search was open): build or unlock now.
@@ -202,16 +209,21 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 			// next lesson finds it ready; this lesson simply runs silent.
 			Promise.all([loadLesson(id), import('./lessons/lesson-kit'), voice]).then(
 				([build, kit, narrate]) => {
-					if (!build || latest.current !== id) return;
+					if (!build || latest.current !== mine) return started();
 					pending.current = { id, play: build(env), aim: kit.aim, narrate };
 					// A tour started while this lesson was loading holds Vetrina's one run, and
 					// `start()` rejects for a second. The tour wins; the lesson does not start.
-					lesson.start().catch(() => {
-						pending.current = null;
-						notify('Close any running tour to start this lesson.', { tone: 'error' });
-					});
+					lesson.start()
+						.catch(() => {
+							pending.current = null;
+							notify('Close any running tour to start this lesson.', { tone: 'error' });
+						})
+						.finally(started);
 				},
-				() => notify("That lesson couldn't load.", { tone: 'error' }),
+				() => {
+					started();
+					notify("That lesson couldn't load.", { tone: 'error' });
+				},
 			);
 		},
 		[lesson.start, lesson.stop],

@@ -3,6 +3,7 @@
 // hand-roll loop/waitFor/retry and get the abort-safety wrong (§11). Subtract primitives,
 // keep recipes.
 
+import { clockNow } from './clock.js';
 import type { RunContext } from './runner.js';
 import { asElement, type RectSource, type Target, wait } from './stage.js';
 
@@ -24,7 +25,7 @@ export interface WaitForOpts {
 export async function waitFor<A>(ctx: RunContext<A>, probe: Target | (() => boolean), opts: WaitForOpts = {}): Promise<HTMLElement | undefined> {
 	const { timeout = 10000, interval = 80 } = opts;
 	const { signal, stage } = ctx;
-	const start = performance.now();
+	const start = clockNow(signal);
 	for (;;) {
 		if (signal.aborted) throw newAbort();
 		if (typeof probe === 'function') {
@@ -43,7 +44,7 @@ export async function waitFor<A>(ctx: RunContext<A>, probe: Target | (() => bool
 			const el = stage.resolve(probe);
 			if (el) return el;
 		}
-		if (performance.now() - start > timeout) return;
+		if (clockNow(signal) - start > timeout) return;
 		await wait(interval, signal);
 	}
 }
@@ -66,7 +67,7 @@ export interface HoldUntilOpts {
 export async function holdUntil<A>(ctx: RunContext<A>, pred: () => boolean, opts: HoldUntilOpts = {}): Promise<void> {
 	const { timeout = 15000, interval = 80 } = opts;
 	const { signal } = ctx;
-	const start = performance.now();
+	const start = clockNow(signal);
 	let lastErr: unknown;
 	for (;;) {
 		if (signal.aborted) throw newAbort();
@@ -78,7 +79,7 @@ export async function holdUntil<A>(ctx: RunContext<A>, pred: () => boolean, opts
 			ready = false;
 		}
 		if (ready) return;
-		if (performance.now() - start > timeout) {
+		if (clockNow(signal) - start > timeout) {
 			// Advance (don't end the run): a slow app / a backgrounded tab must not self-destruct the
 			// demo. But say so — and if a broken predicate is the reason, name it so it isn't misread
 			// as "app not ready".

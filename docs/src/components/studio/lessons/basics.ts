@@ -58,14 +58,14 @@ const writeSlide: LessonBuild = () => async (ctx) => {
 	if (compose) {
 		await tell(ctx, { say: W.plainCompose, point: SEL.editor });
 		await tell(ctx, { say: W.headingCompose, point: SEL.editor });
-		who = await yourTurn(ctx, { say: W.turnCompose, target: SEL.editor, perform });
+		who = await yourTurn(ctx, { say: W.turnCompose, target: SEL.editor, perform, keep: true });
 	} else {
 		await tell(ctx, { say: W.plain, point: SEL.editor });
 		await tell(ctx, { say: W.dashes, point: SEL.editor });
-		who = await yourTurn(ctx, { say: W.turn, target: SEL.editor, perform });
+		who = await yourTurn(ctx, { say: W.turn, target: SEL.editor, perform, keep: true });
 	}
 	if (who === 'user') {
-		await tell(ctx, { say: W.keepTyping });
+		await tell(ctx, { say: W.keepTyping, yours: true });
 		return;
 	}
 	await tell(ctx, { say: W.made, point: SEL.preview, circle: SEL.preview });

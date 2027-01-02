@@ -81,14 +81,6 @@ test('a lesson moves on when the user presses the control themselves', async ({ 
 	await expect(page.locator(STAGE)).toContainText('arrow keys');
 });
 
-test('any other input ends the lesson at once', async ({ page }) => {
-	await search(page, 'theme');
-	await page.getByRole('option', { name: 'How do I change the palette?', exact: true }).click();
-	await expect(page.locator(STAGE)).toBeVisible();
-	await page.keyboard.press('a');
-	await expect(page.locator(STAGE)).toHaveCount(0);
-});
-
 /** What the decks hold: the deck index, the list titles and each deck's edited source (studio-store.ts `INDEX_LS`,
  *  `LIST_TITLES_LS`, `SRC_PREFIX`). Not every key with "deck" in its name: the boot storage move writes its own
  *  bookkeeping (`feybon-deck-move-back-left`, deck-vault-move.ts) at an idle moment, which under load lands after the
@@ -278,10 +270,10 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		expect(first.state).toBe('running');
 	});
 
-	// THE PHONE FLOOR ON SAFARI'S ENGINE (2026-10-05-studio-lessons.md §Caption). Exit keeps a 27px
-	// drawn circle and takes a press anywhere in a 44px square through an invisible ::before, inside a
+	// THE PHONE FLOOR ON SAFARI'S ENGINE (2026-10-05-studio-lessons.md §Caption). Stop keeps a 32px
+	// drawn height and takes a press anywhere in a 44px square through an invisible ::before, inside a
 	// media query nested in an @layer. Measured from the page (every axis and corner of the square hits
-	// Exit), then proved by a real tap OFF the drawn circle, in the square's corner, that ends the lesson.
+	// Stop), then proved by a real tap OFF the drawn button, in the square's corner, that ends the lesson.
 	async function exitFloor(page: import('@playwright/test').Page) {
 		return page.evaluate(() => {
 			const exit = document.querySelector('.vetrina-exit') as HTMLElement;
@@ -294,7 +286,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 			};
 			const probes = [[-21, 0], [21, 0], [0, -21], [0, 21], [-21, -21], [21, -21], [-21, 21], [21, 21]];
 			return {
-				drawn: Math.round(r.width),
+				drawn: Math.round(r.height),
 				hit: probes.filter(([dx, dy]) => hits(cx + dx, cy + dy)).length,
 				font: Number.parseFloat(getComputedStyle(document.querySelector('.vetrina-narration') as HTMLElement).fontSize),
 				corner: { x: cx + 19, y: cy + 19 },
@@ -302,20 +294,20 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		});
 	}
 
-	test('Exit takes a tap anywhere in a 44px square, and the caption is 15px', async ({ page }) => {
+	test('Stop takes a tap anywhere in a 44px square, and the caption is 15px', async ({ page }) => {
 		await tapSearch(page, 'present');
 		await page.getByRole('option', { name: 'How do I present?', exact: true }).tap();
 		await expect(page.locator(STAGE)).toContainText('Click Present');
 		const m = await exitFloor(page);
-		expect(m.drawn).toBeLessThan(44); // the circle stays small; only the hit area grows
-		expect(m.hit, 'every axis and corner of the 44px square hits Exit').toBe(8);
+		expect(m.drawn).toBe(44);
+		expect(m.hit, 'every axis and corner of the 44px square hits Stop').toBe(8);
 		expect(m.font).toBe(15);
-		await page.touchscreen.tap(m.corner.x, m.corner.y); // off the drawn circle
+		await page.touchscreen.tap(m.corner.x, m.corner.y); // its very corner
 		await expect(page.locator(STAGE)).toHaveCount(0);
 		await expect(page.getByRole('dialog', { name: 'Present' })).toHaveCount(0);
 	});
 
-	test('Exit works over the open Share sheet, and the tap does not reach the sheet', async ({ page }) => {
+	test('Stop works over the open Share sheet, and the tap does not reach the sheet', async ({ page }) => {
 		let downloads = 0;
 		page.on('download', () => downloads++);
 		await tapSearch(page, 'webpage');
@@ -323,7 +315,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		await expect(page.locator('[data-demo="share-html"]')).toBeVisible({ timeout: 30_000 });
 		await expect(page.locator(STAGE)).toContainText('Click Webpage', { timeout: 20_000 });
 		const m = await exitFloor(page);
-		expect(m.hit, 'the sheet left Exit usable').toBe(8);
+		expect(m.hit, 'the sheet left Stop usable').toBe(8);
 		await page.touchscreen.tap(m.corner.x, m.corner.y);
 		await expect(page.locator(STAGE)).toHaveCount(0);
 		// The tap ended the lesson and nothing else: the sheet is still on its menu.
@@ -332,7 +324,7 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		expect(downloads).toBe(0);
 	});
 
-	test('a tap on the control the lesson points at is the user’s turn, not a take-over', async ({ page }) => {
+	test('a tap on the control the lesson points at is the user’s turn', async ({ page }) => {
 		await tapSearch(page, 'present');
 		await page.getByRole('option', { name: 'How do I present?', exact: true }).tap();
 		await expect(page.locator(STAGE)).toContainText('Click Present');

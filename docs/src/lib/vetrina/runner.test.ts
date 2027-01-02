@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { inputSeam } from './guard.js';
 import { guardedActions, run } from './runner';
 
 describe('guardedActions (I8) — inert after abort', () => {
@@ -68,11 +69,13 @@ describe('awaitUser — an older turn timing out never clears a newer one', () =
 			// Wait for the run to reach its turns, then step exactly past the older turn's timeout.
 			await vi.waitFor(() => expect(armed).toBe(true));
 			await vi.advanceTimersByTimeAsync(OLDER_TIMEOUT_MS);
-			button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+			inputSeam.trusted = () => true; // jsdom's own events are untrusted
+			for (const t of ['pointerdown', 'pointerup', 'click']) button.dispatchEvent(Object.assign(new MouseEvent(t, { bubbles: true, detail: 1 }), { pointerId: 1 }));
 			await vi.waitFor(() => expect(outcome).toBe('pointerdown'));
 			expect(stopped).not.toContain('takeover');
 		} finally {
 			h.stop();
+			inputSeam.reset();
 			root.remove();
 			vi.useRealTimers();
 		}

@@ -16,8 +16,7 @@ const phase = (page: Page) => page.locator(PANEL).getAttribute('data-vt-phase');
 const reason = (page: Page) => page.locator(PANEL).getAttribute('data-vt-reason');
 
 /** Start the tour and wait until it reaches the cooperative hand-off (`awaiting`),
- *  where — and only where — a real interaction is classified rather than an instant
- *  take-over. Interacting earlier would just take over during the scripted beats. */
+ *  where — and only where — a press of Finish is the viewer's turn. Earlier, any press pauses. */
 async function startAndReachHandoff(page: Page): Promise<void> {
 	await page.goto(TOUR);
 	expect(await phase(page)).toBe('idle');
@@ -40,17 +39,16 @@ test('correct input — clicking Finish resumes the tour and it completes', asyn
 	await expect.poll(() => reason(page)).toBe('complete');
 });
 
-test('wrong input — any other real interaction hands the wheel back (take-over)', async ({ page }) => {
+test('wrong input — the tour stays, says where to press, and the press does nothing', async ({ page }) => {
 	await startAndReachHandoff(page);
+	const count = await page.locator('#vt-count').textContent();
 
-	// A genuine click that is NOT the awaited Finish. The classifier stays live: a
-	// non-match is a legitimate take-over, not a swallowed event.
 	await page.locator('#vt-bump').click();
+	await expect(page.locator('.vetrina-narration')).toHaveText("Not that one. Press Finish, where I'm pointing.");
+	await expect(page.locator('#vt-count')).toHaveText(count ?? '');
 
-	await expect(page.locator(STAGE)).toHaveCount(0);
-	await expect.poll(() => reason(page)).toBe('takeover');
-	// The dashboard's own task was NOT completed — the viewer took over before Finish.
-	await expect(page.locator(PANEL)).not.toHaveAttribute('data-vt-done', 'true');
+	await page.locator('#vt-finish').click();
+	await expect.poll(() => reason(page)).toBe('complete');
 });
 
 test('timeout — no interaction within the window ends the tour (exit)', async ({ page }) => {

@@ -139,7 +139,7 @@ WebAudio clock (`clockMs()`) and emits each clip's measured onset (`onItemStart`
 
 | Export | What it does |
 |---|---|
-| `createStage(opts?)` | the owned context + playback. `unlock()`, `decode(bytes, key?)`, `play(clip, {onStart, signal, pan})` → a `PlayHandle` (`stop()`, `pause()`, `resume()`, `setPan(pan, glideMs?)`, `done`), `clockMs()`, `latencyMs()`, `state()`, `suspend()`/`resume()`, `stopAll()`, `sequence(opts)`, `dispose()`. |
+| `createStage(opts?)` | the owned context + playback. `unlock()`, `decode(bytes, key?)`, `play(clip, {onStart, signal, pan, offsetMs})` → a `PlayHandle` (`stop()`, `pause()`, `resume()`, `setPan(pan, glideMs?)`, `done`), `clockMs()`, `latencyMs()`, `state()`, `suspend()`/`resume()`, `stopAll()`, `sequence(opts)`, `dispose()`. |
 | `stage.sequence(opts)` / `makeSequence(stage, opts)` | the scheduler: `play`/`pause`/`resume`/`stop`/`warm`. Opts: `items`, `produce`, `keyOf?`, `gapMs?`, `concurrency?`, `onItemStart?`, `onState?`. `warm(items)` **preloads** — prefetches bytes AND decodes them, so a later play skips both. |
 | `encodeWav(samples, rate)` | Float32 PCM → WAV `BlobLike` (pure, node-safe). |
 | `muxOggOpus({ packets, preSkip, length })` | Raw Opus packets (WebCodecs' `AudioEncoder` output) → a standard Ogg Opus file (RFC 7845) that every engine's `decodeAudioData` plays with no added lead-in. Each packet's length comes from its TOC byte; `length` trims the encoder's end padding. Pure, node-safe. `readOggPages`, `opusPacketSamples`, `preSkipFromDescription` read it back. |

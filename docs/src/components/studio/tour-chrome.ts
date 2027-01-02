@@ -73,7 +73,7 @@ export function tourChromeBottom(): number {
  * caption, in px.
  *
  * Unlike the vertical pair, 0 is a REAL value here and not a stand-in for "absent": a full-width
- * caption (`scrim`, the phone style) genuinely reports `0px` on both sides. That is also what
+ * caption (the `scrim` style) genuinely reports `0px` on both sides. That is also what
  * makes reading a missing property as 0 correct rather than merely convenient — it reconstructs
  * the full-width band this module assumed before the extent was published at all, so a Studio
  * running against an older Vetrina build behaves exactly as it used to.
@@ -95,7 +95,10 @@ function tourChromeSide(name: '--vt-chrome-left' | '--vt-chrome-right'): number 
  */
 export function tourChromeOverlap(scroller: Element | null | undefined, keep = 48): number {
 	const inset = tourChromeBottom();
-	if (!inset || !scroller || typeof scroller.getBoundingClientRect !== 'function') return 0;
+	// A tour whose caption stands at the TOP covers nothing down here, but the keyboard still does: what says whether a
+	// tour is running is that the property is there at all, not that it is more than 0.
+	if (typeof document === 'undefined' || !document.documentElement.style.getPropertyValue('--vt-chrome-bottom')) return 0;
+	if (!scroller || typeof scroller.getBoundingClientRect !== 'function') return 0;
 	if (typeof window === 'undefined') return 0;
 	const box = scroller.getBoundingClientRect();
 	if (!(box.height > 0)) return 0;

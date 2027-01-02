@@ -20,6 +20,7 @@
 //      clicks Save on the word "Save" is the difference between a tour and a recital.
 
 import { type CaptionTrack, normalizeMatch } from '@laticent/battuta';
+import type { RunClock } from './clock.js';
 
 /** One word of a narrated line, as the narrator reports it while speaking (`onWord`). */
 export interface NarratedWord {
@@ -41,6 +42,12 @@ export interface NarrateOptions {
 	/** Word-level progress for a karaoke caption. Called with the active word, or `null`
 	 *  between words / at the end. Optional — a narrator that cannot report words omits it. */
 	onWord?(word: NarratedWord | null): void;
+	/** Start this many ms into the line: the start of a sentence, when a paused tour goes on. A narrator that
+	 *  cannot start part way ignores it and says the whole line again. */
+	fromMs?: number;
+	/** Call this when the line should have had a voice and its recording could not be loaded, before `done` resolves. The
+	 *  run then pauses, says so, and Play speaks the line again. Not for a line that never had a recording. */
+	onUnheard?(): void;
 }
 
 export interface NarrationHandle {
@@ -76,6 +83,12 @@ export interface Narrator {
 	 *  position of the beat's target, and back to 0 for a beat that points at nothing. A narrator
 	 *  that cannot place its voice in space simply omits this; nothing else depends on it. */
 	setPan?(pan: number, glideMs?: number): void;
+	/** OPTIONAL: get ready to be heard. Called inside the press on Play, because a phone that was locked or switched to
+	 *  another app lets a page make sound again only from a press. It is also the moment to load again what failed. */
+	unlock?(): void;
+	/** OPTIONAL: would sound be heard now, without a press? Asked when a hidden page comes back: yes, and the run goes
+	 *  on by itself. A voiced narrator without this is not asked, and waits for Play. */
+	canSpeak?(): Promise<boolean>;
 	/** OPTIONAL: release whatever this narrator owns — an `AudioContext`, a decoded-clip
 	 *  cache, a worker.
 	 *
@@ -150,3 +163,78 @@ export const SILENT_NARRATOR: Narrator = {
 		return null;
 	},
 };
+
+/** Wrap a narrator so a pause silences it at once and going on says the interrupted SENTENCE again from its start:
+ *  a voice that comes back in the middle of a word is harder to follow than one that repeats a few. */
+export function pausable(inner: Narrator, clock: RunClock, report?: (heard: boolean) => void): Narrator {
+	return {
+		voiced: inner.voiced,
+		plan: inner.plan && ((text) => inner.plan?.(text) ?? null),
+		setPan: inner.setPan && ((pan, glideMs) => inner.setPan?.(pan, glideMs)),
+		unlock: inner.unlock && (() => inner.unlock?.()),
+		canSpeak: inner.canSpeak && (() => inner.canSpeak?.() ?? Promise.resolve(false)),
+		dispose: inner.dispose && (() => inner.dispose?.()),
+		speak(text, o) {
+			let over = false;
+			let fromMs = 0;
+			let from = 0; // where in the line this take began, and when
+			let began = 0;
+			let take: AbortController | null = null;
+			let finish: () => void = () => {};
+			let fail: (e: unknown) => void = () => {};
+			const done = new Promise<void>((resolve, reject) => {
+				finish = resolve;
+				fail = reject;
+			});
+			const end = (settle: () => void) => {
+				if (over) return;
+				over = true;
+				off();
+				o.signal.removeEventListener('abort', cancel);
+				settle();
+			};
+			const say = () => {
+				const mine = new AbortController();
+				take = mine;
+				from = fromMs;
+				began = clock.now();
+				let heard = true;
+				const onUnheard = () => {
+					heard = false;
+					o.onUnheard?.();
+					if (take === mine) report?.(false); // may pause the run, which silences this take
+				};
+				const handle = inner.speak(text, { ...o, signal: mine.signal, onUnheard, ...(fromMs > 0 ? { fromMs } : {}) });
+				handle.done.then(
+					() => {
+						if (take !== mine) return;
+						if (heard) report?.(true);
+						end(finish);
+					},
+					(e) => take === mine && end(() => fail(e)),
+				);
+			};
+			const cancel = () => {
+				const t = take;
+				take = null;
+				t?.abort();
+				end(finish);
+			};
+			const off = clock.watch((paused) => {
+				if (!paused) return say();
+				const at = from + (clock.now() - began);
+				const t = take;
+				take = null; // first, so the silenced take's `done` is not taken for the end of the line
+				t?.abort();
+				fromMs = (inner.plan?.(text)?.cues ?? []).reduce((best, c) => (c.start <= at ? Math.max(best, c.start) : best), 0);
+				clock.rewound += Math.max(0, at - fromMs);
+			});
+			if (o.signal.aborted) end(finish);
+			else {
+				o.signal.addEventListener('abort', cancel, { once: true });
+				if (!clock.paused) say();
+			}
+			return { done, cancel };
+		},
+	};
+}

@@ -1,11 +1,14 @@
 import * as React from 'react';
 import { notify } from '@/lib/notify';
+import { showStarting } from '@/lib/tour-starting';
 import type { StopReason } from '../../lib/vetrina';
 import { useLazyWalkthrough } from '../../lib/vetrina/react';
 import { buildTypeOps } from './demo-typing';
 import type { StudioActions } from './studio-actions';
 import { DEFAULT_TOUR, loadTours, SPOKEN_TOURS, tourMeta } from './tours';
 import type { buildTour as BuildTour } from './tours/build';
+import { TOUR_LOOK } from './tours/tour-look';
+import { useTourHolds } from './use-tour-holds';
 
 // useStudioDemo — the seam that lets the framework-free Vetrina engine drive the live
 // Studio. StudioShell has no ref/context (all state is closure-local), so the demo is
@@ -13,7 +16,7 @@ import type { buildTour as BuildTour } from './tours/build';
 // lifecycle (single-flight start/stop, active state, unmount teardown) lives in Vetrina's
 // shared `useWalkthrough` React adapter; this hook is the Studio-SPECIFIC configuration it
 // drives — snapshot the global flourishes, clear the shell, bind the setters, and restore
-// the flourishes on stop (completion, Exit, OR the first real click/keystroke: "take over").
+// the flourishes on stop (it finished, Escape, Stop, or Back on a phone; any other press only pauses it).
 
 /** The Studio setters the demo drives (each already bound to real state). */
 export type StudioDemoBindings = {
@@ -57,11 +60,11 @@ export type StudioDemoBindings = {
 	setPosture: (p: 'read' | 'write' | 'craft') => void;
 	/** The posture the visitor is in now, so a tour that needs the editor on screen can put it back after. */
 	posture: 'read' | 'write' | 'craft';
-	/** A tour finished on its own (not stopped or taken over). The Studio uses it to offer what comes next. */
+	/** A tour finished on its own (not stopped). The Studio uses it to offer what comes next. */
 	onTourComplete?: (tourId: string) => void;
 	/** The whole arrangement of the screen: which stop, which panels, which pane is folded, which slide.
 	 *  A tour takes a snapshot, resets to the layout it needs, and puts the visitor's back when it ends
-	 *  however it ends (finished, exited, or taken over). */
+	 *  however it ends (finished or stopped). */
 	layout: StudioLayoutApi;
 	setCmdOpen: (open: boolean) => void;
 	/** In a live session the tour plays on a PRACTICE deck (2026-10-20 live note §7.5): `startPractice`
@@ -149,20 +152,6 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			setPresent: (o) => bindRef.current.setPresentOpen(o),
 			setShare: (o) => bindRef.current.setShareOpen(o),
 			setPosture: (p) => bindRef.current.setPosture(p),
-			captionEdge: (edge) => {
-				// The caption bar sits at the bottom by default. Flip it for the beats that point at a control it
-				// would cover. Inline styles, because the bar is built with them; the original offset is kept to put back.
-				const bar = document.querySelector<HTMLElement>('.vetrina-caption');
-				if (!bar) return;
-				bar.dataset.edgeBottom ??= bar.style.bottom;
-				if (edge === 'top') {
-					bar.style.bottom = '';
-					bar.style.top = '14px';
-				} else {
-					bar.style.top = '';
-					bar.style.bottom = bar.dataset.edgeBottom;
-				}
-			},
 		};
 
 		// Typing lands natively in the editor (append per keystroke run; set for the
@@ -207,14 +196,7 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			// A spoken tour plays the recorded voice, which leans toward the cursor's target; the others stay silent.
 			narrate: SPOKEN_TOURS.includes(tourIdRef.current) ? voiceRef.current?.tourNarrator(soundRef.current, meta.dir) : undefined,
 			type,
-			takeover: { scope: 'window' },
-			// The cursor + cues track the live app accent (recolor on the reskin beat), falling
-			// back to the house blue. Caption style is breakpoint-aware: 'scrim' (film-subtitle,
-			// no box) on a PHONE — its short beats ride the dark bottom of the mobile preview and
-			// it frees the cramped width; 'bar' (a centered pill) on desktop/tablet, where the
-			// preview is light and the narration is longer/multi-line (scrim would drop below AA
-			// contrast on its upper lines there). Both keep Exit an always-reachable icon.
-			theme: { accent: 'var(--accent, #2b6ef2)', caption: b.mobile ? 'scrim' : 'bar' },
+			theme: TOUR_LOOK,
 			onStop: (reason: StopReason) => {
 				const cur = bindRef.current;
 				if (practice) {
@@ -228,7 +210,7 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 				// The deck is NOT restored (first-look gives the newcomer "My First Deck"). Everything else is put
 				// back the way the visitor had it: the layout (stop, panels, panes, slide), then the palette and
 				// mode the demo reskinned purely for show. Every terminal path routes here (finished, Exit, or
-				// a click that takes over); the reason only picks what comes next. Runs AFTER teardown (I7).
+				// Stop, Escape or Back); the reason only picks what comes next. Runs AFTER teardown (I7).
 				cur.layout.restore(snap.layout, { slide: !meta.buildsDeck });
 				cur.applyPalette(snap.palette);
 				if ((document.documentElement.dataset.mode || 'light') !== snap.mode) cur.toggleMode();
@@ -252,6 +234,12 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 		}),
 	);
 
+	useTourHolds(demo, bindings.mobile);
+
+	const signRef = React.useRef(() => {});
+	const activeRef = React.useRef(false);
+	activeRef.current = demo.active;
+
 	// startDemo(id) records the tour, THEN starts — the run's configure closure reads the ref.
 	const startDemo = React.useCallback(
 		(tourId?: string, opts?: { sound?: boolean }) => {
@@ -264,10 +252,19 @@ export function useStudioDemo(rootRef: React.RefObject<HTMLElement | null>, bind
 			if (SPOKEN_TOURS.includes(tourIdRef.current) && soundRef.current) voiceRef.current?.prepareTourVoice(tourMeta(tourIdRef.current).dir);
 			// A refused start (a lesson already holds Vetrina's one run) or a failed chunk load leaves
 			// the Studio as it was; the hook has already unlatched `active`.
-			demo.start().catch(() => notify("The tour couldn't start.", { tone: 'error' }));
+			// A second press while it loads changes nothing, the sign included.
+			if (activeRef.current) return;
+			signRef.current = showStarting('tour', demo.stop);
+			demo.start()
+				.catch(() => notify("The tour couldn't start.", { tone: 'error' }))
+				.finally(signRef.current);
 		},
-		[demo.start],
+		[demo.start, demo.stop],
 	);
+	// Stopped some other way while it loaded (Back, a lesson starting): the sign goes with it.
+	React.useEffect(() => {
+		if (!demo.active) signRef.current();
+	}, [demo.active]);
 
 	return { demoActive: demo.active, startDemo, stopDemo: demo.stop };
 }

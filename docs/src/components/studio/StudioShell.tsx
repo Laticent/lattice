@@ -205,6 +205,7 @@ import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view'
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
+import { SampleDeckHint } from './sample-deck-hint';
 import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
 import { applyVariant } from './slide-variants';
 import { SPECTRA } from './spectrum-catalog';
@@ -5985,10 +5986,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			runHistoryRef.current(verb);
 		};
 		window.addEventListener('keydown', onKey);
-		window.addEventListener('beforeinput', onBeforeInput, true);
+		// On the document, one step after the window: a running tour stops an edit there, before it gets here, and lets
+		// it through while the app is the user's.
+		document.addEventListener('beforeinput', onBeforeInput, true);
 		return () => {
 			window.removeEventListener('keydown', onKey);
-			window.removeEventListener('beforeinput', onBeforeInput, true);
+			document.removeEventListener('beforeinput', onBeforeInput, true);
 		};
 	}, []);
 
@@ -9068,7 +9071,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    column eating width beside the slide when panels are open. */}
 			{/* Hidden, not unmounted, in the iPhone-landscape cinema morph: the map it holds must stay
 			    mounted once opened (see the map below). */}
-			<div hidden={landscapePhone || undefined} className={cn('relative flex items-center gap-1.5 border-t border-border bg-background px-3 py-2', landscapePhone && 'hidden')}>
+			<div data-tour-clear="" hidden={landscapePhone || undefined} className={cn('relative flex items-center gap-1.5 border-t border-border bg-background px-3 py-2', landscapePhone && 'hidden')}>
 				{/* READ verbs — the Read stop's two actions lead the navigator, in the slot the
 				    slide-op rail holds at Write/Craft. "Edit this slide" stays the accent-filled
 				    primary (the newcomer's one unmissable step to Write, and not hover-gated);
@@ -9080,12 +9083,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    name stays whole either way. */}
 				{effectiveStop === 'read' && (
 					<>
-						{!readHintSeen && (
-							<div className="absolute bottom-[calc(100%+8px)] left-3 z-20 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full border border-border bg-[color-mix(in_srgb,var(--bg-alt)_96%,transparent)] px-3.5 py-1.5 text-[12.5px] text-[var(--text-heading)] shadow-sm backdrop-blur">
-								<span>This sample deck is <b className="font-semibold">yours</b> — tap Edit this slide to change it.</span>
-								<button type="button" onClick={dismissReadHint} aria-label="Dismiss hint" className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-[var(--text-heading)]"><X className="size-3.5" /></button>
-							</div>
-						)}
+						<SampleDeckHint seen={readHintSeen} touring={[demoActive, lessonActive]} onDismiss={dismissReadHint} />
 						<button
 							type="button"
 							aria-label="Edit this slide"
@@ -9761,7 +9759,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
+			<header data-tour-clear="" className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -10105,7 +10103,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    them off and leave only the `border-b` this bar actually wants. (`m-0` is
 						    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
 						{mobile && !landscapePhone && (
-						<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+						<fieldset data-tour-clear="" aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 							{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
 							    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
 							{EDIT_MODES.map((m) => (

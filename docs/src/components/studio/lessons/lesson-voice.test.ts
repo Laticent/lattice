@@ -170,6 +170,17 @@ describe('clipNarrator', () => {
 		n.dispose?.();
 	});
 
+	/** A sound stage that plays nothing and says each time it would have. */
+	const fakeAudio = (onPlay: () => void = () => {}) =>
+		({
+			unlock: () => {},
+			clockMs: () => 0,
+			decode: async () => ({ durationMs: 1000 }),
+			play: () => {
+				onPlay();
+				return { done: Promise.resolve({}), stop: () => {}, setPan: () => {} };
+			},
+		}) as never;
 	describe('a line whose clip list is still on its way', () => {
 		const setup = () => {
 			let arrive: (ok: boolean) => void = () => {};
@@ -178,15 +189,7 @@ describe('clipNarrator', () => {
 			});
 			const { get } = fakeFetch({ '/v/a/voice.json': manifest, '/v/a/k.mp3': {} });
 			const played: number[] = [];
-			const audio = {
-				unlock: () => {},
-				clockMs: () => 0,
-				decode: async () => ({ durationMs: 1000 }),
-				play: () => {
-					played.push(1);
-					return { done: Promise.resolve({}), stop: () => {}, setPan: () => {} };
-				},
-			} as never;
+			const audio = fakeAudio(() => played.push(1));
 			const slow = async (url: string) => (url.endsWith('voice.json') && !(await list) ? get('/v/missing') : get(url));
 			const n = clipNarrator({ base: '/v', audio, fetch: slow });
 			void n.load('a');
@@ -226,6 +229,60 @@ describe('clipNarrator', () => {
 				expect(played, end).toHaveLength(0);
 				n.dispose?.();
 			}
+		});
+
+		it('a list that failed is reported, and getting ready again reads it and speaks', async () => {
+			const files: Record<string, unknown> = { '/v/a/k.mp3': {} };
+			const { get } = fakeFetch(files);
+			const played: number[] = [];
+			const audio = fakeAudio(() => played.push(1));
+			const n = clipNarrator({ base: '/v', audio, fetch: get });
+			await n.load('a');
+			const ac = new AbortController();
+			await new Promise<void>((onUnheard) => void n.speak('Click PDF.', { signal: ac.signal, onUnheard }));
+			ac.abort();
+			files['/v/a/voice.json'] = manifest;
+			n.unlock();
+			const onUnheard = vi.fn();
+			await n.speak('Click PDF.', { signal: new AbortController().signal, onUnheard }).done;
+			expect(played).toHaveLength(1);
+			expect(onUnheard).not.toHaveBeenCalled();
+			n.dispose?.();
+		});
+
+		it('of two folders, the first that failed is reported and read again too', async () => {
+			const files: Record<string, unknown> = { '/v/a/k.mp3': {}, '/v/b/voice.json': { lines: [] } };
+			const { get } = fakeFetch(files);
+			const audio = fakeAudio();
+			const n = clipNarrator({ base: '/v', audio, fetch: get });
+			await Promise.all([n.load('a'), n.load('b')]);
+			const ac = new AbortController();
+			await new Promise<void>((onUnheard) => void n.speak('Click PDF.', { signal: ac.signal, onUnheard }));
+			ac.abort();
+			files['/v/a/voice.json'] = manifest;
+			n.unlock();
+			await vi.waitFor(() => expect(n.has('Click PDF.')).toBe(true));
+			n.dispose?.();
+		});
+
+		it('a clip that failed is reported; a line that never had one, and a line the run ended, are not', async () => {
+			const { get } = fakeFetch({ '/v/a/voice.json': manifest });
+			const audio = { unlock: () => {}, clockMs: () => 0 } as never;
+			const n = clipNarrator({ base: '/v', audio, fetch: get });
+			await n.load('a');
+			const onUnheard = vi.fn();
+			const ended = new AbortController();
+			const h = n.speak('Click PDF.', { signal: ended.signal, onUnheard });
+			ended.abort();
+			await h.done;
+			const ac = new AbortController();
+			n.speak('No recording of this.', { signal: ac.signal, onUnheard });
+			await Promise.resolve();
+			expect(onUnheard).not.toHaveBeenCalled();
+			ac.abort();
+			await n.speak('Click PDF.', { signal: new AbortController().signal, onUnheard }).done;
+			expect(onUnheard).toHaveBeenCalledTimes(1);
+			n.dispose?.();
 		});
 
 		it('goes on without a voice when the list fails, or takes too long', async () => {

@@ -133,7 +133,8 @@ recipes — not this vertical stack).
   event at the host — including every gesture and the `drag` mechanic, which animate but never fire a
   real drag/click event. *(This is why §9 forbids callback-valued cues and §6.1 forbids custom-gesture
   callbacks: a callback that received the live element could call `.click()` and break I1 — §14/C2.)*
-- **I2 — Unambiguous, instant take-over.** The first real off-stage input aborts the run and falls
+- **I2 — Unambiguous, instant take-over.** *(Superseded as the default on 2027-01-01 by §8.1: a stray press now pauses
+  the run. This is `onStray: 'end'`.)* The first real off-stage input aborts the run and falls
   through. Instant because **every await races the abort signal** (I6). Opt-out per beat only via
   `awaitUser` (§8), which keeps a classifier guard live — it never blinds the engine.
 - **I3 — Framework-free core.** `runner` + `stage` + `storyboard` depend on the DOM only. React/Vue/…
@@ -365,6 +366,70 @@ interface AwaitUserOpts {
 - v1 **ships and tests** `awaitUser` against a real exercised consumer (the vanilla reference tour's
   "your turn — click here" beat, §12) — a primitive no consumer drives is an unproven liability
   (HARD RULE #23 in spirit; §14/scope).
+
+### 8.1 A stray press pauses the run (2027-01-01)
+
+**What changed.** §8(a) made the first stray press end the run and land on the app. On real phones that read as the tour
+breaking: a tap a few pixels off, or a thumb resting on the glass, threw the whole tour away. The owner ruled that a
+tour ends only when it finishes, on Escape, or on its Stop button, and, asked what a stray press should do, chose
+"pause the tour when someone taps".
+
+**The design.** `takeover.onStray: 'pause' | 'ignore' | 'end'`, default `'pause'`.
+
+- I2's promise was never "the first press ends it". It was **the viewer is never trapped**, and that holds in all three
+  modes: Escape, a visible Stop, scrolling, zoom, browser keys and Tab always work.
+- **The press never reaches the app.** In `'end'` it did, and in an editor a stray tap is a stray edit. `guard.ts`
+  decides on release, so a scroll or a pinch is not a press. It also covers what is not a press: typing that arrives as
+  `beforeinput` (dictation, autocorrect, undo), paste, a dropped file, and same-origin frames.
+- **Time stops with the run.** Every wait, tween and word cue reads one clock per run (`clock.ts`), so a pause needs no
+  support from a beat. Play repeats the sentence that was cut off.
+- **On the viewer's turn a wrong press gets a hint,** not a pause: the tour already is waiting, so it says where to press
+  and circles it. The time starts again twice at most, then the turn resolves as it always did.
+- **The host can hold a run** (`pause({ note, hold })`) when the screen no longer matches what the tour describes.
+
+**Rejected.** *Carry on and swallow the press* (`'ignore'`) stays as an option, but as a default the app looks dead. *Let
+the press through and carry on* changes the viewer's work under a running script. *A confirm box* is the modal this
+library was built to avoid.
+
+**Kept.** `'end'` is the old behavior, for a toy board where taking over is the point. A caller that handles the
+`'takeover'` reason must now ask for it.
+
+**The bar steps aside.** The owner then found a tour's floating buttons on top of the menu it was pointing at. So the
+buttons live in the caption bar (`'bar'`, now also on phones), and each time the cursor aims, the bar stands at the
+other edge if it would cover the target. The library does this, so no tour has to say where the bar goes; the Studio's
+per-beat `captionEdge` is gone. `docs/e2e/tour-clear.spec.ts` measures every landing of every tour and every
+lesson on a desktop, a phone and a tablet held both ways.
+
+**The press that starts a tour is answered at once.** The library, the script and the list of recorded lines load on
+demand, 3 to 5 s on a slow connection, and until then nothing showed that the press was taken. `docs/src/lib/tour-starting.ts`
+puts a small bar there with Stop until the tour's own bar comes. It is not part of the library, which is what is loading.
+
+**A hidden tab pauses the run, and seeing it again ends that pause.** A tour is something you watch, so it does not
+talk behind another tab. It first waited for a press on return. The owner wants to "switch apps and comeback and continue
+playing" (command center event c046487f-6cd7-8287-a631-3fe821998515), so it goes on by itself, from the start of the
+sentence it was in. If the browser would keep the voice silent until a press, it stays paused and shows Play.
+
+**A voice that did not load is said, once.** A tour whose recordings failed used to go on in silence, and the viewer could
+not tell a fault from a muted phone. Now it pauses and says so. Play loads the recording again and speaks the same line;
+if that fails too, the run goes on with captions and does not ask at every line.
+
+**The buttons look like the app they run in.** The owner tried them on a phone and found them off brand: dark see-through
+pills in every theme. Vetrina still knows no brand. It gained `--vt-*` tokens for the font, the bar's edge and the
+buttons, and the docs site sets them from the control layer (`--ctl-*`) in `docs/src/styles/tailwind.css`. An app that
+sets nothing keeps the default look.
+
+**Two icon buttons, side by side.** Labeled buttons took a row of their own on a phone. The owner asked for icon buttons
+and picked side by side over stacked (event e7cbacc1-357b-8a21-b2af-7ab678dc2eaa). Measured over the 178 recorded lines
+at 390 px, the bar averages 80 px high, against 97 before and 106 stacked.
+
+- Pause and Play are one button, so the other is always exactly where the first was.
+- The bar has room for three lines on an upright phone and one row of buttons elsewhere (`--vt-bar-lines`), and the
+  buttons are pinned to the edge the bar stands on. So neither moves from line to line, or when the run pauses.
+- The buttons stand one above the other only where the text is so large that two buttons would leave it a few words' width:
+  a 320 px phone with enlarged text.
+
+**Known limits.** A frame from another origin cannot be listened to, so it takes no presses during a run. A listener the host put on
+`window` in the capture phase before the run started sees the event first.
 
 ---
 

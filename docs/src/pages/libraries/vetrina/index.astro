@@ -537,7 +537,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 						handle = run({
 							root: board, actions, type, play: instrumented,
 							theme: themeNow(),
-							takeover: { scope: 'window' },
+							takeover: { scope: 'window', onStray: 'end' },
 							onStop: (reason) => { handle = null; setDiag(reason === 'takeover' ? 'You took the wheel.' : reason === 'error' ? 'Beat error — see console.' : ''); resolve(reason); },
 						});
 					} catch (err) {
@@ -624,7 +624,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 					try {
 						handle = run({
 							// Instrumented like every other beat, so the log pane shows what ran.
-							root: board, actions, type, play: (ctx) => play({ ...ctx, stage: instrument(ctx.stage) }), theme: themeNow(), takeover: { scope: 'window' }, ...extra(steps),
+							root: board, actions, type, play: (ctx) => play({ ...ctx, stage: instrument(ctx.stage) }), theme: themeNow(), takeover: { scope: 'window', onStray: 'end' }, ...extra(steps),
 							onStop: (reason) => { handle = null; resolve({ reason, steps }); },
 						});
 					} catch (err) {

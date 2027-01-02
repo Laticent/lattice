@@ -94,6 +94,9 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 	const folders = new Map<string, Promise<void>>();
 	// The folders whose list has not arrived yet; one leaves when it settles or has had its time.
 	const arriving = new Set<Promise<void>>();
+	// The folders asked for whose list is not read. While there is one, a line with no
+	// recording has lost its voice; afterwards it simply has none.
+	const unread = new Set<string>();
 	// Lines waiting for a list: disposing ends the wait, so nothing speaks afterwards.
 	const waiting = new Set<() => void>();
 	// Clip bytes by url, fetched when the folder loads so a line plays the moment its beat starts.
@@ -117,6 +120,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 	const voiced = voicedNarrator({
 		pace: PACE,
 		audio,
+		plansClip: true,
 		synthesize: async (text) => {
 			const line = lines.get(text);
 			if (!line) throw new Error('lesson voice: no clip for this line');
@@ -125,16 +129,28 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 		},
 	});
 
-	return {
+	const narrator: ClipNarrator = {
 		voiced: true,
 		unlock() {
 			// Building the narrator unlocked once. A later lesson starts from a new gesture, and
 			// unlocking there resumes a context iOS suspended while the tab was in the background.
 			audio.unlock();
+			for (const dir of [...unread]) void narrator.load(dir);
+		},
+		async canSpeak() {
+			// A browser that lets the sound go on says so within moments: the context runs and its clock moves.
+			audio.unlock();
+			const from = audio.clockMs();
+			for (let i = 0; i < 20; i++) {
+				await new Promise((r) => setTimeout(r, 50));
+				if (audio.state() === 'running' && audio.clockMs() > from) return true;
+			}
+			return false;
 		},
 		load(dir: string): Promise<void> {
 			let p = folders.get(dir);
 			if (!p) {
+				unread.add(dir);
 				const url = listUrl(base, dir);
 				p = (warmed.get(url)?.catch(() => readList(get, url)) ?? readList(get, url))
 					.then((m) => {
@@ -143,6 +159,7 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 							lines.set(l.text, { url, track: l.track });
 							fetchClip(url).catch(() => {});
 						}
+						unread.delete(dir);
 					})
 					.catch(() => {
 						// Offline, or a deploy without this folder: the lesson runs on captions, and the next
@@ -150,8 +167,11 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 						folders.delete(dir);
 					});
 				folders.set(dir, p);
+			}
+			if (unread.has(dir)) {
+				const reading = p;
 				let late: ReturnType<typeof setTimeout> | undefined;
-				const list = Promise.race([p, new Promise<void>((done) => (late = setTimeout(done, LIST_WAIT_MS)))]).then(() => {
+				const list = Promise.race([reading, new Promise<void>((done) => (late = setTimeout(done, LIST_WAIT_MS)))]).then(() => {
 					clearTimeout(late);
 					arriving.delete(list);
 				});
@@ -173,7 +193,12 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 			return line ? structuredClone(line.track) : (silent.plan?.(text) ?? null);
 		},
 		speak(text, o) {
-			const say = () => (lines.has(text) ? voiced.speak(text, o) : silent.speak(text, o));
+			const say = () => {
+				if (lines.has(text)) return voiced.speak(text, o);
+				const quiet = silent.speak(text, o);
+				if (unread.size) queueMicrotask(() => o.signal.aborted || o.onUnheard?.());
+				return quiet;
+			};
 			if (lines.has(text) || !arriving.size || o.signal.aborted) return say();
 			// The caption is already up; the voice joins it when the list arrives.
 			let handle: ReturnType<typeof say> | null = null;
@@ -214,4 +239,5 @@ export function clipNarrator(opts: { base?: string; fetch?: Fetch; audio?: Stage
 			for (const stop of waiting) stop();
 		},
 	};
+	return narrator;
 }

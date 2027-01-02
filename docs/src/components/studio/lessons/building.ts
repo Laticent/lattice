@@ -52,7 +52,7 @@ const speakerNotes: LessonBuild = () => async (ctx) => {
 		return;
 	}
 	if (visible(SEL.notesField)() == null) await yourTurn(ctx, { say: N.tab, target: NOTES_TAB, perform: (a) => a.press(NOTES_TAB) });
-	if (await settle(ctx, () => visible(SEL.notesField)() != null)) await tell(ctx, { say: N.write, point: SEL.notesField });
+	if (await settle(ctx, () => visible(SEL.notesField)() != null)) await tell(ctx, { say: N.write, point: SEL.notesField, yours: true });
 };
 
 export const BUILDING = {

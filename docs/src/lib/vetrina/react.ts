@@ -15,6 +15,16 @@ export interface WalkthroughControls {
 	start(): void;
 	/** Stop the active run (routes through the same teardown as every terminal path). */
 	stop(): void;
+	/** Hold the run for a reason of the host's own, and let it go on: `RunHandle.pause` and `resume`. */
+	pause: RunHandle['pause'];
+	resume: RunHandle['resume'];
+}
+
+/** The two controls that only pass through to the live run. */
+function useHold(handleRef: React.RefObject<RunHandle | null>): Pick<WalkthroughControls, 'pause' | 'resume'> {
+	const pause = React.useCallback<RunHandle['pause']>((o) => handleRef.current?.pause(o), [handleRef]);
+	const resume = React.useCallback(() => handleRef.current?.resume(), [handleRef]);
+	return { pause, resume };
 }
 
 /**
@@ -84,7 +94,7 @@ export function useWalkthrough<A>(
 	// Safety net: tear a live run down if the component unmounts mid-walkthrough.
 	React.useEffect(() => () => handleRef.current?.stop(), []);
 
-	return { active, start, stop };
+	return { active, start, stop, ...useHold(handleRef) };
 }
 
 /**
@@ -173,6 +183,6 @@ export function useLazyWalkthrough<A>(
 		[],
 	);
 
-	return { active, start, stop };
+	return { active, start, stop, ...useHold(handleRef) };
 }
 

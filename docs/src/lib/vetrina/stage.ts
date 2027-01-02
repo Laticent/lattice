@@ -16,7 +16,11 @@
 // those tokens in CSS (light/dark rides its own cascade — the layer inherits from :root)
 // or via the JS `Theme` convenience (theme.ts writes the tokens onto the layer).
 
+import type { StageControls } from './bare-dock.js';
+import { clockNow, clockOf, onFrame } from './clock.js';
+import { buildDock, keepPressesIn, PAUSED, placeBar } from './dock.js';
 import { CAPTION_FADE_MS, type Pacing, resolvePacing } from './pacing.js';
+import { type RectLike, r2 } from './rect.js';
 import type { ResolvedTheme } from './theme.js';
 
 /** A live source of a rectangle in VIEWPORT coordinates — everything the stage needs to
@@ -52,15 +56,6 @@ export interface RectSource {
 }
 
 export type Target = string | RectSource | (() => RectSource | null);
-
-/** The minimum a rect has to be for the pure geometry helpers below — so `gestureRest` can be
- *  called with a plain object in a test, or with a real `DOMRect` at runtime. */
-export interface RectLike {
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-}
 
 /** Narrow a resolved target to a real element, or null. Duck-typed rather than
  *  `instanceof HTMLElement`: the stage is framework-free and may be handed a node from
@@ -270,6 +265,9 @@ export interface Stage {
 	 *  whole reading budget is spent on a hidden box. True only for `caption:'cursor'` with no
 	 *  voice — a voiced run keeps the caption up, so it can be read whenever. */
 	captionStepsAside?(): boolean;
+	/** Show or clear the paused state: the caption reads `note` (or "Paused") and a line said meanwhile waits behind
+	 *  it; `canContinue` shows the Play button and `focus` moves the keyboard to it. */
+	setPaused?(on: boolean, o?: { note?: string; canContinue?: boolean; focus?: boolean }): void;
 	/** True if the event target belongs to the stage's own chrome (the Exit button). */
 	contains(node: EventTarget | null): boolean;
 	/** Remove every node. Idempotent; all methods no-op afterward (I6 / interleave safety). */
@@ -281,6 +279,8 @@ export interface StageOptions {
 	root: HTMLElement;
 	/** Called when the viewer clicks the Exit button. */
 	onExit: () => void;
+	/** Set by `run()` when the tour keeps stray input from the app. Without it the chrome is the ✕ alone. */
+	controls?: StageControls;
 	/** Where the overlay mounts (default: the root's document body). Injectable — no hardcode. */
 	portalRoot?: HTMLElement;
 	/** Stacking context for hosts that go higher than the default. */
@@ -301,19 +301,35 @@ export function isAbortError(e: unknown): boolean {
 	return e instanceof Error && e.name === 'AbortError';
 }
 
-/** A cancelable sleep — resolves after `ms`, or rejects `AbortError` if `signal` aborts first. */
+/** A cancelable sleep — resolves after `ms`, or rejects `AbortError` if `signal` aborts first. Inside a run it
+ *  counts the run's own time (./clock): paused, it keeps what it had left. */
 export function wait(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) return reject(new AbortError());
-		const t = window.setTimeout(() => {
-			signal?.removeEventListener('abort', onAbort);
-			resolve();
-		}, ms);
+		const clock = clockOf(signal);
+		let t = 0;
+		let left = ms;
+		let from = 0;
+		const arm = () => {
+			from = performance.now();
+			t = window.setTimeout(() => {
+				off?.();
+				signal?.removeEventListener('abort', onAbort);
+				resolve();
+			}, left);
+		};
+		const off = clock?.watch((paused) => {
+			window.clearTimeout(t);
+			if (paused) left = Math.max(0, left - (performance.now() - from));
+			else arm();
+		});
 		const onAbort = () => {
+			off?.();
 			window.clearTimeout(t);
 			reject(new AbortError());
 		};
 		signal?.addEventListener('abort', onAbort, { once: true });
+		if (!clock?.paused) arm();
 	});
 }
 
@@ -327,7 +343,7 @@ const TOKEN_DEFAULTS: Record<string, string> = {
 	// ghosts through instead of being hidden; `-radius` is the corner shape of the boxed
 	// caption styles (bar/split/progress; raise to 999px for a stadium pill); `-hint` is the
 	// dimmed "take over" fallback text.
-	'--vt-caption-bg': 'rgba(12,14,20,.76)',
+	'--vt-caption-bg': 'rgba(12,14,20,.92)',
 	'--vt-caption-ink': '#f4f6fb',
 	'--vt-caption-hint': 'rgba(244,246,251,.62)',
 	'--vt-caption-radius': '16px',
@@ -340,9 +356,23 @@ const TOKEN_DEFAULTS: Record<string, string> = {
 	'--vt-tick-halo': 'rgba(255,255,255,.70)',
 	'--vt-exit-bg': 'rgba(255,255,255,.14)',
 	'--vt-exit-ink': '#ffffff',
+	// The shape of the bar and of its buttons, so a host can give them its own. Play is the filled one; Pause
+	// and Stop take `--vt-exit-*`.
+	'--vt-font': 'system-ui,-apple-system,sans-serif',
+	'--vt-caption-border': '0 solid transparent',
+	'--vt-caption-shadow': '0 10px 34px rgba(0,0,0,.40)',
+	'--vt-exit-hover': 'var(--vt-exit-bg)',
+	'--vt-go-bg': 'var(--vt-caption-ink)',
+	'--vt-go-ink': 'var(--vt-caption-bg)',
+	'--vt-go-hover': 'var(--vt-go-bg)',
+	'--vt-control-radius': '16px',
+	'--vt-control-border': '0 solid transparent',
+	'--vt-control-focus': '2px solid currentColor',
 	// The caption's type size for every boxed style (`scrim` sets its own, larger). A phone raises
 	// it in `ensureDefaultTokens`; a host that sets it un-layered wins at every width.
 	'--vt-caption-size': '13.5px',
+	// How many lines of text the bar always has room for. An upright phone gets three.
+	'--vt-bar-lines': '1',
 };
 const A = 'var(--vt-accent)';
 // Cue rings pair the accent with a white co-stroke + accent bloom so they read on ANY
@@ -363,27 +393,6 @@ const INK_GAP = 3; // underline / wash: below the text's bottom edge
 const INK_OUT = 6; // bracket / ring: outside the target's box
 /** How far a hand-drawn loop stands off the box it encircles, before its proportional bow. */
 const ENCIRCLE_PAD = 6;
-
-/** Right/bottom of a `RectLike`, without requiring a real `DOMRect`. */
-const r2 = (r: RectLike) => ({ right: r.left + r.width, bottom: r.top + r.height });
-
-/** An element's viewport box as a `RectLike`, or null when it paints nothing. A zero-area box
- *  is NOT an occluder — a hidden caption, or a `scrim` whose gradient has not been laid out
- *  yet, must not make a reveal dodge empty space. */
-const rectOf = (el: HTMLElement | null | undefined): RectLike | null => {
-	if (!el || typeof el.getBoundingClientRect !== 'function') return null;
-	const r = el.getBoundingClientRect();
-	return r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
-};
-
-/** The smallest box containing both, skipping nulls. */
-const unionRect = (a: RectLike | null, b: RectLike | null): RectLike | null => {
-	if (!a) return b;
-	if (!b) return a;
-	const left = Math.min(a.left, b.left);
-	const top = Math.min(a.top, b.top);
-	return { left, top, width: Math.max(r2(a).right, r2(b).right) - left, height: Math.max(r2(a).bottom, r2(b).bottom) - top };
-};
 
 /**
  * Where a gesture LEAVES the cursor — the whole point of the deictic set.
@@ -614,455 +623,24 @@ function ensureDefaultTokens(doc: Document): void {
 	// the larger hit area is an invisible `::before`, which the browser hit-tests as the button.
 	// Exit is never smaller than its circle, so `max()` keeps a bigger one as it is.
 	const phone =
-		'@media (max-width:699px){:root{--vt-caption-size:15px}' +
-		".vetrina-exit::before{content:'';position:absolute;left:50%;top:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}}";
+		'@media (max-width:699px){:root{--vt-caption-size:15px}}' +
+		'@media (max-width:699px) and (min-height:501px){:root{--vt-bar-lines:3}}' +
+		// The buttons read their fill through `--b`, because their own style is inline and a `:hover` rule could not beat it.
+		'.vetrina-controls button{--b:var(--vt-exit-bg)}.vetrina-controls .vetrina-continue{--b:var(--vt-go-bg)}' +
+		'@media (hover:hover){.vetrina-controls button:hover{--b:var(--vt-exit-hover)}.vetrina-controls .vetrina-continue:hover{--b:var(--vt-go-hover)}}' +
+		// The bar's least height, and the buttons held in the middle of it. They stand one above the other only where the text
+		// is so large that two buttons beside it would leave room for a few words.
+		'.vetrina-bar{--vt-bar-least:max(58px,calc(var(--vt-bar-lines)*1.35*var(--vt-caption-size) + 14px));min-height:var(--vt-bar-least);font-size:var(--vt-caption-size);container:vetrina-bar/inline-size}' +
+		'.vetrina-bar .vetrina-controls{margin-block:calc((var(--vt-bar-least) - 58px)/2)}' +
+		'@container vetrina-bar (max-width:15em){.vetrina-bar .vetrina-controls{flex-direction:column;margin-block:0}}' +
+		'.vetrina-controls button:focus-visible{outline:var(--vt-control-focus);outline-offset:2px}' +
+		// A tablet is a finger too, whatever its width.
+		'@media (max-width:699px),(pointer:coarse){' +
+		".vetrina-exit::before{content:'';position:absolute;left:50%;top:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}}" +
+		// A frame the guard cannot listen inside (another origin, a sandbox) takes no presses while the run holds the app.
+		'html[data-vetrina-holding] iframe[data-vetrina-sealed]{pointer-events:none}';
 	style.textContent = `@layer vetrina-defaults{:root{${decls}}${phone}}`;
 	doc.head.appendChild(style);
-}
-
-// ── The narration DOCK, four curated styles (theme.caption; §redesign 2026-07-06) ─────
-// The dock carries the narration (the a11y live spine) + Exit (the always-reachable escape).
-// The STYLES trade off how much chrome sits over the deck; every one keeps Exit an icon
-// button INSIDE `.vetrina-caption` (so the take-over guard's `layer.contains` still reads it
-// as chrome, and the exemplar contract holds), and keeps the narration a single live region.
-//   bar      one full-width bar; narration spans the width, Exit is a trailing ✕ (the default —
-//            legible over ANY ground, which raw/generic hosts need).
-//   split    a clean text-only caption + a separate ✕ chip in the far corner.
-//   scrim    no box — a film-subtitle over a soft bottom gradient (most premium; assumes busy/
-//            dark content behind, which is why the Studio demo opts in).
-//   progress the bar, with a beat-progress ring in place of the live dot (fed by stage.progress).
-const HINT = 'click anywhere to take over';
-const EXIT_ICON =
-	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-	'stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-
-type CaptionStyle = 'bar' | 'split' | 'scrim' | 'progress' | 'cursor' | 'none';
-interface BuiltDock {
-	dock: HTMLElement;
-	narration: HTMLElement;
-	setNarration: (text: string) => void;
-	setProgress: (current: number, total: number) => void;
-	/** Position the dock's caption inside `bounds` (viewport coordinates). Every EDGE style
-	 *  needs this the moment `bounds` is the host's box rather than the viewport: the bar was
-	 *  sized `calc(100vw - 24px)`, which is 704px of caption inside a 640px app — measured, in
-	 *  a real Chromium, before this existed. */
-	layout: (bounds: RectLike, layer: RectLike) => void;
-	/** CURSOR style only: put the caption bubble next to `(x, y)`, out of `avoid`'s way, inside
-	 *  `bounds`. Undefined for every edge style, which has nowhere to move to. */
-	place?: (x: number, y: number, avoid: RectLike | null, bounds: RectLike, layer: RectLike) => void;
-	/** CURSOR style only: show or hide the BUBBLE — never the dock, which carries Exit. */
-	reveal?: (visible: boolean, instant: boolean) => void;
-	/** The band of the viewport this style actually PAINTS OVER, in viewport coordinates —
-	 *  what a reveal has to leave clear so the thing being revealed does not land underneath
-	 *  the tour's own caption. Undefined means "nothing worth clearing".
-	 *
-	 *  It is measured, not derived from the style constants, because the painted box is what
-	 *  matters and it changes with the text: a three-line beat in a `bar` is taller than a
-	 *  one-line one. `scrim` is the case that forced this to exist — a 230px gradient reaching
-	 *  90% opacity at the bottom edge, over whatever the host is doing underneath.
-	 *
-	 *  `cursor` deliberately declares nothing: its whole design is to place the bubble OUT of
-	 *  the way of the thing being pointed at (`placeBubble`), and its only fixed chrome is a
-	 *  32px corner chip. Making a reveal dodge that would move the page for nothing.
-	 *
-	 *  REQUIRED, for the same reason `layout` is (see its note): an optional member lets a NEW
-	 *  caption style compile without saying what it covers, and a style that covers something
-	 *  silently IS the defect this field exists to close. Say `() => null` out loud instead.
-	 *
-	 *  It is a CONSERVATIVE band, not a paint mask. For an edge dock the box is the dock's, and
-	 *  the published inset runs from the window's edge up to it — so it includes the ~78px
-	 *  transparent gutter the dock is seated above (123px published for a ~45px `bar`). That
-	 *  over-reserves rather than under-reserves, which is the right direction, but it is why this
-	 *  is "the band a reveal must stay clear of" and not "the pixels this style paints".
-	 *
-	 *  IT IS NO LONGER PURELY VERTICAL. The rect's `left`/`width` used to be read by nothing, so a
-	 *  centered `progress` pill 380px wide reported a full-width band and every reveal whose target
-	 *  sat in the 1060px beside it on a 1440px window scrolled the page for nothing. `chromeInset`
-	 *  now carries the horizontal extent too — see its note, and
-	 *  `engineering/decisions/2026-09-14-the-band-is-a-rect.md`. Nothing changed about what a style
-	 *  has to RETURN: every one of them already handed back a full rect. */
-	occludes: () => RectLike | null;
-}
-
-/** How far the caption bubble keeps off the cursor it is anchored to. The cursor glyph is
- *  28px square and drawn from its center, so anything under ~16px is behind the pointer. */
-const BUBBLE_GAP = 20;
-
-/** Choose where a `w × h` bubble goes, given the cursor at `(x, y)`, a rect to stay off, and
- *  the box it must stay inside. Pure and exported so the placement can be tested without a
- *  browser — it is geometry, and geometry does not need a DOM to be wrong.
- *
- *  Four candidates, one per quadrant around the cursor, scored on two costs that are NOT
- *  interchangeable: leaving `bounds` is disqualifying (a caption half off the app is not a
- *  caption), covering something in `avoid` is merely bad. So overflow is weighted far above
- *  overlap, and the winner is clamped back inside regardless — a bubble that cannot fit
- *  anywhere still has to land somewhere, and inside-and-overlapping beats outside-and-clean.
- *
- *  `avoid` is a LIST because there is always more than one thing to stay off: the target the
- *  cursor is naming, and the Exit chip, which is the one control the viewer must be able to
- *  find at any moment. */
-export function placeBubble(
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	avoid: RectLike | (RectLike | null)[] | null,
-	bounds: RectLike,
-	gap = BUBBLE_GAP,
-): { left: number; top: number } {
-	const avoidList = (Array.isArray(avoid) ? avoid : [avoid]).filter((r): r is RectLike => !!r);
-	const candidates = [
-		{ left: x + gap, top: y + gap },
-		{ left: x - w - gap, top: y + gap },
-		{ left: x + gap, top: y - h - gap },
-		{ left: x - w - gap, top: y - h - gap },
-	];
-	const overlap = (a: RectLike, b: RectLike) => {
-		const ow = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
-		const oh = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
-		return ow > 0 && oh > 0 ? ow * oh : 0;
-	};
-	const area = Math.max(1, w * h);
-	let best = candidates[0];
-	let bestScore = Number.POSITIVE_INFINITY;
-	for (const c of candidates) {
-		const box: RectLike = { left: c.left, top: c.top, width: w, height: h };
-		const outX = Math.max(0, bounds.left - box.left) + Math.max(0, box.left + w - (bounds.left + bounds.width));
-		const outY = Math.max(0, bounds.top - box.top) + Math.max(0, box.top + h - (bounds.top + bounds.height));
-		// Coverage is scored as a FRACTION of the bubble, never as an area. Comparing pixels of
-		// overflow against square-pixels of overlap made the two commensurable by accident: at a
-		// weight of 1000, any avoid rect bigger than ~1000px² outranked leaving the box entirely,
-		// so the "overflow is disqualifying" rule above was false for every real target and the
-		// final clamp was quietly doing all the work.
-		let covered = 0;
-		for (const r of avoidList) covered += overlap(box, r);
-		// Distance from the cursor is the tiebreak, because proximity is the entire premise of
-		// this style: between two placements that are equally in-bounds and equally clear, the
-		// nearer one is the one the eye does not have to travel to.
-		const dist = Math.hypot(c.left + w / 2 - x, c.top + h / 2 - y);
-		const score = (outX + outY > 0 ? 1e6 + (outX + outY) : 0) + Math.min(1, covered / area) * 1000 + dist / 1e4;
-		if (score < bestScore) {
-			bestScore = score;
-			best = c;
-		}
-	}
-	return {
-		left: Math.min(Math.max(best.left, bounds.left), Math.max(bounds.left, bounds.left + bounds.width - w)),
-		top: Math.min(Math.max(best.top, bounds.top), Math.max(bounds.top, bounds.top + bounds.height - h)),
-	};
-}
-
-function buildDock(doc: Document, caption: CaptionStyle, placement: 'top' | 'bottom', onExit: () => void): BuiltDock {
-	// 'none' — a bare POINTER LAYER for a host that owns its own chrome and its own exit (the
-	// Guide rung). An empty, zero-size, inert node keeps every dock-shaped call site
-	// (`say`, the fade-in, `contains`, `emphasizeCaption`'s rect guard) working unchanged
-	// rather than sprinkling null checks through the stage. It is deliberately NOT in the
-	// accessibility tree: an empty live region announcing nothing is worse than no live region.
-	if (caption === 'none') {
-		const dock = doc.createElement('div');
-		dock.className = 'vetrina-caption';
-		dock.setAttribute('aria-hidden', 'true');
-		dock.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
-		const narration = doc.createElement('span');
-		dock.appendChild(narration);
-		return { dock, narration, setNarration: () => {}, setProgress: () => {}, layout: () => {}, occludes: () => null };
-	}
-	const top = placement === 'top';
-	const glass =
-		'background:var(--vt-caption-bg);color:var(--vt-caption-ink);box-shadow:0 10px 34px rgba(0,0,0,.40);' +
-		'backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);';
-
-	// The narration — the say() text and the accessible spine (the only live region, so the
-	// dot/ring/Exit stay out of the announced text). Idle shows the dimmed take-over hint.
-	const narration = doc.createElement('span');
-	narration.className = 'vetrina-narration';
-	narration.setAttribute('role', 'status');
-	narration.setAttribute('aria-live', 'polite');
-	narration.setAttribute('aria-atomic', 'true');
-	const setNarration = (text: string): void => {
-		narration.textContent = text || HINT;
-		narration.style.color = text ? 'var(--vt-caption-ink)' : 'var(--vt-caption-hint)';
-	};
-
-	// Exit — the always-reachable escape, an icon button in every style (aria-label carries the
-	// name; the ✕ glyph is aria-hidden). pointer-events opts back in over the inert layer.
-	const exit = doc.createElement('button');
-	exit.type = 'button';
-	exit.className = 'vetrina-exit';
-	exit.innerHTML = EXIT_ICON;
-	exit.setAttribute('aria-label', 'Exit the demo');
-	exit.addEventListener('click', (e) => {
-		e.stopPropagation();
-		onExit();
-	});
-	// `position:relative` anchors the phone's 44px hit area (`ensureDefaultTokens`); the corner
-	// styles append `position:absolute`, which anchors it just as well.
-	const exitCircle = (px: number, bg = 'var(--vt-exit-bg)') =>
-		`flex:none;position:relative;pointer-events:auto;cursor:pointer;border:0;display:grid;place-items:center;width:${px}px;height:${px}px;` +
-		`border-radius:50%;color:var(--vt-exit-ink);background:${bg};`;
-
-	const dock = doc.createElement('div');
-	dock.className = 'vetrina-caption';
-	let setProgress: (c: number, t: number) => void = () => {};
-	// NO no-op default, deliberately: every branch below assigns it (`'none'` returned above), so
-	// an initializer here would be dead — and worse than dead. It would let a NEW caption style
-	// compile without seating itself, silently, and a caption that is never seated is the shape of
-	// the worst bug this file has had (Exit 638px off screen). Unassigned, the compiler asks.
-	let layout: (bounds: RectLike, layer: RectLike) => void;
-	let place: BuiltDock['place'];
-	let reveal: BuiltDock['reveal'];
-	// Left unassigned on purpose, exactly like `layout` above: the compiler makes every branch say.
-	let occludes: BuiltDock['occludes'];
-
-	// Re-seat an EDGE-anchored caption inside `bounds`. The offsets are the ones each style
-	// already used; what changes is what they are measured FROM. `bounds` and `layer` are both
-	// in viewport coordinates, and the caption is absolutely positioned inside the layer, so
-	// the layer's own box is what converts between the two.
-	//
-	// The inset is CAPPED at 12% of the box. 78px was tuned to clear a host's bottom chrome on
-	// a viewport-sized stage; inside a 400px-tall app it would float the caption a fifth of the
-	// way up the box, which is not what the number was for.
-	/** Put a corner chip in the BOUNDS' corner rather than the layer's. Exit is the only thing
-	 *  this applies to, and it is the one piece of chrome that must always be where the viewer
-	 *  looks for it — which, for a tour confined to a pane, is that pane's corner and not the
-	 *  far edge of the browser window. */
-	const seatCorner = (el: HTMLElement, bounds: RectLike, layer: RectLike, inset = 12): void => {
-		el.style.right = `${layer.left + layer.width - (bounds.left + bounds.width) + inset}px`;
-		if (top) {
-			el.style.bottom = `${layer.top + layer.height - (bounds.top + bounds.height) + inset}px`;
-			el.style.top = '';
-		} else {
-			el.style.top = `${bounds.top - layer.top + inset}px`;
-			el.style.bottom = '';
-		}
-	};
-
-	const seat = (el: HTMLElement, bounds: RectLike, layer: RectLike, base: number): void => {
-		const inset = bounds.height ? Math.min(base, bounds.height * 0.12) : base;
-		el.style.left = `${bounds.left + bounds.width / 2 - layer.left}px`;
-		if (top) {
-			el.style.top = `${bounds.top - layer.top + inset}px`;
-			el.style.bottom = '';
-		} else {
-			el.style.bottom = `${layer.top + layer.height - (bounds.top + bounds.height) + inset}px`;
-			el.style.top = '';
-		}
-	};
-
-	if (caption === 'cursor') {
-		// The SPEECH BALLOON. The caption stops being furniture at the edge of the screen and
-		// becomes the thing the presenter is saying, next to the hand that is saying it.
-		//
-		// Three properties do the work, and each one is a rejection of the obvious version:
-		//
-		// 1. ANCHORED, NOT FOLLOWING. The bubble is placed once, where the cursor is resting,
-		//    and does not move again while it is readable. A caption that TRACKS the pointer
-		//    cannot be read at all — reading is a sequence of fixations on stationary text, and
-		//    a target that drifts during a fixation forces pursuit instead. Moving the caption
-		//    means hiding it and showing it somewhere else, never sliding it.
-		// 2. IT STEPS ASIDE. While the cursor is performing — typing, clicking, dragging,
-		//    drawing a deictic stroke — the bubble fades out, because at that moment it is a box
-		//    sitting next to the exact thing the viewer is supposed to be watching. This is the
-		//    same reason the deictic gestures end the cursor OUTSIDE the target they name.
-		// 3. EXIT NEVER GOES WITH IT. The bubble hides; the corner chip does not. Stranding a
-		//    viewer inside a running tour is the one thing this library will not do, and a
-		//    caption that can hide would otherwise take the only escape with it. So this style
-		//    borrows `split`'s shape: a transparent full-area container carrying `.vetrina-caption`
-		//    (which is what the take-over guard reads as chrome), a bubble that comes and goes,
-		//    and an Exit chip that does not.
-		dock.style.cssText = 'position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .3s ease;';
-		exit.style.cssText =
-			exitCircle(32, 'color-mix(in srgb, var(--vt-caption-scrim) 58%, transparent)') +
-			`position:absolute;right:12px;${top ? 'bottom:12px' : 'top:12px'};backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);`;
-
-		const bubble = doc.createElement('div');
-		bubble.className = 'vetrina-bubble';
-		bubble.style.cssText =
-			`position:absolute;left:0;top:0;max-width:min(320px,68%);padding:9px 14px;border-radius:var(--vt-caption-radius);${glass}` +
-			// The duration comes from ./pacing rather than being typed here: the storyboard waits it
-			// out before acting, and two copies of a number that must agree is a comment away from
-			// being wrong.
-			`opacity:0;transition:opacity ${CAPTION_FADE_MS}ms ease;will-change:opacity;`;
-		narration.style.cssText = 'display:block;min-width:0;line-height:1.4;text-align:left;font-size:var(--vt-caption-size,13.5px);';
-		bubble.appendChild(narration);
-		dock.append(bubble, exit);
-
-		place = (x, y, avoid, bounds, layerRect) => {
-			// Size to the BOX before measuring. A 320px bubble is right on a desktop pane and
-			// most of the width of a phone, and a bubble that fills its box has stopped being a
-			// balloon next to the pointer and become a caption bar with extra steps.
-			bubble.style.maxWidth = `${Math.max(140, Math.min(320, bounds.width - 32))}px`;
-			// Measure AFTER the text is in, or every bubble is placed for the size of the last
-			// one. offsetWidth/Height are the border box, which is what `placeBubble` scores.
-			const w = bubble.offsetWidth;
-			const h = bubble.offsetHeight;
-			if (!w || !h) return;
-			// Exit is in the avoid set, not just the target: it is the escape hatch, and a
-			// caption parked on top of it is the same failure as hiding it.
-			const er = exit.getBoundingClientRect();
-			const exitBox = er.width ? { left: er.left, top: er.top, width: er.width, height: er.height } : null;
-			const at = placeBubble(x, y, w, h, [avoid, exitBox], bounds);
-			// `placeBubble` works in VIEWPORT space (that is the space the cursor, the target rects
-			// and Exit's rect are all in); the bubble is positioned inside the layer. Those are the
-			// same space only while the layer IS the viewport — and a host that puts a transform,
-			// filter or `contain:paint` on an ancestor makes the layer something else, which is the
-			// case `bounds` exists for in the first place. Convert, exactly as `seat` does.
-			bubble.style.left = `${Math.round(at.left - layerRect.left)}px`;
-			bubble.style.top = `${Math.round(at.top - layerRect.top)}px`;
-		};
-		// Hide by OPACITY, never `display` or `visibility` — the narration inside is a live
-		// region, and removing it from the layout tree removes it from the accessibility tree,
-		// so a screen-reader user would stop being told what the tour is doing exactly when a
-		// sighted one starts watching it happen.
-		reveal = (visible, instant) => {
-			bubble.style.transition = instant ? 'none' : `opacity ${CAPTION_FADE_MS}ms ease`;
-			bubble.style.opacity = visible ? '1' : '0';
-		};
-		// The bubble is positioned per-beat by `place`; the only thing with a fixed home is Exit,
-		// and it belongs in the corner of the box the tour is running in.
-		layout = (bounds, layerRect) => seatCorner(exit, bounds, layerRect);
-		// NOTHING, said out loud rather than by omission. This style places its bubble OUT of the
-		// way of whatever is being pointed at, and its only fixed chrome is a 32px corner chip.
-		// Note what a careless default would do here: this dock is a transparent `inset: 0`
-		// container, so handing ITS box back would report the entire viewport as covered.
-		occludes = () => null;
-	} else if (caption === 'split' || caption === 'scrim') {
-		// A full-area, transparent container: the caption sits at the placement edge, Exit rides
-		// the opposite corner. The container carries `.vetrina-caption` so Exit stays inside it.
-		dock.style.cssText = 'position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .3s ease;';
-		// The corner chip's backing derives from the scrim token (themeable), darkened enough to
-		// read over arbitrary host content in the far corner.
-		exit.style.cssText = exitCircle(32, 'color-mix(in srgb, var(--vt-caption-scrim) 58%, transparent)') + `position:absolute;right:12px;${top ? 'bottom:12px' : 'top:12px'};backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);`;
-
-		if (caption === 'split') {
-			const cap = doc.createElement('div');
-			// The bottom offset clears a host's bottom chrome (e.g. the Studio's ~70px pane/slide
-			// bar) so the caption floats ABOVE it rather than colliding — real-surface tuned.
-			cap.style.cssText =
-				`position:absolute;left:50%;transform:translateX(-50%);${top ? 'top:14px' : 'bottom:78px'};` +
-				`max-width:min(84%,560px);padding:9px 18px;border-radius:var(--vt-caption-radius);${glass}`;
-			narration.style.cssText = 'display:block;min-width:0;line-height:1.4;text-align:center;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
-			cap.appendChild(narration);
-			dock.append(cap, exit);
-			occludes = () => rectOf(cap);
-			layout = (bounds, layerRect) => {
-				seat(cap, bounds, layerRect, top ? 14 : 78);
-				cap.style.maxWidth = `${Math.max(120, Math.min(560, bounds.width * 0.84))}px`;
-				seatCorner(exit, bounds, layerRect);
-			};
-		} else {
-			// scrim — a soft gradient lifts the content into shadow; the subtitle rides it. The
-			// gradient goes edge-to-edge, but the SUBTITLE sits ~78px in so it clears a host's
-			// bottom chrome AND lands on the gradient's dark band (legible over light content too).
-			// The dark band reaches up UNDER the subtitle (dark by ~66%), so near-white text is
-			// crisp even over a light host (the Studio's letterboxed light preview). Paired with a
-			// tight text-shadow so the glyph edges read regardless of what's behind.
-			const S = 'var(--vt-caption-scrim)';
-			const stops = `transparent 0%, color-mix(in srgb, ${S} 45%, transparent) 30%, color-mix(in srgb, ${S} 82%, transparent) 62%, color-mix(in srgb, ${S} 90%, transparent)`;
-			const grad = `linear-gradient(${top ? '0deg' : '180deg'}, ${stops})`;
-			// The gradient is a SEPARATE, purely-decorative sibling — aria-hidden is safe HERE
-			// because the narration is NOT inside it (an aria-hidden ancestor would drop the
-			// role=status live region out of the a11y tree — the exact scrim a11y bug we hit).
-			const scrim = doc.createElement('div');
-			scrim.setAttribute('aria-hidden', 'true');
-			scrim.style.cssText = `position:absolute;left:0;right:0;${top ? 'top:0' : 'bottom:0'};height:230px;background:${grad};`;
-			// The gradient spans the BOX the tour is running in, not always the window: a scrim
-			// drawn across the whole viewport for a stage confined to one pane darkens the rest of
-			// the page for no reason.
-			// The narration overlaps the gradient but is a DIRECT child of the dock, so it stays in
-			// the a11y tree and is announced. It sits ~78px in (clears host bottom chrome) on the
-			// gradient's dark band. Best for SHORT beats — a long multi-line block rides up into the
-			// lighter gradient, so scrim is the Studio's MOBILE choice (dark preview) not desktop.
-			narration.style.cssText =
-				`position:absolute;left:50%;transform:translateX(-50%);${top ? 'top:78px' : 'bottom:78px'};` +
-				'width:min(340px,86%);line-height:1.4;text-align:center;font-size:15px;font-weight:600;' +
-				'text-shadow:0 1px 2px rgba(0,0,0,.85),0 2px 18px rgba(0,0,0,.7);transition:opacity .18s ease;';
-			dock.append(scrim, narration, exit);
-			// The gradient CONTAINS the subtitle at every length the style is for, but the two are
-			// unioned rather than assumed: `scrim`'s narration is capped at `min(340px, 86%)` and a
-			// long beat wraps upward, so a tall enough one reaches past the 230px band.
-			occludes = () => unionRect(rectOf(scrim), rectOf(narration));
-			layout = (bounds, layerRect) => {
-				scrim.style.left = `${bounds.left - layerRect.left}px`;
-				scrim.style.right = `${layerRect.left + layerRect.width - (bounds.left + bounds.width)}px`;
-				scrim.style.height = `${Math.max(120, Math.min(230, bounds.height * 0.5))}px`;
-				seat(narration, bounds, layerRect, 78);
-				narration.style.width = `${Math.max(160, Math.min(340, bounds.width * 0.86))}px`;
-				seatCorner(exit, bounds, layerRect);
-			};
-		}
-	} else {
-		// bar / progress — one boxed dock at the placement edge (the bottom offset clears a host's
-		// bottom chrome, e.g. the Studio pane bar). `bar` spans the width with a leading pulse dot;
-		// `progress` is centered with a beat-progress ring.
-		//
-		// These are the two styles whose DOCK *is* the painted box — every other branch makes the
-		// dock a transparent full-area container and paints into a child. Assigned HERE rather
-		// than as a trailing `if (!occludes)` default, which is the shape a unit arm caught: a
-		// catch-all also claimed `caption: 'cursor'`, whose full-area transparent dock would then
-		// have reported the whole viewport as covered and made every reveal dodge nothing.
-		occludes = () => rectOf(dock);
-		const edge = top ? 'top:14px' : 'bottom:78px';
-		if (caption === 'progress') {
-			dock.style.cssText =
-				`position:absolute;left:50%;transform:translateX(-50%);${edge};z-index:10;max-width:min(90%,380px);` +
-				`display:flex;align-items:center;gap:11px;padding:8px 9px 8px 11px;border-radius:var(--vt-caption-radius);${glass}` +
-				'pointer-events:none;opacity:0;transition:opacity .3s ease;';
-			const ring = doc.createElement('span');
-			ring.setAttribute('aria-hidden', 'true');
-			ring.style.cssText = 'flex:none;position:relative;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--vt-accent) 0%, rgba(255,255,255,.18) 0);';
-			const hole = doc.createElement('span');
-			hole.style.cssText = 'width:16px;height:16px;border-radius:50%;background:var(--vt-caption-bg);display:grid;place-items:center;';
-			const label = doc.createElement('b');
-			label.style.cssText = 'font:800 8px/1 system-ui,sans-serif;color:var(--vt-caption-ink);letter-spacing:.02em;';
-			hole.appendChild(label);
-			ring.appendChild(hole);
-			narration.style.cssText = 'flex:1 1 auto;min-width:0;line-height:1.35;text-align:center;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
-			dock.append(ring, narration, exit);
-			exit.style.cssText += exitCircle(26);
-			setProgress = (c, t) => {
-				if (!(t > 0)) return;
-				const pct = Math.max(0, Math.min(100, Math.round((c / t) * 100)));
-				ring.style.background = `conic-gradient(var(--vt-accent) ${pct}%, rgba(255,255,255,.18) 0)`;
-				label.textContent = `${c}/${t}`;
-			};
-			layout = (bounds, layerRect) => {
-				seat(dock, bounds, layerRect, top ? 14 : 78);
-				dock.style.maxWidth = `${Math.max(120, Math.min(380, bounds.width * 0.9))}px`;
-			};
-		} else {
-			// Responsive: near-full-width on a phone, a centered pill capped at 680px on a wide
-			// screen (so a desktop host doesn't get a bar stretched across 1400px). One dock, both.
-			dock.style.cssText =
-				`position:absolute;box-sizing:border-box;left:50%;transform:translateX(-50%);${edge};z-index:10;width:calc(100% - 24px);max-width:680px;` +
-				`display:flex;align-items:center;gap:11px;padding:9px 9px 9px 15px;border-radius:var(--vt-caption-radius);${glass}` +
-				'pointer-events:none;opacity:0;transition:opacity .3s ease;';
-			const dot = doc.createElement('span');
-			dot.setAttribute('aria-hidden', 'true');
-			dot.style.cssText = `flex:none;width:9px;height:9px;border-radius:50%;background:${A};box-shadow:0 0 0 0 ${A};animation:vetrinaPulse 1.8s ease-out infinite;`;
-			narration.style.cssText = 'flex:1 1 auto;min-width:0;line-height:1.35;text-align:left;font-size:var(--vt-caption-size,13.5px);transition:opacity .18s ease;';
-			dock.append(dot, narration, exit);
-			exit.style.cssText += exitCircle(27);
-			layout = (bounds, layerRect) => {
-				seat(dock, bounds, layerRect, top ? 14 : 78);
-				// `100vw` was the bug the containment probe found: a bar sized to the WINDOW is
-				// 704px of caption inside a 642px app, hanging 31px off each side. The width is the
-				// box the tour runs in, less the 24px gutter it always had.
-				//
-				// The dock declares its own `box-sizing: border-box` rather than doing the padding
-				// arithmetic here. Subtracting the padding by hand assumed content-box, and
-				// `* { box-sizing: border-box }` is the most common reset there is — in a library
-				// whose whole point is dropping into an arbitrary host, that assumption cost 24px
-				// of width and doubled the gutter wherever it was wrong.
-				const inner = Math.max(96, bounds.width - 24);
-				dock.style.width = `${inner}px`;
-				dock.style.maxWidth = `${Math.min(680, inner)}px`;
-			};
-		}
-	}
-
-	setNarration(''); // start on the hint
-	return { dock, narration, setNarration, setProgress, layout, place, reveal, occludes };
 }
 
 export function createStage(opts: StageOptions): Stage {
@@ -1132,7 +710,7 @@ export function createStage(opts: StageOptions): Stage {
 	// tokens are "applied via setProperty, never concatenated into cssText" — the source
 	// disagreed with it, which #1400 logged and did not own. Assigning the layout first and
 	// setting the tokens after makes the doc true and removes the read-back entirely.
-	layer.style.cssText = `position:fixed;inset:0;z-index:${opts.zIndex ?? 2147482000};pointer-events:none;font:500 14px system-ui,-apple-system,sans-serif;`;
+	layer.style.cssText = `position:fixed;inset:0;z-index:${opts.zIndex ?? 2147482000};pointer-events:none;font:500 14px var(--vt-font);`;
 	if (opts.theme) for (const [k, v] of Object.entries(opts.theme.tokens)) layer.style.setProperty(k, v);
 
 	const cursor = doc.createElement('div');
@@ -1148,7 +726,7 @@ export function createStage(opts: StageOptions): Stage {
 	// buildDock owns the per-style structure; the `dock` + `narration` it returns stay stable so
 	// say() / the fade-in / contains() are style-agnostic. Exit is always an icon button inside
 	// `.vetrina-caption`, so the take-over guard still reads it as chrome (layer.contains).
-	const { dock, narration, setNarration, setProgress, layout: layoutDock, place: placeBubbleIn, reveal: revealBubble, occludes: dockOccludes } = buildDock(doc, caption, placement, onExit);
+	const { dock, narration, setNarration, setPaused: setDockPaused, setProgress, layout: layoutDock, place: placeBubbleIn, reveal: revealBubble, occludes: dockOccludes, setSide: setDockSide } = buildDock(doc, caption, placement, onExit, opts.controls);
 
 	// One-time keyframes for the live-dot pulse (idempotent — id-guarded).
 	if (!doc.getElementById('vetrina-keyframes')) {
@@ -1161,6 +739,7 @@ export function createStage(opts: StageOptions): Stage {
 
 	layer.append(dock, cursor);
 	portal.appendChild(layer);
+	keepPressesIn(layer, opts.controls);
 
 	/** The box the chrome is confined to, in viewport coordinates.
 	 *
@@ -1172,10 +751,9 @@ export function createStage(opts: StageOptions): Stage {
 	 *  difference between a working option and a broken one. A host taller than the window is
 	 *  the ordinary case — a panel in a scrolling page — and seating Exit in the raw host's
 	 *  corner put it 638px above the top of the window or 536px below the bottom, measured. Off
-	 *  screen, Exit cannot be pressed; and Exit is POINTER-ONLY, because the first `Tab` is a
-	 *  keydown that the take-over guard reads as the viewer taking the wheel, which tears the
-	 *  run down before focus can reach the chip. So an off-screen chip is not an inconvenience,
-	 *  it removes the documented escape from the demo.
+	 *  screen it cannot be pressed, and under `onStray: 'end'` it is POINTER-ONLY too (the first
+	 *  `Tab` ends the run before focus can reach it). So an off-screen chip is not an
+	 *  inconvenience, it removes the visible escape from the demo.
 	 *
 	 *  A host scrolled entirely out of view leaves an empty intersection, which is the same
 	 *  degenerate case as a collapsed root: fall back to the window rather than clamp the
@@ -1250,11 +828,8 @@ export function createStage(opts: StageOptions): Stage {
 	// CAPTURE PHASE, because `scroll` does not bubble: a host inside its own scrolling box would
 	// be invisible to a plain `window` listener. `passive` so it can never delay a scroll.
 	//
-	// WHAT IT DOES NOT COVER, and it is worth knowing before reading the jank numbers as a phone
-	// story: on a touch screen the viewer's own scroll starts with a `pointerdown`, which the
-	// runner's take-over guard reads as the viewer taking the wheel — so a finger scroll ENDS the
-	// run rather than reaching this. What reaches it is a wheel or trackpad scroll, a host that
-	// scrolls its own page, an anchor jump, and momentum still running when a run starts.
+	// A finger scroll reaches this too, except under `onStray: 'end'`, where the `pointerdown` it
+	// starts with has already ended the run.
 	let scrollRaf = 0;
 	let scrollSeats = 0;
 	const reseatForScroll = (): void => {
@@ -1320,10 +895,32 @@ export function createStage(opts: StageOptions): Stage {
 		// A box scrolled entirely off one side leaves no band at all; reporting `left + right >= vw`
 		// would be an empty band that still reads as "covered" to anything comparing edges.
 		if (left + right >= vw) return zero;
-		// Which edge the chrome is against is `placement`, but the number comes from the box:
+		// Which edge the chrome is against is `placer.side()`, but the number comes from the box:
 		// a `bar` grows upward as its text wraps, and the inset has to grow with it.
-		if (placement === 'top') return { top: Math.max(0, Math.min(r2(box).bottom, vh)), bottom: 0, left, right };
+		if (placer.side() === 'top') return { top: Math.max(0, Math.min(r2(box).bottom, vh)), bottom: 0, left, right };
 		return { top: 0, bottom: Math.max(0, Math.min(vh - box.top, vh)), left, right };
+	};
+
+	// ── The bar steps aside ──────────────────────────────────────────────────────────────
+	//
+	// A bar at one edge covers whatever the app keeps there, and a tour points at exactly such things: a dock of play
+	// controls, a New slide button, a menu. Scrolling clears a target that can scroll; a fixed one cannot. So each time
+	// the cursor aims, the bar stands at its usual edge if the target is clear there, and at the other edge if it is not.
+	// If neither is clear it may go right down on the bottom edge, where it is over the app's own bottom row. A target too
+	// big to clear anywhere (a whole pane) gets the place that covers least of it, and never the point the cursor stands on
+	// if another place leaves that free.
+	const placer = placeBar({ dock, placement, occludes: () => dockOccludes?.() ?? null, setSide: setDockSide, relayout, aim: () => (lastAim?.width && lastAim.height ? lastAim : null), aimAt: (r) => aimAt(r as DOMRect), keepClear: opts.theme?.keepClear, still, onMoved: () => publishChromeInset() });
+	const stepAside = (): void => {
+		if (!destroyed) placer.stepAside();
+	};
+
+	/** Lifting a target over half the window clear of the bar pushes its head under the app's own header. For one that
+	 *  tall the bar moves first, and only what it still covers is scrolled. */
+	const roomForTall = (src: RectSource): void => {
+		const r = liveRect(src);
+		if (!r || r.height <= window.innerHeight / 2) return;
+		lastAim = { left: r.left, top: r.top, width: r.width, height: r.height };
+		stepAside();
 	};
 
 	// The published half. Two custom properties, inline on the document element so a host reads
@@ -1389,7 +986,23 @@ export function createStage(opts: StageOptions): Stage {
 	// host leave room in the wrong place.
 	const onViewportResize = (): void => {
 		relayout();
+		stepAside();
 		publishChromeInset();
+		if (!opts.controls) return;
+		window.clearTimeout(reaimTimer);
+		reaimTimer = window.setTimeout(reaim, 250);
+	};
+	// The app lays itself out again after a resize or a turned phone, and the cursor is left pointing at whatever is
+	// there now. Once the size has settled, and if no movement is under way to correct it, point at the same thing.
+	let reaimTimer = 0;
+	const reaim = (): void => {
+		if (destroyed || performDepth > 0 || lastTarget == null) return;
+		const r = liveRect(resolveSource(lastTarget));
+		if (!r?.width) return;
+		lastAim = { left: r.left, top: r.top, width: r.width, height: r.height };
+		stepAside();
+		const { x, y } = aimAt(r);
+		place(x, y);
 	};
 	window.addEventListener('resize', onViewportResize);
 
@@ -1573,6 +1186,7 @@ export function createStage(opts: StageOptions): Stage {
 		// measurement anyway, since whether a target ends up under the caption is a fact about
 		// where it lands, not where it started.
 		if (!scroll('nearest')) return;
+		roomForTall(src);
 		const ins = chromeInset();
 		const el = src as Partial<Element> & Partial<HTMLElement>;
 		const styled = typeof el.setAttribute === 'function' && typeof el.getAttribute === 'function' && el.style ? (el as HTMLElement) : null;
@@ -1659,6 +1273,7 @@ export function createStage(opts: StageOptions): Stage {
 	requestAnimationFrame(() => {
 		if (destroyed) return;
 		relayout();
+		stepAside(); // off the app's own controls from the start
 		publishChromeInset();
 		dock.style.opacity = '1';
 		paintCursorOpacity();
@@ -1675,7 +1290,7 @@ export function createStage(opts: StageOptions): Stage {
 		const fromX = cx;
 		const fromY = cy;
 		let dest = to() ?? { x: cx, y: cy };
-		const start = performance.now();
+		const start = clockNow(signal);
 		// One phase per movement, so the arc's direction and the tremor's offset differ from glide
 		// to glide the way a real hand's do — and reproduce exactly on a replay of the same run.
 		const phase = handPhase(++moveSeq);
@@ -1738,7 +1353,7 @@ export function createStage(opts: StageOptions): Stage {
 					hy = 0;
 				}
 				place(fromX + dx * e, fromY + dy * e);
-				if (t < 1) requestAnimationFrame(tick);
+				if (t < 1) onFrame(signal, tick);
 				else {
 					// Land clean. The envelope already reaches zero at t=1, but a frame loop can be
 					// cut short by a clamp, and a cursor left permanently a pixel off its logical
@@ -1750,7 +1365,7 @@ export function createStage(opts: StageOptions): Stage {
 					resolve();
 				}
 			};
-			requestAnimationFrame(tick);
+			onFrame(signal, tick);
 		});
 	}
 	/** Tween to a fixed point (the dock, a stored origin) — the thunk form's degenerate case. */
@@ -1814,6 +1429,7 @@ export function createStage(opts: StageOptions): Stage {
 		if (!first) return;
 		const r0 = liveRect(src);
 		if (r0) lastAim = { left: r0.left, top: r0.top, width: r0.width, height: r0.height };
+		stepAside();
 		if (reduced) {
 			place(first.x, first.y);
 			return wait(160, signal);
@@ -2085,7 +1701,7 @@ export function createStage(opts: StageOptions): Stage {
 		// the two cues cannot disagree, because there is one source of geometry for both.
 		const a0 = Math.atan2(cy - (r0.top + r0.height / 2), cx - (r0.left + r0.width / 2));
 		const dur = 1400;
-		const start = performance.now();
+		const start = clockNow(signal);
 		return new Promise((resolve, reject) => {
 			const onAbort = () => {
 				stopTracking();
@@ -2111,13 +1727,13 @@ export function createStage(opts: StageOptions): Stage {
 				// The orbit radius carries `out` too, so a ring drawn with clearance is ORBITED with
 				// clearance — otherwise the ink would clear a small target while the cursor sat on it.
 				place(mx + (Math.min(box.width * 0.42, 260 * u) + (o.left + o.right) / 2) * Math.cos(a), my + (Math.min(box.height * 0.42, 180 * u) + (o.top + o.bottom) / 2) * Math.sin(a));
-				if (t < 1) requestAnimationFrame(tick);
+				if (t < 1) onFrame(signal, tick);
 				else {
 					signal?.removeEventListener('abort', onAbort);
 					resolve();
 				}
 			};
-			requestAnimationFrame(tick);
+			onFrame(signal, tick);
 		});
 	}
 
@@ -2798,6 +2414,7 @@ export function createStage(opts: StageOptions): Stage {
 		// collision this whole placement pass is for.
 		const aim = el && liveRect(el);
 		if (aim) lastAim = { left: aim.left, top: aim.top, width: aim.width, height: aim.height };
+		stepAside();
 		// An explicit rest overrides the gesture's own ending — the host knowing something about
 		// what surrounds the target that the stage cannot (see `gestureRest`). For `circle` it is a
 		// withdrawal AFTER the orbit, because an orbit has no ending to redirect; the deictic four
@@ -2892,6 +2509,8 @@ export function createStage(opts: StageOptions): Stage {
 	 *  wait for, and spending it anyway is a pause the viewer reads as hesitation. */
 	const alreadyAimed = (r: DOMRect | null): boolean => !!r && cx >= r.left && cx <= r.left + r.width && cy >= r.top && cy <= r.top + r.height;
 
+	/** What the cursor was last sent to, so a page that changed shape can be pointed at again. */
+	let lastTarget: Target | null = null;
 	async function point(target: Target, signal?: AbortSignal): Promise<void> {
 		if (destroyed) return;
 		const src = resolveSource(target);
@@ -2900,6 +2519,7 @@ export function createStage(opts: StageOptions): Stage {
 		// the anticipation ping, the register beat's `alreadyAimed`, and the glide's own duration —
 		// and every one of them means the target's CURRENT place, so the scroll has to precede
 		// all three or they describe where it used to be.
+		lastTarget = target;
 		reveal(src);
 		if (!silenced.has('anticipate')) anticipate(src);
 		// The register beat: the pause that lets the viewer's eye reach the target before the
@@ -2907,6 +2527,13 @@ export function createStage(opts: StageOptions): Stage {
 		// hand by another 100–200ms). Zero when the cursor is already there — see `pacing`.
 		await wait(reduced ? 0 : pacing.registerMs(alreadyAimed(liveRect(src))) * pace, signal);
 		await moveToEl(src, signal);
+		// A sheet or a panel may have been sliding in under the glide.
+		const landed = liveRect(src);
+		if (!landed?.width || !landed.height) return; // nowhere on screen: the cursor stayed where it was
+		lastAim = { left: landed.left, top: landed.top, width: landed.width, height: landed.height };
+		stepAside();
+		// For a host or a test that wants to look at what is being pointed at, once the cursor is there.
+		layer.dispatchEvent(new CustomEvent('vetrina:landed', { detail: { target: src } }));
 	}
 
 	/** How long reaching `target` would take from here — the register beat plus the travel. The
@@ -2958,7 +2585,8 @@ export function createStage(opts: StageOptions): Stage {
 	 *  before the words swapped underneath it. Intermittent, because it is a race against a
 	 *  timer — which is why it survived a suite that only ever asked what was on screen at rest. */
 	let sayPending = false;
-	const captionShouldShow = () => captionWanted && !sayPending && (voiced || captionHeld || performDepth === 0);
+	let paused = false;
+	const captionShouldShow = () => paused || (captionWanted && !sayPending && (voiced || captionHeld || performDepth === 0));
 	/** Reveal or hide the bubble, RE-ANCHORING it whenever it comes back.
 	 *
 	 *  Placing it once, when the line is set, is the bug this signature exists to prevent: the
@@ -3005,6 +2633,18 @@ export function createStage(opts: StageOptions): Stage {
 	// Update the narration with a gentle cross-fade (the DOCK itself stays up — Exit must never
 	// blink out). '' reverts to the take-over hint, so the dock is never empty.
 	let sayTimer = 0;
+	let line = '';
+	function setPaused(on: boolean, o: { note?: string; canContinue?: boolean; focus?: boolean } = {}): void {
+		if (destroyed) return;
+		paused = on;
+		window.clearTimeout(sayTimer);
+		sayPending = false;
+		narration.style.opacity = '1';
+		setNarration(on ? (o.note ?? PAUSED) : line);
+		const go = setDockPaused?.(on, !!o.canContinue, !o.note);
+		if (o.focus) go?.focus({ preventScroll: true });
+		syncCaption(true);
+	}
 	function say(text: string): void {
 		if (destroyed) return;
 		captionWanted = !!text;
@@ -3016,6 +2656,8 @@ export function createStage(opts: StageOptions): Stage {
 		// re-zero. (The cost: a host calling `say` DURING a drag reveals the bubble mid-drag. That
 		// is a cosmetic slip against a caption that never comes back.)
 		if (text) performDepth = 0;
+		line = text;
+		if (paused) return; // it is shown when the run goes on
 		// Only 'still' snaps the caption in place. Under 'legible' the 140ms opacity cross-fade
 		// stays — it is the motion-SAFE swap (Apple HIG cross-fades in place of a slide), not a
 		// vestibular trigger, and it keeps the narration readable rather than flickering.
@@ -3120,6 +2762,7 @@ export function createStage(opts: StageOptions): Stage {
 
 	return {
 		say,
+		setPaused,
 		emphasizeCaption,
 		progress: (current, total) => {
 			if (!destroyed) setProgress(current, total);
@@ -3166,6 +2809,9 @@ export function createStage(opts: StageOptions): Stage {
 		contains: (node) => node instanceof Node && layer.contains(node),
 		destroy: () => {
 			destroyed = true;
+			window.clearTimeout(reaimTimer);
+			window.clearTimeout(sayTimer);
+			placer.end();
 			window.removeEventListener('resize', onViewportResize);
 			window.removeEventListener('scroll', onViewerScroll, { capture: true }); // no-op when it was never added
 			if (scrollRaf) cancelAnimationFrame(scrollRaf);

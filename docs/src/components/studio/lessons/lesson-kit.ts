@@ -13,10 +13,11 @@
 //   settle   — wait until the app is ready for the next beat (a sheet opened, a slide painted).
 //
 // Honesty is Vetrina's: the cursor is theater, and every real effect comes from an action the host
-// supplied. `press` calls the real control's `click()`, which sends no `pointerdown`, so Vetrina's
-// take-over guard does not mistake it for the user; any OTHER real input still ends the lesson.
+// supplied. `press` calls the real control's `click()`, which the browser marks as made by code, so Vetrina's
+// guard does not mistake it for the user. Any other press pauses the lesson, or during a turn says where to
+// press; it never reaches the deck. A lesson ends when it finishes, on Escape, or on Stop.
 
-import { type RunContext, storyboard, type Target, type Walkthrough, wait, waitFor } from '../../../lib/vetrina/index.js';
+import { type RunContext, storyboard, type Target, type Walkthrough, waitFor } from '../../../lib/vetrina/index.js';
 import type { StudioCommandId } from '../studio-commands';
 import { SHARED_LINES } from './lines';
 
@@ -54,10 +55,6 @@ export type LessonBuild = (env: LessonEnv) => Walkthrough<LessonActions>;
  *  control the cursor is already resting on; short enough that someone who only wants to watch is
  *  not left staring at a still screen. */
 export const TURN_MS = 7000;
-
-/** Extra time Vetrina's own turn timeout allows on top of `TURN_MS`, to cover the cursor's travel
- *  before the window starts. A backstop only: the window itself is timed from arrival. */
-const BACKSTOP_MS = 10_000;
 
 /** The line a lesson says when the user waited and it does the step itself. */
 export const TAKEOVER_LINE: string = SHARED_LINES.takeover;
@@ -111,34 +108,56 @@ function resolve(target: Aim): Element | null {
 /** Where a beat points: a selector, a list of selectors tried in order, or any Vetrina target. */
 export type Aim = Target | readonly string[];
 
-/** Keys a keyboard user presses to use a control or move through the menu it sits in. */
-const TURN_KEYS = new Set(['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
+/** Keys that move through a menu or a list. */
+const MOVE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const TYPED = 'textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"]';
 
-/** Did this real event aim at `el`? A pointer press inside it; or, from the keyboard, Enter or
- *  Space on it, or a key that moves through the same menu or list. Without the second half a
- *  keyboard user could not finish a two-step lesson: Enter opens the deck menu, and ArrowDown to
- *  reach "New deck" read as "the user took over" and ended the lesson. */
+/** Did this real event use `el`? A press inside it; Enter or Space with the focus in it; or typing, when the focus is
+ *  in a text field there. */
 export function aimsAt(el: Element, e: Event): boolean {
-	if (e.type === 'keydown') {
-		const k = (e as KeyboardEvent).key;
-		const focus = document.activeElement;
-		if (!TURN_KEYS.has(k) || !(focus instanceof Element)) return false;
-		if (el.contains(focus)) return true;
-		const group = el.closest('[role="menu"], [role="listbox"]');
-		return group?.contains(focus) ?? false;
-	}
-	return e.target instanceof Node && el.contains(e.target);
+	if (e.type !== 'keydown') return e.target instanceof Node && el.contains(e.target);
+	const k = e as KeyboardEvent;
+	const focus = document.activeElement;
+	if (!(focus instanceof Element) || !el.contains(focus)) return false;
+	if (focus.closest(TYPED)) return !k.ctrlKey && !k.metaKey && (k.key.length === 1 || k.key === 'Enter' || k.key === 'Process');
+	return k.key === 'Enter' || k.key === ' ';
 }
 
-/** Say a line and point at something. Nobody acts; the beat holds long enough to read. */
-export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; circle?: Aim; act?: (a: LessonActions) => void }): Promise<void> {
+/** Is this event a step on the way to `el`: an arrow key in the same menu or list? It reaches the app, and the turn
+ *  goes on. Enter does not count: on the way to "New deck" it would choose a different item. */
+export function movesToward(el: Element, e: Event): boolean {
+	if (e.type !== 'keydown' || !MOVE_KEYS.has((e as KeyboardEvent).key)) return false;
+	const focus = document.activeElement;
+	return el.closest('[role="menu"], [role="listbox"], [role="tablist"], [role="grid"]')?.contains(focus) ?? false;
+}
+
+/** What to call a control when saying where to press: its own words, or its label. Short, or nothing. */
+export function nameOf(el: Element): string {
+	const shown = (el as HTMLElement).innerText?.trim().replace(/\s+/g, ' ') ?? '';
+	const label = (el.getAttribute('aria-label') ?? '').replace(/ — .*$|,.*$/, '').trim();
+	const name = shown && shown.length <= 24 ? shown : label;
+	return name.length <= 40 ? name : '';
+}
+
+/** What a lesson says to a wrong press. */
+export const hintFor = (el: Element | null): string => {
+	const name = el ? nameOf(el) : '';
+	return name ? `Not that one. Press ${name}, where I'm pointing.` : "Not that one. Press where I'm pointing.";
+};
+
+/** Say a line and point at something. Nobody acts; the beat holds long enough to read. With `yours` the app is the
+ *  user's meanwhile: a line that invites them to write must not keep their typing from the deck. */
+export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; circle?: Aim; act?: (a: LessonActions) => void; yours?: boolean }): Promise<void> {
 	const point = beat.point && resolve(beat.point) ? aim(beat.point) : undefined;
 	const circle = beat.circle && resolve(beat.circle) ? aim(beat.circle) : undefined;
-	await storyboard<LessonActions>('', [{ say: beat.say, read: true, point, circle, act: beat.act, settle: 400 }])(ctx);
+	const say = () => storyboard<LessonActions>('', [{ say: beat.say, read: true, point, circle, act: beat.act, settle: 400 }])(ctx);
+	await (beat.yours ? ctx.handOver(say) : say());
 }
 
 /**
  * Point at a real control and wait for the user to use it; if they wait, do it for them.
+ *
+ * `keep` leaves the app with the user once they have acted (they started typing), until a `yours` line ends.
  *
  * Resolves to who acted: `'user'` when their own press matched, `'lesson'` when the lesson ran
  * `perform`, and `'nobody'` when nothing happened — the beat has no `perform` (a step the lesson
@@ -153,32 +172,51 @@ export async function tell(ctx: LessonCtx, beat: { say: string; point?: Aim; cir
  */
 export async function yourTurn(
 	ctx: LessonCtx,
-	beat: { say: string; target: Aim; perform?: (a: LessonActions) => void | Promise<void>; missing?: string; turnMs?: number },
+	beat: { say: string; target: Aim; perform?: (a: LessonActions) => void | Promise<void>; missing?: string; turnMs?: number; keep?: boolean },
 ): Promise<'user' | 'lesson' | 'nobody'> {
-	const el = resolve(beat.target);
-	if (!el) {
+	/** Nothing to press. Do the step only when the beat has words for doing it another way. */
+	const withoutIt = async (): Promise<'lesson' | 'nobody'> => {
 		if (!beat.perform || !beat.missing) return 'nobody';
 		await storyboard<LessonActions>('', [{ say: beat.missing, read: true, act: beat.perform, settle: 300 }])(ctx);
 		return 'lesson';
-	}
+	};
+	const el = resolve(beat.target);
+	if (!el) return withoutIt();
 	const target = aim(beat.target);
-	// LISTEN BEFORE POINTING. The caption goes up as the cursor sets off, and a reader who acts on
-	// it presses the control while the cursor is still traveling. Armed after the theater, that
-	// press arrived before anything was waiting for it and Vetrina's guard took it as "the user
-	// took over" — measured on the real Studio, where it ended the lesson on the very click it
-	// asked for. Armed first, the press resolves the turn whenever it lands.
+	// LISTEN BEFORE POINTING. The caption goes up as the cursor sets off, and a reader who acts on it presses the
+	// control while the cursor is still traveling. Armed first, the press resolves the turn whenever it lands.
 	//
-	// THE TURN WINDOW STARTS WHEN THE CURSOR ARRIVES, not when the turn is armed. Vetrina's own
-	// timeout starts at arming, so it would spend the cursor's travel and settle out of the user's
-	// seven seconds; it is set long here as a backstop, and the real window is the race below.
-	const turnMs = beat.turnMs ?? TURN_MS;
-	const turn = ctx.awaitUser({ match: (e) => aimsAt(el, e), timeout: turnMs + BACKSTOP_MS, onTimeout: 'resume' });
+	// THE TURN'S TIME STARTS WHEN THE CURSOR ARRIVES (`from`), so the travel does not come out of the user's seconds.
+	//
+	// The control is looked up again for every press: a menu or a strip may redraw it while the user reads.
+	const live = () => resolve(beat.target);
+	let there: () => void = () => {};
+	const arrived = new Promise<void>((r) => {
+		there = r;
+	});
+	const turn = ctx.awaitUser({
+		match: (e) => {
+			const now = live();
+			return !!now && aimsAt(now, e);
+		},
+		allow: (e) => {
+			const now = live();
+			return !!now && movesToward(now, e);
+		},
+		target,
+		hint: hintFor(el),
+		from: arrived,
+		timeout: beat.turnMs ?? TURN_MS,
+		onTimeout: 'resume',
+		alive: () => live() != null,
+		keep: beat.keep,
+	});
 	turn.catch(() => {}); // an abort rejects both; the theater's rejection is the one that propagates
 	await storyboard<LessonActions>('', [{ say: beat.say, point: target }])(ctx);
-	const window = wait(turnMs, ctx.signal).then(() => 'waited' as const);
-	window.catch(() => {});
-	const ev = await Promise.race([turn, window]);
-	if (ev !== 'waited' && ev.type !== 'vetrina:timeout') return 'user';
+	there();
+	const ev = await turn;
+	if (ev.type === 'vetrina:gone') return withoutIt();
+	if (ev.type !== 'vetrina:timeout') return 'user';
 	if (!beat.perform) return 'nobody';
 	await storyboard<LessonActions>('', [{ say: TAKEOVER_LINE, point: target, click: true, act: beat.perform, settle: 300 }])(ctx);
 	return 'lesson';

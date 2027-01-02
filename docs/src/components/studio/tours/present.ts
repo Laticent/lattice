@@ -9,6 +9,10 @@ import { PRESENT_LINES as L } from './lines';
 import { buttonLabeled, q, type TourBuild, type TourStep, toWalkthrough } from './tour-kit';
 
 const EXIT = '[aria-label="Exit present"]';
+// The Studio behind Present has slide arrows with the same names, and comes first in the page.
+const PRESENT = '[role="dialog"][aria-label="Present"]';
+const NEXT = `${PRESENT} [aria-label="Next slide"]`;
+const BACK = `${PRESENT} [aria-label="Previous slide"]`;
 const inPresent = (): boolean => !!document.querySelector(EXIT);
 
 export function presentSteps(mobile: boolean): TourStep[] {
@@ -17,18 +21,15 @@ export function presentSteps(mobile: boolean): TourStep[] {
 	if (mobile) return [open, { say: L.move, settle: 900 }, leave, { say: L.close, settle: 700 }];
 	return [
 		open,
-		{ say: L.move, point: q('[aria-label="Next slide"]'), click: true, at: 'arrow', act: (a) => a.press('[aria-label="Next slide"]'), settle: 700 },
+		{ say: L.move, point: q(NEXT), click: true, at: 'arrow', act: (a) => a.press(NEXT), settle: 700 },
 		// Put the deck back on the slide it opened on, so leaving Present does not leave the Studio a slide ahead.
-		{ instant: true, act: (a) => a.press('[aria-label="Previous slide"]'), settle: 300 },
+		{ instant: true, act: (a) => a.press(BACK), settle: 300 },
 		{ say: L.slides, point: q('[aria-label="Slides"]'), settle: 700 },
 		{ say: L.venue, point: q('[aria-label^="Venue"]'), settle: 700 },
 		{ say: L.rehearse, point: buttonLabeled('Rehearse'), settle: 700 },
 		{ say: L.screen, point: q('[aria-label="Fullscreen"]'), settle: 700 },
-		// The delivery dock sits where the caption bar does, so the bar moves out of the way for these two.
-		{ instant: true, act: (a) => a.captionEdge('top'), settle: 250 },
 		{ say: L.captions, point: q('[aria-label="Captions"]'), settle: 700 },
 		{ say: L.guide, point: q('[aria-label^="Progress rail"]'), settle: 700 },
-		{ instant: true, act: (a) => a.captionEdge('bottom'), settle: 250 },
 		leave,
 		{ say: L.close, settle: 700 },
 	];

@@ -213,7 +213,7 @@ test('sideways, a deck that waits can be put off as well as taken @webkit-phone 
 	await expect(page.locator('.pg-handoff-bar')).toHaveCount(0);
 });
 
-test('sideways, the tour waits until the phone is upright, and a turn ends it @webkit-phone @crosswidth', async ({ page }) => {
+test('sideways, the tour waits until the phone is upright, and a turn holds it until the phone is back @webkit-phone @crosswidth', async ({ page }) => {
 	await page.setViewportSize({ width: 874, height: 338 });
 	await page.goto('/playground/?tour=1&c=kpi&view=read', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 30_000 });
@@ -225,10 +225,15 @@ test('sideways, the tour waits until the phone is upright, and a turn ends it @w
 	const stage = page.locator('.vetrina-stage');
 	await expect(stage).toBeAttached();
 	await page.setViewportSize({ width: 874, height: 338 });
-	await expect(stage).toHaveCount(0);
+	const line = page.locator('.vetrina-narration');
+	await expect(line).toHaveText('Turn the phone back to go on.');
+	await page.setViewportSize({ width: 402, height: 714 });
+	await expect(line).not.toHaveText('Turn the phone back to go on.');
+	await expect(line).toHaveText(/\w/);
+	await expect(stage).toBeAttached();
 });
 
-test('a tour that began in Explore and ends by a turn in its Edit step leaves Explore @webkit-phone @crosswidth', async ({ page }) => {
+test('a tour that began in Explore and is stopped on a turned phone in its Edit step leaves Explore @webkit-phone @crosswidth', async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.setViewportSize({ width: 402, height: 714 });
 	await page.goto('/playground/?tour=1&c=kpi&view=read', { waitUntil: 'domcontentloaded' });
@@ -236,6 +241,7 @@ test('a tour that began in Explore and ends by a turn in its Edit step leaves Ex
 	const body = page.locator('body');
 	await expect(body).toHaveAttribute('data-view', 'edit', { timeout: 60_000 });
 	await page.setViewportSize({ width: 874, height: 338 });
+	await page.getByRole('button', { name: 'Stop', exact: true }).tap();
 	await expect(page.locator('.vetrina-stage')).toHaveCount(0);
 	await expect(body).toHaveAttribute('data-view', 'read');
 	await page.setViewportSize({ width: 402, height: 714 });
