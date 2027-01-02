@@ -55,7 +55,8 @@
 //     it. The files just fetched are in the browser's cache, and the new page starts from them. (Not in Safari's private
 //     browsing, which keeps nothing between pages: there the new page asks the server again.)
 //   - Not while the server is off. The service worker can answer for every file, so the page itself is asked for first, and
-//     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one but a page load. Only the server can.
+//     the worker (public/sw.js) never answers a `no-store` request, nor a `__fresh` one, from what it stored. Only the server can.
+//   - The page that check brings is the one that opens: the worker holds it, so the new page cannot break off halfway.
 //   - Once in 10 minutes for a build and a tab, and no second wait in that time: a release that never starts must not reload
 //     for ever. By build, because the new page can come from a server that still has the old one, which may need its own wait.
 //   - The last look comes after the minute is over, so a phone that slept through the wait still gets its files. If one is

@@ -50,7 +50,7 @@
  * NPM_CONFIG_USERCONFIG pointing at an npmrc that names the local registry and its token (so a
  * plain `npm publish`, or a tool that calls it, publishes there) and TRIAL_REGISTRY_URL set. The
  * check, install and render phases are unchanged, so a release tool proves its own publish path:
- *   TRIAL_PUBLISH_COMMAND='npx changeset publish' node tools/trial-publish.js
+ *   TRIAL_PUBLISH_COMMAND='npx --no-install changeset publish' node tools/trial-publish.js
  *
  * The CI job is .github/workflows/trial-publish.yml. RELEASE.md §The distribution contract
  * points here.

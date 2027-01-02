@@ -40,6 +40,16 @@ export function replaceSlide(source: string, index: number, body: string): DeckO
 	const units = buildDeckIndex(source).units;
 	const n = units.length;
 	if (!Number.isInteger(index) || index < 0 || index >= n) return { source, active: Math.max(0, Math.min(Math.trunc(index) || 0, n - 1)), moved: identity(n) };
+	// What is only added below the slide's text goes after the spaces that end its last line: in a live session someone can be
+	// typing there, and their next word would land below what was added.
+	const { start, end } = units[index];
+	const was = source.slice(start, end).trimEnd();
+	const last = start + was.length;
+	const spaces = /^[ \t]+(?=\n|$)/.exec(source.slice(last))?.[0];
+	if (spaces && was && body.startsWith(`${was}\n`)) {
+		const added = body.slice(was.length).trimEnd();
+		return { source: source.slice(0, last) + spaces + added + source.slice(last + spaces.length), active: index, moved: identity(n) };
+	}
 	const e = deckEdit({ text: source, units });
 	e.replace(index, body);
 	return { source: e.text(), active: index, moved: identity(n) };

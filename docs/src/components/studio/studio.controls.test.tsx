@@ -10,7 +10,8 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks()]), 30_000);
+// The Editor too: cold, it cost whichever test ran first 0.6 s alone and several seconds under load, out of that test's 20 s.
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks(), import('./Editor')]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -105,6 +106,7 @@ async function editorReady() {
 	// this class and asks for exactly this narrow per-call fix rather than a global bump; note
 	// its "the only one waiting on a React.lazy boundary" is the Foundry wait, which stays
 	// under 600ms because it resolves a much smaller module than this one does.
+	// Since then `beforeAll` loads the editor first, so this wait covers its first mount only.
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15000 });
 }
 
@@ -1306,35 +1308,77 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).not.toMatch(/claim:/));
 	});
 
-	it('the Logo field writes `logo:` — and its modifiers stay hidden until there is one', async () => {
+	// THE LOGO ROWS. They were one chain of five steps: write the file, pick Show on, pick a placement, pick a color, edit
+	// the file. That is 3 s on an idle machine, most of it the Studio's own render, so a busy machine spent the test's 20 s.
+	// Each test now runs TWO NEIGHBORING STEPS of that chain, from a deck that holds at least the words the chain had there.
+	// A step that forgets what the step before it wrote still fails, which a test with a single step could not see.
+	const OLD_LOGO_KEYS = /logo-finish|logo-on|logo-at|logo-color/;
+	/** The Studio with `logo: <line>` in the deck (none when empty), its Chrome section open. */
+	async function openLogoRows(line = '') {
+		if (line) localStorage.setItem('feybon-studio-src-q3-board', JSON.stringify(`---\nlogo: "${line}"\n---\n\n# Q3`)); // rename-vocabulary: keep
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
+		const chrome = within(await findSection('Chrome'));
+		return { user, chrome, field: await chrome.findByRole('textbox', { name: 'Logo' }) };
+	}
+	/** Wait for the ONE `logo:` line: the file, then its words in order (quoted once there are any). No old key beside it. */
+	const logoLineIs = async (line: string) => {
+		await waitFor(() => expect(source()).toContain(line.includes(' ') ? `logo: "${line}"` : `logo: ${line}`));
+		expect(source()).not.toMatch(OLD_LOGO_KEYS);
+	};
+	// `paste`, not `type`: every keystroke re-renders the whole Inspector. The commit path is the same (blur).
+	async function writeLogoFile(user: Awaited<ReturnType<typeof setup>>, field: HTMLElement, file: string) {
+		await user.clear(field);
+		await user.paste(file);
+		await user.tab();
+	}
+
+	it('the Logo field writes `logo:` and brings up its modifiers, and the first pick keeps the file', async () => {
+		const { user, chrome, field } = await openLogoRows();
 		// The four modifiers are meaningless without a logo, so an empty deck must not
 		// open this tab on four dead rows.
-		expect(screen.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
-		const field = await within(await findSection('Chrome')).findByRole('textbox', { name: 'Logo' });
-		// `paste`, not `type`: every keystroke re-renders the whole Inspector, so typing a
-		// 16-character path is ~16 full renders and made this the slowest case in the file —
-		// enough to time out under a loaded suite. The commit path is the same (blur).
-		await user.click(field);
-		await user.paste('./brand/mark.svg');
-		await user.tab();
-		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
-		// …and now they appear.
-		// All four controls write their words on the ONE `logo:` line, after the file, a default word left out.
+		expect(document.querySelector('[aria-label^="Choose logo"]')).toBeNull();
+		await writeLogoFile(user, field, './brand/mark.svg');
+		await logoLineIs('./brand/mark.svg');
+		// …and now they appear, under the same field.
+		expect(field).toBeInTheDocument();
+		const rows = await chrome.findAllByRole('combobox', { name: /^Choose logo/ });
+		expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['placement', 'color', 'size', 'show on'].map((row) => `Choose logo ${row}`));
 		await pick(user, 'Choose logo show on', 'Title slide only');
-		await waitFor(() => expect(source()).toMatch(/logo: "?\.\/brand\/mark\.svg title"?(?![A-Za-z])/));
+		await logoLineIs('./brand/mark.svg title');
+	});
+
+	it('a logo placement picked after Show on keeps it, and both keep the color', async () => {
+		const { user } = await openLogoRows('./brand/mark.svg accent-ink');
+		await pick(user, 'Choose logo show on', 'Title slide only');
+		await logoLineIs('./brand/mark.svg accent-ink title');
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await logoLineIs('./brand/mark.svg bottom-center accent-ink title');
+	});
+
+	it('a logo color picked after a placement keeps every word', async () => {
+		const { user } = await openLogoRows('./brand/mark.svg title');
 		await pick(user, 'Choose logo placement', 'Bottom center');
 		await pick(user, 'Choose logo color', 'Accent + ink');
-		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/mark\.svg bottom-center accent-ink title"/));
-		// The file row shows the file alone, and editing it keeps the words.
+		await logoLineIs('./brand/mark.svg bottom-center accent-ink title');
+	});
+
+	it('the Logo field shows the file alone, and editing it after a color pick keeps every word', async () => {
+		const { user, field } = await openLogoRows('./brand/mark.svg bottom-center title');
+		await pick(user, 'Choose logo color', 'Accent + ink');
+		await logoLineIs('./brand/mark.svg bottom-center accent-ink title');
 		expect(field).toHaveValue('./brand/mark.svg');
-		await user.clear(field);
-		await user.paste('./brand/other.svg');
-		await user.tab();
-		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/other\.svg bottom-center accent-ink title"/));
-		expect(source()).not.toMatch(/logo-finish/);
-		expect(source()).not.toMatch(/logo-on|logo-at|logo-color/);
+		await writeLogoFile(user, field, './brand/other.svg');
+		await logoLineIs('./brand/other.svg bottom-center accent-ink title');
+	});
+
+	it('in a deck that opened with no logo, the file can be edited again and a placement keeps the new one', async () => {
+		const { user, field } = await openLogoRows();
+		await writeLogoFile(user, field, './brand/mark.svg');
+		await writeLogoFile(user, field, './brand/other.svg');
+		await logoLineIs('./brand/other.svg');
+		await pick(user, 'Choose logo placement', 'Bottom center');
+		await logoLineIs('./brand/other.svg bottom-center');
 	});
 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {

@@ -259,8 +259,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 	});
 }
 
-// A phone held sideways shows the slide alone, so turning it back builds Compose anew behind the Preview. It was framed before
-// the room under the last slide was measured, and stopped 70px short of it.
+// A phone held sideways shows the slide alone; Compose stays behind it, laid out at the sideways size (#4792). The slide picked
+// before the turn is still the one it opens on. (When a turn built Compose anew, it stopped 70px short of the last slide.)
 test.describe('a phone', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 	test('Compose opens on the last slide after the phone was turned and turned back @mobile @webkit-phone @gecko', async ({ page }) => {
@@ -269,7 +269,8 @@ test.describe('a phone', () => {
 		await page.locator('button[aria-label="Preview"]:visible').first().click();
 		await railButtons(page).nth(11).click();
 		await page.setViewportSize({ width: 844, height: 390 });
-		await expect(page.locator('#studio-pane-editor .cs-host')).toHaveCount(0);
+		await expect(page.locator('#studio-pane-editor .cs-host')).toBeHidden();
+		await expect(page.locator('main[data-cinema-stage]')).toBeVisible();
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.locator(`button[aria-label="${COMPOSE}"]:visible`).first().click();
 		await expect(page.locator('#studio-pane-editor .cs-host')).toBeVisible();

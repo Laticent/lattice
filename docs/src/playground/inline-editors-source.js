@@ -9,7 +9,8 @@
 // vitest swaps this file for inline-editors-source.vitest.js (docs/vitest.config.ts): the same module, from the source.
 
 import { chunkLoadMessage } from '@/lib/chunk-load';
-import { engineBase, sameOriginAsset } from '@/lib/engine-base';
+import { sameOriginAsset } from '@/lib/engine-base';
+import { engineModuleBase, withSecondFolder } from '@/lib/engine-module';
 import { preloadEntry } from '@/lib/ensure-charts';
 
 /* global __FEYBON_ASSET_BASE__ */
@@ -24,12 +25,12 @@ let loading = null;
  */
 export function loadInlineEditors() {
 	loading ??= (async () => {
-		const base = engineBase() ?? __FEYBON_ASSET_BASE__;
+		const base = engineModuleBase() ?? __FEYBON_ASSET_BASE__;
 		const url = sameOriginAsset(base, 'esm/inline-editors.js');
 		try {
 			if (!url) throw new Error(`the pill editor's kernels are not an asset of this page: ${base}esm/inline-editors.js`);
 			void preloadEntry(base, 'inline-editors.js');
-			const mod = await import(/* @vite-ignore */ url.href);
+			const mod = await withSecondFolder(url.href, (href) => import(/* @vite-ignore */ href));
 			return mod.default ?? mod;
 		} catch (cause) {
 			loading = null;

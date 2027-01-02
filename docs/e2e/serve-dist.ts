@@ -1,6 +1,6 @@
 import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,10 +41,12 @@ const MIME: Record<string, string> = {
  *  `host`: answer as https://feybon.studio does (docs/public/_headers): `/_astro/` files are kept for good and a missing file
  *  is a 404 no cache keeps. `gone` names the files that host does not have yet, `page` edits a page on its way out. */
 export interface Host {
-	gone: (url: URL) => boolean;
+	gone: (url: URL, req: IncomingMessage) => boolean;
 	page?: (html: string, url: URL) => string;
 	/** False: only the service worker keeps files, so every load of a page goes through it. */
 	keeps?: boolean;
+	/** Where the host sends a request on to, for one it does not answer itself. */
+	redirect?: (url: URL) => string | undefined;
 }
 export const PROBE_HEADER = 'x-feybon-probe';
 export function serveDist(root = DIST, editWorker?: (source: string) => string, host?: Host): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
@@ -56,7 +58,9 @@ export function serveDist(root = DIST, editWorker?: (source: string) => string, 
 			const pathname = decodeURIComponent(url.pathname);
 			hits.push(pathname);
 			if (req.headers[PROBE_HEADER]) probes.push(pathname);
-			if (host?.gone(url)) throw new Error('not on this host yet');
+			const elsewhere = host?.redirect?.(url);
+			if (elsewhere) return void res.writeHead(302, { location: elsewhere, 'cache-control': 'no-store' }).end();
+			if (host?.gone(url, req)) throw new Error('not on this host yet');
 			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
 			let file = join(root, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');

@@ -14,9 +14,10 @@ import { seeded } from '@/test/seeded';
 import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
+import { MAX_DECK_BYTES } from './deck-size';
 import { followBus } from './follow-bus';
-import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
-import { endSaved, NO_RECORDS, takeLiveIntent } from './live-store';
+import type { Click, LiveDeps, LiveFinish, LiveHost, LiveShell, LiveTheme, Placer } from './live-store';
+import { endSaved, NO_RECORDS, readSealedJoin, storeSealedJoin, takeLiveIntent } from './live-store';
 import { getHostPrivateKey, putHostPrivateKey } from './secret-box';
 import { editOf } from './text-carry';
 
@@ -68,7 +69,7 @@ vi.mock('@/lib/tavola', async (importOriginal) => {
 	return { ...real, createSession: (o: Parameters<typeof real.createSession>[0]) => real.createSession({ handoffGraceMs: 300, hostPollMs: 100, ...o }) };
 });
 
-const { LiveController } = await import('./live-controller');
+const { LiveController, roomIn } = await import('./live-controller');
 const { liveSourceBridge } = await import('./live-source-bridge');
 type Ctl = InstanceType<typeof LiveController>;
 // Every controller a test makes is disposed after it. Follow's bus is shared by the whole page (as it is in the
@@ -1152,6 +1153,100 @@ describe('what you share (2026-10-12)', () => {
 		return { ...t, copies };
 	}
 
+	// #4874: a change over the limit went to nobody, nor did anything built on it. It is refused before it goes in.
+	describe('a change that is too big for the session', () => {
+		const NOTE = "That's too big for a live session (over 15 MB). It wasn't added.";
+		const huge = 'x'.repeat(MAX_DECK_BYTES);
+		it('pasted into the editor: not added, said so, and the session goes on', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const view = new EditorView({ state: EditorState.create({ doc: before, extensions: [t.h.collab()?.extension ?? []] }), parent: document.body });
+			view.dispatch({ changes: { from: 0, insert: huge } });
+			expect(t.y.toString().length).toBe(before.length);
+			expect(view.state.doc.length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			view.dispatch({ changes: { from: 0, insert: 'A' } });
+			expect(t.y.toString()).toBe(`A${before}`);
+			view.destroy();
+		});
+		it('from any other writer of the Studio: the same', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			expect(t.h.collab()?.write(before, before + huge)).toBe(false);
+			expect(t.y.toString().length).toBe(before.length);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			expect(t.h.collab()?.write(before, `${before}small\n`)).toBe(true);
+		});
+		it('a deck that is too big already still starts, and takes typing and shrinking but no paste', async () => {
+			const source = huge + huge.slice(0, 1);
+			const h = new Made(shell().host, deps('host-deck', { source }));
+			h.actions.start('Sam');
+			await until(() => h.view().status === 'live', h);
+			expect(h.collab()?.write(source, `${source}y`)).toBe(true);
+			expect(h.collab()?.write(`${source}y`, `${source}y${'z'.repeat(2000)}`), 'a paste').toBe(false);
+			expect(h.collab()?.write(`${source}y`, 'small')).toBe(true);
+		});
+		it('deleted text takes no room: a guest who joins after large edits gets the deck', async () => {
+			const t = await typingHost();
+			const told: string[] = [];
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).notifySticky = (m) => {
+				told.push(m);
+				return () => {};
+			};
+			const write = t.h.collab()?.write;
+			for (const c of 'abc') expect(write?.(t.y.toString(), c.repeat(6_000_000))).toBe(true);
+			const { g } = await guestOf(t.h, 'Amina');
+			// biome-ignore lint/suspicious/noExplicitAny: the guest's shared text.
+			expect((g as any).rt.ytext.length).toBe(6_000_000);
+			expect(told).toEqual([]);
+		});
+		it('undo does not bring back more than there is room for by now', async () => {
+			const t = await typingHost();
+			const write = t.h.collab()?.write;
+			const a = 'a'.repeat(9_000_000);
+			expect(write?.(t.y.toString(), a)).toBe(true);
+			// biome-ignore lint/suspicious/noExplicitAny: the session's undo.
+			(t.h as any).rt.um.stopCapturing();
+			expect(write?.(a, 'small')).toBe(true);
+			const theirs = t.peer((y) => y.insert(y.length, 'b'.repeat(9_000_000)));
+			expect(t.h.collab()?.undo(), 'answered: the notice says why, not "nothing to undo"').toBe(true);
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.notes.at(-1)).toBe(NOTE);
+			t.peer((y) => y.delete(5, y.length - 5));
+			expect(t.h.collab()?.undo()).toBe(true);
+			expect(t.y.length).toBe(9_000_000);
+		});
+		it('measures the whole text once, not at every key', () => {
+			const y = new Y.Doc().getText('source');
+			const fits = roomIn(y);
+			y.insert(0, 'x'.repeat(MAX_DECK_BYTES / 2));
+			let measured = 0;
+			y.toString = () => {
+				measured++;
+				return Y.Text.prototype.toString.call(y);
+			};
+			for (let i = 0; i < 50; i++) {
+				expect(fits('A', () => '')).toBe(true);
+				y.insert(i, 'A');
+			}
+			expect(measured).toBe(1);
+			const most = 'y'.repeat(MAX_DECK_BYTES);
+			expect(fits(most, () => '')).toBe(false);
+			expect(fits(most, () => y.toString()), 'in place of all of it').toBe(true);
+		});
+		it('counts bytes, not letters, and always lets text out', async () => {
+			const t = await typingHost();
+			const before = t.y.toString();
+			const wide = '\u4e00'.repeat(Math.floor(MAX_DECK_BYTES / 3));
+			expect(t.h.collab()?.write(before, before + wide)).toBe(false);
+			const most = wide.slice(before.length);
+			expect(t.h.collab()?.write(before, before + most)).toBe(true);
+			expect(t.h.collab()?.write(before + most, before)).toBe(true);
+			expect(t.y.toString()).toBe(before);
+		});
+	});
+
 	describe('a text no writer sent, from an editor that has lost its link', () => {
 		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {
 			const t = await keepingCopies();
@@ -1198,7 +1293,10 @@ describe('what you share (2026-10-12)', () => {
 			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 			const shell = (t.h as any).host as LiveHost;
 			shell.keepCopy = () => undefined;
-			shell.notifySticky = (_m, o) => offers.push(o);
+			shell.notifySticky = (_m, o) => {
+				offers.push(o as (typeof offers)[number]);
+				return () => {};
+			};
 			const copied: string[] = [];
 			let refuse = true;
 			vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: (s: string) => (refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(void copied.push(s))) } });
@@ -1392,7 +1490,10 @@ describe('what you share (2026-10-12)', () => {
 				if (how === 'throws') throw new Error('Maximum update depth exceeded');
 				return undefined;
 			};
-			shell.notifySticky = (m) => offers.push(m);
+			shell.notifySticky = (m) => {
+				offers.push(m);
+				return () => {};
+			};
 			const was = t.key();
 			t.cut();
 			t.clash('c');
@@ -1941,6 +2042,92 @@ describe('LiveController: the session look', () => {
 		await until(() => told.length > 0 && g.view().status !== 'live', reloaded, g);
 		expect(told, 'the guest was not told').toContain('The host ended the session, but your copy of the deck stays.');
 		reloaded.dispose();
+	});
+
+	// They may be looking at the speaker, and nothing else on the screen says why the session is gone.
+	it.each(['another session starts', 'another deck opens'])('the notice that the session is over stays until it is closed, and is gone once %s', async (what) => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const up = new Set<string>();
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		((g as any).host as LiveHost).notifySticky = (m) => {
+			up.add(m);
+			return () => void up.delete(m);
+		};
+		h.leaveNow();
+		await until(() => g.view().status !== 'live', h, g);
+		expect([...up]).toEqual(['The host ended the session, but your copy of the deck stays.']);
+		expect(notes, 'not as a passing notice too').not.toContain('The host ended the session, but your copy of the deck stays.');
+		// Ended just as they got in: the Studio shows the shared deck only now. That is not leaving it.
+		g.update(deps('shared-deck'));
+		expect([...up], 'the join itself closed it').toHaveLength(1);
+		if (what === 'another deck opens') g.update(deps('other-deck', { source: '# Another deck\n' }));
+		else {
+			g.actions.start('Amina');
+			await until(() => g.view().status === 'live', g);
+		}
+		expect([...up], 'it would read as news about this one').toEqual([]);
+	});
+
+	it('the Studio closes that notice by itself only while it is the one up', async () => {
+		const { openController } = await import('./live-controller');
+		const { notifySticky } = await import('@/lib/notify');
+		const c = openController({ current: { ...shell().host, ...deps('a-deck') } as unknown as LiveShell }, () => {});
+		// biome-ignore lint/suspicious/noExplicitAny: the real host, with the Studio's own notices.
+		const host = (c as any).host as LiveHost;
+		const open = () => (globalThis as { __feybonNotices?: { message: string; open: boolean }[] }).__feybonNotices?.filter((n) => n.open).map((n) => n.message);
+		const close = host.notifySticky?.('The session is over.', {});
+		expect(host.stickyLive?.()).toBe(true);
+		close?.();
+		expect(host.stickyLive?.()).toBe(false);
+		const late = host.notifySticky?.('The session is over.', {});
+		notifySticky("Couldn't save a deck.", {});
+		late?.();
+		expect(open(), 'the later one stays').toContain("Couldn't save a deck.");
+		close?.();
+		expect(host.stickyLive?.()).toBe(true);
+		c.dispose();
+	});
+
+	it.each(['text that reached nobody', 'a notice from the rest of the Studio'])('the notice that the session is over does not take the place of %s', async (what) => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const waits: string[] = [];
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		((g as any).host as LiveHost).notifySticky = (m) => {
+			waits.push(m);
+			return () => {};
+		};
+		// biome-ignore lint/suspicious/noExplicitAny: text that could go neither into the session nor into a copy.
+		if (what === 'text that reached nobody') (g as any).unsaved.push({ text: 'mine' });
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
+		else ((g as any).host as LiveHost).stickyLive = () => true;
+		h.leaveNow();
+		await until(() => g.view().status !== 'live', h, g);
+		expect(notes).toContain('The host ended the session, but your copy of the deck stays.');
+		expect(waits).toEqual([]);
+	});
+
+	// The guest's own reload, this time: there is nothing live on their screen yet, and the join window only closed.
+	it('a guest whose reload is not back when the host ends it is told once it is', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const join = readSealedJoin() as string;
+		g.dispose();
+		await settle(h);
+		h.leaveNow();
+		storeSealedJoin(join); // the guest's own tab still has it: everyone here shares one browser's storage
+		const sh = shell();
+		const back = new Made(sh.host, deps('guest-deck'));
+		await back.resume();
+		expect(back.lobby(), 'witness: the reload brings them back to the join window').toBeTruthy();
+		await until(() => sh.notes.length > 0, back);
+		expect(sh.notes).toEqual(['The host has ended this session.']);
+		expect(back.lobby()).toBeNull();
+		back.dispose();
 	});
 
 	/** A hosted session with guests in it, whose host reloaded and ended it before it was back. */

@@ -19,6 +19,9 @@ picture Feybon's old header readers got wrong (engineering/decisions/2026-11-13-
 | `canoe-turned.png` | `canoe.jpg` at 480×300, stored a quarter turn anticlockwise, 128 colors | a PNG `eXIf` chunk with Orientation 6 |
 | `canoe.avif` | `canoe.jpg` | an AVIF |
 
+`picture-types/` holds one small file of each kind an export must carry, for `examples/every-picture-type.md`. The logos are the sample
+logos of `lib/samples/` drawn in one ink; `*-holding-*.svg` wraps that picture in an SVG. The photos are `canoe.jpg` and `mug.jpg` at 800×500.
+
 `getting-started/` holds real screenshots of the Studio for `examples/getting-started.md`, captured from this repo's own
 docs site (`astro dev`) on a fresh browser profile at 1440 × 900, three pixels to the point, then cropped to the part each
 slide is about.

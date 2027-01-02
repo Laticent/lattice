@@ -780,6 +780,10 @@
     "name": "Tap Away",
     "line": "Closes an open list on a tap outside."
   },
+  "tap-wobble": {
+    "name": "Tap Wobble",
+    "line": "Lets a tap that moves a little still press the button."
+  },
   "toast-reach": {
     "name": "Toast Reach",
     "line": "Keeps toasts off your buttons."

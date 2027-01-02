@@ -10,12 +10,13 @@ import { installMemoryStorage } from '@/test/memory-storage';
 import { noticeTexts } from '@/test/notices';
 import { deckUndoSettled, hydrate, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
-import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
+import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault, settleStorage } from './deck-vault-move';
 import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, sourceToOpen, stageDeckDelete, stagedDecks, textAwaited } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, createDeck, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, freeStagedDeck, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, sourceToOpen, stageDeckDelete, stagedAt, stagedDecks, textAwaited } from './studio-store';
+import { saveSharedCopy } from './use-deck-wait';
 
 const mem = installMemoryStorage();
 
@@ -43,7 +44,7 @@ function seedLegacy() {
 }
 const pack = (label: string) => async () => new Blob([`zip:${label}`]);
 /** Run the move, calling `after(text, n)` each time deck-a's copy is written (try `n`, from 1), before its swap. */
-async function moveWith(after: (text: string, n: number) => unknown) {
+async function moveWith<T = Awaited<ReturnType<typeof moveDecksIntoVault>>>(after: (text: string, n: number) => unknown, move = () => moveDecksIntoVault({ pack: pack('today') }) as Promise<T>): Promise<T> {
 	const real = DeckVault.prototype.moveIn;
 	let n = 0;
 	DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
@@ -52,7 +53,7 @@ async function moveWith(after: (text: string, n: number) => unknown) {
 		return back;
 	};
 	try {
-		return await moveDecksIntoVault({ pack: pack('today') });
+		return await move();
 	} finally {
 		DeckVault.prototype.moveIn = real;
 	}
@@ -770,6 +771,30 @@ describe('a move that leaves decks behind says why (#33)', () => {
 			seedLegacy();
 			expect(await moveWith((text, n) => n <= saves && typeInto('deck-a', text, `- save ${n}\n`))).toMatchObject(want);
 			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(saves === 3); // left in its key only past the third try
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it('a deck typed in at every try moves when the typing pauses, not at the next start', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			seedLegacy();
+			mem.set(DECK_BACKUP_KEY, '1');
+			let pauses = 0;
+			const typing = async () => {
+				// Still typing in the first pause: no round of the move then.
+				if (++pauses === 1) typeInto('deck-a', JSON.parse(mem.get(SRC_PREFIX + 'deck-a') as string), '- and on\n');
+			};
+			let tries = 0;
+			await moveWith((text, n) => {
+				tries = n;
+				if (n <= 3) typeInto('deck-a', text, `- save ${n}\n`);
+			}, () => settleStorage(typing));
+			expect([pauses, tries]).toEqual([2, 4]);
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
+			expect(await (await vault.read(deckPath('deck-a'))).text()).toBe(`${deckA}- save 1\n- save 2\n- save 3\n- and on\n`);
+			expect(warn.mock.calls.flat().join()).toContain('when the typing pauses');
 		} finally {
 			warn.mockRestore();
 		}
@@ -1913,6 +1938,81 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 });
 
 describe('saving', () => {
+	it('a live session puts a slide back in this browser’s copy, and it is edited at once: it is there once (#4884)', async () => {
+		await vaultOnDeckA();
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const edited = back.replace('# Two\n', '# Two\n\nA word more.\n');
+		saveSharedCopy('deck-a', back, () => {});
+		saveSource('deck-a', edited, { fromShell: true });
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(edited);
+	});
+	it('its save fails, another device deletes the deck and brings it back: this tab lists it again, and shows what changes there', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-back-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const ids = () => loadDeckList().map((d) => d.id);
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			expect(ids()).toContain('d');
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSource('d', `${deckA}\nNot saved.\n`, { fromShell: true });
+			await deckVaultSettled();
+			a.write = real;
+			await new DeckVault({ vault: b, slot: 1 }).remove('d');
+			await expect.poll(ids).not.toContain('d');
+			const back = new DeckVault({ vault: b, slot: 1 });
+			await back.save('d', '', deckA);
+			await expect.poll(ids).toContain('d');
+			// Nothing unsaved is on the screen now, so the next change from there shows at once.
+			await back.save('d', deckA, `${deckA}\nFrom there.\n`);
+			await expect.poll(() => loadSource('d')).toContain('From there.');
+		} finally {
+			await a.close?.();
+			await b.close?.();
+		}
+	});
+	it('its save fails and another tab saves the deck: the slide stays on the screen, and the next save keeps both', async () => {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const name = `deck-vault-save-failed-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(name) });
+		const back = `${deckA}\n---\n\n# Two\n\nBody two.\n`;
+		const theirs = deckA.replace('- one\n', '- one\n- from another tab\n');
+		const readDeck = vi.spyOn(DeckVault.prototype, 'readDeck');
+		try {
+			await new DeckVault({ vault: b, slot: 1 }).save('d', '', deckA);
+			pinStudioVault(a as never);
+			reload();
+			await decksReady();
+			const real = a.write.bind(a);
+			a.write = (() => Promise.reject(new DOMException('full', 'QuotaExceededError'))) as never;
+			saveSharedCopy('d', back, () => {});
+			await deckVaultSettled();
+			a.write = real;
+			const heard: string[] = [];
+			onDeckMerged(({ text: t }) => heard.push(t));
+			readDeck.mockClear();
+			await new DeckVault({ vault: b, slot: 1 }).save('d', deckA, theirs);
+			// This tab's shelf reads the other tab's save, and its own handler has run once the read has settled.
+			await expect.poll(() => readDeck.mock.results.length).toBeGreaterThan(0);
+			for (const r of readDeck.mock.results) await r.value;
+			await handOff();
+			expect(heard.filter((t) => !t.includes('# Two'))).toEqual([]);
+			saveSource('d', `${back}\nMore.\n`, { fromShell: true });
+			await deckVaultSettled();
+			expect(await (await b.read(deckPath('d'))).text()).toBe(`${back}\nMore.\n`.replace('- one\n', '- one\n- from another tab\n'));
+		} finally {
+			readDeck.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		}
+	});
 	it('a new deck goes to the vault once the tab knows it has one, and reads back after a reload', async () => {
 		mem.set(INDEX, JSON.stringify([{ id: 'n1', title: 'N', builtin: false }]));
 		await decksReady();
@@ -2204,6 +2304,265 @@ describe('the move-back (DECK_DIRECTION = local)', () => {
 	});
 });
 
+describe('a deleted deck stays deleted when its files do not reach the Trash', () => {
+	// The purge forgot the delete first and removed the files after: a vault that refused the remove (a full disk), or a
+	// tab closed in between, left a file nobody had marked as deleted, and the next boot listed the deck again.
+	const ids = () => loadDeckList().map((d) => d.id);
+	const inTrash = async (id: string) => ((await shelfEngine()) as DeckVault).trashed(id);
+	async function vaultDecks() {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await deckVaultSettled();
+		await decksReady();
+	}
+	/** The vault refuses every remove until the returned function is called. */
+	function refuseRemoves(): () => void {
+		const remove = vault.remove.bind(vault);
+		vault.remove = (async () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		}) as never;
+		const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		return () => {
+			vault.remove = remove;
+			warned.mockRestore();
+		};
+	}
+
+	it('refused by the vault: off the list after a reload, still in Deleted, and the next purge finishes it', async () => {
+		await vaultDecks();
+		const mend = refuseRemoves();
+		stageDeckDelete('deck-a');
+		let gone = 0;
+		expect(purgeDeckDelete('deck-a', undefined, () => gone++)).toBe(true);
+		await deckVaultSettled();
+		expect(gone, 'its photos and undo history wait for its files').toBe(0);
+		reload();
+		await decksReady();
+		expect(ids()).not.toContain('deck-a');
+		expect(stagedDecks().map((s) => s.id)).toEqual(['deck-a']);
+		mend();
+		expect(purgeDeckDelete('deck-a', undefined, () => gone++)).toBe(true);
+		await deckVaultSettled();
+		expect(gone).toBe(1);
+		expect(stagedDecks()).toEqual([]);
+		expect(await inTrash('deck-a')).toContain(deckPath('deck-a'));
+		reload();
+		await decksReady();
+		expect(ids()).not.toContain('deck-a');
+	});
+
+	it('the tab closes while the remove is under way: the next boot does not list it, and finishes the delete', async () => {
+		const files = { blobs: memoryBlobs(), index: memoryIndex() };
+		const openTab = async () => {
+			vault = await openVault({ ...files, locks: memoryLocks(), channel: new BroadcastChannel(`deleted-${channels++}`) });
+			pinStudioVault(vault as never);
+			reload();
+		};
+		await openTab();
+		await vaultDecks();
+		let asked = false;
+		vault.remove = (() => {
+			asked = true;
+			return new Promise(() => {}); // the tab is gone before the vault answers
+		}) as never;
+		stageDeckDelete('deck-a');
+		purgeDeckDelete('deck-a');
+		await expect.poll(() => asked).toBe(true);
+		await openTab(); // the closed tab's locks went with it; the stored files did not
+		await decksReady();
+		expect(ids()).not.toContain('deck-a');
+		expect(purgeDeckDelete('deck-a')).toBe(true);
+		await deckVaultSettled();
+		expect(stagedDecks()).toEqual([]);
+		expect(await inTrash('deck-a')).toContain(deckPath('deck-a'));
+	});
+
+	it('restored from Deleted after a refused purge, it has lost its mark for good', async () => {
+		await vaultDecks();
+		const mend = refuseRemoves();
+		stageDeckDelete('deck-a');
+		const t = stagedAt('deck-a');
+		purgeDeckDelete('deck-a');
+		await deckVaultSettled();
+		mend();
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		expect(loadSource('deck-a')).toBe(deckA);
+		expect(purgeDeckDelete('deck-a', t), 'the old timer').toBe(false);
+		expect(purgeDeckDelete('deck-a'), 'a boot').toBe(false);
+		await deckVaultSettled();
+		reload();
+		await decksReady();
+		expect(ids()).toContain('deck-a');
+		expect(loadSource('deck-a')).toBe(deckA);
+		expect(stagedDecks()).toEqual([]);
+	});
+
+	it('back on the list with its stage still stored (the write that ends one was refused): no purge deletes it', async () => {
+		await vaultDecks();
+		const index = mem.get(INDEX) as string;
+		stageDeckDelete('deck-a');
+		mem.set(INDEX, index);
+		expect(purgeDeckDelete('deck-a')).toBe(false);
+		await deckVaultSettled();
+		expect(stagedDecks()).toEqual([]);
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+		expect(ids()).toContain('deck-a');
+	});
+
+	/** This tab's purge of deck A claimed, its remove waiting for the deck's lock. Returns what lets it go. */
+	async function purgeWaiting(): Promise<() => Promise<void>> {
+		await vaultDecks();
+		const dv = (await shelfEngine()) as DeckVault;
+		let go!: () => void;
+		const held = dv.withDeckLock('deck-a', () => new Promise<void>((r) => (go = r)));
+		await expect.poll(() => go).toBeTruthy();
+		stageDeckDelete('deck-a');
+		purgeDeckDelete('deck-a');
+		return async () => {
+			go();
+			await held;
+			await deckVaultSettled();
+		};
+	}
+
+	it('once a purge has claimed it, no tab puts it back from its stage: a Restore takes it from the Trash', async () => {
+		const go = await purgeWaiting();
+		await expect.poll(() => mem.get('feybon-studio-staged-deletes')).toContain('"moving":1'); // stored, for every tab
+		expect(restoreDeckDelete('deck-a')).toBe(false);
+		expect(ids()).not.toContain('deck-a');
+		await go();
+		expect(stagedDecks()).toEqual([]);
+		expect(await inTrash('deck-a')).toContain(deckPath('deck-a'));
+	});
+
+	it('claimed by a tab that closed: a Restore waits for nobody, frees it and puts it back', async () => {
+		await vaultDecks();
+		stageDeckDelete('deck-a');
+		mem.set('feybon-studio-staged-deletes', (mem.get('feybon-studio-staged-deletes') as string).replace('"moving":0', '"moving":1'));
+		expect(restoreDeckDelete('deck-a')).toBe(false);
+		await freeStagedDeck('deck-a');
+		expect(restoreDeckDelete('deck-a')).toBe(true);
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+		expect(ids()).toContain('deck-a');
+	});
+
+	it('a Restore waits for a purge that still has saves to land, and a stale read of the claim does not undo it', async () => {
+		const go = await purgeWaiting();
+		await expect.poll(() => mem.get('feybon-studio-staged-deletes')).toContain('"moving":1');
+		const stale = mem.get('feybon-studio-staged-deletes') as string;
+		let freed = false;
+		const free = (async () => {
+			const io = await import('./deck-shelf-io');
+			expect(await io.movedToTrash('deck-a')).toBe(true);
+			freed = true;
+		})();
+		await Promise.resolve();
+		expect(freed).toBe(false);
+		await go();
+		await free;
+		mem.set('feybon-studio-staged-deletes', stale); // what another tab may still read after the purge
+		await freeStagedDeck('deck-a');
+		expect(stagedDecks(), 'the vault decides: it is in the Trash, not free to restore from its stage').toEqual([]);
+		expect(restoreDeckDelete('deck-a')).toBe(false);
+	});
+
+	it('freed and restored elsewhere before the remove got the deck\'s lock: its files stay', async () => {
+		const index = mem.get(INDEX);
+		const go = await purgeWaiting();
+		const shelved = index ?? JSON.stringify([...loadDeckList().map((d) => ({ id: d.id, title: d.title, builtin: false, vault: true })), { id: 'deck-a', title: 'Alpha', builtin: false, vault: true }]);
+		await expect.poll(() => mem.get('feybon-studio-staged-deletes')).toContain('"moving":1');
+		mem.set(INDEX, shelved); // the other tab's Restore: on the list, no stage
+		mem.delete('feybon-studio-staged-deletes');
+		await go();
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+		expect(await inTrash('deck-a')).toEqual([]);
+		expect(ids()).toContain('deck-a');
+	});
+
+	it('the claim needs no more room than the delete did', async () => {
+		const go = await purgeWaiting();
+		const size = mem.get('feybon-studio-staged-deletes')?.length; // the claim comes a moment later
+		expect(mem.get('feybon-studio-staged-deletes')).toContain('"moving":0');
+		await expect.poll(() => mem.get('feybon-studio-staged-deletes')).toContain('"moving":1');
+		expect(mem.get('feybon-studio-staged-deletes')?.length).toBe(size);
+		await go();
+	});
+
+	it('every deck deleted, then a new one made inside the Undo window: none of them comes back', async () => {
+		await decksReady();
+		saveSource('welcome', '# My words\n');
+		await deckVaultSettled();
+		for (const d of loadDeckList()) if (d.id !== 'welcome') stageDeckDelete(d.id);
+		stageDeckDelete('welcome');
+		expect(loadDeckList().length, 'there is always a deck to open').toBeGreaterThan(0);
+		const made = createDeck('Fresh');
+		expect(ids()).toEqual([made.id]);
+		for (const d of stagedDecks()) purgeDeckDelete(d.id);
+		await deckVaultSettled();
+		reload();
+		await decksReady();
+		expect(ids()).toEqual([made.id]);
+		expect(await inTrash('welcome')).toContain(deckPath('welcome'));
+	});
+
+	it('Delete everything while a purge is under way leaves no text behind', async () => {
+		await decksReady();
+		saveSource('welcome', '# Secret\n');
+		await deckVaultSettled();
+		stageDeckDelete('welcome');
+		purgeDeckDelete('welcome');
+		clearAllDecks();
+		await deckVaultSettled();
+		expect(await exists(deckPath('welcome'))).toBe(false);
+		reload();
+		await decksReady();
+		expect(loadSource('welcome')).toBeNull();
+	});
+
+	it('Delete everything just after a purge of an unedited built-in puts nothing in the Trash', async () => {
+		await decksReady();
+		stageDeckDelete('welcome');
+		purgeDeckDelete('welcome');
+		clearAllDecks();
+		await deckVaultSettled();
+		expect(await inTrash('welcome')).toEqual([]);
+	});
+
+	it('a built-in that was the last deck listed goes to the Trash, refused once or not', async () => {
+		await decksReady();
+		saveSource('welcome', '# My words\n');
+		await deckVaultSettled();
+		for (const d of loadDeckList()) if (d.id !== 'welcome') stageDeckDelete(d.id);
+		stageDeckDelete('welcome');
+		const mend = refuseRemoves();
+		purgeDeckDelete('welcome');
+		await deckVaultSettled();
+		mend();
+		reload();
+		await decksReady();
+		expect(loadSource('welcome'), 'the edit is not back').toBeNull();
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe('# My words\n');
+		expect(await exists(deckPath('welcome'))).toBe(false);
+	});
+
+	it('a built-in restored after its text landed and its remove was refused: the next edit does not double the text', async () => {
+		await decksReady();
+		const shipped = deckSource(DECKS.find((d) => d.id === 'welcome') as (typeof DECKS)[number]);
+		stageDeckDelete('welcome');
+		const mend = refuseRemoves();
+		purgeDeckDelete('welcome');
+		await deckVaultSettled();
+		mend();
+		expect(restoreDeckDelete('welcome')).toBe(true);
+		expect(loadSource('welcome')).toBe(shipped);
+		expect(saveSource('welcome', `${shipped}\n- mine\n`, { fromShell: true })).toBe(true);
+		await deckVaultSettled();
+		expect(await text(deckPath('welcome'))).toBe(`${shipped}\n- mine\n`);
+	});
+});
+
 describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A")', () => {
 	// An unedited built-in has no file in the vault, so its delete used to leave nothing in the Trash, and Deleted could
 	// never bring it back. Its purge now writes its text first, and the remove sends it to the Trash like any deck.
@@ -2269,21 +2628,25 @@ describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A
 		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(edited);
 	});
 
-	it('a text write that fails still finishes the delete: nothing half-deleted, nothing thrown', async () => {
+	it('a text write that fails keeps it in Deleted, off the list, and the next purge sends it to the Trash', async () => {
 		await decksReady();
-		const hung = vault.write.bind(vault);
+		const write = vault.write.bind(vault);
 		vault.write = (async () => {
 			throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
 		}) as never;
-		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		stageDeckDelete('welcome');
 		expect(purgeDeckDelete('welcome')).toBe(true);
 		await deckVaultSettled();
-		vault.write = hung;
+		vault.write = write;
 		expect(entryOf('welcome')).toBeUndefined();
+		expect(stagedDecks().map((s) => s.id)).toEqual(['welcome']);
+		expect(warned).toHaveBeenCalledWith(expect.stringContaining('stays in Deleted'), expect.anything());
+		warned.mockRestore();
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
 		expect(stagedDecks()).toEqual([]);
-		expect(errors).toHaveBeenCalled();
-		errors.mockRestore();
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(deckSource(welcome()));
 	});
 
 	it('Delete everything drops a staged built-in: its late purge writes nothing to the Trash', async () => {
