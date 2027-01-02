@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 127584,
+	"bytes": 129888,
 	"lines": [
 		{
 			"key": "0881344cb3c5",
@@ -199,52 +199,59 @@
 			}
 		},
 		{
-			"key": "1b453bf7c88e",
-			"text": "Three lines of Markdown…",
-			"file": "1b453bf7c88e.mp3",
-			"bytes": 8928,
-			"speechMs": 1423,
+			"key": "b463b40797dd",
+			"text": "A few lines of text…",
+			"file": "b463b40797dd.mp3",
+			"bytes": 11232,
+			"speechMs": 1804,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Three lines of Markdown…",
+						"display": "A few lines of text…",
 						"words": [
 							{
-								"display": "Three",
-								"spoken": "Three",
+								"display": "A",
+								"spoken": "A",
 								"start": 0,
-								"end": 170,
+								"end": 216,
 								"charOffset": 0
+							},
+							{
+								"display": "few",
+								"spoken": "few",
+								"start": 216,
+								"end": 431,
+								"charOffset": 2
 							},
 							{
 								"display": "lines",
 								"spoken": "lines",
-								"start": 170,
-								"end": 510,
+								"start": 431,
+								"end": 863,
 								"charOffset": 6
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 510,
-								"end": 680,
+								"start": 863,
+								"end": 1078,
 								"charOffset": 12
 							},
 							{
-								"display": "Markdown…",
-								"spoken": "Markdown…",
-								"start": 680,
-								"end": 1045,
+								"display": "text…",
+								"spoken": "text…",
+								"start": 1078,
+								"end": 1325,
 								"charOffset": 15
 							}
 						],
 						"start": 0,
-						"end": 1423,
+						"end": 1804,
 						"charOffset": 0
 					}
 				],
-				"duration": 1423
+				"duration": 1804
 			}
 		},
 		{

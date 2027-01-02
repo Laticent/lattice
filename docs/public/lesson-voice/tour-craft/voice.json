@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 567072,
+	"bytes": 568656,
 	"lines": [
 		{
 			"key": "1524c61dfdc6",
@@ -475,11 +475,11 @@
 			}
 		},
 		{
-			"key": "8881c328ccfd",
-			"text": "Coach reads your deck and grades it. Structure, writing, contrast and style, with the weakest slide and the top fixes.",
-			"file": "8881c328ccfd.mp3",
-			"bytes": 45072,
-			"speechMs": 7456,
+			"key": "5be54fa0193d",
+			"text": "Coach reads your deck and grades it. Structure, writing, layout rules and style, with the weakest slide and the top fixes.",
+			"file": "5be54fa0193d.mp3",
+			"bytes": 44208,
+			"speechMs": 7315,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -490,157 +490,164 @@
 								"display": "Coach",
 								"spoken": "Coach",
 								"start": 0,
-								"end": 218,
+								"end": 208,
 								"charOffset": 0
 							},
 							{
 								"display": "reads",
 								"spoken": "reads",
-								"start": 218,
-								"end": 436,
+								"start": 208,
+								"end": 415,
 								"charOffset": 6
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 436,
-								"end": 654,
+								"start": 415,
+								"end": 623,
 								"charOffset": 12
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 654,
-								"end": 872,
+								"start": 623,
+								"end": 831,
 								"charOffset": 17
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 872,
-								"end": 1089,
+								"start": 831,
+								"end": 1038,
 								"charOffset": 22
 							},
 							{
 								"display": "grades",
 								"spoken": "grades",
-								"start": 1089,
-								"end": 1525,
+								"start": 1038,
+								"end": 1454,
 								"charOffset": 26
 							},
 							{
 								"display": "it.",
 								"spoken": "it.",
-								"start": 1525,
-								"end": 1775,
+								"start": 1454,
+								"end": 1692,
 								"charOffset": 33
 							}
 						],
 						"start": 0,
-						"end": 2184,
+						"end": 2082,
 						"charOffset": 0
 					},
 					{
-						"display": "Structure, writing, contrast and style, with the weakest slide and the top fixes.",
+						"display": "Structure, writing, layout rules and style, with the weakest slide and the top fixes.",
 						"words": [
 							{
 								"display": "Structure,",
 								"spoken": "Structure,",
-								"start": 2360,
-								"end": 2827,
+								"start": 2249,
+								"end": 2695,
 								"charOffset": 37
 							},
 							{
 								"display": "writing,",
 								"spoken": "writing,",
-								"start": 3040,
-								"end": 3507,
+								"start": 2898,
+								"end": 3343,
 								"charOffset": 48
 							},
 							{
-								"display": "contrast",
-								"spoken": "contrast",
-								"start": 3720,
-								"end": 4156,
+								"display": "layout",
+								"spoken": "layout",
+								"start": 3546,
+								"end": 3754,
 								"charOffset": 57
+							},
+							{
+								"display": "rules",
+								"spoken": "rules",
+								"start": 3754,
+								"end": 4169,
+								"charOffset": 64
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4156,
-								"end": 4374,
-								"charOffset": 66
+								"start": 4169,
+								"end": 4377,
+								"charOffset": 70
 							},
 							{
 								"display": "style,",
 								"spoken": "style,",
-								"start": 4374,
-								"end": 4623,
-								"charOffset": 70
+								"start": 4377,
+								"end": 4615,
+								"charOffset": 74
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 4836,
-								"end": 5054,
-								"charOffset": 77
+								"start": 4818,
+								"end": 5025,
+								"charOffset": 81
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 5054,
-								"end": 5272,
-								"charOffset": 82
+								"start": 5025,
+								"end": 5233,
+								"charOffset": 86
 							},
 							{
 								"display": "weakest",
 								"spoken": "weakest",
-								"start": 5272,
-								"end": 5708,
-								"charOffset": 86
+								"start": 5233,
+								"end": 5648,
+								"charOffset": 90
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 5708,
-								"end": 5925,
-								"charOffset": 94
+								"start": 5648,
+								"end": 5856,
+								"charOffset": 98
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 5925,
-								"end": 6143,
-								"charOffset": 100
+								"start": 5856,
+								"end": 6064,
+								"charOffset": 104
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 6143,
-								"end": 6361,
-								"charOffset": 104
+								"start": 6064,
+								"end": 6271,
+								"charOffset": 108
 							},
 							{
 								"display": "top",
 								"spoken": "top",
-								"start": 6361,
-								"end": 6579,
-								"charOffset": 108
+								"start": 6271,
+								"end": 6479,
+								"charOffset": 112
 							},
 							{
 								"display": "fixes.",
 								"spoken": "fixes.",
-								"start": 6579,
-								"end": 7047,
-								"charOffset": 112
+								"start": 6479,
+								"end": 6925,
+								"charOffset": 116
 							}
 						],
-						"start": 2360,
-						"end": 7456,
+						"start": 2249,
+						"end": 7315,
 						"charOffset": 37
 					}
 				],
-				"duration": 7456
+				"duration": 7315
 			}
 		},
 		{
@@ -1152,111 +1159,111 @@
 			}
 		},
 		{
-			"key": "79686097b755",
-			"text": "Library holds what you reuse: themes, components, finishes, motions, images, videos and files. You can import a zip to add more.",
-			"file": "79686097b755.mp3",
-			"bytes": 56016,
-			"speechMs": 9267,
+			"key": "c9697d5a4610",
+			"text": "Library holds what you reuse: palettes, layouts, finishes, motions, images, videos and files. You can import a zip to add more.",
+			"file": "c9697d5a4610.mp3",
+			"bytes": 59616,
+			"speechMs": 9882,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Library holds what you reuse: themes, components, finishes, motions, images, videos and files.",
+						"display": "Library holds what you reuse: palettes, layouts, finishes, motions, images, videos and files.",
 						"words": [
 							{
 								"display": "Library",
 								"spoken": "Library",
 								"start": 0,
-								"end": 600,
+								"end": 654,
 								"charOffset": 0
 							},
 							{
 								"display": "holds",
 								"spoken": "holds",
-								"start": 600,
-								"end": 800,
+								"start": 654,
+								"end": 872,
 								"charOffset": 8
 							},
 							{
 								"display": "what",
 								"spoken": "what",
-								"start": 800,
-								"end": 1000,
+								"start": 872,
+								"end": 1090,
 								"charOffset": 14
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 1000,
-								"end": 1200,
+								"start": 1090,
+								"end": 1308,
 								"charOffset": 19
 							},
 							{
 								"display": "reuse:",
 								"spoken": "reuse,",
-								"start": 1200,
-								"end": 1430,
+								"start": 1308,
+								"end": 1558,
 								"charOffset": 23
 							},
 							{
-								"display": "themes,",
-								"spoken": "themes,",
-								"start": 1771,
-								"end": 2201,
+								"display": "palettes,",
+								"spoken": "palettes,",
+								"start": 1931,
+								"end": 2617,
 								"charOffset": 30
 							},
 							{
-								"display": "components,",
-								"spoken": "components,",
-								"start": 2396,
-								"end": 3026,
-								"charOffset": 38
+								"display": "layouts,",
+								"spoken": "layouts,",
+								"start": 2830,
+								"end": 3079,
+								"charOffset": 40
 							},
 							{
 								"display": "finishes,",
 								"spoken": "finishes,",
-								"start": 3221,
-								"end": 3850,
-								"charOffset": 50
+								"start": 3292,
+								"end": 3978,
+								"charOffset": 49
 							},
 							{
 								"display": "motions,",
 								"spoken": "motions,",
-								"start": 4045,
-								"end": 4475,
-								"charOffset": 60
+								"start": 4191,
+								"end": 4659,
+								"charOffset": 59
 							},
 							{
 								"display": "images,",
 								"spoken": "images,",
-								"start": 4670,
-								"end": 5300,
-								"charOffset": 69
+								"start": 4872,
+								"end": 5558,
+								"charOffset": 68
 							},
 							{
 								"display": "videos",
 								"spoken": "videos",
-								"start": 5495,
-								"end": 5895,
-								"charOffset": 77
+								"start": 5771,
+								"end": 6207,
+								"charOffset": 76
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 5895,
-								"end": 6095,
-								"charOffset": 84
+								"start": 6207,
+								"end": 6425,
+								"charOffset": 83
 							},
 							{
 								"display": "files.",
 								"spoken": "files.",
-								"start": 6095,
-								"end": 6524,
-								"charOffset": 88
+								"start": 6425,
+								"end": 6893,
+								"charOffset": 87
 							}
 						],
 						"start": 0,
-						"end": 6900,
+						"end": 7302,
 						"charOffset": 0
 					},
 					{
@@ -1265,66 +1272,66 @@
 							{
 								"display": "You",
 								"spoken": "You",
-								"start": 7061,
-								"end": 7261,
-								"charOffset": 95
+								"start": 7478,
+								"end": 7696,
+								"charOffset": 94
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 7261,
-								"end": 7461,
-								"charOffset": 99
+								"start": 7696,
+								"end": 7914,
+								"charOffset": 98
 							},
 							{
 								"display": "import",
 								"spoken": "import",
-								"start": 7461,
-								"end": 7862,
-								"charOffset": 103
+								"start": 7914,
+								"end": 8350,
+								"charOffset": 102
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 7862,
-								"end": 8062,
-								"charOffset": 110
+								"start": 8350,
+								"end": 8568,
+								"charOffset": 109
 							},
 							{
 								"display": "zip",
 								"spoken": "zip",
-								"start": 8062,
-								"end": 8262,
-								"charOffset": 112
+								"start": 8568,
+								"end": 8786,
+								"charOffset": 111
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 8262,
-								"end": 8462,
-								"charOffset": 116
+								"start": 8786,
+								"end": 9004,
+								"charOffset": 115
 							},
 							{
 								"display": "add",
 								"spoken": "add",
-								"start": 8462,
-								"end": 8662,
-								"charOffset": 119
+								"start": 9004,
+								"end": 9222,
+								"charOffset": 118
 							},
 							{
 								"display": "more.",
 								"spoken": "more.",
-								"start": 8662,
-								"end": 8891,
-								"charOffset": 123
+								"start": 9222,
+								"end": 9472,
+								"charOffset": 122
 							}
 						],
-						"start": 7061,
-						"end": 9267,
-						"charOffset": 95
+						"start": 7478,
+						"end": 9882,
+						"charOffset": 94
 					}
 				],
-				"duration": 9267
+				"duration": 9882
 			}
 		},
 		{
@@ -1784,11 +1791,11 @@
 			}
 		},
 		{
-			"key": "7ee5c3851581",
-			"text": "Version history keeps snapshots of your deck. One is saved before every assistant edit, and you can save your own.",
-			"file": "7ee5c3851581.mp3",
-			"bytes": 41904,
-			"speechMs": 6923,
+			"key": "9b721f4e4255",
+			"text": "Version history keeps snapshots of your deck. One is saved before the assistant’s changes go in, and you can save your own.",
+			"file": "9b721f4e4255.mp3",
+			"bytes": 40752,
+			"speechMs": 6732,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -1799,157 +1806,171 @@
 								"display": "Version",
 								"spoken": "Version",
 								"start": 0,
-								"end": 374,
+								"end": 364,
 								"charOffset": 0
 							},
 							{
 								"display": "history",
 								"spoken": "history",
-								"start": 374,
-								"end": 936,
+								"start": 364,
+								"end": 910,
 								"charOffset": 8
 							},
 							{
 								"display": "keeps",
 								"spoken": "keeps",
-								"start": 936,
-								"end": 1123,
+								"start": 910,
+								"end": 1092,
 								"charOffset": 16
 							},
 							{
 								"display": "snapshots",
 								"spoken": "snapshots",
-								"start": 1123,
-								"end": 1498,
+								"start": 1092,
+								"end": 1457,
 								"charOffset": 22
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 1498,
-								"end": 1685,
+								"start": 1457,
+								"end": 1639,
 								"charOffset": 32
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 1685,
-								"end": 1872,
+								"start": 1639,
+								"end": 1821,
 								"charOffset": 35
 							},
 							{
 								"display": "deck.",
 								"spoken": "deck.",
-								"start": 1872,
-								"end": 2087,
+								"start": 1821,
+								"end": 2029,
 								"charOffset": 40
 							}
 						],
 						"start": 0,
-						"end": 2439,
+						"end": 2371,
 						"charOffset": 0
 					},
 					{
-						"display": "One is saved before every assistant edit, and you can save your own.",
+						"display": "One is saved before the assistant’s changes go in, and you can save your own.",
 						"words": [
 							{
 								"display": "One",
 								"spoken": "One",
-								"start": 2589,
-								"end": 2777,
+								"start": 2518,
+								"end": 2700,
 								"charOffset": 46
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 2777,
-								"end": 2964,
+								"start": 2700,
+								"end": 2882,
 								"charOffset": 50
 							},
 							{
 								"display": "saved",
 								"spoken": "saved",
-								"start": 2964,
-								"end": 3338,
+								"start": 2882,
+								"end": 3246,
 								"charOffset": 53
 							},
 							{
 								"display": "before",
 								"spoken": "before",
-								"start": 3338,
-								"end": 3713,
+								"start": 3246,
+								"end": 3610,
 								"charOffset": 59
 							},
 							{
-								"display": "every",
-								"spoken": "every",
-								"start": 3713,
-								"end": 4274,
+								"display": "the",
+								"spoken": "the",
+								"start": 3610,
+								"end": 3792,
 								"charOffset": 66
 							},
 							{
-								"display": "assistant",
-								"spoken": "assistant",
-								"start": 4274,
-								"end": 4836,
-								"charOffset": 72
+								"display": "assistant’s",
+								"spoken": "assistant’s",
+								"start": 3792,
+								"end": 4338,
+								"charOffset": 70
 							},
 							{
-								"display": "edit,",
-								"spoken": "edit,",
-								"start": 4836,
-								"end": 5238,
+								"display": "changes",
+								"spoken": "changes",
+								"start": 4338,
+								"end": 4703,
 								"charOffset": 82
+							},
+							{
+								"display": "go",
+								"spoken": "go",
+								"start": 4703,
+								"end": 4885,
+								"charOffset": 90
+							},
+							{
+								"display": "in,",
+								"spoken": "in,",
+								"start": 4885,
+								"end": 5093,
+								"charOffset": 93
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 5421,
-								"end": 5608,
-								"charOffset": 88
+								"start": 5271,
+								"end": 5453,
+								"charOffset": 97
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 5608,
-								"end": 5795,
-								"charOffset": 92
+								"start": 5453,
+								"end": 5635,
+								"charOffset": 101
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 5795,
-								"end": 5982,
-								"charOffset": 96
+								"start": 5635,
+								"end": 5817,
+								"charOffset": 105
 							},
 							{
 								"display": "save",
 								"spoken": "save",
-								"start": 5982,
-								"end": 6170,
-								"charOffset": 100
+								"start": 5817,
+								"end": 5999,
+								"charOffset": 109
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 6170,
-								"end": 6357,
-								"charOffset": 105
+								"start": 5999,
+								"end": 6181,
+								"charOffset": 114
 							},
 							{
 								"display": "own.",
 								"spoken": "own.",
-								"start": 6357,
-								"end": 6571,
-								"charOffset": 110
+								"start": 6181,
+								"end": 6390,
+								"charOffset": 119
 							}
 						],
-						"start": 2589,
-						"end": 6923,
+						"start": 2518,
+						"end": 6732,
 						"charOffset": 46
 					}
 				],
-				"duration": 6923
+				"duration": 6732
 			}
 		},
 		{
