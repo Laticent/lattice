@@ -163,7 +163,8 @@ export type LiveActions = {
 	/** Host, presenting to everyone with Voice on: how to answer a member's request for the clip of one sentence,
 	 *  named by the hash of its text. It must serve only what this device already holds, and never synthesize,
 	 *  because a peer must not spend the presenter's key (live-uniform note §6 rule 7). `null` stops serving. */
-	serveClips: (serve: ((hash: string) => Promise<LiveClip | null>) | null) => void;
+	/** `making`: the presenter's voice is still on this sentence, so the member goes on waiting. */
+	serveClips: (serve: ((hash: string) => Promise<LiveClip | 'making' | null>) | null) => void;
 	/** Member following a presentation with narration: the presenter's clip for the sentence with this hash and
 	 *  this many characters. Resolves null when it never comes. Held in memory only, for this presentation. */
 	askClip: (hash: string, textLen: number, signal?: AbortSignal) => Promise<LiveClip | null>;

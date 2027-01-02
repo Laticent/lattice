@@ -236,7 +236,7 @@ export type PresentLive = {
 	onPlace?: (p: { idx: number; page: number; lens: string; hash: string; step?: number } | null) => void;
 	/** This browser presents to everyone with Voice on: how it answers a member's request for one sentence's clip.
 	 *  It serves only what this device already holds. Called with null when it stops. */
-	serveClips?: (serve: ((hash: string) => Promise<{ bytes: Uint8Array; mime: string; lead?: number } | null>) | null) => void;
+	serveClips?: (serve: ((hash: string) => Promise<{ bytes: Uint8Array; mime: string; lead?: number } | 'making' | null>) | null) => void;
 	/** This browser follows a presentation that has narration and is not hearing it on the call: the presenter's
 	 *  clip for a sentence, by the hash of its text. While set, this Present's voice is the presenter's, never its own. */
 	clips?: ((hash: string, textLen: number, signal?: AbortSignal) => Promise<{ bytes: Uint8Array; mime: string } | null>) | null;

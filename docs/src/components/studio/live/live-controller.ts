@@ -578,6 +578,13 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 }
 
 
+/** What the presenter answers for one sentence: its clip, "still working on it" while the voice makes it, or null for none. */
+function clipPost(h: string, c: LiveClip | 'making' | null): Extract<Post, { k: 'clip' }> | null {
+	if (c === 'making') return { k: 'clip', h, busy: true };
+	if (!c || c.bytes.length === 0 || c.bytes.length > CLIP_MAX_BYTES) return null;
+	return { k: 'clip', h, m: c.mime, ...(c.lead !== undefined ? { l: c.lead } : {}), d: toB64(c.bytes) };
+}
+
 export class LiveController {
 	private rt: Runtime | null = null;
 	private deps: LiveDeps;
@@ -688,7 +695,7 @@ export class LiveController {
 	private roomPresentAt = 0;
 	/** Narration clips (§7.3). Host: how to answer a request, what it answered for this run, and each member's
 	 *  recent request times. Member: the clips held for this presentation, and the sentences it waits on. */
-	private clipServer: ((hash: string) => Promise<LiveClip | null>) | null = null;
+	private clipServer: ((hash: string) => Promise<LiveClip | 'making' | null>) | null = null;
 	private clipServed = new Map<string, Promise<Extract<Post, { k: 'clip' }> | null>>();
 	private clipAsks = new Map<string, number[]>();
 	/** Host: requests made while another clip was being packed, oldest first, with when each was last made. */
@@ -698,7 +705,7 @@ export class LiveController {
 	private clipBusy = false;
 	private clipHave = new Map<string, LiveClip>();
 	private clipHaveBytes = 0;
-	private clipWait = new Map<string, { len: number; subs: Array<(c: LiveClip | null) => void>; tries: number; since: number; timer: ReturnType<typeof setTimeout> | null }>();
+	private clipWait = new Map<string, { len: number; subs: Array<(c: LiveClip | null) => void>; tries: number; misses: number; since: number; timer: ReturnType<typeof setTimeout> | null }>();
 	/** Comments shared in this session (slice 6), by id. Every member holds them all, so an heir has them. */
 	private cmts = new Map<string, SessionComment>();
 	/** Comment actions taken while the host was away, sent when it is back. */
@@ -2918,7 +2925,7 @@ export class LiveController {
 		const w = this.clipWait.get(h);
 		const host = this.roomPresentHost;
 		if (!w) return;
-		if (!this.roomPresent || !host || w.tries >= CLIP_TRIES || Date.now() - w.since >= CLIP_WAIT_MS) {
+		if (!this.roomPresent || !host || w.tries >= CLIP_TRIES || w.misses >= CLIP_TRIES || Date.now() - w.since >= CLIP_WAIT_MS) {
 			this.clipWait.delete(h);
 			for (const f of w.subs) f(null);
 			return;
@@ -2934,13 +2941,18 @@ export class LiveController {
 	private restartClipTries(came: boolean) {
 		for (const other of this.clipWait.values()) {
 			other.tries = 0;
-			if (came) other.since = Date.now();
+			if (!came) continue;
+			other.misses = 0;
+			other.since = Date.now();
 		}
 	}
 
-	/** Member: the host's answer about a clip: its bytes, or that it is still packing. */
+	/** Member: the host's answer about a clip: its bytes, that it is still working, or that it has none. The last is counted on
+	 *  its own: a sentence the host cannot make was waited for 45 s, kept alive by the "still working" about the others. */
 	private clipAnswer(p: Extract<Post, { k: 'clip' }>) {
+		const w = typeof p.h === 'string' ? this.clipWait.get(p.h) : undefined;
 		if (p.busy === true) this.restartClipTries(false);
+		else if (w && p.d === undefined) w.misses++;
 		else this.takeClip(p);
 	}
 	/** Member: the host's answer to a request. Only what was asked for, from the presenter, bounded. */
@@ -3007,7 +3019,7 @@ export class LiveController {
 			this.clipBusy = true;
 			let late: ReturnType<typeof setTimeout> | undefined;
 			answer = Promise.race([serve(h), new Promise<null>((r) => void (late = setTimeout(() => r(null), CLIP_PACK_MS)))])
-				.then((c): Extract<Post, { k: 'clip' }> | null => (c && c.bytes.length > 0 && c.bytes.length <= CLIP_MAX_BYTES ? { k: 'clip', h, m: c.mime, ...(c.lead !== undefined ? { l: c.lead } : {}), d: toB64(c.bytes) } : null))
+				.then((c) => clipPost(h, c))
 				.catch(() => null);
 			this.clipServed.set(h, answer);
 			void answer.finally(() => {
@@ -3017,14 +3029,14 @@ export class LiveController {
 			});
 			// A miss is not remembered: the presenter may have the clip a moment later.
 			void answer.then((a) => {
-				if (!a && this.clipServed.get(h) === answer) this.clipServed.delete(h);
+				if (!a?.d && this.clipServed.get(h) === answer) this.clipServed.delete(h);
 			});
 			while (this.clipServed.size > CLIP_SERVED_KEEP) this.clipServed.delete(this.clipServed.keys().next().value as string);
 		}
 		const to = from;
 		void answer?.then((a) => {
 			if (!this.presentingToAll || !this.rt?.session.getState().members.some((m) => m.id === to)) return;
-			if (a) {
+			if (a?.d) {
 				const key = `${to}|${h}`;
 				const sent = this.clipSentAt.get(key);
 				if (sent !== undefined && Date.now() - sent < CLIP_RESEND_MS) return;
@@ -3357,7 +3369,7 @@ export class LiveController {
 			return new Promise<LiveClip | null>((resolve) => {
 				let w = this.clipWait.get(hash);
 				if (!w) {
-					w = { len: Math.floor(textLen), subs: [], tries: 0, since: Date.now(), timer: null };
+					w = { len: Math.floor(textLen), subs: [], tries: 0, misses: 0, since: Date.now(), timer: null };
 					this.clipWait.set(hash, w);
 					w.subs.push(resolve);
 					this.askClipNow(hash);

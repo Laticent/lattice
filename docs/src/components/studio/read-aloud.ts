@@ -233,6 +233,7 @@ type VoiceModel = {
 	rung: () => string;
 	/** A clip this device already holds for the sentence under the active voice, or null. Never synthesizes. */
 	peekClip?: (text: string) => Promise<Bytes | null>;
+	makingClip?: (text: string) => boolean;
 	// The config surface the Workspace TTS settings panel drives (below) — same
 	// instance as playback, so a pick there takes effect immediately.
 	availability: () => VoiceAvailability;
@@ -335,6 +336,7 @@ function roomVoice(real: VoiceModel | null, src: RoomClipSource): VoiceModel {
 		latencyKey: () => 'room',
 		warm: none,
 		peekClip: undefined,
+		makingClip: undefined,
 		prepareSelectedVoice: undefined,
 		selectVoice: undefined,
 		speakThis: none,
@@ -429,6 +431,12 @@ export async function narrationClipFor(spoken: string): Promise<Bytes | null> {
 	if (roomClips) return null;
 	const v = await getVoice();
 	return (await v?.peekClip?.(spoken)) ?? null;
+}
+
+/** Whether this device's own voice is still making the clip of a sentence it does not hold yet. */
+export async function narrationClipComing(spoken: string): Promise<boolean> {
+	if (roomClips) return false;
+	return (await getVoice())?.makingClip?.(spoken) ?? false;
 }
 
 /** Whether this device's own voice is a clocked one (a key, or on-device Kokoro) that can make clips. */

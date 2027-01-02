@@ -443,16 +443,18 @@ reaching them on the call: they are off the call, or the presenter is. The membe
   never serves raw WAV, which is about 3 KB a character). A member keeps at most 96 clips and 24 MB, in memory,
   and drops them when the presentation ends; the decoded-clip cache key carries a per-run number, so audio from one
   run is never replayed in another.
-- **How long a member waits for a clip.** The presenter packs one at a time and answers every other request with "still
-  packing". The others wait in line, in the order they were asked for; one not asked for again in the last 3 s is
-  passed over, since its member has the sound or left the slide. A member gives a sentence up after 15 s with no answer (the presenter left, or their computer sleeps), or
-  after 45 s with no clip at all, whatever the presenter says. A clip that comes starts both again. The presenter works
-  on one clip for at most 30 s, so one that hangs does not silence the rest. While a member waits, the ring round Play
-  turns and a screen reader hears "Waiting for the sound"; once a sentence is given up, its caption goes on without
-  sound, and a clip that comes later is dropped.
-  On a full screen, a wait longer than 1.5 s brings the faded controls back, so the ring is seen. The reader's clock
-  stands still for the whole wait: the time waited is not counted as time read, or the sentence after a given-up one
-  would already be over and the reading would stop there.
+- **How long a member waits for a clip.** The presenter packs one clip at a time and answers every other request with
+  "still working"; a sentence its voice is still making gets the same answer. The others wait in line, in the order
+  they were asked for. One not asked for again in the last 3 s is passed over: its member has the sound or left the
+  slide. One that hangs is dropped after 30 s, so it does not silence the rest.
+- **When a member stops waiting for a sentence:** after ten answers that there is no clip (the voice will not make
+  this one); after 15 s with no answer (the presenter left, or their computer sleeps); or after 45 s in which no clip
+  came for any sentence. A clip that comes starts all three again. The reader's own 90 s limit ends the wait for a
+  stuck one.
+- **What a waiting member sees.** The ring round Play turns and a screen reader hears "Waiting for the sound". On a
+  full screen, a wait longer than 1.5 s brings the faded controls back, so the ring is seen. Once a sentence is given
+  up, its caption goes on without sound, and a clip that comes later is dropped. The time waited is not counted as
+  time read: counted, the sentence after a given-up one would already be over, and the reading would stop there.
 - **Own channel: not built, and the note's premise was wrong.** Trystero 0.26 sends every action over one data
   channel per peer, already applies `bufferedAmount` backpressure to each frame, and the receiver takes one large
   transfer per sender at a time across all actions. A second action would not have stopped a clip from queuing

@@ -3203,7 +3203,7 @@ describe('LiveController: present together', () => {
 			await until(() => done, h, g);
 			return out as Awaited<ReturnType<Ctl['actions']['askClip']>>;
 		};
-		async function presenting(serve: (hash: string) => Promise<ReturnType<typeof clip> | null>) {
+		async function presenting(serve: (hash: string) => Promise<ReturnType<typeof clip> | 'making' | null>) {
 			const { h } = await hostSession();
 			const m = await member(h, 'Amina');
 			h.actions.serveClips(serve);
@@ -3409,6 +3409,27 @@ describe('LiveController: present together', () => {
 			await settle(h, g);
 			// biome-ignore lint/suspicious/noExplicitAny: what the member holds.
 			expect((g as any).clipHave.size, 'a clip nobody waits for was kept').toBe(0);
+			h.dispose();
+			g.dispose();
+		});
+
+		it('a sentence the presenter\'s voice is still making is waited for past 15 s; one it will never make is given up at 15 s', async () => {
+			let made = false;
+			const never = 'd'.repeat(16);
+			const { h, g } = await presenting(async (hash) => (hash === never ? null : made ? clip(300) : 'making'));
+			const got: Record<string, number | null> = {};
+			for (const hash of [HASH, never]) void g.actions.askClip(hash, 40).then((c) => void (got[hash] = c?.bytes.length ?? null));
+			for (let i = 0; i < 50; i++) {
+				await tick(500);
+				await settle(h, g);
+			}
+			expect(got).toEqual({ [never]: null });
+			made = true;
+			for (let i = 0; i < 6; i++) {
+				await tick(500);
+				await settle(h, g);
+			}
+			expect(got).toEqual({ [HASH]: 300, [never]: null });
 			h.dispose();
 			g.dispose();
 		});
