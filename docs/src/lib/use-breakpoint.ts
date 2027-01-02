@@ -21,23 +21,23 @@ export function readBreakpoint(): Breakpoint {
 	return 'desktop';
 }
 
+/** Hear when any of `queries` changes. */
+function onMedia(queries: readonly string[], tell: () => void): () => void {
+	if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+	const lists = queries.map((q) => window.matchMedia(q));
+	for (const mq of lists) mq.addEventListener('change', tell);
+	return () => {
+		for (const mq of lists) mq.removeEventListener('change', tell);
+	};
+}
+
+// READ AT EVERY RENDER, not kept in a state (#4792). A phone turned sideways changes its width and its orientation at once, and the browser
+// tells of the two one after the other. Two states then gave one render in between with a new width and the old turn: a phone laid out as a
+// tablet. Read at the render, both are of the same moment.
+const onWidth = (tell: () => void) => onMedia(['(max-width: 699px)', '(max-width: 1099px)'], tell);
+
 export function useBreakpoint(): Breakpoint {
-	const [bp, setBp] = React.useState<Breakpoint>(readBreakpoint);
-
-	React.useEffect(() => {
-		const mqMobile = window.matchMedia('(max-width: 699px)');
-		const mqTablet = window.matchMedia('(max-width: 1099px)');
-		const update = () => setBp(readBreakpoint());
-		update();
-		mqMobile.addEventListener('change', update);
-		mqTablet.addEventListener('change', update);
-		return () => {
-			mqMobile.removeEventListener('change', update);
-			mqTablet.removeEventListener('change', update);
-		};
-	}, []);
-
-	return bp;
+	return React.useSyncExternalStore(onWidth, readBreakpoint, () => 'desktop');
 }
 
 /**
@@ -71,7 +71,7 @@ export function hasFinePointer(): boolean {
 // window. A small tablet in landscape (iPad mini ~744px tall) clears max-height and
 // keeps the full layout. Width-independent by design: the phone's landscape WIDTH
 // varies (667–932px) but its landscape HEIGHT is reliably ≤ ~430px.
-const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+export const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /** The landscape-phone state RIGHT NOW — see `readBreakpoint` for why a caller wants it raw. */
 export function readLandscapePhone(): boolean {
@@ -79,19 +79,21 @@ export function readLandscapePhone(): boolean {
 	return window.matchMedia(LANDSCAPE_PHONE_QUERY).matches;
 }
 
+const onTurn = (tell: () => void) => onMedia([LANDSCAPE_PHONE_QUERY], tell);
+
 export function useLandscapePhone(): boolean {
-	const [is, setIs] = React.useState<boolean>(readLandscapePhone);
+	return React.useSyncExternalStore(onTurn, readLandscapePhone, () => false);
+}
 
-	React.useEffect(() => {
-		if (typeof window === 'undefined' || !window.matchMedia) return;
-		const mq = window.matchMedia(LANDSCAPE_PHONE_QUERY);
-		const update = () => setIs(mq.matches);
-		update();
-		mq.addEventListener('change', update);
-		return () => mq.removeEventListener('change', update);
-	}, []);
-
-	return is;
+/** The same state for the Playground, which then hides its toolbar and editor (playground.css has this query, word for
+ *  word). An upright phone must not match, or there is no way to get them back: one whose window is cut short by a split
+ *  screen or a keyboard is wider than tall too, but not this wide. The smallest phone held sideways is 568px. An unfolded
+ *  phone in split screen (673x420) does match: it gets the whole slide, and its tools when it has the full screen. */
+export const PLAYGROUND_SIDEWAYS_QUERY = `(min-width: 560px) and ${LANDSCAPE_PHONE_QUERY}`;
+const onPlaygroundTurn = (tell: () => void) => onMedia([PLAYGROUND_SIDEWAYS_QUERY], tell);
+const readPlaygroundSideways = () => window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY).matches ?? false;
+export function usePlaygroundSideways(): boolean {
+	return React.useSyncExternalStore(onPlaygroundTurn, readPlaygroundSideways, () => false);
 }
 
 // The scope rail shows icon + caption at 72px, but at the NARROW end of desktop

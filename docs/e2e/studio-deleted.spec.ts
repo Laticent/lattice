@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
+import { pastWindow } from './barriers';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
-import { vaultRecords } from './vault-index';
+import { liveVaultRecord, vaultRecords } from './vault-index';
 
 // The Deleted tab beside History (the vault's Trash, lib/vault/README.md §The Trash; the owner's pick, 2026-12-14): a
 // deleted deck or photo waits there 7 days, and Restore brings it back where it was; Delete now ends it at once. Driven
@@ -121,6 +122,15 @@ async function closeMenu(page: Page) {
 	await expect(page.getByRole('menu')).toHaveCount(0);
 }
 
+/** Two decks deleted and both in the Trash, Deleted open, and Restore pressed on the first. Returns the second's Restore. */
+async function restoreFirstOfTwo(page: Page) {
+	await deleteNewVaultDeck(page, 'First gone deck', 'one');
+	await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
+	await openDeletedFromSwitcher(page);
+	await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+	return deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' });
+}
+
 async function closeSheet(page: Page) {
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveCount(0);
@@ -178,6 +188,31 @@ async function deleteNewVaultDeck(page: Page, title: string, line: string, { inW
 	await decksInVault(page);
 	await gotoStudio(page);
 	await deleteAnotherVaultDeck(page, title, line, { inWindow, stopped });
+}
+
+/** True once a deck's file is in the vault's Trash. */
+const deckInTrash = (page: Page) => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x)));
+
+/** Reload, and the deck titled `title`, deleted before, is not on the shelf but is in Deleted. Then `mend` runs, and after
+ *  one more reload the boot finishes the delete: the deck's file reaches the Trash, and still no shelf lists it. */
+async function staysDeletedAfterReload(page: Page, title: string, mend?: () => Promise<void>) {
+	const offTheShelf = async () => {
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+		await expect(page.getByRole('menuitem').filter({ hasText: title })).toHaveCount(0);
+		await closeMenu(page);
+	};
+	await page.clock.resume(); // flaky-ok: a stopped clock would stop the reloaded page too; nothing pauses it again, and every step after waits on a signal
+	await page.reload();
+	await openDeletedFromSwitcher(page);
+	await expect(deletedRow(page, title)).toHaveCount(1);
+	await closeSheet(page);
+	await offTheShelf();
+	await mend?.();
+	await page.reload();
+	await expect.poll(() => deckInTrash(page), { timeout: 30_000 }).toBe(true);
+	await expect.poll(() => stagedIds(page)).toEqual([]);
+	await offTheShelf();
 }
 
 /** One more new deck on the page already open, deleted the same way, with the same options. */
@@ -283,22 +318,37 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 	});
 
 	test('a second restore inside the Undo window of an Undo leaves the undone deck deleted', async ({ page }) => {
-		await deleteNewVaultDeck(page, 'First gone deck', 'one');
-		await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
-
-		await openDeletedFromSwitcher(page);
-		await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+		const second = await restoreFirstOfTwo(page);
 		await pressNotice(page, 'Restored “First gone deck”');
 		// Undone: the deck is staged for delete again, its files still in the vault until the window ends. The next restore
 		// reads the vault again (trash-list.ts `restoreDeck`), and that read once listed the undone deck again for good.
 		// Still inside the window: only the second deck's file is in the Trash, so the read below meets a staged deck.
 		expect((await trashPaths(page)).filter((x) => /^Decks\/.+\.md$/.test(x))).toHaveLength(1);
-		await deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' }).click();
+		await second.click();
 		await expectNotice(page, 'Restored “Second gone deck”');
 		await closeSheet(page);
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Second gone deck' }).first()).toBeVisible();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'First gone deck' })).toHaveCount(0);
+	});
+
+	test('a press on Restore counts although the list changes before the release', async ({ page }) => {
+		const second = await restoreFirstOfTwo(page);
+		await expectNotice(page, 'Restored “First gone deck”');
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		await expect(second).toBeEnabled();
+		await second.hover();
+		await page.mouse.down();
+		// The undone deck comes back above this row, and used to push it out from under the pointer. The list says nothing
+		// when it has been read and waits, so the press lasts a window in which it always had moved.
+		await pressNotice(page, 'Restored “First gone deck”');
+		await pastWindow(page, 1_000);
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(0);
+		await page.mouse.up();
+		await expectNotice(page, 'Restored “Second gone deck”');
+		// Once the press is over the list is right again.
+		await expect(deletedRow(page, 'First gone deck')).toHaveCount(1);
+		await expect(deletedRow(page, 'Second gone deck')).toHaveCount(0);
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
@@ -443,19 +493,107 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect(deletedRow(page, 'Reload deck')).toContainText('7 days left');
 	});
 
-	// Deleted opened while a window's end is still moving the deck to the Trash: the stage is gone and the file not there
-	// yet, so its first read finds neither. The vault's lock, held here, keeps the move waiting until Deleted has read.
-	test('Deleted opened while a deck is on its way to the Trash lists it once it lands', async ({ page }) => {
+	// Deleted opened while a window's end is still moving the deck to the Trash: the stage stays until the file is there, so
+	// the row never goes missing. The vault's lock, held here, keeps the move waiting until Deleted has read.
+	test('Deleted opened while a deck is on its way to the Trash lists it, before and after it lands', async ({ page }) => {
 		await deleteNewVaultDeck(page, 'Moving deck', 'on its way', { inWindow: true, stopped: true });
 		await holdVaultLock(page);
-		await page.clock.runFor(8000); // the window ends: the stage goes, and the move to the Trash waits on the lock
-		await expect.poll(() => stagedIds(page)).toEqual([]);
+		await page.clock.runFor(8000); // the window ends: the move to the Trash waits on the lock
 		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'feybon-vault'))).toBe(true);
 		await openDeletedFromSwitcher(page);
-		await expect(page.getByText('Nothing deleted')).toBeVisible(); // read in the gap: neither staged nor in the Trash
+		await expect(deletedRow(page, 'Moving deck')).toHaveCount(1);
 		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
-		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+		await expect.poll(() => deckInTrash(page), { timeout: 30_000 }).toBe(true);
+		await expect.poll(() => stagedIds(page)).toEqual([]);
 		await expect(deletedRow(page, 'Moving deck')).toContainText('7 days left');
+	});
+
+	// The purge once forgot the delete before the deck's file had moved. A full disk, or a tab closed in that moment, then
+	// left a file nobody had marked as deleted, and the next visit listed the deck again.
+	test('a full disk at the end of the Undo window: the deleted deck does not come back, and goes to the Trash once there is room', async ({ page }) => {
+		await page.addInitScript(() => {
+			// The disk is full while the key is set: the vault's own database refuses every write, as a browser does.
+			const put = IDBObjectStore.prototype.put;
+			IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+				if (this.transaction.db.name === 'feybon-vault' && localStorage.getItem('e2e-disk-full')) {
+					localStorage.setItem('e2e-disk-full', 'refused');
+					throw new DOMException('full', 'QuotaExceededError');
+				}
+				return put.apply(this, args);
+			};
+		});
+		await deleteNewVaultDeck(page, 'Full disk deck', 'stay gone', { inWindow: true, stopped: true });
+		await page.evaluate(() => localStorage.setItem('e2e-disk-full', 'yes'));
+		await page.clock.runFor(8000);
+		await expect.poll(() => page.evaluate(() => localStorage.getItem('e2e-disk-full'))).toBe('refused');
+		await staysDeletedAfterReload(page, 'Full disk deck', () => page.evaluate(() => localStorage.removeItem('e2e-disk-full')));
+	});
+
+	test('a tab closed while the deck is on its way to the Trash: it does not come back, and the next visit finishes the delete', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Closed tab deck', 'stay gone', { inWindow: true, stopped: true });
+		await holdVaultLock(page);
+		await page.clock.runFor(8000);
+		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'feybon-vault'))).toBe(true);
+		await staysDeletedAfterReload(page, 'Closed tab deck'); // the reload ends the page with its move still waiting
+	});
+
+	// The row stays while the files move, so another tab's Restore can land then: it waits for the move, and takes the deck
+	// from the Trash. A third tab hears both and must keep the deck too.
+	test('another tab restores a deck while its files move to the Trash: it is back in every tab, and after a reload', async ({ page, context }) => {
+		test.setTimeout(TWO_TAB_TEST_BUDGET);
+		const other = await context.newPage();
+		const third = await context.newPage();
+		// Before the delete: a tab that starts after the window's end purges the deck itself.
+		await step('open the Studio in three tabs', async () => {
+			await decksInVault(page);
+			await gotoStudio(page);
+			await Promise.all([gotoStudio(other), gotoStudio(third)]);
+		});
+		await step('delete a deck in the first tab', () => deleteAnotherVaultDeck(page, 'Shared deck', 'keep me', { inWindow: true }));
+		const [id] = await stagedIds(page);
+		await holdVaultLock(page);
+		await step('open Deleted in the second tab', async () => {
+			await openDeletedFromSwitcher(other);
+			await expect(deletedRow(other, 'Shared deck')).toHaveCount(1);
+		});
+		const waitsFor = (name: string) => page.evaluate(async (name) => (await navigator.locks.query()).pending?.some((l) => l.name === name), name);
+		// The window ends, in real time (a stopped clock would stop every tab): the first tab claims the delete, then its move
+		// waits on the lock.
+		await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-studio-staged-deletes')), { timeout: 30_000 }).toContain('"moving":1');
+		await deletedRow(other, 'Shared deck').getByRole('button', { name: 'Restore “Shared deck”' }).click();
+		await expect.poll(() => waitsFor(`feybon-deck-move:${id}`), { message: 'the Restore waits behind the move' }).toBe(true);
+		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+		await expect.poll(() => stagedIds(page)).toEqual([]);
+		await expect.poll(() => liveVaultRecord(other, `Decks/${id}.md`), { timeout: 30_000 }).toBeTruthy();
+		await closeSheet(other);
+		for (const [name, p] of Object.entries({ first: page, second: other, third })) {
+			await step(`the ${name} tab lists it with its text`, async () => {
+				await deckSwitcher(p).click();
+				await p.getByRole('menuitem').filter({ hasText: 'Shared deck' }).first().click();
+				await expect.poll(() => deckEditorText(p)).toContain('keep me');
+			});
+		}
+		await step('and after a reload', async () => {
+			await third.reload();
+			await expect.poll(() => deckEditorText(third)).toContain('keep me');
+			expect(await deckInTrash(third)).toBe(false);
+		});
+	});
+
+	test('a browser with no room to remember a delete keeps the deck and says so', async ({ page }) => {
+		await decksInVault(page);
+		await gotoStudio(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+		await page.evaluate(() => {
+			const set = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+				if (k === 'feybon-studio-staged-deletes') throw new DOMException('full', 'QuotaExceededError');
+				set.call(this, k, v);
+			};
+		});
+		await raisesNotice(page, "Couldn't delete “Q3 Board Review”: this browser's storage is full.", () => page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click'));
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
 	});
 
 	test('another tab lists a delete at once, and its Restore brings the deck back in the tab that deleted it', async ({ page, context }) => {

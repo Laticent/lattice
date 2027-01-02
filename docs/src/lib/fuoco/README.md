@@ -12,7 +12,7 @@ loops. Fuoco gives them one focus hub instead: panels **report** facts, **ask** 
 notebook cells. It is framework-free with zero dependencies; React is an optional adapter.
 
 Live demo: `/libraries/fuoco/` on the docs site, with a guide beside it at `/libraries/fuoco/learn/`. Design and
-measurements: `engineering/decisions/2026-10-15-fuoco-focus-sync.md`.
+measurements: [`engineering/decisions/2026-10-15-fuoco-focus-sync.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-15-fuoco-focus-sync.md).
 
 ## Install
 

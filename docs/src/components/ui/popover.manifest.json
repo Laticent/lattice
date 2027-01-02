@@ -48,7 +48,8 @@
       "react"
     ],
     "ui": [
-      "focus-return"
+      "focus-return",
+      "tap-away"
     ]
   },
   "cssVars": [
@@ -85,7 +86,7 @@
       }
     ],
     "notes": [
-      "Focus moves into it on open and back on close. On a touch screen the panel takes focus, not a text field, so the keyboard waits for a tap."
+      "Focus moves into it on open and back on close, unless the person has put it elsewhere meanwhile. On a touch screen the panel takes focus, not a text field, so the keyboard waits for a tap."
     ]
   },
   "states": [

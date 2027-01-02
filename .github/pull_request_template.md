@@ -37,7 +37,7 @@ Plan reviewed by: <replace: "checker", then its agent id>
 
 <!-- The fix, concretely — name the files / functions touched.
 
-     USER-VISIBLE? Add a changeset (`npx changeset`) in the same change
+     USER-VISIBLE? Add a changeset (`npm run changeset`) in the same change
      (HARD RULE #10): it names each package and its bump, and its first line is
      the release note. Never edit a CHANGELOG.md, the shared region that ejects
      PRs from the merge queue. A changelog.d/ fragment still works. Contract:

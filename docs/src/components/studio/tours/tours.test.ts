@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTour, TOUR_IDS } from './build';
 import { craftSteps } from './craft';
-import { DEFAULT_TOUR, SPOKEN_TOURS, TOURS } from './index';
+import { DEFAULT_TOUR, nextTour, SPOKEN_TOURS, TOURS } from './index';
 import { TOUR_FOLDERS } from './lines';
 import { presentSteps } from './present';
 import { readSteps } from './read';
@@ -62,6 +62,19 @@ describe('tour registry', () => {
 		const chain: string[] = [];
 		for (let id: string | undefined = 'welcome'; id; id = TOURS.find((t) => t.id === id)?.next) chain.push(id);
 		expect(chain).toEqual(['welcome', 'read', 'craft', 'present', 'share']);
+	});
+
+	it('Go further skips the desktop-only tours on a phone or tablet, and only there', () => {
+		const course = (desktop: boolean): string[] => {
+			const ids = ['welcome'];
+			for (let t = nextTour('welcome', desktop); t; t = nextTour(t.id, desktop)) ids.push(t.id);
+			return ids;
+		};
+		expect(course(true)).toEqual(['welcome', 'read', 'craft', 'present', 'share']);
+		expect(course(false)).toEqual(['welcome', 'present', 'share']);
+		// A visitor who finished Read on a desktop-wide window and then made it narrow is not sent on to Craft.
+		expect(nextTour('read', false)?.id).toBe('present');
+		expect(nextTour('share', false)).toBeNull();
 	});
 
 	it('every tour in the course speaks, and first-look too', () => {

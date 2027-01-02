@@ -5,7 +5,7 @@ import { Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import type { Member } from '../types.js';
 import { bool, defineViewKeys, int, obj, oneOf } from '../view.js';
-import { CARET_MIN_MS, encodeEntries, MAX_CLOCK_JUMP, MAX_ENTRY_BYTES, MAX_UPDATE_BYTES, RATE_MIN_MS, SEND_MIN_MS, sanitizeAwarenessUpdate, sanitizeEntries, yjsAwareness } from './yjs.js';
+import { CARET_MIN_MS, encodeEntries, MAX_CLOCK_JUMP, MAX_ENTRY_BYTES, MAX_UPDATE_BYTES, RATE_MIN_MS, SEND_MIN_MS, sanitizeAwarenessUpdate, sanitizeEntries, yjsAll, yjsAwareness, yjsHave, yjsSince } from './yjs.js';
 
 // The awareness gate, written once for every app. What a peer says about itself is rebuilt, bounded before
 // it is parsed, and filed under the transport sender; it can never name another member.
@@ -323,5 +323,33 @@ describe('yjsAwareness: sending a view', () => {
 		const peer = new Awareness(new Y.Doc());
 		peer.setLocalState({ x: 1 });
 		expect(encodeAwarenessUpdate(peer, [peer.clientID]).length).toBeGreaterThan(0);
+	});
+});
+
+describe('yjsAll', () => {
+	it('leaves out deleted text that an undo still holds, and says the same otherwise', () => {
+		const doc = new Y.Doc();
+		const text = doc.getText('source');
+		const um = new Y.UndoManager(text, { captureTimeout: 0 });
+		const other = new Y.Doc();
+		text.insert(0, 'kept ');
+		Y.applyUpdate(other, yjsAll(doc));
+		const before = Y.encodeStateVector(other);
+		for (const c of 'abc') {
+			text.delete(5, text.length - 5);
+			text.insert(5, c.repeat(3_000_000));
+		}
+		expect(Y.encodeStateAsUpdate(doc).length, 'witness: the undo holds all three').toBeGreaterThan(9_000_000);
+		for (const vector of [undefined, before]) {
+			const all = yjsAll(doc, vector);
+			expect(all.length).toBeLessThan(3_001_000);
+			const at = vector ? other : new Y.Doc();
+			Y.applyUpdate(at, all);
+			expect(at.getText('source').toString()).toBe(text.toString());
+			expect(yjsSince(doc, yjsHave(at)), 'nothing is missing').toBeNull();
+		}
+		doc.on('update', (u: Uint8Array) => Y.applyUpdate(other, u));
+		um.undo();
+		expect(other.getText('source').toString(), 'an undo later on reaches them').toBe(text.toString());
 	});
 });

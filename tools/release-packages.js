@@ -2,11 +2,12 @@
  * Which packages a release publishes, and the checks that hold that list true.
  *
  * The owner set the 1.0.0 publish list on 2026-11-23 (issue #3449): the engine plus twelve
- * libraries, each on its own version line; Cartiglio joined on 2026-12-09 (PR #4011), so it is
- * thirteen libraries today. The unscoped `feybon` and `faybon` names joined on 2026-12-27: each
- * forwards to the engine's CLI at the engine's exact version. Six more libraries exist and must NOT publish yet;
- * `.changeset/config.json` `ignore` holds them back, and each joins a later weekly release by
- * moving from `IGNORED` here and from `ignore` there, in one reviewed PR.
+ * libraries, each on its own version line; Cartiglio joined on 2026-12-09 (PR #4011), and Filo,
+ * Fuoco, Suono, Tavola, Veduta and Vetrina on 2027-01-01, so it is nineteen libraries today. The unscoped `feybon` and `faybon` names joined on 2026-12-27: each
+ * forwards to the engine's CLI at the engine's exact version. No library is held back
+ * today. To hold a new one back, name it in `IGNORED` here and in `.changeset/config.json` `ignore`; it
+ * joins a release by moving out of both, in one reviewed PR, with a changeset of its own: that changeset
+ * writes the first CHANGELOG section, and a release refuses a package without one.
  *
  * Every workspace package is in exactly one of three places:
  *
@@ -33,14 +34,16 @@ const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, '.changeset', 'config.json');
 const ENGINE = '@laticent/feybon';
 
-/** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23), then Cartiglio (2026-12-09, PR #4011). */
+/** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23), then Cartiglio (2026-12-09, PR #4011) and the last six (2027-01-01). */
 const PUBLISH_SET = Object.freeze([
   ENGINE,
   '@laticent/battuta',
   '@laticent/cadenza',
   '@laticent/calco',
   '@laticent/cartiglio',
+  '@laticent/filo',
   '@laticent/fluido',
+  '@laticent/fuoco',
   '@laticent/lastra',
   '@laticent/lente',
   '@laticent/mosaico',
@@ -48,7 +51,11 @@ const PUBLISH_SET = Object.freeze([
   '@laticent/segno',
   '@laticent/segno-languages',
   '@laticent/squadra',
+  '@laticent/suono',
+  '@laticent/tavola',
   '@laticent/trama',
+  '@laticent/veduta',
+  '@laticent/vetrina',
   // The unscoped names (owner, 2026-12-27, for rc.2): `feybon` runs the engine's CLI so `npx feybon` works,
   // and `faybon` guards the typo. Both forward to @laticent/feybon at its exact version, and
   // `.changeset/config.json` `fixed` releases the three together.
@@ -63,15 +70,8 @@ const PUBLISH_SET = Object.freeze([
  */
 const LOCKSTEP = Object.freeze({ feybon: ENGINE, faybon: 'feybon' });
 
-/** Public libraries that wait for a later weekly release. Must equal `.changeset/config.json` `ignore`. */
-const IGNORED = Object.freeze([
-  '@laticent/filo',
-  '@laticent/fuoco',
-  '@laticent/suono',
-  '@laticent/tavola',
-  '@laticent/vetrina',
-  '@laticent/veduta',
-]);
+/** Public libraries that wait for a later release: none today. Must equal `.changeset/config.json` `ignore`. */
+const IGNORED = Object.freeze([]);
 
 /**
  * Publish-set members the default check lets be private or missing, because an open PR fixes

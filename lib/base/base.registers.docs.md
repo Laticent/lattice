@@ -166,8 +166,8 @@ replaced `guards:` on 2026-09-25 (`engineering/decisions/2026-09-25-fit-policy.m
 
 **When a slide does not fit, Feybon names a claim that does — checked, not guessed.**
 No `fit:` level gives a crammed slide more room. A `claim` does: `claim-quiet` adds about
-24px of stage at 1280x720 and `claim-hero` about 113px, the same on every layout, without
-cutting a word or shrinking a type size. So the export ends its OVERFLOW and CONTENT CLIPPED
+24px of stage at 1280x720 and `claim-hero` about 113px, the same on every layout. No
+word is cut and no type size shrinks. So the export ends its OVERFLOW and CONTENT CLIPPED
 warnings with the smallest claim that makes each clipped slide fit, found by rendering
 that slide again under each one:
 
@@ -1402,7 +1402,7 @@ leaving the axis out already means it.
 
 Not `image:`: that key is Marp's Open Graph image URL, which Feybon accepts and ignores.
 
-**Thin cards and ink.** A full-bleed card under 60% opaque lets the photo show through, so the palette's own ink is read against the photo, which no palette can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin full-bleed card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
+**Thin cards and ink.** A full-bleed card under 60% opaque lets the photo show through, so the palette's own ink is read against the photo, which no palette can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin full-bleed card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and setting Card ink to Auto takes it off. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
 
 **Dividers.** The card draws two hairlines that take no space: a line under the heading of a stacked card, and a vertical line between a `band`'s two columns. Both paint `--spectrum-structure`, the token every structural rule reads, so they follow the deck's `trim-spectrum:` (a quiet accent tint by default; a style such as `duo` or `rainbow` colors them) and a slide's own `trim-spectrum-*` class. `heading-rule: none` drops them.
 

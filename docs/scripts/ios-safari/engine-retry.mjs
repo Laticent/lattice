@@ -179,7 +179,13 @@ export async function startFaultProxy(target, mode = 'drop') {
 }
 
 const PREVIEW = '[aria-label="Live deck preview"]';
-/** In-page: the engine global, else the card's button word, else nothing. Shows the preview pane on a phone. */
+/**
+ * In-page: the engine global, else the card's button word, else nothing. Shows the preview pane on a phone.
+ *
+ * A SLOW PAGE PUTS UP THE SAME CARD, with other words: a slide that has not finished in 30 s "did not finish loading". On a
+ * starved Mac `engine.js` alone took 22 s, and that card came before Safari had asked for one sub-file (iPad, run
+ * 52406841391). It is `slow` here, which no wait takes for an answer: the engine's own card replaces its words.
+ */
 const STATE_EXPR = `(() => {
 	if (window.FeybonPlayground) return 'loaded';
 	const card = document.querySelector('${PREVIEW} .nacre-failed');
@@ -188,6 +194,7 @@ const STATE_EXPR = `(() => {
 		if (tab && !window.__engineRetryTab) { window.__engineRetryTab = true; tab.click(); }
 		return '';
 	}
+	if (/did not finish loading|preview stopped loading/.test(card.textContent)) return 'slow';
 	const word = card.querySelector('.nacre-failed__retry')?.textContent.trim();
 	if (!word && /close this tab and open the page again/i.test(card.textContent)) return 'closetab';
 	return word === 'Reload' ? 'reload' : 'card';

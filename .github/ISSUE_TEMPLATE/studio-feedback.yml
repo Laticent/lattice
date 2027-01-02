@@ -22,7 +22,7 @@ body:
     id: diagnostics
     attributes:
       label: Context
-      description: When opened from the Studio's "Send feedback" button, this is filled in automatically (page, viewport, browser) — feel free to trim anything you'd rather not share.
+      description: When opened from the Studio's "Send feedback" button, this is filled in automatically (app version, page, viewport, browser) — feel free to trim anything you'd rather not share.
       render: markdown
     validations:
       required: false

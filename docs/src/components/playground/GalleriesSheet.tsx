@@ -2,7 +2,7 @@ import { LayoutGrid } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { CUTOUT_RIGHT, Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 
@@ -67,7 +67,7 @@ export function GalleriesSheet({
 					<span className="hidden sm:inline">Galleries</span>
 				</Button>
 			</SheetTrigger>
-			<SheetContent overlay={false} className="w-[360px] max-w-[88vw] gap-0 overflow-y-auto overscroll-contain [touch-action:pan-y]">
+			<SheetContent overlay={false} className={`w-[calc(360px+env(safe-area-inset-right,0px))] max-w-[88vw] gap-0 overflow-y-auto overscroll-contain [touch-action:pan-y] ${CUTOUT_RIGHT}`}>
 				<SheetHeader className="border-b border-border">
 					<SheetTitle className="flex items-center gap-2 text-[15px]"><LayoutGrid className="size-[18px] text-[var(--accent)]" />Load a deck</SheetTitle>
 				</SheetHeader>

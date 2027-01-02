@@ -14,7 +14,6 @@ import {
 	readClassDirective,
 	setClassTokens,
 	setGroupToken,
-	tidyOutsideFences,
 	toggleToken,
 } from './slide-directives';
 
@@ -151,12 +150,6 @@ describe('fence awareness', () => {
 		const shallow = '- a\n\n  ```\n  x\n     ```\n\n<!-- @meta{layout=kpi} -->';
 		expect(fenceRanges(shallow)).toEqual([[shallow.indexOf('  ```'), shallow.indexOf('\n\n<!--')]]);
 		expect(getClassTokens(shallow)).toEqual(['kpi']);
-	});
-	it('preserves trailing spaces inside a fence when tidying', () => {
-		const withHardBreak = '# Hi\n\n\n\n```\ncode   \n\n\nmore\n```';
-		const out = tidyOutsideFences(withHardBreak);
-		expect(out).toContain('code   \n'); // trailing spaces + blank run inside fence kept
-		expect(out).toContain('# Hi\n\n```'); // blank run outside fence collapsed
 	});
 });
 

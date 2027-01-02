@@ -5,12 +5,14 @@
 // CAN_INSTALL_EVENT; this module is the typed reader the React side consumes.
 //
 // Install is a four-state world, and honesty about each beats a dead button:
-//   installed    running standalone (or the parked prompt was consumed) — done.
+//   installed    running standalone, or in the desktop app (or the parked prompt was consumed) — done.
 //   promptable   Chromium parked a real prompt — one tap opens the native dialog.
 //   ios-manual   iOS Safari has NO prompt API, ever — show the two-line
 //                Share → Add to Home Screen instruction instead.
 //   unsupported  everything else (desktop Safari/Firefox) — point at the
 //                browser's own menu, promise nothing.
+
+import { isDesktop } from '@/lib/host.js';
 
 export const CAN_INSTALL_EVENT = 'feybon:can-install';
 
@@ -49,7 +51,7 @@ function isIos(): boolean {
 }
 
 export function installState(): InstallState {
-	if (isStandalone()) return 'installed';
+	if (isStandalone() || isDesktop()) return 'installed';
 	if (parkedPrompt()) return 'promptable';
 	if (isIos()) return 'ios-manual';
 	return 'unsupported';

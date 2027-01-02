@@ -179,6 +179,7 @@
     "branch:owner": "bash tools/branch-owner.sh",
     "pr:park": "node tools/pr-draft.mjs park",
     "pr:ready": "node tools/pr-draft.mjs ready",
+    "changeset": "changeset",
     "release": "node tools/release.js",
     "release:dry": "node tools/release.js --dry-run",
     "release:prepare": "node tools/release.js --prepare",

@@ -93,7 +93,7 @@ Studio remembers which one the author picked.
 | Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
 | Deck | "Deck settings — the whole deck" | Palette, theme, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
-| Settings | "Settings" | Settings (also ⌘, or Ctrl+,, and the last row of the ☰ menu): a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help, Advanced. |
+| Settings | "Settings" | Settings (also ⌘, or Ctrl+,, and the last row of the ☰ menu): a sidebar of sections. AI first (OpenRouter, Models, Other providers, Spend and limits, How AI writes), then Studio, Present and export, Storage and backup (including "Backup & restore"), Tours and help (including "Version": the version and build you are running), Advanced. |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
 when they would do something):

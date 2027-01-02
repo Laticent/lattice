@@ -7,7 +7,8 @@
 import { Check, MessageSquarePlus, RotateCcw, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { Tip } from '@/components/ui/tooltip';
-import { addComment, COMMENTS_EVENT, commentsForSlide, deleteComment, mayDeleteComment, setResolved } from './slide-comments';
+import { COMMENTS_EVENT, commentsForSlide, deleteComment, mayDeleteComment, setResolved } from './slide-comments';
+import { putComment, type Words, WordsArea } from './slide-words';
 
 function timeAgo(ts: number, now: number): string {
 	const s = Math.max(0, Math.round((now - ts) / 1000));
@@ -19,7 +20,7 @@ function timeAgo(ts: number, now: number): string {
 	return `${Math.round(h / 24)}d ago`;
 }
 
-export function SlideComments({ deckId, slide }: { deckId: string; slide: number }) {
+export function SlideComments({ deckId, slide, words, waiting }: { deckId: string; slide: number; words: Words; waiting: React.ComponentProps<typeof WordsArea>['waiting'] }) {
 	// Re-read on any comment change (this or another view mutated the deck's comments).
 	const [tick, setTick] = React.useState(0);
 	React.useEffect(() => {
@@ -29,11 +30,12 @@ export function SlideComments({ deckId, slide }: { deckId: string; slide: number
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read on tick (comment mutations) + slide change.
 	const comments = React.useMemo(() => commentsForSlide(deckId, slide), [deckId, slide, tick]);
-	const [draft, setDraft] = React.useState('');
+	const { draft } = words;
 	const now = Date.now();
 
 	const add = () => {
-		if (addComment(deckId, slide, draft)) setDraft('');
+		const at = words.place();
+		if (at >= 0 && putComment(deckId, at, draft)) words.reset('');
 	};
 
 	const open = comments.filter((c) => !c.resolved);
@@ -42,11 +44,11 @@ export function SlideComments({ deckId, slide }: { deckId: string; slide: number
 	return (
 		<div className="py-1">
 			<div className="mb-3">
-				<textarea
-					value={draft}
-					onChange={(e) => setDraft(e.target.value)}
+				<WordsArea
+					words={words}
+					waiting={waiting}
+					label="New comment"
 					onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); add(); } }}
-					aria-label="New comment for this slide"
 					placeholder="Leave a review note on this slide — e.g. “Double-check this figure before the board.”"
 					className="min-h-[64px] w-full resize-none rounded-lg border border-border bg-background p-2.5 text-[13px] leading-relaxed text-foreground outline-none focus:border-[var(--accent)]"
 				/>

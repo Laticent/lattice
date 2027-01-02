@@ -30,6 +30,8 @@ export type LivePerson = {
 	/** Their connection dropped a moment ago and they have not come back yet (a phone that
 	 *  backgrounded the tab, a network blip). Shown dimmed, not removed: "left" is for leaving. */
 	away?: boolean;
+	/** The line to them is open and carries nothing just now: what you change may not have arrived. It heals by itself. */
+	stuck?: boolean;
 	/** How this browser reaches them: one network, direct across networks, or through a relay.
 	 *  `detail` is the raw candidate pair ("srflx→host (udp)"). Absent until the first read. */
 	link?: { kind: 'local' | 'direct' | 'relay'; detail: string };
@@ -298,3 +300,6 @@ export function elapsed(since: number, now: number): string {
 	const ss = String(s % 60).padStart(2, '0');
 	return hh ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
 }
+
+/** The people a change does not reach just now. */
+export const poorLines = (people: LivePerson[]): string[] => people.filter((p) => p.stuck && !p.away).map((p) => p.name);

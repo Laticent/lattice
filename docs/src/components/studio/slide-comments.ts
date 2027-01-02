@@ -108,12 +108,14 @@ function isComment(c: unknown): c is SlideComment {
 	);
 }
 
-function writeAll(deckId: string, comments: SlideComment[]): void {
+/** False: the browser refused it (its storage is full). */
+function writeAll(deckId: string, comments: SlideComment[]): boolean {
 	try {
 		localStorage.setItem(key(deckId), JSON.stringify(comments));
 		window.dispatchEvent(new CustomEvent(COMMENTS_EVENT, { detail: { deckId } }));
+		return true;
 	} catch {
-		/* storage full / unavailable — non-fatal */
+		return false;
 	}
 }
 
@@ -140,12 +142,12 @@ export function openCountForSlide(deckId: string, slide: number): number {
 	return commentsForSlide(deckId, slide).filter((c) => !c.resolved).length;
 }
 
-/** Add a comment to a slide; returns the created comment. */
+/** Add a comment to a slide; returns the created comment, or null when it is empty or the browser could not store it. */
 export function addComment(deckId: string, slide: number, body: string, author = 'You'): SlideComment | null {
 	const text = body.trim();
 	if (!text) return null;
 	const comment: SlideComment = { id: uid(), slide, author: author.trim() || 'You', body: text, createdAt: Date.now(), resolved: false };
-	writeAll(deckId, [...readAll(deckId), comment]);
+	if (!writeAll(deckId, [...readAll(deckId), comment])) return null;
 	relayFor(deckId)?.added(comment);
 	return comment;
 }
