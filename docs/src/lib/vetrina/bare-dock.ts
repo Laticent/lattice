@@ -19,8 +19,8 @@ export interface BuiltDock {
 	dock: HTMLElement;
 	narration: HTMLElement;
 	setNarration: (text: string) => void;
-	/** Turn Pause into Play, and back. Present only when the run holds stray input. */
-	setPaused?: (on: boolean, canContinue: boolean) => HTMLElement | null;
+	/** Turn Pause into Play, and back. `help`: say under the caption what the buttons do. Present only when the run holds stray input. */
+	setPaused?: (on: boolean, canContinue: boolean, help?: boolean) => HTMLElement | null;
 	setProgress: (current: number, total: number) => void;
 	/** Position the dock's caption inside `bounds` (viewport coordinates). Every EDGE style
 	 *  needs this the moment `bounds` is the host's box rather than the viewport: the bar was

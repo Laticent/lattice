@@ -2641,7 +2641,7 @@ export function createStage(opts: StageOptions): Stage {
 		sayPending = false;
 		narration.style.opacity = '1';
 		setNarration(on ? (o.note ?? PAUSED) : line);
-		const go = setDockPaused?.(on, !!o.canContinue);
+		const go = setDockPaused?.(on, !!o.canContinue, !o.note);
 		if (o.focus) go?.focus({ preventScroll: true });
 		syncCaption(true);
 	}

@@ -480,6 +480,8 @@ describe('pausing by the host, a hidden tab, and the voice', () => {
 			start(lines('one', 'two', 'three'), { narrate: flaky(takes, false, false, false, false, false) });
 			await step(500);
 			expect(note()).toBe("The voice didn't load. Press Play to try again.");
+			// Play means one thing here, and the line that says "Play goes on" is not under it.
+			expect(document.querySelector<HTMLElement>('.vetrina-caption small')?.hidden).toBe(true);
 			cont()?.click();
 			await step(500);
 			expect(handle?.paused).toBe(true);

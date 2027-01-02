@@ -258,8 +258,8 @@ function barWords(doc: Document, narration: HTMLElement, setButtons: BuiltDock['
 	if (!setButtons) return { el, setPaused: undefined };
 	return {
 		el,
-		setPaused: (on, canContinue) => {
-			show(on && canContinue);
+		setPaused: (on, canContinue, help = true) => {
+			show(on && canContinue && help);
 			return setButtons(on, canContinue);
 		},
 	};
