@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeViewport } from '@/test/fake-viewport';
 import { CommandPalette } from './CommandPalette';
 
 /**
@@ -27,34 +28,6 @@ import { CommandPalette } from './CommandPalette';
  * The device behavior itself — does iPadOS report this keyboard through visualViewport —
  * is UNVERIFIED and owed a tap on real hardware (HARD RULE #23).
  */
-
-// jsdom ships no `visualViewport`; the same controllable fake `panel-keyboard.test.tsx`
-// installs, kept local rather than exported so neither test can quietly change the other.
-function fakeViewport(height: number) {
-	const listeners = new Map<string, Set<() => void>>();
-	const bucket = (type: string) => {
-		let set = listeners.get(type);
-		if (!set) listeners.set(type, (set = new Set()));
-		return set;
-	};
-	const vv = {
-		height,
-		offsetTop: 0,
-		addEventListener: (type: string, fn: () => void) => bucket(type).add(fn),
-		removeEventListener: (type: string, fn: () => void) => bucket(type).delete(fn),
-		set(h: number) {
-			vv.height = h;
-			for (const set of listeners.values()) for (const fn of [...set]) fn();
-		},
-		get listenerCount() {
-			let n = 0;
-			for (const set of listeners.values()) n += set.size;
-			return n;
-		},
-	};
-	Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true, writable: true });
-	return vv;
-}
 
 const noop = () => {};
 const props = {

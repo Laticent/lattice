@@ -1,6 +1,7 @@
 import { ChevronDown, Cloud, Cpu, KeyRound, Settings2 } from 'lucide-react';
 import * as React from 'react';
 import { readLedger } from '@/components/studio/ai/spend.js';
+import { raisesTouchKeyboard } from '@/components/ui/focus-return';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { modelDisplayName, nameFromId } from '@/lib/model-name';
@@ -448,7 +449,14 @@ function ModelChip({ status, priced, turnEst, usd, spend, onRefresh, onManageMod
 				className="w-[min(92vw,22rem)] p-3"
 				onOpenAutoFocus={(e) => {
 					e.preventDefault();
-					requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
+					// On touch the panel takes focus, not its search. The shared popover leaves a search field its focus
+					// (focus-return.ts `focusBoxOverField`), but here the list is the point: the keyboard rose over it, and on a
+					// phone held sideways left one row. With no search field (no key saved) the panel takes focus too.
+					const box = e.currentTarget as HTMLElement;
+					requestAnimationFrame(() => {
+						const field = searchRef.current;
+						(field && !raisesTouchKeyboard(field) ? field : box).focus({ preventScroll: true });
+					});
 				}}
 			>
 				<div className="mb-3 flex flex-col gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2.5 py-2 text-[12px]">

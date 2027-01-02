@@ -190,7 +190,8 @@ export default function LinkPanel({ view, edit, onClose, beginSession }: LinkPan
 				collisionPadding={8}
 				hideWhenDetached
 				data-link-panel=""
-				className="flex w-[min(22rem,86vw)] flex-col gap-2 p-3 text-[13px]"
+				// No height limit: a refused address adds a line, and the panel then flips to the roomier side (ui/popover.tsx).
+				className="flex max-h-none w-[min(22rem,86vw)] flex-col gap-2 overflow-visible p-3 text-[13px]"
 				onOpenAutoFocus={(e) => {
 					e.preventDefault();
 					if (edit.focus) inputRef.current?.focus();

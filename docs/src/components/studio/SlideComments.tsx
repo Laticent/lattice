@@ -50,7 +50,7 @@ export function SlideComments({ deckId, slide, words, waiting }: { deckId: strin
 					label="New comment"
 					onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); add(); } }}
 					placeholder="Leave a review note on this slide — e.g. “Double-check this figure before the board.”"
-					className="min-h-[64px] w-full resize-none rounded-lg border border-border bg-background p-2.5 text-[13px] leading-relaxed text-foreground outline-none focus:border-[var(--accent)]"
+					className="min-h-[min(64px,100cqh)] w-full resize-none rounded-lg border border-border bg-background p-2.5 text-[13px] leading-relaxed text-foreground outline-none focus:border-[var(--accent)]"
 				/>
 				<div className="mt-1.5 flex items-center justify-between">
 					<span className="text-[10.5px] text-muted-foreground">⌘↵ to add</span>

@@ -183,16 +183,17 @@ describe('dataUrlsFor — what an export renders with', () => {
 
 	it('one photo that cannot be read costs that photo, not the export: the others are still embedded and the Share sheet can name it', async () => {
 		await saveMedia(photo('ok-one'), 1);
-		await saveMedia(photo('bad-one'), 2);
+		// The one WebP here: known by its type, never by its turn, which a read from elsewhere would shift.
+		await saveMedia({ ...photo('bad-one'), mime: 'image/webp', blob: new Blob([bytes], { type: 'image/webp' }) }, 2);
 		const real = Blob.prototype.arrayBuffer;
-		const read = vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementationOnce(function (this: Blob) {
-			return Promise.reject(new DOMException('NotReadableError', 'NotReadableError'));
+		const read = vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementation(function (this: Blob) {
+			return this.type === 'image/webp' ? Promise.reject(new DOMException('NotReadableError', 'NotReadableError')) : real.call(this);
 		});
+		void new Blob(['a save']).arrayBuffer(); // a read from elsewhere, as a save makes one
 		const map = await dataUrlsFor('![a](asset:ok-one) ![b](asset:bad-one)');
 		read.mockRestore();
-		void real;
-		expect(Object.keys(map)).toHaveLength(1);
-		expect(await missingAssetNames('![a](asset:ok-one) ![b](asset:bad-one)')).toHaveLength(1);
+		expect(Object.keys(map)).toEqual(['ok-one']);
+		expect(await missingAssetNames('![a](asset:ok-one) ![b](asset:bad-one)')).toEqual(['bad-one']);
 		// And it is not remembered: the next export reads it again.
 		const again = await dataUrlsFor('![a](asset:ok-one) ![b](asset:bad-one)');
 		expect(Object.keys(again).sort()).toEqual(['bad-one', 'ok-one']);
