@@ -17,12 +17,14 @@ function page(heights = {}) {
 		setInterval,
 		clearInterval,
 		innerHeight: 800,
+		visualViewport: { scale: 1, offsetTop: 0 },
 		...heights,
 		getComputedStyle: () => ({ visibility: 'visible', bottom: '12px' }),
 	};
 	installWholePage(win as unknown as Window & typeof globalThis);
 	return {
 		root: doc.documentElement,
+		view: win.visualViewport,
 		reload: win.location.reload,
 		line: () => doc.querySelector('[role=alert]'),
 		more: () => doc.body.append('more'),
@@ -79,10 +81,12 @@ describe('installWholePage', () => {
 		Object.defineProperty(p.root, 'clientHeight', { value: 800 });
 		Object.defineProperty(body, 'scrollHeight', { value: long });
 		let scrolled = 0;
+		// What iPhone Safari takes off every height, the card's too, while the page is pinched larger.
+		let shifted = 0;
 		const at = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-			if (this === p.root || this === body) return rect(-scrolled, 800);
+			if (this === p.root || this === body) return rect(-scrolled - shifted, 800);
 			const top = this.dataset.top;
-			return top ? rect(Number(top) - scrolled, 44) : rect(726 - (Number.parseFloat(this.style.marginBottom) || 0), 62);
+			return top ? rect(Number(top) - scrolled - shifted, 44) : rect(726 - shifted - (Number.parseFloat(this.style.marginBottom) || 0), 62);
 		});
 		body.insertAdjacentHTML('beforeend', tops.map((top) => `<button data-top="${top}">Next</button>`).join(''));
 		const card = () => p.line() as HTMLElement;
@@ -93,6 +97,13 @@ describe('installWholePage', () => {
 		for (const y of [0, 86, 40, 0]) {
 			scrolled = y;
 			await second(1);
+			seen.push(`${card().style.marginBottom || '0px'} ${room()}`);
+		}
+		for (const y of [0, 86]) {
+			scrolled = long > 800 || room() ? y : 0;
+			shifted = 81;
+			Object.assign(p.view, { scale: 1.27, offsetTop: 81 });
+			await second(3);
 			seen.push(`${card().style.marginBottom || '0px'} ${room()}`);
 		}
 		at.mockRestore();
