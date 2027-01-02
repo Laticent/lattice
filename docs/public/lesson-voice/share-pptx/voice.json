@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 142416,
+	"bytes": 131472,
 	"lines": [
 		{
-			"key": "5cc101d26eb6",
+			"key": "0aa5bd81e41b",
 			"text": "Feybon can save your deck as a PowerPoint file, one slide per page.",
-			"file": "5cc101d26eb6.mp3",
-			"bytes": 27072,
-			"speechMs": 4452,
+			"file": "0aa5bd81e41b.mp3",
+			"bytes": 24192,
+			"speechMs": 3975,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,108 +24,108 @@
 								"display": "Feybon",
 								"spoken": "Feybon",
 								"start": 0,
-								"end": 465,
+								"end": 415,
 								"charOffset": 0
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 465,
-								"end": 698,
+								"start": 415,
+								"end": 623,
 								"charOffset": 7
 							},
 							{
 								"display": "save",
 								"spoken": "save",
-								"start": 698,
-								"end": 930,
+								"start": 623,
+								"end": 830,
 								"charOffset": 11
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 930,
-								"end": 1163,
+								"start": 830,
+								"end": 1038,
 								"charOffset": 16
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 1163,
-								"end": 1395,
+								"start": 1038,
+								"end": 1246,
 								"charOffset": 21
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 1395,
-								"end": 1628,
+								"start": 1246,
+								"end": 1453,
 								"charOffset": 26
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1628,
-								"end": 1860,
+								"start": 1453,
+								"end": 1661,
 								"charOffset": 29
 							},
 							{
 								"display": "PowerPoint",
 								"spoken": "PowerPoint",
-								"start": 1860,
-								"end": 2558,
+								"start": 1661,
+								"end": 2284,
 								"charOffset": 31
 							},
 							{
 								"display": "file,",
 								"spoken": "file,",
-								"start": 2558,
-								"end": 2824,
+								"start": 2284,
+								"end": 2522,
 								"charOffset": 42
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 3051,
-								"end": 3284,
+								"start": 2724,
+								"end": 2932,
 								"charOffset": 48
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 3284,
-								"end": 3516,
+								"start": 2932,
+								"end": 3139,
 								"charOffset": 52
 							},
 							{
 								"display": "per",
 								"spoken": "per",
-								"start": 3516,
-								"end": 3749,
+								"start": 3139,
+								"end": 3347,
 								"charOffset": 58
 							},
 							{
 								"display": "page.",
 								"spoken": "page.",
-								"start": 3749,
-								"end": 4015,
+								"start": 3347,
+								"end": 3585,
 								"charOffset": 62
 							}
 						],
 						"start": 0,
-						"end": 4452,
+						"end": 3975,
 						"charOffset": 0
 					}
 				],
-				"duration": 4452
+				"duration": 3975
 			}
 		},
 		{
-			"key": "831ee2020042",
+			"key": "ac21d696c35a",
 			"text": "It lives under Share. Click Share.",
-			"file": "831ee2020042.mp3",
-			"bytes": 18000,
-			"speechMs": 2938,
+			"file": "ac21d696c35a.mp3",
+			"bytes": 13536,
+			"speechMs": 2200,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -136,33 +136,33 @@
 								"display": "It",
 								"spoken": "It",
 								"start": 0,
-								"end": 229,
+								"end": 171,
 								"charOffset": 0
 							},
 							{
 								"display": "lives",
 								"spoken": "lives",
-								"start": 229,
-								"end": 686,
+								"start": 171,
+								"end": 513,
 								"charOffset": 3
 							},
 							{
 								"display": "under",
 								"spoken": "under",
-								"start": 686,
-								"end": 1143,
+								"start": 513,
+								"end": 856,
 								"charOffset": 9
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 1143,
-								"end": 1405,
+								"start": 856,
+								"end": 1052,
 								"charOffset": 15
 							}
 						],
 						"start": 0,
-						"end": 1834,
+						"end": 1373,
 						"charOffset": 0
 					},
 					{
@@ -171,32 +171,32 @@
 							{
 								"display": "Click",
 								"spoken": "Click",
-								"start": 2018,
-								"end": 2247,
+								"start": 1511,
+								"end": 1682,
 								"charOffset": 22
 							},
 							{
 								"display": "Share.",
 								"spoken": "Share.",
-								"start": 2247,
-								"end": 2509,
+								"start": 1682,
+								"end": 1879,
 								"charOffset": 28
 							}
 						],
-						"start": 2018,
-						"end": 2938,
+						"start": 1511,
+						"end": 2200,
 						"charOffset": 22
 					}
 				],
-				"duration": 2938
+				"duration": 2200
 			}
 		},
 		{
-			"key": "9767febb7847",
+			"key": "18953278e554",
 			"text": "I’ll open Share for you.",
-			"file": "9767febb7847.mp3",
-			"bytes": 8640,
-			"speechMs": 1370,
+			"file": "18953278e554.mp3",
+			"bytes": 10080,
+			"speechMs": 1625,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -207,52 +207,52 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 171,
+								"end": 203,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 171,
-								"end": 512,
+								"start": 203,
+								"end": 608,
 								"charOffset": 5
 							},
 							{
 								"display": "Share",
 								"spoken": "Share",
-								"start": 512,
-								"end": 683,
+								"start": 608,
+								"end": 810,
 								"charOffset": 10
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 683,
-								"end": 854,
+								"start": 810,
+								"end": 1013,
 								"charOffset": 16
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 854,
-								"end": 1049,
+								"start": 1013,
+								"end": 1245,
 								"charOffset": 20
 							}
 						],
 						"start": 0,
-						"end": 1370,
+						"end": 1625,
 						"charOffset": 0
 					}
 				],
-				"duration": 1370
+				"duration": 1625
 			}
 		},
 		{
-			"key": "825a4a370941",
+			"key": "8377b441fad3",
 			"text": "Click PowerPoint.",
-			"file": "825a4a370941.mp3",
-			"bytes": 8208,
-			"speechMs": 1307,
+			"file": "8377b441fad3.mp3",
+			"bytes": 8352,
+			"speechMs": 1342,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -263,31 +263,31 @@
 								"display": "Click",
 								"spoken": "Click",
 								"start": 0,
-								"end": 217,
+								"end": 223,
 								"charOffset": 0
 							},
 							{
 								"display": "PowerPoint.",
 								"spoken": "PowerPoint.",
-								"start": 217,
-								"end": 900,
+								"start": 223,
+								"end": 924,
 								"charOffset": 6
 							}
 						],
 						"start": 0,
-						"end": 1307,
+						"end": 1342,
 						"charOffset": 0
 					}
 				],
-				"duration": 1307
+				"duration": 1342
 			}
 		},
 		{
-			"key": "61a43decbedc",
+			"key": "50c1e0017a1f",
 			"text": "I’ll open the PowerPoint options for you.",
-			"file": "61a43decbedc.mp3",
-			"bytes": 12672,
-			"speechMs": 2059,
+			"file": "50c1e0017a1f.mp3",
+			"bytes": 12816,
+			"speechMs": 2082,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -298,66 +298,66 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 158,
+								"end": 160,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 158,
-								"end": 474,
+								"start": 160,
+								"end": 480,
 								"charOffset": 5
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 474,
-								"end": 632,
+								"start": 480,
+								"end": 639,
 								"charOffset": 10
 							},
 							{
 								"display": "PowerPoint",
 								"spoken": "PowerPoint",
-								"start": 632,
-								"end": 1107,
+								"start": 639,
+								"end": 1119,
 								"charOffset": 14
 							},
 							{
 								"display": "options",
 								"spoken": "options",
-								"start": 1107,
-								"end": 1423,
+								"start": 1119,
+								"end": 1439,
 								"charOffset": 25
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1423,
-								"end": 1581,
+								"start": 1439,
+								"end": 1599,
 								"charOffset": 33
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1581,
-								"end": 1762,
+								"start": 1599,
+								"end": 1782,
 								"charOffset": 37
 							}
 						],
 						"start": 0,
-						"end": 2059,
+						"end": 2082,
 						"charOffset": 0
 					}
 				],
-				"duration": 2059
+				"duration": 2082
 			}
 		},
 		{
-			"key": "a32f8c3e2055",
+			"key": "bca7882f90e8",
 			"text": "Re-openable in Feybon lets you edit this deck here again later. Then click Download PowerPoint.",
-			"file": "a32f8c3e2055.mp3",
-			"bytes": 40176,
-			"speechMs": 6646,
+			"file": "bca7882f90e8.mp3",
+			"bytes": 34416,
+			"speechMs": 5686,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -368,82 +368,82 @@
 								"display": "Re-openable",
 								"spoken": "Re-openable",
 								"start": 0,
-								"end": 1077,
+								"end": 921,
 								"charOffset": 0
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 1077,
-								"end": 1292,
+								"start": 921,
+								"end": 1106,
 								"charOffset": 12
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 1292,
-								"end": 1723,
+								"start": 1106,
+								"end": 1474,
 								"charOffset": 15
 							},
 							{
 								"display": "lets",
 								"spoken": "lets",
-								"start": 1723,
-								"end": 1939,
+								"start": 1474,
+								"end": 1659,
 								"charOffset": 22
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 1939,
-								"end": 2154,
+								"start": 1659,
+								"end": 1843,
 								"charOffset": 27
 							},
 							{
 								"display": "edit",
 								"spoken": "edit",
-								"start": 2154,
-								"end": 2585,
+								"start": 1843,
+								"end": 2211,
 								"charOffset": 31
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 2585,
-								"end": 2800,
+								"start": 2211,
+								"end": 2396,
 								"charOffset": 36
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 2800,
-								"end": 3016,
+								"start": 2396,
+								"end": 2580,
 								"charOffset": 41
 							},
 							{
 								"display": "here",
 								"spoken": "here",
-								"start": 3016,
-								"end": 3231,
+								"start": 2580,
+								"end": 2764,
 								"charOffset": 46
 							},
 							{
 								"display": "again",
 								"spoken": "again",
-								"start": 3231,
-								"end": 3662,
+								"start": 2764,
+								"end": 3133,
 								"charOffset": 51
 							},
 							{
 								"display": "later.",
 								"spoken": "later.",
-								"start": 3662,
-								"end": 4124,
+								"start": 3133,
+								"end": 3528,
 								"charOffset": 57
 							}
 						],
 						"start": 0,
-						"end": 4529,
+						"end": 3875,
 						"charOffset": 0
 					},
 					{
@@ -452,46 +452,46 @@
 							{
 								"display": "Then",
 								"spoken": "Then",
-								"start": 4702,
-								"end": 4918,
+								"start": 4023,
+								"end": 4207,
 								"charOffset": 64
 							},
 							{
 								"display": "click",
 								"spoken": "click",
-								"start": 4918,
-								"end": 5133,
+								"start": 4207,
+								"end": 4391,
 								"charOffset": 69
 							},
 							{
 								"display": "Download",
 								"spoken": "Download",
-								"start": 5133,
-								"end": 5564,
+								"start": 4391,
+								"end": 4760,
 								"charOffset": 75
 							},
 							{
 								"display": "PowerPoint.",
 								"spoken": "PowerPoint.",
-								"start": 5564,
-								"end": 6241,
+								"start": 4760,
+								"end": 5340,
 								"charOffset": 84
 							}
 						],
-						"start": 4702,
-						"end": 6646,
+						"start": 4023,
+						"end": 5686,
 						"charOffset": 64
 					}
 				],
-				"duration": 6646
+				"duration": 5686
 			}
 		},
 		{
-			"key": "8fb8680ac61e",
+			"key": "fe0eeabef43f",
 			"text": "Each slide arrives as a picture, so make changes here and export again.",
-			"file": "8fb8680ac61e.mp3",
-			"bytes": 27648,
-			"speechMs": 4558,
+			"file": "fe0eeabef43f.mp3",
+			"bytes": 28080,
+			"speechMs": 4632,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -502,100 +502,100 @@
 								"display": "Each",
 								"spoken": "Each",
 								"start": 0,
-								"end": 206,
+								"end": 209,
 								"charOffset": 0
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 206,
-								"end": 412,
+								"start": 209,
+								"end": 418,
 								"charOffset": 5
 							},
 							{
 								"display": "arrives",
 								"spoken": "arrives",
-								"start": 412,
-								"end": 1029,
+								"start": 418,
+								"end": 1046,
 								"charOffset": 11
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 1029,
-								"end": 1235,
+								"start": 1046,
+								"end": 1255,
 								"charOffset": 19
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1235,
-								"end": 1441,
+								"start": 1255,
+								"end": 1464,
 								"charOffset": 22
 							},
 							{
 								"display": "picture,",
 								"spoken": "picture,",
-								"start": 1441,
-								"end": 1882,
+								"start": 1464,
+								"end": 1913,
 								"charOffset": 24
 							},
 							{
 								"display": "so",
 								"spoken": "so",
-								"start": 2083,
-								"end": 2289,
+								"start": 2117,
+								"end": 2326,
 								"charOffset": 33
 							},
 							{
 								"display": "make",
 								"spoken": "make",
-								"start": 2289,
-								"end": 2495,
+								"start": 2326,
+								"end": 2535,
 								"charOffset": 36
 							},
 							{
 								"display": "changes",
 								"spoken": "changes",
-								"start": 2495,
-								"end": 2906,
+								"start": 2535,
+								"end": 2954,
 								"charOffset": 41
 							},
 							{
 								"display": "here",
 								"spoken": "here",
-								"start": 2906,
-								"end": 3112,
+								"start": 2954,
+								"end": 3163,
 								"charOffset": 49
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3112,
-								"end": 3318,
+								"start": 3163,
+								"end": 3372,
 								"charOffset": 54
 							},
 							{
 								"display": "export",
 								"spoken": "export",
-								"start": 3318,
-								"end": 3730,
+								"start": 3372,
+								"end": 3790,
 								"charOffset": 58
 							},
 							{
 								"display": "again.",
 								"spoken": "again.",
-								"start": 3730,
-								"end": 4171,
+								"start": 3790,
+								"end": 4239,
 								"charOffset": 65
 							}
 						],
 						"start": 0,
-						"end": 4558,
+						"end": 4632,
 						"charOffset": 0
 					}
 				],
-				"duration": 4558
+				"duration": 4632
 			}
 		}
 	]

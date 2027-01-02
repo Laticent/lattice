@@ -27,6 +27,8 @@ on:
       - 'tools/lib/share-esm.js'
       - 'tools/lib/lastra-closure.js'
       - 'tools/prepare.js'
+      # Settings shows this file's version, and the PR that sets a version may change nothing else above (#4915).
+      - 'packages/feybon/package.json'
       - '.github/workflows/studio-publish.yml'
   workflow_dispatch:
 

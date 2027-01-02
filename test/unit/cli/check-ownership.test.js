@@ -2526,12 +2526,15 @@ describe('check-ownership', () => {
       assert.equal(run({ 'c.js': "import { EditorView as View } from '@codemirror/view';\nconst v = new View({ parent });\n" }), 1);
     });
     test('the maker may, a comment may, and ProseMirror may', () => {
-      assert.equal(run({ 'new-editor.ts': "import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [tapKeepsCaret()] });\n" }), 0);
+      assert.equal(run({ 'new-editor.ts': "import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [tapKeepsCaret(), typedTextFirst] });\n" }), 0);
       assert.equal(run({ 'd.ts': "import { EditorView } from '@codemirror/view';\n// never new EditorView( here\n" }), 0);
       assert.equal(run({ 'e.ts': "import { EditorView } from 'prosemirror-view';\nnew EditorView(host, {});\n" }), 0);
     });
-    test('the maker without the guard is caught', () => {
-      assert.equal(run({ 'new-editor.ts': "import { EditorView } from '@codemirror/view';\nnew EditorView({ parent });\n" }), 1);
+    test('the maker without either guard is caught', () => {
+      const maker = (extensions) => run({ 'new-editor.ts': `import { EditorView } from '@codemirror/view';\nnew EditorView({ extensions: [${extensions}] });\n` });
+      assert.equal(maker('typedTextFirst'), 1);
+      assert.equal(maker('tapKeepsCaret()'), 1);
+      assert.equal(maker(''), 2);
     });
   });
 

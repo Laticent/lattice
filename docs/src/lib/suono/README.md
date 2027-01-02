@@ -95,7 +95,7 @@ WebAudio clock (`clockMs()`) and emits each clip's measured onset (`onItemStart`
 ## What Suono is NOT
 
 - **Not a fetcher.** No URL, no network, no key — bytes in, sound out. (This is the security boundary:
-  it means our OpenRouter key can't leak through it, and there's no SSRF surface.)
+  it never holds your speech provider's key, so none can leak through it, and there's no SSRF surface.)
 - **Not a synthesizer / decider.** It doesn't know TTS, models, voices, or "sentences." `produce(item)`
   returns bytes; `keyOf(item)` names them.
 - **Not effects / EQ / mixing / capture.** No tone-shaping (hence *suono*, not *timbro*), no mic, no

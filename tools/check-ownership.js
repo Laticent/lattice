@@ -11147,8 +11147,9 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // The ONLY paths allowed to spend our key — on-demand, opt-in, cost-printing (rule #24).
 // tools/probe-picture-tokens.mjs: measures what one picture costs per vision model (the Studio chat's budget gate table);
 // opt-in (OPENROUTER_ALLOW_SPEND=1), prints its planned call count first, --limit and --cap bound it; ~$1.4 for the whole catalog.
-// tools/record-lesson-voice.mjs: records the first-run tour's Gemini voice (14 short lines, ~1.5k characters, pennies); opt-in
-// (OPENROUTER_ALLOW_SPEND=1), prints its plan first, --limit bounds it. The lesson folders it also records use local Kokoro, no key.
+// tools/record-lesson-voice.mjs: records every tour and lesson line in the Studio's Gemini voice (178 short lines, about two dollars
+// a full pass with its re-takes) and has a listening model confirm the words that are easy to say wrong; opt-in (OPENROUTER_ALLOW_SPEND=1),
+// prints its plan first, --limit bounds it.
 // tools/tts-bench.mjs: S0 of 2026-11-11-voice-synthesis-spine.md. Measures TTS latency, the 429
 // onset by concurrency and packed-request cuts; on demand, opt-in, prints its spend and refuses a
 // plan above --max-usd (owner-approved small run, 2026-11-11).
@@ -12173,6 +12174,7 @@ function checkEditorsMadeInOnePlace(errors, { root = path.join(ROOT, 'docs', 'sr
   for (const abs of listUndoScanFiles(root)) {
     const src = fs.readFileSync(abs, 'utf8').replace(COMMENT_OR_STRING_RE, (_m, str) => str ?? '');
     if (abs === maker) {
+      if (!/extensions:.*\btypedTextFirst\b/.test(src)) errors.push(`${relPosix(ROOT, abs)} makes the site's editors without typedTextFirst: typed text that waits to be read is lost when other text arrives.`);
       if (!/\btapKeepsCaret\(\)/.test(src)) errors.push(`${relPosix(ROOT, abs)} makes the site's editors without tapKeepsCaret(): what a person types after a tap can land at the start of the deck (#4744).`);
       continue;
     }
@@ -15972,7 +15974,7 @@ function checkChangelogFragments(errors) {
  * It also holds the publish set (tools/release-packages.js): every workspace package publishes,
  * is held back by `.changeset/config.json` `ignore`, or is private, and the two lists agree. A
  * public package in neither list would publish the first time anyone cut a release. This is the
- * default check; the release runs the strict one, which also requires all thirteen to be public.
+ * default check; the release runs the strict one, which also requires every one of them to be public.
  */
 function checkChangesets(errors) {
   for (const problem of changesetProblems()) errors.push(problem);
