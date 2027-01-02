@@ -35,7 +35,7 @@ async function undoChord(page: Page): Promise<void> {
 	await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
 }
 
-type Pair = { host: Page; guest: Page; relayed: () => number };
+type Pair = { host: Page; guest: Page; relayed: () => number; hold: () => () => void };
 
 // Each test's two contexts, closed after it: a live Studio left running would keep its peer
 // connection and its relay routes alive and load every later test in the worker.
@@ -273,7 +273,7 @@ async function liveSession(
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
 	await expect.poll(() => sourceOf(guest), { message: 'the guest never received the deck', timeout: 30_000 }).toBe(deck);
-	return { host, guest, relayed: () => relay.events };
+	return { host, guest, relayed: () => relay.events, hold: relay.hold };
 }
 
 /**
@@ -1575,6 +1575,29 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a live session ac
 		}
 		await expect(host.locator('[data-live-pill]'), 'the session came back on another deck').toHaveCount(0);
 		expect(await save()).toBeNull();
+	});
+
+	// The session is back before the guest's link is: "End session" reached nobody, and the guest went on alone in a session
+	// that was over, or took it over. The link is held down here, so every machine meets it.
+	test('a host who ends a reloaded session before the guest is back in it still tells the guest', async ({ browser }, info) => {
+		// Who only views can't take the session over, so however slow the machine is, the guest is still there to be told.
+		const { host, guest, hold } = await liveSession(await sessionBrowser(browser), info, { viewer: true });
+		await expect.poll(() => host.evaluate(() => sessionStorage.getItem('feybon-live-host')), { message: 'witness: the session is saved for the reload', timeout: 30_000 }).not.toBeNull();
+		const release = hold();
+		await host.reload();
+		await host.locator('[data-live-pill]').waitFor({ timeout: 60_000 });
+		expect(await host.locator('[data-live-pill] button').first().getAttribute('aria-label'), 'witness: the guest is not back yet').not.toContain('Guest');
+		await deckSwitcher(host).click();
+		await host.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await host.getByRole('button', { name: 'End session', exact: true }).click();
+		await expect(host.locator('[data-live-pill]')).toHaveCount(0);
+		await expect(guest.locator('[data-live-pill]'), 'witness: nobody has told the guest yet').toBeVisible();
+		release();
+		expect((await expectNotice(guest, /The host ended the session/)).actions, 'it stays until the guest closes it').toContain('Close');
+		await expect(guest.locator('[data-live-pill]')).toHaveCount(0);
+		await expect(guest.locator('.cm-content, .cs-host').first(), 'the guest keeps the deck').toContainText('Body two.');
+		await toSourceIfCompose(host);
+		await expect(host.locator('.cm-content'), 'the shared text went into another deck').not.toContainText('Body two.');
 	});
 
 	test('the guest rejoins a reloaded host without knocking, and hosts as its heir when the host drops', async ({ browser }, info) => {
