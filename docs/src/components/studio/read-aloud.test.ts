@@ -36,6 +36,7 @@ const { unlockSpy, synthSampleSpy, voiceState, stageCtl } = vi.hoisted(() => ({
 		state: 'running' as 'none' | 'suspended' | 'running',
 		onItemStart: null as null | ((e: { index: number; onsetMs: number; durationMs: number }) => void),
 		onState: null as null | ((e: { playing: boolean; index: number; error?: string; aborted?: boolean }) => void),
+		onStarve: null as null | ((starving: boolean) => void),
 		produce: null as null | ((s: string, o: { signal: AbortSignal }) => Promise<unknown>),
 		keyOf: null as null | ((s: string) => string),
 		produceTimeoutMs: null as null | number,
@@ -63,7 +64,9 @@ vi.mock('@/lib/suono', () => ({
 			keyOf?: (s: string) => string;
 			onItemStart?: (e: { index: number; onsetMs: number; durationMs: number }) => void;
 			onState?: (e: { playing: boolean; index: number; error?: string; aborted?: boolean }) => void;
+			onStarve?: (starving: boolean) => void;
 		}) => {
+			stageCtl.onStarve = o.onStarve ?? null;
 			stageCtl.onItemStart = o.onItemStart ?? null;
 			stageCtl.onState = o.onState ?? null;
 			stageCtl.produce = o.produce ?? null;
@@ -640,6 +643,34 @@ describe('useReadAloud — audio-clock sync', () => {
 		});
 		const a = result.current.active;
 		expect(a && a.cueIndex === 0 && a.wordIndex > 0).toBe(true); // advanced WITHIN sentence 0, on the audio clock
+	});
+
+	it('a sentence given up on after a long wait does not end the read: the words go on, and the next clip finds its own', async () => {
+		const onFinish = vi.fn();
+		const { result } = renderHook(() => useReadAloud('Alpha bravo charlie delta. Echo foxtrot golf hotel. India juliet kilo lima.', { onFinish }));
+		const go = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+		await go(0);
+		act(() => result.current.play());
+		await go(0);
+		act(() => stageCtl.onItemStart?.({ index: 0, onsetMs: 1000, durationMs: 1600 }));
+		stageCtl.clockMs = 2700;
+		await go(50);
+		act(() => stageCtl.onStarve?.(true));
+		const held = result.current.active;
+		for (let i = 0; i < 45; i++) {
+			stageCtl.clockMs += 1000;
+			await go(50);
+		}
+		expect(result.current.active, 'the words stand still while the sound is awaited').toEqual(held);
+		act(() => stageCtl.onStarve?.(false));
+		stageCtl.clockMs += 100;
+		await go(50);
+		expect(onFinish, 'the wait was counted as reading').not.toHaveBeenCalled();
+		expect(result.current.playing).toBe(true);
+		act(() => stageCtl.onItemStart?.({ index: 2, onsetMs: stageCtl.clockMs, durationMs: 1600 }));
+		stageCtl.clockMs += 500;
+		await go(50);
+		expect(result.current.active?.cueIndex).toBe(2);
 	});
 
 	// A clip starts before its voice: Kokoro leads each sentence with ~300 ms of near-silence. The

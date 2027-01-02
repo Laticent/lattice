@@ -15,6 +15,23 @@ const reading = vi.hoisted(() => ({ asks: [] as { ok: (scripts: unknown[]) => vo
 vi.mock('./narration-projection', () => ({
 	projectDeckScript: () => new Promise((ok, no) => { reading.asks.push({ ok, fail: () => no(new Error('no')) }); }),
 }));
+// Whether the reader is out of sound is Suono's to tell (sequence.test.ts, onStarve). One test here says it is.
+const sound = vi.hoisted(() => {
+	const s = { out: false, heard: new Set<() => void>(), set: (out: boolean) => { s.out = out; for (const f of s.heard) f(); } };
+	return s;
+});
+vi.mock('./read-aloud', async (real) => {
+	const mod = await real<typeof import('./read-aloud')>();
+	const { useSyncExternalStore } = await import('react');
+	const onSound = (f: () => void) => { sound.heard.add(f); return () => sound.heard.delete(f); };
+	return {
+		...mod,
+		useReadAloud: (...a: Parameters<typeof mod.useReadAloud>) => {
+			const out = useSyncExternalStore(onSound, () => sound.out);
+			return { ...mod.useReadAloud(...a), ...(out ? { buffering: true } : {}) };
+		},
+	};
+});
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 const SLIDES = ['# One\n\nQuick words here.', '# Two\n\nQuick second slide.'];
@@ -50,6 +67,7 @@ function show(over: Record<string, unknown> = {}) {
 beforeEach(() => {
 	reading.asks.length = 0;
 	answered = 0;
+	sound.out = false;
 	localStorage.setItem('feybon-present-pace', 'brisk');
 	localStorage.setItem('feybon-present-slide-beat', '0');
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
@@ -332,6 +350,44 @@ it('a member listening to the presenter hears a slide once its full reading is i
 	expect(speaking()).not.toContain('Quick second slide');
 	await tick(600);
 	await readTo('Quick second slide');
+});
+
+it('a listener who waits for the next sentence sees the ring and is told, until its sound comes', async () => {
+	show({ live: { follow: { idx: 0, page: 0, lens: 'full', by: 'Sam' }, inertKeys: true, clips: async () => null } });
+	await tick();
+	await press('Narration off — turn on to hear it spoken');
+	await land();
+	await readTo('Full words of the first slide.');
+	const ring = () => [document.querySelectorAll('[data-play-ring]').length, screen.queryByText('Waiting for the sound') !== null];
+	expect(ring(), 'witness: sound is flowing').toEqual([0, false]);
+	act(() => sound.set(true));
+	await tick(100);
+	expect(ring()).toEqual([1, true]);
+	act(() => sound.set(false));
+	await tick(100);
+	expect(ring()).toEqual([0, false]);
+});
+
+it('on a full screen the controls fade, and a wait for sound brings them back until the sound comes', async () => {
+	show({ live: { follow: { idx: 0, page: 0, lens: 'full', by: 'Sam' }, inertKeys: true, clips: async () => null } });
+	await tick();
+	await press('Narration off — turn on to hear it spoken');
+	await land([{ ...FULL[0], text: 'A long line that is still being read while the test looks at it. '.repeat(12).trim() }, FULL[1]]);
+	await readTo('A long line');
+	await press('Fullscreen');
+	const faded = () => document.querySelector('[data-smoke="pill"]')?.classList.contains('opacity-0');
+	await tick(3000);
+	expect(faded(), 'witness: the controls fade').toBe(true);
+	act(() => sound.set(true));
+	await tick(1000);
+	expect(faded(), 'a short wait shows nothing').toBe(true);
+	for (let i = 0; i < 4; i++) {
+		await tick(2000);
+		expect(faded()).toBe(false);
+	}
+	act(() => sound.set(false));
+	await tick(3100);
+	expect(faded()).toBe(true);
 });
 
 it('a press landing just as the held start goes, before the page has redrawn, stops it', () => {

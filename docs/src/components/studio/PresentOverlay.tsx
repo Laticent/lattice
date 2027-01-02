@@ -123,8 +123,15 @@ function VoiceLoadRing({ progress }: { progress: number | null }) {
 		</svg>
 	);
 }
-/** A held Play (present-play-wait.ts): a ring round the transport, an arc that turns, or a still one where motion is reduced. */
-function PlayWaitMark({ on }: { on: boolean }) {
+/** How long a wait goes on before it brings faded controls back. Shorter than their own fade (2.8 s), so they stay. */
+const WAIT_SHOWN_MS = 1500;
+/** What the ring says it waits for, or null for no ring. A listener waits for the presenter's sound only while it is read to them aloud. */
+const waitWords = (held: string | null, listening: boolean, muted: boolean, reader: { playing: boolean; buffering: boolean }) => {
+	if (held) return 'Getting the slide ready';
+	return listening && !muted && reader.playing && reader.buffering ? 'Waiting for the sound' : null;
+};
+/** A held Play (present-play-wait.ts), or a presenter's sound still on its way: a ring round the transport, an arc that turns, or a still one where motion is reduced. */
+function PlayWaitMark({ on }: { on: string | null }) {
 	return (
 		<>
 			{on && (
@@ -134,7 +141,7 @@ function PlayWaitMark({ on }: { on: boolean }) {
 				</svg>
 			)}
 			<span role="status" className="sr-only">
-				{on ? 'Getting the slide ready' : ''}
+				{on ?? ''}
 			</span>
 		</>
 	);
@@ -2589,6 +2596,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		window.addEventListener('pointermove', onMove, { passive: true });
 		return () => window.removeEventListener('pointermove', onMove);
 	}, [open, immersive, wake]);
+	// A WAIT IS NEVER HIDDEN. The ring that says so sits on the controls, so a wait past a moment brings them back and keeps them.
+	const waitingFor = waitWords(playWait.kind, roomVoiceOn, muted, reader);
+	React.useEffect(() => {
+		if (!open || !immersive || !waitingFor) return;
+		const t = window.setInterval(wake, WAIT_SHOWN_MS);
+		return () => window.clearInterval(t);
+	}, [open, immersive, waitingFor, wake]);
 
 
 	// Swipe (touch) + wheel (mouse or trackpad) navigation, alongside the keyboard. Both
@@ -3456,7 +3470,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						{/* The ring sits beside the button, not in it: the immersive look sizes every icon in a button (present/smoke.js). */}
 						<span className="relative grid shrink-0">
 							<button type="button" onClick={() => (rehearse ? setPlaying((v) => !v) : togglePresentation())} className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-label={rehearse ? (playing ? 'Pause rehearsal' : 'Start rehearsal') : delivering ? 'Pause' : 'Play the presentation'}>{(rehearse ? playing : delivering) ? <Pause className="size-5" /> : <Play className="size-5" />}</button>
-							<PlayWaitMark on={playWait.kind !== null} />
+							<PlayWaitMark on={waitingFor} />
 						</span>
 						<button type="button" onClick={goNext} disabled={atEnd} className={cn('grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:text-[var(--accent)] disabled:opacity-30', !immersive && 'sm:hidden')} aria-label="Next slide"><ChevronRight className="size-5" /></button>
 						<span className="h-5 w-px shrink-0 bg-border" />

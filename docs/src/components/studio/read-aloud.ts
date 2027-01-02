@@ -849,7 +849,9 @@ export function useReadAloud(
 			// measured onset re-anchors its cue through reader.align(): the timeline moves to meet
 			// the real audio, so a hold can never leave the highlight permanently behind.
 			if (bufferingRef.current && audioBaseRef.current != null) {
-				// hold: elapsedRef keeps its last value
+				// hold: elapsedRef keeps its last value, and the wait is taken out of the clock. Left in, a sentence given up on
+				// (no clip, so no onset to re-anchor by) let the clock land the whole wait later, past the end, and the read stopped.
+				audioBaseRef.current = stage.clockMs() + SYNC_LEAD_MS - elapsedRef.current;
 			} else {
 				// Never below the hold: the base is the first sentence's SPEECH onset, so the clock runs
 				// short of it through that clip's silent head, where the first word stays lit.

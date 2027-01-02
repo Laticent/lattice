@@ -193,7 +193,7 @@ type Post =
 	/** Narration clips (§7.3). Member → host: the clip of the sentence whose text hashes to `h`. Host → that
 	 *  member: the clip (`d` base64 of compressed audio, `m` its type, `l` its lead-in) or, with no `d`, "not yet". */
 	| { k: 'cw'; h: string }
-	| { k: 'clip'; h: string; m?: string; l?: number; d?: string }
+	| { k: 'clip'; h: string; m?: string; l?: number; d?: string; busy?: true }
 	/** Show me together (§7.5): a shipped tour's id and when to start it, on the session clock. */
 	| { k: 'tour'; id: string; at: number }
 	/** Comments (slice 6). Member → host: an operation the host checks against who may do it. Host → all:
@@ -413,9 +413,13 @@ const CLIP_BYTES_KEEP = 24 * 1024 * 1024;
 const CLIP_MAX_BYTES = 1536 * 1024;
 const CLIP_HASH = /^[0-9a-f]{16}$/;
 /** A member asks again this often while a clip has not come (the presenter may not have made it yet), and gives up
- *  after this many tries with no clip arriving at all. */
+ *  after this many tries with no sign that one is being packed. */
 const CLIP_RETRY_MS = 1500;
 const CLIP_TRIES = 10;
+/** The longest a member waits with no clip arriving at all, while the host keeps saying it is packing. */
+const CLIP_WAIT_MS = 45_000;
+/** The longest the host works on one clip. Past it the next sentence gets its turn: one that hangs must not silence the rest. */
+const CLIP_PACK_MS = 30_000;
 /** The host answers one member at most this many requests in CLIP_WINDOW_MS; a flood of asks buys no flood of bytes. */
 const CLIP_RATE = 4;
 const CLIP_WINDOW_MS = 1000;
@@ -687,12 +691,14 @@ export class LiveController {
 	private clipServer: ((hash: string) => Promise<LiveClip | null>) | null = null;
 	private clipServed = new Map<string, Promise<Extract<Post, { k: 'clip' }> | null>>();
 	private clipAsks = new Map<string, number[]>();
+	/** Host: requests made while another clip was being packed, oldest first, with when each was last made. */
+	private clipLine = new Map<string, { from: string; h: string; at: number }>();
 	private clipSentAt = new Map<string, number>();
-	/** Serving is one at a time: an encode is synchronous work on the presenter's own thread. */
+	/** The clip being packed. Serving is one at a time: an encode is synchronous work on the presenter's own thread. */
 	private clipBusy = false;
 	private clipHave = new Map<string, LiveClip>();
 	private clipHaveBytes = 0;
-	private clipWait = new Map<string, { len: number; subs: Array<(c: LiveClip | null) => void>; tries: number; timer: ReturnType<typeof setTimeout> | null }>();
+	private clipWait = new Map<string, { len: number; subs: Array<(c: LiveClip | null) => void>; tries: number; since: number; timer: ReturnType<typeof setTimeout> | null }>();
 	/** Comments shared in this session (slice 6), by id. Every member holds them all, so an heir has them. */
 	private cmts = new Map<string, SessionComment>();
 	/** Comment actions taken while the host was away, sent when it is back. */
@@ -2895,6 +2901,7 @@ export class LiveController {
 	private resetClips() {
 		this.clipServed.clear();
 		this.clipAsks.clear();
+		this.clipLine.clear();
 		this.clipSentAt.clear();
 		this.clipHave.clear();
 		this.clipHaveBytes = 0;
@@ -2911,7 +2918,7 @@ export class LiveController {
 		const w = this.clipWait.get(h);
 		const host = this.roomPresentHost;
 		if (!w) return;
-		if (!this.roomPresent || !host || w.tries >= CLIP_TRIES) {
+		if (!this.roomPresent || !host || w.tries >= CLIP_TRIES || Date.now() - w.since >= CLIP_WAIT_MS) {
 			this.clipWait.delete(h);
 			for (const f of w.subs) f(null);
 			return;
@@ -2921,13 +2928,21 @@ export class LiveController {
 		w.timer = setTimeout(() => this.askClipNow(h), CLIP_RETRY_MS);
 	}
 
-	/** Member: a clip that arrives shows the presenter is still packing, one at a time, so the sentences behind it start
-	 *  their tries again. Counted from the first ask alone, a slow computer's last sentences were given up on while it
-	 *  was still working toward them, and they played silent. */
-	private restartClipTries() {
-		for (const other of this.clipWait.values()) other.tries = 0;
+	/** Member: the host is packing, one clip at a time, so every sentence still waiting starts its tries again. Counted from
+	 *  the first ask alone, a slow computer's last sentences were given up on while it was still working toward them, and
+	 *  they played silent. A clip that came starts the whole wait again; the host's word alone does not, so it has an end. */
+	private restartClipTries(came: boolean) {
+		for (const other of this.clipWait.values()) {
+			other.tries = 0;
+			if (came) other.since = Date.now();
+		}
 	}
 
+	/** Member: the host's answer about a clip: its bytes, or that it is still packing. */
+	private clipAnswer(p: Extract<Post, { k: 'clip' }>) {
+		if (p.busy === true) this.restartClipTries(false);
+		else this.takeClip(p);
+	}
 	/** Member: the host's answer to a request. Only what was asked for, from the presenter, bounded. */
 	private takeClip(p: Extract<Post, { k: 'clip' }>) {
 		if (typeof p.h !== 'string' || !CLIP_HASH.test(p.h) || typeof p.d !== 'string') return;
@@ -2957,7 +2972,7 @@ export class LiveController {
 		this.clipHaveBytes += bytes.length;
 		this.clipWait.delete(p.h);
 		if (w.timer) clearTimeout(w.timer);
-		this.restartClipTries();
+		this.restartClipTries(true);
 		for (const f of w.subs) f(clip);
 	}
 
@@ -2970,17 +2985,35 @@ export class LiveController {
 		if (recent.length >= CLIP_RATE) return;
 		recent.push(now);
 		this.clipAsks.set(from, recent);
+		if (this.clipBusy) this.post({ k: 'clip', h, busy: true }, from);
+		if (this.clipBusy && !this.clipServed.has(h)) this.clipLine.set(`${from}|${h}`, { from, h, at: now });
+		else this.packClip(from, h);
+	}
+
+	/** Host: the next sentence in line, in the order members first asked, which is the order they hear them. One nobody has
+	 *  asked for again lately is passed over: its member has the sound, or moved to another slide. */
+	private packNext() {
+		for (const [key, { from, h, at }] of this.clipLine) {
+			if (this.clipBusy) return;
+			this.clipLine.delete(key);
+			if (Date.now() - at < CLIP_RETRY_MS * 2) this.packClip(from, h);
+		}
+	}
+
+	private packClip(from: string, h: string) {
+		const serve = this.clipServer;
 		let answer = this.clipServed.get(h);
-		if (!answer && this.clipBusy) return;
-		if (!answer) {
-			const serve = this.clipServer;
+		if (!answer && serve) {
 			this.clipBusy = true;
-			answer = serve(h)
+			let late: ReturnType<typeof setTimeout> | undefined;
+			answer = Promise.race([serve(h), new Promise<null>((r) => void (late = setTimeout(() => r(null), CLIP_PACK_MS)))])
 				.then((c): Extract<Post, { k: 'clip' }> | null => (c && c.bytes.length > 0 && c.bytes.length <= CLIP_MAX_BYTES ? { k: 'clip', h, m: c.mime, ...(c.lead !== undefined ? { l: c.lead } : {}), d: toB64(c.bytes) } : null))
 				.catch(() => null);
 			this.clipServed.set(h, answer);
 			void answer.finally(() => {
+				clearTimeout(late);
 				this.clipBusy = false;
+				this.packNext();
 			});
 			// A miss is not remembered: the presenter may have the clip a moment later.
 			void answer.then((a) => {
@@ -2989,7 +3022,7 @@ export class LiveController {
 			while (this.clipServed.size > CLIP_SERVED_KEEP) this.clipServed.delete(this.clipServed.keys().next().value as string);
 		}
 		const to = from;
-		void answer.then((a) => {
+		void answer?.then((a) => {
 			if (!this.presentingToAll || !this.rt?.session.getState().members.some((m) => m.id === to)) return;
 			if (a) {
 				const key = `${to}|${h}`;
@@ -3136,7 +3169,7 @@ export class LiveController {
 			} else if (p.k === 'present' && typeof p.on === 'boolean') {
 				this.takePresent(p, from, sender.name, r);
 			} else if (p.k === 'clip' && from === this.roomPresentHost && this.roomPresent) {
-				this.takeClip(p);
+				this.clipAnswer(p);
 			} else if (p.k === 'tour') {
 				this.takeTour(p, sender.name, r);
 			} else if (p.k === 'cmtset') {
@@ -3324,7 +3357,7 @@ export class LiveController {
 			return new Promise<LiveClip | null>((resolve) => {
 				let w = this.clipWait.get(hash);
 				if (!w) {
-					w = { len: Math.floor(textLen), subs: [], tries: 0, timer: null };
+					w = { len: Math.floor(textLen), subs: [], tries: 0, since: Date.now(), timer: null };
 					this.clipWait.set(hash, w);
 					w.subs.push(resolve);
 					this.askClipNow(hash);
