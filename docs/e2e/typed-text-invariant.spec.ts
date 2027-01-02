@@ -1,7 +1,7 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';
-import { activeId, appendLine, deckEditorText, neverSaved, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
+import { activeId, appendLine, deckEditorText, neverSaved, newDeck, openVaultStudio as open, saved, savedText, showEditor, storedDecks, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
 // deck, waits until the vault holds it, does ONE risky thing (reload, delete another deck, delete the open deck,
@@ -354,6 +354,53 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await type(b, `\n- ${said}`);
 		await saved(b);
 		await expect.poll(() => a.locator('.cs-host').textContent(), { timeout: 30_000 }).toContain(said);
+	});
+
+	// A deck still in localStorage moves into the vault as the Studio starts. A save that lands while it is copied makes the
+	// move start over, and after three times it gave up until the next start (the red in "when storage is full" below).
+	test('when typing goes on all through the move into the vault', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.addInitScript(() => localStorage.getItem('feybon-deck-storage') ?? localStorage.setItem('feybon-deck-storage', 'local'));
+		await open(page);
+		const id = await newDeck(page, 'Moving deck');
+		const key = `feybon-studio-src-${id}`;
+		// Each try of the move waits until a save has landed, as on a slow phone.
+		await profile.addInitScript(
+			({ deck, src }) => {
+				const w = window as unknown as { __pause?: boolean };
+				// On the prototype: WebKit can drop what is set on `navigator.locks` itself.
+				const real = LockManager.prototype.request as (...args: unknown[]) => Promise<unknown>;
+				LockManager.prototype.request = async function (this: LockManager, name: string, opts: LockOptions, fn: unknown) {
+					const was = localStorage.getItem(src);
+					while (name === `feybon-deck-doc:${deck}` && was !== null && !w.__pause && localStorage.getItem(src) === was) await new Promise((r) => setTimeout(r, 20));
+					return real.call(this, name, opts, fn);
+				} as typeof LockManager.prototype.request;
+			},
+			{ deck: id, src: key },
+		);
+		await page.evaluate(() => localStorage.setItem('feybon-deck-storage', 'vault'));
+		let gaveUp = false;
+		page.on('console', (m) => {
+			gaveUp ||= m.text().includes('its key changed during the move');
+		});
+		await reload(page);
+		const lines: string[] = [];
+		while (!gaveUp && lines.length < 40) {
+			lines.push(sentence(`save ${lines.length + 1}`));
+			await type(page, `\n- ${lines.at(-1)}`);
+			await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toContain(lines.at(-1));
+		}
+		expect(gaveUp, 'the move never met a save in all its tries').toBe(true);
+		await page.evaluate(() => {
+			(window as unknown as { __pause: boolean }).__pause = true;
+		});
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key), { timeout: 30_000, message: 'the deck stayed in localStorage' }).toBeNull();
+		// The vault's file has every line, once.
+		const found = async () => {
+			const text = (await savedText(page)) ?? '';
+			return lines.map((l) => text.split(l).length - 1);
+		};
+		await expect.poll(found, { timeout: 30_000 }).toEqual(lines.map(() => 1));
 	});
 
 	test('when storage is full: the person is told, and nothing stored is lost', async ({ profile, browserName }) => {
