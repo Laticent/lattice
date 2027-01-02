@@ -1,6 +1,9 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Locator, Page } from '@playwright/test';
 import { pressAt } from './press-at';
 import { routeHolds } from './route-hold';
+import { BASE_URL } from './storage-pin';
 import { deckSwitcher, expect, waitForStudioPaint } from './studio-fixture';
 
 // The loading screen, held up for as long as a test needs: the app's own file waits until the test lets it go (HARD RULE #32).
@@ -45,6 +48,26 @@ async function heldLoading(page: Page, go: () => Promise<unknown>) {
 }
 export const openLoading = (page: Page, query = '') => heldLoading(page, () => page.goto(`/studio/${query}`, { waitUntil: 'commit' }));
 export const reloadLoading = (page: Page) => heldLoading(page, () => page.reload({ waitUntil: 'commit' }));
+
+/** The site on a slow line: the Studio's HTML stops right after the loading screen, as it can between two packets, until the test
+ *  lets the rest come. Playwright can only answer with a whole page, so this is a server of its own. */
+export async function studioInTwoParts(page: Page) {
+	const holds = routeHolds();
+	const server = createServer(async (q, r) => {
+		const from = await fetch(BASE_URL + q.url);
+		const body = Buffer.from(await from.arrayBuffer());
+		r.writeHead(from.status, { 'content-type': from.headers.get('content-type') ?? '' });
+		if (!q.url?.startsWith('/studio/?') && q.url !== '/studio/') return r.end(body);
+		const end = body.indexOf('<div role="status"><div class="studio-late"');
+		if (end < 0) return r.end('the loading screen does not end where this test looks');
+		r.write(body.subarray(0, end));
+		await holds.hold();
+		r.end(body.subarray(end));
+	});
+	await new Promise<void>((up) => { server.listen(0, 'localhost', up); });
+	await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/studio/`, { waitUntil: 'commit' });
+	return { rest: holds.releaseAll, close: () => { server.closeAllConnections(); server.close(); } };
+}
 
 /** A saved deck the start cache does not hold, so a new tab on it has to read it. */
 export async function deckToRead(page: Page) {

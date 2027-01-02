@@ -380,7 +380,7 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    inert frame (the saved slide) to nobody, and a tap there has to cancel the press. */
 #studio-early+span{position:fixed;inset:0;z-index:12;overflow:hidden;text-indent:-99rem;white-space:nowrap;pointer-events:none;}
 #studio-early+span:empty{display:none;}
-#studio-ssr-shell:not([data-handoff])~* #studio-early+span{pointer-events:auto;}
+body:has(>#studio-ssr-shell:not([data-handoff])) #studio-early+span{pointer-events:auto;}
 /* THE .62 IS A STEP AT HAND-OFF, AND IT STAYS ONE. Resolving it to 1 before the layer steps
    aside would make the swap invisible, and three forms of that were tried and measured not to
    run: a transition set beside the value, the transition declared here so it is always in the
@@ -1179,6 +1179,11 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    only after hydration; that is fine, because before hydration there is no
 		    content to skip to. */}
 		<SkipLink />
+		{/* A press on a button before the app runs is kept: Present under the cover the app itself shows, the rest lit (early-press.ts).
+		    AHEAD OF THE SHELL, never after it: the browser paints the shell's buttons as soon as they arrive, and a press before the
+		    script behind them had arrived too was lost. The live region is there, empty, from the start, for the reason `.studio-late` gives. */}
+		<div role="status"><div id="studio-early" style="display:none"><LoadingPresentCover quiet /></div><span></span></div>
+		<script is:inline set:html={`(${installEarlyPress.toString().replace(/^\t+/gm, '')})(${JSON.stringify(EARLY_SKIP)},${JSON.stringify([JOIN_KEY, HOST_KEY])});`}></script>
 		{/* Pre-hydration INSTANT SHELL — Nacre-only skeleton, one contained 16:9 box, shown
 		    to every visitor and dismissed by the app once its own (identical) Nacre is up.
 		    One surface, no seam: a copy of the slide, where there is one, is painted INSIDE that box (paintSavedSlide). */}
@@ -1231,10 +1236,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		</div>
 		<div role="status"><div class="studio-late"><span>The Studio is still loading. If nothing changes, reload the page.</span><a href="">Reload</a></div></div>
 		<script is:inline>document.querySelector(".studio-late a").onclick=()=>{location.reload();return false}</script>
-		{/* A press on a button before the app runs is kept: Present under the cover the app itself shows, the rest lit (early-press.ts). The live region
-		    is there, empty, from the start, for the reason `.studio-late` gives. After that bar, whose rule needs it next to the shell. */}
-		<div role="status"><div id="studio-early" style="display:none"><LoadingPresentCover quiet /></div><span></span></div>
-		<script is:inline set:html={`(${installEarlyPress.toString().replace(/^\t+/gm, '')})(${JSON.stringify(EARLY_SKIP)},${JSON.stringify([JOIN_KEY, HOST_KEY])});`}></script>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both
 		     downloads as soon as the island's code is in, instead of when the shell has mounted. -->
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>

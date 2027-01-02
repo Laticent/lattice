@@ -20,11 +20,13 @@ const shell = () => document.getElementById('studio-ssr-shell') as HTMLElement;
 
 describe('installEarlyPress', () => {
 	beforeEach(() => {
-		document.body.innerHTML = '<div id="studio-ssr-shell"><button aria-label="Present"></button><button aria-label="Present"></button></div><div role="status"><div id="studio-early" style="display:none"><button>Cancel</button></div></div>';
+		// As in studio.astro: the script runs before the loading screen's own markup has arrived.
+		document.body.innerHTML = '<div role="status"><div id="studio-early" style="display:none"><button>Cancel</button></div></div>';
+		installEarlyPress(['Reshape slide'], ['live-key']);
+		document.body.insertAdjacentHTML('beforeend', '<div id="studio-ssr-shell"><button aria-label="Present"></button><button aria-label="Present"></button></div>');
 		const [hidden, shown] = shell().querySelectorAll('button');
 		hidden.getBoundingClientRect = () => none;
 		shown.getBoundingClientRect = () => box;
-		installEarlyPress(['Reshape slide'], ['live-key']);
 	});
 	afterEach(() => {
 		window.__studioEarly?.end();

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { cardWaitsFor, early, LEAVING, middleOf, openLoading, pressedWithoutStorage, pressNothing, reloadLoading } from './early-press-page';
+import { cardWaitsFor, early, LEAVING, middleOf, openLoading, pressedWithoutStorage, pressNothing, reloadLoading, studioInTwoParts } from './early-press-page';
 import { pressAt } from './press-at';
 import { expect, test, waitForStudioPaint } from './studio-fixture';
 
@@ -124,6 +124,18 @@ for (const [how, act] of [
 		await expect(share(page)).toHaveCount(0);
 	});
 }
+
+test(`${ALL} a button pressed while the rest of the page is still on its way works`, async ({ page }) => {
+	const site = await studioInTwoParts(page);
+	try {
+		await press(page, 'Share');
+		await expect(lit(page)).toHaveAttribute('aria-label', 'Share');
+		site.rest();
+		await expect(share(page)).toBeVisible({ timeout: 60_000 });
+	} finally {
+		site.close();
+	}
+});
 
 test(`${ALL} the same button pressed twice opens once, and closing it leaves it closed`, async ({ page }) => {
 	await watchApp(page);
