@@ -18,6 +18,8 @@ const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 const slides = ['# One', '# Two', '# Three', '# Four'];
 const follow = (idx: number) => ({ idx, page: 0, lens: 'full', by: 'Sharmarke' });
 const live = (idx: number) => ({ follow: follow(idx), inertKeys: true });
+/** The top bar's word on whose presentation this is. */
+const chip = () => screen.getByText('Sharmarke', { exact: false, selector: '[data-live-following] *' }).closest('[data-live-following]');
 
 afterEach(() => vi.clearAllMocks());
 
@@ -25,7 +27,7 @@ describe('Present — following a live presentation', () => {
 	it('opens where the presenter is, and moves with them', () => {
 		const { rerender } = render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} live={live(2)} />);
 		expect(screen.getByText('3 / 4')).toBeInTheDocument();
-		expect(screen.getByText('Following Sharmarke')).toBeInTheDocument();
+		expect(chip()).toHaveTextContent('Following Sharmarke');
 		rerender(<PresentOverlay open onClose={() => {}} options={options} slides={slides} live={live(3)} />);
 		expect(screen.getByText('4 / 4')).toBeInTheDocument();
 	});
@@ -35,7 +37,7 @@ describe('Present — following a live presentation', () => {
 		rerender(<PresentOverlay open={false} onClose={() => {}} options={options} slides={slides} />);
 		rerender(<PresentOverlay open onClose={() => {}} options={options} slides={slides} live={live(2)} />);
 		expect(screen.getByText('3 / 4')).toBeInTheDocument();
-		expect(screen.getByText('Following Sharmarke')).toBeInTheDocument();
+		expect(chip()).toHaveTextContent('Following Sharmarke');
 		expect(document.querySelector('[data-live-rejoin]')).toBeNull();
 	});
 
@@ -64,6 +66,6 @@ describe('Present — following a live presentation', () => {
 	it('says so, rather than "Following", when the presenter is on a view this deck cannot show', () => {
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} live={{ follow: { ...follow(1), lens: 'brief' }, inertKeys: false }} />);
 		expect(screen.getByText("Sharmarke is on a view this deck can't show")).toBeInTheDocument();
-		expect(screen.queryByText('Following Sharmarke')).toBeNull();
+		expect(chip()).not.toHaveTextContent('Following');
 	});
 });

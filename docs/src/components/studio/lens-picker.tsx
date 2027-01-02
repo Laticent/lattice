@@ -52,7 +52,7 @@ export function lensEntriesFrom(defs: LensDef[]): LensEntry[] {
  * `onAddView`, when a deck has no reader views yet, turns the otherwise-inert "Full deck" label into a
  * discoverable entry point to the Lenses panel (the editor passes it; Present, a reader takeover, omits it).
  */
-export function LensPicker({ value, onChange, count, total, align = 'start', className, menuClassName, onAddView, lenses = LENSES, dense = false }: {
+export function LensPicker({ value, onChange, count, total, align = 'start', className, menuClassName, onAddView, lenses = LENSES, dense = false, labelClassName }: {
 	value: PresentLens;
 	onChange: (l: PresentLens) => void;
 	count?: number;
@@ -68,8 +68,11 @@ export function LensPicker({ value, onChange, count, total, align = 'start', cla
 	 *     the parent must be a `[container-type:inline-size]` size container), so a preview
 	 *     pane dragged narrow keeps a usable header instead of forcing the row wider.
 	 *  The editor's preview-pane header passes this. Present (a reader takeover with room)
-	 *  omits it → labeled at every width, at the component's roomier default size. */
+	 *  omits it → its roomier default size, labeled except on an upright phone (`labelClassName`). */
 	dense?: boolean;
+	/** Extra classes for the view's name beside its icon (Present keeps it for a screen reader alone on an upright phone,
+	 *  where the bar has no room for it: it was cut to "F."). */
+	labelClassName?: string;
 	/** Extra classes for the portaled menu (Present passes its card surface). No z-index is needed: the
 	 *  menu already sits above Present's `z-[100]` takeover, and above toasts (ui/sonner.tsx, LAYERING). */
 	menuClassName?: string;
@@ -97,7 +100,7 @@ export function LensPicker({ value, onChange, count, total, align = 'start', cla
 		return (
 			<span className={cn('inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 font-sans text-[12.5px] font-semibold normal-case tracking-normal text-muted-foreground', dense && DENSE_PILL, className)}>
 				<span className="shrink-0">{active.icon}</span>
-				<span className={cn('truncate', dense && 'hidden @[21rem]:inline')}>{active.label}</span>
+				<span className={cn('truncate', dense && 'hidden @[21rem]:inline', labelClassName)}>{active.label}</span>
 			</span>
 		);
 	}
@@ -106,7 +109,7 @@ export function LensPicker({ value, onChange, count, total, align = 'start', cla
 			<DropdownMenuTrigger asChild>
 				<button type="button" data-demo="reader-view" aria-label={`Reader view: ${active.label}${value !== 'full' && count != null && total != null ? ` · ${count}/${total}` : ''}`} className={cn('inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 font-sans text-[12.5px] font-semibold normal-case tracking-normal text-foreground hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))]', dense && DENSE_PILL, className)}>
 					<span className="shrink-0">{active.icon}</span>
-					<span className={cn('truncate', dense && 'hidden @[21rem]:inline')}>{active.label}</span>
+					<span className={cn('truncate', dense && 'hidden @[21rem]:inline', labelClassName)}>{active.label}</span>
 					{value !== 'full' && count != null && total != null && <span className={cn('shrink-0 text-muted-foreground', dense && 'hidden @[24rem]:inline')}>· {count}/{total}</span>}
 					<ChevronDown className="size-3.5 shrink-0" />
 				</button>

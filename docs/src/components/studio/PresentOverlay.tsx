@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight,  EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, RotateCcw, Rows3, Sparkles, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Grid2x2, Maximize, Minimize, Minimize2, Monitor, MousePointer2, Pause, Play, RotateCcw, Rows3, Sparkles, StickyNote, Timer, Users, Volume2, VolumeX, X } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
@@ -244,6 +244,17 @@ function FillStageButton({ shown, mode, state, ready, onFill, onRefused }: { sho
 				<span className="hidden md:inline">Fill Stage</span>
 			</button>
 		</Tip>
+	);
+}
+
+/** Whose presentation this Present follows, in the top bar. */
+function FollowingChip({ by, followable }: { by: string; followable: boolean }) {
+	return (
+		<span role="status" data-smoke="chip" className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold text-foreground" data-live-following={followable ? '' : 'paused'}>
+			{/* An upright phone has room for the eye and the name; a screen reader still hears "Following". */}
+			{followable && <Eye aria-hidden="true" className="size-3.5 shrink-0 sm:hidden" />}
+			<span className="truncate">{followable ? <><span className="max-sm:sr-only">Following </span>{by}</> : `${by} is on a view this deck can't show`}</span>
+		</span>
 	);
 }
 
@@ -3074,13 +3085,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			<div
 				// Immersive takes NONE of the docked padding: a responsive `sm:px-5` would come later in the stylesheet than
 				// the safe-area padding and win on every landscape phone, putting the Exit ✕ under the notch (checker F4).
-				className={cn('pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'px-3 py-3 sm:px-5 sm:py-3.5', fadeCls)}
+				className={cn('pointer-events-auto flex w-full items-center gap-2', immersive ? 'absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg)_88%,transparent),transparent)] pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]' : 'gap-1.5 px-3 py-3 sm:gap-2 sm:px-5 sm:py-3.5', fadeCls)}
 				data-present-chrome="top"
 			>
 				<button type="button" onClick={onClose} className="grid shrink-0 place-items-center rounded-md p-1.5 text-muted-foreground hover:text-foreground" aria-label="Exit present"><X className="size-5" /></button>
 				{/* Live (§7.2): who leads this showing, and the way back to them. */}
 				{live?.presentingToAll && (
-					<span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold" data-live-presenting>
+					<span data-smoke="chip" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold text-foreground" data-live-presenting>
 						<span className="hidden sm:inline">Presenting to everyone</span>
 						{muted && <span className="hidden font-normal text-muted-foreground md:inline">· Voice is off, so nobody hears narration</span>}
 						<button type="button" onClick={live.onStopPresentingToAll} className="text-[var(--accent)] hover:underline">Stop</button>
@@ -3091,9 +3102,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						Rejoin {follow.by}
 					</button>
 				) : (
-					<span role="status" className="inline-flex min-w-0 shrink items-center gap-1.5 truncate rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold" data-live-following={followable ? '' : 'paused'}>
-						{followable ? `Following ${follow.by}` : `${follow.by} is on a view this deck can't show`}
-					</span>
+					<FollowingChip by={follow.by} followable={followable} />
 				))}
 				{/* Only surfaced while zoomed — the way back to fit for a presenter who
 				    pinched to make a point and now needs the whole slide again. A pinch-in
@@ -3172,7 +3181,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				{/* Lens switch — the shared LensPicker (same widget as the editor's preview
 				    header), centered. Was a horizontally-scrolling chip row that clipped. */}
 				<div data-smoke="lens" className="flex min-w-0 justify-center">
-					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} menuClassName="bg-card shadow-xl" />
+					<LensPicker value={lens} onChange={pickLens} count={count} total={slides.length} align="center" lenses={lensEntries} labelClassName="max-sm:sr-only" menuClassName="bg-card shadow-xl" />
 				</div>
 			</div>
 

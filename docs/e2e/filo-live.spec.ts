@@ -1367,6 +1367,44 @@ const burst = (page: Page, keys: string[]) =>
 
 const BUILT = 'Built in place';
 
+/** Every word shown in Present's top bar, with its contrast on what is painted behind it: the lower of two readings, over
+ *  a white slide and over a black one. The browser resolves each color itself (a 1x1 canvas), so any notation is read right. */
+const barWords = async () => {
+	const bar = document.querySelector<HTMLElement>('[role="dialog"] [data-present-chrome="top"]');
+	if (!bar) throw new Error('Present has no top bar');
+	// Colors fade for 150 ms after a change of mode or layout; read them where they end.
+	for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
+	const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+	const over = (under: string, fills: string[]) => {
+		ctx.clearRect(0, 0, 1, 1);
+		for (const c of [under, ...fills]) {
+			ctx.fillStyle = c;
+			ctx.fillRect(0, 0, 1, 1);
+		}
+		return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+	};
+	const light = (c: number[]) => {
+		const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const out: { text: string; at: string; ratio: number }[] = [];
+	const walk = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+	while (walk.nextNode()) {
+		const el = walk.currentNode.parentElement as HTMLElement;
+		const text = (walk.currentNode.textContent ?? '').trim();
+		if (!text || !el.checkVisibility() || el.getBoundingClientRect().width < 2) continue;
+		const fills: string[] = [];
+		for (let e: HTMLElement | null = el; e; e = e.parentElement) fills.unshift(getComputedStyle(e).backgroundColor);
+		const ratios = ['white', 'black'].map((slide) => {
+			const [x, y] = [light(over(slide, [...fills, getComputedStyle(el).color])), light(over(slide, fills))].sort((p, q) => q - p);
+			return (x + 0.05) / (y + 0.05);
+		});
+		const chip = el.closest<HTMLElement>('[data-live-presenting], [data-live-following]');
+		out.push({ text, at: chip ? (chip.hasAttribute('data-live-presenting') ? 'data-live-presenting' : 'data-live-following') : '', ratio: Math.round(Math.min(...ratios) * 100) / 100 });
+	}
+	return out;
+};
+
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow walks every step ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
@@ -1403,6 +1441,41 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		await burst(guest, ['ArrowLeft', 'ArrowLeft']);
 		await expect.poll(() => builtPaint(guest), { message: "a follower's second press was lost" }).toEqual({ h: BUILT, at: '0', items: 'hhh' });
 		expect(await builtPaint(host), 'the follower moving on its own moved the presenter').toEqual({ h: BUILT, at: '2', items: 'vvh' });
+	});
+
+	// THE WORDS IN PRESENT'S TOP BAR CAN BE READ, docked and floating over the slide, light and dark. The two chips only a
+	// live showing has ("Following Host", "Presenting to everyone") kept their pale fill on the dark floating bar and took its
+	// pale ink: 1.1:1. The bar lets the slide through, so each word is measured over a white slide and over a black one.
+	test('every word in the top bar reads, for the presenter and for a follower', async ({ browser }, info) => {
+		const { host, guest } = await presenting(browser, info);
+		for (const [who, page, chip] of [
+			['presenter', host, '[data-live-presenting]'],
+			['follower', guest, '[data-live-following]'],
+		] as const) {
+			for (const mode of ['light', 'dark'] as const) {
+				await page.evaluate((m) => document.documentElement.setAttribute('data-mode', m), mode);
+				for (const bar of ['docked', 'floating'] as const) {
+					const whole = page.getByRole('button', { name: 'Fullscreen', exact: true });
+					if (((await whole.getAttribute('aria-pressed')) === 'true') !== (bar === 'floating')) await whole.click();
+					await expect(page.locator('[data-present-immersive]')).toHaveCount(bar === 'floating' ? 1 : 0);
+					const words = await page.evaluate(barWords);
+					expect(words.map((w) => w.at), `witness: the ${who}'s chip is in the ${bar} bar`).toContain(chip.slice(1, -1));
+					expect.soft(words.filter((w) => w.ratio < 4.5), `${who}, ${bar}, ${mode}`).toEqual([]);
+				}
+			}
+		}
+	});
+
+	// An upright phone's bar has no room for "Following Desk" and "Full deck": they were cut to "Following" and "F.". The
+	// presenter's name is the news, so it stays whole; the view keeps its icon, and a screen reader still hears both.
+	test("on an upright phone a follower's bar shows the presenter's name whole", async ({ browser }, info) => {
+		const { guest } = await presenting(browser, info);
+		await guest.setViewportSize({ width: 390, height: 714 });
+		const chip = guest.locator('[data-live-following]');
+		await expect(chip).toHaveText('Following Host');
+		const top = guest.locator('[data-present-chrome="top"]');
+		await expect(top.getByText('Full deck')).toHaveCount(1);
+		expect(await top.evaluate((bar) => [...bar.querySelectorAll<HTMLElement>('.truncate')].filter((e) => e.scrollWidth > e.clientWidth && !e.matches('.max-sm\\:sr-only')).map((e) => e.textContent)), 'words cut short in the bar').toEqual([]);
 	});
 
 	test("a burst of presses on the presenter's Stage reveals one item each, on the console and the follower", async ({ browser }, info) => {

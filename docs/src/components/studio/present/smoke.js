@@ -125,12 +125,14 @@ ${CHROME} button:disabled{opacity: .38;}
 [data-immersive] [data-voice-ring] rect:first-child{stroke: var(--smk-catch);}
 /* REHEARSE (owner's phone, 2026-12-06). The coaching line was pinned to the slide area's bottom, which in immersive is
    the screen's: it ran under the dock and off the edge. It floats 8px above the dock instead, in the same smoke, so the
-   bottom edge still holds only the dock. The pace chip ("On pace") sits flat in the pill like every other item, its
-   color word kept. */
+   bottom edge still holds only the dock. The pace chip ("On pace") and the live chips ("Following", "Presenting to
+   everyone") sit flat in the pill like every other item, in its ink: a pale fill of their own under that pale ink was
+   1.05:1. The pace word keeps its color. */
 [data-immersive] [data-smoke="coach"]{bottom: calc(var(--smk-inset) + env(safe-area-inset-bottom) + var(--smk-ctl) + 18px);}
 [data-immersive] [data-smoke="coach"] > span{background: var(--smk-bg); border-color: transparent; color: var(--smk-ink); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); -webkit-backdrop-filter: var(--smk-blur); backdrop-filter: var(--smk-blur);}
 [data-immersive] [data-smoke="coach"] svg{color: var(--smk-acc);}
-[data-immersive] [data-smoke="chip"]{border-color: transparent; background: transparent; min-height: var(--smk-ctl);}
+[data-immersive] [data-smoke="chip"]{border-color: transparent; background: transparent; min-height: var(--smk-ctl); color: var(--smk-ink);}
+[data-immersive] [data-smoke="chip"] .text-muted-foreground{color: var(--smk-ink-2);}
 /* The pace word keeps its hue but is lifted to read on smoke, as the accent is (the page's dark green sank into it). */
 [data-immersive] [data-pace="on"]{color: color-mix(in srgb, var(--pass) 40%, var(--smk-ink));}
 [data-immersive] [data-pace="behind"]{color: color-mix(in srgb, var(--warn) 40%, var(--smk-ink));}
