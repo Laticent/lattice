@@ -67,16 +67,16 @@ describe('a round trip', () => {
 
 	it('leaves out one photo the browser cannot read, names it, and still writes the rest', async () => {
 		await saveMedia(photo({ name: 'fine' }), 1);
-		await saveMedia(photo({ name: 'lost' }, OTHER), 2);
+		await saveMedia(photo({ name: 'lost', blob: new Blob([WEBP as BlobPart], { type: 'image/webp' }), mime: 'image/webp' }), 2);
 		const real = Blob.prototype.arrayBuffer;
-		let reads = 0;
 		Blob.prototype.arrayBuffer = function (this: Blob) {
-			// The shelf lists newest first, so `lost` (saved second) is read first.
-			return ++reads === 1 ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
+			// `lost` is the one WebP here: known by its type, never by its turn, which a read from elsewhere would shift.
+			return this.type === 'image/webp' ? Promise.reject(new DOMException('gone', 'NotReadableError')) : real.call(this);
 		};
 		const z = new JSZip();
 		let out: Awaited<ReturnType<typeof packMedia>>;
 		try {
+			void new Blob(['a save']).arrayBuffer(); // a read from elsewhere, as a save makes one
 			out = await packMedia(z);
 		} finally {
 			Blob.prototype.arrayBuffer = real;
@@ -290,21 +290,21 @@ describe('a backup is a file from anyone: cleaning and failure', () => {
 	});
 
 	it('a local photo that cannot be read back is not a crash: the incoming one is stored under a new name', async () => {
-		await saveMedia(photo({}, OTHER), 1);
+		await saveMedia(photo({ blob: new Blob([OTHER as BlobPart], { type: 'image/webp' }), mime: 'image/webp', bytes: OTHER.length }), 1);
 		const real = Blob.prototype.arrayBuffer;
-		let calls = 0;
 		const spy = vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementation(function (this: Blob) {
-			// The local photo's read (the hash comparison) fails once; every other read is real.
-			if (calls++ === 0) return Promise.reject(new DOMException('backing store lost', 'NotReadableError'));
+			// The local photo's read (the hash comparison) fails. It is filed as the one WebP here: known by its type, never by its turn.
+			if (this.type === 'image/webp') return Promise.reject(new DOMException('backing store lost', 'NotReadableError'));
 			return real.call(this);
 		});
-		// Same size as the local one, so the comparison is attempted.
-		const sameSize = png(9);
-		const out = await restoreMedia(await craft([row()], { 'hero.png': sameSize.length === OTHER.length ? sameSize : png(8) }), 9, ctx());
+		void new Blob(['a save']).arrayBuffer(); // a read from elsewhere, as a save makes one
+		// The same photo as the local one: could it be read, it would be shared, not stored again.
+		const out = await restoreMedia(await craft([row()], { 'hero.png': OTHER }), 9, ctx());
 		spy.mockRestore();
 		expect(out.refused).toEqual([]);
-		expect(out.restored + out.renames.length).toBeGreaterThan(0);
-		expect((await listMedia()).length).toBeGreaterThanOrEqual(2);
+		expect(out).toMatchObject({ restored: 1, shared: 0 });
+		expect(out.renames).toHaveLength(1);
+		expect(await listMedia()).toHaveLength(2);
 	});
 });
 
