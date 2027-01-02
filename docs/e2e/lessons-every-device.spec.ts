@@ -433,7 +433,54 @@ async function fromBlank(page: Page, id: string, by: 'finger' | 'mouse' | 'nobod
 }
 /** What the lesson puts on the deck's first slide. */
 const FIRST: Partial<Record<LessonId, RegExp>> = { 'add-chart': /@meta\{(chart, )?bar|@meta\{bar/, 'add-table': /@meta\{table/, 'add-comparison': /@meta\{split-compare/, 'add-image': /@meta\{image/ };
+/** The lessons that bring a slide to a blank deck. */
+const BRINGS: string[] = ['present', 'reshape', 'coach', 'change-theme'];
+/** Press Undo until it has nothing left, or `until` is true. Returns how many presses it took. */
+async function undoUntil(page: Page, until: (deck: string) => boolean): Promise<number> {
+	for (let n = 0; n < 6; n++) {
+		const was = await openDeckText(page);
+		if (until(was)) return n;
+		await shown(page, UNDO).click();
+		await expect.poll(() => openDeckText(page), `press ${n + 1} of Undo changed nothing`).not.toBe(was);
+	}
+	throw new Error(`six presses of Undo did not bring the deck back:\n${await openDeckText(page)}`);
+}
 test.describe('from the blank deck the first lesson leaves', () => {
+	// The line says Undo takes it back, one step at a time: at the END of the lesson, whatever it changed on that slide.
+	for (const id of BRINGS) {
+		test(`Undo removes the slide that ${id} brought`, async ({ page }) => {
+			await fromBlank(page, id, 'mouse');
+			expect(await doneList(page)).toContain(id);
+			for (let i = 0; i < 3 && (await page.locator('[role="dialog"]').filter({ visible: true }).count()); i++) await page.keyboard.press('Escape');
+			expect(await openDeckText(page)).toContain('Your first idea');
+			await undoUntil(page, (deck) => deck.trim() === '');
+		});
+	}
+	test('a phone writer goes on typing until they press Preview', async ({ browser }) => {
+		const context = await browser.newContext(PHONE);
+		const page = await context.newPage();
+		await page.goto('/studio/');
+		await shown(page, '[data-demo="deck-switcher"]').click();
+		await page.locator('[data-demo="new-deck"]').click();
+		await openLessons(page);
+		await page.locator('[data-lesson="write-slide"]').click();
+		await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+		for (let s = await look(page); s; s = await look(page)) {
+			if (isTurn(s.line)) await page.touchscreen.tap(s.x, s.y);
+			if (s.line === LESSON_LINES['write-slide'].turn) {
+				await page.keyboard.type('The first');
+				// The next line is up, and they have not pressed Preview yet.
+				await expect(page.locator(STAGE)).toContainText(SHARED_LINES.openPreview);
+				await page.keyboard.type(' idea');
+				await expect(page.locator('.cs-slide-active').first()).toContainText('The first idea');
+				await expect(page.locator(STAGE)).toContainText(SHARED_LINES.openPreview);
+				continue;
+			}
+			await page.waitForFunction(([sel, was]) => (document.querySelector(`${sel} .vetrina-narration`)?.textContent ?? null) !== was, [STAGE, s.line] as const, { timeout: 45_000 });
+		}
+		expect(await doneList(page)).toContain('write-slide');
+		await context.close();
+	});
 	for (const [name, by, use] of [
 		['a desktop', 'mouse', {}],
 		['a phone', 'finger', PHONE],
@@ -446,7 +493,7 @@ test.describe('from the blank deck the first lesson leaves', () => {
 				expect(await doneList(page), `the lesson did not finish. It said:\n${said.join('\n')}`).toContain(id);
 				expect(said).not.toContain(SHARED_LINES.takeover);
 				if (id === 'add-slide') expect(said.at(-1)).toBe(LESSON_LINES['add-slide'].first);
-				if (['present', 'reshape', 'coach'].includes(id)) expect(said).toContain(SHARED_LINES.blank);
+				if (BRINGS.includes(id)) expect(said).toContain(SHARED_LINES.blank);
 				const first = FIRST[id as LessonId];
 				if (first) await expect.poll(() => openDeckText(page)).toMatch(first);
 				await context.close();
@@ -491,6 +538,50 @@ for (const [name, by, use] of [
 }
 
 // A PRESS ON A CONTROL THE LINE NAMES is doing what the lesson says. It goes on, and the lesson still finishes.
+// FIX ALL ON A DECK WITH NOTHING TO FIX brings a slide that needs it, and ends by saying how to take it out again: "twice".
+test('two presses of Undo take out the slide that fix-all brought, and leave the deck as it was', async ({ page }) => {
+	await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), TITLED);
+	await page.goto('/studio/?lesson=fix-all');
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+	const said = await follow(page, 'mouse');
+	expect(said).toContain(LESSON_LINES['fix-all'].nothing);
+	expect(said.at(-1)).toBe(LESSON_LINES['fix-all'].sample);
+	expect(await deckText(page)).toContain('Three bets');
+	await shown(page, UNDO).click();
+	await expect.poll(() => deckText(page)).toContain('**Speed.**');
+	await shown(page, UNDO).click();
+	await expect.poll(async () => (await deckText(page)).trim()).toBe(TITLED.trim());
+});
+
+test('Undo pressed while that line is said is doing what it says, and the lesson is done', async ({ page }) => {
+	await page.addInitScript((src) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src)), TITLED);
+	await page.goto('/studio/?lesson=fix-all');
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+	for (let s = await look(page); s && s.line !== LESSON_LINES['fix-all'].sample; s = await look(page)) {
+		if (isTurn(s.line)) await page.mouse.click(s.x, s.y);
+		await page.waitForFunction(([sel, was]) => (document.querySelector(`${sel} .vetrina-narration`)?.textContent ?? null) !== was, [STAGE, s.line] as const, { timeout: 45_000 });
+	}
+	await shown(page, UNDO).click();
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect(page.locator(STAGE)).toHaveCount(0, { timeout: 30_000 });
+	expect(await doneList(page)).toContain('fix-all');
+	await expect.poll(async () => (await deckText(page)).trim()).toBe(TITLED.trim());
+});
+
+// The recorded notice stays open until something presses or clears it, so here only the lesson can. On a phone it lay over
+// "Browse all", and the press it pointed at hit the notice.
+test('a lesson started from the menu clears the notice of the one before', async ({ page }) => {
+	await page.goto('/studio/?lesson=new-deck');
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 60_000 });
+	await follow(page, 'mouse');
+	const open = async () => (await notices(page)).filter((n) => n.message.startsWith('Lesson done') && n.open).length;
+	await expect.poll(open).toBe(1);
+	await openLessons(page);
+	await page.locator('[data-lesson="add-slide"]').click();
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+	expect(await open()).toBe(0);
+});
+
 test.describe('a control the line names', () => {
 	const until = async (page: Page, line: string) => {
 		for (let s = await look(page); s && s.line !== line; s = await look(page)) {
@@ -514,7 +605,7 @@ test.describe('a control the line names', () => {
 	});
 	test('Strip speaker notes', async ({ page }) => {
 		await open(page, 'share-html');
-		await until(page, LESSON_LINES['share-html'].download);
+		await until(page, LESSON_LINES['share-html'].strip);
 		const strip = page.getByRole('switch', { name: 'Strip speaker notes' });
 		await strip.click();
 		await finishes(page, 'share-html');
@@ -533,11 +624,22 @@ test.describe('a control the line names', () => {
 		const context = await browser.newContext(PHONE);
 		const page = await context.newPage();
 		await open(page, 'share-html');
-		for (let s = await look(page); s && s.line !== LESSON_LINES['share-html'].download; s = await look(page)) {
+		for (let s = await look(page); s && s.line !== LESSON_LINES['share-html'].strip; s = await look(page)) {
 			if (isTurn(s.line)) await page.touchscreen.tap(s.x, s.y);
 			await page.waitForFunction(([sel, was]) => (document.querySelector(`${sel} .vetrina-narration`)?.textContent ?? null) !== was, [STAGE, s.line] as const, { timeout: 45_000 });
 		}
-		await expect(page.getByRole('switch', { name: 'Strip speaker notes' })).toBeInViewport({ ratio: 1 });
+		// On the screen, and on top there: the panel's title bar stays over what scrolls under it.
+		const strip = page.getByRole('switch', { name: 'Strip speaker notes' });
+		const onTop = () =>
+			strip.evaluate((el) => {
+				const r = el.getBoundingClientRect();
+				return [r.top + 2, r.bottom - 2].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+			});
+		await expect.poll(onTop).toBe(true);
+		// A finger that scrolls the panel is reading it, not taking over.
+		const label = await page.getByText('Strip speaker notes', { exact: true }).filter({ visible: true }).first().boundingBox();
+		await page.touchscreen.tap((label?.x ?? 0) + 4, (label?.y ?? 0) - 6);
+		await expect(page.locator(STAGE)).toContainText(LESSON_LINES['share-html'].download, { timeout: 30_000 });
 		await expect(shown(page, '[data-demo="html-download"]')).toBeInViewport({ ratio: 1 });
 		await context.close();
 	});

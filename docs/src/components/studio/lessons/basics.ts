@@ -113,8 +113,9 @@ const writeSlide = lesson(async (ctx) => {
 		typing.stop();
 		return;
 	}
+	// A phone shows the slide in the text's place: they may go on typing until they press Preview.
+	await showSlide(ctx, [SEL.editor]);
 	typing.stop();
-	await showSlide(ctx);
 	await tell(ctx, { say: W.live, circle: SEL.preview });
 });
 
@@ -155,6 +156,7 @@ const paletteRow = (name: string) => `[role="option"][data-value="${name}"]`;
 
 const changeTheme = lesson(async (ctx, env) => {
 	const open = () => on(palettePicker);
+	await needsSlide(ctx, env);
 	await tell(ctx, { say: T.what });
 	if (!open()) {
 		if (tablet()) {

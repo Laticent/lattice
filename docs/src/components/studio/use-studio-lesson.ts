@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { notify, notifyAction } from '@/lib/notify';
+import { actionRaise, dismissActionNotice, notify, notifyAction } from '@/lib/notify';
 import type { StopReason, Walkthrough } from '../../lib/vetrina';
 import { useLazyWalkthrough } from '../../lib/vetrina/react';
 import { LESSONS, loadLesson } from './lessons/catalog';
@@ -172,7 +172,11 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 				// click away. The click is a gesture, so the next lesson's voice can unlock in it.
 				markDone(next.id);
 				const after = nextLesson(next.id);
-				if (after) notifyAction(`Lesson done. Next: ${after.question}`, { label: 'Start', onClick: () => startRef.current(after.id) });
+				if (after) {
+					const notice = notifyAction(`Lesson done. Next: ${after.question}`, { label: 'Start', onClick: () => startRef.current(after.id) });
+					const raise = actionRaise();
+					clearDone.current = () => dismissActionNotice(notice, raise);
+				}
 				else notify(`Lesson done: that was the last of all ${LESSONS.length}.`);
 			},
 		};
@@ -181,11 +185,14 @@ export function useStudioLesson(rootRef: React.RefObject<HTMLElement | null>, bi
 		() => import('../../lib/vetrina/index.js'),
 	);
 
+	const clearDone = React.useRef(() => {});
 	const startLesson = React.useCallback(
 		(id: string) => {
 			latest.current = id;
 			bindRef.current.stopDemo();
 			lesson.stop();
+			// The last lesson's notice can lie over the control this one points at first.
+			clearDone.current();
 			const b = bindRef.current;
 			const env: LessonEnv = { mobile: b.mobile, palette: b.palette, palettes: b.palettes, can: (c) => bindRef.current.commands.some((x) => x.id === c), ownMode: () => bindRef.current.ownMode, blank: () => bindRef.current.blank, deckId: () => bindRef.current.deckId };
 			// Inside the gesture when the module is already here (search was open): build or unlock now.

@@ -147,10 +147,11 @@ export async function openEditor(ctx: LessonCtx): Promise<void> {
 	else await step(ctx, { say: S.expandEditor, ...press(AT.expandEditor) });
 }
 
-/** On a phone the slide and the text take turns; everywhere else the slide is already there. */
-export async function showSlide(ctx: LessonCtx): Promise<void> {
+/** On a phone the slide and the text take turns; everywhere else the slide is already there. `allow`: what they may still
+ *  use before they press Preview. */
+export async function showSlide(ctx: LessonCtx, allow?: readonly Aim[]): Promise<void> {
 	if (on(SEL.preview)) return;
-	await step(ctx, { say: S.openPreview, target: AT.previewPane, perform: (a) => a.press(AT.previewPane), effect: () => on(SEL.preview) });
+	await step(ctx, { say: S.openPreview, target: AT.previewPane, allow, perform: (a) => a.press(AT.previewPane), effect: () => on(SEL.preview) });
 }
 
 /** Let the person press and type in the editor, until `stop`. */

@@ -5,7 +5,7 @@
 // with nothing to work on (no fixable issue, a slide with one look) says so and ends unfinished.
 // Steps and endings: ./steps.ts; every line lives in ./lines.ts.
 
-import { type LessonActions, type LessonBuild, SEL, settle, visible } from './lesson-kit';
+import { type LessonActions, type LessonBuild, letThem, SEL, settle, visible } from './lesson-kit';
 import { LESSON_LINES, SHARED_LINES as S } from './lines';
 import { AT, composing, element, find, lesson, named, needsSlide, on, openEditor, phone, showSlide, step, stopHere, tablet, tell } from './steps';
 
@@ -39,6 +39,8 @@ const coach = lesson(async (ctx, env) => {
 
 const fixRow = named('[role="menuitem"], [role="dialog"] button', 'Fix all issues');
 
+const UNDO = 'button[aria-label^="Undo"]';
+
 /** The Studio's root, once it has checked the deck's text. */
 const CHECKED = '[data-assessed-chars]';
 
@@ -63,8 +65,12 @@ const fixAll = lesson(async (ctx, env) => {
 		const who = phone() ? await step(ctx, { say: F.menu, target: AT.menu, ...open }) : await step(ctx, { say: F.more, target: AT.moreEditor, ...open });
 		if (who === 'user') await step(ctx, { say: F.choose, target: fixRow, perform: (a) => a.press(fixRow), effect: fixed });
 	}
-	if (nothing) await tell(ctx, { say: F.sample });
-	else await tell(ctx, { say: F.undo, point: SEL.editor });
+	if (nothing) {
+		// The line asks for Undo: using it now is doing what it says, by its button or by its keys.
+		const undoing = letThem(ctx, (e) => (e instanceof KeyboardEvent ? e.metaKey || e.ctrlKey || e.key === 'Meta' || e.key === 'Control' : e.target instanceof Element && e.target.closest(UNDO) != null));
+		await tell(ctx, { say: F.sample, point: UNDO });
+		undoing.stop();
+	} else await tell(ctx, { say: F.undo, point: SEL.editor });
 });
 
 // Compose's own layout button, on the slide the author is on, and that one alone. Compose hides that button while the page moves, and a fallback to any layout button then found

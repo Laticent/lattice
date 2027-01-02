@@ -20,7 +20,7 @@ export const SHARED_LINES = {
 	/** The step's control is missing, or pressing it did nothing. The lesson ends here and is not marked done. */
 	stuck: 'I can’t find the next step on this screen, so this lesson stops here. Nothing else in your deck changes.',
 	/** New deck leaves a deck with no slides, and some lessons have nothing to work on there: they bring a slide. */
-	blank: 'This deck is blank, so I’ll add a slide to work with. To remove it later, press Undo until it’s gone.',
+	blank: 'This deck is blank, so I’ll add a slide to work with. Undo takes it back, one step at a time.',
 	/** Compose offers the gallery by this name while the deck is blank (EmptyDeckStart.tsx). */
 	browse: 'This deck is blank. Press Browse all to see every kind of slide.',
 	/** Getting to the text, by the control each screen has for it. */

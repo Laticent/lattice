@@ -15,6 +15,7 @@ const NOT_A_TURN = new Set<string>([
 	LESSON_LINES['add-image'].editCompose,
 	LESSON_LINES['speaker-notes'].stage,
 	LESSON_LINES['speaker-notes'].share,
+	LESSON_LINES['fix-all'].sample,
 	LESSON_LINES.reshape.layouts,
 	LESSON_LINES.coach.list,
 	LESSON_LINES['share-html'].download,
