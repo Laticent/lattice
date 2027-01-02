@@ -97,6 +97,12 @@ async function studio(o: { lead?: boolean; at?: number; paneCounts?: number[] } 
 			await act(async () => sch.drain());
 			await flushAll();
 		},
+		/** A keystroke's frame alone: what runs before the browser paints the letter. */
+		async keyFrame(text: string) {
+			echoes.push(text);
+			hub.update(text, { by: 'markdown' });
+			await act(async () => sch.drain());
+		},
 		/** The shell's transition commits `text`. An older echo (the editor is ahead: not paired) renders as the shell does
 		 *  then: `deckIndex` skips the hub update and reads the hub's NEWER outline, so the slides, the sample and the index
 		 *  are the hub's text while `source` and `fm` are the older one (StudioShell.tsx `deckIndex`). */
@@ -143,6 +149,78 @@ describe('FocusedPreview — the lead', () => {
 		expect(calls()[0]).toEqual({ sample: want.sample, slideIndex: 1, slideCount: want.slideCount, slideMarkdown: want.slideMarkdown, drawn: want.drawn, palette: 'cuoio' });
 		await s.commit(t);
 		expect(calls(), 'the catch-up commit is the render the lead already drew').toHaveLength(1);
+	});
+
+	it('the frame that shows the letter does not draw the preview: the draw comes after it', async () => {
+		const s = await studio();
+		await s.keyFrame(typed('x'));
+		expect(calls(), 'the preview drew inside the letter\'s own frame').toHaveLength(0);
+		await flushAll();
+		expect(calls().map((c) => c.sample)).toEqual([shell(typed('x'), 1).sample]);
+	});
+
+	it('a commit that lands between the letter\'s frame and the draw leaves one draw, not two', async () => {
+		const s = await studio();
+		const t = typed('x');
+		await s.keyFrame(t);
+		await s.commit(t);
+		expect(calls().map((c) => c.sample)).toEqual([shell(t, 1).sample]);
+	});
+
+	it('a preview that leaves before the draw does not draw', async () => {
+		const s = await studio();
+		await s.keyFrame(typed('x'));
+		cleanup();
+		await flushAll();
+		expect(calls()).toHaveLength(0);
+	});
+
+	describe('where the browser has task priorities', () => {
+		type Posted = { fn: () => void; priority?: string; signal?: AbortSignal };
+		let posted: Posted[];
+		beforeEach(() => {
+			posted = [];
+			vi.stubGlobal('scheduler', {
+				postTask: (fn: () => void, o: { priority?: string; signal?: AbortSignal }) => {
+					posted.push({ fn, ...o });
+					return new Promise<void>((_, reject) => o.signal?.addEventListener('abort', () => reject(new DOMException('canceled', 'AbortError'))));
+				},
+			});
+		});
+		afterEach(() => void vi.unstubAllGlobals());
+		const live = () => posted.filter((p) => !p.signal?.aborted);
+
+		it('the draw asks to run ahead of the shell\'s render', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			expect(live().map((p) => p.priority)).toEqual(['user-blocking']);
+			expect(calls()).toHaveLength(0);
+			await act(async () => live()[0].fn());
+			await flushAll();
+			expect(calls().map((c) => c.sample)).toEqual([shell(typed('x'), 1).sample]);
+		});
+
+		it('a key that finds the last draw still waiting draws in its own frame, so a held key keeps the slide moving', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			await s.keyFrame(typed('xx'));
+			expect(live(), 'the first key\'s draw still waits').toHaveLength(0);
+			expect(calls().map((c) => c.sample)).toEqual([shell(typed('xx'), 1).sample]);
+			await s.keyFrame(typed('xxx'));
+			expect(calls(), 'the key after it waits for its frame to paint again').toHaveLength(1);
+			await s.keyFrame(typed('xxxx'));
+			expect(calls().at(-1)?.sample).toBe(shell(typed('xxxx'), 1).sample);
+		});
+
+		it('leaving cancels a draw still waiting', async () => {
+			const s = await studio();
+			await s.keyFrame(typed('x'));
+			expect(live()).toHaveLength(1);
+			cleanup();
+			await flushAll();
+			expect(live()).toHaveLength(0);
+			expect(calls()).toHaveLength(0);
+		});
 	});
 
 	it('a paste and a run of keys each draw from the hub', async () => {

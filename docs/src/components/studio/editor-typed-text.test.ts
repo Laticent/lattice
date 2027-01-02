@@ -88,8 +88,8 @@ describe('every way in takes the typed text first', () => {
 			if (!/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\bsetSourceRaw\(/.test(line)) writers.push(name);
 		}
 		// The assistant, another tab, a settings row, a lint fix, a restore and Undo all come through `landSource`, which
-		// remembers the text until the editor shows it. The others hand on what the editor itself said.
-		expect(writers).toEqual(['catchUpEditor', 'landSource', 'setSourceFromEditor', 'setSourceFromEditor']);
+		// remembers the text until the editor shows it. The others hand on what the editor itself said (`takeTyping`: Source or Compose).
+		expect(writers).toEqual(['catchUpEditor', 'takeTyping', 'landSource', 'setSourceFromEditor']);
 		expect(block).toMatch(/const landSource = [\s\S]*?unshownRef\.current = [\s\S]*?setSourceRaw\(text\)/);
 	});
 

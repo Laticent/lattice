@@ -8,12 +8,14 @@
  * need to know what the number is made of, and how it grows with the deck. This drives the production-built Studio,
  * types one character at a time inside a slide in the middle of a deck of N slides, and reports, per key:
  *
- *   key → editor       keydown (the event's own timestamp, so input queueing counts) to CodeMirror's DOM write;
+ *   key → editor       keydown (the event's own timestamp, so input queueing counts) to the editor's DOM write;
  *   key → patch        keydown to the preview frame's first DOM change for that key (the 24 ms point);
  *   key → runtime pass keydown to the frame's last DOM change within 250 ms of the patch (the runtime's 150 ms debounce, then its pass);
  *   key → settled      keydown to the frame's last DOM change before the next key (later runtime waves included);
  *   key → next frame   keydown to the first animation frame after the patch (about when it is painted);
- *   event timing       the browser's own Event Timing duration for the key (Chromium and Firefox only).
+ *   event timing       the browser's own Event Timing duration for the key, to the frame that shows it (Chromium and Firefox
+ *                      only): the wait the author feels for the letter. Never time it with a task posted after the frame:
+ *                      on a saturated thread input and frames run first, and that task waited 3 s for a frame shown in 0.5.
  *
  * In Chromium it also records a CPU profile (CDP Profiler, 100 µs sampling) and splits each key's [key, patch] and
  * [patch, settled] windows into stages by the source file and function each sample's stack ran in, resolved through
@@ -24,6 +26,7 @@
  *   node tools/typing-latency-census.mjs [slides=300] [chromium|firefox|webkit] [label]
  *   env: KEYS=60 (keys per scenario) · GAP=400 (ms between keys, isolated; must exceed the runtime's 150 ms
  *        debounce) · LOAD=0|N (N busy-looping child processes beside the browser) · BASE=http://localhost:4321
+ *        EDITOR=source|compose (which editor is typed in, default source) · CPU=1|4 (Chromium's CPU throttle)
  *        PROFILE=1|0 (Chromium only, default 1) · CHROME_PATH (default /opt/pw-browsers/chromium)
  *        SELFTEST=slow100|frozen|busy (the failing arms: 100 ms added to every key; a frame that never reports; a
  *        frame that keeps changing every 50 ms but never shows the typed letter)
@@ -40,21 +43,27 @@ const BASE = process.env.BASE || 'http://localhost:4321';
 const N = Number(process.argv[2] || 300);
 const ENGINE = process.argv[3] || 'chromium';
 const LOAD = Number(process.env.LOAD || 0);
-const LABEL = process.argv[4] || `${N}-${ENGINE}${LOAD ? `-load${LOAD}` : ''}`;
+const EDITOR = process.env.EDITOR || 'source';
+if (EDITOR !== 'source' && EDITOR !== 'compose') { console.error('EDITOR is source or compose'); process.exit(2); }
+const CPU = Number(process.env.CPU || 1);
+if (CPU > 1 && ENGINE !== 'chromium') { console.error('CPU throttling is Chromium only'); process.exit(2); }
+const SURFACE = EDITOR === 'compose' ? '.ProseMirror' : '.cm-content';
+const LABEL = process.argv[4] || `${N}-${ENGINE}${EDITOR === 'compose' ? '-compose' : ''}${CPU > 1 ? `-${CPU}x` : ''}${LOAD ? `-load${LOAD}` : ''}`;
 const KEYS = Number(process.env.KEYS || 60);
 const GAP = Number(process.env.GAP || 400);
 const PROFILE = ENGINE === 'chromium' && process.env.PROFILE !== '0';
 
-// The slide typed in: a plain prose slide in the middle, marked so the harness can find it.
+// The slide typed in: a plain prose slide in the middle, marked so the harness can find it. The blank line at its end
+// matters: a paragraph directly above the `---` break is a heading in Markdown, not a paragraph.
 const MARK = 'Census target paragraph';
-const DECK = galleryDeck(N, (parts) => { parts[Math.floor(N / 2)] = `## The census slide\n\n${MARK} lives here`; });
+const DECK = galleryDeck(N, (parts) => { parts[Math.floor(N / 2)] = `\n## The census slide\n\n${MARK} lives here\n`; });
 
 const q = (a, p) => {
   const v = a.filter(Number.isFinite).sort((x, y) => x - y);
   return v.length ? v[Math.min(v.length - 1, Math.floor(v.length * p))] : NaN;
 };
 const r1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
-const stat = (a) => ({ p50: r1(q(a, 0.5)), p95: r1(q(a, 0.95)), n: a.filter(Number.isFinite).length });
+const stat = (a) => ({ p50: r1(q(a, 0.5)), p90: r1(q(a, 0.9)), p95: r1(q(a, 0.95)), n: a.filter(Number.isFinite).length });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Stage rules: the first rule whose test matches a frame of the sample's stack (leaf first) names the stage. Each
@@ -70,6 +79,7 @@ export const STAGES = [
   ['filo undo commit', (s) => /studio-filo|lib\/filo|\/filo\//.test(s)],
   // Segno's deck model is re-derived by many readers (the boundary memo), not only the editor.
   ['deck model re-derive (Segno, shared)', (s) => /segno/.test(s)],
+  ['editor (Compose: ProseMirror, emit)', (s) => /prosemirror|ComposeView|lib\/compose\/|compose-/.test(s)],
   ['editor (CodeMirror)', (s) => /@codemirror|@lezer|codemirror|components\/studio\/Editor\.tsx/.test(s)],
   ['slide rail', (s) => /SlideRail|deck-lint\.ts|StudioMap/.test(s)],
   ['sanitize', (s) => /purify|sanitiz/i.test(s)],
@@ -111,7 +121,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopBurners(); 
 const launchOpts = ENGINE === 'chromium' ? { executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } : {};
 const browser = await pw[ENGINE].launch(launchOpts);
 const page = await studioPage(browser);
-await page.addInitScript(() => {
+await page.addInitScript((surface) => {
   const now = () => performance.now();
   const R = (window.__census = { rec: false, keys: [], cm: [], fr: [], raf: [], ev: [], lt: [], rs: [] });
   let lastSample = null;
@@ -135,7 +145,7 @@ await page.addInitScript(() => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec) R.lt.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask' }); } catch {}
   let cmObs = null, frObs = null, frDoc = null;
   const watch = () => {
-    const cm = document.querySelector('.cm-content');
+    const cm = document.querySelector(surface);
     if (cm && !cmObs) { cmObs = new MutationObserver(() => { if (R.rec) R.cm.push(now()); }); cmObs.observe(cm, { subtree: true, childList: true, characterData: true }); }
     const fr = document.querySelector('[aria-label="Live deck preview"] iframe.live');
     let d = null; try { d = fr?.contentDocument; } catch {}
@@ -160,7 +170,7 @@ await page.addInitScript(() => {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-});
+}, SURFACE);
 
 if (process.env.SELFTEST === 'slow100') {
   // The failing arm: every key pays 100 ms of main-thread work first, so key → patch must read about 100 ms more.
@@ -182,8 +192,28 @@ if (process.env.SELFTEST === 'frozen') {
 }
 await loadDeck(page, BASE, DECK, Math.max(4000, N * 8));
 
-// Put the caret at the end of the census paragraph through CodeMirror's own view, so the slide is the one shown.
+// Put the caret at the end of the census paragraph through the editor's own view, so the slide is the one shown.
+if (EDITOR === 'compose') {
+  await page.getByRole('button', { name: 'Compose — rich editor' }).first().click();
+  await page.locator('.ProseMirror p', { hasText: MARK }).first().waitFor({ state: 'attached', timeout: 60000 });
+  await page.waitForTimeout(3000);
+}
 const placed = await page.evaluate((mark) => {
+  const pm = document.querySelector('.ProseMirror');
+  if (pm) {
+    // Compose: focus, then the native selection, which ProseMirror reads as it reads a caret key's.
+    const p = [...pm.querySelectorAll('p')].find((x) => x.textContent.includes(mark));
+    if (!p) return false;
+    p.scrollIntoView({ block: 'center' });
+    pm.focus();
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    r.collapse(false);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    return true;
+  }
   const cm = document.querySelector('.cm-content');
   const view = (cm?.cmTile || cm?.cmView)?.view;
   if (!view) return false;
@@ -194,7 +224,7 @@ const placed = await page.evaluate((mark) => {
   view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
   return true;
 }, MARK);
-if (!placed) { console.error('could not place the caret through the CodeMirror view'); process.exit(2); }
+if (!placed) { console.error('could not place the caret in the editor'); process.exit(2); }
 await page.waitForTimeout(2500);
 const shown = await page.evaluate(() => {
   const fr = document.querySelector('[aria-label="Live deck preview"] iframe.live');
@@ -203,6 +233,10 @@ const shown = await page.evaluate(() => {
 if (!shown.includes('Census')) console.warn(`warning: the preview shows "${shown}", not the census slide`);
 
 let cdp = null;
+if (CPU > 1) {
+  const throttle = await page.context().newCDPSession(page);
+  await throttle.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+}
 if (PROFILE) {
   cdp = await page.context().newCDPSession(page);
   await cdp.send('Profiler.enable');
@@ -261,7 +295,8 @@ function perKey(rec, horizon) {
     // The runtime's first pass: its trailing 150 ms debounce, then the content transforms (the 2026-10-23 note's 175 ms).
     const pass = patch !== undefined ? rec.fr.filter((x) => x.t >= patch && x.t < Math.min(until, patch + 250)).at(-1)?.t : undefined;
     // An Event Timing entry starts at the key's own timestamp; ±4 ms allows for rounding. Misses are counted below.
-    const ev = rec.ev.filter((e) => Math.abs(e.t - t) < 4).reduce((m, e) => Math.max(m, e.d), Number.NaN);
+    const evs = rec.ev.filter((e) => Math.abs(e.t - t) < 4);
+    const ev = evs.length ? Math.max(...evs.map((e) => e.d)) : Number.NaN;
     const rs = (patch !== undefined && rec.rs.find((x) => x.t >= patch - 1 && x.t < until)) || {};
     out.push({
       t,
@@ -430,16 +465,16 @@ function summarize(name, rows, stages) {
   const lat = Object.fromEntries(LATENCY_ROWS.map(([label, f]) => [label, stat(rows.map((r) => r[f]))]));
   const paths = {}; for (const r of rows) add(paths, r.writePath || 'none', 1);
   const out = { latency: lat, writePaths: paths };
-  console.log(`\n## ${name}  (${N} slides, ${ENGINE}, load ${LOAD}, ${rows.length} keys)`);
+  console.log(`\n## ${name}  (${N} slides, ${ENGINE}, ${EDITOR}, CPU ${CPU}x, load ${LOAD}, ${rows.length} keys)`);
   console.log(`  render paths: ${JSON.stringify(paths)}`);
   const evMiss = rows.filter((r) => !Number.isFinite(r.event)).length;
   if (evMiss) console.log(`  event timing: ${evMiss} of ${rows.length} keys had no entry (the browser reports only events over 16 ms, or none matched within 4 ms)`);
-  for (const [k, v] of Object.entries(lat)) console.log(`  ${k.padEnd(18)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)} ms (n=${v.n})`);
+  for (const [k, v] of Object.entries(lat)) console.log(`  ${k.padEnd(18)} p50 ${String(v.p50).padStart(6)} · p90 ${String(v.p90).padStart(6)} · p95 ${String(v.p95).padStart(6)} ms (n=${v.n})`);
   if (stages) stageReport(out, stages, rows);
   return out;
 }
 
-const RESULTS = { slides: N, engine: ENGINE, version: browser.version(), load: LOAD, keys: KEYS, gap: GAP, scenarios: {} };
+const RESULTS = { slides: N, engine: ENGINE, version: browser.version(), editor: EDITOR, cpu: CPU, load: LOAD, keys: KEYS, gap: GAP, scenarios: {} };
 const heap = async () => page.evaluate(() => performance.memory?.usedJSHeapSize / 1e6 || null);
 RESULTS.heapStartMB = r1(await heap());
 // Latency is timed with no profiler attached (sampling at 100 µs slows the page by about half); the stage split comes

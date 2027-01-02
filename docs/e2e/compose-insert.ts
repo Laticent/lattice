@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { confirmPhotoFormat } from './photo-format';
-import { gotoStudio, persistedSource, setEditorContent } from './studio-fixture';
+import { editorFocusSettled, gotoStudio, persistedSource, pressSettled, setEditorContent } from './studio-fixture';
 
 /**
  * The Insert menu in the active slide's bar (docs/src/components/studio/InsertControls.tsx).
@@ -118,4 +118,21 @@ export async function paste(page: Page, data: Record<string, string>): Promise<v
 		const el = document.activeElement as HTMLElement;
 		el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
 	}, data);
+}
+
+/** Three plain slides: One, Two and Three. */
+export const THREE_SLIDES = ['<!-- @meta{layout=content} -->\n\n# One\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
+export const slides = (page: Page) => page.locator('.cs-host .cs-slide');
+
+/**
+ * Click at the end of slide `i`'s body paragraph, the way an author puts the caret there. The click focuses the editor,
+ * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet, so End
+ * pressed at machine speed can be undone (filo-live.spec.ts, #3219). `editorFocusSettled` waits out that timer and
+ * ProseMirror's 200 ms focus-reset check, `pressSettled` for End's `selectionchange` (studio-fixture.ts;
+ * engineering/gotchas/studio-playground.md).
+ */
+export async function caretInBody(page: Page, i: number): Promise<void> {
+	await slides(page).nth(i).locator('p').last().click();
+	await editorFocusSettled(page);
+	await pressSettled(page, 'End');
 }

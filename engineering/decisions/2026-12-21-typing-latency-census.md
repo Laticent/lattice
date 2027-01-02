@@ -227,7 +227,8 @@ within the ±6 ms run-to-run spread. After the run, `git status` showed `docs/as
 - **The desktop app's own webviews** (WKWebView on macOS, WebView2 on Windows) and phones: UNVERIFIED. WebKit and
   Firefox here are Playwright's Linux builds.
 - **Other slide kinds.** A chart, a diagram, a slide that needs the whole deck rendered, and Compose mode: not
-  measured; this note covers a prose slide in Source mode.
+  measured; this note covers a prose slide in Source mode. Compose was measured later:
+  `2026-12-27-compose-typing-transition.md`.
 - **Bursts and paste.** Real typing comes in bursts, and a paste inserts many letters at once. This run measured
   neither, only the two fixed paces.
 

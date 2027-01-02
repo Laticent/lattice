@@ -7,10 +7,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { DEFAULT_COALESCE_MS } from '../src/lib/filo/history';
-import { openDeckInCompose, savedDeck } from './compose-insert';
-import { editorFocusSettled, expect, gotoStudio, pressSettled, studioUndo, test } from './studio-fixture';
+import { caretInBody, THREE_SLIDES as DECK, openDeckInCompose, savedDeck, slides } from './compose-insert';
+import { expect, gotoStudio, studioUndo, test } from './studio-fixture';
 
-const DECK = ['<!-- @meta{layout=content} -->\n\n# One\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
 /** The undo chord as the page's platform binds it (studio-filo.ts `undoChord`). */
 async function chord(page: Page, verb: 'undo' | 'redo'): Promise<void> {
@@ -19,21 +18,8 @@ async function chord(page: Page, verb: 'undo' | 'redo'): Promise<void> {
 	await page.keyboard.press(verb === 'undo' ? `${mod}+z` : `${mod}+Shift+z`);
 }
 
-const slides = (page: Page) => page.locator('.cs-host .cs-slide');
 const composeFocused = (page: Page) => page.evaluate(() => !!document.activeElement?.closest('.cs-host .ProseMirror'));
 
-/**
- * Click at the end of slide `i`'s body paragraph, the way an author puts the caret there. The click focuses the editor,
- * and ProseMirror's focus handler then writes its own selection back over a native one it has not read yet, so End
- * pressed at machine speed can be undone (filo-live.spec.ts, #3219). `editorFocusSettled` waits out that timer and
- * ProseMirror's 200 ms focus-reset check, `pressSettled` for End's `selectionchange` (studio-fixture.ts;
- * engineering/gotchas/studio-playground.md).
- */
-async function caretInBody(page: Page, i: number): Promise<void> {
-	await slides(page).nth(i).locator('p').last().click();
-	await editorFocusSettled(page);
-	await pressSettled(page, 'End');
-}
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose on Filo ${tag}`, () => {
 	test('⌘Z with focus in Compose undoes at once, and ⌘⇧Z redoes', async ({ page }) => {

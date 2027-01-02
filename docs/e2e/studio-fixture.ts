@@ -1923,6 +1923,13 @@ export async function tapNewDeck(page: Page): Promise<void> {
 	await expectComposeFocusedInTap(page);
 }
 
+/** Chromium also runs 6x slower, which widens every gap between a key and the shell's render of it. */
+export async function throttled(page: Page, browserName: string): Promise<void> {
+	if (browserName !== 'chromium') return;
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+}
+
 /**
  * A press on `field` that straddles the end of a closing popover: the button goes down while `panel` is still fading and
  * comes up after it has left the page. `close` closes the panel. The fade is held for seconds, so the order never depends

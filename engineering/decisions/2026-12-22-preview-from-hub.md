@@ -28,7 +28,8 @@ Step 3 is the wait. The hub already held the text at step 1.
 
 **The preview subscribes to the hub's frame lane** (`FocusedPreview.tsx`). On each new hub revision whose text differs
 from the text of the props it last committed, it computes the render's text inputs from the hub's outline and starts
-a render at once (`DeckPreview`'s scheduler, `flush()`). The shell's transition still runs and commits. When it does,
+a render at once (`DeckPreview`'s scheduler, `flush()`). *(Since 2026-12-30 that render is a high-priority task queued in the
+frame, so the letter paints first: `2026-12-27-compose-typing-transition.md`.)* The shell's transition still runs and commits. When it does,
 its props equal what was already drawn, and the render is skipped.
 
 **One hub change, opt-in.** The hub refreshes its focus silently when an edit leaves the caret in the same part, so a

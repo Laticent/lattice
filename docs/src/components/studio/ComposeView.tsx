@@ -3245,15 +3245,21 @@ function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-/** What a change Compose emits says about itself. */
-export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; /** The slide it put in, took out or moved. */ known?: Known };
+/** What a change Compose emits says about itself. `typing`: an edit made while the text surface has the focus, which the shell may render behind the next key. */
+export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; typing?: boolean; /** The slide it put in, took out or moved. */ known?: Known };
 
 /** A slide's top 8px under the pane's: where `revealSlide` puts it, and the place it names in a collapsed pane. */
 const framedAt = (slide: Node | null): Anchor | undefined => (slide instanceof Element ? { el: slide, offset: 8 } : undefined);
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The host's newest text, which `source` can trail while a typing transition is pending (StudioShell `latestSource`; the Editor takes the same). */ latestValue?: () => string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, latestValue, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
+	const sourceNowRef = React.useRef(source);
+	sourceNowRef.current = source;
+	const latestValueRef = React.useRef(latestValue);
+	latestValueRef.current = latestValue;
+	/** The deck's text NOW: `source` can trail the typing (StudioShell `takeTyping`). */
+	const textNow = React.useCallback(() => latestValueRef.current?.() ?? sourceNowRef.current, []);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
 	// (the give, below) made the pane's own end a spot past the deck, with the last slide partway down a mostly empty pane.
 	// A one-slide deck names nothing, so the jump goes to its real end. Read on scroll: one query for the editor, then its last child.
@@ -3628,8 +3634,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const v = viewRef.current;
 		const $from = v?.state.selection.$from;
 		const directives = ($from && $from.depth >= 1 ? ($from.node(1).attrs.directives as string[]) : []) || [];
-		return defaultFenceTag(directives, slideFencesRef.current, deckFenceTags(sourceRef.current));
-	}, []);
+		return defaultFenceTag(directives, slideFencesRef.current, deckFenceTags(textNow()));
+	}, [textNow]);
 
 	// The shell's handle onto this editor. `revealSlide` is the mirror of the markdown
 	// Editor's: scroll the slide into view, and on a FOCUSING reveal put the caret at
@@ -3829,7 +3835,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
 			// nearest real text position from there — the slide's first editable spot,
 			// whatever block happens to open it.
-			const sel = shownLine(sourceNowRef.current, opts?.line) ? selectionAtFocus(doc, index, opts?.line, plainColumnOfCarried(opts?.col)) : noteSafe(doc, Selection.near(doc.resolve(Math.min(pos + 1, doc.content.size))));
+			const sel = shownLine(textNow(), opts?.line) ? selectionAtFocus(doc, index, opts?.line, plainColumnOfCarried(opts?.col)) : noteSafe(doc, Selection.near(doc.resolve(Math.min(pos + 1, doc.content.size))));
 			lastSlideRef.current = index; // pre-seed: this reveal must not echo back out
 			v.dispatch(v.state.tr.setSelection(sel));
 			// Scroll the HOST explicitly rather than riding ProseMirror's
@@ -3884,7 +3890,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				anchorRef.current?.moved();
 			}
 		},
-	}), [slideAt]);
+	}), [slideAt, textNow]);
 
 	// The mobile shell (coarse pointer / ≤699px) drives the TYPING-MODE chrome collapse: when the
 	// software keyboard is up, the shell's top bands collapse for a full writing surface.
@@ -3925,8 +3931,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	const viewKeyRef = React.useRef<string | null>(null);
 	const resetKeyNowRef = React.useRef(resetKey);
 	resetKeyNowRef.current = resetKey;
-	const sourceNowRef = React.useRef(source);
-	sourceNowRef.current = source;
 	const onCursorSlideRef = React.useRef(onCursorSlide);
 	onCursorSlideRef.current = onCursorSlide;
 	// The caret block's text, for the preview's split-page pick (split-page-pick.ts). Plain text:
@@ -3978,12 +3982,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	panelSessionRef.current = panelSession;
 	const panelOpenRef = React.useRef<{ label: string } | null>(null);
 	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
-	 *  its label and toast words), or nothing for ordinary typing. */
-	const emitMeta = (tr: Transaction, known?: Known): ComposeChangeMeta | undefined => {
+	 *  its label and toast words), or `typing` when the text surface itself has the focus. A note or title field saved
+	 *  as it loses the focus, and the plain-text fallback, say nothing: their text must be rendered before the next event. */
+	const emitMeta = (tr: Transaction, view: EditorView, known?: Known): ComposeChangeMeta | undefined => {
 		const open = panelOpenRef.current;
 		if (open) return { label: open.label, origin: 'panel' };
-		if (known) return { ...emitMeta(tr), known };
-		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
+		if (known) return { ...emitMeta(tr, view), known };
+		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : view.hasFocus() ? { typing: true } : undefined;
 	};
 	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
 		const s = panelSessionRef.current?.(label) ?? null;
@@ -4058,12 +4063,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		paneSlideRef.current = holdSlide(deckShown(), slideIndex, deckRef.current);
 		opener({ slideIndex, slide: paneSlideRef.current, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
 	}, [deckShown]);
-	// The live source, for the door's fallback (the tag this deck already uses most) and
-	// for the picker's "In this deck" group. A ref, not a dep: the NodeView factory is
-	// constructed once per deck and must not be rebuilt on every keystroke.
-	const sourceRef = React.useRef(source);
-	sourceRef.current = source;
-
 	// THE INLINE-NOTATION KERNELS — the engine's own reader, writer and vocabulary for pills
 	// (lib/authoring/inline-editors.js), loaded once from the authoring bundle the Markdown editor
 	// already uses, so this is the same module instance and not a second copy. Null until it
@@ -4112,12 +4111,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	React.useEffect(() => {
 		const v = viewRef.current;
 		const k = kernelsRef.current;
-		if (v && k && pluginKinds) normalizeDeck(v, k, k.isLiteralFromSource(sourceRef.current));
-	}, [pluginKinds]);
+		if (v && k && pluginKinds) normalizeDeck(v, k, k.isLiteralFromSource(textNow()));
+	}, [pluginKinds, textNow]);
 	const onOpenLibraryRef = React.useRef(onOpenLibrary);
 	onOpenLibraryRef.current = onOpenLibrary;
 	const getKernelsStable = React.useCallback(() => kernelsRef.current, []);
-	const getSourceStable = React.useCallback(() => sourceRef.current, []);
+	const getSourceStable = textNow;
 	const getFencesStable = React.useCallback(() => slideFencesRef.current, []);
 	React.useEffect(() => {
 		let live = true;
@@ -4131,7 +4130,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				syncSheetRef.current();
 				// Text that is an object becomes one now that the engine can say which spans those are.
 				const v = viewRef.current;
-				if (v) normalizeDeck(v, kernels, kernels.isLiteralFromSource(sourceRef.current));
+				if (v) normalizeDeck(v, kernels, kernels.isLiteralFromSource(textNow()));
 				// A signal a test can wait for (HARD RULE #32: a signal, not network quiet): the kernels are in and the first
 				// object pass has run, so no later transaction moves the caret on its own (studio-pane-sync.spec.ts).
 				hostRef.current?.setAttribute('data-compose-kernels', '');
@@ -4141,7 +4140,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		return () => {
 			live = false;
 		};
-	}, []);
+	}, [textNow]);
 
 	// THE PILL SHEET — the engine's pill rules, which come with the kernels, and the deck's tokens, read from the live
 	// preview frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
@@ -4428,10 +4427,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// Read ONCE per view: the shell hands out its "take the keyboard" decision a single time.
 		const mountAt = focusAtMountRef.current?.() ?? null;
 		try {
-			const doc = deckToDoc(source);
+			// The newest text, not this render's `source`, which can trail it; and the text this editor now holds.
+			const seed = textNow();
+			const doc = deckToDoc(seed);
 			baselineRef.current = initBaseline(doc);
-			lastEmittedRef.current = source; // this view starts from `source`, not from the last deck's text
-			setBlank(isBlankDeck(source));
+			lastEmittedRef.current = seed; // this view starts from the deck's text, not from the last deck's
+			setBlank(isBlankDeck(seed));
 			// A NEW VIEW FOLLOWS THE FOCUS; it does not announce its own caret (the Markdown editor's rule, Editor.tsx). A view built
 			// after a round trip through Source, or on a phone when the Compose pane comes back, started at the top of the deck, and
 			// its first transaction reported slide 1 as the author's move: the preview and the rail jumped there (owner, iPhone).
@@ -4443,10 +4444,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			view = new EditorView(hostRef.current, {
 				state: EditorState.create({
 					doc,
-					selection: onFocus ? selectionAtFocus(doc, at.slide, shownLine(source, at.line), plainColumnOfCarried(at.col)) : startSelection(doc),
+					selection: onFocus ? selectionAtFocus(doc, at.slide, shownLine(seed, at.line), plainColumnOfCarried(at.col)) : startSelection(doc),
 					plugins: buildPlugins(() => defaultTagAtCaret(), () => (onOpenPanePickerRef.current ? openPane : undefined), {
 						getKernels: () => kernelsRef.current,
-						getDeckLiteral: () => kernelsRef.current?.isLiteralFromSource(sourceRef.current) ?? false,
+						getDeckLiteral: () => kernelsRef.current?.isLiteralFromSource(textNow()) ?? false,
 						onOpenChange: (open) => setObjEdit(open),
 					}, () => setFlashChip(null), { onMarker: openMarker, onLink: openLink }).concat(ghostCaretPlugin(), activeLinePlugin(), markdownClipboardPlugin((message) => notify(message), pasteRemoteRefs)),
 				}),
@@ -4531,7 +4532,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr), held);
+								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr, view), held);
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
@@ -4541,7 +4542,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 							const on = lastEmittedRef.current;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr, slideChange(prevDoc, next.doc)), on);
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr, view, slideChange(prevDoc, next.doc)), on);
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.
@@ -4693,7 +4694,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		if (mountAt?.focus) focusInPlace(view);
 		// Kernels that landed before the editor mounted: turn the pills into objects now.
 		const loaded = kernelsRef.current;
-		if (loaded) normalizeDeck(view, loaded, loaded.isLiteralFromSource(sourceRef.current));
+		if (loaded) normalizeDeck(view, loaded, loaded.isLiteralFromSource(textNow()));
 		// The floating bar is positioned in viewport coords; a scroll of the writing surface
 		// would strand it, so hide it on scroll (it returns on the next selection change).
 		const host = hostRef.current;
@@ -5021,6 +5022,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// OWN echo without the old `docToDeck(doc) === source` guard — which compared through
 		// the LOSSY serializer and so never matched a rich deck (dead code, per the trio).
 		if (source === lastEmittedRef.current) return;
+		// A render of text the author has typed past (typing reaches the shell as a transition) is not an outside change:
+		// applying it would take the last keystrokes back. The render that carries the newest text follows.
+		if (textNow() !== source) return;
 		// AN IME COMPOSITION holds it until the composition ends (the trio's inversion; filo-live.spec.ts). The author's edits
 		// in the meantime are MERGED onto it (the emit branch, `applyOnto`), never superseding it: a superseded change was lost,
 		// as the whole deck went back without the other writer's words.
@@ -5043,7 +5047,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// its `activeElement` (#4265).
 		if (personAtTab() && inNotePanel(view)) return hold();
 		applyInPlaceRef.current(view, source, 'keep');
-	}, [source]);
+	}, [source, textNow]);
 
 	// The person left this tab (hidden, or the window lost focus): a change held back while they wrote a note applies now, so
 	// the tab is current when they come back. An IME composition still holds it: it settles on its own (`settleHoldRef`).

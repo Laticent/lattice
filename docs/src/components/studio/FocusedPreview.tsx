@@ -22,6 +22,9 @@
 // the shell would hand it for that text: the same front matter, the same units and heading parts, the focus on the
 // shown slide, and no pane slides. Otherwise the preview waits for the commit, as before. A commit that pairs the shell
 // with the editor clears the lead; until then the lead's text stands, so a trailing commit never draws an older text.
+// The draw itself waits until that frame has been painted: the frame is the one that shows the typed letter, and a
+// draw inside it held the letter back (engineering/decisions/2026-12-27-compose-typing-transition.md). It then runs
+// ahead of React's render of the shell, which had been taking its turn first and held the slide back (`afterPaint`).
 
 import * as React from 'react';
 import DeckPreview, { type DeckPreviewProps, type PreviewLead } from '@/components/DeckPreview';
@@ -36,6 +39,22 @@ import { hasDrawnFence } from './slide-thumb';
 import { slideRendered } from './studio-store';
 
 type PaneMod = typeof import('./pane-pages');
+
+/** Run `fn` right after the frame this is called in has painted, before queued work of normal priority (a React
+ *  transition's slices) where the browser has priorities. Safari has none: a timer there. Returns the cancel. */
+function afterPaint(fn: () => void): () => void {
+	const tasks = (globalThis as { scheduler?: Partial<Scheduler> }).scheduler;
+	if (typeof tasks?.postTask !== 'function') {
+		const t = setTimeout(fn, 0);
+		return () => clearTimeout(t);
+	}
+	const off = new AbortController();
+	// It rejects when canceled. An error `fn` threw is still raised.
+	void tasks.postTask(fn, { priority: 'user-blocking', signal: off.signal }).catch((e: unknown) => {
+		if (!off.signal.aborted) throw e;
+	});
+	return () => off.abort();
+}
 
 export type FocusedPreviewProps = Omit<DeckPreviewProps, 'slideIndex' | 'caretText' | 'pageIndex' | 'panePage' | 'runIsSlides' | 'onSplitPage' | 'lead'> & {
 	hub: FocusHub;
@@ -76,7 +95,13 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 	const leads = !!lead;
 	React.useEffect(() => {
 		if (!leads) return;
-		return hub.subscribe(
+		let cancel: (() => void) | null = null;
+		const draw = () => {
+			cancel = null;
+			// By the time it runs, a commit may have drawn the text and cleared the lead.
+			if (ahead.inputs) ahead.run?.();
+		};
+		const off = hub.subscribe(
 			(f) => f.rev,
 			() => {
 				const o = hub.outline();
@@ -88,10 +113,19 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
 				const slides = o.units.map((_, i) => unitText(o, i));
 				const text = p.frontMatter + slides.join(SLIDE_SEP);
 				ahead.inputs = { sample: text, slideMarkdown: p.frontMatter + slides[f.unitIndex], drawn: hasDrawnFence(text), at: p.at };
-				ahead.run?.();
+				// The last key's draw is still waiting: keys come faster than the browser gets to it (a held key). Draw in this
+				// frame, or every key would put the draw off again and the slide would stand still until the typing stops.
+				if (cancel) {
+					cancel();
+					draw();
+				} else cancel = afterPaint(draw);
 			},
 			{ edits: true },
 		);
+		return () => {
+			cancel?.();
+			off();
+		};
 	}, [hub, leads, ahead]);
 	const sections = index.units[chunk]?.parts.length ?? 1;
 	// A slide's panes split when it makes more pages than it has heading parts (Lente's `pageRuns`).
