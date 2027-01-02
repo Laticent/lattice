@@ -7,6 +7,7 @@ import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
+import { readTypedText } from '../editor-typed-text';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
@@ -158,9 +159,9 @@ function takeLeft(room: string): Y.Doc | null {
 		const left = JSON.parse(sessionStorage.getItem(LEFT_KEY) ?? 'null') as { room?: string; doc?: string } | null;
 		sessionStorage.removeItem(LEFT_KEY);
 		if (left?.room !== room || typeof left.doc !== 'string') return null;
-		const doc = new Y.Doc();
-		Y.applyUpdate(doc, fromB64(left.doc));
-		return doc;
+		const held = new Y.Doc();
+		Y.applyUpdate(held, fromB64(left.doc));
+		return held;
 	} catch {
 		return null;
 	}
@@ -1246,6 +1247,7 @@ export class LiveController {
 			since: (have: Uint8Array) => yjsSince(doc, have),
 			gap: () => yjsGap(doc),
 			applyRemote: (u: Uint8Array) => {
+				readTypedText();
 				Y.applyUpdate(doc, u, REMOTE);
 				if (rt && !rt.gotDoc) {
 					rt.gotDoc = true;
@@ -2239,6 +2241,7 @@ export class LiveController {
 	 * the slide it put in, took out or moved.
 	 */
 	private write(on: string, next: string, who = '', known?: Known): boolean {
+		readTypedText();
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
@@ -2485,7 +2488,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => (readTypedText(), !!r.um.undo()), redo: () => (readTypedText(), !!r.um.redo()), write: (on, next, who, known) => this.write(on, next, who, known), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text, quiet) => this.slideNow(i, text, quiet), pin: (text, who = '') => this.carry?.pin(`pin${who}`, text), catchUp: (hub, to) => this.carry?.catchUp(hub, to) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

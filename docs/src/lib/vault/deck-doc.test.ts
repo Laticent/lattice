@@ -805,10 +805,12 @@ describe('the same lines typed in two pages are there once (onlyOnce)', () => {
 		expect(newOn(2, '- one')).toBe('# A\n- new\n- one\n- two\n');
 	});
 	it('three lines, one of them typed in another page and one in a third', () => {
-		const one = page(2, [base], ['- one\n', '- two']).d;
-		const both = page(9, [one, page(3, [base], ['- one\n- next\n', '- two']).d]).d;
-		onlyOnce(both, page(3, [base], ['- one\n- next\n', '- two']).typed);
-		const last = page(4, [base], ['- one\n- next\n', '- two'], ['- new\n', '- one']);
+		const first = page(2, [base], ['- one\n', '- two']).d;
+		const third = page(4, [base], ['- one\n- next\n', '- two']);
+		const both = page(9, [first, third.d]).d;
+		onlyOnce(both, third.typed);
+		// Its id is between theirs, so it goes between the line of one and the line of the other.
+		const last = page(3, [base], ['- one\n- next\n', '- two'], ['- new\n', '- one']);
 		Y.applyUpdate(both, last.typed);
 		onlyOnce(both, last.typed);
 		expect(docText(both)).toBe('# A\n- new\n- one\n- next\n- two\n');

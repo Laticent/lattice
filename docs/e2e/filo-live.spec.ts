@@ -11,7 +11,7 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
+import { type Browser, type BrowserContext, devices, type Page, type TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { paste } from './compose-insert';
 import { localRelay } from './live-relay';
@@ -216,7 +216,7 @@ async function startSession(page: Page): Promise<void> {
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string; viewer?: boolean } = {},
+	fault: { offerFailures?: number; deck?: string; viewer?: boolean; userAgent?: string } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -230,6 +230,7 @@ async function liveSession(
 		viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
 		// Decks live in the storage vault here, as everyone's do. Two tabs on one deck meet only there (#4693).
 		storageState: storagePin({ deck: false }),
+		...(fault.userAgent ? { userAgent: fault.userAgent } : {}),
 		...(webkit ? { permissions: ['microphone', 'camera'] } : {}),
 	};
 	const hctx = await browser.newContext(opts);
@@ -706,6 +707,47 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
+	// The same in Source (editor-typed-text.ts). On iOS CodeMirror reads a step that makes a composed word shorter one frame
+	// late, and a change that came in that frame dropped it. Frames are held back here, as a busy phone does, and the step is
+	// made again each time it has been read, so one waits when the host's letters come. Firefox and Chromium read it at once.
+	test("a guest composing with an IME in Source keeps the step that waits while the host's letters come in", async ({ browser, browserName }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, browserName === 'webkit' ? { userAgent: devices['iPhone 15 Pro'].userAgent } : {});
+		const { host, guest } = pair;
+		await caretInSource(host, 'Body two.');
+		await caretInSource(guest, 'Body three.');
+		await guest.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+			const content: any = document.querySelector('[aria-label="Deck source"]');
+			const doc = () => String((content.cmTile?.root ?? content.cmView.rootView).view.state.doc);
+			const step = (data: string, was: string) => {
+				content.dispatchEvent(new CompositionEvent('compositionupdate', { data, bubbles: true }));
+				const line = [...content.querySelectorAll('.cm-line')].find((l) => l.textContent?.startsWith('Body three.')) as Element;
+				const text = [...line.childNodes].reverse().find((n) => n.nodeType === 3) as Text;
+				text.data = text.data.slice(0, text.data.length - was.length) + data;
+				getSelection()?.collapse(text, text.data.length);
+				content.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', data, bubbles: true }));
+			};
+			const frame = requestAnimationFrame.bind(window);
+			const held: FrameRequestCallback[] = [];
+			window.requestAnimationFrame = (f) => held.push(f);
+			content.dispatchEvent(new CompositionEvent('compositionstart', { data: '', bubbles: true }));
+			step('日本', '');
+			const again = setInterval(async () => {
+				if (doc().includes('Body two. HOSTS')) {
+					clearInterval(again);
+					window.requestAnimationFrame = frame;
+					for (const f of held) frame(f);
+				} else if (doc().endsWith('日本')) {
+					step('にほん', '日本');
+					await null; // CodeMirror hears of it
+					step('日本', 'にほん');
+				}
+			}, 0);
+		});
+		await host.keyboard.type(' HOSTS', { delay: 100 });
+		await bothShow(pair, (s) => s.includes('Body two. HOSTS') && s.endsWith('Body three.日本'), "the host's letters and the guest's whole word");
+	});
+
 	test("a guest composing with an IME in Compose keeps the host's edit that arrived meanwhile", async ({ browser, browserName }, info) => {
 		test.skip(browserName !== 'chromium', 'IME composition is driven through the Chrome DevTools Protocol');
 		const pair = await liveSession(await sessionBrowser(browser), info);

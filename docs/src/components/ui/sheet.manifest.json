@@ -30,6 +30,8 @@
     }
   ],
   "exports": [
+    "CUTOUT_LEFT",
+    "CUTOUT_RIGHT",
     "PHONE_DRAWER",
     "Sheet",
     "SheetClose",

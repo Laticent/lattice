@@ -585,6 +585,30 @@ test(`a deck with a 700 KB picture in its text, closed before the save lands ${T
 	await closedBeside(profile, a);
 });
 
+test(`a deck moved from localStorage into the vault while it is typed in, open in a second tab too ${TAGS}`, async ({ profile }) => {
+	const a = await profile.newPage();
+	await a.addInitScript(() => localStorage.getItem('feybon-deck-storage') ?? localStorage.setItem('feybon-deck-storage', 'local'));
+	await openVaultStudio(a);
+	const id = await newDeck(a, 'Moved');
+	await a.evaluate(() => {
+		localStorage.setItem('feybon-deck-storage', 'vault');
+		sessionStorage.setItem('hold-from-start', 'yes');
+	});
+	await a.reload();
+	await waitForStudioPaint(a);
+	// This tab does the move: it has the move's lock before the second tab opens.
+	const moving = () => a.evaluate(async () => !!(await navigator.locks.query()).held?.some((l) => l.name === 'feybon-media-move'));
+	await expect.poll(moving, { timeout: 60_000 }).toBe(true);
+	const b = await tab(profile);
+	await typed(a, 'typed before the move');
+	expect(await inKey(a, id)).toBe(true);
+	await letGo(a);
+	await expect.poll(() => inKey(a, id), { timeout: 60_000 }).toBe(false);
+	await typed(b, 'from the second tab');
+	await saved(b);
+	await ends(profile, [a, b], ['typed before the move', 'from the second tab', 'first line']);
+});
+
 for (const wakes of [true, false])
 	test(`a tab paused in the middle of its save, beside one that is typed in, ${wakes ? 'and woken later' : 'then closed without waking'} ${TAGS}`, async ({ profile }) => {
 		const a = await tab(profile);

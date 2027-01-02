@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 444672,
+	"bytes": 425232,
 	"lines": [
 		{
-			"key": "dbbb2b5d3867",
+			"key": "f125690f1547",
 			"text": "Welcome to the Playground. Every Feybon component lives here, one deck at a time, with a live editor one tap away.",
-			"file": "dbbb2b5d3867.mp3",
-			"bytes": 50688,
-			"speechMs": 8398,
+			"file": "f125690f1547.mp3",
+			"bytes": 43056,
+			"speechMs": 7116,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,33 +24,33 @@
 								"display": "Welcome",
 								"spoken": "Welcome",
 								"start": 0,
-								"end": 430,
+								"end": 364,
 								"charOffset": 0
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 430,
-								"end": 644,
+								"start": 364,
+								"end": 546,
 								"charOffset": 8
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 644,
-								"end": 859,
+								"start": 546,
+								"end": 728,
 								"charOffset": 11
 							},
 							{
 								"display": "Playground.",
 								"spoken": "Playground.",
-								"start": 859,
-								"end": 1320,
+								"start": 728,
+								"end": 1119,
 								"charOffset": 15
 							}
 						],
 						"start": 0,
-						"end": 1724,
+						"end": 1460,
 						"charOffset": 0
 					},
 					{
@@ -59,137 +59,137 @@
 							{
 								"display": "Every",
 								"spoken": "Every",
-								"start": 1896,
-								"end": 2541,
+								"start": 1607,
+								"end": 2153,
 								"charOffset": 27
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 2541,
-								"end": 2970,
+								"start": 2153,
+								"end": 2517,
 								"charOffset": 33
 							},
 							{
 								"display": "component",
 								"spoken": "component",
-								"start": 2970,
-								"end": 3615,
+								"start": 2517,
+								"end": 3063,
 								"charOffset": 40
 							},
 							{
 								"display": "lives",
 								"spoken": "lives",
-								"start": 3615,
-								"end": 4044,
+								"start": 3063,
+								"end": 3427,
 								"charOffset": 50
 							},
 							{
 								"display": "here,",
 								"spoken": "here,",
-								"start": 4044,
-								"end": 4291,
+								"start": 3427,
+								"end": 3636,
 								"charOffset": 56
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 4500,
-								"end": 4715,
+								"start": 3813,
+								"end": 3995,
 								"charOffset": 62
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 4715,
-								"end": 4930,
+								"start": 3995,
+								"end": 4177,
 								"charOffset": 66
 							},
 							{
 								"display": "at",
 								"spoken": "at",
-								"start": 4930,
-								"end": 5145,
+								"start": 4177,
+								"end": 4359,
 								"charOffset": 71
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 5145,
-								"end": 5359,
+								"start": 4359,
+								"end": 4541,
 								"charOffset": 74
 							},
 							{
 								"display": "time,",
 								"spoken": "time,",
-								"start": 5359,
-								"end": 5606,
+								"start": 4541,
+								"end": 4750,
 								"charOffset": 76
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 5815,
-								"end": 6030,
+								"start": 4927,
+								"end": 5109,
 								"charOffset": 82
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 6030,
-								"end": 6245,
+								"start": 5109,
+								"end": 5291,
 								"charOffset": 87
 							},
 							{
 								"display": "live",
 								"spoken": "live",
-								"start": 6245,
-								"end": 6460,
+								"start": 5291,
+								"end": 5474,
 								"charOffset": 89
 							},
 							{
 								"display": "editor",
 								"spoken": "editor",
-								"start": 6460,
-								"end": 7104,
+								"start": 5474,
+								"end": 6020,
 								"charOffset": 94
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 7104,
-								"end": 7319,
+								"start": 6020,
+								"end": 6202,
 								"charOffset": 101
 							},
 							{
 								"display": "tap",
 								"spoken": "tap",
-								"start": 7319,
-								"end": 7534,
+								"start": 6202,
+								"end": 6384,
 								"charOffset": 105
 							},
 							{
 								"display": "away.",
 								"spoken": "away.",
-								"start": 7534,
-								"end": 7995,
+								"start": 6384,
+								"end": 6774,
 								"charOffset": 109
 							}
 						],
-						"start": 1896,
-						"end": 8398,
+						"start": 1607,
+						"end": 7116,
 						"charOffset": 27
 					}
 				],
-				"duration": 8398
+				"duration": 7116
 			}
 		},
 		{
-			"key": "0a90aa6408c1",
+			"key": "c08ceba26a7d",
 			"text": "This switch flips between Explore, which draws the deck, and Edit, which opens its Markdown. Same deck, two views.",
-			"file": "0a90aa6408c1.mp3",
-			"bytes": 51840,
-			"speechMs": 8590,
+			"file": "c08ceba26a7d.mp3",
+			"bytes": 50688,
+			"speechMs": 8395,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -200,110 +200,110 @@
 								"display": "This",
 								"spoken": "This",
 								"start": 0,
-								"end": 258,
+								"end": 252,
 								"charOffset": 0
 							},
 							{
 								"display": "switch",
 								"spoken": "switch",
-								"start": 258,
-								"end": 515,
+								"start": 252,
+								"end": 504,
 								"charOffset": 5
 							},
 							{
 								"display": "flips",
 								"spoken": "flips",
-								"start": 515,
-								"end": 773,
+								"start": 504,
+								"end": 755,
 								"charOffset": 12
 							},
 							{
 								"display": "between",
 								"spoken": "between",
-								"start": 773,
-								"end": 1288,
+								"start": 755,
+								"end": 1259,
 								"charOffset": 18
 							},
 							{
 								"display": "Explore,",
 								"spoken": "Explore,",
-								"start": 1288,
-								"end": 1841,
+								"start": 1259,
+								"end": 1799,
 								"charOffset": 26
 							},
 							{
 								"display": "which",
 								"spoken": "which",
-								"start": 2093,
-								"end": 2350,
+								"start": 2045,
+								"end": 2297,
 								"charOffset": 35
 							},
 							{
 								"display": "draws",
 								"spoken": "draws",
-								"start": 2350,
-								"end": 2608,
+								"start": 2297,
+								"end": 2549,
 								"charOffset": 41
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2608,
-								"end": 2865,
+								"start": 2549,
+								"end": 2800,
 								"charOffset": 47
 							},
 							{
 								"display": "deck,",
 								"spoken": "deck,",
-								"start": 2865,
-								"end": 3161,
+								"start": 2800,
+								"end": 3089,
 								"charOffset": 51
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3412,
-								"end": 3670,
+								"start": 3335,
+								"end": 3586,
 								"charOffset": 57
 							},
 							{
 								"display": "Edit,",
 								"spoken": "Edit,",
-								"start": 3670,
-								"end": 4223,
+								"start": 3586,
+								"end": 4127,
 								"charOffset": 61
 							},
 							{
 								"display": "which",
 								"spoken": "which",
-								"start": 4474,
-								"end": 4732,
+								"start": 4373,
+								"end": 4624,
 								"charOffset": 67
 							},
 							{
 								"display": "opens",
 								"spoken": "opens",
-								"start": 4732,
-								"end": 5247,
+								"start": 4624,
+								"end": 5128,
 								"charOffset": 73
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 5247,
-								"end": 5505,
+								"start": 5128,
+								"end": 5380,
 								"charOffset": 79
 							},
 							{
 								"display": "Markdown.",
 								"spoken": "Markdown.",
-								"start": 5505,
-								"end": 6058,
+								"start": 5380,
+								"end": 5920,
 								"charOffset": 83
 							}
 						],
 						"start": 0,
-						"end": 6541,
+						"end": 6393,
 						"charOffset": 0
 					},
 					{
@@ -312,46 +312,46 @@
 							{
 								"display": "Same",
 								"spoken": "Same",
-								"start": 6749,
-								"end": 7006,
+								"start": 6596,
+								"end": 6847,
 								"charOffset": 93
 							},
 							{
 								"display": "deck,",
 								"spoken": "deck,",
-								"start": 7006,
-								"end": 7302,
+								"start": 6847,
+								"end": 7136,
 								"charOffset": 98
 							},
 							{
 								"display": "two",
 								"spoken": "two",
-								"start": 7553,
-								"end": 7811,
+								"start": 7382,
+								"end": 7633,
 								"charOffset": 104
 							},
 							{
 								"display": "views.",
 								"spoken": "views.",
-								"start": 7811,
-								"end": 8106,
+								"start": 7633,
+								"end": 7922,
 								"charOffset": 108
 							}
 						],
-						"start": 6749,
-						"end": 8590,
+						"start": 6596,
+						"end": 8395,
 						"charOffset": 93
 					}
 				],
-				"duration": 8590
+				"duration": 8395
 			}
 		},
 		{
-			"key": "da79050b9a7e",
+			"key": "2dbc3303a0b3",
 			"text": "Pick any component here. Search by name, and its whole deck loads: the title, every variant, and a stress test.",
-			"file": "da79050b9a7e.mp3",
-			"bytes": 46800,
-			"speechMs": 7734,
+			"file": "2dbc3303a0b3.mp3",
+			"bytes": 44064,
+			"speechMs": 7286,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -362,33 +362,33 @@
 								"display": "Pick",
 								"spoken": "Pick",
 								"start": 0,
-								"end": 209,
+								"end": 197,
 								"charOffset": 0
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 209,
-								"end": 626,
+								"start": 197,
+								"end": 590,
 								"charOffset": 5
 							},
 							{
 								"display": "component",
 								"spoken": "component",
-								"start": 626,
-								"end": 1252,
+								"start": 590,
+								"end": 1179,
 								"charOffset": 9
 							},
 							{
 								"display": "here.",
 								"spoken": "here.",
-								"start": 1252,
-								"end": 1491,
+								"start": 1179,
+								"end": 1404,
 								"charOffset": 19
 							}
 						],
 						"start": 0,
-						"end": 1883,
+						"end": 1774,
 						"charOffset": 0
 					},
 					{
@@ -397,130 +397,130 @@
 							{
 								"display": "Search",
 								"spoken": "Search",
-								"start": 2051,
-								"end": 2259,
+								"start": 1932,
+								"end": 2128,
 								"charOffset": 25
 							},
 							{
 								"display": "by",
 								"spoken": "by",
-								"start": 2259,
-								"end": 2468,
+								"start": 2128,
+								"end": 2325,
 								"charOffset": 32
 							},
 							{
 								"display": "name,",
 								"spoken": "name,",
-								"start": 2468,
-								"end": 2707,
+								"start": 2325,
+								"end": 2550,
 								"charOffset": 35
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 2910,
-								"end": 3119,
+								"start": 2742,
+								"end": 2938,
 								"charOffset": 41
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 3119,
-								"end": 3328,
+								"start": 2938,
+								"end": 3135,
 								"charOffset": 45
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 3328,
-								"end": 3536,
+								"start": 3135,
+								"end": 3331,
 								"charOffset": 49
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 3536,
-								"end": 3745,
+								"start": 3331,
+								"end": 3528,
 								"charOffset": 55
 							},
 							{
 								"display": "loads:",
 								"spoken": "loads,",
-								"start": 3745,
-								"end": 3984,
+								"start": 3528,
+								"end": 3753,
 								"charOffset": 60
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4340,
-								"end": 4549,
+								"start": 4089,
+								"end": 4285,
 								"charOffset": 67
 							},
 							{
 								"display": "title,",
 								"spoken": "title,",
-								"start": 4549,
-								"end": 4997,
+								"start": 4285,
+								"end": 4707,
 								"charOffset": 71
 							},
 							{
 								"display": "every",
 								"spoken": "every",
-								"start": 5200,
-								"end": 5826,
+								"start": 4899,
+								"end": 5488,
 								"charOffset": 78
 							},
 							{
 								"display": "variant,",
 								"spoken": "variant,",
-								"start": 5826,
-								"end": 6274,
+								"start": 5488,
+								"end": 5910,
 								"charOffset": 84
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 6477,
-								"end": 6686,
+								"start": 6102,
+								"end": 6299,
 								"charOffset": 93
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 6686,
-								"end": 6894,
+								"start": 6299,
+								"end": 6495,
 								"charOffset": 97
 							},
 							{
 								"display": "stress",
 								"spoken": "stress",
-								"start": 6894,
-								"end": 7103,
+								"start": 6495,
+								"end": 6692,
 								"charOffset": 99
 							},
 							{
 								"display": "test.",
 								"spoken": "test.",
-								"start": 7103,
-								"end": 7342,
+								"start": 6692,
+								"end": 6917,
 								"charOffset": 106
 							}
 						],
-						"start": 2051,
-						"end": 7734,
+						"start": 1932,
+						"end": 7286,
 						"charOffset": 25
 					}
 				],
-				"duration": 7734
+				"duration": 7286
 			}
 		},
 		{
-			"key": "e098ebad4a26",
+			"key": "f7bb91ea521c",
 			"text": "Step through with the arrow keys. When a deck ends, it flows into the next component, so the catalog reads as one long story.",
-			"file": "e098ebad4a26.mp3",
-			"bytes": 48384,
-			"speechMs": 8001,
+			"file": "f7bb91ea521c.mp3",
+			"bytes": 48960,
+			"speechMs": 8111,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -531,47 +531,47 @@
 								"display": "Step",
 								"spoken": "Step",
 								"start": 0,
-								"end": 210,
+								"end": 213,
 								"charOffset": 0
 							},
 							{
 								"display": "through",
 								"spoken": "through",
-								"start": 210,
-								"end": 420,
+								"start": 213,
+								"end": 426,
 								"charOffset": 5
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 420,
-								"end": 630,
+								"start": 426,
+								"end": 639,
 								"charOffset": 13
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 630,
-								"end": 840,
+								"start": 639,
+								"end": 852,
 								"charOffset": 18
 							},
 							{
 								"display": "arrow",
 								"spoken": "arrow",
-								"start": 840,
-								"end": 1260,
+								"start": 852,
+								"end": 1277,
 								"charOffset": 22
 							},
 							{
 								"display": "keys.",
 								"spoken": "keys.",
-								"start": 1260,
-								"end": 1501,
+								"start": 1277,
+								"end": 1521,
 								"charOffset": 28
 							}
 						],
 						"start": 0,
-						"end": 1895,
+						"end": 1921,
 						"charOffset": 0
 					},
 					{
@@ -580,144 +580,144 @@
 							{
 								"display": "When",
 								"spoken": "When",
-								"start": 2064,
-								"end": 2274,
+								"start": 2093,
+								"end": 2306,
 								"charOffset": 34
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 2274,
-								"end": 2484,
+								"start": 2306,
+								"end": 2518,
 								"charOffset": 39
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 2484,
-								"end": 2694,
+								"start": 2518,
+								"end": 2731,
 								"charOffset": 41
 							},
 							{
 								"display": "ends,",
 								"spoken": "ends,",
-								"start": 2694,
-								"end": 2935,
+								"start": 2731,
+								"end": 2975,
 								"charOffset": 46
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 3140,
-								"end": 3350,
+								"start": 3183,
+								"end": 3396,
 								"charOffset": 52
 							},
 							{
 								"display": "flows",
 								"spoken": "flows",
-								"start": 3350,
-								"end": 3560,
+								"start": 3396,
+								"end": 3609,
 								"charOffset": 55
 							},
 							{
 								"display": "into",
 								"spoken": "into",
-								"start": 3560,
-								"end": 3980,
+								"start": 3609,
+								"end": 4035,
 								"charOffset": 61
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3980,
-								"end": 4190,
+								"start": 4035,
+								"end": 4248,
 								"charOffset": 66
 							},
 							{
 								"display": "next",
 								"spoken": "next",
-								"start": 4190,
-								"end": 4400,
+								"start": 4248,
+								"end": 4461,
 								"charOffset": 70
 							},
 							{
 								"display": "component,",
 								"spoken": "component,",
-								"start": 4400,
-								"end": 5061,
+								"start": 4461,
+								"end": 5130,
 								"charOffset": 75
 							},
 							{
 								"display": "so",
 								"spoken": "so",
-								"start": 5266,
-								"end": 5476,
+								"start": 5338,
+								"end": 5551,
 								"charOffset": 86
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 5476,
-								"end": 5686,
+								"start": 5551,
+								"end": 5764,
 								"charOffset": 89
 							},
 							{
 								"display": "catalog",
 								"spoken": "catalog",
-								"start": 5686,
-								"end": 6316,
+								"start": 5764,
+								"end": 6403,
 								"charOffset": 93
 							},
 							{
 								"display": "reads",
 								"spoken": "reads",
-								"start": 6316,
-								"end": 6526,
+								"start": 6403,
+								"end": 6616,
 								"charOffset": 101
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 6526,
-								"end": 6736,
+								"start": 6616,
+								"end": 6828,
 								"charOffset": 107
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 6736,
-								"end": 6946,
+								"start": 6828,
+								"end": 7041,
 								"charOffset": 110
 							},
 							{
 								"display": "long",
 								"spoken": "long",
-								"start": 6946,
-								"end": 7156,
+								"start": 7041,
+								"end": 7254,
 								"charOffset": 114
 							},
 							{
 								"display": "story.",
 								"spoken": "story.",
-								"start": 7156,
-								"end": 7607,
+								"start": 7254,
+								"end": 7711,
 								"charOffset": 119
 							}
 						],
-						"start": 2064,
-						"end": 8001,
+						"start": 2093,
+						"end": 8111,
 						"charOffset": 34
 					}
 				],
-				"duration": 8001
+				"duration": 8111
 			}
 		},
 		{
-			"key": "f568a9f549c4",
+			"key": "6ca932597280",
 			"text": "The Step menu jumps to any slide in the deck.",
-			"file": "f568a9f549c4.mp3",
-			"bytes": 19296,
-			"speechMs": 3153,
+			"file": "6ca932597280.mp3",
+			"bytes": 18576,
+			"speechMs": 3043,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -728,87 +728,87 @@
 								"display": "The",
 								"spoken": "The",
 								"start": 0,
-								"end": 225,
+								"end": 217,
 								"charOffset": 0
 							},
 							{
 								"display": "Step",
 								"spoken": "Step",
-								"start": 225,
-								"end": 450,
+								"start": 217,
+								"end": 434,
 								"charOffset": 4
 							},
 							{
 								"display": "menu",
 								"spoken": "menu",
-								"start": 450,
-								"end": 899,
+								"start": 434,
+								"end": 868,
 								"charOffset": 9
 							},
 							{
 								"display": "jumps",
 								"spoken": "jumps",
-								"start": 899,
-								"end": 1124,
+								"start": 868,
+								"end": 1085,
 								"charOffset": 14
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 1124,
-								"end": 1349,
+								"start": 1085,
+								"end": 1302,
 								"charOffset": 20
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 1349,
-								"end": 1799,
+								"start": 1302,
+								"end": 1736,
 								"charOffset": 23
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 1799,
-								"end": 2023,
+								"start": 1736,
+								"end": 1953,
 								"charOffset": 27
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 2023,
-								"end": 2248,
+								"start": 1953,
+								"end": 2170,
 								"charOffset": 33
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2248,
-								"end": 2473,
+								"start": 2170,
+								"end": 2387,
 								"charOffset": 36
 							},
 							{
 								"display": "deck.",
 								"spoken": "deck.",
-								"start": 2473,
-								"end": 2731,
+								"start": 2387,
+								"end": 2636,
 								"charOffset": 40
 							}
 						],
 						"start": 0,
-						"end": 3153,
+						"end": 3043,
 						"charOffset": 0
 					}
 				],
-				"duration": 3153
+				"duration": 3043
 			}
 		},
 		{
-			"key": "cb16e4989a11",
+			"key": "d1237ae19d77",
 			"text": "In Edit you see the plain Markdown, with autocomplete for component names. Change a word, flip back, and the slide follows.",
-			"file": "cb16e4989a11.mp3",
-			"bytes": 49824,
-			"speechMs": 8237,
+			"file": "d1237ae19d77.mp3",
+			"bytes": 45936,
+			"speechMs": 7600,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -819,89 +819,89 @@
 								"display": "In",
 								"spoken": "In",
 								"start": 0,
-								"end": 216,
+								"end": 199,
 								"charOffset": 0
 							},
 							{
 								"display": "Edit",
 								"spoken": "Edit",
-								"start": 216,
-								"end": 647,
+								"start": 199,
+								"end": 597,
 								"charOffset": 3
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 647,
-								"end": 862,
+								"start": 597,
+								"end": 795,
 								"charOffset": 8
 							},
 							{
 								"display": "see",
 								"spoken": "see",
-								"start": 862,
-								"end": 1078,
+								"start": 795,
+								"end": 994,
 								"charOffset": 12
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1078,
-								"end": 1293,
+								"start": 994,
+								"end": 1193,
 								"charOffset": 16
 							},
 							{
 								"display": "plain",
 								"spoken": "plain",
-								"start": 1293,
-								"end": 1509,
+								"start": 1193,
+								"end": 1392,
 								"charOffset": 20
 							},
 							{
 								"display": "Markdown,",
 								"spoken": "Markdown,",
-								"start": 1509,
-								"end": 1971,
+								"start": 1392,
+								"end": 1819,
 								"charOffset": 26
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 2181,
-								"end": 2397,
+								"start": 2013,
+								"end": 2212,
 								"charOffset": 36
 							},
 							{
 								"display": "autocomplete",
 								"spoken": "autocomplete",
-								"start": 2397,
-								"end": 3259,
+								"start": 2212,
+								"end": 3007,
 								"charOffset": 41
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 3259,
-								"end": 3475,
+								"start": 3007,
+								"end": 3206,
 								"charOffset": 54
 							},
 							{
 								"display": "component",
 								"spoken": "component",
-								"start": 3475,
-								"end": 4121,
+								"start": 3206,
+								"end": 3802,
 								"charOffset": 58
 							},
 							{
 								"display": "names.",
 								"spoken": "names.",
-								"start": 4121,
-								"end": 4584,
+								"start": 3802,
+								"end": 4229,
 								"charOffset": 68
 							}
 						],
 						"start": 0,
-						"end": 4988,
+						"end": 4603,
 						"charOffset": 0
 					},
 					{
@@ -910,81 +910,81 @@
 							{
 								"display": "Change",
 								"spoken": "Change",
-								"start": 5162,
-								"end": 5377,
+								"start": 4763,
+								"end": 4962,
 								"charOffset": 75
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 5377,
-								"end": 5593,
+								"start": 4962,
+								"end": 5160,
 								"charOffset": 82
 							},
 							{
 								"display": "word,",
 								"spoken": "word,",
-								"start": 5593,
-								"end": 5840,
+								"start": 5160,
+								"end": 5388,
 								"charOffset": 84
 							},
 							{
 								"display": "flip",
 								"spoken": "flip",
-								"start": 6050,
-								"end": 6266,
+								"start": 5582,
+								"end": 5781,
 								"charOffset": 90
 							},
 							{
 								"display": "back,",
 								"spoken": "back,",
-								"start": 6266,
-								"end": 6513,
+								"start": 5781,
+								"end": 6009,
 								"charOffset": 95
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 6723,
-								"end": 6939,
+								"start": 6203,
+								"end": 6402,
 								"charOffset": 101
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 6939,
-								"end": 7154,
+								"start": 6402,
+								"end": 6601,
 								"charOffset": 105
 							},
 							{
 								"display": "slide",
 								"spoken": "slide",
-								"start": 7154,
-								"end": 7370,
+								"start": 6601,
+								"end": 6800,
 								"charOffset": 109
 							},
 							{
 								"display": "follows.",
 								"spoken": "follows.",
-								"start": 7370,
-								"end": 7832,
+								"start": 6800,
+								"end": 7227,
 								"charOffset": 115
 							}
 						],
-						"start": 5162,
-						"end": 8237,
+						"start": 4763,
+						"end": 7600,
 						"charOffset": 75
 					}
 				],
-				"duration": 8237
+				"duration": 7600
 			}
 		},
 		{
-			"key": "709bab5cb8ed",
+			"key": "fdc05fb58ea6",
 			"text": "Galleries load complete decks: showcase decks, one deck for each family, and every example.",
-			"file": "709bab5cb8ed.mp3",
-			"bytes": 39312,
-			"speechMs": 6496,
+			"file": "fdc05fb58ea6.mp3",
+			"bytes": 39024,
+			"speechMs": 6450,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -995,115 +995,115 @@
 								"display": "Galleries",
 								"spoken": "Galleries",
 								"start": 0,
-								"end": 647,
+								"end": 642,
 								"charOffset": 0
 							},
 							{
 								"display": "load",
 								"spoken": "load",
-								"start": 647,
-								"end": 863,
+								"start": 642,
+								"end": 857,
 								"charOffset": 10
 							},
 							{
 								"display": "complete",
 								"spoken": "complete",
-								"start": 863,
-								"end": 1294,
+								"start": 857,
+								"end": 1285,
 								"charOffset": 15
 							},
 							{
 								"display": "decks:",
 								"spoken": "decks,",
-								"start": 1294,
-								"end": 1541,
+								"start": 1285,
+								"end": 1530,
 								"charOffset": 24
 							},
 							{
 								"display": "showcase",
 								"spoken": "showcase",
-								"start": 1909,
-								"end": 2341,
+								"start": 1896,
+								"end": 2324,
 								"charOffset": 31
 							},
 							{
 								"display": "decks,",
 								"spoken": "decks,",
-								"start": 2341,
-								"end": 2588,
+								"start": 2324,
+								"end": 2570,
 								"charOffset": 40
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 2798,
-								"end": 3014,
+								"start": 2778,
+								"end": 2993,
 								"charOffset": 47
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 3014,
-								"end": 3230,
+								"start": 2993,
+								"end": 3207,
 								"charOffset": 51
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 3230,
-								"end": 3445,
+								"start": 3207,
+								"end": 3421,
 								"charOffset": 56
 							},
 							{
 								"display": "each",
 								"spoken": "each",
-								"start": 3445,
-								"end": 3661,
+								"start": 3421,
+								"end": 3635,
 								"charOffset": 60
 							},
 							{
 								"display": "family,",
 								"spoken": "family,",
-								"start": 3661,
-								"end": 4339,
+								"start": 3635,
+								"end": 4309,
 								"charOffset": 65
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4550,
-								"end": 4765,
+								"start": 4518,
+								"end": 4732,
 								"charOffset": 73
 							},
 							{
 								"display": "every",
 								"spoken": "every",
-								"start": 4765,
-								"end": 5412,
+								"start": 4732,
+								"end": 5374,
 								"charOffset": 77
 							},
 							{
 								"display": "example.",
 								"spoken": "example.",
-								"start": 5412,
-								"end": 6091,
+								"start": 5374,
+								"end": 6048,
 								"charOffset": 83
 							}
 						],
 						"start": 0,
-						"end": 6496,
+						"end": 6450,
 						"charOffset": 0
 					}
 				],
-				"duration": 6496
+				"duration": 6450
 			}
 		},
 		{
-			"key": "38adc5b26a2b",
+			"key": "54dd3f5624e2",
 			"text": "Deck settings hold the dials that apply to the whole deck: finish, size, and page numbers.",
-			"file": "38adc5b26a2b.mp3",
-			"bytes": 38160,
-			"speechMs": 6291,
+			"file": "54dd3f5624e2.mp3",
+			"bytes": 39024,
+			"speechMs": 6441,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -1114,129 +1114,129 @@
 								"display": "Deck",
 								"spoken": "Deck",
 								"start": 0,
-								"end": 241,
+								"end": 247,
 								"charOffset": 0
 							},
 							{
 								"display": "settings",
 								"spoken": "settings",
-								"start": 241,
-								"end": 722,
+								"start": 247,
+								"end": 740,
 								"charOffset": 5
 							},
 							{
 								"display": "hold",
 								"spoken": "hold",
-								"start": 722,
-								"end": 963,
+								"start": 740,
+								"end": 986,
 								"charOffset": 14
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 963,
-								"end": 1204,
+								"start": 986,
+								"end": 1233,
 								"charOffset": 19
 							},
 							{
 								"display": "dials",
 								"spoken": "dials",
-								"start": 1204,
-								"end": 1445,
+								"start": 1233,
+								"end": 1479,
 								"charOffset": 23
 							},
 							{
 								"display": "that",
 								"spoken": "that",
-								"start": 1445,
-								"end": 1686,
+								"start": 1479,
+								"end": 1726,
 								"charOffset": 29
 							},
 							{
 								"display": "apply",
 								"spoken": "apply",
-								"start": 1686,
-								"end": 2167,
+								"start": 1726,
+								"end": 2219,
 								"charOffset": 34
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2167,
-								"end": 2408,
+								"start": 2219,
+								"end": 2466,
 								"charOffset": 40
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2408,
-								"end": 2649,
+								"start": 2466,
+								"end": 2712,
 								"charOffset": 43
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 2649,
-								"end": 2890,
+								"start": 2712,
+								"end": 2959,
 								"charOffset": 47
 							},
 							{
 								"display": "deck:",
 								"spoken": "deck,",
-								"start": 2890,
-								"end": 3166,
+								"start": 2959,
+								"end": 3242,
 								"charOffset": 53
 							},
 							{
 								"display": "finish,",
 								"spoken": "finish,",
-								"start": 3577,
-								"end": 4094,
+								"start": 3663,
+								"end": 4192,
 								"charOffset": 59
 							},
 							{
 								"display": "size,",
 								"spoken": "size,",
-								"start": 4329,
-								"end": 4605,
+								"start": 4432,
+								"end": 4715,
 								"charOffset": 67
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4840,
-								"end": 5081,
+								"start": 4956,
+								"end": 5202,
 								"charOffset": 73
 							},
 							{
 								"display": "page",
 								"spoken": "page",
-								"start": 5081,
-								"end": 5322,
+								"start": 5202,
+								"end": 5449,
 								"charOffset": 77
 							},
 							{
 								"display": "numbers.",
 								"spoken": "numbers.",
-								"start": 5322,
-								"end": 5839,
+								"start": 5449,
+								"end": 5978,
 								"charOffset": 82
 							}
 						],
 						"start": 0,
-						"end": 6291,
+						"end": 6441,
 						"charOffset": 0
 					}
 				],
-				"duration": 6291
+				"duration": 6441
 			}
 		},
 		{
-			"key": "e4c817becfeb",
+			"key": "602ac87f2c95",
 			"text": "And the palette recolors everything. Layouts never name a color, so the same Markdown looks right in every theme, light or dark.",
-			"file": "e4c817becfeb.mp3",
-			"bytes": 51264,
-			"speechMs": 8483,
+			"file": "602ac87f2c95.mp3",
+			"bytes": 51408,
+			"speechMs": 8500,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -1254,33 +1254,33 @@
 								"display": "the",
 								"spoken": "the",
 								"start": 212,
-								"end": 423,
+								"end": 424,
 								"charOffset": 4
 							},
 							{
 								"display": "palette",
 								"spoken": "palette",
-								"start": 423,
-								"end": 846,
+								"start": 424,
+								"end": 848,
 								"charOffset": 8
 							},
 							{
 								"display": "recolors",
 								"spoken": "recolors",
-								"start": 846,
-								"end": 1481,
+								"start": 848,
+								"end": 1484,
 								"charOffset": 16
 							},
 							{
 								"display": "everything.",
 								"spoken": "everything.",
-								"start": 1481,
-								"end": 2358,
+								"start": 1484,
+								"end": 2363,
 								"charOffset": 25
 							}
 						],
 						"start": 0,
-						"end": 2755,
+						"end": 2761,
 						"charOffset": 0
 					},
 					{
@@ -1289,137 +1289,137 @@
 							{
 								"display": "Layouts",
 								"spoken": "Layouts",
-								"start": 2926,
-								"end": 3137,
+								"start": 2932,
+								"end": 3144,
 								"charOffset": 37
 							},
 							{
 								"display": "never",
 								"spoken": "never",
-								"start": 3137,
-								"end": 3560,
+								"start": 3144,
+								"end": 3568,
 								"charOffset": 45
 							},
 							{
 								"display": "name",
 								"spoken": "name",
-								"start": 3560,
-								"end": 3772,
+								"start": 3568,
+								"end": 3780,
 								"charOffset": 51
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 3772,
-								"end": 3984,
+								"start": 3780,
+								"end": 3991,
 								"charOffset": 56
 							},
 							{
 								"display": "color,",
 								"spoken": "color,",
-								"start": 3984,
-								"end": 4438,
+								"start": 3991,
+								"end": 4446,
 								"charOffset": 58
 							},
 							{
 								"display": "so",
 								"spoken": "so",
-								"start": 4644,
-								"end": 4856,
+								"start": 4653,
+								"end": 4865,
 								"charOffset": 65
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4856,
-								"end": 5067,
+								"start": 4865,
+								"end": 5077,
 								"charOffset": 68
 							},
 							{
 								"display": "same",
 								"spoken": "same",
-								"start": 5067,
-								"end": 5279,
+								"start": 5077,
+								"end": 5289,
 								"charOffset": 72
 							},
 							{
 								"display": "Markdown",
 								"spoken": "Markdown",
-								"start": 5279,
-								"end": 5702,
+								"start": 5289,
+								"end": 5713,
 								"charOffset": 77
 							},
 							{
 								"display": "looks",
 								"spoken": "looks",
-								"start": 5702,
-								"end": 5913,
+								"start": 5713,
+								"end": 5925,
 								"charOffset": 86
 							},
 							{
 								"display": "right",
 								"spoken": "right",
-								"start": 5913,
-								"end": 6125,
+								"start": 5925,
+								"end": 6137,
 								"charOffset": 92
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 6125,
-								"end": 6336,
+								"start": 6137,
+								"end": 6349,
 								"charOffset": 98
 							},
 							{
 								"display": "every",
 								"spoken": "every",
-								"start": 6336,
-								"end": 6971,
+								"start": 6349,
+								"end": 6985,
 								"charOffset": 101
 							},
 							{
 								"display": "theme,",
 								"spoken": "theme,",
-								"start": 6971,
-								"end": 7214,
+								"start": 6985,
+								"end": 7228,
 								"charOffset": 107
 							},
 							{
 								"display": "light",
 								"spoken": "light",
-								"start": 7420,
-								"end": 7632,
+								"start": 7435,
+								"end": 7647,
 								"charOffset": 114
 							},
 							{
 								"display": "or",
 								"spoken": "or",
-								"start": 7632,
-								"end": 7843,
+								"start": 7647,
+								"end": 7859,
 								"charOffset": 120
 							},
 							{
 								"display": "dark.",
 								"spoken": "dark.",
-								"start": 7843,
-								"end": 8086,
+								"start": 7859,
+								"end": 8102,
 								"charOffset": 123
 							}
 						],
-						"start": 2926,
-						"end": 8483,
+						"start": 2932,
+						"end": 8500,
 						"charOffset": 37
 					}
 				],
-				"duration": 8483
+				"duration": 8500
 			}
 		},
 		{
-			"key": "faa8ef605a4f",
+			"key": "2820d030e069",
 			"text": "That is the Playground. Explore the catalog, grab any deck, and make it yours. The Tour button replays this any time.",
-			"file": "faa8ef605a4f.mp3",
-			"bytes": 49104,
-			"speechMs": 8126,
+			"file": "2820d030e069.mp3",
+			"bytes": 44496,
+			"speechMs": 7352,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -1430,33 +1430,33 @@
 								"display": "That",
 								"spoken": "That",
 								"start": 0,
-								"end": 209,
+								"end": 189,
 								"charOffset": 0
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 209,
-								"end": 418,
+								"start": 189,
+								"end": 378,
 								"charOffset": 5
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 418,
-								"end": 626,
+								"start": 378,
+								"end": 567,
 								"charOffset": 8
 							},
 							{
 								"display": "Playground.",
 								"spoken": "Playground.",
-								"start": 626,
-								"end": 1074,
+								"start": 567,
+								"end": 972,
 								"charOffset": 12
 							}
 						],
 						"start": 0,
-						"end": 1466,
+						"end": 1327,
 						"charOffset": 0
 					},
 					{
@@ -1465,76 +1465,76 @@
 							{
 								"display": "Explore",
 								"spoken": "Explore",
-								"start": 1634,
-								"end": 2052,
+								"start": 1479,
+								"end": 1856,
 								"charOffset": 24
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2052,
-								"end": 2261,
+								"start": 1856,
+								"end": 2045,
 								"charOffset": 32
 							},
 							{
 								"display": "catalog,",
 								"spoken": "catalog,",
-								"start": 2261,
-								"end": 2917,
+								"start": 2045,
+								"end": 2640,
 								"charOffset": 36
 							},
 							{
 								"display": "grab",
 								"spoken": "grab",
-								"start": 3121,
-								"end": 3330,
+								"start": 2824,
+								"end": 3013,
 								"charOffset": 45
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 3330,
-								"end": 3747,
+								"start": 3013,
+								"end": 3390,
 								"charOffset": 50
 							},
 							{
 								"display": "deck,",
 								"spoken": "deck,",
-								"start": 3747,
-								"end": 3987,
+								"start": 3390,
+								"end": 3607,
 								"charOffset": 54
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4190,
-								"end": 4399,
+								"start": 3791,
+								"end": 3980,
 								"charOffset": 60
 							},
 							{
 								"display": "make",
 								"spoken": "make",
-								"start": 4399,
-								"end": 4608,
+								"start": 3980,
+								"end": 4169,
 								"charOffset": 64
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 4608,
-								"end": 4817,
+								"start": 4169,
+								"end": 4358,
 								"charOffset": 69
 							},
 							{
 								"display": "yours.",
 								"spoken": "yours.",
-								"start": 4817,
-								"end": 5056,
+								"start": 4358,
+								"end": 4574,
 								"charOffset": 72
 							}
 						],
-						"start": 1634,
-						"end": 5448,
+						"start": 1479,
+						"end": 4929,
 						"charOffset": 24
 					},
 					{
@@ -1543,59 +1543,59 @@
 							{
 								"display": "The",
 								"spoken": "The",
-								"start": 5616,
-								"end": 5825,
+								"start": 5081,
+								"end": 5270,
 								"charOffset": 79
 							},
 							{
 								"display": "Tour",
 								"spoken": "Tour",
-								"start": 5825,
-								"end": 6033,
+								"start": 5270,
+								"end": 5459,
 								"charOffset": 83
 							},
 							{
 								"display": "button",
 								"spoken": "button",
-								"start": 6033,
-								"end": 6451,
+								"start": 5459,
+								"end": 5836,
 								"charOffset": 88
 							},
 							{
 								"display": "replays",
 								"spoken": "replays",
-								"start": 6451,
-								"end": 6868,
+								"start": 5836,
+								"end": 6214,
 								"charOffset": 95
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 6868,
-								"end": 7077,
+								"start": 6214,
+								"end": 6403,
 								"charOffset": 103
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 7077,
-								"end": 7495,
+								"start": 6403,
+								"end": 6781,
 								"charOffset": 108
 							},
 							{
 								"display": "time.",
 								"spoken": "time.",
-								"start": 7495,
-								"end": 7734,
+								"start": 6781,
+								"end": 6997,
 								"charOffset": 112
 							}
 						],
-						"start": 5616,
-						"end": 8126,
+						"start": 5081,
+						"end": 7352,
 						"charOffset": 79
 					}
 				],
-				"duration": 8126
+				"duration": 7352
 			}
 		}
 	]

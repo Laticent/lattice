@@ -71,7 +71,7 @@ export function hasFinePointer(): boolean {
 // window. A small tablet in landscape (iPad mini ~744px tall) clears max-height and
 // keeps the full layout. Width-independent by design: the phone's landscape WIDTH
 // varies (667–932px) but its landscape HEIGHT is reliably ≤ ~430px.
-const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+export const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
 /** The landscape-phone state RIGHT NOW — see `readBreakpoint` for why a caller wants it raw. */
 export function readLandscapePhone(): boolean {
@@ -83,6 +83,17 @@ const onTurn = (tell: () => void) => onMedia([LANDSCAPE_PHONE_QUERY], tell);
 
 export function useLandscapePhone(): boolean {
 	return React.useSyncExternalStore(onTurn, readLandscapePhone, () => false);
+}
+
+/** The same state for the Playground, which then hides its toolbar and editor (playground.css has this query, word for
+ *  word). An upright phone must not match, or there is no way to get them back: one whose window is cut short by a split
+ *  screen or a keyboard is wider than tall too, but not this wide. The smallest phone held sideways is 568px. An unfolded
+ *  phone in split screen (673x420) does match: it gets the whole slide, and its tools when it has the full screen. */
+export const PLAYGROUND_SIDEWAYS_QUERY = `(min-width: 560px) and ${LANDSCAPE_PHONE_QUERY}`;
+const onPlaygroundTurn = (tell: () => void) => onMedia([PLAYGROUND_SIDEWAYS_QUERY], tell);
+const readPlaygroundSideways = () => window.matchMedia?.(PLAYGROUND_SIDEWAYS_QUERY).matches ?? false;
+export function usePlaygroundSideways(): boolean {
+	return React.useSyncExternalStore(onPlaygroundTurn, readPlaygroundSideways, () => false);
 }
 
 // The scope rail shows icon + caption at 72px, but at the NARROW end of desktop
