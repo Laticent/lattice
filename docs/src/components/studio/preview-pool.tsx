@@ -867,25 +867,14 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 			handler(
 				() =>
 					new Promise<Blob | null>((resolve) => {
-						let tries = 0;
 						const job = {
 							run: async () => {
-								// The capture code is its own chunk: every pool host loads this file, and only the slide map captures.
 								const { captureSlot, slotShows, SCROLLED } = await import('./pool-capture');
 								// Still this tile with these props, and the frame itself shows them: true before the capture and after it.
 								const same = () => {
 									const now = slotsRef.current[index];
 									return !!now && now.tileId === tileId && now.props === props && tiles.current.get(tileId)?.props === props && slotShows(slotEls.current.get(index), props);
 								};
-								// A full write still loading is waited for (a few times), never captured.
-								if (!same() && tries++ < 8 && slotsRef.current[index]?.tileId === tileId && slotsRef.current[index]?.props === props) {
-									window.setTimeout(() => {
-										if (!alive.current) return resolve(null);
-										captureQueue.current.push(job);
-										drainCaptures();
-									}, 250);
-									return;
-								}
 								const got = same() ? await captureSlot(slotEls.current.get(index), same, () => captureWait(Date.now() - lastScroll.current, readerQuietFor()) === 0) : null;
 								// The reader scrolled or typed while the capture code loaded: back to the front of the queue, which
 								// waits for the scroller and the reader to be quiet again before it runs anything.
@@ -906,6 +895,25 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 		},
 		[drainCaptures],
 	);
+	// THE WAIT COMES BEFORE THE OFFER, never inside the capture: a host holds a tile's picture as asked-for until the capture
+	// answers, so one that waited on a slow frame refused the picture another frame had ready for the same tile. The capture
+	// used to look 8 times, 250 ms apart, and give up, which lost the picture of every tile that took over about 3 s to load.
+	// The newest wait of a slot is the one that counts: each render starts its own.
+	const waits = React.useRef(new Map<number, Promise<void>>());
+	const offerWhenDrawn = React.useCallback(
+		async (index: number) => {
+			// The capture code is its own chunk: every pool host loads this file, and only the slide map captures.
+			const code = await import('./pool-capture').catch(() => null);
+			if (!code) return;
+			for (let wait = code.stillToCome(slotEls.current.get(index)); wait && alive.current; wait = code.stillToCome(slotEls.current.get(index))) {
+				waits.current.set(index, wait);
+				await wait;
+				if (waits.current.get(index) !== wait) return;
+			}
+			offer(index);
+		},
+		[offer],
+	);
 	// A slot handed a DIFFERENT slide stays hidden until its frame paints that slide (followup 3507-p2): the patch lands a beat
 	// after the slot moves, and until then the frame still holds the last tile's picture. A search that re-ranked the gallery
 	// showed `math`'s tile wearing the video slide's poster. Hiding costs nothing: the tile's own blank face shows through.
@@ -923,9 +931,9 @@ export function PreviewPool({ children, className, baseSlots: hostBase = BASE_SL
 			const t = s && s.tileId !== null ? tiles.current.get(s.tileId) : undefined;
 			if (!t?.picture?.current) return;
 			window.clearTimeout(settleTimers.current.get(index));
-			settleTimers.current.set(index, window.setTimeout(() => offer(index), CAPTURE_SETTLE_MS));
+			settleTimers.current.set(index, window.setTimeout(() => void offerWhenDrawn(index), CAPTURE_SETTLE_MS));
 		},
-		[offer],
+		[offerWhenDrawn],
 	);
 
 	const api = React.useMemo<PoolApi>(

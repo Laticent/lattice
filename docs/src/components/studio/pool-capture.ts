@@ -2,13 +2,23 @@
 // gallery, Present's overview, the chat figures) does not load code only the slide map uses. preview-pool.tsx imports
 // this module on a capture's first run (audit §11q).
 
+import { DRAWN_FENCE_CODE } from '../../../../lib/plugins/drawn-probe.mjs';
+import { PENDING_FIGURES } from '../../../../lib/plugins/host-browser.mjs';
 import type { PooledPreviewProps } from './preview-pool';
+
+/** Whether a figure in `doc` has no picture yet: one being drawn, one whose library has not come (its source text shows
+ *  meanwhile, and a poster would keep that for good), and a fence the frame's runtime has not reached. Such a slide gets no
+ *  poster while that lasts. */
+const undrawn = (doc: Document) =>
+	!!doc.querySelector(`${PENDING_FIGURES}, [data-feybon-hydrate][data-feybon-settle="unavailable"]`) ||
+	[...doc.querySelectorAll(DRAWN_FENCE_CODE)].some((code) => !code.closest('[data-feybon-hydrate]'));
 
 /**
  * Whether the frame in `slot` shows the picture of `props` now, read from the frame itself, not from props. False while a
  * full document write is still loading (`renderInto` returns before the new document commits, so the old one is still
  * there: `__feybonPendingLoad`), when the frame shows another slide index (`__feybonShownSlide`), and when it has no
- * slide. Exported for preview-pool.test.tsx.
+ * slide, one whose document is still loading (a flowchart is laid out by scripts at its end), or one with a diagram still to
+ * draw. Exported for preview-pool.test.tsx.
  */
 export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewProps): boolean {
 	const frame = slot?.querySelector('iframe');
@@ -19,9 +29,54 @@ export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewPro
 		if (props.slideIndex !== undefined && host.__feybonShownSlide && host.__feybonShownSlide.index !== props.slideIndex) return false;
 	}
 	try {
-		return !!frame.contentDocument?.querySelector('.feybon > section');
+		const doc = frame.contentDocument;
+		return doc?.readyState === 'complete' && !!doc.querySelector('.feybon > section') && !undrawn(doc);
 	} catch {
 		return false;
+	}
+}
+
+/** The loads the engine has already answered for. One still pending after that was given up on (about 30 s with no paint). */
+const answered = new WeakSet<Promise<void>>();
+
+/**
+ * What `slot`'s frame must still do before its picture is the slide, as a promise of that, or null when it is done. Two
+ * things, in order. THE LOAD: the engine answers `__feybonDocLoad` when the document has loaded, when a newer write
+ * replaces it, when the frame leaves the page, and when it gives up (single-slide-render.ts); a load it gave up on is
+ * followed by the frame's own `load`. It can answer as soon as the slide's markup is there, so the document's own scripts
+ * and pictures are waited for next. THE FIGURES: a diagram draws after the load, and a poster taken before that shows a
+ * slide with a hole in it, for good.
+ *
+ * An answer means "look again", never "ready": the caller asks anew. A document replaced meanwhile never answers for its
+ * figures, and needs not to: each write reports its own render, which asks again. Exported for preview-pool.test.tsx.
+ */
+export function stillToCome(slot: HTMLElement | undefined): Promise<void> | null {
+	const frame = slot?.querySelector('iframe');
+	if (!slot || !frame) return null;
+	for (let el: HTMLElement | null = frame.parentElement; el && el !== slot.parentElement; el = el.parentElement) {
+		const host = el as HTMLElement & { __feybonPendingLoad?: boolean; __feybonDocLoad?: Promise<void> };
+		if (host.__feybonPendingLoad !== true) continue;
+		const load = host.__feybonDocLoad;
+		if (load && !answered.has(load)) return load.then(() => void answered.add(load));
+		// A tick after `load`, so the engine's own handler has cleared `__feybonPendingLoad` first.
+		return new Promise((done) => frame.addEventListener('load', () => window.setTimeout(done, 0), { once: true }));
+	}
+	try {
+		const doc = frame.contentDocument;
+		if (!doc) return null;
+		// Not the frame's `load` event: iOS Safari does not always send it (single-slide-render.ts).
+		if (doc.readyState !== 'complete') return new Promise((done) => doc.addEventListener('readystatechange', () => doc.readyState === 'complete' && done()));
+		if (!undrawn(doc)) return null;
+		return new Promise((done) => {
+			const mo = new MutationObserver(() => {
+				if (undrawn(doc)) return;
+				mo.disconnect();
+				done();
+			});
+			mo.observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-feybon-settle', 'data-feybon-final'] });
+		});
+	} catch {
+		return null;
 	}
 }
 
