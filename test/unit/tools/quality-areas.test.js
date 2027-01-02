@@ -1,5 +1,6 @@
 // The per-area quality ratchet (tools/quality-areas.js) and the rule that a number may only go down
 // (tools/quality-assessment.js compareMetric). engineering/quality-assessment.md has the contract.
+const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -74,6 +75,30 @@ test('tally reads complexity, cycles and hubs per area, and skips vendored modul
   assert.equal(rows.site.cycles, 1);
   assert.equal(rows['lib/core']?.cycles ?? 0, 0);
   assert.equal(rows['lib/runtime'].hubModules, 1);
+});
+
+// A library of ours names its built `dist/` in its package.json, and that folder is there only after a build. Read through it, an
+// import of the library vanished from the count in CI and counted on a fresh checkout (#4916: 16 hubs there, 17 here).
+test('an import of a library of ours is read from its source, built or not', () => {
+  const { paths } = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../tsconfig.depcruise-docs.json'), 'utf8')).compilerOptions;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-count-'));
+  const put = (name, body) => {
+    fs.mkdirSync(path.join(dir, path.dirname(name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), body);
+  };
+  try {
+    put('tsconfig.depcruise-docs.json', JSON.stringify({ compilerOptions: { baseUrl: 'docs', allowJs: true, paths } }));
+    put('docs/src/lib/ours/package.json', '{ "main": "./dist/index.mjs" }');
+    for (const file of ['ours/index.ts', 'ours/dist/index.mjs', 'plain.ts']) put(`docs/src/lib/${file}`, 'export const a = 1;');
+    put('docs/src/app.ts', "import { a } from '@/lib/ours';\nimport { a as b } from '@/lib/plain';\nconsole.log(a, b);");
+    const config = path.join(__dirname, '../../../.dependency-cruiser.docs.cjs');
+    const bin = path.join(__dirname, '../../../node_modules/dependency-cruiser/bin/dependency-cruiser.mjs');
+    const run = spawnSync(process.execPath, [bin, '--config', config, '--output-type', 'json', 'docs/src'], { cwd: dir, encoding: 'utf8' });
+    const app = JSON.parse(run.stdout).modules.find((m) => m.source.endsWith('app.ts'));
+    assert.deepEqual(app.dependencies.map((d) => d.resolved).sort(), ['docs/src/lib/ours/index.ts', 'docs/src/lib/plain.ts']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('compareMetric: a rise regresses; a big unrecorded drop is stale; a small drop passes', () => {

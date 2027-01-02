@@ -292,7 +292,7 @@
     "docs/src/components/studio/live/live-controller.ts::onPost#1": 77,
     "docs/src/components/studio/live/live-controller.ts::onStage#0": 15,
     "docs/src/components/studio/live/live-controller.ts::takeClip#0": 23,
-    "docs/src/components/studio/live/live-controller.ts::takeRecords#0": 25,
+    "docs/src/components/studio/live/live-controller.ts::takeRecords#0": 19,
     "docs/src/components/studio/live/live-controller.ts::unshared#0": 19,
     "docs/src/components/studio/live/live-controller.ts::update#0": 59,
     "docs/src/components/studio/live/live-controller.ts::view#0": 21,

@@ -1,9 +1,9 @@
 {
-  "//": "Read only by .dependency-cruiser.docs.cjs: docs/tsconfig.json's `@/` alias without its `extends`, which needs the docs install.",
+  "//": "Read only by .dependency-cruiser.docs.cjs: docs/tsconfig.json's `@/` alias without its `extends`, which needs the docs install. `index.ts` first: a library's package.json names its built `dist/`, which the cruise leaves out, so an import of it would vanish once the library is built.",
   "compilerOptions": {
     "baseUrl": "docs",
     "allowJs": true,
     "jsx": "preserve",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["src/*/index.ts", "src/*"] }
   }
 }

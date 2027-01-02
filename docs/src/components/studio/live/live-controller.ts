@@ -8,10 +8,6 @@ import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAll, yjsAwareness, yjsGap, yjsHave, yjsSince } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
-import { coerceRecipe } from '../finish-generate';
-import { RESERVED_FINISH_NAMES } from '../finish-library';
-import { refuseImportedTheme } from '../import-gate';
-import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
 import { DECK_TOO_BIG, MAX_DECK_BYTES } from './deck-size';
 import { followBus, type PresentPlace } from './follow-bus';
@@ -21,6 +17,7 @@ import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type Liv
 import { type Click, clearJoinIntent, END_QUESTION, ENDED, endSaved, HOST_KEY, hasFreshJoin, hostsSaved, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { liveTransport } from './live-transport';
 import { WakeKeeper } from './live-wake';
+import { isTheme, MAX_FINISHES, MAX_THEME_CSS, THEME_NAME, takeFinishes, themeRefused } from './record-gates';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
 import { type Known, type Span, TextCarry } from './text-carry';
@@ -121,14 +118,10 @@ const LOOK_KEY = 'look';
 const keysOf = (r: LiveRecords) => [...r.themes.map((t) => themeKey(t.name)), ...r.finishes.map((f) => finishKey(f.name)), ...r.components.map(layoutKey)];
 /** Bounds on what a member takes, so one message stays far under Tavola's 4 MB and nothing grows unbounded. */
 const MAX_THEMES = 8;
-const MAX_THEME_CSS = 128 * 1024;
 /** All themes in one message, in characters. UTF-8 takes at most 3 bytes a character, so this keeps a
  *  records message near 2.3 MB at worst, under Tavola's 4 MB MAX_MESSAGE, which would drop it whole. */
 const MAX_THEMES_CSS = 768 * 1024;
-const MAX_FINISHES = 16;
 const MAX_LAYOUTS = 50;
-const THEME_NAME = /^[a-z][a-z0-9-]{0,63}$/;
-const FINISH_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const LAYOUT_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 /** A member remembers this many gate verdicts, so a theme sent again is not checked again. */
 const VERDICTS_KEPT = 64;
@@ -2716,12 +2709,11 @@ export class LiveController {
 		const themes: LiveTheme[] = [];
 		for (const t of (Array.isArray(p.themes) ? p.themes : []).slice(0, MAX_THEMES)) {
 			if (this.rt !== r || n !== this.recordsSeq) return;
-			if (!t || typeof t.name !== 'string' || !THEME_NAME.test(t.name) || RESERVED_PALETTE_NAMES.has(t.name) || typeof t.css !== 'string' || t.css.length > MAX_THEME_CSS) continue;
+			if (!isTheme(t)) continue;
 			const vkey = `${t.name}\u0000${t.css}`;
 			let ok = this.verdicts.get(vkey);
 			if (ok === undefined) {
-				// The same gate as a theme in a file from someone else: an off-device fetch is refused.
-				const refused = await refuseImportedTheme(t.css, t.name).catch(() => ({ name: t.name, why: 'it could not be checked' }));
+				const refused = await themeRefused(t);
 				ok = !refused;
 				if (this.verdicts.size >= VERDICTS_KEPT) this.verdicts.delete(this.verdicts.keys().next().value as string);
 				this.verdicts.set(vkey, ok);
@@ -2729,12 +2721,7 @@ export class LiveController {
 			}
 			if (ok) themes.push({ name: t.name, css: t.css });
 		}
-		// A finish travels as its recipe; coercing it keeps every value in the generator's vocabulary. A
-		// shipped finish's name is refused, as a saved one could never take it.
-		const finishes: LiveFinish[] = (Array.isArray(p.finishes) ? p.finishes : [])
-			.slice(0, MAX_FINISHES)
-			.filter((f) => f && typeof f.name === 'string' && FINISH_NAME.test(f.name) && !RESERVED_FINISH_NAMES.has(f.name))
-			.map((f) => ({ name: f.name, label: typeof f.label === 'string' ? cleanName(f.label).slice(0, 60) || f.name : f.name, recipe: coerceRecipe(f.recipe) }));
+		const finishes = takeFinishes(p.finishes);
 		const components = (Array.isArray(p.components) ? p.components : []).filter((c): c is string => typeof c === 'string' && LAYOUT_NAME.test(c)).slice(0, MAX_LAYOUTS);
 		if (this.rt !== r || n !== this.recordsSeq) return;
 		this.received = { themes, finishes, components };
