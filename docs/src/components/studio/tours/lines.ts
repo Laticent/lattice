@@ -60,9 +60,9 @@ export const PLAYGROUND_LINES = {
 	galleries: 'Galleries load complete decks: showcase decks, one deck for each family, and every example.',
 	setup: 'Deck settings hold the dials that apply to the whole deck: finish, size, and page numbers.',
 	/** The header's palette is the SITE's. A deck follows it only while it names none of its own. */
-	palette: 'This palette colors the site, and any deck that has not picked its own. A deck’s own palette is in Deck settings.',
+	palette: 'This palette colors the site, and any deck that has not picked its own. The deck’s own palette is in Deck settings.',
 	/** Below the width that shows the header's palette, it is in the site menu. */
-	paletteMenu: 'The menu has a palette for the site, and for any deck that has not picked its own. A deck’s own palette is in Deck settings.',
+	paletteMenu: 'The menu has a palette for the site, and for any deck that has not picked its own. The deck’s own palette is in Deck settings.',
 	close: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The Tour button replays this any time.',
 	/** Where the Tour button folds to its question mark (guided-tour.css). */
 	closeGlyph: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The question mark at the top replays this any time.',

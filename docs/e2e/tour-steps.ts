@@ -226,7 +226,7 @@ function watch(): void {
 		for (let e = el; e && e !== document.body; e = e.parentElement) {
 			const own = e.getAttribute('aria-label') ?? (e.matches('button, a, [role="menuitem"], [role="menuitemradio"]') ? (e.textContent ?? '').trim() : '');
 			if (own) out.push(own);
-			else if (e.id.startsWith('studio-pane')) out.push(e.id);
+			else if (/^(studio-pane|editor-host)/.test(e.id)) out.push(e.id);
 		}
 		return out.join(' < ');
 	};
@@ -389,13 +389,17 @@ async function viewIsBack(page: Page, before: unknown): Promise<void> {
 /** Where the visitor was before each tour, so that every stop and an open panel are given back by some run. */
 const OWN = { welcome: 'Read', read: 'Write', craft: 'Write', present: 'Coach', share: 'Write', 'first-look': 'Craft' } as const;
 
-export async function everyStep(page: Page, tour: Tour, device: Device): Promise<void> {
-	const stalled: string[] = [];
+/** The waits that gave up, as they are reported. */
+function stalls(page: Page): string[] {
+	const out: string[] = [];
 	page.on('console', (m) => {
-		if (m.text().includes('until() advanced')) stalled.push(m.text());
+		if (m.text().includes('until() advanced')) out.push(m.text());
 	});
-	const before = await visit(page, device, OWN[tour]);
-	await startTour(page, tour, device);
+	return out;
+}
+
+/** Wait for a running tour to end, and say what was wrong on the way. */
+async function toTheEnd(page: Page, rows: Row[], oneSlot: boolean): Promise<string[]> {
 	// As long as it keeps talking it is running; no line takes a minute.
 	for (let lines = 0; lines >= 0; ) {
 		const more = await page.waitForFunction((n) => (document.querySelector('.vetrina-stage') ? (window as unknown as { __tour: Seen[] }).__tour.length > n && 1 : -1), lines, { timeout: 60_000 });
@@ -406,7 +410,15 @@ export async function everyStep(page: Page, tour: Tour, device: Device): Promise
 	await test.info().attach('tour.json', { body: JSON.stringify(log, null, 1), contentType: 'application/json' });
 	const landed = await page.evaluate(() => (window as unknown as { __landed: string[] }).__landed);
 	expect(landed.length, 'times the cursor arrived').toBeGreaterThan(1);
-	expect([...faults(script(tour, device), log, device === 'tabletSideways' || device === 'desktop'), ...landed.filter(Boolean), ...stalled]).toEqual([]);
+	return [...faults(rows, log, oneSlot), ...landed.filter(Boolean)];
+}
+
+export async function everyStep(page: Page, tour: Tour, device: Device): Promise<void> {
+	const stalled = stalls(page);
+	const before = await visit(page, device, OWN[tour]);
+	await startTour(page, tour, device);
+	const found = await toTheEnd(page, script(tour, device), device === 'tabletSideways' || device === 'desktop');
+	expect([...found, ...stalled]).toEqual([]);
 
 	if (tour === 'first-look') return; // it leaves the visitor on the deck it built (demo.spec.ts)
 	await expect(page.locator('[data-welcome="end"]')).toBeVisible();
@@ -434,4 +446,36 @@ export async function stopHalfway(page: Page, device: Device): Promise<void> {
 		await page.keyboard.press('Escape');
 		await viewIsBack(page, before);
 	}
+}
+
+/** The Playground's tour: what it says and points at depends on what the screen shows. */
+function playgroundRows(device: Device): Row[] {
+	const desktop = device === 'desktop';
+	return [
+		{ says: 'Welcome to the Playground' },
+		{ says: 'This switch flips between', at: /^(Explore|Edit)\b/ },
+		{ says: 'Pick any component', at: /^Pick a layout/ },
+		{ says: desktop ? 'Step through with the arrow keys' : 'Swipe, or press Next', at: /^Layout walkthrough/ },
+		{ says: 'The Step menu', at: /^Jump to slide/ },
+		{ says: 'In Edit you see', at: /^editor-host/ },
+		{ says: 'Galleries load', at: /^Galleries/ },
+		{ says: 'Deck settings hold', at: /^Deck settings/ },
+		desktop ? { says: 'This palette colors the site', at: /^Palette/ } : { says: 'The menu has a palette for the site', at: /^Menu/ },
+		{ says: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The ' + (device === 'phone' ? 'question mark' : 'Tour button') },
+	];
+}
+
+/** Every step of the Playground's tour, from its start card, and the visitor's own view back at the end. */
+export async function playgroundSteps(page: Page, device: Device): Promise<void> {
+	const stalled = stalls(page);
+	if (test.info().project.name !== 'webkit-phone') await page.setViewportSize(SIZE[device]);
+	await page.goto('/playground/?tour=1');
+	const start = page.locator('[data-welcome="silent"]');
+	await expect(start).toBeVisible();
+	const before = await page.locator('body').getAttribute('data-view');
+	await page.evaluate(watch);
+	await start.click();
+	await expect(stage(page)).toBeVisible();
+	expect([...(await toTheEnd(page, playgroundRows(device), false)), ...stalled]).toEqual([]);
+	await expect(page.locator('body')).toHaveAttribute('data-view', before ?? '');
 }

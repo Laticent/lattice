@@ -1,5 +1,5 @@
 import { test } from './studio-fixture';
-import { everyStep, stopHalfway, TOURS } from './tour-steps';
+import { everyStep, playgroundSteps, stopHalfway, TOURS } from './tour-steps';
 
 // Every step of every tour, on a tablet. The rules and the table are in tour-steps.ts; one file per screen, so the nightly's legs can share them.
 
@@ -12,3 +12,5 @@ for (const tour of TOURS) test(`every step of the ${tour} tour, tablet sideways 
 for (const tour of ['welcome', 'read', 'present', 'share'] as const) test(`every step of the ${tour} tour, iPad mini @mobile`, ({ page }) => everyStep(page, tour, 'tabletNarrow'));
 
 test('a tour stopped half-way closes what it opened, tablet @mobile @webkit-tablet', ({ page }) => stopHalfway(page, 'tablet'));
+
+test('every step of the Playground tour, tablet @mobile @webkit-tablet', ({ page }) => playgroundSteps(page, 'tablet'));
