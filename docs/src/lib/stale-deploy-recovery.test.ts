@@ -341,15 +341,100 @@ describe('waitForStart', () => {
 		expect(f.fetch.mock.calls.some(([, init]) => init?.cache === 'reload')).toBe(false);
 	});
 
-	it('does not move to a page of another build while its own files are here', async () => {
-		const f = failedStart({ html: '<astro-island component-url="/_astro/StudioIsland.OTHER.js">' });
+	const OTHER = '<script src="/_astro/StudioIsland.OTHER.js"></script><script src="/_astro/other.O.js"></script>';
+	const OWN = `<astro-island component-url="${MAIN}">`;
+
+	it('stays while the server answers with one build and then the other, and starts anew once its own page answers', async () => {
+		const f = failedStart({ missing: [MAIN], html: OTHER });
 		f.install();
 		f.fail();
-		await vi.advanceTimersByTimeAsync(9500);
+		for (const html of [OTHER, OWN, OTHER, OTHER, OWN]) {
+			f.site.html = html;
+			await vi.advanceTimersByTimeAsync(3000);
+		}
 		expect(f.replace).not.toHaveBeenCalled();
-		f.site.html = `<astro-island component-url="${MAIN}">`;
+		f.missing.clear();
 		await vi.advanceTimersByTimeAsync(3000);
 		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('moves to another build after three looks in a row that found it, once its files are here', async () => {
+		const f = failedStart({ missing: [MAIN, '/_astro/other.O.js'], html: OTHER });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(12_500);
+		expect(f.replace).not.toHaveBeenCalled();
+		expect(f.times('/_astro/other.O.js')).toBe(3);
+		f.missing.delete('/_astro/other.O.js');
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('asks for longer before each further move, and moves five times in an hour at most', async () => {
+		const f = failedStart({ missing: [MAIN], html: OTHER });
+		const waits: number[] = [];
+		for (let n = 1; n <= 5; n++) {
+			f.install(); // the move landed on the old page again
+			f.fail();
+			let looks = 0;
+			for (await vi.advanceTimersByTimeAsync(100); f.replace.mock.calls.length < n && looks < 20; looks++) await vi.advanceTimersByTimeAsync(3000);
+			waits.push(looks);
+		}
+		expect(waits).toEqual([2, 4, 6, 8, 10]);
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(400_000);
+		expect(f.replace).toHaveBeenCalledTimes(5);
+	});
+
+	describe('a part that did not load, after the start', () => {
+		const PART = '/_astro/Editor.OLD.js';
+		const part = (f: ReturnType<typeof failedStart>, words = `Failed to fetch dynamically imported module: https://feybon.studio${PART}`) => (f.win as unknown as { __feybonPartFailed: (words: string) => void }).__feybonPartFailed(words);
+
+		it('leaves the old page for the new one, after 3 s on the card', async () => {
+			const f = failedStart({ missing: [PART], html: OTHER });
+			f.install();
+			part(f);
+			await vi.advanceTimersByTimeAsync(2900);
+			expect(f.fetch).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(6500);
+			expect(f.replace).toHaveBeenCalledOnce();
+		});
+
+		it('loads this build anew once the file is there, and not before', async () => {
+			const f = failedStart({ missing: [PART] });
+			f.install();
+			part(f);
+			await vi.advanceTimersByTimeAsync(120_000);
+			expect(f.replace).not.toHaveBeenCalled();
+			f.missing.clear();
+			await vi.advanceTimersByTimeAsync(30_000);
+			expect(f.replace).toHaveBeenCalledOnce();
+		});
+
+		it('loads this build anew once in an hour when the browser does not name the file', async () => {
+			const f = failedStart();
+			f.install();
+			part(f, 'Importing a module script failed.');
+			await vi.advanceTimersByTimeAsync(3100);
+			expect(f.replace).toHaveBeenCalledOnce();
+			f.install();
+			part(f, 'Importing a module script failed.');
+			await vi.advanceTimersByTimeAsync(300_000);
+			expect(f.replace).toHaveBeenCalledOnce();
+		});
+
+		it('asks for nothing while offline, and goes on when the network is back', async () => {
+			const f = failedStart({ online: false });
+			f.install();
+			part(f);
+			await vi.advanceTimersByTimeAsync(1_200_000);
+			expect(f.fetch).not.toHaveBeenCalled();
+			expect(f.replace).not.toHaveBeenCalled();
+			(f.win.navigator as { onLine: boolean }).onLine = true;
+			await vi.advanceTimersByTimeAsync(3000);
+			expect(f.replace).toHaveBeenCalledOnce();
+		});
 	});
 
 	it('waits again when the next page in the tab is another build', async () => {
@@ -376,11 +461,16 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
-	it('stops after a minute when a file never comes', async () => {
+	it('asks less often after a minute when a file never comes, and stops after ten', async () => {
 		const f = failedStart({ missing: [MAIN] });
 		f.install();
 		f.fail();
-		await vi.advanceTimersByTimeAsync(66_000);
+		await vi.advanceTimersByTimeAsync(60_500);
+		expect(f.times(MAIN)).toBe(21);
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(f.times(MAIN)).toBe(23);
+		expect(f.states()).toEqual(['waiting']);
+		await vi.advanceTimersByTimeAsync(500_000);
 		expect(f.states()).toEqual(['waiting', 'stopped']);
 		const asked = f.fetch.mock.calls.length;
 		await vi.advanceTimersByTimeAsync(600_000);
@@ -430,18 +520,47 @@ describe('waitForStart', () => {
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 
-	it('does not wait again within 10 minutes of a reload that did not help', async () => {
+	it('does not load the same build again within an hour of a reload that did not help, but still takes a new one', async () => {
 		const f = failedStart();
 		f.install();
 		f.fail();
 		await vi.advanceTimersByTimeAsync(100);
 		expect(f.replace).toHaveBeenCalledOnce();
-		const asked = f.fetch.mock.calls.length;
 		f.install(); // the next page, same tab
-		await vi.advanceTimersByTimeAsync(5000);
 		f.fail();
 		await vi.advanceTimersByTimeAsync(120_000);
-		expect(f.fetch.mock.calls.length).toBe(asked);
+		expect(f.replace).toHaveBeenCalledOnce();
+		f.site.html = OTHER;
+		await vi.advanceTimersByTimeAsync(91_000);
+		expect(f.replace).toHaveBeenCalledTimes(2);
+	});
+
+	it('a release that never works reloads once in the two hours after it, whichever way it fails', async () => {
+		const f = failedStart();
+		const part = () => (f.win as unknown as { __feybonPartFailed: (words: string) => void }).__feybonPartFailed('Importing a module script failed.');
+		f.install();
+		f.fail();
+		// Every page it loads fails again, at the start or later, by turns.
+		let pages = 0;
+		for (let minute = 0; minute < 120; minute++) {
+			await vi.advanceTimersByTimeAsync(60_000);
+			while (pages < f.replace.mock.calls.length) {
+				f.install();
+				if (pages++ % 2) f.fail();
+				else part();
+			}
+		}
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('a phone that slept for an hour still finds the new build', async () => {
+		const f = failedStart({ missing: [MAIN], html: `<astro-island component-url="${MAIN}">` });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(5000);
+		vi.setSystemTime(Date.now() + 3_600_000);
+		f.site.html = OTHER;
+		await vi.advanceTimersByTimeAsync(10_000);
 		expect(f.replace).toHaveBeenCalledOnce();
 	});
 

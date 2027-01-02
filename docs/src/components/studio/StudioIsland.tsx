@@ -1,10 +1,12 @@
 import './studio-boot';
 import { type ComponentProps, StrictMode, useMemo } from 'react';
+import { isChunkLoadError } from '@/lib/chunk-load';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
-import { ErrorBoundary } from '../ErrorBoundary.tsx';
+import { DefaultFallback, ErrorBoundary } from '../ErrorBoundary.tsx';
 import { afterFirstSlideAndPause, firstSlideShown } from './first-slide';
 import { withUnpackedNames } from './lint-vocab-names';
+import { PartMissing } from './PartMissing.tsx';
 import StudioShell from './StudioShell.tsx';
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
@@ -20,6 +22,13 @@ import StudioShell from './StudioShell.tsx';
 // "unsupported". Started here, at the island's module load, so it adds no tag to the Studio's HTML; the Studio's warm-up
 // decides the tier, or, on a first visit, the first slide that asks to bake its glow does.
 if (typeof document !== 'undefined') startDeviceGate({ firstSlide: firstSlideShown, probeAfter: () => new Promise<void>((resolve) => afterFirstSlideAndPause(resolve)) });
+
+function onShellDown(err: unknown): void {
+	window.__studioEarly?.drop();
+	// The saved slide of the start lies over the page until the preview draws, which now never happens. It would cover the card.
+	document.getElementById('studio-ssr-shell')?.setAttribute('data-preview', 'crashed');
+	noteError(err, 'studio boundary');
+}
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
@@ -37,7 +46,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    reaches `window.onerror`, so the recorder would otherwise have no idea
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
-			<ErrorBoundary label="Feybon Studio" onError={(err) => { window.__studioEarly?.drop(); noteError(err, 'studio boundary'); }}>
+			<ErrorBoundary onError={onShellDown} fallback={(err, reset) => (isChunkLoadError(err) ? <PartMissing error={err} /> : <DefaultFallback error={err} reset={reset} label="Feybon Studio" />)}>
 				<StudioShell {...props} lintVocab={lintVocab} />
 			</ErrorBoundary>
 		</StrictMode>

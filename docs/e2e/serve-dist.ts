@@ -45,6 +45,8 @@ export interface Host {
 	page?: (html: string, url: URL) => string;
 	/** False: only the service worker keeps files, so every load of a page goes through it. */
 	keeps?: boolean;
+	/** The file an old build's name stands for, so a page of another build starts from this one's code. */
+	alias?: (pathname: string) => string;
 	/** Where the host sends a request on to, for one it does not answer itself. */
 	redirect?: (url: URL) => string | undefined;
 }
@@ -61,7 +63,7 @@ export function serveDist(root = DIST, editWorker?: (source: string) => string, 
 			const elsewhere = host?.redirect?.(url);
 			if (elsewhere) return void res.writeHead(302, { location: elsewhere, 'cache-control': 'no-store' }).end();
 			if (host?.gone(url, req)) throw new Error('not on this host yet');
-			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
+			const rel = normalize(host?.alias?.(pathname) ?? pathname).replace(/^([/\\.])+/, '');
 			let file = join(root, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');
 			let body: Buffer;

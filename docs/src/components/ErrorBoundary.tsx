@@ -85,7 +85,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 	}
 }
 
-function DefaultFallback({ error, reset, label }: { error: Error; reset: () => void; label?: string }) {
+export function DefaultFallback({ error, reset, label }: { error: Error; reset: () => void; label?: string }) {
 	const what = label ?? 'This surface';
 	// A chunk that never loaded is not a crash and must not be dressed as one (#1242). The
 	// generic card leads with "Try again", which cannot work here for ANY cause: the module
@@ -112,7 +112,7 @@ function DefaultFallback({ error, reset, label }: { error: Error; reset: () => v
 				<button
 					type="button"
 					onClick={reset}
-					className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
+					className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[var(--accent)] font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
 				>
 					<RotateCcw className="size-3.5" aria-hidden="true" />
 					Try again
@@ -120,7 +120,7 @@ function DefaultFallback({ error, reset, label }: { error: Error; reset: () => v
 				<button
 					type="button"
 					onClick={() => window.location.reload()}
-					className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-[var(--text-heading)] hover:bg-[var(--accent-soft)]"
+					className="inline-flex items-center gap-1.5 rounded-lg border border-solid border-border bg-card font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--text-heading)] hover:bg-[var(--accent-soft)]"
 				>
 					Reload
 				</button>
@@ -139,26 +139,28 @@ function DefaultFallback({ error, reset, label }: { error: Error; reset: () => v
  *
  * Same dependency-light construction as the default fallback (no shadcn, no engine
  * imports), so the thing that reports the failure can't be part of it.
+ *
+ * With a `title` and a `text` of its own it is a status, not an alert: the page is already at work on it (the Studio's PartMissing).
  */
-function ChunkLoadFallback({ error }: { error: Error }) {
+export function ChunkLoadFallback({ error, title, text }: { error: Error; title?: string; text?: string }) {
 	return (
 		<div
-			role="alert"
+			role={title ? 'status' : 'alert'}
 			className="pointer-events-auto flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 bg-background p-6 text-center"
 		>
 			<div className="flex size-11 items-center justify-center rounded-full border border-border bg-card text-[var(--accent)]">
 				<RotateCcw className="size-5" aria-hidden="true" />
 			</div>
 			<div className="max-w-sm space-y-1.5">
-				<p className="text-[15px] font-semibold text-[var(--text-heading)]">{chunkLoadMessage()}</p>
+				<p className="text-balance text-[15px] font-semibold text-[var(--text-heading)]">{title ?? chunkLoadMessage()}</p>
 				<p className="text-[13px] leading-relaxed text-muted-foreground">
-					This usually means the tab has been open since an update, or the connection dropped. Your saved decks are unaffected.
+					{text ?? 'This usually means the tab has been open since an update, or the connection dropped. Your saved decks are unaffected.'}
 				</p>
 			</div>
 			<button
 				type="button"
 				onClick={() => window.location.reload()}
-				className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
+				className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[var(--accent)] font-sans px-3.5 py-2 text-[13px] font-semibold text-[var(--on-accent)] hover:opacity-90"
 			>
 				<RotateCcw className="size-3.5" aria-hidden="true" />
 				Reload

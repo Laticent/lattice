@@ -1561,11 +1561,17 @@ never turn "passed in headless" into "works on iOS."
   host can serve the NEW page while one of its scripts is still a 404. Measured on feybon.studio,
   2026-12-28: 404s from 10 to 21 s after a publish, and one first visit in 127 never started, since
   Astro's one second try also came too early. On the Studio (`waitForStart`) the same script then
-  asks for every startup file the page names, every 3 s for up to a minute, and replaces the page
+  asks for every startup file the page names, every 3 s for a minute and every 30 s until ten, and replaces the page
   once when all are there. `<html data-start-wait>` reads `waiting`, then `stopped` if it gave up.
   If the connection drops at that moment, the service worker answers the page load with the stored
   page (`public/sw.js`); it never answers the check before it.
   Not covered: a request that hangs with no answer, and the Playground.
+- **The old page that starts and then lacks a part (2027-01-02)** — one server can answer with both
+  builds in turn for some seconds, so an old page starts from files the browser kept and its editor is
+  a 404. When a missing part takes the Studio down, `PartMissing.tsx` waits for the last save and starts
+  the same look (`__feybonPartFailed`): the page moves to another build after three looks in a row that
+  found it. While someone presents, is in a live session or exports, the part waits instead
+  (`lazy-part.ts`), so give a new lazy part `lazyPart`, not `React.lazy`, or a boundary of its own.
 - **Not fixed** — the window itself. Keeping the previous deploy's `/_astro/` files would
   close it for every page and every lazy chunk; that is the retention option in
   `engineering/decisions/2026-09-15-playground-asset-retention.md`, a deploy-workflow change

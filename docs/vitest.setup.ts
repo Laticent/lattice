@@ -81,6 +81,7 @@ beforeEach((ctx) => {
 // `rerender`/`unmount` from an old render result, and a bare `act`.
 vi.mock('@testing-library/react', async (importOriginal) => {
 	const rtl = await importOriginal<typeof import('@testing-library/react')>();
+	(globalThis as { __feybonUnmountAll?: () => void }).__feybonUnmountAll = rtl.cleanup;
 	return {
 		...rtl,
 		render: ((...args: Parameters<typeof rtl.render>) => {
@@ -101,7 +102,9 @@ vi.mock('@testing-library/react', async (importOriginal) => {
 // The Studio persists decks + settings to localStorage, and each tab's open deck to sessionStorage; without a reset
 // between tests, created/renamed decks and the last test's open deck bleed across cases and break "starts on deck 0"
 // assumptions. Each test is a fresh tab: clear both after every test (inert outside jsdom).
+// The page goes first: the Studio saves the open deck on its way down (use-local-save.ts), which must not land after the clear.
 afterEach(() => {
+	(globalThis as { __feybonUnmountAll?: () => void }).__feybonUnmountAll?.();
 	try {
 		localStorage.clear();
 		sessionStorage.clear();

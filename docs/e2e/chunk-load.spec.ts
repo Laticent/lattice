@@ -1,4 +1,5 @@
-import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, persistedSource, test, typeDeck } from './studio-fixture';
+import { localRelay } from './live-relay';
+import { CHROME, enterPresent, expect, expectNotice, gotoStudio, livePreview, noNotice, persistedSource, test, typeDeck } from './studio-fixture';
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are
 // deleted (feybon.com is GitHub Pages, which serves only the current deployment), so a
@@ -25,21 +26,22 @@ test('a lazy chunk that never loads offers a reload that actually reloads (#1242
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 
-	const alert = page.getByRole('alert');
-	await expect(alert).toBeVisible();
-	await expect(alert).toContainText(/couldn't load part of the app/i);
+	// The page is already looking for a version that is whole, and says so. Nothing else on it works, so nothing else is offered.
+	const line = page.getByRole('status').filter({ hasText: 'getting a complete copy' });
+	await expect(line).toBeVisible();
 	// It must not assert a cause the error cannot establish: a 404, a 403, a 500 and being
 	// offline are byte-identical at this layer.
-	await expect(alert).not.toContainText(/updated|newer version|shipped/i);
+	await expect(line).not.toContainText(/updated|newer version|shipped/i);
 	// Nor read as a crash, nor offer the doomed retry.
-	await expect(alert).not.toContainText(/hit an unexpected error/i);
-	await expect(alert.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+	await expect(line).not.toContainText(/hit an unexpected error/i);
+	await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
 
 	// The button must NAVIGATE, not just exist. Asserting its presence alone let a swap to the
-	// boundary's `reset()` — which re-throws instantly — keep both tiers green.
-	const navigated = page.waitForEvent('framenavigated');
-	await alert.getByRole('button', { name: 'Reload' }).click();
-	await navigated;
+	// boundary's `reset()` — which re-throws instantly — keep both tiers green. The page's own move goes to a
+	// `?__fresh=` address, so a plain address is the button's.
+	const pressed = page.waitForRequest((r) => r.isNavigationRequest() && r.frame() === page.mainFrame());
+	await line.getByRole('button', { name: 'Reload' }).click();
+	expect((await pressed).url()).not.toMatch(/__fresh=/);
 	await expect(page.getByRole('button', { name: CHROME.workspaceLauncher })).toBeVisible();
 });
 
@@ -147,4 +149,81 @@ test('a preview in a tab that is current keeps its card: the live page still nam
 	await expect(page.locator('.nacre-failed__text')).not.toContainText('..');
 	expect(navigated).toBe(false);
 	expect(page.url()).toBe(url);
+});
+
+const EDITOR = /\/_astro\/Editor\.[^/]*\.js/;
+const FOUNDRY = /\/_astro\/Foundry\.[^/]*\.js/;
+/** Marks this page, so a test can tell it is still the same one. */
+const mark = (page: import('@playwright/test').Page) => page.evaluate(() => void ((window as { __same?: boolean }).__same = true));
+const same = (page: import('@playwright/test').Page) => page.evaluate(() => (window as { __same?: boolean }).__same === true);
+
+// A missing part must not end a talk. The author starts presenting before the editor's file came, and then it is a 404.
+test('a part that does not load while you present leaves the slides up, and arrives later', async ({ page }) => {
+	let asked = 0;
+	let there = false;
+	let answer = () => {};
+	const held = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(EDITOR, async (route) => {
+		asked++;
+		await held;
+		return there ? route.continue() : route.fulfill({ status: 404, body: '' });
+	});
+	await gotoStudio(page);
+	await mark(page);
+	const present = await enterPresent(page);
+	await expect(present.getByRole('button', { name: /^Highlight (on|off)/ })).toBeVisible();
+	answer();
+	const first = asked;
+	// The page asked again, so the failure is behind it, and the talk goes on.
+	await expect.poll(() => asked, { timeout: 30_000 }).toBeGreaterThan(first);
+	await expect(present).toBeVisible();
+	there = true;
+	await expect(page.locator('#studio-pane-editor .cm-content')).toBeAttached({ timeout: 30_000 });
+	await expect(present).toBeVisible();
+	expect(await same(page)).toBe(true);
+});
+
+test('a part that does not load in a live session leaves the session up, and arrives later', async ({ page, context }) => {
+	test.setTimeout(120_000);
+	await localRelay().attach(context);
+	await gotoStudio(page);
+	await mark(page);
+	await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+	await page.locator('#live-start-name').fill('Host');
+	await page.getByRole('button', { name: 'Start live session' }).click();
+	await expect(page.getByText('In this session (1/4)')).toBeVisible({ timeout: 30_000 });
+	let asked = 0;
+	let there = false;
+	await page.route(FOUNDRY, (route) => {
+		asked++;
+		return there ? route.continue() : route.fulfill({ status: 404, body: '' });
+	});
+	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
+	await expect.poll(() => asked, { timeout: 30_000 }).toBeGreaterThan(1);
+	await expect(page.getByText('Loading the Foundry studio…')).toBeVisible();
+	there = true;
+	await expect(page.getByText('Loading the Foundry studio…')).toBeHidden({ timeout: 30_000 });
+	await expect(page.getByText('getting a complete copy')).toHaveCount(0);
+	expect(await same(page)).toBe(true);
+});
+
+test('words typed a moment before the Studio goes down are in the deck on the page that follows', async ({ page }) => {
+	// The save that waits for a pause in typing never comes: only the one the Studio makes on its way down is left.
+	await page.addInitScript(() => {
+		const real = window.setTimeout.bind(window);
+		window.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => ((window as { __noAutosave?: boolean }).__noAutosave && ms === 400 ? 0 : real(fn, ms, ...rest))) as typeof window.setTimeout;
+	});
+	await gotoStudio(page);
+	await page.route(FOUNDRY, (route) => route.fulfill({ status: 404, body: '' }));
+	await typeDeck(page, '# First words\n');
+	await expect.poll(() => persistedSource(page)).toContain('First words');
+	await page.evaluate(() => void ((window as { __noAutosave?: boolean }).__noAutosave = true));
+	await typeDeck(page, '# Last words\n');
+	expect(await persistedSource(page), 'not saved yet').not.toContain('Last words');
+	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
+	await page.getByRole('button', { name: 'Reload' }).click();
+	await gotoStudio(page);
+	expect(await persistedSource(page)).toContain('Last words');
 });

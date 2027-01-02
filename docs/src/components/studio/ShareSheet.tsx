@@ -14,6 +14,7 @@ import { buildCommentAnnotations, type ExportOptions } from './export-options';
 import { FeybonOptionsPanel } from './FeybonOptionsPanel';
 import { ImageSetOptionsPanel } from './ImageSetOptionsPanel';
 import { SHEET_EXIT_MS } from './lazy-panel';
+import { useKeepStudioUp } from './lazy-part';
 import { MarpOptionsPanel } from './MarpOptionsPanel';
 import { PrintOptionsPanel } from './PrintOptionsPanel';
 import { type DeckPackages, embeddableFeybon, type ImageSetOptions, shareCaptions, shareFeybon, shareHandoutPdf, shareHtmlPlayer, shareImageSet, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
@@ -99,6 +100,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	//     embedded copy only (shareMarp does that; the plain .md carries none), never the user's source.
 	const artifactSource = finishClass ? mergeClassTokens(source, finishClass) : source;
 	const [busy, setBusy] = React.useState<string | null>(null);
+	useKeepStudioUp('export', busy !== null);
 	// Live per-slide status for the heavy exports (PDF/PPTX), shown in the busy row.
 	const [progress, setProgress] = React.useState<string | null>(null);
 	// The sentences a refused narration bake could not prepare — held here so the webpage

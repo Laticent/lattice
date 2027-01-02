@@ -148,6 +148,7 @@ import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import type { TagChange } from './LensesPanel';
 import { LoadingPresentCover } from './LoadingPresentCover';
 import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
+import { lazyPart, useKeepStudioUp } from './lazy-part';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
@@ -269,7 +270,7 @@ const warmPanels = heldWarmPanels(warmPanelsNow);
 // loads on first open. It's already mount-on-view, so this is a drop-in.
 // The first open also records that this browser uses Foundry, which is what lets the idle
 // warm-up fetch it on later visits (`studio-warm.ts`).
-const Foundry = React.lazy(() => {
+const Foundry = lazyPart(() => {
 	try {
 		localStorage.setItem(FOUNDRY_USED_KEY, '1');
 	} catch {}
@@ -287,21 +288,21 @@ const Foundry = React.lazy(() => {
 // (docs/route-budget.json — eagerly it cost the studio route 7.6 KB gz).
 // The feedback popup's "Attach the error log" (#4243): lib/error-log.ts loads only when someone ticks it.
 const loadErrorLog = () => import('@/lib/error-log').then((m) => m.formatErrorLog(Date.now()));
-const PluginsSettings = React.lazy(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
+const PluginsSettings = lazyPart(() => import('./PluginsSettings').then((m) => ({ default: m.PluginsSettings })));
 // The Deleted tab of the version-history sheet (the vault's Trash): loaded only when that tab is shown.
 const DeletedList = React.lazy(() => import('./DeletedList'));
 // Shown once on a first visit and once at the end of the welcome tour, so it rides its own chunk.
-const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ default: m.WelcomeCard })));
+const WelcomeCard = lazyPart(() => import('./WelcomeCard').then((m) => ({ default: m.WelcomeCard })));
 const FindBar = React.lazy(() => import('./FindBar'));
-const LayoutMenuHost = React.lazy(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
-const ClipNotice = React.lazy(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
+const LayoutMenuHost = lazyPart(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
+const ClipNotice = lazyPart(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
 // The review of an edit made outside Feybon (Drive sync, §6.4): loaded only behind the Drive flag.
-const OutsideReviewHost = React.lazy(() => import('./OutsideReview'));
+const OutsideReviewHost = lazyPart(() => import('./OutsideReview'));
 // The slide map is loaded when the reader first turns it on (the eager bundle is budgeted).
 const StudioMap = React.lazy(() => import('./StudioMap'));
-const ReadArticle = React.lazy(() => import('./ReadArticle').then((m) => ({ default: m.ReadArticle })));
+const ReadArticle = lazyPart(() => import('./ReadArticle').then((m) => ({ default: m.ReadArticle })));
 // The icon grid (and the icons' data it fetches on open) loads only when an author opens it.
-const IconGrid = React.lazy(() => import('./IconGrid').then((m) => ({ default: m.IconGrid })));
+const IconGrid = lazyPart(() => import('./IconGrid').then((m) => ({ default: m.IconGrid })));
 
 // Editor (CodeMirror) is the single largest passenger on the cold hydration path —
 // ~196KB gz that, statically imported, bundled into the client:only StudioShell island
@@ -315,7 +316,7 @@ const IconGrid = React.lazy(() => import('./IconGrid').then((m) => ({ default: m
 // module is cached after first load, so toggling Source⟷Compose never re-suspends.
 // Mirrors the Foundry lazy split above. See
 // engineering/decisions/2026-07-19-defer-editor-hydration.md.
-const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Editor })));
+const Editor = lazyPart(() => import('./Editor').then((m) => ({ default: m.Editor })));
 
 // ComposeView is the OTHER half of the editor pane, and the heaviest thing left on the
 // cold path after the Editor split: ~69KB of its own source plus the whole ProseMirror
@@ -347,17 +348,17 @@ const ComposeView = React.lazy(() => (composeModule ? composeNow(composeModule) 
 // is not fetched at startup: it arrives with the idle warm-up (`studio-warm.ts`), or on the
 // first "Present" click if that comes first.
 // Present reads the lint core synchronously (slide-notes.ts), so its loader loads it too.
-const PresentOverlay = React.lazy(() =>
+const PresentOverlay = lazyPart(() =>
 	Promise.all([import('./PresentOverlay'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => ({ default: m.PresentOverlay })),
 );
 
 // The Terms list draws only when Deck setup's Speech tab opens, so its chunk (and its icons) stay off the
 // Studio's first load (docs/route-budget.json).
-const TermsEditor = React.lazy(() => import('./TermsEditor').then((m) => ({ default: m.TermsEditor })));
+const TermsEditor = lazyPart(() => import('./TermsEditor').then((m) => ({ default: m.TermsEditor })));
 
 // The code-package notice renders only once the Library holds a code package (`codeStamp` is empty
 // until then), so its chunk is not part of the Studio's first load (docs/route-budget.json).
-const CodePackagesNotice = React.lazy(() => import('./CodePackagesNotice').then((m) => ({ default: m.CodePackagesNotice })));
+const CodePackagesNotice = lazyPart(() => import('./CodePackagesNotice').then((m) => ({ default: m.CodePackagesNotice })));
 
 
 
@@ -5500,6 +5501,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		setSessionLook((was) => (was?.palette === liveLook?.palette && was?.mode === liveLook?.mode ? was : liveLook));
 	}, [liveLook]);
+	// A part that does not load waits then, instead of taking the Studio down (lazy-part.ts).
+	useKeepStudioUp('presenting', presentOpen, presentEverOpened);
+	useKeepStudioUp('live', live.view.status === 'live');
 	// Present together (§7.2): the host's Present reports where it is while presenting to everyone, and
 	// opens when that starts; a member's Present opened by the room follows the presenter.
 	livePresentRef.current = !!live.view.present;
@@ -10579,7 +10583,7 @@ function DeckSwitcherMeta({ id }: { id: string }) {
 	return <>{deckMetaFor(id)}</>;
 }
 
-const ShortcutsDialog = React.lazy(() => import('@/components/studio/strip-actions/shortcuts').then((m) => ({ default: m.ShortcutsDialog })));
+const ShortcutsDialog = lazyPart(() => import('@/components/studio/strip-actions/shortcuts').then((m) => ({ default: m.ShortcutsDialog })));
 function InspGroup({ icon, label, desc, find, last, children }: { icon: React.ReactNode; label: string; desc?: string; find?: string; last?: boolean; children: React.ReactNode }) {
 	const hit = useSettingsHit(label, desc, find);
 	if (!hit) return null;
