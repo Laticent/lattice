@@ -1,8 +1,19 @@
+import type { Locator, Page } from '@playwright/test';
 import { NOTIFY_ACTION_EVENT } from '../src/lib/notify';
 import { RENDER_NOTICES } from './storage-pin';
 import { expect, gotoStudio, test } from './studio-fixture';
 
 test.use({ storageState: RENDER_NOTICES });
+
+/** The Studio at one size, with Share open. */
+async function openShare(page: Page, size: { width: number; height: number }): Promise<Locator> {
+	await page.setViewportSize(size);
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
+	const panel = page.locator('[data-slot="persistent-surface-box"][role="dialog"]');
+	await expect(panel.getByText('Present link')).toBeVisible();
+	return panel;
+}
 
 // With a panel open, a notice's button is for use and the page behind is not, also after the screen turns
 // (ui/persistent-surface.tsx). Turning mounts controls behind the panel that were not there when it opened.
@@ -11,11 +22,7 @@ for (const { tag, from, to, late } of [
 	{ tag: '@crosswidth @webkit-tablet', from: { width: 820, height: 1106 }, to: { width: 1180, height: 746 }, late: 'Open Library' },
 ]) {
 	test(`${tag} ${from.width}px: the page behind Share stays out when the screen turns, and a notice does not`, async ({ page }) => {
-		await page.setViewportSize(from);
-		await gotoStudio(page);
-		await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
-		const panel = page.locator('[data-slot="persistent-surface-box"][role="dialog"]');
-		await expect(panel.getByText('Present link')).toBeVisible();
+		const panel = await openShare(page, from);
 		await page.setViewportSize(to);
 		// Drawn behind the panel by the turn.
 		await expect(page.locator(`button[aria-label="${late}"]`).filter({ visible: true }).first()).toBeAttached();
@@ -45,11 +52,7 @@ for (const { tag, from, to, late } of [
 
 // A live session can start Present for someone who has a panel open. Pressed by script here: the panel covers the button.
 test('@crosswidth @webkit-phone Present opened over a panel answers the first tap', async ({ page }) => {
-	await page.setViewportSize({ width: 402, height: 714 });
-	await gotoStudio(page);
-	await page.getByRole('button', { name: 'Share', exact: true }).filter({ visible: true }).first().click();
-	const panel = page.locator('[data-slot="persistent-surface-box"][role="dialog"]');
-	await expect(panel.getByText('Present link')).toBeVisible();
+	const panel = await openShare(page, { width: 402, height: 714 });
 	const present = page.getByRole('dialog', { name: 'Present', exact: true });
 	// Nothing opens while the Studio is still opening the deck.
 	await expect(async () => {
