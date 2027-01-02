@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 58896,
+	"bytes": 69696,
 	"lines": [
 		{
 			"key": "a6c5f85bfdfa",
@@ -164,137 +164,179 @@
 			}
 		},
 		{
-			"key": "4a99d98320a2",
-			"text": "A blank deck, saved as you type. Your other decks are in that same menu.",
-			"file": "4a99d98320a2.mp3",
-			"bytes": 29088,
-			"speechMs": 4791,
+			"key": "51e8ccd97344",
+			"text": "Here’s a blank deck, saved as you type. The menu under the deck name has New deck and your other decks.",
+			"file": "51e8ccd97344.mp3",
+			"bytes": 39888,
+			"speechMs": 6590,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "A blank deck, saved as you type.",
+						"display": "Here’s a blank deck, saved as you type.",
 						"words": [
 							{
-								"display": "A",
-								"spoken": "A",
+								"display": "Here’s",
+								"spoken": "Here’s",
 								"start": 0,
-								"end": 200,
+								"end": 412,
 								"charOffset": 0
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 412,
+								"end": 618,
+								"charOffset": 7
 							},
 							{
 								"display": "blank",
 								"spoken": "blank",
-								"start": 200,
-								"end": 400,
-								"charOffset": 2
+								"start": 618,
+								"end": 824,
+								"charOffset": 9
 							},
 							{
 								"display": "deck,",
 								"spoken": "deck,",
-								"start": 400,
-								"end": 629,
-								"charOffset": 8
+								"start": 824,
+								"end": 1061,
+								"charOffset": 15
 							},
 							{
 								"display": "saved",
 								"spoken": "saved",
-								"start": 824,
-								"end": 1223,
-								"charOffset": 14
+								"start": 1262,
+								"end": 1674,
+								"charOffset": 21
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 1223,
-								"end": 1423,
-								"charOffset": 20
+								"start": 1674,
+								"end": 1880,
+								"charOffset": 27
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 1423,
-								"end": 1623,
-								"charOffset": 23
+								"start": 1880,
+								"end": 2086,
+								"charOffset": 30
 							},
 							{
 								"display": "type.",
 								"spoken": "type.",
-								"start": 1623,
-								"end": 1852,
-								"charOffset": 27
+								"start": 2086,
+								"end": 2322,
+								"charOffset": 34
 							}
 						],
 						"start": 0,
-						"end": 2227,
+						"end": 2709,
 						"charOffset": 0
 					},
 					{
-						"display": "Your other decks are in that same menu.",
+						"display": "The menu under the deck name has New deck and your other decks.",
 						"words": [
 							{
-								"display": "Your",
-								"spoken": "Your",
-								"start": 2388,
-								"end": 2588,
-								"charOffset": 33
+								"display": "The",
+								"spoken": "The",
+								"start": 2875,
+								"end": 3081,
+								"charOffset": 40
+							},
+							{
+								"display": "menu",
+								"spoken": "menu",
+								"start": 3081,
+								"end": 3494,
+								"charOffset": 44
+							},
+							{
+								"display": "under",
+								"spoken": "under",
+								"start": 3494,
+								"end": 3906,
+								"charOffset": 49
+							},
+							{
+								"display": "the",
+								"spoken": "the",
+								"start": 3906,
+								"end": 4112,
+								"charOffset": 55
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 4112,
+								"end": 4318,
+								"charOffset": 59
+							},
+							{
+								"display": "name",
+								"spoken": "name",
+								"start": 4318,
+								"end": 4524,
+								"charOffset": 64
+							},
+							{
+								"display": "has",
+								"spoken": "has",
+								"start": 4524,
+								"end": 4730,
+								"charOffset": 69
+							},
+							{
+								"display": "New",
+								"spoken": "New",
+								"start": 4730,
+								"end": 4936,
+								"charOffset": 73
+							},
+							{
+								"display": "deck",
+								"spoken": "deck",
+								"start": 4936,
+								"end": 5142,
+								"charOffset": 77
+							},
+							{
+								"display": "and",
+								"spoken": "and",
+								"start": 5142,
+								"end": 5348,
+								"charOffset": 82
+							},
+							{
+								"display": "your",
+								"spoken": "your",
+								"start": 5348,
+								"end": 5555,
+								"charOffset": 86
 							},
 							{
 								"display": "other",
 								"spoken": "other",
-								"start": 2588,
-								"end": 2988,
-								"charOffset": 38
+								"start": 5555,
+								"end": 5967,
+								"charOffset": 91
 							},
 							{
-								"display": "decks",
-								"spoken": "decks",
-								"start": 2988,
-								"end": 3188,
-								"charOffset": 44
-							},
-							{
-								"display": "are",
-								"spoken": "are",
-								"start": 3188,
-								"end": 3387,
-								"charOffset": 50
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 3387,
-								"end": 3587,
-								"charOffset": 54
-							},
-							{
-								"display": "that",
-								"spoken": "that",
-								"start": 3587,
-								"end": 3787,
-								"charOffset": 57
-							},
-							{
-								"display": "same",
-								"spoken": "same",
-								"start": 3787,
-								"end": 3987,
-								"charOffset": 62
-							},
-							{
-								"display": "menu.",
-								"spoken": "menu.",
-								"start": 3987,
-								"end": 4416,
-								"charOffset": 67
+								"display": "decks.",
+								"spoken": "decks.",
+								"start": 5967,
+								"end": 6203,
+								"charOffset": 97
 							}
 						],
-						"start": 2388,
-						"end": 4791,
-						"charOffset": 33
+						"start": 2875,
+						"end": 6590,
+						"charOffset": 40
 					}
 				],
-				"duration": 4791
+				"duration": 6590
 			}
 		}
 	]

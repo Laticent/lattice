@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 128160,
+	"bytes": 143424,
 	"lines": [
 		{
 			"key": "53aaf825ca11",
@@ -289,194 +289,208 @@
 			}
 		},
 		{
-			"key": "168ab7e2ad09",
-			"text": "Each line of text is a row, with an upright line between cells. To add a row, add a line of text.",
-			"file": "168ab7e2ad09.mp3",
-			"bytes": 42048,
-			"speechMs": 6947,
+			"key": "8088057c9f1d",
+			"text": "Each line under the dashes is a row, with an upright line between cells. To add a row, add a line at the end.",
+			"file": "8088057c9f1d.mp3",
+			"bytes": 48528,
+			"speechMs": 8030,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Each line of text is a row, with an upright line between cells.",
+						"display": "Each line under the dashes is a row, with an upright line between cells.",
 						"words": [
 							{
 								"display": "Each",
 								"spoken": "Each",
 								"start": 0,
-								"end": 223,
+								"end": 229,
 								"charOffset": 0
 							},
 							{
 								"display": "line",
 								"spoken": "line",
-								"start": 223,
-								"end": 447,
+								"start": 229,
+								"end": 458,
 								"charOffset": 5
 							},
 							{
-								"display": "of",
-								"spoken": "of",
-								"start": 447,
-								"end": 670,
+								"display": "under",
+								"spoken": "under",
+								"start": 458,
+								"end": 915,
 								"charOffset": 10
 							},
 							{
-								"display": "text",
-								"spoken": "text",
-								"start": 670,
-								"end": 894,
-								"charOffset": 13
+								"display": "the",
+								"spoken": "the",
+								"start": 915,
+								"end": 1144,
+								"charOffset": 16
+							},
+							{
+								"display": "dashes",
+								"spoken": "dashes",
+								"start": 1144,
+								"end": 1602,
+								"charOffset": 20
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 894,
-								"end": 1117,
-								"charOffset": 18
+								"start": 1602,
+								"end": 1830,
+								"charOffset": 27
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1117,
-								"end": 1340,
-								"charOffset": 21
+								"start": 1830,
+								"end": 2059,
+								"charOffset": 30
 							},
 							{
 								"display": "row,",
 								"spoken": "row,",
-								"start": 1340,
-								"end": 1596,
-								"charOffset": 23
+								"start": 2059,
+								"end": 2321,
+								"charOffset": 32
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 1814,
-								"end": 2038,
-								"charOffset": 28
+								"start": 2545,
+								"end": 2773,
+								"charOffset": 37
 							},
 							{
 								"display": "an",
 								"spoken": "an",
-								"start": 2038,
-								"end": 2261,
-								"charOffset": 33
+								"start": 2773,
+								"end": 3002,
+								"charOffset": 42
 							},
 							{
 								"display": "upright",
 								"spoken": "upright",
-								"start": 2261,
-								"end": 2708,
-								"charOffset": 36
+								"start": 3002,
+								"end": 3460,
+								"charOffset": 45
 							},
 							{
 								"display": "line",
 								"spoken": "line",
-								"start": 2708,
-								"end": 2931,
-								"charOffset": 44
+								"start": 3460,
+								"end": 3689,
+								"charOffset": 53
 							},
 							{
 								"display": "between",
 								"spoken": "between",
-								"start": 2931,
-								"end": 3378,
-								"charOffset": 49
+								"start": 3689,
+								"end": 4146,
+								"charOffset": 58
 							},
 							{
 								"display": "cells.",
 								"spoken": "cells.",
-								"start": 3378,
-								"end": 3634,
-								"charOffset": 57
+								"start": 4146,
+								"end": 4408,
+								"charOffset": 66
 							}
 						],
 						"start": 0,
-						"end": 4054,
+						"end": 4838,
 						"charOffset": 0
 					},
 					{
-						"display": "To add a row, add a line of text.",
+						"display": "To add a row, add a line at the end.",
 						"words": [
 							{
 								"display": "To",
 								"spoken": "To",
-								"start": 4234,
-								"end": 4457,
-								"charOffset": 64
-							},
-							{
-								"display": "add",
-								"spoken": "add",
-								"start": 4457,
-								"end": 4680,
-								"charOffset": 67
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 4680,
-								"end": 4904,
-								"charOffset": 71
-							},
-							{
-								"display": "row,",
-								"spoken": "row,",
-								"start": 4904,
-								"end": 5160,
+								"start": 5022,
+								"end": 5251,
 								"charOffset": 73
 							},
 							{
 								"display": "add",
 								"spoken": "add",
-								"start": 5378,
-								"end": 5601,
-								"charOffset": 78
+								"start": 5251,
+								"end": 5480,
+								"charOffset": 76
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 5601,
-								"end": 5825,
+								"start": 5480,
+								"end": 5709,
+								"charOffset": 80
+							},
+							{
+								"display": "row,",
+								"spoken": "row,",
+								"start": 5709,
+								"end": 5971,
 								"charOffset": 82
+							},
+							{
+								"display": "add",
+								"spoken": "add",
+								"start": 6194,
+								"end": 6423,
+								"charOffset": 87
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 6423,
+								"end": 6652,
+								"charOffset": 91
 							},
 							{
 								"display": "line",
 								"spoken": "line",
-								"start": 5825,
-								"end": 6048,
-								"charOffset": 84
+								"start": 6652,
+								"end": 6880,
+								"charOffset": 93
 							},
 							{
-								"display": "of",
-								"spoken": "of",
-								"start": 6048,
-								"end": 6271,
-								"charOffset": 89
+								"display": "at",
+								"spoken": "at",
+								"start": 6880,
+								"end": 7109,
+								"charOffset": 98
 							},
 							{
-								"display": "text.",
-								"spoken": "text.",
-								"start": 6271,
-								"end": 6527,
-								"charOffset": 92
+								"display": "the",
+								"spoken": "the",
+								"start": 7109,
+								"end": 7338,
+								"charOffset": 101
+							},
+							{
+								"display": "end.",
+								"spoken": "end.",
+								"start": 7338,
+								"end": 7600,
+								"charOffset": 105
 							}
 						],
-						"start": 4234,
-						"end": 6947,
-						"charOffset": 64
+						"start": 5022,
+						"end": 8030,
+						"charOffset": 73
 					}
 				],
-				"duration": 6947
+				"duration": 8030
 			}
 		},
 		{
-			"key": "ab361970fcd5",
-			"text": "Press a cell and type to change it. To add a row, press Insert row below.",
-			"file": "ab361970fcd5.mp3",
-			"bytes": 28512,
-			"speechMs": 4701,
+			"key": "1c9005d44805",
+			"text": "Press a cell and type to change it. The table button that appears adds rows and columns.",
+			"file": "1c9005d44805.mp3",
+			"bytes": 37296,
+			"speechMs": 6157,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -487,129 +501,136 @@
 								"display": "Press",
 								"spoken": "Press",
 								"start": 0,
-								"end": 196,
+								"end": 238,
 								"charOffset": 0
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 196,
-								"end": 392,
+								"start": 238,
+								"end": 476,
 								"charOffset": 6
 							},
 							{
 								"display": "cell",
 								"spoken": "cell",
-								"start": 392,
-								"end": 588,
+								"start": 476,
+								"end": 714,
 								"charOffset": 8
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 588,
-								"end": 784,
+								"start": 714,
+								"end": 953,
 								"charOffset": 13
 							},
 							{
 								"display": "type",
 								"spoken": "type",
-								"start": 784,
-								"end": 980,
+								"start": 953,
+								"end": 1191,
 								"charOffset": 17
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 980,
-								"end": 1176,
+								"start": 1191,
+								"end": 1429,
 								"charOffset": 22
 							},
 							{
 								"display": "change",
 								"spoken": "change",
-								"start": 1176,
-								"end": 1373,
+								"start": 1429,
+								"end": 1667,
 								"charOffset": 25
 							},
 							{
 								"display": "it.",
 								"spoken": "it.",
-								"start": 1373,
-								"end": 1597,
+								"start": 1667,
+								"end": 1940,
 								"charOffset": 32
 							}
 						],
 						"start": 0,
-						"end": 1966,
+						"end": 2387,
 						"charOffset": 0
 					},
 					{
-						"display": "To add a row, press Insert row below.",
+						"display": "The table button that appears adds rows and columns.",
 						"words": [
 							{
-								"display": "To",
-								"spoken": "To",
-								"start": 2123,
-								"end": 2319,
+								"display": "The",
+								"spoken": "The",
+								"start": 2579,
+								"end": 2817,
 								"charOffset": 36
 							},
 							{
-								"display": "add",
-								"spoken": "add",
-								"start": 2319,
-								"end": 2515,
-								"charOffset": 39
+								"display": "table",
+								"spoken": "table",
+								"start": 2817,
+								"end": 3293,
+								"charOffset": 40
 							},
 							{
-								"display": "a",
-								"spoken": "a",
-								"start": 2515,
-								"end": 2712,
-								"charOffset": 43
+								"display": "button",
+								"spoken": "button",
+								"start": 3293,
+								"end": 3770,
+								"charOffset": 46
 							},
 							{
-								"display": "row,",
-								"spoken": "row,",
-								"start": 2712,
-								"end": 2936,
-								"charOffset": 45
+								"display": "that",
+								"spoken": "that",
+								"start": 3770,
+								"end": 4008,
+								"charOffset": 53
 							},
 							{
-								"display": "press",
-								"spoken": "press",
-								"start": 3128,
-								"end": 3324,
-								"charOffset": 50
+								"display": "appears",
+								"spoken": "appears",
+								"start": 4008,
+								"end": 4484,
+								"charOffset": 58
 							},
 							{
-								"display": "Insert",
-								"spoken": "Insert",
-								"start": 3324,
-								"end": 3716,
-								"charOffset": 56
+								"display": "adds",
+								"spoken": "adds",
+								"start": 4484,
+								"end": 4722,
+								"charOffset": 66
 							},
 							{
-								"display": "row",
-								"spoken": "row",
-								"start": 3716,
-								"end": 3912,
-								"charOffset": 63
+								"display": "rows",
+								"spoken": "rows",
+								"start": 4722,
+								"end": 4960,
+								"charOffset": 71
 							},
 							{
-								"display": "below.",
-								"spoken": "below.",
-								"start": 3912,
-								"end": 4333,
-								"charOffset": 67
+								"display": "and",
+								"spoken": "and",
+								"start": 4960,
+								"end": 5199,
+								"charOffset": 76
+							},
+							{
+								"display": "columns.",
+								"spoken": "columns.",
+								"start": 5199,
+								"end": 5710,
+								"charOffset": 80
 							}
 						],
-						"start": 2123,
-						"end": 4701,
+						"start": 2579,
+						"end": 6157,
 						"charOffset": 36
 					}
 				],
-				"duration": 4701
+				"duration": 6157
 			}
 		}
 	]

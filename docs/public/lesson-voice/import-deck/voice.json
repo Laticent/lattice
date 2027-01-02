@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 228384,
+	"bytes": 232416,
 	"lines": [
 		{
 			"key": "d53fb86996be",
@@ -311,136 +311,200 @@
 			}
 		},
 		{
-			"key": "24117b99be37",
-			"text": "A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.",
-			"file": "24117b99be37.mp3",
-			"bytes": 45504,
-			"speechMs": 7536,
+			"key": "ae2e165031b3",
+			"text": "A PowerPoint or PDF from another app won’t open here. One made here opens if you saved it with Re-openable in Feybon turned on.",
+			"file": "ae2e165031b3.mp3",
+			"bytes": 48240,
+			"speechMs": 7976,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "A PDF or PowerPoint opens only if Feybon made it, with Re-openable in Feybon turned on.",
+						"display": "A PowerPoint or PDF from another app won’t open here.",
 						"words": [
 							{
 								"display": "A",
 								"spoken": "A",
 								"start": 0,
-								"end": 234,
+								"end": 182,
 								"charOffset": 0
 							},
 							{
-								"display": "PDF",
-								"spoken": "PDF",
-								"start": 234,
-								"end": 938,
+								"display": "PowerPoint",
+								"spoken": "PowerPoint",
+								"start": 182,
+								"end": 728,
 								"charOffset": 2
 							},
 							{
 								"display": "or",
 								"spoken": "or",
-								"start": 938,
-								"end": 1172,
-								"charOffset": 6
+								"start": 728,
+								"end": 909,
+								"charOffset": 13
 							},
 							{
-								"display": "PowerPoint",
-								"spoken": "PowerPoint",
-								"start": 1172,
-								"end": 1875,
-								"charOffset": 9
+								"display": "PDF",
+								"spoken": "PDF",
+								"start": 909,
+								"end": 1455,
+								"charOffset": 16
 							},
 							{
-								"display": "opens",
-								"spoken": "opens",
-								"start": 1875,
-								"end": 2344,
+								"display": "from",
+								"spoken": "from",
+								"start": 1455,
+								"end": 1637,
 								"charOffset": 20
 							},
 							{
-								"display": "only",
-								"spoken": "only",
-								"start": 2344,
-								"end": 2813,
-								"charOffset": 26
+								"display": "another",
+								"spoken": "another",
+								"start": 1637,
+								"end": 2183,
+								"charOffset": 25
 							},
 							{
-								"display": "if",
-								"spoken": "if",
-								"start": 2813,
-								"end": 3048,
-								"charOffset": 31
+								"display": "app",
+								"spoken": "app",
+								"start": 2183,
+								"end": 2364,
+								"charOffset": 33
 							},
 							{
-								"display": "Feybon",
-								"spoken": "Feybon",
-								"start": 3048,
-								"end": 3516,
-								"charOffset": 34
+								"display": "won’t",
+								"spoken": "won’t",
+								"start": 2364,
+								"end": 2546,
+								"charOffset": 37
+							},
+							{
+								"display": "open",
+								"spoken": "open",
+								"start": 2546,
+								"end": 2910,
+								"charOffset": 43
+							},
+							{
+								"display": "here.",
+								"spoken": "here.",
+								"start": 2910,
+								"end": 3119,
+								"charOffset": 48
+							}
+						],
+						"start": 0,
+						"end": 3460,
+						"charOffset": 0
+					},
+					{
+						"display": "One made here opens if you saved it with Re-openable in Feybon turned on.",
+						"words": [
+							{
+								"display": "One",
+								"spoken": "One",
+								"start": 3607,
+								"end": 3788,
+								"charOffset": 54
 							},
 							{
 								"display": "made",
 								"spoken": "made",
-								"start": 3516,
-								"end": 3751,
-								"charOffset": 41
+								"start": 3788,
+								"end": 3970,
+								"charOffset": 58
 							},
 							{
-								"display": "it,",
-								"spoken": "it,",
-								"start": 3751,
-								"end": 4020,
-								"charOffset": 46
+								"display": "here",
+								"spoken": "here",
+								"start": 3970,
+								"end": 4152,
+								"charOffset": 63
+							},
+							{
+								"display": "opens",
+								"spoken": "opens",
+								"start": 4152,
+								"end": 4516,
+								"charOffset": 68
+							},
+							{
+								"display": "if",
+								"spoken": "if",
+								"start": 4516,
+								"end": 4698,
+								"charOffset": 74
+							},
+							{
+								"display": "you",
+								"spoken": "you",
+								"start": 4698,
+								"end": 4880,
+								"charOffset": 77
+							},
+							{
+								"display": "saved",
+								"spoken": "saved",
+								"start": 4880,
+								"end": 5243,
+								"charOffset": 81
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 5243,
+								"end": 5425,
+								"charOffset": 87
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 4248,
-								"end": 4483,
-								"charOffset": 50
+								"start": 5425,
+								"end": 5607,
+								"charOffset": 90
 							},
 							{
 								"display": "Re-openable",
 								"spoken": "Re-openable",
-								"start": 4483,
-								"end": 5655,
-								"charOffset": 55
+								"start": 5607,
+								"end": 6517,
+								"charOffset": 95
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 5655,
-								"end": 5889,
-								"charOffset": 67
+								"start": 6517,
+								"end": 6698,
+								"charOffset": 107
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 5889,
-								"end": 6358,
-								"charOffset": 70
+								"start": 6698,
+								"end": 7062,
+								"charOffset": 110
 							},
 							{
 								"display": "turned",
 								"spoken": "turned",
-								"start": 6358,
-								"end": 6827,
-								"charOffset": 77
+								"start": 7062,
+								"end": 7426,
+								"charOffset": 117
 							},
 							{
 								"display": "on.",
 								"spoken": "on.",
-								"start": 6827,
-								"end": 7096,
-								"charOffset": 84
+								"start": 7426,
+								"end": 7634,
+								"charOffset": 124
 							}
 						],
-						"start": 0,
-						"end": 7536,
-						"charOffset": 0
+						"start": 3607,
+						"end": 7976,
+						"charOffset": 54
 					}
 				],
-				"duration": 7536
+				"duration": 7976
 			}
 		},
 		{
@@ -825,83 +889,90 @@
 			}
 		},
 		{
-			"key": "534bb9a5bcfa",
-			"text": "The sample is a deck of its own now. For your file, choose Import deck under the deck name.",
-			"file": "534bb9a5bcfa.mp3",
-			"bytes": 36000,
-			"speechMs": 5944,
+			"key": "7602dda540b5",
+			"text": "I brought in a small sample as its own deck. For your file, choose Import deck under the deck name.",
+			"file": "7602dda540b5.mp3",
+			"bytes": 37296,
+			"speechMs": 6160,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "The sample is a deck of its own now.",
+						"display": "I brought in a small sample as its own deck.",
 						"words": [
 							{
-								"display": "The",
-								"spoken": "The",
+								"display": "I",
+								"spoken": "I",
 								"start": 0,
-								"end": 212,
+								"end": 213,
 								"charOffset": 0
 							},
 							{
-								"display": "sample",
-								"spoken": "sample",
-								"start": 212,
-								"end": 637,
-								"charOffset": 4
+								"display": "brought",
+								"spoken": "brought",
+								"start": 213,
+								"end": 425,
+								"charOffset": 2
 							},
 							{
-								"display": "is",
-								"spoken": "is",
-								"start": 637,
-								"end": 850,
-								"charOffset": 11
+								"display": "in",
+								"spoken": "in",
+								"start": 425,
+								"end": 638,
+								"charOffset": 10
 							},
 							{
 								"display": "a",
 								"spoken": "a",
+								"start": 638,
+								"end": 850,
+								"charOffset": 13
+							},
+							{
+								"display": "small",
+								"spoken": "small",
 								"start": 850,
-								"end": 1062,
-								"charOffset": 14
+								"end": 1063,
+								"charOffset": 15
 							},
 							{
-								"display": "deck",
-								"spoken": "deck",
-								"start": 1062,
-								"end": 1275,
-								"charOffset": 16
-							},
-							{
-								"display": "of",
-								"spoken": "of",
-								"start": 1275,
-								"end": 1487,
+								"display": "sample",
+								"spoken": "sample",
+								"start": 1063,
+								"end": 1488,
 								"charOffset": 21
+							},
+							{
+								"display": "as",
+								"spoken": "as",
+								"start": 1488,
+								"end": 1701,
+								"charOffset": 28
 							},
 							{
 								"display": "its",
 								"spoken": "its",
-								"start": 1487,
-								"end": 1700,
-								"charOffset": 24
+								"start": 1701,
+								"end": 1913,
+								"charOffset": 31
 							},
 							{
 								"display": "own",
 								"spoken": "own",
-								"start": 1700,
-								"end": 1912,
-								"charOffset": 28
+								"start": 1913,
+								"end": 2126,
+								"charOffset": 35
 							},
 							{
-								"display": "now.",
-								"spoken": "now.",
-								"start": 1912,
-								"end": 2156,
-								"charOffset": 32
+								"display": "deck.",
+								"spoken": "deck.",
+								"start": 2126,
+								"end": 2370,
+								"charOffset": 39
 							}
 						],
 						"start": 0,
-						"end": 2555,
+						"end": 2769,
 						"charOffset": 0
 					},
 					{
@@ -910,80 +981,80 @@
 							{
 								"display": "For",
 								"spoken": "For",
-								"start": 2726,
-								"end": 2938,
-								"charOffset": 37
+								"start": 2940,
+								"end": 3153,
+								"charOffset": 45
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 2938,
-								"end": 3151,
-								"charOffset": 41
+								"start": 3153,
+								"end": 3365,
+								"charOffset": 49
 							},
 							{
 								"display": "file,",
 								"spoken": "file,",
-								"start": 3151,
-								"end": 3394,
-								"charOffset": 46
+								"start": 3365,
+								"end": 3609,
+								"charOffset": 54
 							},
 							{
 								"display": "choose",
 								"spoken": "choose",
-								"start": 3602,
-								"end": 3814,
-								"charOffset": 52
+								"start": 3816,
+								"end": 4029,
+								"charOffset": 60
 							},
 							{
 								"display": "Import",
 								"spoken": "Import",
-								"start": 3814,
-								"end": 4239,
-								"charOffset": 59
+								"start": 4029,
+								"end": 4454,
+								"charOffset": 67
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 4239,
-								"end": 4452,
-								"charOffset": 66
+								"start": 4454,
+								"end": 4667,
+								"charOffset": 74
 							},
 							{
 								"display": "under",
 								"spoken": "under",
-								"start": 4452,
-								"end": 4876,
-								"charOffset": 71
+								"start": 4667,
+								"end": 5092,
+								"charOffset": 79
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 4876,
-								"end": 5089,
-								"charOffset": 77
+								"start": 5092,
+								"end": 5304,
+								"charOffset": 85
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 5089,
-								"end": 5301,
-								"charOffset": 81
+								"start": 5304,
+								"end": 5517,
+								"charOffset": 89
 							},
 							{
 								"display": "name.",
 								"spoken": "name.",
-								"start": 5301,
-								"end": 5545,
-								"charOffset": 86
+								"start": 5517,
+								"end": 5761,
+								"charOffset": 94
 							}
 						],
-						"start": 2726,
-						"end": 5944,
-						"charOffset": 37
+						"start": 2940,
+						"end": 6160,
+						"charOffset": 45
 					}
 				],
-				"duration": 5944
+				"duration": 6160
 			}
 		}
 	]

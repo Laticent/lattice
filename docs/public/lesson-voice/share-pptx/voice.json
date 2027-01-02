@@ -6,125 +6,168 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 127296,
+	"bytes": 114624,
 	"lines": [
 		{
-			"key": "84eea4024e5f",
-			"text": "Feybon can save your deck as a PowerPoint file, with every slide in order.",
-			"file": "84eea4024e5f.mp3",
-			"bytes": 26928,
-			"speechMs": 4430,
+			"key": "03d1f0379987",
+			"text": "Feybon can save your deck as a PowerPoint file, with your slides in order. Hidden slides aren’t among them.",
+			"file": "03d1f0379987.mp3",
+			"bytes": 37152,
+			"speechMs": 6138,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Feybon can save your deck as a PowerPoint file, with every slide in order.",
+						"display": "Feybon can save your deck as a PowerPoint file, with your slides in order.",
 						"words": [
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
 								"start": 0,
-								"end": 383,
+								"end": 361,
 								"charOffset": 0
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 383,
-								"end": 574,
+								"start": 361,
+								"end": 542,
 								"charOffset": 7
 							},
 							{
 								"display": "save",
 								"spoken": "save",
-								"start": 574,
-								"end": 766,
+								"start": 542,
+								"end": 723,
 								"charOffset": 11
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 766,
-								"end": 957,
+								"start": 723,
+								"end": 903,
 								"charOffset": 16
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 957,
-								"end": 1148,
+								"start": 903,
+								"end": 1084,
 								"charOffset": 21
 							},
 							{
 								"display": "as",
 								"spoken": "as",
-								"start": 1148,
-								"end": 1340,
+								"start": 1084,
+								"end": 1265,
 								"charOffset": 26
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 1340,
-								"end": 1531,
+								"start": 1265,
+								"end": 1445,
 								"charOffset": 29
 							},
 							{
 								"display": "PowerPoint",
 								"spoken": "PowerPoint",
-								"start": 1531,
-								"end": 2105,
+								"start": 1445,
+								"end": 1987,
 								"charOffset": 31
 							},
 							{
 								"display": "file,",
 								"spoken": "file,",
-								"start": 2105,
-								"end": 2325,
+								"start": 1987,
+								"end": 2194,
 								"charOffset": 42
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 2511,
-								"end": 2703,
+								"start": 2371,
+								"end": 2551,
 								"charOffset": 48
 							},
 							{
-								"display": "every",
-								"spoken": "every",
-								"start": 2703,
-								"end": 3277,
+								"display": "your",
+								"spoken": "your",
+								"start": 2551,
+								"end": 2732,
 								"charOffset": 53
 							},
 							{
-								"display": "slide",
-								"spoken": "slide",
-								"start": 3277,
-								"end": 3468,
-								"charOffset": 59
+								"display": "slides",
+								"spoken": "slides",
+								"start": 2732,
+								"end": 3093,
+								"charOffset": 58
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 3468,
-								"end": 3660,
+								"start": 3093,
+								"end": 3274,
 								"charOffset": 65
 							},
 							{
 								"display": "order.",
 								"spoken": "order.",
-								"start": 3660,
-								"end": 4071,
+								"start": 3274,
+								"end": 3662,
 								"charOffset": 68
 							}
 						],
 						"start": 0,
-						"end": 4430,
+						"end": 4001,
 						"charOffset": 0
+					},
+					{
+						"display": "Hidden slides aren’t among them.",
+						"words": [
+							{
+								"display": "Hidden",
+								"spoken": "Hidden",
+								"start": 4146,
+								"end": 4508,
+								"charOffset": 75
+							},
+							{
+								"display": "slides",
+								"spoken": "slides",
+								"start": 4508,
+								"end": 4869,
+								"charOffset": 82
+							},
+							{
+								"display": "aren’t",
+								"spoken": "aren’t",
+								"start": 4869,
+								"end": 5230,
+								"charOffset": 89
+							},
+							{
+								"display": "among",
+								"spoken": "among",
+								"start": 5230,
+								"end": 5592,
+								"charOffset": 96
+							},
+							{
+								"display": "them.",
+								"spoken": "them.",
+								"start": 5592,
+								"end": 5799,
+								"charOffset": 102
+							}
+						],
+						"start": 4146,
+						"end": 6138,
+						"charOffset": 75
 					}
 				],
-				"duration": 4430
+				"duration": 6138
 			}
 		},
 		{
@@ -234,108 +277,151 @@
 			}
 		},
 		{
-			"key": "3a4c740376b9",
-			"text": "Turn on Editable text if someone will change the words in PowerPoint.",
-			"file": "3a4c740376b9.mp3",
-			"bytes": 25200,
-			"speechMs": 4145,
+			"key": "c4d60dac8bbf",
+			"text": "With Editable text on, people can change the words. With it off, each slide is a picture.",
+			"file": "c4d60dac8bbf.mp3",
+			"bytes": 35136,
+			"speechMs": 5800,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Turn on Editable text if someone will change the words in PowerPoint.",
+						"display": "With Editable text on, people can change the words.",
 						"words": [
 							{
-								"display": "Turn",
-								"spoken": "Turn",
+								"display": "With",
+								"spoken": "With",
 								"start": 0,
-								"end": 207,
+								"end": 199,
 								"charOffset": 0
-							},
-							{
-								"display": "on",
-								"spoken": "on",
-								"start": 207,
-								"end": 414,
-								"charOffset": 5
 							},
 							{
 								"display": "Editable",
 								"spoken": "Editable",
-								"start": 414,
-								"end": 1242,
-								"charOffset": 8
+								"start": 199,
+								"end": 997,
+								"charOffset": 5
 							},
 							{
 								"display": "text",
 								"spoken": "text",
-								"start": 1242,
-								"end": 1449,
-								"charOffset": 17
+								"start": 997,
+								"end": 1196,
+								"charOffset": 14
 							},
 							{
-								"display": "if",
-								"spoken": "if",
-								"start": 1449,
-								"end": 1656,
-								"charOffset": 22
+								"display": "on,",
+								"spoken": "on,",
+								"start": 1196,
+								"end": 1424,
+								"charOffset": 19
 							},
 							{
-								"display": "someone",
-								"spoken": "someone",
-								"start": 1656,
-								"end": 2070,
-								"charOffset": 25
+								"display": "people",
+								"spoken": "people",
+								"start": 1619,
+								"end": 2018,
+								"charOffset": 23
 							},
 							{
-								"display": "will",
-								"spoken": "will",
-								"start": 2070,
-								"end": 2277,
-								"charOffset": 33
+								"display": "can",
+								"spoken": "can",
+								"start": 2018,
+								"end": 2217,
+								"charOffset": 30
 							},
 							{
 								"display": "change",
 								"spoken": "change",
-								"start": 2277,
-								"end": 2484,
-								"charOffset": 38
+								"start": 2217,
+								"end": 2416,
+								"charOffset": 34
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 2484,
-								"end": 2691,
+								"start": 2416,
+								"end": 2616,
+								"charOffset": 41
+							},
+							{
+								"display": "words.",
+								"spoken": "words.",
+								"start": 2616,
+								"end": 2844,
 								"charOffset": 45
-							},
-							{
-								"display": "words",
-								"spoken": "words",
-								"start": 2691,
-								"end": 2898,
-								"charOffset": 49
-							},
-							{
-								"display": "in",
-								"spoken": "in",
-								"start": 2898,
-								"end": 3105,
-								"charOffset": 55
-							},
-							{
-								"display": "PowerPoint.",
-								"spoken": "PowerPoint.",
-								"start": 3105,
-								"end": 3756,
-								"charOffset": 58
 							}
 						],
 						"start": 0,
-						"end": 4145,
+						"end": 3218,
 						"charOffset": 0
+					},
+					{
+						"display": "With it off, each slide is a picture.",
+						"words": [
+							{
+								"display": "With",
+								"spoken": "With",
+								"start": 3379,
+								"end": 3578,
+								"charOffset": 52
+							},
+							{
+								"display": "it",
+								"spoken": "it",
+								"start": 3578,
+								"end": 3778,
+								"charOffset": 57
+							},
+							{
+								"display": "off,",
+								"spoken": "off,",
+								"start": 3778,
+								"end": 4006,
+								"charOffset": 60
+							},
+							{
+								"display": "each",
+								"spoken": "each",
+								"start": 4201,
+								"end": 4400,
+								"charOffset": 65
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 4400,
+								"end": 4599,
+								"charOffset": 70
+							},
+							{
+								"display": "is",
+								"spoken": "is",
+								"start": 4599,
+								"end": 4798,
+								"charOffset": 76
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 4798,
+								"end": 4998,
+								"charOffset": 79
+							},
+							{
+								"display": "picture.",
+								"spoken": "picture.",
+								"start": 4998,
+								"end": 5426,
+								"charOffset": 81
+							}
+						],
+						"start": 3379,
+						"end": 5800,
+						"charOffset": 52
 					}
 				],
-				"duration": 4145
+				"duration": 5800
 			}
 		},
 		{
@@ -399,125 +485,6 @@
 					}
 				],
 				"duration": 2674
-			}
-		},
-		{
-			"key": "b37edc5fcc83",
-			"text": "Without Editable text, each slide arrives as a picture that looks exactly like yours.",
-			"file": "b37edc5fcc83.mp3",
-			"bytes": 32832,
-			"speechMs": 5410,
-			"leadMs": 46,
-			"track": {
-				"cues": [
-					{
-						"display": "Without Editable text, each slide arrives as a picture that looks exactly like yours.",
-						"words": [
-							{
-								"display": "Without",
-								"spoken": "Without",
-								"start": 0,
-								"end": 414,
-								"charOffset": 0
-							},
-							{
-								"display": "Editable",
-								"spoken": "Editable",
-								"start": 414,
-								"end": 1241,
-								"charOffset": 8
-							},
-							{
-								"display": "text,",
-								"spoken": "text,",
-								"start": 1241,
-								"end": 1479,
-								"charOffset": 17
-							},
-							{
-								"display": "each",
-								"spoken": "each",
-								"start": 1681,
-								"end": 1887,
-								"charOffset": 23
-							},
-							{
-								"display": "slide",
-								"spoken": "slide",
-								"start": 1887,
-								"end": 2094,
-								"charOffset": 28
-							},
-							{
-								"display": "arrives",
-								"spoken": "arrives",
-								"start": 2094,
-								"end": 2715,
-								"charOffset": 34
-							},
-							{
-								"display": "as",
-								"spoken": "as",
-								"start": 2715,
-								"end": 2922,
-								"charOffset": 42
-							},
-							{
-								"display": "a",
-								"spoken": "a",
-								"start": 2922,
-								"end": 3129,
-								"charOffset": 45
-							},
-							{
-								"display": "picture",
-								"spoken": "picture",
-								"start": 3129,
-								"end": 3543,
-								"charOffset": 47
-							},
-							{
-								"display": "that",
-								"spoken": "that",
-								"start": 3543,
-								"end": 3750,
-								"charOffset": 55
-							},
-							{
-								"display": "looks",
-								"spoken": "looks",
-								"start": 3750,
-								"end": 3957,
-								"charOffset": 60
-							},
-							{
-								"display": "exactly",
-								"spoken": "exactly",
-								"start": 3957,
-								"end": 4577,
-								"charOffset": 66
-							},
-							{
-								"display": "like",
-								"spoken": "like",
-								"start": 4577,
-								"end": 4784,
-								"charOffset": 74
-							},
-							{
-								"display": "yours.",
-								"spoken": "yours.",
-								"start": 4784,
-								"end": 5021,
-								"charOffset": 79
-							}
-						],
-						"start": 0,
-						"end": 5410,
-						"charOffset": 0
-					}
-				],
-				"duration": 5410
 			}
 		}
 	]

@@ -6,301 +6,329 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 169488,
+	"bytes": 187776,
 	"lines": [
 		{
-			"key": "50d75f91d3af",
-			"text": "Some problems have one sure fix, like a slide with no heading. Fix all applies every one of them.",
-			"file": "50d75f91d3af.mp3",
-			"bytes": 41472,
-			"speechMs": 6849,
+			"key": "2d34654c495b",
+			"text": "Some problems have one sure fix, like a card whose title and text share a line. Fix all makes those fixes together.",
+			"file": "2d34654c495b.mp3",
+			"bytes": 51552,
+			"speechMs": 8530,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Some problems have one sure fix, like a slide with no heading.",
+						"display": "Some problems have one sure fix, like a card whose title and text share a line.",
 						"words": [
 							{
 								"display": "Some",
 								"spoken": "Some",
 								"start": 0,
-								"end": 228,
+								"end": 251,
 								"charOffset": 0
 							},
 							{
 								"display": "problems",
 								"spoken": "problems",
-								"start": 228,
-								"end": 685,
+								"start": 251,
+								"end": 753,
 								"charOffset": 5
 							},
 							{
 								"display": "have",
 								"spoken": "have",
-								"start": 685,
-								"end": 914,
+								"start": 753,
+								"end": 1004,
 								"charOffset": 14
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 914,
-								"end": 1142,
+								"start": 1004,
+								"end": 1255,
 								"charOffset": 19
 							},
 							{
 								"display": "sure",
 								"spoken": "sure",
-								"start": 1142,
-								"end": 1371,
+								"start": 1255,
+								"end": 1506,
 								"charOffset": 23
 							},
 							{
 								"display": "fix,",
 								"spoken": "fix,",
-								"start": 1371,
-								"end": 1633,
+								"start": 1506,
+								"end": 1794,
 								"charOffset": 28
 							},
 							{
 								"display": "like",
 								"spoken": "like",
-								"start": 1856,
-								"end": 2084,
+								"start": 2039,
+								"end": 2290,
 								"charOffset": 33
 							},
 							{
 								"display": "a",
 								"spoken": "a",
-								"start": 2084,
-								"end": 2313,
+								"start": 2290,
+								"end": 2541,
 								"charOffset": 38
 							},
 							{
-								"display": "slide",
-								"spoken": "slide",
-								"start": 2313,
-								"end": 2541,
+								"display": "card",
+								"spoken": "card",
+								"start": 2541,
+								"end": 2792,
 								"charOffset": 40
 							},
 							{
-								"display": "with",
-								"spoken": "with",
-								"start": 2541,
-								"end": 2770,
-								"charOffset": 46
+								"display": "whose",
+								"spoken": "whose",
+								"start": 2792,
+								"end": 3043,
+								"charOffset": 45
 							},
 							{
-								"display": "no",
-								"spoken": "no",
-								"start": 2770,
-								"end": 2998,
+								"display": "title",
+								"spoken": "title",
+								"start": 3043,
+								"end": 3545,
 								"charOffset": 51
 							},
 							{
-								"display": "heading.",
-								"spoken": "heading.",
-								"start": 2998,
-								"end": 3489,
-								"charOffset": 54
+								"display": "and",
+								"spoken": "and",
+								"start": 3545,
+								"end": 3797,
+								"charOffset": 57
+							},
+							{
+								"display": "text",
+								"spoken": "text",
+								"start": 3797,
+								"end": 4048,
+								"charOffset": 61
+							},
+							{
+								"display": "share",
+								"spoken": "share",
+								"start": 4048,
+								"end": 4299,
+								"charOffset": 66
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 4299,
+								"end": 4550,
+								"charOffset": 72
+							},
+							{
+								"display": "line.",
+								"spoken": "line.",
+								"start": 4550,
+								"end": 4838,
+								"charOffset": 74
 							}
 						],
 						"start": 0,
-						"end": 3918,
+						"end": 5309,
 						"charOffset": 0
 					},
 					{
-						"display": "Fix all applies every one of them.",
+						"display": "Fix all makes those fixes together.",
 						"words": [
 							{
 								"display": "Fix",
 								"spoken": "Fix",
-								"start": 4102,
-								"end": 4330,
-								"charOffset": 63
+								"start": 5511,
+								"end": 5762,
+								"charOffset": 80
 							},
 							{
 								"display": "all",
 								"spoken": "all",
-								"start": 4330,
-								"end": 4559,
-								"charOffset": 67
+								"start": 5762,
+								"end": 6013,
+								"charOffset": 84
 							},
 							{
-								"display": "applies",
-								"spoken": "applies",
-								"start": 4559,
-								"end": 5016,
-								"charOffset": 71
+								"display": "makes",
+								"spoken": "makes",
+								"start": 6013,
+								"end": 6515,
+								"charOffset": 88
 							},
 							{
-								"display": "every",
-								"spoken": "every",
-								"start": 5016,
-								"end": 5701,
-								"charOffset": 79
+								"display": "those",
+								"spoken": "those",
+								"start": 6515,
+								"end": 6766,
+								"charOffset": 94
 							},
 							{
-								"display": "one",
-								"spoken": "one",
-								"start": 5701,
-								"end": 5929,
-								"charOffset": 85
+								"display": "fixes",
+								"spoken": "fixes",
+								"start": 6766,
+								"end": 7269,
+								"charOffset": 100
 							},
 							{
-								"display": "of",
-								"spoken": "of",
-								"start": 5929,
-								"end": 6158,
-								"charOffset": 89
-							},
-							{
-								"display": "them.",
-								"spoken": "them.",
-								"start": 6158,
-								"end": 6420,
-								"charOffset": 92
+								"display": "together.",
+								"spoken": "together.",
+								"start": 7269,
+								"end": 8058,
+								"charOffset": 106
 							}
 						],
-						"start": 4102,
-						"end": 6849,
-						"charOffset": 63
+						"start": 5511,
+						"end": 8530,
+						"charOffset": 80
 					}
 				],
-				"duration": 6849
+				"duration": 8530
 			}
 		},
 		{
-			"key": "09b3f59a3b8d",
-			"text": "Fix all has nothing to fix in this deck right now, so this lesson stops here.",
-			"file": "09b3f59a3b8d.mp3",
-			"bytes": 30096,
-			"speechMs": 4947,
+			"key": "cbddf9f04754",
+			"text": "Fix all has nothing to fix in this deck, so I’ll add a slide that needs it.",
+			"file": "cbddf9f04754.mp3",
+			"bytes": 24336,
+			"speechMs": 4007,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Fix all has nothing to fix in this deck right now, so this lesson stops here.",
+						"display": "Fix all has nothing to fix in this deck, so I’ll add a slide that needs it.",
 						"words": [
 							{
 								"display": "Fix",
 								"spoken": "Fix",
 								"start": 0,
-								"end": 234,
+								"end": 189,
 								"charOffset": 0
 							},
 							{
 								"display": "all",
 								"spoken": "all",
-								"start": 234,
-								"end": 468,
+								"start": 189,
+								"end": 379,
 								"charOffset": 4
 							},
 							{
 								"display": "has",
 								"spoken": "has",
-								"start": 468,
-								"end": 702,
+								"start": 379,
+								"end": 568,
 								"charOffset": 8
 							},
 							{
 								"display": "nothing",
 								"spoken": "nothing",
-								"start": 702,
-								"end": 1170,
+								"start": 568,
+								"end": 947,
 								"charOffset": 12
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 1170,
-								"end": 1404,
+								"start": 947,
+								"end": 1137,
 								"charOffset": 20
 							},
 							{
 								"display": "fix",
 								"spoken": "fix",
-								"start": 1404,
-								"end": 1638,
+								"start": 1137,
+								"end": 1326,
 								"charOffset": 23
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 1638,
-								"end": 1872,
+								"start": 1326,
+								"end": 1516,
 								"charOffset": 27
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 1872,
-								"end": 2105,
+								"start": 1516,
+								"end": 1705,
 								"charOffset": 30
 							},
 							{
-								"display": "deck",
-								"spoken": "deck",
-								"start": 2105,
-								"end": 2339,
+								"display": "deck,",
+								"spoken": "deck,",
+								"start": 1705,
+								"end": 1923,
 								"charOffset": 35
-							},
-							{
-								"display": "right",
-								"spoken": "right",
-								"start": 2339,
-								"end": 2573,
-								"charOffset": 40
-							},
-							{
-								"display": "now,",
-								"spoken": "now,",
-								"start": 2573,
-								"end": 2842,
-								"charOffset": 46
 							},
 							{
 								"display": "so",
 								"spoken": "so",
-								"start": 3070,
-								"end": 3304,
-								"charOffset": 51
+								"start": 2107,
+								"end": 2297,
+								"charOffset": 41
 							},
 							{
-								"display": "this",
-								"spoken": "this",
-								"start": 3304,
-								"end": 3538,
-								"charOffset": 54
+								"display": "I’ll",
+								"spoken": "I’ll",
+								"start": 2297,
+								"end": 2486,
+								"charOffset": 44
 							},
 							{
-								"display": "lesson",
-								"spoken": "lesson",
-								"start": 3538,
-								"end": 4006,
-								"charOffset": 59
+								"display": "add",
+								"spoken": "add",
+								"start": 2486,
+								"end": 2676,
+								"charOffset": 49
 							},
 							{
-								"display": "stops",
-								"spoken": "stops",
-								"start": 4006,
-								"end": 4239,
+								"display": "a",
+								"spoken": "a",
+								"start": 2676,
+								"end": 2865,
+								"charOffset": 53
+							},
+							{
+								"display": "slide",
+								"spoken": "slide",
+								"start": 2865,
+								"end": 3055,
+								"charOffset": 55
+							},
+							{
+								"display": "that",
+								"spoken": "that",
+								"start": 3055,
+								"end": 3244,
+								"charOffset": 61
+							},
+							{
+								"display": "needs",
+								"spoken": "needs",
+								"start": 3244,
+								"end": 3434,
 								"charOffset": 66
 							},
 							{
-								"display": "here.",
-								"spoken": "here.",
-								"start": 4239,
-								"end": 4508,
+								"display": "it.",
+								"spoken": "it.",
+								"start": 3434,
+								"end": 3651,
 								"charOffset": 72
 							}
 						],
 						"start": 0,
-						"end": 4947,
+						"end": 4007,
 						"charOffset": 0
 					}
 				],
-				"duration": 4947
+				"duration": 4007
 			}
 		},
 		{
@@ -649,11 +677,11 @@
 			}
 		},
 		{
-			"key": "942415a2eaa2",
-			"text": "Each fix is in your text, and Undo takes it back.",
-			"file": "942415a2eaa2.mp3",
-			"bytes": 22464,
-			"speechMs": 3691,
+			"key": "7f1fdbd19170",
+			"text": "Each fix is in your text, and Undo takes it back. Coach shows what’s left for you to decide.",
+			"file": "7f1fdbd19170.mp3",
+			"bytes": 36432,
+			"speechMs": 6003,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -664,86 +692,150 @@
 								"display": "Each",
 								"spoken": "Each",
 								"start": 0,
-								"end": 229,
+								"end": 215,
 								"charOffset": 0
 							},
 							{
 								"display": "fix",
 								"spoken": "fix",
-								"start": 229,
-								"end": 457,
+								"start": 215,
+								"end": 429,
 								"charOffset": 5
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 457,
-								"end": 686,
+								"start": 429,
+								"end": 644,
 								"charOffset": 9
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 686,
-								"end": 914,
+								"start": 644,
+								"end": 858,
 								"charOffset": 12
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 914,
-								"end": 1143,
+								"start": 858,
+								"end": 1073,
 								"charOffset": 15
 							},
 							{
 								"display": "text,",
 								"spoken": "text,",
-								"start": 1143,
-								"end": 1405,
+								"start": 1073,
+								"end": 1319,
 								"charOffset": 20
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 1628,
-								"end": 1857,
+								"start": 1528,
+								"end": 1743,
 								"charOffset": 26
 							},
 							{
 								"display": "Undo",
 								"spoken": "Undo",
-								"start": 1857,
-								"end": 2314,
+								"start": 1743,
+								"end": 2172,
 								"charOffset": 30
 							},
 							{
 								"display": "takes",
 								"spoken": "takes",
-								"start": 2314,
-								"end": 2771,
+								"start": 2172,
+								"end": 2601,
 								"charOffset": 35
 							},
 							{
 								"display": "it",
 								"spoken": "it",
-								"start": 2771,
-								"end": 3000,
+								"start": 2601,
+								"end": 2816,
 								"charOffset": 41
 							},
 							{
 								"display": "back.",
 								"spoken": "back.",
-								"start": 3000,
-								"end": 3262,
+								"start": 2816,
+								"end": 3062,
 								"charOffset": 44
 							}
 						],
 						"start": 0,
-						"end": 3691,
+						"end": 3465,
 						"charOffset": 0
+					},
+					{
+						"display": "Coach shows what’s left for you to decide.",
+						"words": [
+							{
+								"display": "Coach",
+								"spoken": "Coach",
+								"start": 3637,
+								"end": 3852,
+								"charOffset": 50
+							},
+							{
+								"display": "shows",
+								"spoken": "shows",
+								"start": 3852,
+								"end": 4067,
+								"charOffset": 56
+							},
+							{
+								"display": "what’s",
+								"spoken": "what’s",
+								"start": 4067,
+								"end": 4281,
+								"charOffset": 62
+							},
+							{
+								"display": "left",
+								"spoken": "left",
+								"start": 4281,
+								"end": 4496,
+								"charOffset": 69
+							},
+							{
+								"display": "for",
+								"spoken": "for",
+								"start": 4496,
+								"end": 4710,
+								"charOffset": 74
+							},
+							{
+								"display": "you",
+								"spoken": "you",
+								"start": 4710,
+								"end": 4925,
+								"charOffset": 78
+							},
+							{
+								"display": "to",
+								"spoken": "to",
+								"start": 4925,
+								"end": 5139,
+								"charOffset": 82
+							},
+							{
+								"display": "decide.",
+								"spoken": "decide.",
+								"start": 5139,
+								"end": 5600,
+								"charOffset": 85
+							}
+						],
+						"start": 3637,
+						"end": 6003,
+						"charOffset": 50
 					}
 				],
-				"duration": 3691
+				"duration": 6003
 			}
 		}
 	]

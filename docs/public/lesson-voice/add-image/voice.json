@@ -6,7 +6,7 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 90864,
+	"bytes": 106704,
 	"lines": [
 		{
 			"key": "9f189a9cdfd2",
@@ -247,101 +247,165 @@
 			}
 		},
 		{
-			"key": "60792a9a713f",
-			"text": "Replace the sample link with the address of your own picture.",
-			"file": "60792a9a713f.mp3",
-			"bytes": 17856,
-			"speechMs": 2920,
+			"key": "f376b1afe92f",
+			"text": "Replace the sample link with your picture’s web address. If you see a button called Import them, press it.",
+			"file": "f376b1afe92f.mp3",
+			"bytes": 33696,
+			"speechMs": 5556,
 			"leadMs": 46,
 			"track": {
 				"cues": [
 					{
-						"display": "Replace the sample link with the address of your own picture.",
+						"display": "Replace the sample link with your picture’s web address.",
 						"words": [
 							{
 								"display": "Replace",
 								"spoken": "Replace",
 								"start": 0,
-								"end": 343,
+								"end": 337,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 343,
-								"end": 515,
+								"start": 337,
+								"end": 505,
 								"charOffset": 8
 							},
 							{
 								"display": "sample",
 								"spoken": "sample",
-								"start": 515,
-								"end": 858,
+								"start": 505,
+								"end": 842,
 								"charOffset": 12
 							},
 							{
 								"display": "link",
 								"spoken": "link",
-								"start": 858,
-								"end": 1029,
+								"start": 842,
+								"end": 1011,
 								"charOffset": 19
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 1029,
-								"end": 1201,
+								"start": 1011,
+								"end": 1179,
 								"charOffset": 24
-							},
-							{
-								"display": "the",
-								"spoken": "the",
-								"start": 1201,
-								"end": 1372,
-								"charOffset": 29
-							},
-							{
-								"display": "address",
-								"spoken": "address",
-								"start": 1372,
-								"end": 1715,
-								"charOffset": 33
-							},
-							{
-								"display": "of",
-								"spoken": "of",
-								"start": 1715,
-								"end": 1887,
-								"charOffset": 41
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 1887,
-								"end": 2058,
+								"start": 1179,
+								"end": 1348,
+								"charOffset": 29
+							},
+							{
+								"display": "picture’s",
+								"spoken": "picture’s",
+								"start": 1348,
+								"end": 1853,
+								"charOffset": 34
+							},
+							{
+								"display": "web",
+								"spoken": "web",
+								"start": 1853,
+								"end": 2022,
 								"charOffset": 44
 							},
 							{
-								"display": "own",
-								"spoken": "own",
-								"start": 2058,
-								"end": 2230,
-								"charOffset": 49
-							},
-							{
-								"display": "picture.",
-								"spoken": "picture.",
-								"start": 2230,
-								"end": 2598,
-								"charOffset": 53
+								"display": "address.",
+								"spoken": "address.",
+								"start": 2022,
+								"end": 2383,
+								"charOffset": 48
 							}
 						],
 						"start": 0,
-						"end": 2920,
+						"end": 2700,
 						"charOffset": 0
+					},
+					{
+						"display": "If you see a button called Import them, press it.",
+						"words": [
+							{
+								"display": "If",
+								"spoken": "If",
+								"start": 2836,
+								"end": 3004,
+								"charOffset": 57
+							},
+							{
+								"display": "you",
+								"spoken": "you",
+								"start": 3004,
+								"end": 3173,
+								"charOffset": 60
+							},
+							{
+								"display": "see",
+								"spoken": "see",
+								"start": 3173,
+								"end": 3341,
+								"charOffset": 64
+							},
+							{
+								"display": "a",
+								"spoken": "a",
+								"start": 3341,
+								"end": 3509,
+								"charOffset": 68
+							},
+							{
+								"display": "button",
+								"spoken": "button",
+								"start": 3509,
+								"end": 3846,
+								"charOffset": 70
+							},
+							{
+								"display": "called",
+								"spoken": "called",
+								"start": 3846,
+								"end": 4183,
+								"charOffset": 77
+							},
+							{
+								"display": "Import",
+								"spoken": "Import",
+								"start": 4183,
+								"end": 4520,
+								"charOffset": 84
+							},
+							{
+								"display": "them,",
+								"spoken": "them,",
+								"start": 4520,
+								"end": 4714,
+								"charOffset": 91
+							},
+							{
+								"display": "press",
+								"spoken": "press",
+								"start": 4878,
+								"end": 5046,
+								"charOffset": 97
+							},
+							{
+								"display": "it.",
+								"spoken": "it.",
+								"start": 5046,
+								"end": 5240,
+								"charOffset": 103
+							}
+						],
+						"start": 2836,
+						"end": 5556,
+						"charOffset": 57
 					}
 				],
-				"duration": 2920
+				"duration": 5556
 			}
 		},
 		{
