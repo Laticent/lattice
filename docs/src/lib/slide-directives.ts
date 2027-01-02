@@ -86,24 +86,6 @@ export { isRecordBody };
 // The cast: TS infers the untyped `.mjs` kernel's ranges as `number[][]`; each is a `[start, end)` pair.
 export const fenceRanges = sharedFenceRanges as (text: string) => Array<[number, number]>;
 
-/** Collapse blank-line runs and strip trailing spaces, but ONLY outside fenced code
- *  blocks — so a note edit never disturbs meaningful whitespace (hard breaks, blank
- *  runs) inside a code sample. */
-export function tidyOutsideFences(text: string): string {
-	const src = String(text ?? '');
-	const clean = (s: string) => s.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n');
-	const fences = fenceRanges(src);
-	if (!fences.length) return clean(src);
-	let out = '';
-	let pos = 0;
-	for (const [a, b] of fences) {
-		out += clean(src.slice(pos, a));
-		out += src.slice(a, b); // fence interior — verbatim
-		pos = b;
-	}
-	return out + clean(src.slice(pos));
-}
-
 export type Comment = { start: number; end: number; body: string; bodyStart: number };
 
 /** Every HTML comment in `chunk` that is NOT inside a fenced code block, in order, inline ones included: the

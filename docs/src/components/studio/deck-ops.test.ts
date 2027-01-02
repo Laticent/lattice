@@ -87,6 +87,13 @@ describe('deck-ops — structural slide editing', () => {
 });
 
 describe('replaceSlide — changes one slide and no other byte', () => {
+	it('adds below a slide after the spaces that end its last line, where someone can be typing', () => {
+		const typing = (end: string) => `# A\n\nand ${end}`;
+		for (const end of ['', '\n\n---\n\n# B\n']) expect(replaceSlide(typing(end), 0, '# A\n\nand\n\n<!-- @say{x} -->').source).toBe(typing(`\n\n<!-- @say{x} -->${end}`));
+		// An edit of the slide's own text leaves them, as before.
+		expect(replaceSlide(typing('\n\n---\n\n# B\n'), 0, '# A\n\nor').source).toBe('# A\n\nor \n\n---\n\n# B\n');
+	});
+
 	// A Slide-panel edit used to rejoin the whole deck, which dropped the final newline: the edit then also touched the
 	// LAST byte, the focus hub mapped the caret through one span reaching the end, and the preview jumped to the last slide.
 	const AUTHORED = '---\ntitle: X\n---\n\n<!-- @meta{layout=image, class=statement image-card-clear} -->\n\n## A\n\n---\n\n## B\n\n\n---\n## C\n\nlast line\n';

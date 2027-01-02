@@ -138,11 +138,9 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 	const h = section.offsetHeight;
 	if (!w || !h) return null;
 	try {
-		const [{ captureSlideCanvas }, { readDataUri }, { settleSlideDraw }, { isWebKit }] = await Promise.all([
+		const [{ captureSlideCanvas }, { readDataUri }] = await Promise.all([
 			import('../../../../lib/core/slide-camera.mjs'),
 			import('./export/studio-data-uri.js'),
-			import('./export/settled-canvas.js'),
-			import('./local-quota'),
 		]);
 		const fonts = await embedCssFor(section);
 		if (fonts === null) return null;
@@ -153,8 +151,7 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 		const dpr = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 		// `face: 'screen'`: the picture the live tile shows. `hostFamilies`: the sheet carries every face this slide draws,
 		// so the camera leaves out the page's vendored rules for those families, as the chat's one-slide look does
-		// (deck-export.js `rasterizeSlidePreview`). `settle`: WebKit decodes a picture nested in the slide's SVG only
-		// after the first draw (settled-canvas.js). The picture carries only the rules that can reach this slide, not the
+		// (deck-export.js `rasterizeSlidePreview`). The picture carries only the rules that can reach this slide, not the
 		// frame's whole engine sheet (about 1.5 MB), the camera's default: a poster took 172 to 180 ms in Chromium with the whole sheet and
 		// 35 to 43 ms with this, against 47 ms with html-to-image (#4067; the same picture on every gallery slide).
 		let missing = false;
@@ -164,12 +161,10 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 			fontCss: fonts.css,
 			hostFamilies: fonts.vendored,
 			toDataUri: readDataUri,
-			onImageError: (url: string) => {
-				if (drawnBySlide(section, url)) missing = true;
+			// A picture that was read but that the browser never drew is the same hole in the live tile, so the still is kept.
+			onImageError: (url: string, err?: unknown) => {
+				if (!(err as { undrawn?: boolean } | undefined)?.undrawn && drawnBySlide(section, url)) missing = true;
 			},
-			settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide),
-			// WebKit does not give the memory back sooner for it (deck-export.js `shotPlan`).
-			freeEarly: !isWebKit(),
 		});
 		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
 		performance.measure('feybon-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });

@@ -22,6 +22,7 @@ import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
+import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
 import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, onObjectsDrawn, onObjectsRepaint, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
 import { insertLineBreak } from '@/lib/compose/line-break-command';
@@ -36,6 +37,7 @@ import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
+import { slideChange } from '@/lib/compose/slide-change';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
@@ -43,13 +45,14 @@ import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, 
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { afterFirstLayout } from '@/lib/first-layout';
+import type { Outline } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
 import type { ReadingLayout } from '@/lib/reading-follow';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
+import { type Anchor, holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
 import { titleFallback, titleGuess } from '../../../../lib/authoring/title-guess.mjs';
 import { readEditMarker } from '../../../../lib/core/cell-marker-edit.mjs';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
@@ -60,6 +63,7 @@ import { FormatMoreMenu } from './FormatMoreMenu';
 import { InsertControls } from './InsertControls';
 import { imageNodeView, pictureUrlNow } from './image-node-view';
 import type { LinkEdit } from './LinkPanel';
+import type { Known } from './live/text-carry';
 import { applyOnto } from './live/text-rebase';
 import { type MarkerEdit, MarkerPicker } from './MarkerPicker';
 import type { BeginPanelSession, PanelEditSession } from './panel-session';
@@ -617,7 +621,7 @@ const paneKey = new PluginKey<DecorationSet>('cs-panes');
 
 /** What the layout menu (LayoutMenu.tsx, rendered by StudioShell) needs to open for one slide: which slide, and the
  *  pill button to anchor a popover to. The menu reads the rest through the handle (`layoutOf`). */
-export type LayoutRequest = { slideIndex: number; anchor: HTMLElement };
+export type LayoutRequest = { slideIndex: number; /** The slide itself, as in `PaneRequest`. */ slide?: HeldSlide; anchor: HTMLElement };
 
 /** A pick from the pane gallery: the component, its look's modifiers, and its gallery skeleton
  *  when the pane starts fresh (null when it keeps its text). */
@@ -627,6 +631,8 @@ export type PanePick = { cls: string; modifiers: string[]; skeleton: string | nu
  *  candidate would do to the pane's content. StudioShell renders the gallery; Compose applies the pick. */
 export type PaneRequest = {
 	slideIndex: number;
+	/** The slide itself: a co-editor can move it to another number, copy it, or delete it. */
+	slide?: HeldSlide;
 	paneIndex: number;
 	/** "Left pane", "Bottom pane" — the gallery's heading. */
 	where: string;
@@ -2169,6 +2175,10 @@ function textOffsetToPos(block: PMNode, offset: number): number {
 	return pos;
 }
 
+/** What a note's field shows once `typed` is written as `written`. The spaces and line breaks at its end stay: the next word may be on its way
+ *  (a note is also written while the phone turns). */
+const afterWrite = (typed: string, written: string) => written.trimEnd() + typed.slice(typed.trimEnd().length);
+
 /** Build the shared panel for an open comment: its words, read-only, plus the one control that
  *  removes it. Removal is a SECOND deliberate act inside a panel the author chose to open —
  *  reading a note must never arm a delete (see `stopEvent` on CommentView). */
@@ -2319,10 +2329,11 @@ function buildCommentPanel(view: EditorView, node: PMNode, pos: number, locked: 
 			original = editable(next, open.at);
 			// The field shows what is now written, read the same way it was on opening. Words indented further than the note's hanging indent
 			// become part of it; leaving the typed form in the field would put that indent back again on every later write.
-			if (field.value !== original) {
-				const at = Math.min(field.selectionStart ?? original.length, original.length);
-				field.value = original;
-				typed = original;
+			const shown = afterWrite(field.value, original);
+			if (field.value !== shown) {
+				const at = Math.min(field.selectionStart ?? shown.length, shown.length);
+				field.value = shown;
+				typed = shown;
 				field.setSelectionRange(at, at);
 			}
 		};
@@ -3002,6 +3013,8 @@ export type ComposeHandle = {
 	undoPane: (token: unknown) => boolean;
 	/** The layout menu's reading of slide `index`: the component it holds, a fit test for every other one (whether it would keep
 	 *  the slide's text), and the slide as it stands, to put back on Undo. Null when the slide is gone or locked. */
+	/** The number `slide` has in Compose, which can trail the Studio (a co-editor's change waits while a note is written). -1: it is not there. */
+	slideAt: (slide: HeldSlide) => number;
 	layoutOf: (index: number) => { current: string; fit: (cls: string) => 'keeps' | 'fresh'; original: unknown } | null;
 	/** Give slide `index` a layout (slide-layout.ts `applySlideLayout`), as its own history step: its class `tokens`, and, when
 	 *  `skeleton` is set, that component's starter in place of the slide's body. False when nothing changed. */
@@ -3232,7 +3245,13 @@ function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+/** What a change Compose emits says about itself. */
+export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; /** The slide it put in, took out or moved. */ known?: Known };
+
+/** A slide's top 8px under the pane's: where `revealSlide` puts it, and the place it names in a collapsed pane. */
+const framedAt = (slide: Node | null): Anchor | undefined => (slide instanceof Element ? { el: slide, offset: 8 } : undefined);
+
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3248,6 +3267,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// `afterFirstLayout`, which waits once: a deck switched while the pane is hidden brings a new document to wait for.
 	const visibleRef = React.useRef(visible);
 	visibleRef.current = visible;
+	/** Frame the new view's slide again once the end room is measured (set where the view is built, below). */
+	const reframeRef = React.useRef<(() => void) | null>(null);
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
@@ -3265,6 +3286,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		let frame = 0;
 		const write = () => {
 			frame = 0;
+			if (!host.clientHeight) return; // collapsed: no height to measure against
+			setRoom();
+			// A new view was framed before this room was there, and could not scroll its slide to the top.
+			const reframe = reframeRef.current;
+			reframeRef.current = null;
+			reframe?.();
+		};
+		const setRoom = () => {
 			let r = 0;
 			if (pm && last) {
 				const lb = last.getBoundingClientRect();
@@ -3302,7 +3331,15 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (!visibleRef.current && (taken || !last)) return;
 			if (!frame) frame = requestAnimationFrame(write);
 		};
-		const ro = new ResizeObserver(measure);
+		// A collapsed editor shown again: its last measure was of a pane squeezed to a strip on its way out. Measured before this
+		// frame paints, and before the width anchor (its observer comes after this one) scrolls the last slide back to its place.
+		let away = false;
+		const ro = new ResizeObserver(() => {
+			measure();
+			const shown = host.clientHeight > 0;
+			if (shown && away && room >= 0) setRoom();
+			away = !shown;
+		});
 		const mo = new MutationObserver(measure);
 		ro.observe(host);
 		mo.observe(host, { childList: true });
@@ -3319,7 +3356,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// then belongs to the next deck. Null the rest of the time.
 	const onRetireRef = React.useRef(onRetire);
 	onRetireRef.current = onRetire;
-	const retiringRef = React.useRef<((src: string, meta?: { close?: boolean }) => void) | null>(null);
+	const retiringRef = React.useRef<((src: string, meta: ComposeChangeMeta | undefined, on: string) => void) | null>(null);
 	const onCloseGroupRef = React.useRef(onCloseGroup);
 	onCloseGroupRef.current = onCloseGroup;
 	// The baseline advance of the history transaction being dispatched (applyHistory).
@@ -3362,6 +3399,22 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// document says, so each local emit in the meantime (the composed text, the note's words) is moved onto the held change
 	// instead of replacing it. The other writer's words are never dropped.
 	const holdRef = React.useRef<{ base: string; refused?: boolean } | null>(null);
+	// THE INDEX OF THE SLIDES COMPOSE SHOWS. While a co-editor's change is held back, the Studio's index is ahead of these
+	// slides, and a number from it would be another slide here.
+	const deckRef = React.useRef(deck);
+	const deckShownRef = React.useRef(deck);
+	const deckShown = React.useCallback(() => {
+		if (!holdRef.current && deckRef.current?.source === lastEmittedRef.current) deckShownRef.current = deckRef.current;
+		return deckShownRef.current;
+	}, []);
+	const paneSlideRef = React.useRef<HeldSlide | undefined>(undefined);
+	deckShown();
+	deckRef.current = deck;
+	if (deck && paneSlideRef.current) heldAt(paneSlideRef.current, deck);
+	const slideAt = React.useCallback((slide: HeldSlide) => {
+		const now = deckShown();
+		return now ? heldAt(slide, now) : -1;
+	}, [deckShown]);
 	// Apply a held outside change once no composition is open (assigned below, beside `resyncFrom`).
 	const settleHoldRef = React.useRef<() => void>(() => {});
 	const [failed, setFailed] = React.useState(false);
@@ -3644,9 +3697,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		},
 		applyPane(req: PaneRequest, pick: PanePick) {
 			const v = viewRef.current;
-			if (!v || req.slideIndex >= v.state.doc.childCount) return null;
+			if (!v) return null;
+			const at = req.slide ? slideAt(req.slide) : req.slideIndex;
+			if (at < 0 || at >= v.state.doc.childCount) {
+				notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
+				return null;
+			}
 			let slidePos = 0;
-			for (let i = 0; i < req.slideIndex; i++) slidePos += v.state.doc.child(i).nodeSize;
+			for (let i = 0; i < at; i++) slidePos += v.state.doc.child(i).nodeSize;
 			// The starter keeps a closing blockquote only for a component that reads one as its own
 			// (quote, redline); anywhere else it would become a second Key Insight for the slide.
 			const keepQuote = (paneNeedsRef.current?.[pick.cls]?.slots || []).some((sel) => sel.includes('blockquote'));
@@ -3673,6 +3731,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				},
 			);
 		},
+		slideAt,
 		layoutOf(index: number) {
 			const v = viewRef.current;
 			if (!v || index < 0 || index >= v.state.doc.childCount) return null;
@@ -3682,6 +3741,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		},
 		applyLayout(index: number, choice: { tokens: string[]; skeleton: string | null }) {
 			const v = viewRef.current;
+			if (index < 0) notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
 			if (!v || index < 0 || index >= v.state.doc.childCount || !choice.tokens.length) return false;
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
@@ -3748,6 +3808,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (index < 0 || index >= doc.childCount) return;
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
+			// For a collapsed pane, which cannot scroll until it is shown. The slide's top, even when the caret is lower.
+			const place = framedAt(v.nodeDOM(pos));
 			// An undo already put the caret where its change was; when that is inside this slide, leave it.
 			if (opts?.keepCaret && v.state.selection.$head.depth >= 1 && v.state.selection.$head.index(0) === index) {
 				lastSlideRef.current = index;
@@ -3761,7 +3823,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 					// No layout (a hidden pane): nothing to scroll.
 				}
 				if (opts.focus) focusInPlace(v);
-				anchorRef.current?.moved();
+				anchorRef.current?.moved(place);
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3795,7 +3857,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			}
 			if (opts?.focus) focusInPlace(v);
 			// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
-			anchorRef.current?.moved();
+			anchorRef.current?.moved(place);
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -3822,7 +3884,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				anchorRef.current?.moved();
 			}
 		},
-	}), []);
+	}), [slideAt]);
 
 	// The mobile shell (coarse pointer / ≤699px) drives the TYPING-MODE chrome collapse: when the
 	// software keyboard is up, the shell's top bands collapse for a full writing surface.
@@ -3917,9 +3979,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	const panelOpenRef = React.useRef<{ label: string } | null>(null);
 	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
 	 *  its label and toast words), or nothing for ordinary typing. */
-	const emitMeta = (tr: Transaction): { close?: boolean; label?: string; undo?: string; origin?: string } | undefined => {
+	const emitMeta = (tr: Transaction, known?: Known): ComposeChangeMeta | undefined => {
 		const open = panelOpenRef.current;
 		if (open) return { label: open.label, origin: 'panel' };
+		if (known) return { ...emitMeta(tr), known };
 		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
 	};
 	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
@@ -3972,8 +4035,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const at = getPos();
 		const opener = onOpenLayoutMenuRef.current;
 		if (!v || at === undefined || !opener) return;
-		opener({ slideIndex: v.state.doc.resolve(at).index(0), anchor });
-	}, []);
+		const slideIndex = v.state.doc.resolve(at).index(0);
+		opener({ slideIndex, slide: holdSlide(deckShown(), slideIndex, deckRef.current), anchor });
+	}, [deckShown]);
 	const openPane = React.useCallback<PaneOpen>((getPos, paneIndex) => {
 		const v = viewRef.current;
 		const at = getPos();
@@ -3991,8 +4055,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// the gallery shows what the slide says, and lint:deck already names the misfit.
 		if (!choices.includes(pane.cls)) choices.push(pane.cls);
 		const fitOf = paneFit(slide, info, paneIndex, paneNeedsRef.current || {}, document);
-		opener({ slideIndex, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
-	}, []);
+		paneSlideRef.current = holdSlide(deckShown(), slideIndex, deckRef.current);
+		opener({ slideIndex, slide: paneSlideRef.current, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
+	}, [deckShown]);
 	// The live source, for the door's fallback (the tag this deck already uses most) and
 	// for the picker's "In this deck" group. A ref, not a dep: the NodeView factory is
 	// constructed once per deck and must not be rebuilt on every keystroke.
@@ -4365,6 +4430,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		try {
 			const doc = deckToDoc(source);
 			baselineRef.current = initBaseline(doc);
+			lastEmittedRef.current = source; // this view starts from `source`, not from the last deck's text
 			setBlank(isBlankDeck(source));
 			// A NEW VIEW FOLLOWS THE FOCUS; it does not announce its own caret (the Markdown editor's rule, Editor.tsx). A view built
 			// after a round trip through Source, or on a phone when the Compose pane comes back, started at the top of the deck, and
@@ -4459,22 +4525,23 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 						if (hold && held != null) {
 							const merged = applyOnto(hold.base, src, held);
 							if (merged == null) {
-								if (!hold.refused) notify("Your change clashed with another edit and wasn't applied.", { tone: 'error' });
+								if (!hold.refused) notify("Your change clashed with another edit. Check and try again.", { tone: 'error' });
 								hold.refused = true;
 							} else {
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr));
+								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr), held);
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
 						} else {
 							pendingResyncRef.current = null;
 							holdRef.current = null;
+							const on = lastEmittedRef.current;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr));
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr, slideChange(prevDoc, next.doc)), on);
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.
@@ -4580,6 +4647,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			const at = mountAt;
 			const host = hostRef.current;
 			if (at && at.slide >= 0 && (at.slide > 0 || !!at.line) && at.slide < view.state.doc.childCount && host) {
+				let reframed = false;
 				const frame = () => {
 					// The slide the caret is on NOW, not the one at the mount: a pick, an edit above it or a rebuild may have moved
 					// the caret before a hidden or collapsed pane is framed.
@@ -4590,6 +4658,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 					const box = host.getBoundingClientRect();
 					if (!node?.getBoundingClientRect || !box.height) return false;
 					host.scrollTop += node.getBoundingClientRect().top - box.top - 8;
+					// Short of the top: the end room is not measured yet. Once more when it is, and only once.
+					if (!reframed && node.getBoundingClientRect().top - box.top > 8.5) {
+						reframeRef.current = () => void frame();
+						reframed = true;
+					}
 					// The CARET, when the author left it lower in the slide than one screen shows (a long slide, a phone): bring it
 					// a third of the way down, so the place they come back to is on screen, not just the slide's top.
 					try {
@@ -4607,7 +4680,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				// The reading watch and the width anchor below wait the same way (`afterFirstLayout`).
 				if ((!visible && observed) || (!frame() && observed)) {
 					frameObserver = new ResizeObserver(() => {
-						if (frame()) frameObserver?.disconnect();
+						if (!frame()) return;
+						frameObserver?.disconnect();
+						// This is the place to hold, caret included, over one a reveal named while the pane was hidden.
+						anchorRef.current?.moved();
 					});
 					frameObserver.observe(host);
 				}
@@ -4653,13 +4729,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		return () => {
 			stopReading?.();
 			frameObserver?.disconnect();
+			reframeRef.current = null;
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
 			// `resetKey` is the deck this effect built the view for. The emit baseline is restored after, because the next deck's view does not share it.
 			const field = view.dom.querySelector('.cs-comment-field');
 			if (field && onRetireRef.current) {
 				const emitted = lastEmittedRef.current;
-				retiringRef.current = (src) => onRetireRef.current?.(src, resetKey);
+				retiringRef.current = (src, _meta, on) => onRetireRef.current?.(src, resetKey, on);
 				try {
 					field.dispatchEvent(new CustomEvent('cs-note-commit', { detail: { dirty: false } }));
 				} catch (e) {
@@ -5001,7 +5078,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			<textarea
 				className={cn('h-full w-full resize-none border-none bg-[var(--bg)] p-4 font-mono text-[13px] text-[var(--text-body)] outline-none', className)}
 				value={source}
-				onChange={(e) => onChange(e.target.value)}
+				onChange={(e) => onChange(e.target.value, undefined, source)}
 				spellCheck={false}
 				aria-label="Deck source"
 			/>

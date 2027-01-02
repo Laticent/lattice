@@ -44,13 +44,16 @@
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 /* Lucide "menu" glyph, masked so it inherits the button color / hover.
- * Token defined in landing.css :root (loaded alongside this file). */
+ * Token defined in landing.css :root (loaded alongside this file).
+ * preserve-parent-color: forced colors would repaint this background as the page's ground and
+ * hide the glyph (see `.ico`, landing.css). */
 .cnav-toggle-bars {
 	width: 1.05em;
 	height: 1.05em;
 	background: currentColor;
 	-webkit-mask: var(--icon-menu) center / contain no-repeat;
 	mask: var(--icon-menu) center / contain no-repeat;
+	forced-color-adjust: preserve-parent-color;
 }
 
 /* ── Layout: left nav | main ────────────────────────────────────────────── */

@@ -18,6 +18,8 @@
 /* Topbar chrome glyphs (menu / moon / sun) — shared with the Starlight docs
  * skin (feybon.css) so the two topbars can't drift. See chrome-icons.css. */
 @import './chrome-icons.css';
+/* The logo's name (components/site/BrandLockup.tsx). */
+@import './brand-name.generated.css';
 /* Tailwind v4 + the shadcn ↔ Feybon token bridge (Preflight OFF, scoped to
  * `.lx-ui` island roots). landing.css is imported by every standalone page, so
  * this loads Tailwind site-wide for the React islands. See tailwind.css. */
@@ -83,7 +85,10 @@
 
 /* .ico — site-wide inline icon. Drop <span class="ico ico-NAME"> anywhere and it
  * paints a Lucide glyph in the current text color via a mask, so it tracks the
- * palette + light/dark like the toggles. Mark it aria-hidden when decorative. */
+ * palette + light/dark like the toggles. Mark it aria-hidden when decorative.
+ * High contrast (forced colors) repaints every background as the page's ground, which hid
+ * the glyph: preserve-parent-color keeps it in the forced color of the words beside it,
+ * as the sidebar's arrow does (SidebarSublist.astro). */
 .ico {
 	display: inline-block;
 	width: 1em;
@@ -92,6 +97,7 @@
 	background: currentColor;
 	-webkit-mask: var(--ico) center / contain no-repeat;
 	mask: var(--ico) center / contain no-repeat;
+	forced-color-adjust: preserve-parent-color;
 }
 .ico-arrow-right { --ico: var(--icon-arrow-right); }
 .ico-arrow-left { --ico: var(--icon-arrow-left); }
@@ -255,6 +261,14 @@ h3 {
 	line-height: 1.08;
 	margin: 0;
 }
+/* A title that ends in "…" hides what its box does not hold, and the line above is lower than the font: the tails of g, p
+   and y were cut by up to 0.11em. The box grows over them, and the equal negative margin leaves the layout as it was. */
+h1.truncate,
+h2.truncate,
+h3.truncate {
+	padding-block: 0.15em;
+	margin-block: -0.15em;
+}
 /* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
    narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this
    unlayered h2 rule beats any Tailwind class on the element. */
@@ -277,24 +291,7 @@ code {
 .brand {
 	display: inline-flex;
 	align-items: center;
-	gap: 10px;
 	text-decoration: none;
-}
-.brand-logo {
-	display: block;
-	height: 30px;
-	width: auto;
-}
-.foot .brand-logo {
-	height: 26px;
-	width: auto;
-}
-.brand-mark {
-	font-family: var(--font-display);
-	font-weight: 700;
-	font-size: 22px;
-	color: var(--text-heading);
-	letter-spacing: -0.01em;
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
@@ -308,9 +305,6 @@ code {
 	flex-wrap: wrap;
 	gap: 16px 32px;
 	align-items: center;
-}
-.foot .brand-mark {
-	font-size: 18px;
 }
 .foot nav {
 	display: flex;
@@ -464,7 +458,9 @@ html[data-device-tier='lite'] *::after {
 .st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
 .st-rooms a { font-weight: 600; color: var(--accent); }
 /* The footer's doors: three FAQ answers, the developer door, the Feybon Studio Desktop waitlist. */
-.st-footdoors { display: grid; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
+/* One column no wider than the page: left to size itself, the track took the email field's full
+ * width, and the footer scrolled sideways in a window narrower than the field and its button. */
+.st-footdoors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
 .st-footdoors + .foot-inner { padding-top: 28px; }
 .st-quiet { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 14px; color: var(--text-muted); }
 .st-quiet a { font-weight: 600; color: var(--accent); }
@@ -599,6 +595,8 @@ html[data-device-tier='lite'] *::after {
 	font-size: 11.5px;
 	color: var(--text-muted);
 }
+/* A control in the caption bar (LiveFrame `tools`): the Thursday scene's layout switch. */
+.live-frame-tools { display: flex; flex: none; align-items: center; min-width: 0; }
 .live-frame-expand {
 	display: grid;
 	flex: none;
@@ -627,6 +625,22 @@ html[data-device-tier='lite'] *::after {
 .live-frame-body { position: relative; padding: 12px; }
 .live-frame-zoom { position: absolute; inset: 12px; z-index: 2; cursor: zoom-in; }
 .live-frame-zoom-tile { inset: 0; }
+/* A slide that could not be drawn has a card that says so, with a Retry button (DeckPreview.tsx `nacre-failed`).
+ * Nothing may lie over it. The tap layer covers the slide, so it would take the press and open the expand dialog
+ * instead; the loading placeholder is painted after the card, so it would hide the words and the button. With
+ * nothing to expand and nothing on its way, both go. A failed card in a layout not on show takes nothing: the slide
+ * on show still opens. */
+.live-frame :has(.nacre-failed:not(.ds-layer:not([data-on]) *)) > .live-frame-zoom { display: none; }
+:is(.live-frame, .slide-zoom) .live-host:has(> .nacre-failed)::after { content: none; }
+/* A box too short for the words and the button (the venue scene's two halves on a phone) shows the button. A screen
+ * reader still gets the words. The short bar form of the card takes its height from its words, so it stays out. */
+.live-host > .nacre-failed:not(.nacre-failed--bar) { container-type: size; }
+@container (max-height: 100px) {
+	.live-host > .nacre-failed > .nacre-failed__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* The close's screens are decoration, out of the reading order (CloseScreens.tsx): they keep the placeholder, and
+ * the card behind it goes, or the keyboard would stop at a button nobody can see. */
+.cl-glass .nacre-failed { display: none; }
 /* The expand dialog's zoom surface (SlideExpandDialog): the slide's iframe takes no pointer
  * events, so a pinch or a drag reaches the zoom surface, not the slide's own document. */
 .slide-zoom iframe { pointer-events: none; }
@@ -641,6 +655,78 @@ html[data-device-tier='lite'] *::after {
 @media (prefers-reduced-motion: reduce) {
 	.live-frame-expand { transition: none; }
 	.live-frame-expand:active { transform: none; }
+}
+
+/* The Thursday scene's slide in three layouts (sections.tsx `MemoToSlide`, DesignDemo.tsx). The page
+ * renders the whole frame: the caption bar with the switch in it, and a 16:9 stage. The island
+ * draws the chosen slide on the stage, then stacks the other two behind it; only the chosen one
+ * shows, so a switch loads nothing and moves nothing (no transition: it answers a press, and an
+ * arrow key, at once; engineering/motion.md §2).
+ * The switch is three native radios, like the hero's pause control: a real input under a drawn
+ * label. The input covers its label, so a click, a tap and the keyboard all reach the browser's own
+ * radio: one tab stop, arrows move the choice, and it is announced as one of three. */
+.ds-frame { container-type: inline-size; }
+.ds-pick { display: flex; align-items: center; gap: 6px; }
+.ds-opt { position: relative; display: flex; }
+.ds-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ds-opt span { display: grid; flex: 1; place-items: center; min-height: 30px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--text-muted); white-space: nowrap; }
+/* The chosen one: an accent border twice as thick, on a wash. Thickness, so the choice does not rest on color alone. */
+.ds-opt input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+/* The ring, for a keyboard. `[data-keys]` is the island saying an arrow key moved the choice, which WebKit
+ * does not count as keyboard focus (DesignDemo.tsx); `:where` keeps the two selectors at one weight. */
+.ds-opt input:focus-visible + span,
+:where(.ds-frame[data-keys]) .ds-opt input:focus + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) {
+	.ds-opt input:not(:checked):hover + span { color: var(--text-heading); }
+}
+@media (pointer: coarse) {
+	.ds-opt span { min-height: 44px; }
+}
+/* High contrast repaints every border and fill alike and drops shadows, so the chosen radio takes the system's own selection colors. */
+@media (forced-colors: active) {
+	.ds-opt input:checked + span { forced-color-adjust: none; border-color: Highlight; box-shadow: none; background: Highlight; color: HighlightText; }
+	/* Its ring would keep the palette's accent (the line above opts the label out of forced colors). */
+	.ds-opt input:checked:focus + span { outline-color: CanvasText; }
+}
+/* Until the first slide is in, with JavaScript off, and when a script or the slide never arrives, the
+ * frame has no slide to switch or expand. The switch and the button keep their space, hidden, so
+ * nothing moves when they show, and the frame never offers a control that would do nothing. */
+.ds-frame:not([data-ready]) :is(.live-frame-tools, .live-frame-expand) { visibility: hidden; }
+.ds-frame:not([data-ready]) .live-frame-zoom { display: none; }
+/* A narrow frame (a phone) keeps one row, so the page grows no taller: the caption drops its end, the pills are drawn
+ * smaller, and Expand is its icon alone. What a finger presses stays 44 px each way: the input fills its label. */
+@container (max-width: 479px) {
+	.ds-frame .live-frame-bar { gap: 6px; padding: 0 2px 0 14px; }
+	.ds-frame .live-frame-title { flex: 1 0 auto; }
+	.live-frame-rest { display: none; }
+	.ds-pick { gap: 4px; }
+	.ds-opt { min-width: 44px; min-height: 44px; align-items: center; }
+	.ds-frame .ds-opt span { min-height: 34px; padding: 4px 9px; }
+	.ds-frame .live-frame-expand { display: grid; width: 44px; height: 44px; padding: 0; }
+	.ds-frame .live-frame-expand::before { content: none; }
+}
+@container (max-width: 299px) {
+	.ds-frame .live-frame-bar { gap: 4px; padding-left: 10px; }
+	.ds-frame .ds-opt span { padding: 4px 6px; }
+}
+.ds-stage { position: relative; aspect-ratio: 16 / 9; }
+.ds-layer { position: absolute; inset: 0; opacity: 0; }
+.ds-layer[data-on] { z-index: 1; opacity: 1; }
+/* Under the live slide, from the page's own HTML: the hero's drawing of the same slide, at rest. The layers above
+ * it stay out of sight until the first slide is in. So a slow line, JavaScript off, a script or a slide that never
+ * arrives, and a printed page all keep a slide in the frame. */
+.ds-still { position: absolute; inset: 0; container-type: inline-size; }
+.ds-still .wt-slide { height: 100%; }
+.ds-still .wt-st { font-size: max(12px, 4cqi); }
+.ds-still .wt-ax { font-size: max(8px, 2.1cqi); }
+.ds-still *, .ds-still *::after { animation: none; }
+.ds-frame[data-ready] .ds-still,
+.ds-frame:not([data-ready]) :is(.ds-layer, .ds-stage [aria-busy]) { visibility: hidden; }
+/* A slide's own frame turns itself visible before the slide is in, so its layer is see-through until then. */
+.ds-frame:not([data-ready]) .ds-layer { opacity: 0; }
+/* With JavaScript off the switch will never show, so its place in the row goes too. */
+@media (scripting: none) {
+	.ds-frame .live-frame-tools { display: none; }
 }
 
 /* Hero walkthrough (components/landing/HeroWalkthrough.tsx): a line drawing of the Studio that plays
@@ -788,15 +874,6 @@ html[data-device-tier='lite'] *::after {
 	@container (min-width: 461px) {
 		.wt-ptr { display: block; animation-name: wt-ptr; }
 	}
-}
-/* The memo scene's "after" (sections.tsx MemoToSlide): the hero's slide at rest, alone in its window.
- * After the animation rules, which it switches off. */
-.wt-still .wt-win *, .wt-still .wt-win *::after { animation: none; }
-.wt-still .wt-body { grid-template-columns: minmax(0, 1fr); }
-.wt-still .wt-pv { grid-column: 1; border: 0; padding-bottom: 14px; }
-@media (min-width: 1024px) {
-	.wt-still .wt-st { font-size: 22px; }
-	.wt-still .wt-ax { font-size: 12px; }
 }
 /* The story, as fractions of 12 s: 1 Write 0–40% (the slide keeps up as each line lands: row N's line,
  * bar and label start at 13% + 4% per row), 2 Assistant 42–68%, 3 the room 70–94%, then back to the

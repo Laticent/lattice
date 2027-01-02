@@ -266,6 +266,7 @@
 /libraries/vetrina/learn/
 /model/concepts/
 /model/form-model/
+/news/
 /ordito/
 /overview/
 /pentimento/

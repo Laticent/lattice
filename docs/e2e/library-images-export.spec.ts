@@ -193,7 +193,7 @@ onEveryEngine('@smoke the PDF export draws the photo on the page, and does not r
 });
 
 // On every engine, WebKit included: WebKit decodes a slide's pictures only after the first draw, and the
-// PowerPoint capture used to ship that first draw, with no picture and no warning. settled-canvas.js waits.
+// PowerPoint capture used to ship that first draw, with no picture and no warning. lib/core/whole-draw.mjs draws until every picture is there.
 onEveryEngine('@smoke the PowerPoint export carries the photo, and does not report a missing image', async ({ page }) => {
 	// The capture's own account of every image it counted as lost: which address, and which path counted it.
 	const exportLog: string[] = [];

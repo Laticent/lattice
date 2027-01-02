@@ -1,6 +1,7 @@
 import {
 	ChevronDown, FileSliders, FileText, Gauge, History, ListChecks, Menu as MenuIcon, MoreHorizontal, PanelLeftClose, PanelRightClose, Play, Redo2, Search, Shapes, Share2, SlidersHorizontal, TextSearch, Undo2,
 } from 'lucide-react';
+import { BrandName } from '@/components/site/BrandLockup';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Separator } from '@/components/ui/separator';
@@ -41,7 +42,8 @@ import { LENSES } from './lens-picker';
  * 2. IT MUST NOT READ AS LIVE. The shell layer is `pointer-events:none`, so a control here
  *    can be tapped and do nothing. `aria-hidden` on the container keeps it out of the
  *    accessibility tree, `inert`-like opacity keeps it visibly not-yet-ready, and nothing
- *    here carries a handler (the props are no-ops).
+ *    here carries a handler (the props are no-ops). A tap on a button is not lost: the page
+ *    keeps it and the app acts on it (early-press.ts), by the button's name.
  *
  * The stop-dependent variants are chosen by the seed in `studio.astro`, which resolves the
  * stored posture pre-paint and stamps `data-ssr-stop` on `<html>`; the CSS in that page
@@ -62,7 +64,7 @@ function ActionBar() {
 			))}
 			<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active onClick={NOOP}><PreviewIcon className="size-[17px]" /></BarIcon>
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-			<BarIcon variant="bar" label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" onClick={NOOP}><Gauge className="size-[17px]" /></BarIcon>
+			<BarIcon variant="bar" label="Toggle Coach" hint="Coach — rule-based deck check" caption="Coach" onClick={NOOP}><Gauge className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" onClick={NOOP}><ChatIcon className="size-[17px]" /></BarIcon>
 			<BarIcon variant="bar" label="Slide & deck" hint="Slide & deck settings" caption="Deck" onClick={NOOP}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 			<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
@@ -192,13 +194,15 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 				    not one, because the app draws two and the parity matrix compares SETS. */}
 				<div className="flex shrink-0 items-center gap-0.5">
 					{/* The app's `BRAND_BOX` minus its hover/focus states, which a pre-paint shell can
-					    never be in — the BOX is what the parity matrix compares. */}
-					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:px-1.5">
-						<FeybonMark mode="light" className="size-7 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 ssr-mark-dark" />
+					    never be in — the BOX is what the parity matrix compares.
+					    `max-[1100px]` because Tailwind sorts `sm:` (rem) after `min-[1100px]:` (px), so
+					    a plain `sm:px-1.5` would win at desktop and set the name 7px too far right. */}
+					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:pl-1.5 sm:max-[1100px]:pr-1.5 min-[1100px]:pr-[2.5px]">
+						<FeybonMark mode="light" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 min-[1100px]:h-[25px] min-[1100px]:w-6 ssr-mark-dark" />
 					</a>
-					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:px-1.5">
+					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:pr-1.5 sm:max-[1100px]:pl-1.5 min-[1100px]:pl-[2.5px]">
 						{/* The wordmark rides the launcher only at !compact. */}
-						<span className="hidden font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)] min-[1100px]:inline" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>
+						<BrandName cap={15.14} height={27} className="hidden text-[var(--text-heading)] min-[1100px]:block" />
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</div>
@@ -439,7 +443,7 @@ export function StudioPreviewBarSkeleton() {
 			    `studio-shell-parity`, which enumerates `button, a[href], input, select, [role]`:
 			    the app's control was in the set and the shell's was not, so widening that spec's
 			    roots to this band would have reported a missing control that is in fact drawn. */}
-			<button type="button" aria-label={`Reader view: ${LENSES[0].label}`} className="inline-flex min-h-[calc(1lh_+_0.25rem_+_2px)] min-w-0 shrink items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-sans text-[12px] font-semibold normal-case tracking-normal text-foreground"><FileText className="size-3.5 shrink-0" />{/* The label is the FULL-DECK lens's own name, and at boot it always is
+			<button type="button" data-ssr-demo="reader-view" aria-label={`Reader view: ${LENSES[0].label}`} className="inline-flex min-h-[calc(1lh_+_0.25rem_+_2px)] min-w-0 shrink items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-sans text-[12px] font-semibold normal-case tracking-normal text-foreground"><FileText className="size-3.5 shrink-0" />{/* The label is the FULL-DECK lens's own name, and at boot it always is
 			    that one: the active lens is not persisted, so every load starts on `full`. So the
 			    shell draws the real string from `LENSES[0].label` — the same constant the app's
 			    picker renders — rather than reserving a guessed width for it. It was

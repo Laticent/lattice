@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureSavedSlide, deckSignature, dropStaleSavedSlide, fingerprint, forgetSavedSlide, paintSavedSlide, ruleApplies, SAVED_SLIDE_KEY, type SavedSlide, saveSavedSlide, storeSavedSlide, testableSelector, trimmedCss } from './saved-slide';
 
 // A document with one slide, the shape the preview frame holds.
@@ -264,6 +264,68 @@ describe('paintSavedSlide (the head part)', () => {
 			history.replaceState(null, '', location.pathname);
 		}
 	});
+	describe('on a first visit, with no deck of its own', () => {
+		const first: SavedSlide = { ...record, deckId: 'welcome', slideIndex: 0, sig: 'first', html: '<!doctype html><html style="--slide-edge-k: %K%;"><body><img src="%O%/a.png"><h1>Welcome</h1></body></html>' };
+		// The painter listens on this promise before the test does, so its work is done once this resolves.
+		const settle = async () => void (await window.__studioFirstSlide);
+		beforeEach(() => {
+			sessionStorage.clear();
+			document.body.innerHTML = '<div id="studio-ssr-shell"><div id="ssr-slidebox"></div></div>';
+			window.__studioFirstSlide = Promise.resolve(first);
+		});
+		afterEach(() => {
+			window.__studioFirstSlide = undefined;
+			history.replaceState(null, '', location.pathname);
+		});
+		it("paints the build's copy, with this page's origin and the slide's own width filled in", async () => {
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()?.dataset.sig).toBe('first');
+			expect(painted()?.style.opacity).toBe('0');
+			expect(painted()?.srcdoc).toContain(`src="${location.origin}/a.png"`);
+			expect(painted()?.srcdoc, '100 / the 640px box').toContain('--slide-edge-k: 0.15625;');
+		});
+		it('asks the engine to wait for the editor (studio-boot.ts) beside an editor, never on a phone or without a copy (#4601)', async () => {
+			const root = document.documentElement;
+			try {
+				for (const [bp, address, late] of [['wide', '', '1'], ['mobile', '', undefined], ['wide', '?deck=gallery', undefined]] as const) {
+					delete root.dataset.late;
+					root.dataset.ssrBp = bp;
+					history.replaceState(null, '', `${location.pathname}${address}`);
+					paintSavedSlide(SAVED_SLIDE_KEY);
+					await settle();
+					expect(root.dataset.late, `${bp} ${address}`).toBe(late);
+				}
+			} finally {
+				delete root.dataset.late;
+				delete root.dataset.ssrBp;
+			}
+		});
+		it('paints nothing for a link to another deck', async () => {
+			history.replaceState(null, '', `${location.pathname}?deck=gallery`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()).toBeNull();
+		});
+		it('paints nothing once the app has mounted, or once its shell is gone', async () => {
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			(document.getElementById('studio-ssr-shell') as HTMLElement).dataset.handoff = 'chrome';
+			await settle();
+			expect(painted(), 'the app has mounted').toBeNull();
+			delete (document.getElementById('studio-ssr-shell') as HTMLElement).dataset.handoff;
+			const box = document.getElementById('ssr-slidebox') as HTMLElement;
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			box.remove();
+			await settle();
+			expect(box.childElementCount, 'the shell is gone').toBe(0);
+		});
+		it('never paints it for a visitor with a deck of their own, whose copy may be missing', async () => {
+			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'welcome', slideIndex: 0 }));
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()).toBeNull();
+		});
+	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
@@ -274,9 +336,49 @@ describe('paintSavedSlide (the head part)', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
-		expect(dropStaleSavedSlide('abc')).toBe(false);
+		dropStaleSavedSlide('abc', 2);
+		dropStaleSavedSlide('abc'); // the app does not know its slide yet
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'a current copy was dropped').toBe(true);
 		expect(painted()?.style.opacity).toBe('0');
-		expect(dropStaleSavedSlide('changed')).toBe(true);
+		dropStaleSavedSlide('changed', 2);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
+	});
+	it('claims the title font for the page before the frame that uses it exists (Firefox counts no use in a frame)', () => {
+		const framesThen: number[] = [];
+		const load = vi.fn((_font: string) => {
+			framesThen.push(document.querySelectorAll('iframe').length);
+			return Promise.reject(new Error('offline'));
+		});
+		Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+		try {
+			storeSavedSlide(record);
+			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(load).toHaveBeenCalledWith(expect.stringContaining('Playfair Display'));
+			expect(framesThen).toEqual([0]);
+			expect(painted(), 'and the slide is painted, font or no font').not.toBeNull();
+		} finally {
+			Reflect.deleteProperty(document, 'fonts');
+		}
+	});
+	it('says when the copy is on screen, which the failure rules in studio.astro read', async () => {
+		storeSavedSlide(record);
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(document.documentElement.getAttribute('data-ssr-saved-slide'), 'said to be shown before it was').toBe('');
+		painted()?.dispatchEvent(new Event('load'));
+		await vi.waitFor(() => expect(document.documentElement.getAttribute('data-ssr-saved-slide')).toBe('shown'));
+		expect(painted()?.style.opacity).toBe('1');
+	});
+	it('drops the copy of a slide the author has left, and its fonts arriving late do not bring it back', async () => {
+		storeSavedSlide(record);
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		const copy = painted() as HTMLIFrameElement;
+		dropStaleSavedSlide('abc', 3);
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide')).toBe(false);
+		copy.dispatchEvent(new Event('load'));
+		for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+		expect(copy.style.opacity).toBe('0');
 	});
 });

@@ -156,8 +156,9 @@ npx @laticent/feybon deck.md deck.odp --editable  # real text boxes, fonts embed
 ```
 
 Feybon writes the `.odp` itself, so you do not need LibreOffice to export. The
-editable `.odp` carries the deck's fonts, so it looks the same on any machine
-with LibreOffice Impress.
+editable `.odp` carries the deck's fonts, so letters and numbers look the same on
+any machine with LibreOffice Impress. Emoji and symbols, such as arrows and math
+signs, use that machine's own fonts.
 
 ### Export slides as images
 

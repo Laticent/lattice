@@ -67,17 +67,6 @@ describe('captureSlot asks once more whether the reader is scrolling, after its 
 		expect(shoot).toHaveBeenCalledTimes(1);
 		expect(got).toBe(null); // the stood-in camera throws, which a capture answers with null
 	});
-	it('empties each picture early, except in WebKit, where that frees nothing sooner', async () => {
-		const early = async () => {
-			await captureSlot(slot(), () => true, () => true);
-			return (shoot.mock.lastCall?.[1] as { freeEarly?: boolean }).freeEarly;
-		};
-		const vendor = vi.spyOn(navigator, 'vendor', 'get').mockReturnValue('Google Inc.');
-		expect(await early()).toBe(true);
-		vendor.mockReturnValue('Apple Computer, Inc.');
-		expect(await early()).toBe(false);
-		vendor.mockRestore();
-	});
 });
 
 // A poster stays on screen once it exists (StudioMap.tsx), so it is drawn in the slide's own faces, never a fallback:
@@ -164,6 +153,17 @@ describe('a picture the slide shows and the camera cannot read means no poster',
 			return canvas();
 		});
 		expect(await captureSlot(s, () => true, () => true)).toBeNull();
+	});
+	it('still takes it when the picture was read and only its drawing failed: the slide shows the same hole', async () => {
+		const s = slot();
+		const section = s.querySelector('iframe')?.contentDocument?.querySelector('section') as HTMLElement;
+		section.insertAdjacentHTML('beforeend', '<img src="https://photos.example.com/logo.svg">');
+		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {
+			const err = Object.assign(new Error('cannot be drawn'), { undrawn: true });
+			(opts as { onImageError: (u: string, e: Error) => void }).onImageError('https://photos.example.com/logo.svg', err);
+			return canvas();
+		});
+		expect(await captureSlot(s, () => true, () => true)).toBeInstanceOf(Blob);
 	});
 	it('still takes it when the address is only named by the page\'s stylesheet', async () => {
 		shoot.mockImplementationOnce(async (_section: unknown, opts: unknown) => {

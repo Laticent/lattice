@@ -1,13 +1,15 @@
 ---
 marp: true
 size: 4k
-palette: indaco
+palette: laguna
+finish: loom
+venue: hall
 pagination: true
 header: "Coral thermal adaptation · Lecture"
 footer: "Sample deck · names and figures are invented"
 ---
 
-<!-- @meta{layout=title, class=silent} -->
+<!-- @meta{layout=title, class=silent cover-stage venue-laptop} -->
 <!-- tier: short -->
 
 `BIOL 312 · Lecture 9 · Marine Adaptation`
@@ -35,7 +37,7 @@ The cellular biology of thermal tolerance — and why some reefs are beating the
 
 ## A reef that bleached in 2016 came back greener than its neighbors.
 
-Most of the central Coral Sea bleached when temperatures held 2 degrees above the summer mean for six weeks. Yet one shoal recovered in eighteen months while reefs forty kilometres away never did. That gap is today's question.
+Most of the central Coral Sea bleached when temperatures held 2 degrees above the summer mean for six weeks. Yet one shoal recovered in eighteen months while reefs forty kilometers away never did. That gap is today's question.
 
 ---
 
@@ -56,7 +58,7 @@ Reef-building corals are slow: a colony may take a decade to mature and centurie
 
 ## The coral is not one organism — it is a partnership under negotiation.
 
-Every coral hosts millions of single-celled algae, *Symbiodinium*, that photosynthesise inside its tissue and feed it. Heat ruptures that partnership: the algae turn toxic, the coral expels them, and the white skeleton shows through. That is bleaching.
+Every coral hosts millions of single-celled algae, *Symbiodinium*, that photosynthesize inside its tissue and feed it. Heat ruptures that partnership: the algae turn toxic, the coral expels them, and the white skeleton shows through. That is bleaching.
 
 ---
 
@@ -85,7 +87,7 @@ The recovered shoal hosted a different algal clade, *Durusdinium trenchii*, whic
 
 ---
 
-<!-- @meta{layout=stats} -->
+<!-- @meta{layout=stats, class=venue-laptop} -->
 <!-- tier: standard -->
 
 `Lizard Shoal transplant · 2016–2019`
@@ -114,7 +116,7 @@ Colonies hosting the heat-tolerant clade grew 22% slower in normal years. The pa
 
 ---
 
-<!-- @meta{layout=list, class=takeaway} -->
+<!-- @meta{layout=list, class=takeaway venue-laptop} -->
 <!-- tier: short -->
 
 ## What a coral needs to survive the next marine heatwave.

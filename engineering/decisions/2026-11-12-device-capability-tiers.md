@@ -296,7 +296,7 @@ as an argument with that read as the default, so its tests pass the tier in and 
 | PDF and PowerPoint photo lanes | 2 slides queued on the worker | 1 | `exportInFlight` in `device-lite.js`, read by `deck-export.js` |
 | Slide pictures held while one is photographed (PowerPoint, LibreOffice, image set; printing holds 3 everywhere) | 3; 1 where the browser does not report its memory (Safari, Firefox) | 1 | `picturesHeld` in `photograph-ahead.js` (`LITE.exportInFlight`) |
 | Preview iframe pool | floor 10, ceiling 28 | floor 6, ceiling 12 (a host's lower numbers win), plus one spare frame in a grid that mixes tile shapes | `tierSlotCaps`, `slotRoom` in `preview-pool.tsx` |
-| Idle prefetch | Compose, Present, reading view, KaTeX, diagrams, Fabricate, fonts | the clip notice and Hide/Show only | `startStudioWarmUp` in `studio-warm.ts` |
+| Idle prefetch | Compose, Present, reading view, KaTeX, diagrams, Fabricate, fonts, a Library restore | the clip notice, Hide/Show and backup only | `startStudioWarmUp` in `studio-warm.ts` |
 | On-device voice (Kokoro) | offered on a desktop | unsupported, as on a phone; never filled as the default voice; hosted voices only | `kokoroSupported` in `voice-model.js`, `canRunKokoro` in `model-selection.js` |
 | On-device chat (WebLLM, Transformers.js) | offered | shown, disabled, with the reason | `OnDeviceTier.tsx` |
 

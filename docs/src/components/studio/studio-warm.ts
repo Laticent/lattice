@@ -35,7 +35,7 @@ import type { Warmable } from './lazy-panel';
 // like KaTeX. A deck on screen with a diagram loads the bundle anyway (the diagram check), so what
 // this adds is a diagram met LATER: another deck opened offline, or Foundry's Diagram specimen.
 //
-// The FONTS the preview frame has not loaded yet (#3076) go last. Since #3074 the frame waits only for the faces its
+// The FONTS the preview frame has not loaded yet (#3076) go after every surface above, and only a backup's files after them (`backupWarms`). Since #3074 the frame waits only for the faces its
 // visible slide uses, so the first emoji, the first code block, `finish: sketch` or a new weight fetched its file on
 // that edit and the text swapped once from a fallback face. This puts every face the base sheet declares into the HTTP
 // cache instead, one file per queue step (so `warmPanels` yields to the idle scheduler between files), at low fetch
@@ -80,6 +80,21 @@ export function warmable(loader: () => Promise<unknown>): Warmable {
 	};
 }
 
+/**
+ * Fetch every file a module's `import()`s need, without running them. When a file that another one imports fails,
+ * WebKit never asks for it again on that page (measured, #4718), so warming with `import()` could break a click that would
+ * have worked. A failed `fetch` leaves nothing behind.
+ * The names come from the module's own built file, where the bundler writes them: only the build knows them. The dev server
+ * writes none, and there the module's `load` runs instead.
+ */
+export async function warmFilesOf({ here, load }: { here: string; load: () => Promise<unknown> }): Promise<unknown> {
+	const code = await fetch(here).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${r.status} ${here}`))));
+	const files = new Set([...code.matchAll(/["'`](?:\.\/|_astro\/)([\w.-]+\.(?:js|css))["'`]/g)].map((m) => new URL(m[1], here).href));
+	if (!files.size) return load();
+	// Read to the end, or the browser may not keep it. One that fails does not stop the rest.
+	return Promise.all([...files].map((file) => fetch(file, { priority: 'low' }).then((r) => r.blob()).catch(() => {})));
+}
+
 // The venue clip notice (#2410) renders in a Suspense with no error boundary of its own, so a
 // failed load reaches the Studio-wide boundary. It is 1.7KB gz, so it warms even under Save-Data.
 const clipNoticeWarm = warmable(() => import('./ClipNotice'));
@@ -87,6 +102,16 @@ const clipNoticeWarm = warmable(() => import('./ClipNotice'));
 // (StudioShell `withDeckApply` loads them on the click): about 5 KB gzip, warmed even under Save-Data so the strip still
 // works offline.
 const deckApplyWarm = warmable(() => import('./deck-apply'));
+// Backup and restore load on the click (BackupRestore.tsx), so offline the first of each failed (#4712): about 47 KB gzip.
+// Warmed for everyone, Save-Data and LITE included, because the Settings and Library panels that offer them are, and
+// because offline is when a copy of your decks matters most.
+const backupWarm = warmable(() => import('./workspace-backup-warm').then(warmFilesOf));
+// What a restore adds when the backup holds Library items, about 91 KB gzip more (174 KB on a LITE device), so it follows
+// the surfaces' rule. Without it that restore stops before it writes anything.
+const restoreLibraryWarm = warmable(() => import('./workspace-restore-warm').then(warmFilesOf));
+// Last in the queue, so nothing the warm-up already stored for offline use arrives later. Ahead of Present, on slow 4G, a
+// connection that dropped in the first half minute lost Present, where it worked before (#4718).
+const backupWarms = (saveData: boolean): Warmable[] => (saveData ? [backupWarm] : [backupWarm, restoreLibraryWarm]);
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
@@ -218,12 +243,26 @@ function startTier(): void {
 	} catch {}
 }
 
+/** Tell the service worker that this page starts from what is stored now: only then does it open the saved copy on a line that never
+ *  answers (docs/public/sw.js, `noteStarted`). The proof is the engine, loaded, and a slide on screen: the first slide can be one the
+ *  build drew, which needs no engine, and `firstSlideShown` also comes after a timeout. */
+async function tellWorkerStarted(themeBase: string | null): Promise<void> {
+	const drawn = () => window.FeybonPlayground && [...document.querySelectorAll('iframe')].some((f) => f.contentDocument?.querySelector('.feybon > section')?.getBoundingClientRect().height);
+	for (let tries = 0; !drawn(); tries++) {
+		if (tries === 60) return;
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+	}
+	const files = [...document.querySelectorAll('script[src], link[href]')].map((el) => el.getAttribute('src') ?? el.getAttribute('href'));
+	navigator.serviceWorker?.controller?.postMessage({ type: 'studio-started', engine: themeBase?.match(/\/v\/([0-9a-f]+)\//)?.[1], files });
+}
+
 export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
+	void tellWorkerStarted(themeBase);
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
-	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and deck-apply
-	// stay: they are small, and a first edit needs them.
+	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice, deck-apply
+	// and backup stay: they are small, and a first edit or a backup needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 	// Every plugin library the deck uses outside code (the math plugin's typesetter), beside the engine, so its first
@@ -244,7 +283,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts, ...backupWarms(saveData)]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

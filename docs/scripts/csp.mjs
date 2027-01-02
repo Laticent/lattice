@@ -172,7 +172,7 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		allow['frame-src']?.length ? `frame-src${plus('frame-src')}` : "frame-src 'none'",
 		"object-src 'none'",
 		"base-uri 'self'",
-		"form-action 'self'",
+		`form-action 'self'${plus('form-action')}`,
 	].join('; ');
 }
 
@@ -608,6 +608,8 @@ export const HELD_ROUTES = Object.freeze({
 	'libraries/suono/index.html': 'its on-device voice is not yet driven under the policy',
 });
 
+const EMAIL_FORM = Object.freeze({ 'form-action': Object.freeze(['https://buttondown.com/api/emails/embed-subscribe/feybon']) });
+
 /**
  * Sources ONE page's policy names on top of what its code reaches, each with why: the place for a choice about a page
  * rather than about the code it loads, so it widens that page alone. What is queued for /studio/ (2026-12-11):
@@ -616,7 +618,15 @@ export const HELD_ROUTES = Object.freeze({
  * reaches that code. An entry for a page that gets no policy, or that the build did not produce, fails the build.
  * @type {Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>}
  */
-export const PAGE_SOURCES = Object.freeze({});
+export const PAGE_SOURCES = Object.freeze({
+	// The home page's email form posts to Buttondown (WaitlistForm, src/components/landing/sections.tsx). A form is markup,
+	// which `classify` does not read, so no list named it and the browser refused every sign-up (found live on
+	// 2026-12-29). The full address, so the form can reach our list and no other. e2e/home-email-form.spec.ts submits it.
+	// Chrome also holds the redirects that follow to this list: Buttondown sends the reader back to feybon.com/news/,
+	// which `'self'` covers.
+	'index.html': EMAIL_FORM,
+	'news/index.html': EMAIL_FORM, // the same form, on the newsletter page
+});
 
 /** The fewest pages that must carry the policy (see the check in `main`). */
 export const MIN_POLICY_PAGES = 217;

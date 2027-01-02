@@ -18,9 +18,8 @@
 // pass a precomputed `fontEmbedCSS` of vendored, data-URI'd faces (font-embed.js)
 // to every call, so each clone is self-contained and every font embeds.
 //
-// Every capture draws through the shared slide camera (lib/core/slide-camera.mjs) and `settleSlideDraw` (settled-canvas.js), which
-// adds the wait WebKit needs: it decodes a slide's pictures only after the first draw, so one draw shipped slides with no
-// pictures. Chromium and Firefox take one plain draw.
+// Every capture draws through the shared slide camera (lib/core/slide-camera.mjs), which draws a slide until every picture in it is
+// there, the same way in every browser (lib/core/whole-draw.mjs), and names one that never came.
 //
 // IMPORTANT: do NOT pass a `backgroundColor` — a forced white overrides the
 // solid dark canvas of the title/closing/divider slides
@@ -54,7 +53,7 @@ import { SVG_CHART_LAYOUTS } from '../../../../../lib/core/projection-catalog.ge
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import overflowMarkerCore from '../../../../../lib/core/resolve-overflow-marker.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
-import { captureSlideCanvases, forgetRules, pseudoContentText } from '../../../../../lib/core/slide-camera.mjs';
+import { captureSlideCanvases, forgetRules, pseudoContentText, startPictureChecks } from '../../../../../lib/core/slide-camera.mjs';
 import { expandStepPages } from '../../../../../lib/core/step-pages.mjs';
 import { applyStepAt } from '../../../../../lib/core/step-state.mjs';
 import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
@@ -79,7 +78,6 @@ import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
 import { PICTURES, photographAhead, picturesHeld } from './photograph-ahead.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
-import { settleSlideDraw } from './settled-canvas.js';
 import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
 
 const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
@@ -1643,7 +1641,7 @@ export { captureStyleProperties };
  * of these on, so it has none of them, and works as it did before them (#4597, 40 slides, MB after a low-memory warning):
  *   ownRules    a slide carries only its own rules. WebKit keeps something for every new stylesheet: 26 to 59 more than with one sheet.
  *   sharedShot  a thumbnail is drawn from its slide's own shot, not in a second round of small shots at the end: about 50 more.
- *   freeEarly   a slide's decoded picture, and an image set's canvases, are emptied once used. Firefox gives that memory back at once;
+ *   freeEarly   an image set's canvases are emptied once used. Firefox gives that memory back at once;
  *               in WebKit an image set then took about 80 more at its peak. PowerPoint's canvases are emptied everywhere: 100 less.
  */
 export const shotPlan = (webkit = isWebKit()) => ({ ownRules: !webkit, sharedShot: !webkit, freeEarly: !webkit });
@@ -1665,7 +1663,6 @@ function shootSectionAt(section, pixelRatios, fontEmbedCSS, log, face, { hostFam
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
 		...(hostFamilies ? { hostFamilies } : {}),
 		sheet: plan.ownRules ? 'slide' : 'page',
-		freeEarly: plan.freeEarly,
 		face,
 		fontCss: fontEmbedCSS,
 		toDataUri: studioDataUri,
@@ -1675,11 +1672,11 @@ function shootSectionAt(section, pixelRatios, fontEmbedCSS, log, face, { hostFam
 		onImageError: (url, err) => {
 			if (!log || refusedWebAddress(section.ownerDocument, url)) return;
 			log.count += 1;
-			// The toast cannot name this one (`createImageFailureLog`), so the console does: which address, and why.
+			// A picture that was read and still could not be drawn is named in the toast; for one that could not be read, `paths` has the name.
+			if (err?.undrawn) log.undrawn?.add(writtenName(section, url));
+			if (err?.late) log.late = true;
 			console.warn(`[deck-export] the capture could not read ${logName(url)}: ${err?.message ?? err ?? 'no reader for it'}`);
 		},
-		// WebKit and Firefox decode some pictures nested in the slide's SVG late; this waits for them (settled-canvas.js).
-		settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide, log),
 	});
 }
 
@@ -1720,12 +1717,30 @@ export function captureError(cause) {
  * and an empty `src` reads back as the PAGE's own address. `paths` comes from the live
  * DOM, which still has the attribute the author wrote.
  *
+ * `undrawn` names the pictures that were read and still could not be drawn: the camera knows those by address (`writtenName`). `late`: one of them was only
+ * slow, so exporting again can help.
+ *
  * So `count` is used as a boolean and `paths` supplies every word of the sentence. It
  * is never reported AS a number: it is one per failed image ELEMENT, so a single bad
  * `logo:` on a 56-slide deck registers 56 — one broken path, not fifty-six.
  */
 export function createImageFailureLog() {
-	return { count: 0, paths: new Set() };
+	startPictureChecks(); // one log is one export
+	return { count: 0, paths: new Set(), undrawn: new Set(), late: false };
+}
+
+/**
+ * What to call a picture that could not be drawn: the path the author wrote; for one whose address says nothing to a person (a picture from the
+ * library, or one embedded in the deck), its description.
+ */
+export function writtenName(section, url) {
+	const img = [...section.querySelectorAll('img')].find((el) => el.src === url || el.currentSrc === url);
+	const opaque = /^(?:blob|data):/i.test(url);
+	if (opaque) return img?.alt ? `“${img.alt}”` : 'a picture in the library or in the deck itself';
+	const origin = `${section.ownerDocument?.defaultView?.location?.origin}`;
+	const written = img?.getAttribute('src');
+	if (written) return written;
+	return origin.startsWith('http') && url.startsWith(`${origin}/`) ? url.slice(origin.length) : url;
 }
 
 /** Record the images this slide asked for and did not get, by the path it asked for. */
@@ -1840,7 +1855,7 @@ function looksDeckRelative(path) {
  */
 export function missingImageReason(log) {
 	if (!log?.count) return undefined;
-	const names = [...log.paths].map((p) => (p.length > MISSING_IMAGE_NAME_CHARS ? `${p.slice(0, MISSING_IMAGE_NAME_CHARS)}…` : p));
+	const names = [...new Set([...log.paths, ...(log.undrawn || [])])].map((p) => (p.length > MISSING_IMAGE_NAME_CHARS ? `${p.slice(0, MISSING_IMAGE_NAME_CHARS)}…` : p));
 	if (!names.length) return 'the export could not load every image, so the file ships without at least one';
 	const shown = names.slice(0, MISSING_IMAGE_NAMES).join(', ');
 	const more = names.length > MISSING_IMAGE_NAMES ? `, +${names.length - MISSING_IMAGE_NAMES} more` : '';
@@ -1848,7 +1863,8 @@ export function missingImageReason(log) {
 	// 404s has nothing to do with deck-relative resolution, and sending an author to
 	// check for that is sending them to the wrong place.
 	const hint = [...log.paths].some(looksDeckRelative) ? ' — a path relative to the deck file does not resolve here' : '';
-	return `the export could not load every image, so the file ships without: ${shown}${more}${hint}`;
+	const again = log.late ? '. The browser was slow to draw it: export again' : '';
+	return `the export could not load every image, so the file ships without: ${shown}${more}${hint}${again}`;
 }
 
 /** A canvas as a `data:image/png` URL, written by the shared PNG encoder: the same bytes as every other lane (the browser's own `toDataURL` makes a file three times larger). */

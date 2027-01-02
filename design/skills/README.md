@@ -112,5 +112,5 @@ all of them:
   is invisible to the height math the overflow probe depends on. (HARD RULE #20.)
 - **One source of truth across render paths.** Transforms land in the shared
   kernel, never one path. (HARD RULE #1.)
-- **Record user-visible changes** in a changeset (`npx changeset`, one file per
+- **Record user-visible changes** in a changeset (`npm run changeset`, one file per
   PR in `.changeset/`) as they land — never an edit to a `CHANGELOG.md`. (HARD RULE #10.)

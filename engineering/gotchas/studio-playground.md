@@ -1555,9 +1555,17 @@ never turn "passed in headless" into "works on iOS."
   that page no longer names the missing chunk, it refreshes the browser's copy and swaps to it
   once (at most once a minute per tab for a given page and chunk; never without sessionStorage).
   It reacts only to links and scripts in the page's own HTML, not to preloads Vite adds at run
-  time. If the fresh page still names it, the deploy is broken
-  or the reader is offline, and it does nothing. Measured on the same WebKit repro: the app is
+  time. If the fresh page still names it, a swap would change nothing (see the next bullet). Measured on the same WebKit repro: the app is
   up in about 2.7s, against never.
+- **The reverse gap, new page and missing script (#4651)** — for some seconds after a publish the
+  host can serve the NEW page while one of its scripts is still a 404. Measured on feybon.studio,
+  2026-12-28: 404s from 10 to 21 s after a publish, and one first visit in 127 never started, since
+  Astro's one second try also came too early. On the Studio (`waitForStart`) the same script then
+  asks for every startup file the page names, every 3 s for up to a minute, and replaces the page
+  once when all are there. `<html data-start-wait>` reads `waiting`, then `stopped` if it gave up.
+  If the connection drops at that moment, the service worker answers the page load with the stored
+  page (`public/sw.js`); it never answers the check before it.
+  Not covered: a request that hangs with no answer, and the Playground.
 - **Not fixed** — the window itself. Keeping the previous deploy's `/_astro/` files would
   close it for every page and every lazy chunk; that is the retention option in
   `engineering/decisions/2026-09-15-playground-asset-retention.md`, a deploy-workflow change
@@ -2019,6 +2027,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — Radix arms the outside-tap listener synchronously at mount.
 - **Commits** — #3418 (branch `claude/sheet-scrim-first-frame`), ported from #3278's `39b54851d`.
 
+## A button in an open sheet, dialog or menu ignores a tap on an iPhone
+
+- **Symptom** — in the iOS Simulator, in every sheet, dialog, menu and select, a tap whose finger moved 3 px did nothing (0 of 13; 6 px, 0 of 17). Near the top edge, with the phone sideways, a still finger did nothing either: Safari reports a move of 0 px there (run 53131069867). `pointerdown`, `touchstart`, `touchmove`, `pointerup` and `touchend` arrived and no `click`. Nothing covered the button, and no Linux browser showed it.
+- **Cause** — `react-remove-scroll`, which Radix puts under every modal sheet, dialog, menu and select, calls `preventDefault` on each `touchmove` that has nothing to scroll under it, inside the overlay as well as outside. Safari on iOS sends no click for such a touch. Rendering a panel inside the sheet does not help: the sheet's own buttons have their moves stopped too.
+- **Mitigation** — `ui/tap-wobble.ts`: while the lock is on, a one-finger move within 8 px of where it began never reaches the lock. Past that the lock hears every move again. The 8 px are the screen's, so a pinched page divides them by its zoom: with 8 CSS px at twice the size, Chromium had begun to pan before the lock heard a move, and the page behind moved with a slow drag. `ui/tap-wobble.test.tsx` covers each kind of overlay, and that each file brings the rule; `e2e/tap-wobble.spec.ts` the chat sheet and the pinched page.
+- **Triggered by** — a new overlay built on Radix without `ui/sheet.tsx`, `ui/dialog.tsx` or `ui/tap-away.tsx`, which import the rule.
+- **Removable when** — `react-remove-scroll` leaves a move within a tap's reach alone.
+- **Commits** — branch `fix/taps-in-a-locked-sheet`.
+
 ## The Playground's Explore tab shows a layout gallery, or reloads the preview, instead of the deck being edited
 
 - **Symptom** — a phone reader edits, taps Explore, sees their slide, and a moment later the preview is rewritten: with the `actors` gallery, or with their own deck from the top after a blank. `e2e/playground-tab-switch.spec.ts` read a replaced document on WebKit (3 to 4 runs in 16).
@@ -2397,7 +2414,7 @@ never turn "passed in headless" into "works on iOS."
   fed to `update()`, which lags a render. The guest's late render pushed its older copy (deleting the edit) and the next
   one put it back. The host's mirror set the Studio to the copy; before the host's next feed arrived, the change back
   came in, equal to the stale feed, and was skipped. The Studio kept the copy, and the feed that followed read as the
-  session's own echo (`fromY`), so nothing repaired it.
+  session's own echo, so nothing repaired it.
 - **Fix** — `LiveHost.currentSource()`: the shell's source ref, the text the Studio holds this moment. `mirror` compares
   against it. `live-controller.test.ts`, "a co-editor's change and its undo, both before the Studio's next feed".
 - **Triggered by** — a decision made against `this.deps` in code that runs outside a render: `deps` is the last render

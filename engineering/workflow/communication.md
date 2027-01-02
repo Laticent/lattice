@@ -72,6 +72,9 @@ question) live with their tools.
    2026-11-30, event `6784d10a-3d0a-4d94-9a72-9df49948d8e1`). For each PR, in plain words: what it
    does, why its card is at its level (what limits it, what is untested), and what happens if it is
    wrong. Never a bare `#N (MEDIUM, flake)`.
+   **If any case gets worse than `main`, say that first** (owner, 2026-12-28, event `fa2f2276`), in the chat
+   text and in the question itself; the owner decides each one (`engineering/workflow/pre-merge-card.md`
+   §The confidence level is derived, not asserted).
    **Below VERY HIGH, ask once: merge it anyway, or raise it?** (owner, 2026-12-05, #3810). If it
    cannot be raised (the agent budget, a constraint), say so in a separate question, with what it
    would take and who could do it.

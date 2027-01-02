@@ -9,6 +9,7 @@ import { waitForNotice } from '@/test/notices';
 import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { DECKS, deckSource } from './decks';
+import { markFirstSlideShown } from './first-slide';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
 import { SRC_PREFIX } from './studio-store';
 import { TOURS } from './tours';
@@ -150,7 +151,8 @@ describe('StudioShell — smoke', () => {
 		// Panels start closed at every stop (Craft shows the activity-bar launcher; panels
 		// open on demand — posture never force-opens one). Dock the Coach to assert its cards.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
-		expect(screen.getByText('Feybon')).toBeInTheDocument();
+		// The name is the logo's own lettering, a mask, so it is not text.
+		expect(screen.getByRole('button', { name: 'Feybon — workspace launcher' }).querySelector('.brand-name')).toBeInTheDocument();
 		expect(screen.getByText('Q3 Board Review')).toBeInTheDocument();
 		// The Coach is its own panel now (its header names it), not a tab in "Mastro".
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
@@ -374,10 +376,9 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// swap directly (the button vanishing alone would follow from the posture change).
 		expect(screen.queryByRole('button', { name: 'Edit this slide' })).not.toBeInTheDocument();
 		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
-		const editorWrap = document.getElementById('studio-pane-editor')?.parentElement;
-		const previewWrap = document.getElementById('studio-pane-preview')?.parentElement;
-		expect(editorWrap?.className).not.toContain('invisible'); // editor pane now active
-		expect(previewWrap?.className).toContain('invisible'); // preview pane swapped out
+		const pane = (id: string) => document.getElementById(id)?.closest('[data-pane-role]');
+		expect(pane('studio-pane-editor')).not.toHaveAttribute('data-pane-off'); // editor pane now active
+		expect(pane('studio-pane-preview')).toHaveAttribute('data-pane-off'); // preview pane swapped out
 	});
 
 	it('a returning user boots straight into Craft — the full surface, no cue', () => {
@@ -861,6 +862,9 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	it('shows a live, deck-reactive Coach scorecard', async () => {
 		setup();
+		// The Coach reads the deck once the first slide is on screen, and the stubbed preview never says it is. Without this
+		// the test waits for the gate's 6 s backstop: spent by earlier tests in a full run, longer than its waits when run alone.
+		act(() => markFirstSlideShown());
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
 		// The REAL engine scorecard renders TWO grades and its per-dimension read (async
@@ -869,7 +873,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		// each half — the split is what this asserts, not just that a number rendered.
 		expect(await screen.findByText('Structure')).toBeInTheDocument();
 		expect(await screen.findByText('Brevity')).toBeInTheDocument();
-		expect(screen.getByText(/deterministic/i)).toBeInTheDocument();
+		expect(screen.getByText(/live · rule-based/i)).toBeInTheDocument();
 		// The profile the Style half was judged against is NAMED on the panel, and can be
 		// changed there — an inferred profile must never be applied silently.
 		expect(await screen.findByLabelText(/Deck profile/i)).toBeInTheDocument();

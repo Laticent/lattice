@@ -29,7 +29,12 @@ const tip = (page: import('@playwright/test').Page) => page.locator('[data-smoke
 
 /** A phone opens on Preview with no editor on screen, so it presents the sample deck; wider, the two-slide deck. */
 const phone = (page: import('@playwright/test').Page) => (page.viewportSize()?.width ?? 1440) < 600;
-const presentButton = (page: import('@playwright/test').Page) => page.locator('button:visible', { hasText: /^Present$/ }).first();
+// By role, so never the copy of it in the stand-in the page shows while the app loads: that one is inert and hidden from
+// assistive technology, yet `:visible` matches it.
+const presentButton = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Present', exact: true }).first();
+/** The app has taken over from the stand-in. On a first visit the stand-in carries the slide, and it leaves only after the
+ *  live slide has held still for a few animation frames, so a clock stopped before then keeps it on the page for good. */
+const appTookOver = (page: import('@playwright/test').Page) => expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 
 async function present(page: import('@playwright/test').Page) {
 	await gotoStudio(page);
@@ -47,22 +52,26 @@ test.describe('with notices drawn', () => {
 		await page.clock.install();
 		await gotoStudio(page);
 		if (!phone(page)) await setEditorContent(page, deck);
+		await appTookOver(page);
 		// Stop the page clock BEFORE Present opens, so the dwell is virtual time from the cue's first frame: the same on
 		// a loaded runner as on an idle one (#32). pauseFrames re-aims a pause the runner was too slow for.
 		await pauseFrames(page);
 		await presentButton(page).click();
-		const frames = await stepFramesUntil(page, async () => (await tip(page).count()) > 0, 600, 4);
+		const lookEvery = 4;
+		const frames = await stepFramesUntil(page, async () => (await tip(page).count()) > 0, 600, lookEvery);
 		expect(frames, 'the cue appeared').toBeLessThan(600);
 		await expect(tip(page)).toBeVisible();
 		await page.screenshot({ path: testInfo.outputPath('present-hint-shown.png') });
 		const slide = page.locator('[aria-label="Presented slide"]').first();
 		const before = await slide.boundingBox();
-		// The cue's timers started on the commit that drew it, at most `frames` frames ago.
-		await page.clock.runFor(HINT_LEAVE_AT_MS - 200 - frames * FRAME_MS);
+		// The cue's timers started on the commit that drew it, at most `lookEvery` frames ago: the look before this one did not
+		// find it. Never count from the press. How long the cue takes to appear is the machine's speed, and taking that off
+		// the wait stopped a slow machine short of the exit (2 runs in 24 under load, 2026-12-30).
+		await page.clock.runFor(HINT_LEAVE_AT_MS - 200 - lookEvery * FRAME_MS);
 		await expect(tip(page), 'still up short of the dwell').toBeVisible();
 		// Past the dwell and its fade. React commits the unmount on a task the fake clock does not own, so step
 		// frames until it lands, a few at most.
-		await page.clock.runFor(HINT_FADE_MS + 300);
+		await page.clock.runFor(HINT_FADE_MS + 300 + lookEvery * FRAME_MS);
 		const after = await stepFramesUntil(page, async () => (await tip(page).count()) === 0, 30);
 		expect(after, 'gone after the dwell and its fade').toBeLessThan(30);
 		// Its band stays for the rest of the open, so the slide does not jump when it leaves (it moved 24 px at 390).

@@ -56,8 +56,8 @@ second look.
 
    Read the command's output first. An `OVERFLOW` line names a clipped slide before
    you open anything.
-2. **Open every image.** One at a time, at full size. Do not judge from a contact sheet
-   of thumbnails: a clipped descender or a 6-point label does not show at that size.
+2. **Open every image.** One at a time, at full size. A contact sheet of thumbnails
+   is too small for this: a clipped descender or a 6-point label does not show at that size.
 3. **Write what you see, then score.** For each slide, one line on what is wrong (or
    "clean"), then a score against the six axes above.
 4. **Fix at the root**, one slide at a time:

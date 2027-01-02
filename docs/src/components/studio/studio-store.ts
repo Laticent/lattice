@@ -371,8 +371,11 @@ const WELCOME_MIGRATED_LS = 'feybon-studio-welcome-migrated';
 function loadIndex(): IndexEntry[] {
 	const saved = read<IndexEntry[]>(INDEX_LS);
 	if (saved?.length) return migrateWelcome(saved);
-	return DECKS.map((d) => ({ id: d.id, title: d.title, builtin: true }));
+	// Not one just deleted (staged): it would be stored again with the next deck made, and its delete forgotten.
+	const gone = new Set(loadStaged().map((s) => s.entry.id));
+	return builtInIndex().filter((e) => !gone.has(e.id));
 }
+const builtInIndex = (): IndexEntry[] => DECKS.map((d) => ({ id: d.id, title: d.title, builtin: true }));
 
 // Surface the welcome deck to returning users ONCE: a saved index created before
 // the welcome deck existed never lists it. Append it (don't prepend — that would
@@ -399,11 +402,19 @@ function migrateWelcome(saved: IndexEntry[]): IndexEntry[] {
 export function isDeckListKey(key: string | null): boolean {
 	return key === INDEX_LS || key === LIST_TITLES_LS;
 }
-function saveIndex(index: IndexEntry[]): void {
+/** True when the list as stored holds `id`. Not `loadIndex`, which fills an empty list with the built-ins: a built-in just
+ *  deleted as the last deck, or by Delete everything, would look listed. */
+const isListed = (id: string): boolean => !!read<IndexEntry[]>(INDEX_LS)?.some((e) => e.id === id);
+/** False when the browser refused the write (its storage is full): the list stored before stays. */
+function saveIndex(index: IndexEntry[]): boolean {
 	// A deck saved into the vault before its index entry existed (a restore writes the text first) gets its mark now.
 	for (const e of index) if (unmarked.has(e.id) && !e.vault) e.vault = true;
-	write(INDEX_LS, index);
+	// The first list ever saved here came from the built-ins, so it has offered the welcome deck: deleting that deck must
+	// not make the one-time offer put it back (`migrateWelcome`).
+	if (!read<IndexEntry[]>(INDEX_LS)?.length) write(WELCOME_MIGRATED_LS, 1);
+	const ok = write(INDEX_LS, index);
 	for (const e of index) unmarked.delete(e.id);
+	return ok;
 }
 
 /** Edited source for a deck, or null if it has never been edited. */
@@ -438,6 +449,10 @@ export function loadSource(id: string): string | null {
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
 export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
+	if (opts.fromShell && awaited.has(id)) {
+		console.warn('feybon: refused a save of a deck whose text the editor does not have yet', id);
+		return false;
+	}
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
 	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
@@ -483,12 +498,10 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-/** A deck's text kept for the Trash on its delete (deck-shelf-io `removeDeck`); `typed` when it is the deck's own text. */
-type KeepText = { text: string; typed: boolean };
-function dropSource(id: string, files = true, keep?: KeepText): void {
+function dropSource(id: string, files = true): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
-	dropFromShelf(id, files, keep);
+	dropFromShelf(id, files);
 	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
@@ -591,9 +604,24 @@ const vaultText = new Map<string, string>();
 /** The text this tab's editor derives from, for a deck that had no shelf entry when it opened: a built-in nothing had
  *  saved. `deckSourceFor` records it, and a save to the deck's localStorage key (before the vault is read) moves it on. It
  *  is the base of the first save to the vault here and of the first text heard from another tab; without it, the next save
- *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
+ *  here deleted what the other tab typed (#4603). Never set for a saved deck this tab has not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
+/** Decks this tab opened before the vault gave it their text: a deck too big for the boot cache, or one the cache could not
+ *  hold. The editor has nothing of theirs, so the Studio shows them loading and `saveSource` refuses the shell's saves,
+ *  until `deckSourceFor` hands the text over. Without it, a starter stood in for the deck, and what was typed on it was
+ *  saved over the deck the moment its text arrived (#4725). */
+const awaited = new Set<string>();
+/** Whether the open deck `id` still waits for its text. */
+export const textAwaited = (id: string): boolean => awaited.has(id);
+/** The editor shows a text of its own for `id` (a live session's): it no longer waits for the vault's. */
+export const endWait = (id: string): void => void awaited.delete(id);
+/** The text to open `deck` with, or '' while its own text is not here (`textAwaited`). */
+export function sourceToOpen(deck: StudioDeck): string {
+	if (deckLoaded(deck.id)) return deckSourceFor(deck);
+	awaited.add(deck.id);
+	return '';
+}
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
 	let h = 0x811c9dc5;
@@ -901,10 +929,6 @@ export const shelfInternals = {
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
-	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
-	openedUnsaved: (e: IndexEntry) => {
-		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));
-	},
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
@@ -933,7 +957,7 @@ export const shelfInternals = {
 	titleFromSource,
 	SRC_PREFIX,
 	isKeeping: (id: string) => isKeeping(id),
-	doneKeeping: (id: string) => doneKeeping(id),
+	isListed,
 };
 bindShelf(shelfInternals);
 
@@ -962,17 +986,16 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
-/** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
- *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
-function dropFromShelf(id: string, files = true, keep?: KeepText): void {
+function dropFromShelf(id: string, files = true): void {
 	noteShelfDrop(id, files ? 'delete' : 'away or watch');
 	shelf.delete(id);
 	vaultText.delete(id);
 	openedText.delete(id);
+	awaited.delete(id);
 	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
-	if (files) toIo((m) => m.removeDeck(id, keep));
+	if (files) toIo((m) => m.removeDeck(id));
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
@@ -1018,6 +1041,7 @@ export function resetShelfForTests(): void {
 	shelf.clear();
 	vaultText.clear();
 	openedText.clear();
+	awaited.clear();
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
@@ -1026,6 +1050,7 @@ export function resetShelfForTests(): void {
 	shelfBuilt = false;
 	shelfDrops.clear();
 	handing.clear();
+	ending.clear();
 	ioMod?.reset();
 }
 
@@ -1053,7 +1078,9 @@ export function loadDeckList(): StudioDeck[] {
 	const titles = readListTitles();
 	const learned: Record<string, ListTitle> = {};
 	const lost: string[] = [];
-	const list = loadIndex().map((e) => {
+	const index = loadIndex();
+	// Every built-in was just deleted: there is always a deck to open, so they show, and none is stored again.
+	const list = (index.length ? index : builtInIndex()).map((e) => {
 		let source: string | undefined;
 		const text = () => (source ??= loadSource(e.id) ?? canonicalSource(e));
 		const stored = storedLength(e.id);
@@ -1175,7 +1202,9 @@ export function deckMetaFor(id: string): string {
  */
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
+	const waited = deckLoaded(deck.id) && awaited.delete(deck.id);
 	if (stored != null) {
+		if (waited) acceptDeckText(deck.id, stored); // the editor shows it from here on, so its next save starts from it
 		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
 		return stored;
 	}
@@ -1489,12 +1518,13 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string, { files = true, keep }: { files?: boolean; keep?: KeepText } = {}): void {
+export function deleteDeck(id: string, { files = true }: { files?: boolean } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
-	dropSource(id, files, keep);
+	dropSource(id, files);
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
+	remove(WORDS_PREFIX + id);
 	clearComments(id);
 	clearActiveDeckIf(id); // don't leave the boot pointer dangling at a deleted deck
 }
@@ -1503,10 +1533,15 @@ export function deleteDeck(id: string, { files = true, keep }: { files?: boolean
 // A delete leaves the list at once and keeps the deck's data until the Undo window ends: `stageDeckDelete`
 // takes it off the list, `restoreDeckDelete` puts it back where it was, `purgeDeckDelete` deletes the data.
 // The staged ids are stored, so a tab closed inside the window still finishes the delete at the next boot
-// (`stagedDeckDeletes`), and a deck is never left half-deleted.
+// (`stagedDeckDeletes`), and a deck is never left half-deleted. The stage stays until the deck's files are in the Trash: a
+// vault that refuses the remove (a full disk) or a tab closed meanwhile once left a file nobody had marked as deleted,
+// and the next boot listed the deck again. Refused, the deck waits in Deleted, whole, and the next boot tries again.
 const STAGED_DELETES_LS = 'feybon-studio-staged-deletes'; // [{ entry, at, t }]
 // `at` is the deck's place in the list; `t` when it was staged, so another tab's boot leaves a live Undo window alone.
-type StagedDelete = { entry: IndexEntry; at: number; t?: number };
+// `moving`: 1 while a tab's purge has claimed it and its files are on their way to the Trash. From then on no tab puts it
+// back from its stage: a Restore waits for the move and takes it from the Trash. Written as 0 from the start, so the claim
+// needs no more room on a full disk.
+type StagedDelete = { entry: IndexEntry; at: number; t?: number; moving?: 0 | 1 };
 function loadStaged(): StagedDelete[] {
 	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
 }
@@ -1514,10 +1549,12 @@ function loadStaged(): StagedDelete[] {
  *  Another tab hears the same change as a `storage` event on `STAGED_DELETES_LS` (`isStagedDeletesKey`). */
 export const STAGED_DELETES_EVENT = 'feybon:staged-deletes';
 export const isStagedDeletesKey = (key: string | null): boolean => key === STAGED_DELETES_LS;
-function saveStaged(list: StagedDelete[]): void {
-	if (list.length) write(STAGED_DELETES_LS, list);
-	else remove(STAGED_DELETES_LS);
+/** False when the browser refused the write (its storage is full): the list stored before stays. */
+function saveStaged(list: StagedDelete[]): boolean {
+	const ok = !list.length || write(STAGED_DELETES_LS, list);
+	if (!list.length) remove(STAGED_DELETES_LS);
 	if (typeof window !== 'undefined') window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
+	return ok;
 }
 // A deck whose text is being written to the vault only to go to the Trash (`purgeDeckDelete`'s `keep`): every tab's shelf
 // skips it while the write and the remove land, so no tab lists it again from the file that lives for that moment
@@ -1555,25 +1592,36 @@ export function stagedDecks(): { id: string; name: string; at: number }[] {
 			return { id: s.entry.id, name, at: s.t ?? Date.now() };
 		});
 }
-/** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
+/** Take a deck off the list and keep its data for Undo. False when the deck is not on the list, or when the browser has no
+ *  room for the stage: the deck then stays listed, since a delete nobody can remember would come back. */
 export function stageDeckDelete(id: string): boolean {
 	const index = loadIndex();
 	const at = index.findIndex((e) => e.id === id);
 	if (at < 0) return false;
-	saveStaged([...loadStaged().filter((s) => s.entry.id !== id), { entry: index[at], at, t: Date.now() }]);
-	saveIndex(index.filter((e) => e.id !== id));
+	if (!saveStaged([...loadStaged().filter((s) => s.entry.id !== id), { entry: index[at], at, t: Date.now(), moving: 0 }])) return false;
+	if (!saveIndex(index.filter((e) => e.id !== id))) {
+		saveStaged(loadStaged().filter((s) => s.entry.id !== id));
+		return false;
+	}
 	clearActiveDeckIf(id);
 	return true;
 }
-/** Put a staged deck back at its old place in the list. False when it is no longer staged (already purged). */
+/** Put a staged deck back at its old place in the list. False when it is no longer staged, when the browser has no room for
+ *  the list (the deck then stays staged), or when a purge has
+ *  claimed it: its files come back from the Trash then (trash-list `restoreDeckItem`). */
 export function restoreDeckDelete(id: string): boolean {
 	const staged = loadStaged();
 	const s = staged.find((x) => x.entry.id === id);
-	if (!s) return false;
+	if (!s || s.moving || ending.has(id)) return false;
 	const index = loadIndex().filter((e) => e.id !== id);
 	index.splice(Math.min(s.at, index.length), 0, s.entry);
-	saveIndex(index);
+	// The stage goes first, which makes room for the list's entry. A list the browser still refuses leaves the deck staged,
+	// so it is never on neither.
 	saveStaged(staged.filter((x) => x !== s));
+	if (!saveIndex(index)) {
+		saveStaged(staged);
+		return false;
+	}
 	// A vault deck's files may have gone while it was staged (another device deleted it too): they come back from the
 	// vault's Trash before any later save is queued, so its history survives (deck-shelf-io `bringBackDeck`).
 	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
@@ -1583,22 +1631,76 @@ export function restoreDeckDelete(id: string): boolean {
 export function stagedAt(id: string): number | undefined {
 	return loadStaged().find((x) => x.entry.id === id)?.t;
 }
-/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). `at`: the stage's
- *  time, from the timer set when it was staged; a stage made since (the deck restored from Deleted, then deleted again)
- *  is not this timer's to end. The boot passes none. */
-export function purgeDeckDelete(id: string, at?: number): boolean {
-	const staged = loadStaged();
-	const s = staged.find((x) => x.entry.id === id);
-	if (!s || (at !== undefined && s.t !== at)) return false;
+/** Claim a stage for a purge, or give it back. False when the browser refused the write. */
+function setMoving(id: string, moving: 0 | 1, more: Partial<IndexEntry> = {}): boolean {
+	return saveStaged(loadStaged().map((x) => (x.entry.id === id ? { ...x, entry: { ...x.entry, ...more }, moving } : x)));
+}
+/** Wait for a purge of a claimed stage, in any tab, then settle what this tab still reads of it. Its files are in the
+ *  Trash: the stage is over. They are not (its tab closed, or the vault refused): the stage is free to restore. */
+export async function freeStagedDeck(id: string): Promise<void> {
+	await deckVaultSettled();
+	if (!loadStaged().some((x) => x.entry.id === id && x.moving)) return;
+	const trashed = await io().then((m) => m.movedToTrash(id));
+	if (trashed) saveStaged(loadStaged().filter((x) => x.entry.id !== id));
+	else if (loadStaged().some((x) => x.entry.id === id && x.moving)) setMoving(id, 0);
+}
+/** Decks whose purge this tab has started and the vault has not answered yet. */
+const ending = new Set<string>();
+/** Delete a staged deck's data for good: its files go to the vault's Trash, and only once they are there does its stage end
+ *  and the rest of it go (`onGone` then runs). A remove the vault refuses changes nothing: the deck stays staged, so it
+ *  stays in Deleted and off the list, and the next boot tries again. False when it is not staged (restored, or purged
+ *  already), or its purge is under way here. `at`: the stage's time, from the timer set when
+ *  it was staged; a stage made since (the deck restored from Deleted, then deleted again) is not this timer's to end. The
+ *  boot passes none, and takes over the claim of a tab that closed. */
+export function purgeDeckDelete(id: string, at?: number, onGone?: () => void): boolean {
+	const s = loadStaged().find((x) => x.entry.id === id);
+	if (!s || ending.has(id) || (at !== undefined && s.t !== at)) return false;
+	const unstage = (): void => void saveStaged(loadStaged().filter((x) => x.entry.id !== id));
+	// Back on the list with its stage still stored (the browser refused the write that ends one): restored, so never deleted.
+	if (isListed(id)) {
+		unstage();
+		return false;
+	}
+	const end = (files: boolean): void => {
+		unstage();
+		deleteDeck(id, { files });
+		onGone?.();
+	};
 	// A deck with no file in the vault (a built-in never edited, or one still in its localStorage key) would leave nothing
 	// in the Trash, so Deleted could not bring it back (Pentimento §5, the owner's pick "2A"): its text goes to the vault
 	// first, and the remove sends it to the Trash for 7 days. A Restore lists it again as the same built-in (deck-shelf-io
 	// `entryFor`), its text in the vault from then on, as an edited built-in's is.
+	const toWrite = !s.entry.vault && shelfTakesNewDecks();
+	// No vault holds it and none will: there is no remove to wait for.
+	if (!s.entry.vault && !toWrite) {
+		end(true);
+		return true;
+	}
 	const own = loadSource(id);
-	const keep = !s.entry.vault && shelfTakesNewDecks() ? { text: own ?? canonicalSource(s.entry), typed: own !== null } : undefined;
-	if (keep !== undefined) markKeeping(id);
-	saveStaged(staged.filter((x) => x !== s));
-	deleteDeck(id, { keep });
+	if (toWrite) markKeeping(id);
+	ending.add(id);
+	io().catch(() => ending.delete(id)); // its code did not load: the deck waits in Deleted for the next boot
+	toIo(async (m) => {
+		const took = await m
+			.endDeck(id, {
+				claim: () => !isListed(id) && stagedAt(id) === s.t && setMoving(id, 1),
+				kept: () => isListed(id) || !loadStaged().some((x) => x.entry.id === id && x.t === s.t && x.moving),
+				gone: () => end(false),
+				...(toWrite ? { text: own ?? canonicalSource(s.entry) } : {}),
+				typed: own !== null,
+				// The text now has a file. Should the remove then be refused, the deck is a vault deck from here on, on this shelf
+				// with that text: restored as one without a file, its next save would add its whole text to the file's.
+				landed: (text) => {
+					if (hasLegacySource(id)) return; // its key still holds its text; the boot move sorts the two out
+					shelf.set(id, { text, base: text });
+					vaultText.set(id, text);
+					setMoving(id, 1, { vault: true });
+				},
+			})
+			.finally(() => ending.delete(id));
+		if (toWrite) doneKeeping(id);
+		if (!took) setMoving(id, 0); // still staged, and free to restore: an open Deleted list hears it and reads again
+	});
 	return true;
 }
 /** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab.
@@ -2014,6 +2116,7 @@ export { CHAT_CAP };
 // keeps what the author was typing. Paired with the persisted history above, the
 // chat's full state survives the panel going away (the activity-bar model closes
 // it entirely; nothing should be lost on the way out).
+export const WORDS_PREFIX = 'feybon-studio-words-'; // + deckId → words typed for a deleted slide (waiting-words.ts)
 export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → string (exported for the storage-overlay drift test)
 
 /**
@@ -2023,7 +2126,7 @@ export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → str
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, WORDS_PREFIX, SAVED_SLIDE_KEY]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

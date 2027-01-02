@@ -5,8 +5,10 @@ description: How a Feybon deck is built — slides, layouts, slots and deck sett
 
 A Feybon deck is a run of slides, and each slide uses one named
 **layout** (a *layout*, in the catalog's vocabulary). In the
-[Studio](https://feybon.studio/) you write in **Compose**: type a headline and its
-points, and pick the slide's layout from the layout button above it. The
+[Studio](https://feybon.studio/) you write in **Compose**: type `#`, a space
+and a headline, press Enter, then type `-`, a space and your first point. Each
+Enter after that starts the next point. Pick the slide's layout from the layout
+button above it. The
 layout decides the structure, and what you write fills its **slots**: the
 title, the cards, the closing insight. **Deck settings**, in the **Deck**
 panel (palette, finish, header, footer, page numbers), apply to every slide. You never set fonts,
@@ -254,7 +256,7 @@ the deck linter rather than silently rendering the baseline.
 
 The **[Studio](https://feybon.studio/)** and the **[Playground](/playground/)** both complete
 the deck vocabulary as you type, from the same catalog the layout reference
-and the linter use. Every suggestion is deterministic and offline;
+and the linter use. Every suggestion comes from fixed rules and works offline;
 `Ctrl-Space` summons any of them on demand.
 
 - **`palette:` in front matter** — the registered palette names. An unknown one
@@ -302,7 +304,7 @@ a fix is mechanical (the inline-bold card/ledger trap, a body-less split item, a
 retired gantt delimiter, an old `say:` note comment) the hover carries a **Quick
 fix** button that rewrites the line for you in one undoable step. When the deck has
 two or more findings of that rule, a **Fix all N in this deck** button sits beside
-it and fixes every one, also as one undoable step. It's the same deterministic engine as the
+it and fixes every one, also as one undoable step. It's the same rule-based engine as the
 Studio's **[Coach](https://feybon.studio/)** panel and the `lint-deck` CLI — just shown where
 your cursor is. This runs in **both** the [Studio](https://feybon.studio/) and the
 [Playground](/playground/).

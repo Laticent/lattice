@@ -341,6 +341,25 @@ risk this whole spike's §6 was supposed to rule out for the *stated* hazards
    Present would cancel the same way, but Tab goes to it and stays there, so a keyboard user
    never steps through the hidden Studio behind the cover. Proof: `studio.present-loading-cover.test.tsx` and
    `e2e/present-loading-cover.spec.ts` (WebKit at 402 px, Present's chunk held back).
+   **Added 2026-12-29:** a press on Present before the Studio itself has started is kept and shows the same
+   cover (`early-press.ts`, `LoadingPresentCover.tsx`). The loading screen is inert, so that press used to be
+   lost. It is dropped by Cancel, Escape, leaving the tab or the page, a failed start, and the 20 s bar that
+   offers Reload, and never kept under a live-session or lesson link. Two traps: WebKit sends no `click` for a finger on an
+   inert layer, so it listens to `pointerdown` and `pointerup`; and iOS can end a plain
+   tap with `pointercancel` on the spot, which counts too, unless the finger moved, stayed 450 ms, was joined by a second
+   one, or the window lost the focus within a second. The app drops a press it could not act on after 20 s. A deck's text can be on screen before the
+   vault is read, so the app asks for that read instead of waiting for a change. Proof: `e2e/present-early-press.spec.ts`.
+   **Widened 2026-12-31 (#4834):** every other enabled button of that screen keeps its press too. The button lights up, and
+   the app presses its own button of the same name, once, in the frame after it takes over. The last button pressed counts; pressing
+   it again keeps it; a press anywhere else forgets it, also in the running app while the press still waits for the deck.
+   The rule hangs on names (`aria-label`, or `data-demo` for the deck switcher and the reader view), so there is no list to extend:
+   `e2e/early-press-buttons.spec.ts` presses each button the screen draws and fails on one the app does not answer.
+   Left out: Reshape (it is about to change the slide). A button that is on already is left alone, because the screen cannot know that a slide
+   map was left open. A menu opens on `pointerdown` and ignores `click`, so the app sends both. The first-visit card
+   waits until a menu or sheet is closed. While a press waits, an unseen layer covers the loading screen: WebKit gives a tap on an
+   inert frame to nobody, so on an iPhone a tap on the slide could not cancel the press. The next button pressed lands on
+   that layer too, so a press on it counts as one on the page (the first build lost Share then Present). If storage is slow, the light goes
+   out when the app takes over and the panel can open up to 20 s later; a tap or Escape until then forgets it.
 3. **Correction, not a bug: the tour's `settle: 2000` claim was weaker evidence than
    presented.** §4 above cites the self-driving tour's `present()` step passing live as
    proof the async-tolerant `settle: 2000` pattern holds for this split. True as far as it

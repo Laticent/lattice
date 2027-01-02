@@ -41,7 +41,6 @@ import { declaredInflatedBytes, jsonGuard, MAX_INFLATED_BYTES, MAX_ZIP_BYTES, MA
 export const WORKSPACE_FORMAT = 'feybon-workspace/1';
 // The light helpers the Studio needs on first paint live in workspace-backup-meta.ts, so this
 // module (pack and restore) loads only when a backup is made or restored.
-export { downloadBlob, isEvictionProneBrowser, storageSummary, WORKSPACE_ZIP_NAME } from './workspace-backup-meta';
 
 export type WorkspaceManifest = {
 	format: typeof WORKSPACE_FORMAT;

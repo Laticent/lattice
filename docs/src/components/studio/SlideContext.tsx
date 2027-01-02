@@ -28,6 +28,7 @@ import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { switchOn } from '../../../../lib/core/switches.mjs';
 import chromeGenerated from '../../../../lib/packages/chrome.generated.js';
 import { getFrontMatter } from '../../lib/front-matter';
+import type { UnitId } from '../../lib/fuoco/outline';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGroupToken, toggleToken } from '../../lib/slide-directives';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
@@ -52,8 +53,8 @@ const { NO_PAGINATION } = chromeGenerated as { NO_PAGINATION: readonly string[] 
 import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
-import { type NoteName, setSlideNote } from './slide-notes';
 import { CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, FINISH_MASKS, finishAxisProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setCanvas, setCardTag, setEyebrow, setFinish, setFinishAxis, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
+import { type Start, usePanelWords, WaitingElsewhere, WordsArea, type WriteSlide, wordsFieldsShown } from './slide-words';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -94,7 +95,13 @@ export type SlideContextBodyProps = {
 	 *  their swatch previews, same as the deck Inspector. */
 	savedFinish?: SavedFinishMenuEntry[];
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
-	onMutate: (fn: (chunk: string) => string) => void;
+	onMutate: WriteSlide;
+	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
+	pin?: (source: string, who?: string) => void;
+	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
+	unit?: UnitId;
+	/** Where the slide `unit` is in the deck now, or -1 when it was deleted. `start`: where an edit of it began. */
+	placeOf?: (unit: UnitId | undefined, start?: Start) => number;
 	/** Grouped (sections behind a strip) or list (every section in one scroll). Owned by
 	 *  the shell and shared with the deck scope — one panel's view choice is the other's
 	 *  too. The SETTER is not passed: the toggle that writes it lives in the scope banner,
@@ -277,10 +284,45 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
+/** LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
+ *  field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to the
+ *  one it was started on. Gone after each write, and when the author goes to another slide. */
+function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk, unit }: SlideContextBodyProps) {
+	const editOn = React.useRef<Start | undefined>(undefined);
+	// Counts the slides shown. The same slide under a new number is not another one, so what is typed in a field stays.
+	const shown = React.useRef({ slideNumber, unit, visit: 0, slide: 0 });
+	const another = shown.current.unit !== unit;
+	const moved = shown.current.slideNumber !== slideNumber;
+	// The slide a reset would put back.
+	if (pin ? another : moved) shown.current.slide++;
+	// What is typed in a field stays while the number does: its slide was deleted, and the words are still about that one.
+	if (moved && (another || !pin)) {
+		shown.current.visit++;
+		editOn.current = undefined;
+	}
+	Object.assign(shown.current, { slideNumber, unit });
+	return {
+		visit: shown.current.visit,
+		slide: shown.current.slide,
+		onMutate(fn: (chunk: string) => string) {
+			// Once the session has ended, its number for the slide says nothing.
+			write(fn, pin ? editOn.current : undefined);
+			editOn.current = undefined;
+		},
+		/** Entering a control, or pressing one, starts an edit of the slide shown NOW. */
+		startEdit() {
+			if (!pin) return;
+			pin(source);
+			editOn.current = { on: source, at: slideNumber - 1, slide: chunk };
+		},
+	};
+}
+
 /** The body — controls only, no Sheet chrome — hostable in a persistent column
  *  (desktop/tablet) OR inside a Sheet (mobile). */
 export function SlideContextBody(props: SlideContextBodyProps) {
-	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], onMutate, view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
+	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
+	const { onMutate, visit, slide, startEdit } = useStartedOn(props);
 	const vocab = lintVocab || {};
 	const groups = vocab.universalGroups || {};
 	const axes = vocab.exclusiveAxes || {};
@@ -292,27 +334,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	//   @say      the voice and the captions; it replaces the narration generated from the slide
 	//   @alt      alt text, for someone who cannot see the slide
 	//   @handout  the handout PDF and the player's read view
-	const curNote = React.useMemo(() => slideNote(chunk, 'note'), [chunk]);
-	const [noteDraft, setNoteDraft] = React.useState(curNote);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setNoteDraft(curNote), [curNote, slideNumber]);
-	const commit = (name: NoteName, draft: string, cur: string) => { if (draft !== cur) onMutate((c) => setSlideNote(c, name, draft)); };
-	const commitNote = () => commit('note', noteDraft, curNote);
-
-	const curSay = React.useMemo(() => slideNote(chunk, 'say'), [chunk]);
-	const [sayDraft, setSayDraft] = React.useState(curSay);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setSayDraft(curSay), [curSay, slideNumber]);
-	const commitSay = () => commit('say', sayDraft, curSay);
-
-	const curHandout = React.useMemo(() => slideNote(chunk, 'handout'), [chunk]);
-	const [handoutDraft, setHandoutDraft] = React.useState(curHandout);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setHandoutDraft(curHandout), [curHandout, slideNumber]);
-	const commitHandout = () => commit('handout', handoutDraft, curHandout);
-
-	const curDescription = React.useMemo(() => slideNote(chunk, 'alt'), [chunk]);
-	const [descDraft, setDescDraft] = React.useState(curDescription);
+	// What is typed belongs to the slide it was started on, and waits when that slide is deleted (slide-words.tsx).
+	const { note, say, handout, alt, comment, waiting, terms } = usePanelWords(props, visit);
+	const curDescription = alt.saved;
 	// An AI-drafted description is UNCONFIRMED until the author acts on it: a wrong
 	// alt is worse than none, so a bare "Generate" then blur must NOT write it to the
 	// slide (that would export unread AI text). `descAiDraft` gates the commit —
@@ -320,15 +344,20 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const [descAiDraft, setDescAiDraft] = React.useState(false);
 	const [descBusy, setDescBusy] = React.useState(false);
 	const [descMsg, setDescMsg] = React.useState('');
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => { setDescDraft(curDescription); setDescAiDraft(false); setDescMsg(''); }, [curDescription, slideNumber]);
-	const commitDescription = () => { if (!descAiDraft) commit('alt', descDraft, curDescription); };
-	const confirmDescription = () => { setDescAiDraft(false); commit('alt', descDraft, curDescription); };
+	const shownUnit = React.useRef(props.unit);
+	shownUnit.current = props.unit;
+	// An AI draft describes one slide: it goes when the panel shows another, or when the slide's own text changes.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only another slide or new saved text ends the draft.
+	React.useEffect(() => { if (descAiDraft) alt.reset(curDescription); setDescAiDraft(false); setDescMsg(''); }, [curDescription, visit, props.unit]);
+	const commitDescription = () => { if (!descAiDraft) alt.leave(); };
+	const confirmDescription = () => { setDescAiDraft(false); alt.set(alt.draft); alt.leave(); };
 	const generateDesc = async () => {
+		const about = props.unit;
 		setDescBusy(true); setDescMsg('');
 		try {
 			const r = await generateDescription(chunk, deckOutputLang(source));
-			if (r.status === 'ok') { setDescDraft(r.text); setDescAiDraft(true); }
+			if (shownUnit.current !== about) { setDescMsg('The description was for another slide, so it was not used. Generate it again there if you need it.'); return; }
+			if (r.status === 'ok') { alt.reset(r.text); setDescAiDraft(true); }
 			else if (r.status === 'offline') setDescMsg('Connect a cloud model in Mastro to generate — the on-device tier isn’t trusted for accessibility text.');
 			else if (r.status === 'blocked') setDescMsg(r.note);
 			else setDescMsg('Add some slide content first — there’s nothing to describe yet.');
@@ -366,7 +395,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// so the header's reset flashed enabled on every slide change, and it never re-fired on a deck switch
 	// that kept the slide number, so a reset on deck B wrote back deck A's slide (both found by the checker
 	// on #3222). The shell's baseline seeds only the first key, and is consumed once.
-	const baseKey = `${deckId ?? ''}|${slideNumber}|${open ? 1 : 0}`;
+	const baseKey = `${deckId ?? ''}|${slide}|${open ? 1 : 0}`;
 	const [base, setBase] = React.useState(() => ({ key: baseKey, chunk: shellBaseline ?? chunk }));
 	if (base.key !== baseKey) setBase({ key: baseKey, chunk });
 	const original = base.key === baseKey ? base.chunk : chunk;
@@ -381,7 +410,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		onResetChange?.({ dirty, reset: () => resetRef.current() });
 	}, [dirty, onResetChange]);
 	React.useEffect(() => () => onResetChange?.(null), [onResetChange]);
-	const resetSlide = () => { if (dirty) { setNoteDraft(slideNote(original, 'note')); setSayDraft(slideNote(original, 'say')); setDescDraft(slideNote(original, 'alt')); setHandoutDraft(slideNote(original, 'handout')); onMutate(() => original); } };
+	const resetSlide = () => { if (dirty) { note.reset(slideNote(original, 'note')); say.reset(slideNote(original, 'say')); alt.reset(slideNote(original, 'alt')); handout.reset(slideNote(original, 'handout')); onMutate(() => original); } };
 
 	resetRef.current = resetSlide;
 	const tokens = React.useMemo(() => getClassTokens(chunk), [chunk]);
@@ -792,16 +821,15 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const noteHint = (text: React.ReactNode) => <p className="mt-1 mb-2 text-[11px] leading-snug text-muted-foreground">{text}</p>;
 	const noteArea = 'w-full resize-none rounded-lg border bg-background p-3 text-[13px] leading-relaxed text-foreground outline-none focus:border-[var(--accent)]';
 	const noteBlock = (
-		<SettingsBlock terms="speaker notes note presenter present off-slide">
+		<SettingsBlock terms={terms('note', 'speaker notes note presenter present off-slide')}>
 			{noteHead(<Presentation className="size-3.5 text-[var(--accent)]" />, 'Speaker notes', 'for you, while you present')}
 			{/* Yours alone: the note is not a narration source. It used to be (it outranked the slide's own content),
 			    which is how a private remark reached a recipient's caption track; see narration-resolve.ts. */}
 			{noteHint(<>Shown beside the slide in Present and exported to the PDF and PPTX notes field. Never read aloud, never in the captions. Written as <code className="font-mono">@note{'{…}'}</code>.</>)}
-			<textarea
-				value={noteDraft}
-				onChange={(e) => setNoteDraft(e.target.value)}
-				onBlur={commitNote}
-				aria-label="Speaker notes for this slide"
+			<WordsArea
+				words={note}
+				waiting={waiting}
+				label="Speaker notes"
 				placeholder="What you'll say on this slide."
 				className={cn(noteArea, 'min-h-[120px] border-border')}
 			/>
@@ -928,14 +956,13 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							{/* SAY — the voice and the captions. It REPLACES the generated narration rather than merging
 							    with it: say line → chart → projection, for read-aloud, read-along and the export `.vtt`.
 							    `caption` stays in the search terms: an author who knew the old key should still find it. */}
-							<SettingsBlock terms="say voice captions read aloud narration spoken vtt read-along caption" separated>
+							<SettingsBlock terms={terms('say', 'say voice captions read aloud narration spoken vtt read-along caption')} separated>
 								{noteHead(<Volume2 className="size-3.5 text-[var(--accent)]" />, 'Say', 'voice and captions')}
 								{noteHint(<>The exact words this slide speaks: read-aloud, read-along and the export <code className="font-mono">.vtt</code>. It replaces the narration generated from the slide; leave it empty to use that. Written as <code className="font-mono">@say{'{…}'}</code>.</>)}
-								<textarea
-									value={sayDraft}
-									onChange={(e) => setSayDraft(e.target.value)}
-									onBlur={commitSay}
-									aria-label="Say (voice and captions) for this slide"
+								<WordsArea
+									words={say}
+									waiting={waiting}
+									label="Say (voice and captions)"
 									placeholder="e.g. “Revenue grew forty percent across three quarters.”"
 									className={cn(noteArea, 'min-h-[84px] border-border')}
 								/>
@@ -944,7 +971,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							{/* ALT TEXT — what is ON the slide, for someone who cannot see it: the PPTX image alt text and
 							    the HTML aria description. `description` stays in the search terms: an author who knew the
 							    old `describe:` key should still find the field that replaced it. */}
-							<SettingsBlock terms="alt text accessibility description screen reader wcag" separated>
+							<SettingsBlock terms={terms('alt', 'alt text accessibility description screen reader wcag')} separated>
 								<div className="flex items-center justify-between gap-2">
 									{noteHead(<SrDescriptionIcon className="size-3.5 text-[var(--accent)]" />, 'Alt text', 'for someone who cannot see the slide')}
 									{cloudReady ? (
@@ -970,11 +997,12 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 									)}
 								</div>
 								{noteHint(<>An objective equivalent of what is on the slide (WCAG 1.1.1). Read by screen readers and exported as the PPTX alt text. Never spoken or shown on the slide. Written as <code className="font-mono">@alt{'{…}'}</code>.</>)}
-								<textarea
-									value={descDraft}
-									onChange={(e) => { setDescDraft(e.target.value); setDescAiDraft(false); }}
-									onBlur={commitDescription}
-									aria-label="Alt text for this slide"
+								<WordsArea
+									words={alt}
+									waiting={waiting}
+									label="Alt text"
+									onText={(text) => { alt.set(text); setDescAiDraft(false); }}
+									onLeave={commitDescription}
 									placeholder="What's on this slide, objectively — e.g. “A bar chart: revenue rising 40% across three quarters.”"
 									className={cn(noteArea, 'min-h-[84px]', descAiDraft ? 'border-[var(--accent)]' : 'border-border')}
 								/>
@@ -990,14 +1018,13 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 
 							{/* HANDOUT — for someone reading the deck alone, later: the handout PDF and the player's read
 							    view. `reader` stays in the search terms for an author who knew the old key. */}
-							<SettingsBlock terms="handout read view reader leave-behind" separated>
+							<SettingsBlock terms={terms('handout', 'handout read view reader leave-behind')} separated>
 								{noteHead(<BookOpen className="size-3.5 text-[var(--accent)]" />, 'Handout', 'for someone reading alone, later')}
 								{noteHint(<>Printed under the slide in the handout PDF and shown in the read view. Use it for what the slide leaves to you in the room. Written as <code className="font-mono">@handout{'{…}'}</code>.</>)}
-								<textarea
-									value={handoutDraft}
-									onChange={(e) => setHandoutDraft(e.target.value)}
-									onBlur={commitHandout}
-									aria-label="Handout for this slide"
+								<WordsArea
+									words={handout}
+									waiting={waiting}
+									label="Handout"
 									placeholder="e.g. “Measured over 30 days; the cohort is in the appendix.”"
 									className={cn(noteArea, 'min-h-[84px] border-border')}
 								/>
@@ -1214,7 +1241,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			body: () => (
 						<div className="py-2">
 							<TabIntro>Review notes on this slide — for you or a reviewer. They live with the deck in the app, never on the slide or in a shared PDF unless you opt in at export.</TabIntro>
-							<SettingsBlock terms="review comments reviewer thread"><SlideComments deckId={deckId} slide={slideNumber} /></SettingsBlock>
+							<SettingsBlock terms={terms('comment', 'review comments reviewer thread')}><SlideComments deckId={deckId} slide={slideNumber} words={comment} waiting={waiting} /></SettingsBlock>
 						</div>
 			),
 		}] : []),
@@ -1232,6 +1259,8 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		if (scope === 'slide' && tabValues.includes(v)) setTab(v);
 	});
 
+	const fieldsShown = wordsFieldsShown({ query, tier, view, activeTab });
+
 	return (
 		<>
 			{/* `SETTING_SCOPE`: the rows stack against THIS body's width, so a narrow docked
@@ -1239,7 +1268,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			{/* `data-settings-filtering` is set ONLY while a query is live — the two CSS rules
 			    in styles/tailwind.css key on it to collapse a section with no matching row and
 			    to reveal the no-matches note. */}
-			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)}>
+			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)} onFocusCapture={startEdit} onClickCapture={startEdit}>
 				<SettingsFind query={query}>
 
 					{/* The find toolbar lives in the scope banner above this body now — one field
@@ -1248,6 +1277,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 					    in the grouped view: a search spans every section, and the list has no
 					    single active one. */}
 					<SettingsTierSwitch tier={tier} onTierChange={onTierChange} scope="Slide" />
+					<WaitingElsewhere waiting={waiting} shown={fieldsShown} className={cn(noteArea, 'min-h-[84px] border-border')} />
 					{/* BASIC — what most slides need: light or dark, text size, the speaker note,
 					    and hiding the furniture. A search ignores the tier and spans everything. */}
 					{!query && tier === 'basic' && (

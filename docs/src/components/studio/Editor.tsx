@@ -25,10 +25,13 @@ import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './de
 import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
+import { tapKeepsCaret } from './editor-tap-caret';
 import { editorTheme, studioHighlight } from './editor-theme';
 import { firstSlideShown } from './first-slide';
 import { iconPreviewOption } from './icon-preview';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
+import { rewriteLines } from './live/rewrite-lines';
+import { sameCaret } from './same-caret';
 import { blurToDoorbell } from './studio-filo';
 import type { MeasuredPhoto } from './thin-card-fix';
 import { loadTitleWriter } from './title-writer';
@@ -602,6 +605,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const collabRef = React.useRef(collab);
 	collabRef.current = collab;
 	const collabKey = collab?.key ?? null;
+	/** The view that had the keyboard when it was taken down: its deck, its text and its caret. */
+	const rebuiltRef = React.useRef<{ deck: unknown; text: string; head: number } | null>(null);
 	const onChangeRef = React.useRef(onChange);
 	onChangeRef.current = onChange;
 	// The text the value-sync last pushed IN. Its own transaction must not echo that same text back
@@ -687,6 +692,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		return studioVocabSets(lintVocab, { names: extraLayoutNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
+	/** The changes that make the document `text`: in a live session only the lines that differ, so a co-editor's letters on
+	 *  their way here keep their place. */
+	const rewrite = React.useCallback((v: EditorView, text: string) => (collabRef.current ? rewriteLines(docString(v.state.doc), text) : { from: 0, to: v.state.doc.length, insert: text }), []);
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
 	// fix in one undoable edit. One run at a time: a second press while the passes run would start a second run on the
 	// same text, and its result would then read as stale against the first run's write.
@@ -711,7 +719,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			// Stale also when this view was torn down meanwhile (Compose or another deck unmounts it): a destroyed
 			// view keeps its old text and takes a dispatch silently, so the fixes would be announced and never written.
 			const stale = viewRef.current !== v || docString(v.state.doc) !== cur;
-			if (!stale && res.text !== cur) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: res.text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
+			if (!stale && res.text !== cur) v.dispatch({ changes: rewrite(v, res.text), annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			// Say what it did, naming each fix the driver refused (a refused fix keeps its underline).
 			// The wording loads here, after the click: the Studio's first paint is at its route-budget
 			// ceiling (docs/route-budget.json, eagerJsGz), and a static import put it there.
@@ -720,7 +728,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			fixAllRunningRef.current = false;
 			delete document.documentElement.dataset.fixAllRunning;
 		});
-	}, []);
+	}, [rewrite]);
 
 	// The completion + lint extensions live in Compartments so they can be RECONFIGURED
 	// in place when their vocabulary changes (e.g. you save a finish mid-session) —
@@ -858,7 +866,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 							// A whole-deck fix (the notes migration) loads first; a keystroke typed meanwhile wins, and the fix is dropped.
 							const doc = v.state.doc;
 							void core.applyFixWhenReady(docString(doc), f, vocabSets).then((out: string | null) => {
-								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: rewrite(v, out), annotations: editAs.of({ label: 'Quick fix', origin: 'lint' }) });
 							});
 						},
 						// Done on a `title-missing` card: the confirmed title into the slide's or pane's record, one undo step. The
@@ -869,7 +877,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 							const doc = v.state.doc;
 							void loadTitleWriter().then((w) => {
 								const out = w ? w.applyTitle(docString(doc), f, title, { specs: core.PANE_SPEC }) : null;
-								if (out != null && v.state.doc === doc) v.dispatch({ changes: { from: 0, to: doc.length, insert: out }, annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
+								if (out != null && v.state.doc === doc) v.dispatch({ changes: rewrite(v, out), annotations: editAs.of({ label: 'Title', origin: 'lint' }) });
 							});
 						},
 						// "Fix all N in this deck" on a lint card: that rule's fixes, every one, as one undoable edit.
@@ -1071,7 +1079,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 				known.size && !known.has(name) ? full.replace(name, suggestFor(name, known)) : full,
 			);
 			if (text !== docString(v.state.doc)) {
-				v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text }, annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
+				v.dispatch({ changes: rewrite(v, text), annotations: editAs.of({ label: 'Fix all', origin: 'lint' }) });
 			}
 			return Promise.resolve();
 		},
@@ -1274,6 +1282,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 						payloadFold(),
 						// A large typed insertion (an IME commit, a drop, dictation) is applied as one transaction, as a paste is.
 						largeInsert(),
+						// A tap that focuses the editor keeps its caret on a busy phone (#4744).
+						tapKeepsCaret(),
 						EditorView.contentAttributes.of({ 'aria-label': 'Deck source' }),
 						// FORMAT ON LEAVING THE EDITOR, for the blocks that ask (`@code{format}`, or the
 						// deck's `code: format`). The Studio autosaves on every keystroke, so leaving the
@@ -1398,8 +1408,11 @@ export const Editor = React.forwardRef<EditorHandle, {
 			// Taking the keyboard, or carrying a line or an offset: put the caret where it belongs even on the slide the view
 			// opened on (slide 1), whose offset 0 is inside the front-matter fence (the trio's checker). Otherwise a view on the
 			// focused slide stays put, as before.
-			const take = !!focusOnMountRef.current?.();
+			const again = rebuiltRef.current?.deck === docKey ? rebuiltRef.current : null;
+			rebuiltRef.current = null;
+			const take = !!focusOnMountRef.current?.() || !!again;
 			if (f && f.unitIndex >= 0) revealFocus(view, f, !take && !f.line && f.head === null);
+			if (again) view.dispatch({ selection: { anchor: sameCaret(again.text, again.head, docString(view.state.doc)) }, scrollIntoView: true });
 			if (take) view.focus();
 		} catch {
 			setFailed(true);
@@ -1407,6 +1420,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 		return () => {
 			stopReading?.();
 			const v = viewRef.current;
+			// Built again for the same deck (a live session starts it afresh): the author keeps typing where they were.
+			rebuiltRef.current = v?.hasFocus ? { deck: docKey, text: docString(v.state.doc), head: v.state.selection.main.head } : null;
 			v?.destroy();
 			viewRef.current = null;
 			// This editor's lint answers die with it. Withdraw them, so a consumer holding a

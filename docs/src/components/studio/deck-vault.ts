@@ -9,6 +9,7 @@
 //                                                   every save, so a closed tab loses nothing; local only
 //   .feybon/decks/<id>/head.json                   the stamp: sha256 of deck.md's text and the doc snapshot it
 //                                                   was written from (the chained base for an outside edit)
+//   .feybon/decks/<id>/answered.json               the last review of an outside edit answered here; local only
 //
 // A SAVE, under the deck's Web Lock: catch up on every file another tab wrote, merge three-way against the
 // text this tab last had (deck-doc `localSave`), write the pending file, then head.json, then deck.md. The
@@ -31,6 +32,7 @@ export const DECKS_DIR = 'Decks';
 export const deckPath = (id: string) => `${DECKS_DIR}/${id}.md`;
 export const deckMetaDir = (id: string) => `.feybon/decks/${id}`;
 const headPath = (id: string) => `${deckMetaDir(id)}/head.json`;
+const answeredPath = (id: string) => `${deckMetaDir(id)}/answered.json`;
 /** An edit becomes an update file, which sync can send, within this long of its save, and a tab writes at most one
  *  update file per deck this often (§6.4 as amended by S6c, the sync recovery point: was one a minute). The pending
  *  file carries the edits in between, so a closed tab loses nothing. */
@@ -208,6 +210,12 @@ export class DeckVault {
 
 	withDeckLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
 		return this.locks.request(`feybon-deck-doc:${id}`, 'exclusive', fn);
+	}
+
+	/** Held for the whole of a purge, from its claim to the files in the Trash (deck-shelf-io `endDeck`). Apart from the
+	 *  deck's own lock, which a purge takes only when the saves queued before it are done. */
+	withMoveLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+		return this.locks.request(`feybon-deck-move:${id}`, 'exclusive', fn);
 	}
 
 	/** Apply every doc file of `id` this tab has not seen yet (another tab's pending and update files). A deck with
@@ -474,15 +482,19 @@ export class DeckVault {
 	}
 
 	/** Remove a deck's files: deck.md and everything under its `.feybon/decks/<id>/`. They go to the vault's Trash for 7
-	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
-	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
+	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy).
+	 *  `unless` is asked once the deck's lock is held, when no other tab can be moving its files: true leaves them. `gone`
+	 *  runs once the files are gone, the lock still held, so no tab can restore them before it. */
+	remove(id: string, { unless, gone, ...options }: { trash?: boolean; unless?: () => boolean; gone?: () => void } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
+			if (unless?.()) return;
 			this.forget(id);
 			await this.vault.remove(deckPath(id), options).catch(notFound);
 			for (const e of await this.vault.list(deckMetaDir(id), { recursive: true }).catch(() => [])) await this.vault.remove(e.path, options).catch(notFound);
 			// An open review of an outside edit goes with the deck, erased: a deck made again with this id must not inherit
 			// it, and a restored deck asks its question afresh.
 			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+			gone?.();
 		});
 	}
 
@@ -617,9 +629,27 @@ export class DeckVault {
 		}
 	}
 
-	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. */
-	async closeReview(id: string): Promise<void> {
-		await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+	/** The review was answered (applied or dismissed): its record goes, here and, through sync, from Drive. Which record it was
+	 *  is noted first, on this device only (`syncReviewAnswered`); a note that cannot be written never blocks the answer. Under
+	 *  the deck's lock, so an outside edit adopted meanwhile (`claimReview`) never has its own record removed unasked. */
+	closeReview(id: string): Promise<void> {
+		return this.withDeckLock(id, async () => {
+			try {
+				await this.vault.write(answeredPath(id), JSON.stringify({ v: 1, sha256: await sha256(await bytesOf(this.vault, reviewPath(id))) }));
+			} catch {
+				// No record, or no room: the answer still counts.
+			}
+			await this.vault.remove(reviewPath(id), { trash: false }).catch(notFound);
+		});
+	}
+
+	/** Was exactly this review record answered here? One another device has added a later edit to has other bytes, and was not. */
+	async syncReviewAnswered(id: string, sha: string): Promise<boolean> {
+		try {
+			return (JSON.parse(await (await this.vault.read(answeredPath(id))).text()) as { sha256?: string }).sha256 === sha;
+		} catch {
+			return false;
+		}
 	}
 
 	/** Sync heard another device delete the deck. */
@@ -687,7 +717,9 @@ export class DeckVault {
 			if (!ups.length && bases.length < 2) return false;
 			const baseBytes = await Promise.all(bases.map((e) => bytesOf(this.vault, e.path)));
 			const updates = await Promise.all(ups.map(async (e) => ({ name: e.path, bytes: await bytesOf(this.vault, e.path) })));
-			const { base, absorbed } = compactDoc(baseBytes, updates);
+			const out = compactDoc(baseBytes, updates);
+			if (!out) return false;
+			const { base, absorbed } = out;
 			const sha = await sha256(base);
 			const path = `${deckMetaDir(id)}/base-${sha}.yjs`;
 			await this.vault.write(path, base);
@@ -730,6 +762,7 @@ export class DeckVault {
 			unsaved: () => this.unsaved(),
 			compact: (id: string) => this.syncCompact(id),
 			dropCompacted: (id: string, path: string) => this.syncDropCompacted(id, path),
+			reviewAnswered: (id: string, sha: string) => this.syncReviewAnswered(id, sha),
 		};
 	}
 }

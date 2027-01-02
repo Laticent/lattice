@@ -140,17 +140,47 @@ describe('holdAcrossWidth', () => {
 		expect(p.top(p.units[9])).toBeCloseTo(20, 0);
 		hold.stop();
 	});
-	it('takes the place again, not restores it, when the pane is shown after being hidden', () => {
+	it('shows a hidden pane again on the place it had, though the browser dropped the scroll position', () => {
 		const p = new FakePane(20);
-		p.scrollTop = p.unitTop(5);
+		p.scrollTop = p.unitTop(5) + 40;
 		const hold = holdAcrossWidth(p.scroller, () => p.content, () => pickAnchor(p.scroller, p.units, p.units[5], null));
-		const elsewhere = p.unitTop(12);
+		const before = p.scrollTop;
 		p.width = 0;
+		p.scrollTop = 0;
+		p.scroller.dispatchEvent(new Event('scroll'));
 		resized();
-		p.scrollTop = elsewhere; // a pick while hidden scrolled elsewhere
 		p.width = 600;
 		resized();
-		expect(p.scrollTop).toBe(elsewhere);
+		expect(p.scrollTop).toBe(before);
+		hold.stop();
+	});
+	it('shows a hidden pane on the place the app named meanwhile, before or after its observer ran', () => {
+		for (const observed of [true, false]) {
+			const p = new FakePane(20);
+			p.scrollTop = p.unitTop(5);
+			const hold = holdAcrossWidth(p.scroller, () => p.content, () => pickAnchor(p.scroller, p.units, p.units[5], null));
+			p.width = 0;
+			p.scrollTop = 0;
+			if (observed) resized();
+			hold.moved({ el: p.units[12], offset: 8 });
+			resized();
+			p.width = 600;
+			resized();
+			expect(p.top(p.units[12])).toBe(8);
+			hold.stop();
+		}
+	});
+	it('takes the first place of a pane that starts hidden when it is first shown', () => {
+		const p = new FakePane(20);
+		p.width = 0;
+		const hold = holdAcrossWidth(p.scroller, () => p.content, () => pickAnchor(p.scroller, p.units, p.units[5], null));
+		p.width = 600;
+		p.scrollTop = p.unitTop(5);
+		resized();
+		expect(p.top(p.units[5])).toBe(0);
+		p.width = 500;
+		resized();
+		expect(p.top(p.units[5])).toBe(0);
 		hold.stop();
 	});
 	it('keeps a reveal the app made, when a width change lands in the same frame', () => {

@@ -27,6 +27,7 @@
 //   mobileMenu  boolean   — render our hamburger+Sheet (standalone). False in the
 //                           docs zone, where Starlight owns the mobile menu (it
 //                           also carries the page TOC).
+import { HeaderLogo } from '@/components/site/BrandMark';
 import NavActions from './NavActions.tsx';
 // The React-free label derivation (#1592). `palette-label.ts` imports only the generated
 // theme catalog, so pulling it in here costs this page's module graph nothing — the point of
@@ -144,8 +145,7 @@ const paletteLabelCss = seedablePalettes
 <Wrapper class:list={['site-header', { 'is-standalone': standalone }]}>
 	<div class:list={['site-header-inner', { wide }]}>
 		<a class="sh-brand" href={homeHref} aria-label="Feybon — home">
-			<img class="sh-brand-logo" src={url('feybon-mark-min.svg')} alt="" width="30" height="30" />
-			<span class="sh-brand-mark">Feybon</span>
+			<HeaderLogo cap={17} className="sh-brand-logo" />
 		</a>
 
 		<nav class="sh-nav" aria-label="Primary">
@@ -252,22 +252,8 @@ const paletteLabelCss = seedablePalettes
 	.sh-brand {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.55rem;
 		flex: 0 0 auto;
 		text-decoration: none;
-	}
-	.sh-brand-logo {
-		display: block;
-		height: 30px;
-		width: auto;
-	}
-	.sh-brand-mark {
-		font-family: var(--font-display);
-		font-weight: 700;
-		font-size: 1.375rem;
-		line-height: 1;
-		letter-spacing: -0.01em;
-		color: var(--text-heading);
 	}
 
 	.sh-nav {

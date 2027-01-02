@@ -23,6 +23,7 @@ vi.mock('../lib/theme-fetch', () => ({
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
 import { renderMarkdown } from '../lib/render-engine';
+import { slideBox } from './frame-css.js';
 import { __resetLiveRenderersForTest, __swapSharedSheetForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
@@ -114,6 +115,12 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 		expect(minted.length, 'a distinct sheet did not get its own url').toBe(2);
 		// A is still cached — returning to it must not mint a third.
 		expect(backToA).toContain(`href="${minted[0]}"`);
+	});
+
+	it('pins the slide box, which also turns text autosizing off (#4689)', async () => {
+		const doc = await tileDoc(uniqueSheet());
+		expect(doc).toContain(slideBox());
+		expect(doc).toContain('html{-webkit-text-size-adjust:100%;text-size-adjust:100%}');
 	});
 
 	it('keeps the cascade order: frame box, then the engine sheet, then the author CSS', async () => {

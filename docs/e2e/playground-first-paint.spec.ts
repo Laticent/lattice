@@ -294,6 +294,9 @@ test('@smoke a reload paints one geometry per element — nothing assembles in v
 // checks the precondition (the window was hit, from the snapshot's own timestamp) and the outcome (the replay
 // painted, which it can only do from a snapshot measured at the new width).
 test('@smoke a reload right after a capture still replays the slide at the new pane width', async ({ page }) => {
+	// The clock goes in before the page loads: a first clock call after load can miss a frame (`engineering/testing.md`,
+	// "a first clock call after load").
+	await page.clock.install();
 	await seedRealSession(page);
 	const share = () => page.evaluate(([k, b]) => JSON.parse(localStorage.getItem(k) || 'null')?.[b]?.['pg-split-editor'] ?? null, [PG_SPLIT_KEY, PG_SPLIT_BUCKET] as const);
 	const before = await share();
@@ -318,6 +321,48 @@ test('@smoke a reload right after a capture still replays the slide at the new p
 		log.shellFired?.length ?? 0,
 		'the pre-paint replay never ran: the reload kept a snapshot measured before the divider moved (the capture dedupe refused the new one)',
 	).toBeGreaterThan(0);
+});
+
+/**
+ * Serve the Playground's document as far as `cutAt` says, with its scripts blocked so nothing re-renders what the parser
+ * left: the state of a page painted while it is still coming in, held still. The returned `whole()` serves all of it from
+ * the next load on.
+ */
+async function serveCut(page: import('@playwright/test').Page, cutAt: (html: string) => number) {
+	let cut = true;
+	await page.route('**/playground/**', async (route) => {
+		if (route.request().resourceType() !== 'document') return route.fallback();
+		const html = await (await route.fetch()).text();
+		await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: cut ? html.slice(0, cutAt(html)) : html });
+	});
+	await page.route(/\/_astro\/.*\.js($|\?)/, (route) => route.abort());
+	return { whole: () => { cut = false; } };
+}
+
+/** `serveCut` just before the preview panel: the editor pane is parsed, the pane beside it is not. */
+function beforeThePreview(html: string): number {
+	const at = html.indexOf('id="pg-split-preview"');
+	expect(at, 'the preview panel is not in the served document — this test would prove nothing').toBeGreaterThan(0);
+	return html.lastIndexOf('<div', at);
+}
+
+// THE TOOLBAR'S TURN. The sampling case caught it once on CI (job 163821190646): the bar 19px tall at t=75, its padding
+// around an empty first cluster, then 53px at t=137. As with the walk bar below, the parser stopped inside it and the page
+// was painted. So hold it there: the real document cut inside the mode toggle, with no scripts to re-render it.
+test('@smoke a page parsed up to the middle of the toolbar paints no toolbar yet', async ({ page }) => {
+	const served = await serveCut(page, (html) => {
+		const bar = html.indexOf('class="pg-mode"');
+		expect(bar, 'the toolbar is not in the served document — this test would prove nothing').toBeGreaterThan(0);
+		return html.indexOf('<button', bar);
+	});
+	const barHeight = () => page.locator('.pg-bar').evaluate((el) => el.getBoundingClientRect().height);
+	await page.goto('/playground/?view=edit', { waitUntil: 'load' });
+	expect(await barHeight(), 'the toolbar took a box before it was parsed whole').toBe(0);
+
+	// ANTI-VACUITY: the same document parsed whole shows it, at more than one control's height.
+	served.whole();
+	await page.goto('/playground/?view=edit', { waitUntil: 'load' });
+	expect(await barHeight(), 'the whole document shows no toolbar, so the check above proves nothing').toBeGreaterThan(40);
 });
 
 // THE SAME DEFECT, HELD STILL (#1800). The case above samples frames and hopes the window is
@@ -345,23 +390,14 @@ test('@smoke the editor pane holds its width before the preview pane has parsed'
 	await seedRealSession(page);
 	const settled = Math.round(await laidOutWidth(page.locator('#pg-split-editor')));
 
-	await page.route('**/playground/**', async (route) => {
-		// Only the document — every asset the cut page still needs must load normally.
-		if (route.request().resourceType() !== 'document') return route.fallback();
-		const html = await (await route.fetch()).text();
-		const at = html.indexOf('id="pg-split-preview"');
-		expect(at, 'the preview panel is not in the served document — this test would prove nothing').toBeGreaterThan(0);
-		await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html.slice(0, html.lastIndexOf('<div', at)) });
-	});
+	await serveCut(page, beforeThePreview);
 	// HELD STILL means no hydration. The island's bundles are external modules; the pre-paint
 	// seeds that size the pane are inline and still run. Without this, React hydrated the cut page
 	// and re-created `#pg-split-preview` 50-150ms after `domcontentloaded` (10 of 10 runs against
 	// `npm run build`, whose modulepreload brings hydration forward), so the count below raced it
-	// and the width read could measure a pane whose preview had come back. Same block as the walk
-	// bar's cut case below.
-	// Scripts only: the pattern ends at `.js`. A stylesheet's content hash can start with `js` (`landing.jss7kTPN.css`),
+	// and the width read could measure a pane whose preview had come back. So `serveCut` blocks them.
+	// Scripts only: its pattern ends at `.js`. A stylesheet's content hash can start with `js` (`landing.jss7kTPN.css`),
 	// and the old `/\/_astro\/.*\.js/` blocked it, so the cut page laid out with no CSS at all (PR 2985).
-	await page.route(/\/_astro\/.*\.js($|\?)/, (route) => route.abort());
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 
 	expect(await page.locator('#pg-split-preview').count(), 'the cut did not remove the preview panel').toBe(0);
@@ -403,14 +439,7 @@ test('@smoke the editor pane holds its CLAMPED width before a sub-minimum previe
 		([key, bucket, layout]) => localStorage.setItem(key, JSON.stringify({ [bucket]: layout })),
 		[PG_SPLIT_KEY, PG_SPLIT_BUCKET, share] as const,
 	);
-	await page.route('**/playground/**', async (route) => {
-		if (route.request().resourceType() !== 'document') return route.fallback();
-		const html = await (await route.fetch()).text();
-		const at = html.indexOf('id="pg-split-preview"');
-		expect(at, 'the preview panel is not in the served document — this test would prove nothing').toBeGreaterThan(0);
-		await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html.slice(0, html.lastIndexOf('<div', at)) });
-	});
-	await page.route(/\/_astro\/.*\.js($|\?)/, (route) => route.abort());
+	await serveCut(page, beforeThePreview);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 
 	expect(await page.locator('#pg-split-preview').count(), 'the cut did not remove the preview panel').toBe(0);
@@ -658,16 +687,12 @@ test.describe('on a phone', () => {
 	// freeze the parser in exactly that state: the real document, cut where that chunk ended,
 	// with the island's modules held back so hydration cannot re-render what the parser left.
 	test('@smoke a page parsed up to the middle of the walk bar paints no walk bar yet', async ({ page }) => {
-		let cut = true;
-		await page.route('**/playground/**', async (route) => {
-			if (route.request().resourceType() !== 'document') return route.fallback();
-			const html = await (await route.fetch()).text();
+		const served = await serveCut(page, (html) => {
 			const at = html.indexOf('<button type="button" class="pg-walk-step next"');
 			expect(at, 'the walk bar is not in the served document — this test would prove nothing').toBeGreaterThan(0);
 			expect(html.indexOf('id="pg-split"'), 'the pane no longer follows the walk bar in the markup').toBeGreaterThan(at);
-			await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: cut ? html.slice(0, at) : html });
+			return at;
 		});
-		await page.route(/\/_astro\/.*\.js($|\?)/, (route) => route.abort());
 		const walkBox = () =>
 			page.evaluate(() => {
 				const r = document.querySelector('#pg-walk')?.getBoundingClientRect();
@@ -680,7 +705,7 @@ test.describe('on a phone', () => {
 		expect(await walkBox(), 'the walk bar took a box before the pane under it was parsed').toBeNull();
 
 		// ANTI-VACUITY: the same document parsed whole shows the bar, at the foot of the viewport.
-		cut = false;
+		served.whole();
 		await page.goto('/playground/?view=read', { waitUntil: 'load' });
 		const whole = await walkBox();
 		expect(whole, 'the whole document shows no walk bar, so the check above proves nothing').not.toBeNull();

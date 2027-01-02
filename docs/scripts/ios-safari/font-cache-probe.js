@@ -91,17 +91,7 @@ async function feybonFontCacheProbe(arm, sinceMs) {
 		const before = (await log()).length;
 		// Replace the deck the way a person pasting does, as panes-probe.js does.
 		const el = await feybonShowDeckEditor();
-		el.focus();
-		if (el instanceof HTMLTextAreaElement) {
-			el.select();
-			if (!document.execCommand('insertText', false, FONT_CACHE_DECK)) {
-				el.value = FONT_CACHE_DECK;
-				el.dispatchEvent(new Event('input', { bubbles: true }));
-			}
-		} else {
-			document.execCommand('selectAll');
-			document.execCommand('insertText', false, FONT_CACHE_DECK);
-		}
+		feybonReplaceDeck(el, FONT_CACHE_DECK);
 		if (narrow) (await until(() => button('Preview'), 15000, 'the Preview button')).click();
 		await until(() => /Font cache/.test(frameDoc()?.querySelector('.feybon section h1')?.textContent || ''), 60000, 'the edited slide in the preview');
 		// The frame's faces settled: its font gate says so, and the document's font set is idle.

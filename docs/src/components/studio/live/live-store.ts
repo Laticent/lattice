@@ -1,4 +1,7 @@
 import type { Extension, Transaction } from '@codemirror/state';
+import type { TermEntry } from '@/lib/front-matter';
+import type { FocusHub } from '@/lib/fuoco/hub';
+import type { Known } from './text-carry';
 
 // The always-loaded part of the Studio's live session: the types the shell speaks, and the few
 // storage reads the shell needs before deciding whether to load the session code at all. Keep it
@@ -12,6 +15,8 @@ export const HOST_KEY = 'feybon-live-host';
 
 export type LiveDeps = {
 	source: string;
+	/** The open deck still waits for its text (studio-store `textAwaited`): `source` is not the deck's. */
+	awaitingText: boolean;
 	deckId: string;
 	deckTitle: string;
 	slideCount: number;
@@ -61,9 +66,17 @@ export type LiveHost = {
 	goToSlide: (fullIndex: number) => void;
 	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;
+	/** Keep `source` as a deck of its own in the list, without opening it: this person's text, when it can't go into the session.
+	 *  `deckId`: into this copy, made a moment ago. Returns the copy's deck id, or undefined when it could not be saved. */
+	keepCopy?: (source: string, deckId?: string) => string | undefined;
 	notify: (message: string) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
+	/** Stays until the person closes it or presses its button. */
+	notifySticky?: (message: string, opts: { label?: string; onClick?: () => void; description?: string; type?: 'warning' }) => void;
 	rerender: () => void;
+	/** Each front-matter key's text (deck-reset.ts). Passed in: importing it here would move it out of the Studio's own chunk,
+	 *  and the page would load more at startup. */
+	keys(source: string): Map<string, string>;
 	/** Whether a Studio write is a structural slide op (2026-10-27-slide-structure-strip.md §7). It goes on this
 	 *  browser's Live undo stack as a step of its own, never merged with typing just before or after it, so one ⌘Z, or
 	 *  the strip's Undo, takes back exactly the op. */
@@ -84,10 +97,21 @@ export type LiveHost = {
 	applyComments?: (deckId: string, set: Array<{ id: string; slide: number; author: string; body: string; createdAt: number; resolved: boolean; owner: string; sharedBy?: string }>, del: Array<{ id: string; owner: string }>, me: string | null) => void;
 };
 
-/** What the editor needs to bind to the shared text. `key` changes when it must rebuild. */
+/** What the shell hands the session each render: its state, and what the session may do to it. */
+export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction' | 'notifySticky'>;
+
+/** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are all on screen. */
+export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, exact?: 'exact') => T;
+/** What a click makes of `text`. Null refuses it. */
+export type Click = (text: string, now: Placer) => string | null;
+/** `click` makes a click aimed at `on` again on the newest text (session-click.ts), null when that is refused, and
+ *  `mergeTerms` puts a saved Terms list over it. `write` puts a Studio change into the shared text: `next`, made on the text `on`, where `known` names the slide it put in, took out or moved (live-controller.ts). `shows` is the
+ *  text on screen, `slideNow` the number a slide on it has in the newest text (-1 when it is gone, which the session has
+ *  then said, unless `quiet`), `pin` keeps a text a gallery opened on (one for each `who`), and `catchUp` gives the slide index every shared text before `to`, one by one (text-carry.ts `between`). */
 /** `undo` / `redo` step this browser's own changes in the session (the binding's Y.UndoManager), for
  *  the Studio root's ⌘Z when focus is outside the editor (Filo note §6.2). */
-export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean };
+/** What the editor needs to bind to the shared text. `key` changes when it must rebuild. */
+export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string, known?: Known) => boolean; shows: () => string; click: (make: Click, loose?: boolean, on?: string) => string | null; mergeTerms: (now: string, on: string, entries: Iterable<[string, TermEntry]>) => string | null; slideNow: (i: number, text?: string, quiet?: boolean) => number; pin: (text: string, who?: string) => void; catchUp: (hub: FocusHub, to: string) => void };
 
 const read = (s: Storage, k: string): string | null => {
 	try {
@@ -124,6 +148,28 @@ export const saveName = (name: string) => {
 		localStorage.setItem(NAME_KEY, name);
 	} catch {}
 };
+
+/** What a host is asked before the session ends, with nobody else in it or before it is back after a reload. */
+export const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
+export const ENDED = 'Live session ended. The deck stays as it is.';
+
+/** Whether this tab's own saved session is for this deck. With no session running, it is one a reload is about to bring
+ *  back: a switch of deck ends it, so the Studio asks first, even before the session code is here. */
+export function hostsSaved(deckId: string): boolean {
+	try {
+		const save = JSON.parse(read(sessionStorage, HOST_KEY) || 'null');
+		return save?.deckId === deckId && !save.ended;
+	} catch {
+		return false;
+	}
+}
+
+/** The host ended that session before it was back. The save stays, marked, until the session code has told the others. */
+export function endSaved(): void {
+	try {
+		sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(HOST_KEY) || 'null'), ended: true }));
+	} catch {}
+}
 
 const LIVE_FRAGMENT = /(?:^#|&)live=([^&]*)/;
 

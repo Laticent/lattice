@@ -34,6 +34,13 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //     single-slide-render.shared-sheet.test.ts ("leaves nothing in <head> the parser would wait on"). On Firefox 162 or
 //     later the line fails this test like any other, so the entry retires itself when Playwright's Firefox moves.
 
+// NO TRACE IN THIS FILE. Playwright's trace recorder puts its own script into every frame, and the first slide the build
+// draws ahead (#4601) sits in a frame that allows no scripts, so Chromium logs "Blocked script execution in
+// 'about:srcdoc'": the recorder's line, never the Studio's (10 of 10 red with the trace on, 10 of 10 green with it off).
+// The check stays as strict: the second test below puts a script of ours in that frame, and its line must still be caught.
+// A trace is a setting of the whole file, not of one test (Playwright refuses it inside a `describe`).
+test.use({ trace: 'off' });
+
 /** The mermaid hydrator's wall-clock deadline (lib/plugins/mermaid/mermaid.hydrate.js `MERMAID_WAIT_MS`). */
 const MERMAID_WAIT_MS = 10_000;
 
@@ -91,4 +98,15 @@ test('a prose deck in the Studio writes nothing to the console @gecko', async ({
 	// measured from after the render it would follow (barriers.ts `pastWindow`).
 	await pastWindow(page, MERMAID_WAIT_MS + 1_000);
 	expect(seen, 'the console of a normal session').toEqual([]);
+});
+
+test('with no trace, a script in the first slide the build draws ahead is still caught', async ({ page, browserName }) => {
+	const seen = record(page, browserName);
+	await page.route('**/studio-newcomer/*.slide.json', async (route) => {
+		const res = await route.fetch();
+		const slide = await res.json();
+		await route.fulfill({ response: res, json: { ...slide, html: slide.html.replace('</body>', '<script>1</script></body>') } });
+	});
+	await gotoStudio(page);
+	await expect.poll(() => seen).toEqual([expect.stringContaining("Blocked script execution in 'about:srcdoc'")]);
 });

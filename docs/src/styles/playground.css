@@ -518,7 +518,7 @@
    <style> appended to <head> AFTER this sheet, and `scopeSelector` rewrites the
    filmstrip's root rules to this exact selector — so at equal specificity the snapshot
    would win on source order alone. It carries no `.feybon` box today (the playground
-   frame ships `slideBox()`, which only sizes `.feybon > section`), but "today" is not a
+   frame ships `slideBox()`, whose box rule is for `.feybon > section`), but "today" is not a
    contract, and the whole point of these five declarations is to be exact. */
 .pg-ssr-shell .feybon {
 	visibility: visible !important;
@@ -624,9 +624,21 @@
 	:is(:root[data-pg-pane='preview'], body[data-pane='preview']) .pg-pane.editor {
 		display: none !important;
 	}
-	:is(:root[data-pg-pane='edit'], body[data-pane='edit']) .pg-split > #pg-split-preview,
 	:is(:root[data-pg-pane='edit'], body[data-pane='edit']) .pg-pane.preview {
 		display: none !important;
+	}
+	/* The hidden preview keeps its PLACE, an empty box just right of the editor, instead of `display: none`. The library
+	   sorts the panels by where they are when they mount: with no box the preview came first, and a tablet turned to
+	   landscape in Edit then asked for a third panel and lost the whole Playground ("Panel constraints not found"). */
+	.pg-split {
+		position: relative;
+	}
+	:is(:root[data-pg-pane='edit'], body[data-pane='edit']) .pg-split > #pg-split-preview {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-start: 100%;
+		width: 0 !important;
+		visibility: hidden;
 	}
 }
 
@@ -1020,8 +1032,11 @@
    INSIDE `@supports`, and that is load-bearing: bare, the minifier merged this selector into the
    focus-mode rule's list below (both are `display:none`), and a browser without `:has` drops a
    WHOLE list it cannot parse — so focus mode stopped hiding the toolbar there (the PR's checker).
-   Where `:has` is unsupported, this block is skipped and the bar behaves as before. */
+   Where `:has` is unsupported, this block is skipped and the bar behaves as before.
+   THE TOOLBAR, for the same reason: a chunk that ended inside its first cluster painted an empty
+   strip 19px tall, then the whole bar at 53. The walk bar follows it in every view. */
 @supports selector(:has(*)) {
+	.pg-bar:not(:has(~ .pg-walk)),
 	:is(:root[data-pg-view='read'], body[data-view='read']) .pg-walk:not(:has(~ .pg-split)) {
 		display: none;
 	}
@@ -1151,5 +1166,114 @@
 	.pg-focus-restore {
 		width: 44px;
 		height: 44px;
+	}
+}
+
+/* ── A PHONE HELD SIDEWAYS: THE SLIDE, AND PREV / NEXT BESIDE IT (#4762) ──────────
+   The header, the two toolbar rows and the walk bar are about 280px tall. Upright that leaves most of the screen;
+   sideways an iPhone shows 338px, and the slide was 26x15. So the chrome goes and the slide gets the full height. Edit
+   turns into Explore, because the keyboard would cover the editor (the Studio's own rule for this state, StudioShell's
+   `landscapePhone`); these rules do not ask for the view, so nothing moves when it turns. Upright, everything is back.
+   The query is `PLAYGROUND_SIDEWAYS_QUERY` in lib/use-breakpoint.ts, word for word. An iPad and a short desktop window do
+   not match it.
+   The page keeps the strips the phone reserves for its camera cutout empty; the walk bar paints through its own.
+   Last in the file: several of these rules answer `!important` ones above at the same weight. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+	.pg-page {
+		--pg-side-walk: 92px;
+		position: relative;
+		padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+		background: var(--bg-alt);
+	}
+	.pg-page > .site-header,
+	.pg-page .pg-bar,
+	.pg-page .pg-focus-restore,
+	.pg-page .pg-pane-label,
+	.pg-page .pg-map {
+		display: none;
+	}
+	.pg-page .pg-split {
+		padding-inline-end: var(--pg-side-walk);
+	}
+	.pg-page :is(.pg-handoff-bar, .pg-error-detail) {
+		padding-inline-end: calc(14px + var(--pg-side-walk));
+	}
+	.pg-split > #pg-split-editor,
+	.pg-split > [data-slot='resizable-handle'],
+	.pg-split .pg-pane.preview .pg-rail {
+		display: none !important;
+	}
+	:is(:root, :root[data-pg-pane], body[data-pane]) .pg-split > #pg-split-preview,
+	:is(:root, :root[data-pg-pane], body[data-pane]) .pg-pane.preview {
+		display: flex !important;
+		flex: 1 1 100% !important;
+		width: 100% !important;
+		height: 100% !important;
+		position: static;
+		visibility: visible;
+	}
+	.pg-page .pg-preview-wrap {
+		display: flex;
+		justify-content: center;
+	}
+	.pg-page #preview {
+		width: auto;
+		height: 100%;
+		max-width: 100%;
+		margin-inline: auto;
+		aspect-ratio: var(--pg-deck-aspect, 16 / 9);
+	}
+	/* Prev, the position and Next in one column. The position sits in the middle row, so a long "Next layout: ..." grows
+	   downward and moves nothing. */
+	:is(:root, :root[data-pg-view], body[data-view]) .pg-walk:is(.pg-walk, [data-map]) {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0;
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		align-items: stretch;
+		width: calc(var(--pg-side-walk) + env(safe-area-inset-right, 0px));
+		padding: 8px calc(8px + env(safe-area-inset-right, 0px)) 8px 8px;
+		border-block: 0;
+		border-inline-start: 1px solid var(--border);
+	}
+	.pg-walk .pg-walk-row,
+	.pg-walk[data-map] .pg-walk-row {
+		grid-area: 1 / 1;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 8px;
+		align-items: start;
+	}
+	.pg-walk .pg-walk-step {
+		padding-inline: 6px;
+	}
+	.pg-walk .pg-walk-step:first-child {
+		align-self: end;
+	}
+	.pg-walk .pg-walk-step.next {
+		max-inline-size: none;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.pg-walk .pg-walk-pos {
+		min-width: 0;
+	}
+	/* The caption is printed on the slide. A notice ("that step is gone") is not, so it shows over the slide's foot. */
+	.pg-walk .pg-walk-map,
+	.pg-walk .pg-walk-caption:not(.is-notice) {
+		display: none;
+	}
+	.pg-walk .pg-walk-caption.is-notice {
+		position: absolute;
+		inset-block-end: 8px;
+		inset-inline-end: calc(100% + 8px);
+		width: max-content;
+		max-width: 60vw;
+		block-size: auto;
+		padding: 6px 10px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--bg-alt);
 	}
 }

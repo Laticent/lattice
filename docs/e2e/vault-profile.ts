@@ -37,12 +37,45 @@ export const test = base.extend<{ profile: BrowserContext }>({
 	},
 });
 
-/** The shipped direction: `gotoStudio` keeps decks in localStorage unless the key already says `vault`. */
-export async function onVault(page: Page): Promise<void> {
+/** The shipped direction: `gotoStudio` keeps decks in localStorage unless the key already says `vault`. A context of a spec's
+ *  own needs `storageState: storagePin({ deck: false })` as well, or the suite's pin is there first. */
+export async function onVault(page: Page | BrowserContext): Promise<void> {
 	await page.addInitScript(() => {
 		if (localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'vault');
 	});
 }
+
+/** The e2e build's hold on the vault read (deck-shelf-io.ts `shelfHold`). */
+export type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
+
+/** The next visit finds no start copy, and `how` decides what its vault read does. */
+export async function reopenWithoutCopy(page: Page, how: 'held' | 'unreadable'): Promise<void> {
+	await page.addInitScript(() => {
+		const mode = sessionStorage.getItem('no-copy');
+		if (!mode) return;
+		// What a deck over 512 KB, or a full localStorage, leaves.
+		localStorage.removeItem('feybon-studio-boot-src');
+		sessionStorage.removeItem('feybon-studio-tab-boot-src');
+		if (mode === 'held') (window as unknown as Hooks).__feybonShelfHold = true;
+		else {
+			// Neither storage engine opens: private modes and a broken profile.
+			Object.defineProperty(StorageManager.prototype, 'getDirectory', { value: () => Promise.reject(new DOMException('no', 'SecurityError')) });
+			Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('no', 'SecurityError'); } });
+		}
+	});
+	await page.evaluate((mode) => sessionStorage.setItem('no-copy', mode), how);
+	await page.reload();
+}
+
+/** The vault read of this visit has stopped at the hold. */
+export const heldOpen = (page: Page) => expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+
+/** Let the vault read finish. */
+export const release = (page: Page) =>
+	page.evaluate(() => {
+		sessionStorage.removeItem('no-copy');
+		(window as unknown as Hooks).__feybonShelfRelease();
+	});
 
 /** On a phone the editor sits behind the Edit tab (one pane at a time) and may open in Compose: show the Markdown
  *  source before reading or typing. The one helper for this: drive-fixture.ts uses it too.
@@ -75,6 +108,10 @@ export async function type(page: Page, text: string): Promise<void> {
 	await appendToEditor(page, text);
 }
 
+/** The SHA-256 of `text` in hex, as `storedDecks` gives each deck's. */
+export const sha = (page: Page, text: string) =>
+	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
+
 /** Every stored deck, `Decks/<id>.md` → SHA-256 of its text: the vault's deck files (deleted records left out),
  *  and any deck still in its localStorage key, which wins, as `saveSource` writes there first. A Firefox under load
  *  can fail to open the vault ("stopped: no-vault"); the Studio then keeps decks in localStorage, as designed. */
@@ -100,6 +137,17 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 
 /** The open deck's id, from the Studio's own record of it. */
 export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId as string | undefined);
+
+/** The open deck's text once the vault holds it, and null while it does not (an empty deck is ''): this tab's startup copy,
+ *  when its hash is the stored file's. */
+export async function savedText(page: Page): Promise<string | null> {
+	const copy = await page.evaluate(() => {
+		const own = JSON.parse(sessionStorage.getItem('feybon-studio-tab-boot-src') ?? 'null');
+		return (own ?? JSON.parse(localStorage.getItem('feybon-studio-boot-src') ?? 'null')) as { id?: string; text?: string } | null;
+	});
+	if (!copy?.id || copy.text === undefined) return null;
+	return (await storedDecks(page))[`Decks/${copy.id}.md`] === (await sha(page, copy.text)) ? copy.text : null;
+}
 
 /** This tab has the built-in deck `id` open, its vault is ready, and nothing ever saved the deck: no mark in the index, no
  *  file in the vault, no key. A test about a never-saved deck says so first, or it could pass on a saved one. */
