@@ -9375,6 +9375,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						mode={mode === 'dark' ? 'dark' : 'light'}
 						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
 						onStartTour={(id) => fromOverflow(() => showMe(id))()}
+						onStartLesson={(id) => fromOverflow(() => startLesson(id))()}
+						warmLessons={warmLessons}
 						mac={isMacLike()}
 					/>
 				</ScrollFade>
@@ -9947,6 +9949,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						demoActive={demoActive}
 						tours={TOURS.filter((t) => !t.desktopOnly)}
 						onStartDemo={showMe}
+						onStartLesson={startLesson}
+						warmLessons={warmLessons}
 						onLibrary={() => setLibraryOpen(true)}
 						onSearch={() => setCmdOpen(true)}
 						onFeedback={() => setFeedbackOpen(true)}

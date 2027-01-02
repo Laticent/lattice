@@ -247,7 +247,13 @@ finished lesson's palette row says "Done", and the completion toast offers the c
 unfinished lesson with a Start button (a click, so that lesson's voice unlocks in it).
 
 **The Learn group waits for a query.** With fifteen lessons, an unfiltered Learn group buried the
-actions, so past ten it appears on the first keystroke. Search is how lessons are found anyway.
+actions, so past ten it appears on the first keystroke.
+
+**Show me lists them.** Search finds a lesson only for someone who knows to look, and the owner, on a real iPhone,
+opened the menu and saw tours and no lessons (2027-01-02: "lessons are not available on mobile"). So ☰ › Show me ends
+in a **Lessons** row, at every width, that says how many are done and opens its own page: the questions in the four
+groups of `lesson-catalog.ts` (`LESSON_TRACKS`), a check on each finished one. Its own page, because 18 more rows under
+the tours would start below the fold on a phone, and fill the dropdown on a desktop.
 
 **First-open offers.** Opening Coach or Slide settings for the first time offers its lesson in a
 toast, once ever, and never while a lesson or tour runs or after the lesson is done. Two rules

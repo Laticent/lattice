@@ -2,8 +2,8 @@
 // on this surface; see 2026-07-26-studio-mobile-eight-cell-bar.md for the full history).
 //
 // THE ONE IDEA. The top level is a complete, flat index of tappable rows, grouped as the ☰ menu
-// is at every width (studio-menu.ts, 2026-12-12), and THREE of them are DOORS (Theme, Light /
-// dark, Show me) that push a second level inside this same Sheet.
+// is at every width (studio-menu.ts, 2026-12-12), and one of them, Show me, is a DOOR that pushes a
+// second level inside this same Sheet: the tours, and under them a door to the lessons.
 // Everything you *do* is a leaf you tap once; everything you *browse* — 18 themes,
 // the tours — lives behind a door, where it finally has room to be legible instead of
 // crushed into a sideways rail. Nothing leaves the drawer: the product owner's
@@ -32,20 +32,25 @@
 // None of the six protected controls (Present, Share, Coach, Chat, Slide & deck, the pane
 // toggle) are here — they stay one tap on the Eight-Cell Bar. Settings (the app's settings
 // window) is the last row, as it is in the ☰ menu at every width.
-import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Search, Settings as SettingsCog, Sun, TextSearch, UsersRound } from 'lucide-react';
+import { Check, ChevronRight, FileBox, GraduationCap, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Search, Settings as SettingsCog, Sun, TextSearch, UsersRound } from 'lucide-react';
 import * as React from 'react';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, TOAST_ROOM_MOBILE, useKeyboardInset } from '@/components/ui/panel';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useTouchHold } from '@/components/ui/touch-overlay';
+import { LESSON_TRACKS, LESSONS } from '@/lib/lesson-catalog';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { cn } from '@/lib/utils';
+import { DRAWER_LABEL } from './drawer-label';
 import { FeedbackIcon, LensIcon } from './icons';
+import { doneLessons, lessonTally } from './lessons/progress';
 import { ScrollFade } from './scroll-fade';
 import { STUDIO_MENU_LABEL, type StudioMenuRowId, studioMenu } from './studio-menu';
 import type { TourMeta } from './tours';
 import { useWarmTours } from './tours/use-warm-tours';
 
-type Level = 'index' | 'show-me';
+type Level = 'index' | 'show-me' | 'lessons';
+/** What each level is called: its heading, and the place the Back control above it names. */
+const LEVEL_LABEL: Record<Level, string> = { index: DRAWER_LABEL, 'show-me': STUDIO_MENU_LABEL['show-me'], lessons: 'Lessons' };
 
 // One radius, one press treatment. `active:` not `hover:` — a phone has no hover, so
 // the predecessor gave zero press feedback AND left sticky hover states after a tap.
@@ -165,8 +170,6 @@ Door.displayName = 'Door';
  *
  * See `engineering/decisions/2026-07-28-back-not-close.md` for the scored table.
  */
-import { DRAWER_LABEL } from './drawer-label';
-
 export { DRAWER_LABEL };
 
 export function StudioDrawer({
@@ -185,6 +188,8 @@ export function StudioDrawer({
 	demoActive,
 	tours,
 	onStartDemo,
+	onStartLesson,
+	warmLessons,
 	onLibrary,
 	onSearch,
 	onFeedback,
@@ -229,6 +234,9 @@ export function StudioDrawer({
 	demoActive: boolean;
 	tours: TourMeta[];
 	onStartDemo: (id: string) => void;
+	onStartLesson: (id: string) => void;
+	/** Fetch the lessons' code while their list is open, so the press that starts one can also start its voice. */
+	warmLessons: () => void;
 	onLibrary: () => void;
 	onSearch: () => void;
 	onFeedback: () => void;
@@ -247,6 +255,7 @@ export function StudioDrawer({
 	useTouchHold(open);
 	const [level, setLevel] = React.useState<Level>('index');
 	useWarmTours(level === 'show-me', tours);
+	React.useEffect(() => { if (level === 'lessons') warmLessons(); }, [level, warmLessons]);
 	const backRef = React.useRef<HTMLButtonElement>(null);
 	const doorRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -260,7 +269,7 @@ export function StudioDrawer({
 	React.useEffect(() => { if (open) setLevel('index'); }, [open]);
 	// Defensive: the Show me door's row is hidden while a demo runs, so don't strand
 	// the user on a level whose entry point just vanished.
-	React.useEffect(() => { if (demoActive) setLevel((l) => (l === 'show-me' ? 'index' : l)); }, [demoActive]);
+	React.useEffect(() => { if (demoActive) setLevel('index'); }, [demoActive]);
 
 	// What the live region below says after a level change. Separate from `title` so
 	// OPENING the drawer stays silent here (the dialog's own open announcement already
@@ -278,16 +287,17 @@ export function StudioDrawer({
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const toTop = () => { if (scrollRef.current) scrollRef.current.scrollTop = 0; };
 
+	const above: Level = level === 'lessons' ? 'show-me' : 'index';
 	const enter = (l: Level) => {
 		setLevel(l);
-		setAnnounce(STUDIO_MENU_LABEL['show-me']);
+		setAnnounce(LEVEL_LABEL[l]);
 		toTop();
 		requestAnimationFrame(() => backRef.current?.focus());
 	};
 	const back = () => {
 		const from = level;
-		setLevel('index');
-		setAnnounce(DRAWER_LABEL);
+		setLevel(above);
+		setAnnounce(LEVEL_LABEL[above]);
 		toTop();
 		requestAnimationFrame(() => doorRefs.current[from]?.focus());
 	};
@@ -311,8 +321,8 @@ export function StudioDrawer({
 						ref={(el) => { doorRefs.current['show-me'] = el; }}
 						icon={<MonitorPlay className="size-[18px]" />}
 						label={label}
-						value={`${tours.length} ${tours.length === 1 ? 'tour' : 'tours'}`}
-						valueText={`${tours.length} guided ${tours.length === 1 ? 'tour' : 'tours'}`}
+						value="Tours and lessons"
+						valueText="Tours and lessons"
 						onClick={() => enter('show-me')}
 					/>
 				);
@@ -324,14 +334,16 @@ export function StudioDrawer({
 		}
 	};
 
+	const done = level === 'lessons' ? doneLessons() : new Set<string>();
 	const inDoor = level !== 'index';
-	const title = level === 'index' ? DRAWER_LABEL : STUDIO_MENU_LABEL['show-me'];
+	const title = LEVEL_LABEL[level];
 
-	// TWO levels, TWO registrations, innermost last — a door pops before the drawer
+	// ONE registration per level, innermost last — a door pops before the drawer
 	// closes. Registered in hook order, which is also stack order, so nothing has to
 	// track depth (see lib/overlay-back.ts for why depth-keying is what broke first).
 	useOverlayBack(open, () => onOpenChange(false));
 	useOverlayBack(open && inDoor, back);
+	useOverlayBack(open && level === 'lessons', back);
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
@@ -369,7 +381,7 @@ export function StudioDrawer({
 					{/* `onBack` is explicit at BOTH levels: this is a raw `Sheet`, not a
 					    `PanelSheet`, so `PanelBack`'s `SheetClose` path is not available to it
 					    and a bare index-level chevron would render with no handler at all. */}
-					<PanelBack ref={backRef} label={inDoor ? DRAWER_LABEL : hostLabel} onBack={inDoor ? back : () => onOpenChange(false)} />
+					<PanelBack ref={backRef} label={inDoor ? LEVEL_LABEL[above] : hostLabel} onBack={inDoor ? back : () => onOpenChange(false)} />
 					{/* The dialog's accessible name tracks the level. That is correct, but it is
 					    NOT an announcement: retargeting an OPEN dialog's label does not re-speak
 					    in VoiceOver or NVDA, so on its own a blind user tapped "Themes", heard
@@ -384,6 +396,7 @@ export function StudioDrawer({
 					<span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] [&_svg]:size-[17px]">
 						{level === 'index' && <MenuIcon />}
 						{level === 'show-me' && <MonitorPlay />}
+						{level === 'lessons' && <GraduationCap />}
 					</span>
 					<SheetTitle className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-[var(--text-heading)]">
 						{title}
@@ -413,18 +426,48 @@ export function StudioDrawer({
 					)}
 
 					{level === 'show-me' && (
-						<Block>
-							{tours.map((t) => (
-								<button key={t.id} type="button" data-tour={t.id} onClick={act(() => onStartDemo(t.id))} className={cn('flex w-full items-start gap-3 border-t border-border px-3.5 py-3 text-left first:border-t-0', PRESS)}>
-									<MonitorPlay aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-[var(--accent)]" />
-									<span className="min-w-0 flex-1">
-										<span className="block text-[15px] font-medium text-[var(--text-heading)]">{t.label}</span>
-										<span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--text-muted)]">{t.description}</span>
-									</span>
-									<ChevronRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-[var(--text-muted)]" />
-								</button>
+						<div className="flex flex-col gap-3">
+							<Block>
+								{tours.map((t) => (
+									<button key={t.id} type="button" data-tour={t.id} onClick={act(() => onStartDemo(t.id))} className={cn('flex w-full items-start gap-3 border-t border-border px-3.5 py-3 text-left first:border-t-0', PRESS)}>
+										<MonitorPlay aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-[var(--accent)]" />
+										<span className="min-w-0 flex-1">
+											<span className="block text-[15px] font-medium text-[var(--text-heading)]">{t.label}</span>
+											<span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--text-muted)]">{t.description}</span>
+										</span>
+										<ChevronRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-[var(--text-muted)]" />
+									</button>
+								))}
+							</Block>
+							<Block>
+								<Door
+									ref={(el) => { doorRefs.current.lessons = el; }}
+									icon={<GraduationCap className="size-[18px]" />}
+									label={LEVEL_LABEL.lessons}
+									value={lessonTally()}
+									valueText={lessonTally()}
+									onClick={() => enter('lessons')}
+								/>
+							</Block>
+						</div>
+					)}
+
+					{level === 'lessons' && (
+						<div className="flex flex-col gap-3">
+							{LESSON_TRACKS.map((t) => (
+								<div key={t.id} className="flex flex-col gap-1.5">
+									<h3 className="m-0 px-1 text-[12.5px] font-semibold text-[var(--text-muted)]">{t.label}</h3>
+									<Block>
+										{LESSONS.filter((l) => l.track === t.id).map((l) => (
+											<button key={l.id} type="button" data-lesson={l.id} onClick={act(() => onStartLesson(l.id))} className={cn('flex min-h-[52px] w-full items-center gap-3 border-t border-border px-3.5 py-2 text-left first:border-t-0', PRESS)}>
+												<span className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-[var(--text-heading)]">{l.question}</span>
+												{done.has(l.id) && <Check role="img" aria-label="Done" className="size-4 shrink-0 text-[var(--pass)]" />}
+											</button>
+										))}
+									</Block>
+								</div>
 							))}
-						</Block>
+						</div>
 					)}
 				</ScrollFade>
 				{/* THE FOOTER, pinned below the scroller at every level (owner, 2026-12-13): Settings, and the one-tap

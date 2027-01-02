@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { LESSON_LINES, type LessonId, SHARED_LINES } from '../src/components/studio/lessons/lines';
-import { LESSONS } from '../src/lib/lesson-catalog';
+import { LESSON_TRACKS, LESSONS } from '../src/lib/lesson-catalog';
 import { isTurn } from './lesson-turns';
 import { notices } from './notices';
-import { expect, test } from './studio-fixture';
+import { expect, openLessons, test } from './studio-fixture';
 
 // EVERY LESSON, ON EVERY SCREEN, THE WAY A PERSON TAKES IT (engineering/decisions/2026-10-05-studio-lessons.md §Every
 // device). The test does what the caption says, where the cursor points, with a finger on a touchscreen and a mouse on a
@@ -144,6 +144,23 @@ async function takeLesson(page: Page, id: string, by: 'finger' | 'mouse' | 'nobo
 	return said;
 }
 
+/** FROM THE MENU ALONE: nobody types and nobody follows a link. Every lesson is on the list, one is taken to its end, and
+ *  the list then says so. */
+async function fromTheMenu(page: Page, by: 'finger' | 'mouse'): Promise<void> {
+	const id = 'add-slide';
+	await takeLesson(page, id, by, async () => {
+		await page.goto('/studio/');
+		await openLessons(page);
+		for (const t of LESSON_TRACKS) await expect(page.getByText(t.label, { exact: true })).toBeVisible();
+		expect(await page.locator('[data-lesson]').evaluateAll((els) => els.map((e) => e.getAttribute('data-lesson')))).toEqual(LESSONS.map((l) => l.id));
+		await page.locator(`[data-lesson="${id}"]`).click();
+		await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+	});
+	await openLessons(page);
+	await expect(page.locator(`[data-lesson="${id}"]`).getByRole('img', { name: 'Done' })).toBeVisible();
+	await expect(page.locator('[data-lesson]').getByRole('img', { name: 'Done' })).toHaveCount(1);
+}
+
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const SIDEWAYS = { width: 844, height: 390 };
 /** Desktop runs in Firefox too (`gecko` has no `isMobile`, so it takes no phone). */
@@ -163,6 +180,9 @@ for (const screen of SCREENS) {
 				await takeLesson(page, id, screen.by);
 			});
 		}
+		test(`a lesson starts from the menu and finishes${gecko}`, async ({ page }) => {
+			await fromTheMenu(page, screen.by);
+		});
 		// Nobody presses anything: after each turn the lesson takes the step itself, and still does what it teaches. All of them
 		// on a phone; on a desktop, those that take another route there.
 		for (const { id, question } of LESSONS.filter((l) => screen.watched(l.id))) {
@@ -185,8 +205,56 @@ for (const [name, viewport, tag] of [
 				await takeLesson(page, id, 'finger');
 			});
 		}
+		test('a lesson starts from the menu and finishes', async ({ page }) => {
+			await fromTheMenu(page, 'finger');
+		});
 	});
 }
+
+// WITH THE KEYBOARD: every level hands the focus on, Back returns it to the row it left, and a screen reader hears each row's name.
+test('the lessons are reachable with the keyboard alone', async ({ page }) => {
+	await page.goto('/studio/');
+	const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+	const walkTo = async (row: RegExp) => {
+		for (let i = 0; i < 40 && !row.test(await focused()); i++) await page.keyboard.press('ArrowDown');
+		expect(await focused()).toMatch(row);
+	};
+	await page.getByRole('button', { name: 'More controls' }).focus();
+	await page.keyboard.press('Enter');
+	await walkTo(/^Show me$/);
+	await page.keyboard.press('Enter');
+	await expect.poll(focused).toBe('Back');
+	await walkTo(/^Lessons/);
+	await page.keyboard.press('Enter');
+	await expect.poll(focused).toBe('Back');
+	await expect(page.getByRole('group', { name: LESSON_TRACKS[0].label })).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect.poll(focused).toMatch(/^Lessons/);
+	await page.keyboard.press('Enter');
+	await walkTo(/^How do I add a slide\?$/);
+	await page.keyboard.press('Enter');
+	await expect(page.locator(STAGE)).toBeAttached({ timeout: 30_000 });
+	await follow(page, 'nobody');
+	expect(await doneList(page)).toContain('add-slide');
+});
+
+// ON A PHONE each level is a screen: its name is the sheet's name, Back names where it goes, and Escape goes up one level.
+test('on a phone, Back and Escape go up one level at a time', async ({ browser }) => {
+	const context = await browser.newContext(PHONE);
+	const page = await context.newPage();
+	await page.goto('/studio/');
+	await openLessons(page);
+	await expect(page.getByRole('dialog', { name: 'Lessons' })).toBeVisible();
+	await page.getByRole('button', { name: 'Back to Show me' }).click();
+	const showMe = page.getByRole('dialog', { name: 'Show me' });
+	await expect(showMe.getByRole('button', { name: 'Lessons' })).toBeFocused();
+	await showMe.getByRole('button', { name: 'Lessons' }).click();
+	await page.keyboard.press('Escape');
+	await expect(showMe).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+	await context.close();
+});
 
 // OTHER STARTING POINTS. Everything above opens as a new visitor does. These are the states a lesson takes another route from.
 test.describe('from where a regular left off', () => {

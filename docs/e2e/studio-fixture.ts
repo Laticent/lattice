@@ -505,7 +505,11 @@ export async function openStudioMenu(page: Page): Promise<void> {
 	await page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first().click();
 }
 
-const onPhone = async (page: Page) => (await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).count()) > 0;
+/** Is this the phone's layout? Asked once the header has drawn: before that there is no ☰ of either kind to tell by. */
+const onPhone = async (page: Page) => {
+	await expect(page.getByRole('button', { name: /^(Menu|More controls)$/ }).filter({ visible: true }).first()).toBeVisible();
+	return (await page.getByRole('button', { name: CHROME.moreControls, exact: true }).filter({ visible: true }).count()) > 0;
+};
 
 /** Open "Show me", the guided-tour list, from the ☰ menu (a side submenu, or the phone drawer's door). Rows carry `data-tour`. */
 export async function openShowMe(page: Page): Promise<void> {
@@ -513,6 +517,13 @@ export async function openShowMe(page: Page): Promise<void> {
 	await openStudioMenu(page);
 	if (phone) await page.getByRole('dialog', { name: CHROME.moreControls }).getByRole('button', { name: /^Show me/ }).click();
 	else await page.getByRole('menuitem', { name: 'Show me' }).click();
+}
+
+/** Open the list of lessons, from the ☰ menu: Show me, then Lessons. Rows carry `data-lesson`. */
+export async function openLessons(page: Page): Promise<void> {
+	const phone = await onPhone(page);
+	await openShowMe(page);
+	await page.getByRole(phone ? 'button' : 'menuitem', { name: /^Lessons/ }).click();
 }
 
 /**

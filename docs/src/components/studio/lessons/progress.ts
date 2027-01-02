@@ -33,6 +33,13 @@ function addTo(key: string, id: string): void {
 /** Lessons this viewer has finished. */
 export const doneLessons = (): Set<string> => readSet(DONE_KEY);
 
+/** How far this viewer is, for the menus' Lessons row: "18" before the first, then "2 of 18 done". */
+export function lessonTally(): string {
+	const done = doneLessons();
+	const n = LESSONS.filter((l) => done.has(l.id)).length;
+	return n ? `${n} of ${LESSONS.length} done` : String(LESSONS.length);
+}
+
 /** Remember a finished lesson. */
 export const markDone = (id: string): void => addTo(DONE_KEY, id);
 

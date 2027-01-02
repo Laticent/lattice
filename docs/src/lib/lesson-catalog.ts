@@ -5,6 +5,14 @@
 
 export type LessonTrack = 'basics' | 'building' | 'polish' | 'sharing';
 
+/** The four groups, in the order the menu lists them, each under its heading. */
+export const LESSON_TRACKS: readonly { id: LessonTrack; label: string }[] = [
+	{ id: 'basics', label: 'Start here' },
+	{ id: 'building', label: 'Add to a slide' },
+	{ id: 'polish', label: 'Make it better' },
+	{ id: 'sharing', label: 'Send it' },
+];
+
 export type LessonMeta = {
 	/** Stable id: the palette row's `data-lesson`, and the key in its track's module. */
 	id: string;
