@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { composeDeck } from './compose-insert';
 import { storagePin } from './storage-pin';
-import { CHROME, deckSwitcher, expect, gotoStudio, noticeTexts, openDeckSettingsAt, openInspectorTab, openSection, openSlideSettings, studioUndo, test, waitForStudioPaint } from './studio-fixture';
+import { CHROME, deckSwitcher, expect, gotoStudio, noNotice, noticeTexts, openDeckSettingsAt, openInspectorTab, openSection, openSlideSettings, pressNotice, studioUndo, test, waitForStudioPaint } from './studio-fixture';
 
 const DECK = '# One\n\nFirst.\n\n---\n\n# Two\n\nSecond.\n';
 const text = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-src-welcome') ?? '""') as string);
@@ -27,6 +27,7 @@ async function type(page: Page, words: string): Promise<void> {
 	await page.keyboard.type(words);
 	await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value ?? '')).toContain(words);
 }
+const AWAY = "Words not on your slide yet are waiting in Slide settings.";
 const NOTE = /^Speaker notes for this slide$/;
 const NOTES = [
 	[NOTE, '@note{'],
@@ -120,6 +121,81 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		await expect(page.getByRole('listbox').filter({ visible: true }).first()).toBeVisible();
 	});
 }
+
+test('half a composed word is not saved at a pause, and the whole word is', async ({ page, browserName }) => {
+	test.skip(browserName !== 'chromium', 'only Chromium can be asked to compose');
+	await open(page);
+	const box = await field(page, NOTE);
+	const ime = await page.context().newCDPSession(page);
+	await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
+	await expect(box).toHaveValue('にほ');
+	// Longer than several pauses. A wait for an absence: nothing else marks it.
+	await page.evaluate(() => new Promise((done) => setTimeout(done, 1500)));
+	expect(await text(page)).not.toContain('@note');
+	await ime.send('Input.insertText', { text: '日本' });
+	await expect.poll(() => text(page)).toContain('@note{日本}');
+	await expect(box).toHaveValue('日本');
+});
+
+test('a space typed in the footer before the app is left is there for the next word', async ({ page }) => {
+	await open(page);
+	await openInspectorTab(page, 'chrome');
+	const box = page.getByRole('textbox', { name: /^Footer/ }).first();
+	await box.click();
+	await expect(box).toBeFocused();
+	await type(page, 'Board ');
+	await page.evaluate(() => {
+		for (const state of ['hidden', 'visible']) {
+			Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+			document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+		}
+	});
+	await expect.poll(() => text(page)).toContain('footer: Board');
+	await type(page, 'pack');
+	await expect(box).toHaveValue('Board pack');
+});
+
+test('coming back to a comment that was not added says where it waits, and Show goes to its box @gecko @webkit-phone', async ({ page }) => {
+	// On a phone the panel is a sheet, and is not open on the way back: nothing but the notice says where the comment is.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await open(page);
+	await field(page, /^New comment for this slide$/, 'Comments');
+	await type(page, 'Check this figure');
+	await page.reload();
+	await waitForStudioPaint(page);
+	await pressNotice(page, AWAY, 'Show');
+	const box = page.getByRole('textbox', { name: 'New comment, not saved' });
+	await expect(box).toHaveValue('Check this figure');
+	await expect(box).toBeFocused();
+	await page.getByRole('button', { name: 'Discard' }).click();
+	await expect(box).toHaveCount(0);
+	// Thrown away: the next visit says nothing.
+	await page.reload();
+	await waitForStudioPaint(page);
+	expect(await noNotice(page, AWAY)).toBe(true);
+});
+
+test('another tab does not offer a comment that is still being typed in this one @gecko', async ({ page, context }) => {
+	await open(page);
+	await field(page, /^New comment for this slide$/, 'Comments');
+	await type(page, 'Check this figure');
+	await page.evaluate(() => {
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+		document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+	});
+	const kept = () => page.evaluate(() => localStorage.getItem('feybon-studio-words-welcome') ?? '');
+	await expect.poll(kept).toContain('Check this figure');
+	const other = await context.newPage();
+	await gotoStudio(other);
+	await openSlideSettings(other);
+	await openSection(other, 'Comments');
+	await expect(other.getByRole('textbox', { name: /^New comment for this slide$/ })).toBeVisible();
+	const offered = other.getByRole('textbox', { name: 'New comment, not saved' });
+	await expect(offered).toHaveCount(0);
+	// The tab is gone for good: now they are offered.
+	await page.close({ runBeforeUnload: true });
+	await expect(offered).toHaveValue('Check this figure');
+});
 
 test('one Undo takes back a stretch of typing, with one notice @gecko', async ({ page }) => {
 	await open(page);

@@ -13,7 +13,8 @@ import { stripFrontMatter } from '../../lib/front-matter';
 import { onHideOrShow } from './save-fields';
 import { addComment } from './slide-comments';
 import { type NoteName, setSlideNote } from './slide-notes';
-import { dropWords, keepWords, onlyInThisTab, onWaitingWords, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
+import { dropWords, holdWords, inAnotherTab, keepWords, onlyInThisTab, onWaitingWords, slideBack, type WaitingWords, type WordsField, waitingWords } from './waiting-words';
+import { wordsArrived } from './words-arrived';
 
 /** A slide as it was when an edit began: slide `at` of the deck text `on`, and the slide's own text. */
 export type Start = { on: string; at: number; slide: string };
@@ -36,6 +37,8 @@ export type Here = {
 	/** In a live session: keep `source` findable, one for each `who`, so an edit started on it still lands on its slide
 	 *  (live-controller.ts). */
 	pin?: (source: string, who?: string) => void;
+	/** Another person hosts this session: what a page sends as it closes may never reach them. */
+	guest?: boolean;
 	/** The place in the deck of the slide `unit`, or -1 when it was deleted. */
 	placeOf: (unit: UnitId | undefined, start?: Start) => number;
 };
@@ -101,7 +104,7 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 	const keepAside = () => {
 		if (!draft.trim()) return dropAside();
 		kept.current = true;
-		keepWords(here.deckId, { id: key, field, text: draft, slide: owner.current?.slide ?? here.chunk, was: owner.current?.was ?? '' });
+		keepWords(here.deckId, { id: key, field, text: draft, slide: owner.current?.slide ?? here.chunk, was: owner.current?.was ?? '', tab: hold.current?.name, guest: here.guest });
 	};
 	/** The words are on their slide, or nowhere: none wait. But those sent as the page closes may never arrive. */
 	const dropAside = () => {
@@ -109,6 +112,18 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		kept.current = false;
 		dropWords(here.deckId, key);
 	};
+	// While there are words to keep, they are this tab's.
+	const hold = React.useRef<ReturnType<typeof holdWords> | undefined>(undefined);
+	const holding = (!write || shared) && draft !== saved;
+	React.useEffect(() => {
+		if (!holding) return;
+		const mine = holdWords();
+		hold.current = mine;
+		return () => {
+			mine.release();
+			hold.current = undefined;
+		};
+	}, [holding]);
 	const hide = React.useRef((_away: boolean) => {});
 	React.useLayoutEffect(() => {
 		hide.current = (gone) => {
@@ -268,7 +283,11 @@ export function useWords(field: WordsField, saved: string, visit: number, here: 
 		}
 		// The page was hidden while the author typed: the caret is still here, and so is the space before their next word.
 		const field = document.activeElement;
-		if (!followed && !unsaved(o) && draft.trim() === saved && field instanceof HTMLTextAreaElement && field.value === draft) return;
+		if (!followed && !unsaved(o) && draft.trim() === saved && field instanceof HTMLTextAreaElement && field.value === draft) {
+			owner.current = undefined;
+			begin();
+			return;
+		}
 		reset(saved);
 	}, [saved, visit]);
 	return { field, saved, draft, key, set, reset, begin, commit, leave, place, composing };
@@ -291,8 +310,8 @@ export type PutWords = (words: WaitingWords, at?: number) => boolean;
 
 /** The slide panel's five text fields, for the slide it shows, and the words that wait for a slide. */
 export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId?: string; query?: string; placeOf?: Here['placeOf']; onMutate: WriteSlide; onWordsDone?: () => void }, visit: number) {
-	const { deckId = '', unit, chunk, source, slideNumber, pin, onMutate, onWordsDone } = panel;
-	const here: Here = { deckId, unit, chunk, source, slideNumber, pin, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
+	const { deckId = '', unit, chunk, source, slideNumber, pin, guest, onMutate, onWordsDone } = panel;
+	const here: Here = { deckId, unit, chunk, source, slideNumber, pin, guest, placeOf: panel.placeOf ?? ((u) => (u === unit ? slideNumber - 1 : -1)) };
 	const saved = React.useMemo(() => ({ note: slideNote(chunk, 'note'), say: slideNote(chunk, 'say'), alt: slideNote(chunk, 'alt'), handout: slideNote(chunk, 'handout') }), [chunk]);
 	/** Write a field on a slide. False when it was refused, and when the slide could not take it (its own markup is broken). */
 	const writeNote = (name: NoteName, make: (slide: string) => string, from?: Start, typing?: boolean): string | false => {
@@ -320,17 +339,10 @@ export function usePanelWords(panel: Omit<Here, 'deckId' | 'placeOf'> & { deckId
 	// Not those a field keeps aside for itself: they are in it. And not those that did arrive, sent as the page closed.
 	const mine = [note, say, handout, alt, comment].map((w) => w.key).join();
 	const [list, arrived] = React.useMemo(() => {
-		const others = all.filter((w) => !mine.split(',').includes(w.id));
-		// Their own slide, whatever else has the same words: the slide they were typed on, with them in it, and no twin of it without.
-		const there = others.filter((w) => {
-			if (w.field === 'comment' || w.gone) return false;
-			const name = w.field;
-			const rest = (c: string) => setSlideNote(c, name, '').trim();
-			const same = slides.filter((c) => rest(c) === rest(w.slide));
-			return same.length > 0 && same.every((c) => slideNote(c, name) === w.text.trim());
-		});
+		const others = all.filter((w) => !mine.split(',').includes(w.id) && !inAnotherTab(w, deckId));
+		const there = others.filter((w) => wordsArrived(w, slides));
 		return [others.filter((w) => !there.includes(w)), there];
-	}, [all, mine, slides]);
+	}, [all, mine, slides, deckId]);
 	React.useEffect(() => {
 		for (const w of arrived) dropWords(deckId, w.id);
 	}, [arrived, deckId]);
@@ -370,7 +382,7 @@ export function wordsFieldsShown({ query, tier, view, activeTab }: { query: stri
 function whyWaiting({ gone }: WaitingWords, back: number, own: boolean, tabOnly: boolean): string {
 	const slide = back < 0 ? 'This slide' : `Slide ${back + 1}`;
 	const why = !gone
-		? back < 0 ? 'These words were not saved on the slide you wrote them for.' : `These words are not saved on slide ${back + 1} yet.`
+		? back < 0 ? "These words aren't on the slide you wrote them for." : `These words aren't on slide ${back + 1} yet.`
 		: back < 0 ? 'The slide you wrote this for was deleted.' : `The slide you wrote this for is back, as slide ${back + 1}.`;
 	const kept = tabOnly ? "Your words are kept until you close this tab, because this browser's storage is full." : 'Your words are kept here.';
 	return [why, kept, own && `${slide} has its own text, so yours would go after it.`].filter(Boolean).join(' ');
@@ -407,7 +419,7 @@ type WaitingProps = { deckId: string; slides: readonly string[]; own: (words: Wa
 function waitingFields(list: WaitingWords[], { deckId, slides, own, onPut }: WaitingProps, props: AreaProps, label: string) {
 	// Flat, and keyed by where the words were typed: the box someone is typing in stays the same element when its slide goes.
 	return list.map((w) => ({ w, back: slideBack(slides, w) })).flatMap(({ w, back }) => [
-		<textarea key={w.id} {...props} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
+		<textarea key={w.id} data-kept-words={w.id} {...props} aria-label={w.gone ? `${label} for a deleted slide` : `${label}, not saved`} value={w.text} onChange={(e) => keepWords(deckId, { ...w, text: e.target.value })} />,
 		<WaitingBar key={`${w.id}-bar`} words={w} deckId={deckId} back={back} own={own(w, back)} onPut={onPut} />,
 	]);
 }

@@ -8407,7 +8407,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// render, so no frame ever reads the old visit.
 	const deckVisitKey = `${deckShows}|${deck.id}`;
 	const deckPaneLive = settingsShown && inspectorScope === 'deck';
-	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); });
+	useWaitingWordsNotice(deck.id, slidePaneShown, () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }, slides, !wait.waiting);
 	if (deckPaneLive && deckVisit?.key !== deckVisitKey) setDeckVisit({ key: deckVisitKey, base: source, touched: new Set() });
 	const liveVisit = deckVisit?.key === deckVisitKey ? deckVisit : null;
 	deckVisitRef.current = liveVisit;
@@ -8631,7 +8631,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} onWordsDone={wordsDone} pin={live.collab?.pin} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={slidePaneShown} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} unit={hereUnit?.id} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} onWordsDone={wordsDone} pin={live.collab?.pin} guest={!!live.collab && !live.view.isHost} placeOf={placeOfSlide} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
@@ -10778,11 +10778,14 @@ function TextRow({ label, setting, desc, help, find, value, placeholder, suggest
 	// Re-sync when the stored value changes underneath us (deck switch, restore,
 	// AI edit). Value only moves on our own commit during normal typing, so this
 	// never fights the author mid-keystroke.
-	React.useEffect(() => { setDraft(value); }, [value]);
+	// Not while the caret is here and only the spaces around the words differ: the page was hidden in the middle of typing.
+	const field = React.useRef<HTMLInputElement>(null);
+	React.useEffect(() => { setDraft((d) => (document.activeElement === field.current && d.trim() === value ? d : value)); }, [value]);
 	useSaveOnClose(() => { if (!prefilled.current && draft !== value) onCommit(draft); });
 	return (
 		<Field label={label} setting={setting} desc={desc} help={help} find={find} htmlFor={id} descId={desc ? descId : undefined}>
 			<Input
+				ref={field}
 				id={id}
 				aria-describedby={desc ? descId : undefined}
 				value={draft}

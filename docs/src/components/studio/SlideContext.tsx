@@ -100,6 +100,8 @@ export type SlideContextBodyProps = {
 	onWordsDone?: () => void;
 	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
 	pin?: (source: string, who?: string) => void;
+	/** LIVE: this person is a guest in the session. */
+	guest?: boolean;
 	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
 	unit?: UnitId;
 	/** Where the slide `unit` is in the deck now, or -1 when it was deleted. `start`: where an edit of it began. */

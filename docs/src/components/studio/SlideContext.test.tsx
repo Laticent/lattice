@@ -831,6 +831,29 @@ describe('a field left open in a live session', () => {
 		await waitFor(() => expect(waitingWords('')).toEqual([]));
 	});
 
+	it('leaves another tab its words until that tab is gone', async () => {
+		let gone = () => {};
+		const request = vi.fn((name: string, _o: unknown, over: () => void) => new Promise<void>((done) => {
+			if (name === 'feybon-words-other-0') gone = () => { over(); done(); };
+		}));
+		vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: { request } } }));
+		keepWords('', { id: 'w1', field: 'say', text: 'half a th', slide: mine, was: '', tab: 'feybon-words-other-0' });
+		const p = await live(false);
+		p.show(mine, 1, mine);
+		expect(screen.queryByRole('textbox', { name: /^Say .*, not saved$/ })).toBeNull();
+		act(() => gone());
+		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Say .*, not saved$/ }).value).toBe('half a th');
+		vi.unstubAllGlobals();
+	});
+
+	it('never takes a guest’s words for saved because this copy of the deck has them', async () => {
+		const done = `${mine}\n\n<!-- @say{TBD} -->`;
+		keepWords('', { id: 'w1', field: 'say', text: 'TBD', slide: mine, was: '', guest: true });
+		const p = await live(false);
+		p.show(done, 1, done);
+		expect(waitingWords('')).toHaveLength(1);
+	});
+
 	it('keeps the space before the next word when the page was hidden at it', async () => {
 		const p = await live(false);
 		p.onMutate.mockImplementation((fn: (c: string) => string) => {
@@ -1021,7 +1044,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		d.close();
 		d.reopen();
 		expect(screen.queryByText(/was deleted|is back/)).toBeNull();
-		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		expect(screen.getByText(/These words aren't on slide 2 yet/)).toBeTruthy();
 		fireEvent.click(screen.getByRole('button', { name: 'Put on slide 2' }));
 		expect(listComments(DECK).map((c) => [c.slide, c.body])).toEqual([[2, 'about two']]);
 	});
@@ -1059,7 +1082,7 @@ describe('words typed for a slide that a co-editor deletes', () => {
 		type('Say (voice and captions) for this slide', 'about two');
 		d.refuse(true);
 		fireEvent.blur(box('Say (voice and captions) for this slide'));
-		expect(screen.getByText(/These words are not saved on slide 2 yet/)).toBeTruthy();
+		expect(screen.getByText(/These words aren't on slide 2 yet/)).toBeTruthy();
 		d.close();
 		d.reopen();
 		expect(box('Say (voice and captions), not saved').value).toBe('about two');
