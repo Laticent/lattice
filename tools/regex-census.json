@@ -2915,6 +2915,7 @@
     "/^state\\s+[\\w]+\\s*(<<choice>>)?\\s*$/i": "polynomial",
     "/^stretch( stretch)?$/": "safe",
     "/^style[ \\t]*:/gm": "safe",
+    "/^style[ \\t]*:/m": "safe",
     "/^style[ \\t]*:[ \\t]*([\"'])([\\s\\S]*?)\\1\\s*$/m": {
       "verdict": "unknown",
       "why": "recheck cannot model it: back-reference"

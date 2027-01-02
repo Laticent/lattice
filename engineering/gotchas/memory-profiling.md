@@ -164,6 +164,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      help.
   2. **One promise that never settles, shared.** Each `.then` on it stays as long as the promise does, with all it holds.
   3. **`text.slice(…)` kept in a cache or a history.** From 13 characters up, V8 keeps the whole string behind the slice.
+     A map keyed by slide text does the same (#4687): use `slideMemo` (`docs/src/lib/slide-memo.ts`), which keeps the last
+     deck only, or in `lib/core` the pair `memoGet` and `memoSet` (`meta-memo.mjs`), which copy the key and count characters.
+     Do not use that pair for the slides of a whole deck: read in order, once they add up to more than the limit, each slide
+     drops the one asked for next, and nothing is ever found. Keep the last deck instead, as `deckMemo` in `deck-facts.mjs` does.
 - **Mitigation** — (1) make one of the two hold nothing: a plain function when nothing memoized receives it, a function made
   outside the render function from the values it needs (`posterKeys`, StudioMap.tsx), or a stable callback that reads a ref.
   (2) Make a new promise each time. (3) `structuredClone` the slice before you keep it (`unsliced`, `lib/filo/patch.ts`).
@@ -172,6 +176,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   surface that stays open while the author types. A leak in kept slices needs a unit test with `heapHeld`
   (`lib/heap-held.test-helper.ts`): that spec types single letters, too short to show it in undo, and its fixture keeps
   decks in localStorage, so the vault does not run.
+  When you write that unit test, count in whole decks and expect up to one: V8 keeps the last text a regular expression
+  read. Node holds a string from `Buffer#toString` outside the heap from 1 MB up, so a bigger one proves nothing.
 - **Triggered by** — `useCallback`s with different dependencies in one React view that stays mounted while the deck changes.
 - **Removable when** — never; it is how closures and V8 strings work.
-- **Commits** — PR #4658 (issue #4609).
+- **Commits** — PR #4658 (issue #4609), PR #4714 (issue #4687).

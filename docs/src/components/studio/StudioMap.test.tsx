@@ -22,6 +22,20 @@ vi.mock('./preview-pool', async () => {
 	};
 });
 
+// How many slide texts were read for a hidden mark: a count of work, never a timing.
+const reads = vi.hoisted(() => ({ hidden: 0 }));
+vi.mock('../../../../lib/diagnostics/slice-equivalence-core.mjs', async (real) => {
+	const m = await real<typeof import('../../../../lib/diagnostics/slice-equivalence-core.mjs')>();
+	return {
+		...m,
+		slideSourceHidden: (text: string) => {
+			reads.hidden++;
+			return m.slideSourceHidden(text);
+		},
+	};
+});
+
+import { SlideRail } from './SlideRail';
 import StudioMap from './StudioMap';
 
 beforeAll(() => {
@@ -51,6 +65,50 @@ describe('StudioMap', () => {
 	it('lists one tile per rendered slide, a heading-split slide as several, named by its title', () => {
 		render(setup().ui);
 		expect(tiles()).toEqual(['Slide 1, One', 'Slide 2, Two', 'Slide 3, Two B', 'Slide 4, Three', 'Slide 5, Four']);
+	});
+
+	// Hiding belongs to the `---` block, so each part of a heading-split block wears the mark, on its own tile also under a
+	// filtered view; the caption follows the tile the same way (issue #4687 moved both lookups).
+	it('marks every tile of a hidden block, and captions each tile with its own class, in a filtered view too', () => {
+		const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=quote} -->\n\n# One\n\n---\n\n<!-- @meta{hide} -->\n\n# Two\n\n## Two B\n\n---\n\n<!-- @meta{layout=title} -->\n\n# Three\n';
+		const seen = (view?: number[]) => {
+			render(React.cloneElement(setup(view, deck).ui, { classLabels: true }));
+			const out = [...document.querySelectorAll<HTMLElement>('button[data-unit]')].map((b) => [b.getAttribute('aria-label'), !!b.parentElement?.querySelector('[data-map-hidden]')]);
+			cleanup();
+			return out;
+		};
+		expect(seen()).toEqual([
+			['Slide 1, One (quote)', false],
+			['Slide 2, hidden, Two (content)', true],
+			['Slide 3, hidden, Two B (content)', true],
+			['Slide 4, Three (title)', false],
+		]);
+		expect(seen([1, 2])).toEqual([
+			['Slide 1, hidden, Two (content)', true],
+			['Slide 2, hidden, Two B (content)', true],
+			['Slide 3, Three (title)', false],
+		]);
+	});
+
+	// A photo slide is slow to check (up to 400 ms, deck-lint.ts `hiddenBlocks`), so neither the map taking the strip's place
+	// nor a filtered view and back may check a slide again.
+	it('checks each slide for a hidden mark once, across the strip, the map and a filtered view', () => {
+		// Its own slide texts, so no other test has had them read already.
+		const deck = DECK.replace('# Four', '<!-- @meta{hide} -->\n\n# Four').replace(/^# .*$/gm, (h) => `${h}, checked once`);
+		const all = [0, 1, 2, 3];
+		const show = (what: 'strip' | 'map', view: number[]) => {
+			const { hub, index, ui } = setup(view, deck);
+			reads.hidden = 0;
+			render(what === 'map' ? ui : <SlideRail hub={hub} index={index} view={view} readLabels liveBySlide={new Map()} onPick={() => {}} />);
+			const hidden = screen.getAllByRole('button', { name: /^Slide \d+, hidden/ }).length;
+			cleanup();
+			return { read: reads.hidden, hidden };
+		};
+		expect(show('strip', [1, 3])).toEqual({ read: 2, hidden: 1 });
+		expect(show('strip', all)).toEqual({ read: 2, hidden: 1 });
+		expect(show('map', all)).toEqual({ read: 0, hidden: 1 });
+		expect(show('map', [1, 3])).toEqual({ read: 0, hidden: 1 });
+		expect(show('strip', all)).toEqual({ read: 0, hidden: 1 });
 	});
 
 	it('draws live tiles from the shell look with the part alone as the fallback', async () => {

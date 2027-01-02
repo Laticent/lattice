@@ -22,13 +22,13 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { MapRail, type RailStep } from '@/components/map-rail/MapRail';
 import { useSettled } from '@/components/map-rail/use-settled';
-import { wireOf } from '@/components/map-rail/wireframe';
+import { sketches } from '@/components/map-rail/wireframe';
 import { PooledThumbFace, PreviewPool } from '@/components/studio/preview-pool';
 import { hasDrawnFence } from '@/components/studio/slide-thumb';
 import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import { resolveDeckTheme } from '@/lib/deck-theme';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { partOfFlat, partText } from '@/lib/fuoco/outline';
+import { partOfFlat, partText, partTexts } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { flatOfPage, type RenderedIndex } from '@/lib/rendered-index';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -89,14 +89,10 @@ export default function PlaygroundMap({ hub, rendered, getIndex, geom, walkPage,
 	const flat = useFocus(hub, (f) => f.flat);
 	const count = ix ? ix.byFlat.length : 0;
 	const outline = deck;
-	const textOf = React.useCallback(
-		(i: number) => {
-			const at = outline ? partOfFlat(outline, i) : null;
-			return outline && at ? partText(outline, at.unit, at.part) : '';
-		},
-		[outline],
-	);
-	const wire = React.useCallback((i: number) => wireOf(textOf(i)), [textOf]);
+	const parts = React.useMemo(() => (outline ? partTexts(outline) : []), [outline]);
+	const textOf = React.useCallback((i: number) => parts[i] ?? '', [parts]);
+	const sketch = React.useMemo(() => sketches(parts), [parts]);
+	const wire = React.useCallback((i: number) => sketch(textOf(i)), [sketch, textOf]);
 	const label = React.useCallback(
 		(i: number) => {
 			const title = wire(i).title;

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import { createDeckFacts } from '../../../lib/core/deck-facts.mjs';
+import { createDeckFacts, factsStats, recordsFor } from '../../../lib/core/deck-facts.mjs';
 import { deckSourceStats, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
@@ -77,4 +77,74 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
     }
     assert.equal(deckSourceStats.settingsParses - parses, 0, 'a key in the photo slide parsed its settings');
   });
+
+  it('24 pauses in typing on a photo slide, each saved from a new Doc, keep no past copy of it', () => {
+    // Before the fix: 48 photo-sized texts (the memo key and the photo's address, for each version), about 24 MB here.
+    const photo = `data:image/png;base64,${'A'.repeat(500_000)}`;
+    const read = (k) => openDeck(`# Trip ${'x'.repeat(k)}\n\n![](${photo})\n`).facts().units[0].facts.words;
+    for (let k = 30; k < 40; k++) read(k); // past the six decks the slide-boundary parse keeps by design
+    const base = live();
+    for (let k = 0; k < 24; k++) read(k);
+    const grown = live() - base;
+    assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+  });
+
+  // The Studio's save reads each pause's deck as a new Doc (docs/src/components/studio/deck-facts-store.ts). Two faults to
+  // hold off: slides forgotten between pauses, so all of them read at each one, and every version kept. A deck fails the first
+  // when one slide is over the memo's limit (a phone photo), and when its slides are over it only together (ordinary photos).
+  for (const [what, slides, chars] of [['phone photos', 3, 2_500_000], ['ordinary photos', 8, 500_000]]) {
+    it(`24 pauses on a deck of ${what} read only the slide typed in, and keep no past copy of it`, () => {
+      const rest = Array.from({ length: slides - 1 }, (_, n) => `\n\n---\n\n# Slide ${n + 2}\n\n![](data:image/png;base64,${String.fromCharCode(66 + (n % 24)).repeat(chars)})`).join('');
+      const saved = (k) => recordsFor(openDeck(`# Trip ${'x'.repeat(k)}\n\n![](data:image/png;base64,${'A'.repeat(chars)})${rest}\n`));
+      for (let k = 30; k < 40; k++) saved(k); // past the six decks the slide-boundary parse keeps by design
+      const reads = factsStats.reads;
+      const base = live();
+      for (let k = 0; k < 24; k++) saved(k);
+      const grown = live() - base;
+      assert.equal(factsStats.reads - reads, 24, 'a pause read a slide no one had typed in');
+      assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 pauses: deck facts keep past copies of a photo slide`);
+    });
+  }
+  it('a saved deck asks for each slide\'s text once to remember it', () => {
+    // Each ask is a new piece of the deck, and a map hashes all of it: a second pass over eight photos cost Firefox about 5 ms.
+    const asks = (k) => {
+      const doc = openDeck(`# Trip ${'x'.repeat(k)}\n\n---\n\n# Two\n\n---\n\n# Three\n`);
+      let n = 0;
+      const unitText = doc.unitText.bind(doc);
+      Object.defineProperty(doc, 'unitText', { value: (/** @type {number} */ i) => (n++, unitText(i)) });
+      recordsFor(doc);
+      return n;
+    };
+    asks(1);
+    assert.equal(asks(2), 3);
+  });
+  // A slide that moves, or gains a neighbor, keeps its id but not its text: the blank lines beside its `---` go with the place.
+  for (const [what, how] of [['typed letters', ''], ['letters, each after the photo slide moved', 'move'], ['letters, each as a slide added before it goes', 'add']]) {
+    it(`24 ${what}, each linked to the version before, keep no past copy of the photo slide`, () => {
+      const photo = `![](data:image/png;base64,${'A'.repeat(500_000)})`;
+      const facts = createDeckFacts(openDeck(`# Trip\n\n${photo}${Array.from({ length: 100 }, (_, n) => `\n\n---\n\n# Slide ${n}\n\nWords.`).join('')}\n`));
+      const step = (text) => {
+        const { doc, change } = facts.doc.type(text);
+        facts.advance(doc, change);
+        facts.get('words.shown');
+      };
+      const swapped = (text) => `${text.trim().split('\n\n---\n\n').reverse().join('\n\n---\n\n')}\n`;
+      const type = (n) => {
+        for (let k = 0; k < n; k++) {
+          if (how === 'move') step(swapped(facts.doc.text));
+          if (how === 'add') step(`# New\n\nWords.\n\n---\n\n${facts.doc.text}`);
+          step(facts.doc.text.replace(/^# New[\s\S]*?---\n\n/, '').replace('# Trip', '# Tripx'));
+        }
+      };
+      facts.get('words.shown');
+      recordsFor(openDeck('# Another deck, read in between\n'));
+      type(10);
+      const reads = factsStats.reads;
+      const base = live();
+      type(24);
+      const grown = live() - base;
+      if (!how) assert.equal(factsStats.reads - reads, 24, 'a letter read a slide no one had typed in');
+      assert.ok(grown < 5, `${grown.toFixed(1)} MB more reachable after 24 letters`);
+    });
+  }
 });

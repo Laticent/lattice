@@ -11,38 +11,25 @@
 // change, and each render re-derived every pill's layout class through a markdown parse
 // memoized six entries deep — 120 slides through 6 slots, a 100% miss rate, about 9 ms per
 // render on the gallery deck (engineering/decisions/2026-10-15-fuoco-focus-sync.md §4).
-// Labels are cached here by text, so a keystroke re-derives only the slide it touched.
+// Labels are kept by slide text (slide-memo.ts), so a keystroke re-derives only the slide it touched.
 
 import { EyeOff } from 'lucide-react';
 import * as React from 'react';
 import { SlideMenuButton, type StripActions, type StripSlide, useStripMenuGestures } from '@/components/studio/strip-actions';
 import type { DeckIndex } from '@/lib/deck-outline';
 import type { FocusHub } from '@/lib/fuoco/hub';
-import { flatPart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
+import { flatPart, partTexts, type UnitId, unitTexts } from '@/lib/fuoco/outline';
 import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
-import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { slideClass, slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { hiddenBlocks, slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { slideMemo } from '../../lib/slide-memo';
 import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
 import { liftToastsOver } from './toast-lift';
 
-// Labels by section text. Bounded by clearing, not by eviction order: the working set is the
-// deck's own slides, so a cap far above any real deck only ever trips on a deck switch.
-const LABEL_CAP = 4096;
-const classLabels = new Map<string, string>();
-const titleLabels = new Map<string, { text: string; runs: readonly TitleRun[] }>();
-const hiddenFlags = new Map<string, boolean>();
-function cached<T>(map: Map<string, T>, text: string, derive: (t: string) => T): T {
-	let v = map.get(text);
-	if (v === undefined) {
-		if (map.size >= LABEL_CAP) map.clear();
-		v = derive(text);
-		map.set(text, v);
-	}
-	return v;
-}
+// Labels by slide text, for the deck on show only (lib/slide-memo.ts says why).
+const titleLabels = slideMemo(slideTitleForms);
 
 export interface RailPerson {
 	id: string;
@@ -75,28 +62,30 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	const deckClasses = React.useMemo(() => {
 		// The Read stop labels by title, so it reads no classes.
 		if (readLabels) return [] as string[];
-		const texts: string[] = [];
-		for (let u = 0; u < index.units.length; u++) for (let k = 0; k < index.units[u].parts.length; k++) texts.push(partText(index, u, k));
-		return slideClasses(texts);
+		return slideClasses(partTexts(index));
 	}, [index, readLabels]);
 	const pills = React.useMemo(() => {
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
+		// Asked with these same strings: a second cut of a photo slide is compared letter by letter.
+		const parts = partTexts(index);
+		const units = unitTexts(index);
+		const titles = titleLabels(parts);
+		const hides = hiddenBlocks(units);
 		for (const c of view) {
 			const ch = index.units[c];
 			if (!ch) continue;
 			for (let k = 0; k < ch.parts.length; k++) {
 				n++;
-				const text = partText(index, c, k);
-				const forms = cached(titleLabels, text, slideTitleForms);
+				const forms = titles(parts[flatPart(index, c, k)]);
 				const title = forms.text;
-				const cls = deckClasses[flatPart(index, c, k)] ?? cached(classLabels, text, slideClass);
+				const cls = deckClasses[flatPart(index, c, k)] ?? '';
 				const label = readLabels ? title || `Slide ${n}` : cls;
 				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).
-				const hidden = cached(hiddenFlags, unitText(index, c), slideSourceHidden);
+				const hidden = hides(units[c]);
 				const name = `Slide ${n}${hidden ? ', hidden' : ''}`;
 				const aria = readLabels ? `${name}${title ? ` — ${title}` : ''}` : `${name} — ${cls}`;
 				// The title's marks, drawn by TitleRuns; the label and aria strings keep the plain words.
