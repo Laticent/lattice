@@ -1812,3 +1812,6 @@ function AuditPanel({ rows, ok }: { rows: { role: string; ratio: number | null; 
 		</div>
 	);
 }
+
+// Throwaway: makes this build differ from the last one.
+Object.assign(globalThis, { __throwaway: 2 });

@@ -2707,3 +2707,6 @@ export function saveOnDeviceInstructions(text: string): void {
 		/* storage full / unavailable — non-fatal */
 	}
 }
+
+// Throwaway: makes this build differ from the last one.
+Object.assign(globalThis, { __throwaway: 2 });

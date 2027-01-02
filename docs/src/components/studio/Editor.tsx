@@ -1594,3 +1594,6 @@ export const Editor = React.forwardRef<EditorHandle, {
 		</>
 	);
 });
+
+// Throwaway: makes this build differ from the last one.
+Object.assign(globalThis, { __throwaway: 2 });
