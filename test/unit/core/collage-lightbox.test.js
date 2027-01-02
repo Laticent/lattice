@@ -521,7 +521,7 @@ test('zoom: a resize re-clamps the pan, and the pill is a corner control that ha
   const { root, win, key, doc } = stepper();
   key('+');
   const pill = root.querySelector('button:last-of-type');
-  assert.match(pill.style.cssText, /top:\s*12px/, 'the pill sits in the corner, off the counter');
+  assert.match(pill.style.cssText, /position:\s*absolute/, 'the pill is off the counter; docs/e2e/collage-lightbox.spec.ts measures its corner');
   pill.focus();
   pill.click();
   assert.equal(doc.activeElement.getAttribute('aria-label'), 'Close photo', 'focus moves to Close before the pill hides');

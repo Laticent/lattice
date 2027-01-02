@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { pastWindow } from './barriers';
 import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
+import { SIDE_INSET, underCutout } from './side-cutout';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 import { stopped } from './touch-moves';
 
@@ -335,6 +336,32 @@ test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a t
 
 // A mouse drag ends in a `click` too. On a `bleed` slide the tiles cover the slide, so without the
 // tap slop (`collageDragged`, lib/core/collage-tap.mjs) a drag that ends on a photo opens it.
+// A phone held sideways keeps a strip at each side for its camera, and a tap there never reaches the page: an iPhone could
+// not step back, or on, because the arrow lay under the camera (#4939). Only Chromium can set the strips from a test.
+test('@smoke on a phone held sideways the open photo and its buttons keep clear of the camera', async ({ page }) => {
+	await openStudioDeck(page);
+	const at = await photoAt(page, 3);
+	await page.mouse.click(at.x, at.y);
+	await expect(lightbox(page)).toBeVisible();
+	await expect(caption(page)).toHaveText(ALTS[3]);
+	await glideDone(page);
+	await page.keyboard.press('+');
+	await expect(zoomPill(page)).toBeVisible();
+	expect(await zoomPill(page).boundingBox(), 'with no strips, the corner').toMatchObject({ x: 12, y: 12 });
+	// The phone turns with the photo open: the Studio behind it re-arranges, the viewer only follows its CSS.
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: SIDE_INSET, right: SIDE_INSET } });
+	await page.setViewportSize({ width: 874, height: 338 });
+	// Previous, Next, Close, the zoom pill, the caption and the count.
+	expect(await underCutout(page, '.collage-lightbox')).toEqual({ read: expect.any(Number), covered: [] });
+	for (const button of await lightbox(page).getByRole('button').all()) {
+		const box = await button.boundingBox();
+		expect(box && box.x >= SIDE_INSET && box.x + box.width <= 874 - SIDE_INSET, await button.getAttribute('aria-label') ?? '').toBe(true);
+	}
+	const photo = await lightbox(page).locator('img').locator('..').boundingBox();
+	expect(photo && photo.x >= SIDE_INSET - 1 && photo.x + photo.width <= 874 - SIDE_INSET + 1, 'the photo').toBe(true);
+});
+
 test('@smoke @crosswidth a mouse drag that ends on a photo does not open it; a plain click does', async ({ page }, info) => {
 	test.skip(Boolean(info.project.use.hasTouch), 'a touch device has no mouse drag');
 	await openStudioDeck(page);
