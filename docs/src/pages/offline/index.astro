@@ -6,6 +6,7 @@
 // IT MUST DRAW WITH NOTHING ELSE SAVED. Everything it needs is in this one file: the colors, the button, and the mark as
 // SVG in the page (a copy of public/feybon-mark-min.svg; an <img> would need a second saved file). The two fonts are the
 // one exception. The worker saves them beside the page (`saveOffline`), and without them the page falls back.
+// The build also adds the site's link prefetcher to every page. It isn't saved here, and nothing on this page needs it.
 //
 // The default palette only, light or dark as the person chose on the site, else as the device is set. Every palette
 // would be 80 KB.
