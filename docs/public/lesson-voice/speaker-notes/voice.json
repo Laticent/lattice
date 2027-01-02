@@ -1,19 +1,19 @@
 {
 	"voice": {
 		"engine": "gemini",
-		"model": "google/gemini-3.1-flash-tts-preview",
-		"voice": "Schedar",
+		"model": "google/gemini-3.8-flash-lite-tts",
+		"voice": "Zephyr",
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 122400,
+	"bytes": 115056,
 	"lines": [
 		{
-			"key": "fb92da20eb60",
+			"key": "0d5b93cb3fab",
 			"text": "Speaker notes are for you. Present shows them to you, and the audience never sees them.",
-			"file": "fb92da20eb60.mp3",
-			"bytes": 32688,
-			"speechMs": 5394,
+			"file": "0d5b93cb3fab.mp3",
+			"bytes": 30960,
+			"speechMs": 5090,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,40 +24,40 @@
 								"display": "Speaker",
 								"spoken": "Speaker",
 								"start": 0,
-								"end": 400,
+								"end": 377,
 								"charOffset": 0
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 400,
-								"end": 800,
+								"start": 377,
+								"end": 755,
 								"charOffset": 8
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 800,
-								"end": 1000,
+								"start": 755,
+								"end": 943,
 								"charOffset": 14
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1000,
-								"end": 1200,
+								"start": 943,
+								"end": 1132,
 								"charOffset": 18
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1200,
-								"end": 1429,
+								"start": 1132,
+								"end": 1348,
 								"charOffset": 22
 							}
 						],
 						"start": 0,
-						"end": 1805,
+						"end": 1703,
 						"charOffset": 0
 					},
 					{
@@ -66,95 +66,95 @@
 							{
 								"display": "Present",
 								"spoken": "Present",
-								"start": 1965,
-								"end": 2365,
+								"start": 1855,
+								"end": 2232,
 								"charOffset": 27
 							},
 							{
 								"display": "shows",
 								"spoken": "shows",
-								"start": 2365,
-								"end": 2565,
+								"start": 2232,
+								"end": 2421,
 								"charOffset": 35
 							},
 							{
 								"display": "them",
 								"spoken": "them",
-								"start": 2565,
-								"end": 2765,
+								"start": 2421,
+								"end": 2609,
 								"charOffset": 41
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 2765,
-								"end": 2965,
+								"start": 2609,
+								"end": 2798,
 								"charOffset": 46
 							},
 							{
 								"display": "you,",
 								"spoken": "you,",
-								"start": 2965,
-								"end": 3194,
+								"start": 2798,
+								"end": 3014,
 								"charOffset": 49
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3390,
-								"end": 3589,
+								"start": 3199,
+								"end": 3387,
 								"charOffset": 54
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3589,
-								"end": 3789,
+								"start": 3387,
+								"end": 3576,
 								"charOffset": 58
 							},
 							{
 								"display": "audience",
 								"spoken": "audience",
-								"start": 3789,
-								"end": 4189,
+								"start": 3576,
+								"end": 3953,
 								"charOffset": 62
 							},
 							{
 								"display": "never",
 								"spoken": "never",
-								"start": 4189,
-								"end": 4589,
+								"start": 3953,
+								"end": 4331,
 								"charOffset": 71
 							},
 							{
 								"display": "sees",
 								"spoken": "sees",
-								"start": 4589,
-								"end": 4789,
+								"start": 4331,
+								"end": 4519,
 								"charOffset": 77
 							},
 							{
 								"display": "them.",
 								"spoken": "them.",
-								"start": 4789,
-								"end": 5018,
+								"start": 4519,
+								"end": 4736,
 								"charOffset": 82
 							}
 						],
-						"start": 1965,
-						"end": 5394,
+						"start": 1855,
+						"end": 5090,
 						"charOffset": 27
 					}
 				],
-				"duration": 5394
+				"duration": 5090
 			}
 		},
 		{
-			"key": "6a6def7ccb09",
+			"key": "2fba30af5648",
 			"text": "Notes live in Slide settings. Click it.",
-			"file": "6a6def7ccb09.mp3",
-			"bytes": 18432,
-			"speechMs": 3010,
+			"file": "2fba30af5648.mp3",
+			"bytes": 15840,
+			"speechMs": 2591,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -165,40 +165,40 @@
 								"display": "Notes",
 								"spoken": "Notes",
 								"start": 0,
-								"end": 435,
+								"end": 374,
 								"charOffset": 0
 							},
 							{
 								"display": "live",
 								"spoken": "live",
-								"start": 435,
-								"end": 652,
+								"start": 374,
+								"end": 561,
 								"charOffset": 6
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 652,
-								"end": 869,
+								"start": 561,
+								"end": 748,
 								"charOffset": 11
 							},
 							{
 								"display": "Slide",
 								"spoken": "Slide",
-								"start": 869,
-								"end": 1086,
+								"start": 748,
+								"end": 935,
 								"charOffset": 14
 							},
 							{
 								"display": "settings.",
 								"spoken": "settings.",
-								"start": 1086,
-								"end": 1553,
+								"start": 935,
+								"end": 1337,
 								"charOffset": 20
 							}
 						],
 						"start": 0,
-						"end": 1961,
+						"end": 1688,
 						"charOffset": 0
 					},
 					{
@@ -207,32 +207,32 @@
 							{
 								"display": "Click",
 								"spoken": "Click",
-								"start": 2136,
-								"end": 2353,
+								"start": 1838,
+								"end": 2025,
 								"charOffset": 30
 							},
 							{
 								"display": "it.",
 								"spoken": "it.",
-								"start": 2353,
-								"end": 2602,
+								"start": 2025,
+								"end": 2240,
 								"charOffset": 36
 							}
 						],
-						"start": 2136,
-						"end": 3010,
+						"start": 1838,
+						"end": 2591,
 						"charOffset": 30
 					}
 				],
-				"duration": 3010
+				"duration": 2591
 			}
 		},
 		{
-			"key": "b1d0d5521ced",
+			"key": "029283428209",
 			"text": "I’ll open this slide’s settings for you.",
-			"file": "b1d0d5521ced.mp3",
-			"bytes": 12672,
-			"speechMs": 2063,
+			"file": "029283428209.mp3",
+			"bytes": 13104,
+			"speechMs": 2132,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -243,66 +243,66 @@
 								"display": "I’ll",
 								"spoken": "I’ll",
 								"start": 0,
-								"end": 172,
+								"end": 177,
 								"charOffset": 0
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 172,
-								"end": 515,
+								"start": 177,
+								"end": 532,
 								"charOffset": 5
 							},
 							{
 								"display": "this",
 								"spoken": "this",
-								"start": 515,
-								"end": 686,
+								"start": 532,
+								"end": 709,
 								"charOffset": 10
 							},
 							{
 								"display": "slide’s",
 								"spoken": "slide’s",
-								"start": 686,
-								"end": 1029,
+								"start": 709,
+								"end": 1064,
 								"charOffset": 15
 							},
 							{
 								"display": "settings",
 								"spoken": "settings",
-								"start": 1029,
-								"end": 1373,
+								"start": 1064,
+								"end": 1418,
 								"charOffset": 23
 							},
 							{
 								"display": "for",
 								"spoken": "for",
-								"start": 1373,
-								"end": 1544,
+								"start": 1418,
+								"end": 1596,
 								"charOffset": 32
 							},
 							{
 								"display": "you.",
 								"spoken": "you.",
-								"start": 1544,
-								"end": 1741,
+								"start": 1596,
+								"end": 1799,
 								"charOffset": 36
 							}
 						],
 						"start": 0,
-						"end": 2063,
+						"end": 2132,
 						"charOffset": 0
 					}
 				],
-				"duration": 2063
+				"duration": 2132
 			}
 		},
 		{
-			"key": "cc82489ca005",
+			"key": "8fbac0f1fbe6",
 			"text": "Choose the Asides tab.",
-			"file": "cc82489ca005.mp3",
-			"bytes": 10656,
-			"speechMs": 1722,
+			"file": "8fbac0f1fbe6.mp3",
+			"bytes": 10368,
+			"speechMs": 1678,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -313,45 +313,45 @@
 								"display": "Choose",
 								"spoken": "Choose",
 								"start": 0,
-								"end": 215,
+								"end": 209,
 								"charOffset": 0
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 215,
-								"end": 429,
+								"start": 209,
+								"end": 418,
 								"charOffset": 7
 							},
 							{
 								"display": "Asides",
 								"spoken": "Asides",
-								"start": 429,
-								"end": 1073,
+								"start": 418,
+								"end": 1046,
 								"charOffset": 11
 							},
 							{
 								"display": "tab.",
 								"spoken": "tab.",
-								"start": 1073,
-								"end": 1319,
+								"start": 1046,
+								"end": 1285,
 								"charOffset": 18
 							}
 						],
 						"start": 0,
-						"end": 1722,
+						"end": 1678,
 						"charOffset": 0
 					}
 				],
-				"duration": 1722
+				"duration": 1678
 			}
 		},
 		{
-			"key": "7e0c4f312b4c",
+			"key": "8f419750f229",
 			"text": "Write what you want to remember here. It saves with the deck.",
-			"file": "7e0c4f312b4c.mp3",
-			"bytes": 24048,
-			"speechMs": 3941,
+			"file": "8f419750f229.mp3",
+			"bytes": 20736,
+			"speechMs": 3387,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -362,54 +362,54 @@
 								"display": "Write",
 								"spoken": "Write",
 								"start": 0,
-								"end": 199,
+								"end": 171,
 								"charOffset": 0
 							},
 							{
 								"display": "what",
 								"spoken": "what",
-								"start": 199,
-								"end": 397,
+								"start": 171,
+								"end": 341,
 								"charOffset": 6
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 397,
-								"end": 596,
+								"start": 341,
+								"end": 512,
 								"charOffset": 11
 							},
 							{
 								"display": "want",
 								"spoken": "want",
-								"start": 596,
-								"end": 794,
+								"start": 512,
+								"end": 682,
 								"charOffset": 15
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 794,
-								"end": 993,
+								"start": 682,
+								"end": 853,
 								"charOffset": 20
 							},
 							{
 								"display": "remember",
 								"spoken": "remember",
-								"start": 993,
-								"end": 1588,
+								"start": 853,
+								"end": 1365,
 								"charOffset": 23
 							},
 							{
 								"display": "here.",
 								"spoken": "here.",
-								"start": 1588,
-								"end": 1816,
+								"start": 1365,
+								"end": 1560,
 								"charOffset": 32
 							}
 						],
 						"start": 0,
-						"end": 2188,
+						"end": 1881,
 						"charOffset": 0
 					},
 					{
@@ -418,53 +418,53 @@
 							{
 								"display": "It",
 								"spoken": "It",
-								"start": 2348,
-								"end": 2547,
+								"start": 2018,
+								"end": 2189,
 								"charOffset": 38
 							},
 							{
 								"display": "saves",
 								"spoken": "saves",
-								"start": 2547,
-								"end": 2944,
+								"start": 2189,
+								"end": 2530,
 								"charOffset": 41
 							},
 							{
 								"display": "with",
 								"spoken": "with",
-								"start": 2944,
-								"end": 3142,
+								"start": 2530,
+								"end": 2700,
 								"charOffset": 47
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 3142,
-								"end": 3341,
+								"start": 2700,
+								"end": 2871,
 								"charOffset": 52
 							},
 							{
 								"display": "deck.",
 								"spoken": "deck.",
-								"start": 3341,
-								"end": 3568,
+								"start": 2871,
+								"end": 3067,
 								"charOffset": 56
 							}
 						],
-						"start": 2348,
-						"end": 3941,
+						"start": 2018,
+						"end": 3387,
 						"charOffset": 38
 					}
 				],
-				"duration": 3941
+				"duration": 3387
 			}
 		},
 		{
-			"key": "6120a5c107e7",
+			"key": "b1e22ca3115c",
 			"text": "This slide’s notes are in the Asides tab of Slide settings.",
-			"file": "6120a5c107e7.mp3",
-			"bytes": 23904,
-			"speechMs": 3919,
+			"file": "b1e22ca3115c.mp3",
+			"bytes": 24048,
+			"speechMs": 3943,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -475,86 +475,86 @@
 								"display": "This",
 								"spoken": "This",
 								"start": 0,
-								"end": 217,
+								"end": 219,
 								"charOffset": 0
 							},
 							{
 								"display": "slide’s",
 								"spoken": "slide’s",
-								"start": 217,
-								"end": 652,
+								"start": 219,
+								"end": 656,
 								"charOffset": 5
 							},
 							{
 								"display": "notes",
 								"spoken": "notes",
-								"start": 652,
-								"end": 1087,
+								"start": 656,
+								"end": 1094,
 								"charOffset": 13
 							},
 							{
 								"display": "are",
 								"spoken": "are",
-								"start": 1087,
-								"end": 1305,
+								"start": 1094,
+								"end": 1313,
 								"charOffset": 19
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 1305,
-								"end": 1522,
+								"start": 1313,
+								"end": 1531,
 								"charOffset": 23
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 1522,
-								"end": 1739,
+								"start": 1531,
+								"end": 1750,
 								"charOffset": 26
 							},
 							{
 								"display": "Asides",
 								"spoken": "Asides",
-								"start": 1739,
-								"end": 2392,
+								"start": 1750,
+								"end": 2406,
 								"charOffset": 30
 							},
 							{
 								"display": "tab",
 								"spoken": "tab",
-								"start": 2392,
-								"end": 2609,
+								"start": 2406,
+								"end": 2625,
 								"charOffset": 37
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 2609,
-								"end": 2827,
+								"start": 2625,
+								"end": 2844,
 								"charOffset": 41
 							},
 							{
 								"display": "Slide",
 								"spoken": "Slide",
-								"start": 2827,
-								"end": 3044,
+								"start": 2844,
+								"end": 3063,
 								"charOffset": 44
 							},
 							{
 								"display": "settings.",
 								"spoken": "settings.",
-								"start": 3044,
-								"end": 3511,
+								"start": 3063,
+								"end": 3532,
 								"charOffset": 50
 							}
 						],
 						"start": 0,
-						"end": 3919,
+						"end": 3943,
 						"charOffset": 0
 					}
 				],
-				"duration": 3919
+				"duration": 3943
 			}
 		}
 	]

@@ -638,10 +638,10 @@ The `@smoke`-tagged subset is the chrome sanity net: 224 tests on the desktop
 project, 8 to 10.5 minutes on CI's 2 workers, plus the site build. The same
 PR also runs the `@phone-smoke` tests on `webkit-phone` in their own job,
 `studio-smoke-phone` (`npm run test:e2e:smoke:phone`), split off so each job keeps
-its own margin under its cap: the ☰ menu, Compose click popovers, lint underlines
-and the typed-text invariants. The first three
-regressed recently, the ☰ menu on WebKit alone. Its 18 tests take about 2 to 3.7 min
-(126 passing runs, 2026-12-29 and 30). One slow run took 4.1, so the step stops at
+its own margin under its cap: the typed-text invariants, the brand mark, and single tests of what breaks
+on a phone or on WebKit alone, such as a slide turned sideways (`--list` names them all). Its 32 tests
+took 153 s on 2027-01-01, and the 17 green runs before that 137 to 219 s with 30. One slow run in
+December took 4.1 min, so the step stops at
 7 minutes. **On CI it records no trace and no video** (`E2E_RECORD=off`, set only on those jobs):
 recording was about a third of its time (11.9 min recorded, 8.2 min not, same
 155 passing) and the job was hitting its 20-minute cap. A smoke failure still

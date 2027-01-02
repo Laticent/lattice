@@ -9,7 +9,7 @@ name: Release (publish)
 # never reaches main. Tagging after the merge is also what makes the tags
 # honest — they name a tree the required `ci` check passed on.
 #
-# What publishes: tools/release-packages.js PUBLISH_SET (the engine, thirteen
+# What publishes: tools/release-packages.js PUBLISH_SET (the engine, nineteen
 # libraries and the unscoped `feybon` and `faybon` names). `changeset publish` publishes them in dependency order, the engine
 # last. Tags: `<name>@<version>` per package (Changesets' own shape) plus
 # `v<version>` for the engine, which names its GitHub Release.
@@ -132,7 +132,7 @@ jobs:
       # matching this repository, workflow file and environment, the OIDC token replaces NPM_TOKEN
       # for that publish. When it has none (before the owner attaches them, release-day step 7),
       # the exchange fails quietly and npm publishes with NPM_TOKEN. So this step works before and
-      # after the publishers exist. NPM_TOKEN can go once all fourteen have published through theirs
+      # after the publishers exist. NPM_TOKEN can go once all twenty-two have published through theirs
       # (RELEASE.md, release-day step 7).
       - name: Publish to npm, tag, push the tags
         id: publish

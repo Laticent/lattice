@@ -9,6 +9,12 @@ import "@/components/ui/tap-wobble"
 import { useTouchHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
+/** CUTOUT ROOM: a sheet that touches the screen's side edge keeps the strip a phone held sideways reserves there (62 px on
+ *  an iPhone, for the camera cutout) clear of text and buttons. The strip is a border, not padding: every panel passes its
+ *  own `p-0`, and tailwind-merge would drop the padding. Transparent, so the panel's ground shows through; 0 elsewhere. */
+export const CUTOUT_RIGHT = 'border-r-[length:env(safe-area-inset-right,0px)] border-r-transparent';
+export const CUTOUT_LEFT = 'border-l-[length:env(safe-area-inset-left,0px)] border-l-transparent';
+
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }

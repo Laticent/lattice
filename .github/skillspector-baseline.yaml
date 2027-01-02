@@ -72,3 +72,11 @@ rules:
     path: "*check.mjs"
     message: "return rules"
     reason: "a lint function returning its rule list in the bundled deck checker"
+
+  # Trigger abuse (TR2) on the command center's /merge skill: the scanner knows `merge` as a built-in command name and
+  # reads the description as shadowing it. The skill IS the /merge shortcut, on purpose: it prints a question for the
+  # owner and merges nothing. Scoped to the opening words of that description.
+  - id: "TR2"
+    path: "*SKILL.md"
+    message: "*The command center's /merge shortcut (also*"
+    reason: "the command center's own /merge shortcut, named for what it does"

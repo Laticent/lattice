@@ -223,7 +223,7 @@ desk is a skill; any fresh session becomes one by running it.
 `desk:<lane>` and `origin:desk-<lane>` follow from the lane). A **standing** desk owns a kind of problem and
 runs `/desk-<lane>` (table below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
 🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery, 🔌 Plugin Contract, ⬆️ Raise,
-🔭 Lente and 🔍 Search. `npm run card` names a fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
+🔭 Lente, 🔍 Search and 🎬 Tours. `npm run card` names a fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
 `test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag, this table or
 `/fleet desk <lane>` drifts from it, or two desks share an emoji. A new desk gets its registry entry first.
 

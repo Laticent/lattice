@@ -6,10 +6,9 @@
  * the release PR's merge makes). ALL release logic lives here, so the workflows stay thin
  * triggers and every step is reproducible on a laptop.
  *
- * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/feybon`, thirteen
+ * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/feybon`, nineteen
  * libraries, each on its own version line, and the unscoped `feybon` and `faybon`, which share the
- * engine's version. Six more libraries are held back by
- * `.changeset/config.json` `ignore`. Decision: engineering/decisions/2026-10-07-first-npm-release.md
+ * engine's version. Decision: engineering/decisions/2026-10-07-first-npm-release.md
  * §11, and issue #3449 for the owner's rulings.
  *
  * TWO PHASES, because `main` takes no direct pushes (the "Main Merge Queue" ruleset, #1439). The
@@ -287,7 +286,7 @@ function releaseNotes(root, version, items) {
   const engineFirst = [...items].sort((a, b) => (b.name === rp.ENGINE) - (a.name === rp.ENGINE) || a.name.localeCompare(b.name));
   out.push('## Packages in this release', '');
   // Packages whose whole entry is the same one line at the same version share one bullet, so a first release
-  // of thirteen libraries reads as one line, not the same sentence thirteen times.
+  // of nineteen libraries reads as one line, not the same sentence nineteen times.
   const groups = new Map();
   for (const p of engineFirst) {
     const lines = changelogFirstLines(path.join(p.dir, 'CHANGELOG.md'), p.version);
@@ -589,7 +588,7 @@ function versionPrepare(root, { dry, date, engine, lock = true, candidate = null
   const group = candidate ? engineGroup(root) : [];
   printPlan(root, { changesets, fragments, candidate, group });
   if (dry) {
-    console.log('  (dry run: `changeset version` would run next; `npx changeset status --verbose` previews the bumps)');
+    console.log('  (dry run: `changeset version` would run next; `npm run release:status` previews the bumps)');
     return { name: candidate ? `v${candidate}` : '(dry run)' };
   }
   const before = new Map(rp.workspacePackages(root).map((p) => [p.name, p.version]));

@@ -159,7 +159,7 @@ parse, it stays code, and nothing is guessed:
 `feybon lint` **warns** (`spark-literal`) and names the reason, and the editor underlines
 the span. A **backslash** keeps the literal on purpose, and silences the warning:
 `` `\~{1,200}` `` renders as `~{1,200}`. A `~{` with no digit in it is not a spark attempt at
-all, so LaTeX's `` `\~{}` `` and `` `\~{n}` `` keep their backslash and get no warning.
+all, so LaTeX's `` `\~{}` `` and `` `\~{n}` `` keep their backslash, and lint leaves them alone.
 
 ## In the Studio — autocomplete and a size check
 

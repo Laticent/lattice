@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main Studio window, on the app's own pages only (a capability with no `remote` entry never reaches an outside site, so the sign-in window's page can call nothing). Every app command is granted by name; plugins are called from Rust only, so none is exposed to the page.",
+  "description": "The main Studio window, on the app's own pages only (a capability with no `remote` entry never reaches an outside site, so the sign-in window's page can call nothing). Every app command is granted by name. The plugins we add are called from Rust only, so none is exposed to the page; `core:default` is Tauri's own, and the page uses it to ask for the app's version.",
   "windows": [
     "main"
   ],
