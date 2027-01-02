@@ -71,13 +71,13 @@ export function openCollageTile(frame, tile, viaKeyboard = false) {
 		// key and zoom) are the shared transport kernel's, handed in because the opener cannot import.
 		const ticket = {};
 		current = ticket;
-		Promise.all([import('../../../lib/core/collage-lightbox.mjs'), import('../../../lib/core/present-transport.mjs')])
-			.then(([{ openCollageLightbox }, { keyAction, swipeAction, digitAction, createWheelGate, createZoomGesture, zoomStep }]) => {
+		Promise.all([import('../../../lib/core/collage-lightbox.mjs'), import('../../../lib/core/present-transport.mjs'), import('../../../lib/core/tap-wobble.mjs')])
+			.then(([{ openCollageLightbox }, { keyAction, swipeAction, digitAction, createWheelGate, createZoomGesture, zoomStep }, { createTapWobble, TAP_WOBBLE }]) => {
 				if (current !== ticket) return; // a newer open, or a close, got there first
 				const handle = openCollageLightbox(document, {
 					items,
 					index,
-					kernel: { keyAction, swipeAction, digitAction, createWheelGate, createZoomGesture, zoomStep },
+					kernel: { keyAction, swipeAction, digitAction, createWheelGate, createZoomGesture, zoomStep, tap: createTapWobble(TAP_WOBBLE) },
 					restoreFocus: viaKeyboard,
 					onClose: () => {
 						if (current === handle) current = null;

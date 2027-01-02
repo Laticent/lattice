@@ -1,26 +1,10 @@
-import type { Locator } from '@playwright/test';
 import { connectMockModel, routeMockModel, say } from './mock-model';
 import { expect, gotoStudio, isPhone, openChatAtWidth, test } from './studio-fixture';
+import { stopped } from './touch-moves';
 
 // A FINGER THAT MOVES A LITTLE IS STILL TAPPING (ui/tap-wobble.ts). An open sheet locks the page's scroll by stopping touch
 // moves, and Safari on iOS sends no click for a tap whose move was stopped. No browser on Linux drops that click, so this
-// reads whether the move is stopped, which is its cause. The events are made up, as WebKit here has no touch input.
-async function stopped(el: Locator, ...places: number[]): Promise<boolean[]> {
-	return el.evaluate((node, downs) => {
-		const r = node.getBoundingClientRect();
-		const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-		const send = (type: string, dy: number) => {
-			const touch = [{ identifier: 1, target: node, clientX: x, clientY: y + dy }];
-			const e = Object.assign(new Event(type, { bubbles: true, cancelable: true, composed: true }), { touches: type === 'touchend' ? [] : touch, changedTouches: touch });
-			node.dispatchEvent(e);
-			return e.defaultPrevented;
-		};
-		send('touchstart', 0);
-		const out = downs.map((dy) => send('touchmove', dy));
-		send('touchend', downs[downs.length - 1]);
-		return out;
-	}, places);
-}
+// reads whether the move is stopped, which is its cause (touch-moves.ts).
 
 test('@webkit-phone @phone-smoke a tap that wobbles is left alone in the chat sheet and in a panel opened from it', async ({ page }) => {
 	test.skip(!isPhone(page), 'a phone only: the chat is a sheet there');

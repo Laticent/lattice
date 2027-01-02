@@ -4,6 +4,7 @@ import { pastWindow } from './barriers';
 import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
+import { stopped } from './touch-moves';
 
 // ── The collage lightbox, on the REAL Studio preview ────────────────────────────────
 //
@@ -310,7 +311,7 @@ test('@smoke the zoom cursor leaves with the slide even when the render of the n
 	await expect(livePreview(page).locator('.collage-tile[data-host-hover]')).toHaveCount(0);
 });
 
-test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a tap on the close button closes it', async ({ page }, info) => {
+test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a tap on the close button closes it, even one that moves a little', async ({ page }, info) => {
 	test.skip(!info.project.use.hasTouch, 'this project models a device with no touchscreen');
 	await openStudioDeck(page);
 	const at = await photoAt(page, 2);
@@ -319,6 +320,9 @@ test('@parity @webkit-phone a tap on a photo in the Studio preview opens it; a t
 	await expect(lightbox(page).locator('img')).toHaveAttribute('src', /photo-square\.jpg/);
 	await glideDone(page);
 	await page.screenshot({ path: info.outputPath(`touch-open-${info.project.name}.png`) });
+	// A finger that moves a little is still tapping; a drag is the viewer's own, even one that comes back.
+	for (const name of ['Close photo', 'Previous photo', 'Next photo']) expect(await stopped(page.getByRole('button', { name }), 1, 5, 30, 2), name).toEqual([false, false, true, true]);
+	await expect(counter(page)).toHaveText('3 / 4');
 	await page.getByRole('button', { name: 'Close photo' }).tap();
 	await expect(lightbox(page)).toHaveCount(0);
 	// A tap on the backdrop closes it too (after the ghost-click window).
