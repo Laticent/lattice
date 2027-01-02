@@ -66,6 +66,7 @@ import { DEFAULT_PACE, PACE_NAMES } from '@/lib/resolve-pace';
 import { DEFAULT_PALETTE, toggleMode as toggleDocMode } from '@/lib/site-chrome';
 import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
+import { BUILD_TAG, useVersionLine } from '@/lib/use-app-version';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
@@ -2914,6 +2915,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because this text is what a user is invited to paste into a public issue.
 	// Deck SIZE earns its place: a heavy deck is the leading suspect in an
 	// out-of-memory report, and it is invisible from any other field.
+	// Which copy died: the next start may already be a newer one.
 	React.useEffect(() => {
 		setCrashContext({
 			Deck: deckTitle,
@@ -2921,6 +2923,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			'Deck size': `${Math.round(source.length / 1024)} KB`,
 			Stop: effectiveStop,
 			Palette: palette,
+			Version: BUILD_TAG,
 		});
 	}, [deckTitle, viewSlides.length, source.length, effectiveStop, palette]);
 	// A deck SWITCH is a breadcrumb; typing inside one is not (it would flood the ring
@@ -7077,6 +7080,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!open) setPaneReq(null);
 	};
 	const feedbackMounted = useLatch(feedbackOpen);
+	const appVersion = useVersionLine();
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
 	const cmdMounted = useLatch(cmdOpen);
@@ -10290,7 +10294,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ 'Deck name': deckTitle, 'Theme name': `${palette} · ${mode}`, 'App version': appVersion }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}
