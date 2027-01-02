@@ -339,6 +339,6 @@ test.describe('on an iPhone, by touch @webkit-phone', () => {
 		await expect(page.locator(STAGE)).toContainText('Press Present');
 		await page.locator('button[data-demo="present"]:visible').tap();
 		await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
-		await expect(page.locator(STAGE)).toContainText('arrow keys');
+		await expect(page.locator(STAGE)).toContainText('Swipe to move through the slides');
 	});
 });

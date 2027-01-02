@@ -145,7 +145,8 @@ const addSlide = lesson(async (ctx, env) => {
 	await tell(ctx, { say: A.cards, point: SEL.pickerSearch, allow });
 	if (!picked()) await step(ctx, { say: A.pick, target: ANY_CARD, allow, perform: (a) => a.press(ANY_CARD), effect: picked });
 	await showSlide(ctx);
-	await tell(ctx, { say: blank ? A.first : A.placed, circle: SEL.preview });
+	if (blank) await tell(ctx, { say: A.first, circle: SEL.preview });
+	else await tell(ctx, { say: A.placed, circle: SEL.preview });
 });
 
 const deckRow = named('[role="menuitem"]', 'Slide & deck');

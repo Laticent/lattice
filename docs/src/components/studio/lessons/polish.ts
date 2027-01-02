@@ -51,7 +51,8 @@ const fixAll = lesson(async (ctx, env) => {
 	const fixed = () => !env.can('fix-all');
 	await tell(ctx, { say: F.what });
 	if (!(await settle(ctx, () => !fixed() || element(CHECKED) != null, 20_000))) await stopHere(ctx, { say: S.stuck });
-	if (fixed()) {
+	const nothing = fixed();
+	if (nothing) {
 		await tell(ctx, { say: F.nothing, act: (a) => a.appendSlide(TO_FIX) });
 		if (!(await settle(ctx, () => !fixed(), 20_000))) await stopHere(ctx, { say: S.stuck });
 	}
@@ -62,7 +63,8 @@ const fixAll = lesson(async (ctx, env) => {
 		const who = phone() ? await step(ctx, { say: F.menu, target: AT.menu, ...open }) : await step(ctx, { say: F.more, target: AT.moreEditor, ...open });
 		if (who === 'user') await step(ctx, { say: F.choose, target: fixRow, perform: (a) => a.press(fixRow), effect: fixed });
 	}
-	await tell(ctx, { say: F.undo, point: SEL.editor });
+	if (nothing) await tell(ctx, { say: F.sample });
+	else await tell(ctx, { say: F.undo, point: SEL.editor });
 });
 
 // Compose's own layout button, on the slide the author is on, and that one alone. Compose hides that button while the page moves, and a fallback to any layout button then found

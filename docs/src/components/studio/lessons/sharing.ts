@@ -15,7 +15,6 @@ const P = LESSON_LINES['share-pptx'];
 
 const EDITABLE = '[role="switch"][aria-label="Editable text"]';
 
-/** The line before the download names it. */
 const STRIP = '[role="switch"][aria-label="Strip speaker notes"]';
 
 const shareHtml = lesson(async (ctx) => {
@@ -23,8 +22,9 @@ const shareHtml = lesson(async (ctx) => {
 	await step(ctx, { say: H.share, target: SEL.share, perform: (a) => a.run('share'), effect: () => on(SEL.shareHtml) });
 	await step(ctx, { say: H.html, target: SEL.shareHtml, perform: (a) => a.press(SEL.shareHtml), effect: () => on(SEL.htmlDownload) });
 	// No `perform`: downloading a file is the one step a lesson never takes for the user.
-	await find(ctx, SEL.htmlDownload);
 	await find(ctx, STRIP);
+	await tell(ctx, { say: H.strip, point: STRIP, allow: [STRIP] });
+	await find(ctx, SEL.htmlDownload);
 	await yourTurn(ctx, { say: H.download, target: SEL.htmlDownload, allow: [STRIP] });
 	await tell(ctx, { say: H.next });
 });

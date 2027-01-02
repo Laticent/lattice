@@ -20,7 +20,7 @@ export const SHARED_LINES = {
 	/** The step's control is missing, or pressing it did nothing. The lesson ends here and is not marked done. */
 	stuck: 'I can’t find the next step on this screen, so this lesson stops here. Nothing else in your deck changes.',
 	/** New deck leaves a deck with no slides, and some lessons have nothing to work on there: they bring a slide. */
-	blank: 'This deck is blank, so I’ll add a slide to work with. Undo takes it back.',
+	blank: 'This deck is blank, so I’ll add a slide to work with. To remove it later, press Undo until it’s gone.',
 	/** Compose offers the gallery by this name while the deck is blank (EmptyDeckStart.tsx). */
 	browse: 'This deck is blank. Press Browse all to see every kind of slide.',
 	/** Getting to the text, by the control each screen has for it. */
@@ -158,7 +158,9 @@ export const LESSON_LINES = {
 	},
 	'fix-all': {
 		what: 'Some problems have one sure fix, like a card whose title and text share a line. Fix all makes those fixes together.',
-		nothing: 'Nothing in this deck needs fixing, so I’ll add a slide that does. Undo takes it back.',
+		nothing: 'Fix all has nothing to fix in this deck, so I’ll add a slide that needs it.',
+		/** The end, when the lesson brought that slide: one press takes back the fixes, and one the slide. */
+		sample: 'That slide was only for this lesson. Press Undo twice to remove it.',
 		press: 'Press Fix all.',
 		/** A narrow editor folds it away. */
 		more: 'Fix all is under the three dots above your text. Press them.',
@@ -173,7 +175,7 @@ export const LESSON_LINES = {
 		press: 'This button names the slide’s layout. Press it.',
 		pick: 'Each of these is the same words with another look. Pick this one.',
 		/** The same box holds the other layouts. */
-		layouts: 'The layouts under Same text, new layout keep your words.',
+		layouts: 'These layouts keep your words. The ones marked Replaces text do not.',
 		close: 'Press Done.',
 		/** Source has the Reshape button instead, when its bar has room. */
 		reshape: 'Press Reshape.',
@@ -198,7 +200,8 @@ export const LESSON_LINES = {
 		what: 'A webpage is one file that plays your deck in any browser, even offline. Nobody needs Feybon to open it.',
 		share: 'It lives under Share. Press Share.',
 		html: 'Press Webpage.',
-		download: 'Your speaker notes go in the file unless you turn on Strip speaker notes. When you’re ready, press Download webpage.',
+		strip: 'Your speaker notes go in the file unless you turn on Strip speaker notes.',
+		download: 'When you’re ready, press Download webpage.',
 		next: 'Send that file like any other. Whoever opens it can page through the slides, or read them as an article.',
 	},
 	'share-pptx': {
