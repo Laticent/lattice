@@ -689,7 +689,7 @@ export class LiveController {
 	private readonly unsaved: Kept[] = [];
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	private offerTimer: ReturnType<typeof setTimeout> | null = null;
-	/** Closes the notice that the last session is over: in a new session, or on another deck, it would read as news about that one. */
+	/** Closes the notice on how the last session ended for us: in a new session, or on another deck, it would read as news about that one. */
 	private closeOver: (() => void) | null = null;
 	/** The deck that notice is about. */
 	private overDeck: string | undefined;
@@ -1987,8 +1987,12 @@ export class LiveController {
 			this.teardown('leave');
 			if (r) this.keepJoin(r);
 			// Here a reload helps only once the host has reloaded, so there is no button for it.
-			if (hostIsOlder) this.host.notifySticky?.('The host is back in an older Feybon. Ask them to reload.', {});
-			else this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() });
+			// The next session closes it: by then it is no longer true, and it would keep that session's own end from staying up.
+			this.overDeck = undefined;
+			this.closeOver =
+				(hostIsOlder
+					? this.host.notifySticky?.('The host is back in an older Feybon. Ask them to reload.', {})
+					: this.host.notifySticky?.('The host has a newer Feybon. Reload this page to join again.', { label: 'Reload', onClick: () => location.reload() })) ?? null;
 			return true;
 		}
 		if (stage !== 'denied' && stage !== 'full') return false;

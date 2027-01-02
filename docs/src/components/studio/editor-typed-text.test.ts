@@ -20,6 +20,19 @@ const text = () => view.state.doc.toString();
 const theirs = () => view.dispatch({ changes: { from: 0, insert: 'theirs ' } });
 
 /** The browser turns the last three letters into `to`, and CodeMirror puts the read off. */
+/** The same text in a live session's editor. */
+function inSession() {
+	view.destroy();
+	const slides = new SlideDoc(new Y.Doc());
+	slides.seed('one にほん');
+	view = new EditorView({ doc: slides.toString(), extensions: [typedTextFirst, sessionEditor(slides, new Awareness(slides.doc))], parent: document.body });
+	view.focus();
+	return slides;
+}
+
+/** Undo or Redo, as a phone asks for it. */
+const ask = (inputType: string) => view.contentDOM.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true }));
+
 async function typeAndWait(to: string, was = 'one にほん') {
 	const node = view.contentDOM.lastElementChild?.firstChild as Text;
 	observer().flushSoon();
@@ -69,20 +82,25 @@ describe('readTypedText', () => {
 	});
 
 	it("in a live session, the phone's own Undo takes back the word that waits, and Redo brings it back", async () => {
-		view.destroy();
-		const slides = new SlideDoc(new Y.Doc());
-		slides.seed('one にほん');
+		const slides = inSession();
 		slides.history.captureTimeout = 0;
-		view = new EditorView({ doc: slides.toString(), extensions: [typedTextFirst, sessionEditor(slides, new Awareness(slides.doc))], parent: document.body });
-		view.focus();
 		view.dispatch({ changes: { from: 3, insert: '!' }, selection: { anchor: view.state.doc.length + 1 } });
-		const ask = (inputType: string) => view.contentDOM.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true }));
 		await typeAndWait('日本', 'one! にほん');
 		ask('historyUndo');
 		expect(text()).toBe('one! にほん');
 		ask('historyRedo');
 		expect(text()).toBe('one! 日本');
 		expect(slides.toString()).toBe('one! 日本');
+	});
+
+	it("in a live session, the phone's own Redo keeps a word typed after an Undo", async () => {
+		const slides = inSession();
+		view.dispatch({ changes: { from: 0, insert: 'E ' }, selection: { anchor: view.state.doc.length + 2 } });
+		slides.history.undo();
+		await typeAndWait('日本');
+		ask('historyRedo');
+		expect(text()).toBe('one 日本');
+		expect(slides.toString()).toBe('one 日本');
 	});
 
 	it('does nothing where nothing waits, and forgets an editor that is gone', () => {

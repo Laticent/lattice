@@ -263,6 +263,16 @@ async function hostSession(over: Partial<LiveDeps> = {}) {
 	await until(() => h.view().status === 'live', h);
 	return { h, notes: sh.notes };
 }
+/** The notices that stay, and are still up, on this person's screen. */
+function stickiesOf(c: Ctl) {
+	const up = new Set<string>();
+	// biome-ignore lint/suspicious/noExplicitAny: the person's shell.
+	((c as any).host as LiveHost).notifySticky = (m) => {
+		up.add(m);
+		return () => void up.delete(m);
+	};
+	return up;
+}
 /** `sh`'s browser opens the invite link, asks to join as `name`, and is let in. */
 async function enter(h: Ctl, sh: ReturnType<typeof shell>, name: string, d: LiveDeps) {
 	// Each guest is its own browser: no rejoin token left by the one before (jsdom shares storage).
@@ -2275,6 +2285,21 @@ describe('LiveController: the session look', () => {
 		expect(stays).toEqual([{ message: 'The host is back in an older Feybon. Ask them to reload.' }]);
 	});
 
+	// It would be untrue by then, and the notice that the new session is over stays up only where no other does.
+	it.each([true, false])('the notice about another version (the host is older: %s) is gone once another session starts', async (hostIsOlder) => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => g.view().status === 'live', h, g);
+		const up = stickiesOf(g);
+		// biome-ignore lint/suspicious/noExplicitAny: what Tavola reports; its own test covers when.
+		(g as any).seatGone({ stage: 'outdated', hostIsOlder });
+		expect(up.size).toBe(1);
+		g.actions.start('Amina');
+		await until(() => g.view().status === 'live', g);
+		expect([...up]).toEqual([]);
+	});
+
+
 	it('a host that reloads while its deck still waits for its text keeps the shared text, and is back once the text is here', async () => {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: wait for the host save the reload resumes from.
@@ -2365,12 +2390,7 @@ describe('LiveController: the session look', () => {
 		const { h } = await hostSession();
 		const { g, notes } = await guestOf(h, 'Amina');
 		await until(() => g.view().status === 'live', h, g);
-		const up = new Set<string>();
-		// biome-ignore lint/suspicious/noExplicitAny: the guest's shell.
-		((g as any).host as LiveHost).notifySticky = (m) => {
-			up.add(m);
-			return () => void up.delete(m);
-		};
+		const up = stickiesOf(g);
 		h.leaveNow();
 		await until(() => g.view().status !== 'live', h, g);
 		expect([...up]).toEqual(['The host ended the session, but your copy of the deck stays.']);
