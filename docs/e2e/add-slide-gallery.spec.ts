@@ -1,3 +1,4 @@
+import { expectCutout, reserveCutout, SIDE_INSET, underCutout } from './side-cutout';
 import { CHROME, expect, expectAddedNote, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
 
 // The add-slide gallery over the layout catalog: open, search, insert → a new
@@ -24,6 +25,40 @@ test('inserting a layout adds a slide from the catalog @journey-6', async ({ pag
 	// Pick the matching tile — each tile is a button labeled "Insert <name> — …".
 	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: /^Insert divider/i }).first().click());
 	await expect(railButtons(page)).toHaveCount(n + 1);
+});
+
+// A phone held sideways keeps a strip at each side for its camera. The box asked for 1120 px and took the whole width, so
+// its title and its tiles started under the camera (#4859). Chromium only: no other browser can set the strips.
+test('on a phone held sideways the New slide box keeps clear of the camera, on both sides', async ({ page }) => {
+	await reserveCutout(page);
+	await page.setViewportSize({ width: 874, height: 292 });
+	await gotoStudio(page);
+	await expectCutout(page);
+	await openAddSlide(page);
+	const dialog = page.getByRole('dialog', { name: CHROME.addSlideDialog });
+	await expect(dialog.getByRole('button', { name: /^Insert / }).first()).toBeVisible();
+	const { read, covered } = await underCutout(page, `[role=dialog]:has(:text("${CHROME.addSlideDialog}"))`);
+	expect(read).toBeGreaterThan(5);
+	expect(covered).toEqual([]);
+	const box = await dialog.boundingBox();
+	expect(box && [Math.round(box.x), Math.round(874 - box.x - box.width)]).toEqual([SIDE_INSET, SIDE_INSET]);
+});
+
+// On a tablet the box opened with its search focused, and the keyboard rose over the tiles. The `webkit-tablet` project has
+// a mouse, so this plays a touch tablet in Chromium; the phone's sheet never focused it.
+test.describe('on a touch tablet', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } });
+	test('the New slide box opens on its tiles, with the keyboard down until the search is tapped', async ({ page }) => {
+		await gotoStudio(page);
+		await openAddSlide(page);
+		const search = page.getByPlaceholder(/Search \d+ slides/);
+		await expect(search).toBeVisible();
+		// The focus was asked for one frame after the box opened: look two frames later.
+		await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+		await expect(search).not.toBeFocused();
+		await search.tap();
+		await expect(search).toBeFocused();
+	});
 });
 
 // A re-ranked result list never shows one layout's preview on another's tile (followup 3507-p2). The gallery's

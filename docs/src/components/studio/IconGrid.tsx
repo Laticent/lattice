@@ -10,6 +10,7 @@
 
 import { Shapes } from 'lucide-react';
 import * as React from 'react';
+import { focusSearch } from '@/components/ui/focus-return';
 import { PanelBody, PanelDock, PanelEmpty, PanelHeader, PanelSearch, PanelSheet } from '@/components/ui/panel';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import { useIsPhone } from '@/lib/use-breakpoint';
@@ -68,7 +69,7 @@ export function IconGrid({ open, onOpenChange, onPick }: { open: boolean; onOpen
 	}, [open, entries]);
 
 	React.useEffect(() => {
-		if (open && !phone) requestAnimationFrame(() => searchRef.current?.focus());
+		if (open && !phone) requestAnimationFrame(() => focusSearch(searchRef.current));
 		if (!open) setQuery('');
 	}, [open, phone]);
 

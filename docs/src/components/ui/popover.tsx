@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from "radix-ui"
 import * as React from "react"
 
 import { focusBoxOverField } from "@/components/ui/focus-return"
+import { useEdgePadding } from "@/components/ui/screen-edge"
 import { withClaimedFocus } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +23,7 @@ function PopoverContent({
   align = "center",
   sideOffset = 4,
   container,
+  collisionPadding,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
@@ -35,12 +37,14 @@ function PopoverContent({
   const before = React.useRef<Element | null>(null)
   /** Its button, which Radix names only while the panel is open. */
   const opener = React.useRef<Element | null>(null)
+  const edge = useEdgePadding(collisionPadding)
   return (
     <PopoverPrimitive.Portal container={container ?? undefined}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={edge}
         // On a touch screen the panel takes focus, not its first text field, as a dialog's box does: the keyboard rose
         // over the popover it had just opened (owner's iPhone, #4519).
         onOpenAutoFocus={(e) => {

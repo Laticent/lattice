@@ -1,0 +1,47 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "screen-edge",
+  "kind": "helper",
+  "purpose": "The strips a phone held sideways keeps for its camera, as numbers, so a popup placed by script stays clear of them.",
+  "whenToUse": [
+    {
+      "title": "A popup placed by script",
+      "body": "Pass useEdgePadding(collisionPadding) as Radix's collisionPadding. Popover, dropdown-menu, select and tooltip already do this."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A surface CSS places",
+      "body": "Read env(safe-area-inset-left) in its own CSS, as sheet and dialog do."
+    }
+  ],
+  "related": [
+    {
+      "name": "popover",
+      "when": "uses it for its place on the screen"
+    },
+    {
+      "name": "sheet",
+      "when": "keeps the same strips clear in CSS"
+    }
+  ],
+  "exports": [
+    "SideInsets",
+    "resetSideInsets",
+    "sideInsets",
+    "useEdgePadding"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: a hook",
+    "keyboard": []
+  },
+  "states": []
+}

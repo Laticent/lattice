@@ -46,7 +46,9 @@
       "radix-ui",
       "react"
     ],
-    "ui": []
+    "ui": [
+      "screen-edge"
+    ]
   },
   "cssVars": [
     "--z-popup"

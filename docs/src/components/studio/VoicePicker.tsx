@@ -10,6 +10,7 @@
 
 import { Check, ChevronDown, Loader2, Mars, PlayCircle, Venus } from 'lucide-react';
 import * as React from 'react';
+import { focusSearch } from '@/components/ui/focus-return';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { countryName, flagSrc, groupVoices, NO_VOICES_HINT, type Voice } from './tts-voice-catalog';
@@ -170,7 +171,7 @@ export function VoicePicker({
 					onClick={() => {
 						const next = !open;
 						setOpen(next);
-						if (next) requestAnimationFrame(() => searchRef.current?.focus());
+						if (next) requestAnimationFrame(() => focusSearch(searchRef.current));
 					}}
 					className="flex w-full items-center gap-2 bg-transparent px-3 py-2 text-left text-[13px] text-foreground disabled:opacity-50"
 				>

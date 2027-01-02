@@ -49,6 +49,7 @@
     ],
     "ui": [
       "focus-return",
+      "screen-edge",
       "tap-away"
     ]
   },

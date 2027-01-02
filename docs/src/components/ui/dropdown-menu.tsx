@@ -2,6 +2,7 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import type * as React from "react"
 
+import { useEdgePadding } from "@/components/ui/screen-edge"
 import { TapAway, useOpenState, withClaimedFocus } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
@@ -45,14 +46,17 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  collisionPadding,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const edge = useEdgePadding(collisionPadding)
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={edge}
         // The trigger gets focus back only if the person has not put it elsewhere (tap-away.tsx `withClaimedFocus`).
         onCloseAutoFocus={withClaimedFocus(onCloseAutoFocus)}
         className={cn(
@@ -248,11 +252,14 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  collisionPadding,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  const edge = useEdgePadding(collisionPadding)
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
+      collisionPadding={edge}
       className={cn(
         // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
         "box-border z-(--z-popup) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",

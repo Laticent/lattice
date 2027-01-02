@@ -69,10 +69,12 @@ function DialogOverlay({
  *  keyboard and its accessory bar, and when the keyboard closes it glides back to the middle (`.lx-dialog-motion`
  *  transitions `translate`, which its open and close keyframes leave alone: they run on `transform`). 16px from each side
  *  (`max-w-[calc(100%-2rem)]`), never taller than the visible area less 16px above and below, and it scrolls inside past
- *  that. With nothing published the variables fall back to the whole window (tokens.css: `--vvh` is `100dvh`), so on a
+ *  that. On a phone held sideways its WIDTH stops at the camera strips, both sides alike so it stays centered: a caller
+ *  sets `max-w-*`, which would undo a limit written there (New slide asks for 1120px and lay under the camera, #4859).
+ *  With nothing published the variables fall back to the whole window (tokens.css: `--vvh` is `100dvh`), so on a
  *  desktop it sits where `top: 50%` put it. */
 const DIALOG_FRAME =
-  "fixed top-0 left-[50%] z-(--z-modal) grid max-h-[calc(var(--vvh)-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[calc(var(--vv-top)+var(--vvh)/2-50%)] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none"
+  "fixed top-0 left-[50%] z-(--z-modal) grid max-h-[calc(var(--vvh)-2rem)] w-[calc(100%-2*max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[calc(var(--vv-top)+var(--vvh)/2-50%)] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none"
 /** The box's enter and exit: a fade and a zoom from 95%. `still` leaves these out (rule 4: a keyboard palette appears at once). */
 const DIALOG_MOTION =
   "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"

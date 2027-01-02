@@ -226,6 +226,14 @@ export function focusBoxOverField(e: Event): void {
   box.focus({ preventScroll: true })
 }
 
+/**
+ * Focus a panel's search field as the panel opens, so a mouse or keyboard user can type at once. Where that would raise a
+ * touch screen's keyboard over the list just opened, focus stays where it is and the keyboard waits for a tap in the field.
+ */
+export function focusSearch(field: HTMLElement | null): void {
+  if (field && !raisesTouchKeyboard(field)) field.focus()
+}
+
 /** For tests: forget the last input. */
 export function resetLastInput(): void {
   viaKeyboard = false

@@ -1,6 +1,7 @@
 import { Columns2, Layers, LayoutGrid, Plus, Rows3 } from 'lucide-react';
 import * as React from 'react';
 import { DialogCloseButton, DialogTitle } from '@/components/ui/dialog';
+import { focusSearch } from '@/components/ui/focus-return';
 import { PanelDock, PanelHeader, PanelSearch, PanelSheet } from '@/components/ui/panel';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -178,7 +179,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 		return () => window.removeEventListener(SETTINGS_EVENT, sync);
 	}, []);
 
-	// Reset transient state each open; focus search on pointer/desktop only (touch
+	// Reset transient state each open; focus search only where that raises no keyboard (touch
 	// opens to a keyboard-free wall of pictures — the mobile occlusion fix).
 	React.useEffect(() => {
 		if (!open) return;
@@ -189,7 +190,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 		// The gallery stays mounted between opens (PersistentSurface), so a reopen would land where
 		// the last one scrolled to; it used to remount at the top.
 		if (scrollRef.current) scrollRef.current.scrollTop = 0;
-		if (!compact) requestAnimationFrame(() => searchRef.current?.focus());
+		if (!compact) requestAnimationFrame(() => focusSearch(searchRef.current));
 	}, [open, compact]);
 
 	const byName = React.useMemo(() => new Map(items.map((i) => [i.name, i])), [items]);

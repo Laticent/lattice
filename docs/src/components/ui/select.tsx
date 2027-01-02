@@ -2,6 +2,7 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 import * as React from "react"
 
+import { sideInsets, useEdgePadding } from "@/components/ui/screen-edge"
 import { TapAway, useOpenState } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
 
@@ -70,7 +71,8 @@ const SCREEN_MARGIN = 10
  * wider than the trigger (`Auto — Component's own` in a 176px phone trigger) therefore ran past
  * the right edge of a 393px screen. Measured in WebKit at phone width: six Settings pickers ended
  * at 394–395px. This slides the list's positioned wrapper left by the overflow, never past the
- * left margin, and caps the width at the screen, after every placement Radix writes. It takes
+ * left margin, and caps the width at the screen, after every placement Radix writes. The margin is
+ * the camera strip where that is wider (screen-edge.ts), and a list that starts in it moves right. It takes
  * the node rather than a ref because Radix mounts the list a render after the Content element.
  */
 function useInScreen(content: HTMLDivElement | null, itemAligned: boolean) {
@@ -78,11 +80,15 @@ function useInScreen(content: HTMLDivElement | null, itemAligned: boolean) {
     const wrapper = content?.parentElement
     if (!itemAligned || !content || !wrapper) return
     const clamp = () => {
-      const max = window.innerWidth - 2 * SCREEN_MARGIN
+      const inset = sideInsets()
+      const from = Math.max(SCREEN_MARGIN, inset.left)
+      const to = window.innerWidth - Math.max(SCREEN_MARGIN, inset.right)
+      const max = to - from
       content.style.maxWidth = `${max}px`
       const r = wrapper.getBoundingClientRect()
-      const over = r.right - (window.innerWidth - SCREEN_MARGIN)
-      if (over > 0.5) wrapper.style.left = `${Math.max(SCREEN_MARGIN, r.left - over)}px`
+      const over = r.right - to
+      if (over > 0.5) wrapper.style.left = `${Math.max(from, r.left - over)}px`
+      else if (from - r.left > 0.5) wrapper.style.left = `${from}px`
     }
     clamp()
     // Radix writes `left` again when the selected row mounts or the window resizes; follow it.
@@ -97,10 +103,13 @@ function SelectContent({
   children,
   position = "item-aligned",
   align = "center",
+  // Radix's own default for a select that opens beside its button; named here so the camera strip can raise it.
+  collisionPadding = SCREEN_MARGIN,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   useInScreen(node, position === "item-aligned")
+  const edge = useEdgePadding(collisionPadding)
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -115,6 +124,7 @@ function SelectContent({
           className
         )}
         position={position}
+        collisionPadding={edge}
         align={align}
         {...props}
       >
