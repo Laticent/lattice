@@ -10,7 +10,6 @@ mark: /tavola-mark.svg
 useWhen: You want a colleague editing with you for ten minutes — without accounts, without uploading the file, and without running a sync service.
 facts:
   - { k: Package, v: '@laticent/tavola' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: "The browser (and Node, for tests)" }
   - { k: Dependencies, v: "None (Trystero optional, for browser-to-browser; Yjs, y-protocols and lib0 optional, for the Yjs adapter)" }
   - { k: License, v: Apache-2.0 }
@@ -56,8 +55,6 @@ Install it with Yjs, and Trystero for real browser-to-browser use:
 npm install @laticent/tavola yjs
 npm install trystero@0.26.0
 ```
-
-> Tavola publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/tavola`.
 
 A host and a guest in one process, over Tavola's in-memory network:
 

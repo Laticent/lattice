@@ -10,7 +10,6 @@ mark: /fluido-mark.svg
 useWhen: The same content has to read well in boxes of very different shapes, and you need one rule, shared by every surface, for when it reflows and when it breaks onto the next page.
 facts:
   - { k: Package, v: '@laticent/fluido' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, Node and workers' }
   - { k: Dependencies, v: None }
   - { k: License, v: AGPL-3.0 }
@@ -55,6 +54,12 @@ has a **budget rescue**: it cuts the one element into runs of at most its budget
 for code. Files use the budget, so they stay reproducible.
 
 ## How to use it
+
+Install the package:
+
+```sh
+npm install @laticent/fluido
+```
 
 ```ts
 import { paginates, planSlide, rescueRuns } from '@laticent/fluido';

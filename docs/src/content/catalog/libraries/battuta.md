@@ -10,7 +10,6 @@ useWhen: Several players need to agree on when each word of a narration lands â€
 mark: /battuta-mark.svg
 facts:
   - { k: Package, v: '@laticent/battuta' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: 'Apache-2.0 (spec: CC-BY-4.0)' }
@@ -59,8 +58,6 @@ Write the timing down once, in a file every player reads.
 ```sh
 npm install @laticent/battuta
 ```
-
-> Battuta publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/battuta`.
 
 Build a track (Cadenza estimates one from text), wrap it in a file, check it, and ask what is on screen:
 

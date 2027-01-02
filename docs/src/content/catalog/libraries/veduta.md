@@ -10,7 +10,6 @@ mark: /veduta-mark.svg
 useWhen: You show a long list through one or two views, such as a stage and a strip of thumbnails, and each view mounts more than it needs.
 facts:
   - { k: Package, v: '@laticent/veduta' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -53,8 +52,6 @@ Install it:
 ```sh
 npm install @laticent/veduta
 ```
-
-> Veduta publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/veduta`.
 
 ```ts
 import { createVeduta } from '@laticent/veduta';

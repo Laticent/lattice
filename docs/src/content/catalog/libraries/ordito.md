@@ -10,7 +10,6 @@ useWhen: Your server or build step reads HTML as a string, has no DOM to hand, a
 mark: /ordito-mark.svg
 facts:
   - { k: Package, v: '@laticent/ordito' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -63,8 +62,6 @@ Walk the tags once, the way the parser does, and answer every question from that
 ```sh
 npm install @laticent/ordito
 ```
-
-> Ordito publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/ordito`.
 
 ```ts
 import { splitCodeLines, splitSections, readTopLevelH2Text, plainText } from '@laticent/ordito';

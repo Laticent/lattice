@@ -10,7 +10,6 @@ useWhen: People type small structured instructions — a command, a filter, a ru
 mark: /segno-mark.svg
 facts:
   - { k: Package, v: '@laticent/segno' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -55,8 +54,6 @@ Install the package:
 ```sh
 npm install @laticent/segno
 ```
-
-> Segno publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/segno`.
 
 Declare what a rollout rule holds, then read what people type:
 

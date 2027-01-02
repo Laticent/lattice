@@ -23,6 +23,16 @@ export const KIND = {
 	plugin: { plural: 'plugins', label: 'Plugin', hub: 'Plugins' },
 };
 
+// Where every library stands on npm: the one line the Learn pages' "Status" and the hub's list read.
+// catalog.test.ts holds the library pages and tools/release-packages.js PUBLISH_SET to the same packages.
+export const LIBRARY_STATUS = 'On npm';
+
+/** An entry's facts as its page lists them: a library's status follows its package name. */
+export function factsOf(data) {
+	if (data.kind !== 'library') return data.facts;
+	return data.facts.flatMap((f) => (f.k === 'Package' ? [f, { k: 'Status', v: LIBRARY_STATUS }] : [f]));
+}
+
 export const slugOf = (entry) => entry.id.split('/').pop();
 
 export function hrefsFor(entry, url) {

@@ -10,7 +10,6 @@ useWhen: Different readers need different views of the same document, and you ca
 mark: /lente-mark.svg
 facts:
   - { k: Package, v: '@laticent/lente' }
-  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None }
   - { k: License, v: AGPL-3.0 }
@@ -58,8 +57,6 @@ Install the package:
 ```sh
 npm install @laticent/lente
 ```
-
-> Lente publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/lente`.
 
 The whole life of a lens in one example — refused, approved, then locked by an edit:
 

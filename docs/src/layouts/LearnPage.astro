@@ -10,7 +10,7 @@ import CatalogLayout from './CatalogLayout.astro';
 import CatalogTabs from '../components/catalog/CatalogTabs.astro';
 import CatalogMark from '../components/catalog/CatalogMark.astro';
 import { joinBase } from '../lib/base-url.mjs';
-import { KIND, hrefsFor, inlineCode, plainText, renderCatalogMarkdown } from '../lib/catalog.mjs';
+import { KIND, factsOf, hrefsFor, inlineCode, plainText, renderCatalogMarkdown } from '../lib/catalog.mjs';
 
 const { entry, siblings } = Astro.props;
 const d = entry.data;
@@ -52,7 +52,7 @@ const learnDescription = `${plainText(d.useWhen)} How to use it, step by step.`;
 				<a class="cat-btn" href="#how-to-use-it">Jump to the code <span class="ico ico-chevron-down" aria-hidden="true"></span></a>
 			</div>
 			<dl class="cat-facts">
-				{d.facts.map((f) => (
+				{factsOf(d).map((f) => (
 					<div>
 						<dt>{f.k}</dt>
 						{/* A scoped package name breaks after its scope (`@laticent/` · `cartiglio`), not mid-word: the card's
