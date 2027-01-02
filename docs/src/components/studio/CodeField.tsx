@@ -9,7 +9,7 @@ import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { completionKeys } from '@/playground/completion-keys.js';
-import { cssTokenCompletion } from './css-token-complete';
+import { codeFieldSources } from './code-field-sources';
 import { tapKeepsCaret } from './editor-tap-caret';
 import { codeFieldTheme, studioHighlight } from './editor-theme';
 
@@ -111,8 +111,7 @@ export function CodeField({
 						// completion at all. The caller's source and, for CSS, the token source are added as language data, so
 						// they run beside CodeMirror's own (CSS properties and values, the variables the file declares).
 						autocompletion({ defaultKeymap: false }),
-						EditorState.languageData.of(() => [{ autocomplete: (ctx: CompletionContext) => completionRef.current?.(ctx) ?? null }]),
-						...(language === 'css' ? [EditorState.languageData.of(() => [{ autocomplete: cssTokenCompletion }])] : []),
+						codeFieldSources(language, (ctx) => completionRef.current?.(ctx) ?? null),
 						completionKeys(),
 						LANGS[language](),
 						syntaxHighlighting(studioHighlight),
