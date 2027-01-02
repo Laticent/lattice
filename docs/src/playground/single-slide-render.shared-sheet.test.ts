@@ -16,13 +16,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
-vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', prefetchLive: () => {}, fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
 import { renderMarkdown } from '../lib/render-engine';
+import { BUILTIN_PALETTES } from '../lib/theme-catalog.generated';
 import { slideBox } from './frame-css.js';
 import { __resetLiveRenderersForTest, __swapSharedSheetForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
@@ -115,6 +115,28 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 		expect(minted.length, 'a distinct sheet did not get its own url').toBe(2);
 		// A is still cached — returning to it must not mint a third.
 		expect(backToA).toContain(`href="${minted[0]}"`);
+	});
+
+	it('gives a palette the url it had, every shipped one of them, so a browser holds each parsed sheet once', async () => {
+		expect(BUILTIN_PALETTES.length).toBeGreaterThan(10);
+		for (let round = 0; round < 3; round++) for (const p of BUILTIN_PALETTES) await tileDoc(`article.feybon{--p:${p}}`);
+		expect(minted).toHaveLength(BUILTIN_PALETTES.length);
+	});
+
+	it('keeps only a few sheets of a saved theme, which gets a new one with every edit', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			const renderer = createSingleSlideRenderer(base);
+			for (let i = 0; i < 20; i++) {
+				(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: HTML, css: `article.feybon{--e:${i}}` }));
+				await renderer.renderInto(document.body.appendChild(document.createElement('figure')), `# Edit ${i}`, false, undefined, { name: 'mine', css: `:root{--e:${i}}` });
+			}
+			expect(minted).toHaveLength(20);
+			vi.advanceTimersByTime(10_000);
+			expect(revoked).toEqual(minted.slice(0, 14));
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('pins the slide box, which also turns text autosizing off (#4689)', async () => {

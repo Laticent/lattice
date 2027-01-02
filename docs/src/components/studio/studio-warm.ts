@@ -166,8 +166,8 @@ function shellWarmFor(themeBase: string): Warmable {
 }
 
 // The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
-// `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
-// (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
+// `ensureTheme`). The preview fetches the palette but composes from the packed base
+// (lib/engine/packed-base.js), never the whole one. So nothing put that in the service worker's cache, and offline the
 // reading view had no theme to render with ("This deck could not be turned into an article"). This fetches them
 // through the same theme fetcher the view uses, so it reads the same files (feybon.css's build-prepared copy first)
 // and finds them already in memory. After the first slide and a quiet moment, like the fonts: the base is ~560 KB.
@@ -180,11 +180,9 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 		const [{ createThemeFetcher }, { currentPaletteMode }] = await Promise.all([import('@/lib/theme-fetch'), import('@/playground/single-slide-render')]);
 		const { palette, mode } = currentPaletteMode();
 		const themes = createThemeFetcher(themeBase);
-		// The site's palette, and Cuoio: a deck's own `palette: cuoio` previews from the precomposed sheet too, whatever
-		// the site palette is, so it is the one palette the preview never fetches. Any other deck palette is fetched
-		// online by the preview itself. Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
-		const names = [...new Set(['feybon', palette, 'cuoio'])];
-		await Promise.all([...names.map((n) => themes.fetch(n)), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
+		// The site's palette. A deck's own `palette:` is fetched online by the preview itself. Not every palette ships a dark
+		// companion; `ensure` swallows that 404 the same way.
+		await Promise.all([themes.fetch('feybon'), themes.fetch(palette), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
 	});
 	articleThemeWarm = { base: themeBase, warm };
 	return warm;

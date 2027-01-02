@@ -16,9 +16,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
-vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', prefetchLive: () => {}, fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 

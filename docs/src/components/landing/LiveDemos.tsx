@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { decide, readSignals } from '@/lib/prefetch-engine';
+import { whenIdle } from '@/lib/when-idle';
 import type { CloseScreensData } from './CloseScreens';
 import type { HomeDemoData } from './HomeDemo';
-import { whenIdle } from './when-idle';
 
 // The thin, EAGER half of the home page's below-the-fold demos: the venue scene's, and the Thursday
 // scene's slide in three layouts. The home page sits under an eager-JS ceiling

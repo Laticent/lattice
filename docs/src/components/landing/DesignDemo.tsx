@@ -1,10 +1,10 @@
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
+import { whenIdle } from '@/lib/when-idle';
 import { BakedSlide, liveSample, useHomeBake } from './baked-slides';
 import { type EngineUrls, useEngineOptions } from './engine-options';
 import { DESIGN_EXPAND_ID, DESIGN_LAYOUTS, designSlide } from './room-decks';
 import { registerExpand } from './slide-expand-bus';
-import { whenIdle } from './when-idle';
 
 // The Thursday scene's "after" (home story, "Slide two. They get it in seconds."): the memo's slide
 // in three layouts, and three labeled radios to switch between them. Change the design, keep the

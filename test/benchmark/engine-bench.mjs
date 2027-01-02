@@ -41,6 +41,7 @@ import { migrateMetaSource } from '../../lib/authoring/meta-migrate.mjs';
 import { META_KIT } from '../../lib/cli/migrate-meta.mjs';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
 import remoteRef from '../../lib/core/remote-ref.js';
+import engineCss from '../../lib/engine/css.js';
 import feybonEngine from '../../lib/engine/index.js';
 import { engineThemes } from '../../lib/engine/test-seams.js';
 import api from '../../lib/playground/index.js';
@@ -84,6 +85,16 @@ const SETTLE_FONTS_SRC = (() => {
     return requireHere('../../lib/core/font-settle.js').SETTLE_FONTS_SRC;
   } catch (_e) {
     return '(fonts) => fonts.ready';
+  }
+})();
+
+// The packed base (lib/engine/packed-base.js), found at run time for the same reason: a base tree older than it has no such
+// path to time, so its two rows are left out there and read as new.
+const PACKED_BASE = (() => {
+  try {
+    return requireHere('../../lib/engine/packed-base.js').PACKED_BASE;
+  } catch (_e) {
+    return null;
   }
 })();
 
@@ -168,6 +179,8 @@ function hubSpokeDeck(tieredCopies) {
   return gallery + Array.from({ length: tieredCopies }, () => `\n---\n${tiered}`).join('');
 }
 
+const FIRST_SLIDE = 'preview: first slide in a palette';
+const PACK_BASE = 'pack the base sheet';
 const datasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
   { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
@@ -196,27 +209,38 @@ const datasets = [
   // and the token expansion cost against the comments they replace. The claim is "no slower than comments, within the
   // variance band" (HARD RULE #19); the jargon row above is the comment arm, rendered from the same source.
   { name: 'records (jargon, every directive a record)', src: migrateMetaSource(jargon, { kit: META_KIT }).source, theme: 'crepuscolo' },
-  // THE STUDIO'S DARK FIRST SLIDE (lib/engine/index.js "THE DARK TWIN"): the default deck in Cuoio dark, as the Studio's
-  // focused preview renders it. The prepared row is served from the build-composed Cuoio sheet plus the dark rule, on an
-  // engine with no theme registered; the composed row is what that render cost before, the sheet composed from
-  // feybon.css, cuoio and cuoio-dark. Each carries its own engine and options, so neither touches the rows above.
-  { name: 'preview: cuoio-dark, prepared sheet', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'prepared-dark' },
-  { name: 'preview: cuoio-dark, composed', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'composed-dark' },
+  ...(PACKED_BASE
+    ? [
+        // A PALETTE'S FIRST SLIDE IN THE STUDIO (lib/engine/packed-base.js): the live preview composes its sheet from the packed base
+        // the docs build stages. The jargon row above is the same body with its sheet composed from the base as written.
+        { name: FIRST_SLIDE, src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'indaco', live: true },
+        // What the rows above pay once per process and a one-shot export pays every time: the base sheet packed from its text.
+        { name: PACK_BASE, src: '', theme: 'indaco', pack: true },
+      ]
+    : []),
 ];
 
-// The two engines the dark-preview pair renders on (datasets above): one with nothing registered, handed the sheet the
-// docs build composes (docs/scripts/sync-playground-assets.mjs), and one with the three themes that sheet stands in for.
-const DARK_THEMES = [['feybon', 'dist/feybon.css'], ['cuoio', 'dist/palettes-min/cuoio-min.css'], ['cuoio-dark', 'dist/palettes-min/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
-const darkEngines = {
-  'prepared-dark': { engine: feybonEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
-    const e = feybonEngine.createEngine();
-    e.addThemes(DARK_THEMES.slice(0, 2));
-    return e.render('# x\n', 'cuoio', { preview: true }).css;
-  })() } } },
-  'composed-dark': { engine: (() => { const e = feybonEngine.createEngine(); e.addThemes(DARK_THEMES); return e; })(), opts: { preview: true } },
-};
-/** The engine and options a dataset renders with: its own pair, or the shared engine with none. */
-const renderOf = (d) => (d.engine ? darkEngines[d.engine] : { engine: rawEngine, opts: undefined });
+const WHOLE_BASE = readFileSync(join(ROOT, 'dist/feybon-min.css'), 'utf8');
+const liveEngine = feybonEngine.createEngine();
+if (PACKED_BASE) {
+  liveEngine.addThemes([
+    { name: PACKED_BASE, css: engineCss.packBase(WHOLE_BASE) },
+    { name: 'indaco', css: readFileSync(join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
+  ]);
+}
+/** One cold run of a dataset: the live preview's render, the packing step alone, or the shared engine's render. */
+function renderCold(d) {
+  if (d.pack) return { html: '', css: engineCss.packBase(WHOLE_BASE) };
+  const engine = d.live ? liveEngine : rawEngine;
+  engineThemes(engine)._cssCache.clear();
+  // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
+  // and it matters most on the `math` row: leaving it warm would report
+  // cache-hit speed on ~90% of that deck's cost and hide any cold regression
+  // in KaTeX or in the markup the pipeline carries. Its warm win is the
+  // subject of the EDIT tier below, which is where it belongs.
+  resetMathMemo();
+  return engine.render(d.src, d.theme, d.live ? { preview: true, liveSheet: 'plain' } : undefined);
+}
 // The datasets the BROWSER tiers (export, print) skip.
 //
 // `stress` because it is the same body six times — 348 slides of rasterize tells
@@ -232,22 +256,19 @@ const renderOf = (d) => (d.engine ? darkEngines[d.engine] : { engine: rawEngine,
 // `hub-spoke` for the same reason as math: its cost is the engine-side solve, which the
 // render and edit tiers measure; the rasterizer would only add minutes to a print bless.
 // `unclosed html` because its cost is the markup walk, an engine-side pass the render tier measures.
-// The dark-preview pair because it measures one preview render path, not a deck the rasterizer would add to.
-const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
+// The first-slide row because it measures one preview render path, not a deck the rasterizer would add to.
+const EXCLUDED_FROM_BROWSER_TIERS = new Set(['stress (jargon x6)', 'math', 'hub-spoke (gallery + tiered x3)', 'unclosed html (div x8000)', FIRST_SLIDE, PACK_BASE]);
 
 // The edit tier's own exclusion, NAMED rather than a second `startsWith('stress')`
 // scan. Two different mechanisms answering "which datasets does this tier skip?" in
 // one file is how they drift: a future stress-shaped dataset would have been skipped
 // by one and not the other, silently. `math` is deliberately NOT here — it is the
 // dataset this tier exists for.
-const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)', 'preview: cuoio-dark, prepared sheet', 'preview: cuoio-dark, composed']);
+const EXCLUDED_FROM_EDIT_TIER = new Set(['stress (jargon x6)', FIRST_SLIDE, PACK_BASE]);
 
 for (const d of datasets) {
-  if (!d.engine) registerTheme(d.theme);
-  const { engine, opts } = renderOf(d);
-  const out = engine.render(d.src, d.theme, opts);
-  // The prepared row must be served from the sheet, or it times a declined render that composes nothing.
-  if (opts?.preparedPreviewCss && !out.css.startsWith(opts.preparedPreviewCss.css)) throw new Error(`bench: ${d.name} was not served from the prepared sheet`);
+  if (!d.live) registerTheme(d.theme);
+  const out = renderCold(d);
   d.slides = (out.html.match(/<\/section>/g) || []).length;
 }
 
@@ -417,17 +438,8 @@ async function renderTier() {
     // optimization (repeated renders of the same theme in the live preview); its win
     // is measured browser-side by `npm run perf:frame`, not here, where a warm loop
     // would otherwise report cache-hit speed and hide any cold-compose regression.
-    const { engine, opts } = renderOf(d);
-    main.add(d.name, () => {
-      engineThemes(engine)._cssCache.clear();
-      // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
-      // and it matters most on the `math` row: leaving it warm would report
-      // cache-hit speed on ~90% of that deck's cost and hide any cold regression
-      // in KaTeX or in the markup the pipeline carries. Its warm win is the
-      // subject of the EDIT tier below, which is where it belongs.
-      resetMathMemo();
-      return engine.render(d.src, d.theme, opts);
-    });
+    // The packed base (lib/engine/css.js `packedBaseFor`) stays, as it does in any process; packing it has its own row.
+    main.add(d.name, () => renderCold(d));
   }
   await main.run();
   console.log('\n=== RENDER · full path (markdown → HTML+CSS) ===');
@@ -2679,12 +2691,7 @@ async function publicRenderRecord(render) {
   const bench = new Bench({ name: 'public', warmup: true, warmupIterations: 5, time: 0, iterations, retainSamples: true });
   for (const name of PUBLIC_DATASETS) {
     const d = datasets.find((x) => x.name === name);
-    const { engine, opts } = renderOf(d);
-    bench.add(name, () => {
-      engineThemes(engine)._cssCache.clear();
-      resetMathMemo();
-      return engine.render(d.src, d.theme, opts);
-    });
+    bench.add(name, () => renderCold(d));
   }
   const loadBefore = rec.loadNow();
   await bench.run();

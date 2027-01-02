@@ -23,7 +23,7 @@ vi.mock('@/components/DeckPreview', () => ({
 	},
 }));
 // The browser's idle moment comes when a test says so, never after a wait.
-vi.mock('./when-idle', () => ({
+vi.mock('@/lib/when-idle', () => ({
 	whenIdle: (fn: () => void) => {
 		h.idle.push(fn);
 		return () => {

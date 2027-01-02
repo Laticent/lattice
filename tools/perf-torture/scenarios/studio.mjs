@@ -320,6 +320,6 @@ export default {
 	universalFloors: { retainedHeap: 40000, peakHeap: 60000, heapTotal: 60000, nodes: 0.4, listeners: 0.4, documents: 0.1, frames: 0.1 },
 	probeFloors: { liveIframes: 0.1, cmEditors: 0.1, themeCount: 0.4, liveDecodedMB: 0.1 },
 	// What a leaked object looks like for the `--retainers` walk: the big (~560KB) retained theme-CSS
-	// / engine-scaffold strings. (Detached-realm targeting via `--realm` is generic, in the engine.)
-	retainerTarget: (name, self) => self >= 200000 && /feybon-min\.css|feybon-engine scaffold|<article class="feybon">/.test(name),
+	// / engine-scaffold strings. A preview's sheet leaves out the scaffold's comment, so it is known by its first rule. (Detached-realm targeting via `--realm` is generic, in the engine.)
+	retainerTarget: (name, self) => self >= 200000 && /feybon-min\.css|feybon-engine scaffold|^\s*article\.feybon > section \{|<article class="feybon">/.test(name),
 };

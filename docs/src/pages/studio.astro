@@ -41,7 +41,8 @@ import { BUILD_META, buildContent } from '../lib/running-build.mjs';
 import enginePkg from '../../../packages/feybon/package.json' with { type: 'json' };
 import { buildStudioCatalog } from '../lib/studio-catalog.mjs';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
-import { PREPARED_PREVIEW_FILE } from '../lib/theme-font-urls.mjs';
+import packedBase from '../../../lib/engine/packed-base.js';
+import { PREPARED_SHEETS } from '../lib/theme-font-urls.mjs';
 import { DECKS, deckSource } from '../components/studio/decks';
 import { SIZE_RATIO, deckRatio } from '../components/studio/slide-size';
 import { builtinDeckCaptions } from '../components/studio/deck-captions';
@@ -75,18 +76,16 @@ const build = buildContent({ version: enginePkg.version, ...(import.meta.env.DEV
 // index, no edited welcome source), no query or hash (a lesson or a shared deck boots something else), the
 // default palette. A returning visitor never fetches it, even one who would see the same slide: P3's
 // preview-first boot is their path. NOT ON A CONSTRAINED LINK: the bake needs the engine's composed sheet
-// (about 160KB on the wire), which races the island's own chunks for the same pipe, and the Playground
+// (about 183KB on the wire), which races the island's own chunks for the same pipe, and the Playground
 // measured its bake as slower on slow 4G, so Save-Data or an effective connection of 3G or worse skips it.
 // The renderer adopts it only when it still describes the render about to happen (`adoptBake` checks the
 // source, slide, palette, mode, renderer flags and runtime), so a stale or mismatched file costs one fetch.
-// THE BAKE CARRIES NO SHEET: its sheet is the build-composed preview sheet (`sheet`, preview-sheet.ts) that the
-// renderer loads for Cuoio anyway, light or dark (dark adds one rule, the bake's `tail`), so the bake names it and the
-// seed fetches it once, beside the bake, on
-// `window.__studioPreparedSheet`; preview-sheet.ts takes that fetch instead of starting a second one. Without the
-// seed the sheet starts later, from studio-boot.ts, and a first visit's slide on Fast 4G came 1.5 s later (8.1 s
-// against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
+// THE BAKE CARRIES ONLY THE EDGES OF ITS SHEET: the rest is the packed base the first render composes from anyway (`sheet`),
+// so the seed fetches that beside the bake, on `window.__studioPackedBase`, where studio-boot-theme.ts takes it. Starting a
+// sheet here and not in the app's own code brought a first visit's slide on Fast 4G 1.5 s sooner (6.7 s against 8.1 s, 12
+// boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
 // `credentials` is left out because 'same-origin' is fetch's default.
-const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE };
+const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_SHEETS[packedBase.PACKED_PANE_BASE].file };
 // What a first visit opens: the palette and the deck both build-time files were made for.
 const FIRST_VISIT = { palette: 'cuoio', deck: 'welcome' };
 
@@ -739,7 +738,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					} catch (e6) { r.setAttribute('data-ssr-caption-unknown', ''); }
 					// NEWCOMER BAKE: see STUDIO_BAKE in the frontmatter. FIRST_VISIT_SEED, above the stylesheets, decided it.
 					if (window.__studioFirstSlide) {
-						var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
+						var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPackedBase=bf(STUDIO_BAKE.sheet,'text');
 					}
 					// RATIO SEED — the fallback box (a visitor with no persisted rect: a newcomer, or
 					// the one transitional reload right after this ships) must match the AUTHOR-CHOSEN

@@ -1,9 +1,9 @@
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
+import { whenIdle } from '@/lib/when-idle';
 import { BakedSlide, liveSample, useHomeBake } from './baked-slides';
 import type { CloseScreen } from './close-slides';
 import { type EngineUrls, useEngineOptions } from './engine-options';
-import { whenIdle } from './when-idle';
 
 export type CloseScreensData = EngineUrls & {
 	screens: CloseScreen[];

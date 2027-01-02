@@ -26,7 +26,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { materializeThemeFontUrls, PREPARED_PREVIEW_FILE } from '../src/lib/theme-font-urls.mjs';
+import packedBase from '../../lib/engine/packed-base.js';
+import { materializeThemeFontUrls, PREPARED_SHEETS, stripPluginFaces } from '../src/lib/theme-font-urls.mjs';
 import { bakeVite, bakeWindow, DOCS, deserialize, distDir, importEngine, ORIGIN, paneBackground, unescapeAttr } from './lib/bake-harness.mjs';
 
 const DIST = distDir();
@@ -94,16 +95,16 @@ async function main() {
 			host.remove();
 			if (!r.ok || r.writePath !== 'write' || !write) throw new Error(`bake-studio: render failed (${mode}): ${r.error || r.writePath}`);
 			if (write.html.includes(ORIGIN) || write.css.includes(ORIGIN)) throw new Error(`bake-studio: the write names the build's stand-in origin (${ORIGIN}) — a relative asset was resolved against it`);
-			// THE SHEET, ONCE ON THE WIRE. The write's sheet is the build-composed preview sheet the renderer fetches anyway
-			// (preview-sheet.ts): exactly that file in light, and that file with the engine's one dark rule after it in
-			// dark (lib/engine/index.js "THE DARK TWIN"). So the bake names the file and keeps only what follows it (`tail`)
-			// instead of carrying a 1.4 MB copy. The head seed fetches the file beside the bake, and `takeNewcomerBake` puts
-			// the text back before the renderer sees the bake. A write whose sheet is not that file FAILS THE BUILD: the
-			// renderer's prepared path would be off too.
-			const prepared = materializeThemeFontUrls(fs.readFileSync(path.join(DIST, new URL(options.themeBase + PREPARED_PREVIEW_FILE, `${ORIGIN}/`).pathname), 'utf8'), options.themeBase);
-			if (!write.css.startsWith(prepared)) throw new Error(`bake-studio: the ${mode} write's sheet is not ${PREPARED_PREVIEW_FILE} — the preview sheet and the renderer disagree`);
-			const tail = write.css.slice(prepared.length);
-			const sheet = { themeBase: options.themeBase, ...(tail ? { tail } : {}) };
+			// THE SHEET, ONCE ON THE WIRE. All but a few KB of the write's sheet is the packed base the first render composes from
+			// (lib/engine/packed-base.js), so the bake carries only the text around it. The head seed fetches the base beside the
+			// bake, and `takeNewcomerBake` puts the sheet back together before the renderer sees the bake. The welcome deck holds
+			// a pane slide, so that base is the one with pane twins; a write composed from any other FAILS THE BUILD.
+			const { file } = PREPARED_SHEETS[packedBase.PACKED_PANE_BASE];
+			const base = stripPluginFaces(materializeThemeFontUrls(fs.readFileSync(path.join(DIST, new URL(options.themeBase + file, `${ORIGIN}/`).pathname), 'utf8'), options.themeBase));
+			const around = write.css.split(base);
+			if (around.length !== 2) throw new Error(`bake-studio: the ${mode} write's sheet does not hold ${file} once: did the welcome deck lose its pane slide?`);
+			const [head, tail] = around;
+			const sheet = { themeBase: options.themeBase, head, tail };
 			const bake = {
 				v: 1,
 				sheet,
@@ -122,7 +123,7 @@ async function main() {
 			fs.mkdirSync(path.dirname(out), { recursive: true });
 			const text = JSON.stringify(bake);
 			fs.writeFileSync(out, text);
-			console.log(`bake-studio-newcomer: ${path.relative(DOCS, out)} — ${deck.id} slide ${slideIndex + 1}, ${(text.length / 1024).toFixed(1)}KB (css in ${PREPARED_PREVIEW_FILE}${tail ? ` + ${tail.length} B` : ''})`);
+			console.log(`bake-studio-newcomer: ${path.relative(DOCS, out)} — ${deck.id} slide ${slideIndex + 1}, ${(text.length / 1024).toFixed(1)}KB (${((head.length + tail.length) / 1024).toFixed(1)}KB of it css around ${file})`);
 		}
 	} finally {
 		URL.createObjectURL = createObjectURL;

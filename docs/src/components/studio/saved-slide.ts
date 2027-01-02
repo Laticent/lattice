@@ -73,6 +73,72 @@ export function ruleApplies(doc: Document, selector: string): boolean {
 	}
 }
 
+// How the engine writes the arm of a layout's rule. The class after it is a layout or a modifier.
+const SECTION_ARM = 'article.feybon > section.';
+
+/** What decides whether an arm can match a slide: whether it holds panes, and the classes of its sections. */
+export type SlideFacts = { paned: boolean; classes: Set<string> };
+export const slideFacts = (doc: Document): SlideFacts => ({
+	paned: doc.querySelector('fey-pane') !== null,
+	classes: new Set(Array.from(doc.querySelectorAll('section')).flatMap((el) => Array.from(el.classList))),
+});
+
+const inName = (selector: string, at: number) => /[\w-]/.test(selector.charAt(at));
+const paneAt = (selector: string, at: number) => selector.startsWith('fey-pane', at) && !inName(selector, at + 8);
+
+/** Whether the start of the arm at `from` rules it out: it asks for a pane, or for a section class, the slide does not have. */
+function ruledOut(selector: string, from: number, slide: SlideFacts): boolean {
+	if (!slide.paned && paneAt(selector, from)) return true;
+	if (!selector.startsWith(SECTION_ARM, from)) return false;
+	const start = from + SECTION_ARM.length;
+	let end = start;
+	while (inName(selector, end)) end++;
+	// A letter outside ASCII continues the name: leave that arm to querySelector.
+	return !(selector.charCodeAt(end) > 127) && !slide.classes.has(selector.slice(start, end));
+}
+
+/** Calls `visit` for each comma and space of `selector` outside strings and brackets. False when the brackets do not balance. */
+function eachGap(selector: string, visit: (at: number) => void): boolean {
+	let depth = 0;
+	for (let i = 0; i < selector.length; i++) {
+		const c = selector[i];
+		if (c === '"') {
+			const close = selector.indexOf('"', i + 1);
+			if (close < 0) return false;
+			i = close;
+		} else if (c === '(' || c === '[') depth++;
+		else if (c === ')' || c === ']') depth--;
+		else if (depth === 0 && (c === ',' || c === ' ')) visit(i);
+	}
+	return depth === 0;
+}
+
+/**
+ * `selector` without the arms that cannot match the slide: those for a layout it does not use, and those for a pane when it has
+ * none. Empty when no arm is left. The preview's sheet writes most rules twice, for a slide and for a pane (lib/core/pane-css.js),
+ * and asking querySelector about every arm took the page 1.7 times as long. This reads `selectorText`, which the browser writes
+ * in one form (no comments, double quotes, arms joined by `, `), so it needs no CSS tokenizer; that cost more than it saved. A
+ * selector with an escape is left whole.
+ */
+export function possibleArms(selector: string, slide: SlideFacts): string {
+	if (selector.includes('\\')) return selector;
+	const kept: string[] = [];
+	let from = 0;
+	let out = ruledOut(selector, 0, slide);
+	const balanced = eachGap(selector, (at) => {
+		if (selector[at] === ' ') {
+			if (!slide.paned && paneAt(selector, at + 1)) out = true;
+			return;
+		}
+		if (!out) kept.push(selector.slice(from, at));
+		from = selector[at + 1] === ' ' ? at + 2 : at + 1;
+		out = ruledOut(selector, from, slide);
+	});
+	if (!balanced) return selector; // not a list this can read: querySelector decides
+	if (!out) kept.push(selector.slice(from));
+	return kept.join(', ');
+}
+
 // Where a slide can hold a `blob:` URL it would load: an element attribute, asked of the copy once a baked glow is dropped (the frame's own
 // Content-Security-Policy meta also NAMES `blob:`, as an allowed source, and must not count).
 const SESSION_URL_SELECTOR = '[src*="blob:"], [srcset*="blob:"], [poster*="blob:"], [style*="blob:"], a[href*="blob:"], image[href*="blob:"], use[href*="blob:"]';
@@ -88,19 +154,22 @@ export function linkedSheets(doc: Document): CSSStyleSheet[] {
 /**
  * The style rules of `doc`'s linked and adopted sheets that can apply to it, as CSS text. Grouping rules (@media,
  * @supports, @layer, @container) keep their prelude and only the rules inside that apply; every other at-rule
- * (@font-face, @property, @keyframes, @layer statements) is kept whole. Inline <style> elements are skipped: they stay
+ * (@font-face, @page, @property, @keyframes, @layer statements) is kept whole. Inline <style> elements are skipped: they stay
  * in the copied markup. `pause` is awaited every ~400 rules so a caller can yield to input.
  */
 export async function trimmedCss(doc: Document, pause: Yield = async () => {}, sheets: CSSStyleSheet[] = linkedSheets(doc)): Promise<string> {
 	const out: string[] = [];
 	let n = 0;
+	const slide = slideFacts(doc);
 	const walk = async (rules: CSSRuleList, acc: string[]) => {
 		for (let i = 0; i < rules.length; i++) {
 			if (++n % 400 === 0) await pause();
 			const rule = rules[i] as CSSRule & { selectorText?: string; cssRules?: CSSRuleList };
-			if (rule.selectorText !== undefined) {
-				if (ruleApplies(doc, rule.selectorText)) acc.push(rule.cssText);
-			} else if (rule.cssRules && rule.constructor.name !== 'CSSKeyframesRule') {
+			if (rule.constructor.name === 'CSSStyleRule' && rule.selectorText !== undefined) {
+				// A nested rule takes the weight of its parent's heaviest arm, so a rule that holds one keeps every arm.
+				const selector = rule.cssRules?.length ? rule.selectorText : possibleArms(rule.selectorText, slide);
+				if (selector && ruleApplies(doc, selector)) acc.push(selector + rule.cssText.slice(rule.selectorText.length));
+			} else if (rule.cssRules && rule.selectorText === undefined && rule.constructor.name !== 'CSSKeyframesRule') {
 				const inner: string[] = [];
 				await walk(rule.cssRules, inner);
 				if (inner.length) acc.push(`${rule.cssText.slice(0, rule.cssText.indexOf('{'))}{${inner.join('')}}`);

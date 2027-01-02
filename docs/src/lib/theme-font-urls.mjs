@@ -1,4 +1,5 @@
 import cssTokensLib from '../../../lib/core/css-tokens.js';
+import packedBase from '../../../lib/engine/packed-base.js';
 import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 
 // theme-font-urls.mjs — where a theme's packaged `url(fonts/…)` points once the CSS text is
@@ -17,12 +18,19 @@ const BUILD_THEME_BASE = BUILD_PREFIX + 'palettes/';
 
 /** The build-prepared copy of feybon.css, staged beside it under `<themeBase>`. */
 export const PREPARED_THEME_FILE = 'feybon.font-paths.css';
-/** The default deck's whole preview sheet (Cuoio, light, HD, no plugin faces), composed at build time by the
- *  engine's own ThemeStore (sync-playground-assets.mjs) with its font URLs prepared the same way. */
-export const PREPARED_PREVIEW_FILE = 'cuoio.preview-default.css';
+/**
+ * Every build-prepared sheet, by the name the engine registers it under: the base as written, and the base already packed
+ * (lib/engine/css.js `packBase`), which the live preview composes from. `packed` is the options to pack it with.
+ * @type {Readonly<Record<string, { file: string, packed?: { panes?: boolean } }>>}
+ */
+export const PREPARED_SHEETS = Object.freeze({
+	feybon: { file: PREPARED_THEME_FILE },
+	[packedBase.PACKED_BASE]: { file: 'feybon.packed.css', packed: {} },
+	[packedBase.PACKED_PANE_BASE]: { file: 'feybon.packed-panes.css', packed: { panes: true } },
+});
 
 // A PLUGIN'S FACES (the manifest's `assets.fonts`; lib/plugins/assets.generated.mjs): feybon.css bakes in the math plugin's
-// typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `feybonCssFor` says why the
+// typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `withFaces` says why the
 // preview drops them until a deck uses the plugin. Each plugin's faces are the rules that name its font files' shared
 // prefix (`faces`), so this file names no plugin. The `}` bounds each match to its own rule.
 const FACED = STUDIO_ASSETS.filter((a) => a.fonts && a.faces);
@@ -67,29 +75,40 @@ export function materializeThemeFontUrls(css, themeBase) {
 	return css.replaceAll(BUILD_PREFIX, () => themeBase.replace(/palettes\/$/, ''));
 }
 
-/** Build time: the composed preview sheet may hold only prepared font URLs, data: URIs and fragments; any other
- *  relative URL would resolve against the wrong document once the sheet is embedded. @param {string} css */
-export function checkPreparedPreviewUrls(css) {
-	rewriteCssUrls(css, (_raw, { value }) => {
-		if (value && !value.startsWith(BUILD_PREFIX) && !/^(?:data:|#)/i.test(value)) {
-			throw new Error(`theme-font-urls: unprepared URL ${value} in the default preview sheet`);
-		}
-		return undefined;
-	});
+/**
+ * `css` with each URL under `themeBase`'s parent made absolute against `documentBase`: where the sheet is served from a
+ * `blob:` URL, a path has nothing to resolve against. Those are the only relative URLs a composed sheet holds (`checkPreparedUrls`
+ * for the base, `theme-fetch.test.ts` for the palettes), so this needs no pass of the tokenizer.
+ * @param {string} css @param {string} themeBase @param {string} documentBase
+ */
+export function absoluteThemeUrls(css, themeBase, documentBase) {
+	const root = themeBase.replace(/palettes\/$/, '');
+	const absolute = new URL(root, documentBase).href;
+	if (root === absolute) return css;
+	// A shorter root would match text that is not under it. The caller then inlines the sheet, which resolves by itself.
+	if (!/^\/[^/]/.test(root)) throw Error(`theme base ${themeBase} is not an absolute path`);
+	return ['(', '("', "('"].reduce((out, open) => out.replaceAll(open + root, () => open + absolute), css);
 }
 
 /**
- * Build time: the default deck's preview sheet, composed by the engine's own ThemeStore from exactly what the
- * Studio registers at runtime (the prepared base with every plugin's faces stripped, theme-fetch.ts `feybonCssFor`,
- * and the staged palette), checked to hold only prepared URLs.
- * @param {new () => { add(name: string, css: string): unknown; cssFor(name: string, size?: string): string }} ThemeStore
- * @param {string} preparedBase `prepareThemeFontUrls(feybon-min.css)` @param {string} paletteCss the staged cuoio.css
+ * Build time: the prepared base packed, checked to hold only prepared URLs. It keeps every plugin's faces; the page takes
+ * them out as it does from the base as written (theme-fetch.ts `withFaces`).
+ * @param {{ packBase(css: string, opts: object): string, EVERY_PANE: string }} engineCss lib/engine/css.js
+ * @param {string} preparedBase @param {{ panes?: boolean }} packed
  */
-export function composePreviewSheet(ThemeStore, preparedBase, paletteCss) {
-	const store = new ThemeStore();
-	store.add('feybon', stripPluginFaces(preparedBase));
-	store.add('cuoio', paletteCss);
-	const sheet = store.cssFor('cuoio', undefined);
-	checkPreparedPreviewUrls(sheet);
-	return sheet;
+export function preparePackedBase({ packBase, EVERY_PANE }, preparedBase, { panes = false }) {
+	const css = packBase(preparedBase, { panes: panes ? EVERY_PANE : null });
+	checkPreparedUrls(css);
+	return css;
+}
+
+/** Build time: a packed base may hold only prepared font URLs, data: URIs and fragments; any other
+ *  relative URL would resolve against the wrong document once the sheet is embedded. @param {string} css */
+function checkPreparedUrls(css) {
+	rewriteCssUrls(css, (_raw, { value }) => {
+		if (value && !value.startsWith(BUILD_PREFIX) && !/^(?:data:|#)/i.test(value)) {
+			throw new Error(`theme-font-urls: unprepared URL ${value} in a packed base`);
+		}
+		return undefined;
+	});
 }

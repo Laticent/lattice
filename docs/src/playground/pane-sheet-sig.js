@@ -1,8 +1,9 @@
 // WHAT A PREVIEW'S STYLESHEET DEPENDS ON, IN A PANE.
 //
 // The engine composes a pane twin of each rule that reaches a pane into the sheet it returns
-// (lib/core/pane-css.js), and only for the classes actually on a pane (lib/engine/index.js
-// `paneCss.paneClasses`), so two renders with different panes have different sheets. Both live
+// (lib/core/pane-css.js). The Playground's sheet has twins only for the classes actually on a pane
+// (lib/engine/index.js `paneCss.paneClasses`); the Studio's has them for every shipped layout, plus
+// any saved one on a pane. So two renders with different panes can have different sheets. Both live
 // previews patch a slide in place under a signature and keep the resident sheet while it holds:
 // the Playground's filmstrip (deck-render.js) and the Studio's single-slide frame
 // (playground/single-slide-render.ts). Each puts this in its signature, so a deck that gains a pane,

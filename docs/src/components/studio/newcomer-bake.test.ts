@@ -1,18 +1,15 @@
-// The light newcomer bake carries no sheet: it names the build-composed preview sheet, studio.astro's head seed
-// fetches that file beside the bake, preview-sheet.ts takes the seed's fetch instead of a second one, and
-// `takeNewcomerBake` puts the text back before the renderer sees the bake.
+// The newcomer bake carries only what its sheet adds to the packed base, and `takeNewcomerBake` puts the base back between
+// before the renderer sees the bake. studio-boot-theme.test.ts covers handing over the head seed's fetch of that base.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __resetPreviewSheets, preparePreviewCss } from '@/lib/preview-sheet';
 import { materializeThemeFontUrls } from '@/lib/theme-font-urls.mjs';
 import type { NewcomerBake } from '@/playground/single-slide-render';
 
 const THEME_BASE = '/playground/v/abc/palettes/';
-const SHEET_URL = `${THEME_BASE}cuoio.preview-default.css`;
-// A prepared template names its fonts under the build's prefix; the sheet puts this theme base in its place.
-const TEMPLATE = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/a.woff2')}";
-const SHEET = materializeThemeFontUrls(TEMPLATE, THEME_BASE);
-const NETWORK = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/net.woff2')}";
+const SHEET_URL = `${THEME_BASE}feybon.packed-panes.css`;
+// The staged base names its fonts under the build's prefix; the sheet puts this theme base in its place.
+const STAGED = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/a.woff2')}";
+const SHEET = { themeBase: THEME_BASE, head: '/*head*/', tail: '/*tail*/' };
 
 const bake = (extra: Partial<NewcomerBake> = {}): NewcomerBake =>
 	({
@@ -33,60 +30,41 @@ async function take() {
 	return (await import('./newcomer-bake')).takeNewcomerBake();
 }
 
-describe('the light newcomer bake and its seeded sheet', () => {
+describe('the newcomer bake and its sheet', () => {
 	let fetchSpy: ReturnType<typeof vi.fn>;
 	beforeEach(() => {
-		__resetPreviewSheets();
-		fetchSpy = vi.fn(async () => new Response(NETWORK, { status: 200 }));
+		fetchSpy = vi.fn(async () => new Response(STAGED, { status: 200 }));
 		vi.stubGlobal('fetch', fetchSpy);
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		window.__studioBake = undefined;
-		window.__studioPreparedSheet = undefined;
 	});
 
-	it('takes the seed fetch once, and fetches nothing else', async () => {
-		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
-		const first = await preparePreviewCss(THEME_BASE);
-		expect(first?.css).toBe(SHEET);
-		expect(fetchSpy).not.toHaveBeenCalled();
-		expect(window.__studioPreparedSheet).toBeUndefined();
-	});
-
-	it('fetches the sheet itself when the head seeded none', async () => {
-		const sheet = await preparePreviewCss(THEME_BASE);
-		expect(sheet?.css).toBe(materializeThemeFontUrls(NETWORK, THEME_BASE));
-		expect(fetchSpy).toHaveBeenCalledWith(SHEET_URL);
-	});
-
-	it('hands the renderer a bake with the sheet put back', async () => {
-		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
-		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
+	it('puts the packed base back between the head and the tail the bake carries', async () => {
+		window.__studioBake = Promise.resolve(bake({ sheet: SHEET }));
 		const got = await (await take());
-		expect(got?.write.css).toBe(SHEET);
-		expect(fetchSpy).not.toHaveBeenCalled();
+		expect(got?.write.css).toBe(`/*head*/${materializeThemeFontUrls(STAGED, THEME_BASE)}/*tail*/`);
+		expect(fetchSpy.mock.calls).toEqual([[SHEET_URL]]);
 	});
 
-	it('puts back the sheet and its tail (the one rule of the dark twin) for a dark bake', async () => {
-		const RULE = 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}';
-		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
-		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE, tail: RULE }, write: { ...bake().write, mode: 'dark' } as NewcomerBake['write'] }));
-		const got = await (await take());
-		expect(got?.write.css).toBe(SHEET + RULE);
-		expect(fetchSpy).not.toHaveBeenCalled();
+	it('leaves out the plugin faces the first render leaves out, so both make one sheet', async () => {
+		const faces = "@font-face{font-family:KaTeX_Main;src:url('/__feybon_theme_font_build__/katex/fonts/KaTeX_Main-Regular.woff2')}";
+		fetchSpy.mockImplementation(async () => new Response(STAGED + faces, { status: 200 }));
+		window.__studioBake = Promise.resolve(bake({ sheet: SHEET }));
+		expect((await (await take()))?.write.css).not.toContain('KaTeX_Main');
 	});
 
-	it('adopts nothing when the named sheet will not load', async () => {
-		window.__studioPreparedSheet = Promise.resolve(null);
-		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
+	it('adopts nothing when the base will not load', async () => {
+		fetchSpy.mockImplementation(async () => new Response('', { status: 503 }));
+		window.__studioBake = Promise.resolve(bake({ sheet: SHEET }));
 		expect(await (await take())).toBeNull();
 	});
 
 	it('passes a bake that carries its own sheet through untouched', async () => {
-		const dark = bake({ write: { ...bake().write, css: 'inline', mode: 'dark' } as NewcomerBake['write'] });
-		window.__studioBake = Promise.resolve(dark);
-		expect(await (await take())).toBe(dark);
+		const whole = bake({ write: { ...bake().write, css: 'inline' } as NewcomerBake['write'] });
+		window.__studioBake = Promise.resolve(whole);
+		expect(await (await take())).toBe(whole);
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 });

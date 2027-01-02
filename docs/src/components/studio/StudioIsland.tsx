@@ -1,4 +1,5 @@
 import './studio-boot';
+import './studio-boot-theme';
 import { type ComponentProps, StrictMode, useMemo } from 'react';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';

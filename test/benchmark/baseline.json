@@ -63,19 +63,21 @@
       "slidesPerSec": 433,
       "rmePct": 7.71
     },
-    "preview: cuoio-dark, prepared sheet": {
+    "preview: first slide in a palette": {
       "slides": 58,
-      "index": 10.5,
-      "ms": 50,
-      "slidesPerSec": 1160,
-      "rmePct": 3.72
+      "index": 15.57,
+      "ms": 74.11,
+      "slidesPerSec": 783,
+      "rmePct": 3.95,
+      "provisional": "Converted, not measured on the blessing machine: the median index of 5 quiet runs elsewhere, times calibration.ms. The next bless replaces it."
     },
-    "preview: cuoio-dark, composed": {
-      "slides": 58,
-      "index": 27.09,
-      "ms": 129.04,
-      "slidesPerSec": 449,
-      "rmePct": 5.53
+    "pack the base sheet": {
+      "slides": 0,
+      "index": 24.5,
+      "ms": 116.62,
+      "slidesPerSec": 0,
+      "rmePct": 1.01,
+      "provisional": "Converted, not measured on the blessing machine: the median index of 5 quiet runs elsewhere, times calibration.ms. The next bless replaces it."
     }
   },
   "publicRun": {
@@ -616,7 +618,7 @@
   },
   "bootDatasets": {
     "boot · engine import (lib/playground)": {
-      "modules": 489,
+      "modules": 491,
       "intl": 0,
       "ms": 221.36,
       "p95": 247.93

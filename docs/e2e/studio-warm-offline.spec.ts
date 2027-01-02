@@ -135,6 +135,14 @@ async function goOffline(page: Page, server: import('node:http').Server): Promis
 	}
 }
 
+/** Open the reading view and see the deck turned into an article. */
+async function expectArticle(page: Page) {
+	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
+	await page.getByRole('button', { name: CHROME.readArticle }).click();
+	await expect(page.locator('article.st-read-article h1, article.st-read-article h2').first()).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByText('This deck could not be turned into an article')).toHaveCount(0);
+}
+
 const presentAndReadOffline = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin, hits } = await serveDist();
@@ -153,10 +161,7 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 		await page.keyboard.press('Escape');
 		await expect(present).toBeHidden();
 
-		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
-		await page.getByRole('button', { name: CHROME.readArticle }).click();
-		await expect(page.locator('article.st-read-article h1, article.st-read-article h2').first()).toBeVisible({ timeout: 30_000 });
-		await expect(page.getByText('This deck could not be turned into an article')).toHaveCount(0);
+		await expectArticle(page);
 		// The deck has math, so the article loaded the math plugin's library, offline, from the copy the warm-up cached.
 		// Without it, math would fall back to source text. The host's ready signal is keyed by library, so the Studio's one
 		// loader never names the plugin (#3666 S6: lib/plugins/math/shared/katex-provider.js).
@@ -330,9 +335,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 		await expectLoaded(page, 'Foundry');
 		await page.getByRole('button', { name: 'Back to Compose' }).click();
 
-		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
-		await page.getByRole('button', { name: CHROME.readArticle }).click();
-		await expect(page.locator('article.st-read-article h1, article.st-read-article h2').first()).toBeVisible({ timeout: 30_000 });
+		await expectArticle(page);
 		await expectLoaded(page, 'the reading view');
 	} finally {
 		server.closeAllConnections();
@@ -370,6 +373,29 @@ test.describe('on a phone', () => {
 		}
 	});
 });
+
+// THE DECK'S PALETTE, not the site's. The preview fetches the deck's palette, in dark with its `-dark` twin, which puts it in the cache
+// (theme-fetch.ts); the reading view renders with no theme without it. The whole base it also needs comes from the warm-up.
+for (const [palette, mode, files, site] of [
+	['indaco', 'dark', ['indaco', 'indaco-dark']],
+	['a11y-deuteranopia', 'light', ['a11y-deuteranopia', 'a11y-base', 'onyx']],
+	['cuoio', 'light', ['cuoio'], 'indaco'],
+] as const) {
+	test(`the reading view opens offline in the deck's own palette (${palette}, ${mode}${site ? `, on a site in ${site}` : ''})`, async ({ page }) => {
+		test.setTimeout(180_000);
+		if (site) await page.addInitScript((p) => localStorage.setItem('feybon-docs-palette', p), site);
+		const { server, origin } = await serveDist();
+		try {
+			const deck = `---\npalette: ${palette}\ncolor-mode: ${mode}\n---\n\n# Offline palette\n\n- one\n- two\n`;
+			await warmOnline(page, origin, ['ReadArticle', 'player-core\\.generated', 'player-prune\\.generated', /\/palettes\/feybon\.font-paths\.css$/, ...files.map((f) => new RegExp(`/palettes/${f}\\.css$`))], { deck });
+			await goOffline(page, server);
+			await expectArticle(page);
+		} finally {
+			server.closeAllConnections();
+			server.close();
+		}
+	});
+}
 
 // The FIRST backup and the FIRST restore a browser ever makes, with no network (#4712). Both load their code on the
 // click, so without the warm-up each fails.

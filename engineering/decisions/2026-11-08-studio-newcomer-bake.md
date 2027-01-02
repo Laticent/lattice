@@ -319,6 +319,37 @@ a dark visit's engine was still downloading `feybon.font-paths.css` while the ba
 free; now its first live render comes as early as light's. Settled screenshots at 1440, 820 and 390, light and dark: 0
 slide pixels differ (the editor's blinking caret, 2 px wide, differs in one light frame).
 
+### Every deck composes from one packed base (2026-12-27)
+
+The ready sheet served one case: a plain HD deck in Cuoio. Any other palette, a 4:3 deck or a deck with math still packed the
+1.3 MB base in the page. Now the docs build packs the base once (`packBase`, `lib/engine/css.js`) and stages it as
+`feybon.packed.css`, with a second file, `feybon.packed-panes.css`, for a deck that may hold panes. The page composes each
+sheet from it and the palette's own text, and gets the same bytes as before (`test/unit/engine/packed-base.test.js`).
+
+So the engine's prepared path and its dark twin, described above, are gone, and so is `cuoio.preview-default.css`. The bake
+carries only the few KB its sheet adds around the packed base, light and dark alike, and `takeNewcomerBake` puts the base back
+between. The welcome deck holds a pane slide, so that base is the pane one; the bake's build fails if it is not. The head seed
+fetches it (`window.__studioPackedBase`), and `studio-boot-theme.ts` hands that fetch to the preview's own fetcher.
+
+A first draft kept a whole sheet for the bake. A first visit then downloaded the pane styles twice, in that sheet and in the
+base, and on slow 4G (1.6 Mbit/s, 150 ms, 4x CPU, 12 alternated loads) its slide came 0.8 s later than on `main`.
+
+A page keeps the base it has. After a first visit that is the pane one, and it draws a deck without panes too
+(`docs/src/lib/live-panes.ts`): the extra rules match nothing outside a pane, so there is no second download and the slide still
+draws if the tab goes offline or outlives a deploy. The other way round, a page that holds the plain base makes the
+pane one from it (`addPaneTwins`, `lib/engine/css.js`, about 50 ms on a desktop, once a session): the same rules, with no
+download. Waiting for the file instead held the first pane for as long as a weak connection took, for ever if it never answered.
+
+A saved theme may hold broken CSS: a missing brace, a string never closed, a half-pasted rule. Such text runs on into the base,
+so packing it apart would change the slide and the exported file. `packsApart` (`lib/engine/themes.js`) lets only finished
+statements be packed apart; any other theme is composed as one text, as before, and the preview loads the whole base for it. It
+is strict: a brace inside a string or a url says no as well, which costs that theme the speed and nothing else.
+
+**What a session keeps.** A sheet with pane rules is about a third larger than the plain one, so a preview that kept as many
+sheets as before held more memory. Two things answer that. A sheet composed from a packed base leaves out the engine's own
+comments: their dashes were its only characters outside Latin-1, and one is enough for the browser to store all 1.9 million at
+two bytes each. And the engine keeps the 8 sheets used last (`SHEETS_KEPT`, `lib/engine/themes.js`), plain ones included.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this
