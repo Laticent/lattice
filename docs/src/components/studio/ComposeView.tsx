@@ -40,7 +40,7 @@ import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@
 import { slideChange } from '@/lib/compose/slide-change';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
-import { takeUnwritten } from '@/lib/compose/unwritten';
+import { takeUnwritten, type Unwritten } from '@/lib/compose/unwritten';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
@@ -2073,6 +2073,8 @@ function mapThroughDiff(fromSlide: PMNode, toSlide: PMNode, offset: number): num
 		a += start - b;
 		b = start;
 	}
+	// Words put in right where the caret stands, behind a space: behind them, or the next key sticks to their first word.
+	if (offset === start && a === start && /\s$/.test(toSlide.textBetween(0, start)) && /^\S.*\s$/.test(toSlide.textBetween(start, b))) return b;
 	if (offset <= start) return offset;
 	if (offset >= a) return offset + (b - a);
 	// Inside what changed. A change to a wrapper (a list made loose by a blank line before a new item) starts the diff above
@@ -3189,9 +3191,8 @@ function caretLineIn(i: number, sel: Selection): string {
  * (`hubSlide`), else the same place in the run. Never in a
  * folded slide's hidden text, the rule a rebuild keeps: the next key would land unseen.
  */
-function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null): void {
+function placeOutsideCaret(r: { tr: Transaction; first: number; removed: number; added: number }, before: PMNode, prevSel: Selection, folded: string[], hubSlide: number | null, unwritten: Unwritten | null): void {
 	r.tr.setMeta(OUTSIDE, true);
-	const unwritten = takeUnwritten(before, prevSel);
 	if (unwritten) ({ doc: before, sel: prevSel } = unwritten);
 	const newKeys: string[] = [];
 	for (let j = 0; j < r.added; j++) newKeys.push(slideKeyOf(r.tr.doc.child(r.first + j)));
@@ -4259,7 +4260,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// or the rebuilt state puts the caret back on the slide the author just left (pending-selection.ts).
 		takePendingSelection(view);
 		const folded = collapsedKeys(view.state);
-		const unwritten = takeUnwritten(view.state.doc, view.state.selection);
+		const unwritten = baselineRef.current && takeUnwritten(view.state.doc, view.state.selection, baselineRef.current);
 		const before = unwritten?.doc ?? view.state.doc;
 		const doc = deckToDoc(src);
 		// THE CARET STAYS ON ITS SLIDE AND LINE. The rebuilt state used to start at the top of the deck, and the next
@@ -4287,7 +4288,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		for (let i = 0; i < slide; i++) slideOffset += doc.child(i).nodeSize;
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
-		let next = EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins });
+		// An empty line has no words to be found by: it is where the slides' own diff says.
+		const onEmpty = keep && sameSlide && oldSlide >= 0 && $from.parent.isTextblock && !$from.parent.content.size;
+		const selection = onEmpty ? Selection.near(doc.resolve(slideOffset + 1 + mapThroughDiff(before.child(oldSlide), doc.child(slide), $from.pos - $from.start(1)))) : keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt);
+		let next = EditorState.create({ doc, selection, plugins: view.state.plugins });
 		if (keep && sameSlide && unwritten) {
 			const tr = next.tr;
 			unwritten.putBack(tr);
@@ -4357,7 +4361,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		out.did = { scanned: r.scanned, removed: r.removed, added: r.added };
 		if (folded.length) r.tr.setMeta(collapseKey, { restore: folded });
 		if (history) caretAtChange(before, r);
-		else placeOutsideCaret(r, before, prevSel, folded, focusAtMountRef.current?.(true)?.slide ?? null);
+		else placeOutsideCaret(r, before, prevSel, folded, focusAtMountRef.current?.(true)?.slide ?? null, takeUnwritten(before, prevSel, base));
 		out.spec = flashInto(before, r.tr); // last: it reads the deck as it will stand
 		out.work += performance.now() - t;
 		historyCommitRef.current = r.commit;

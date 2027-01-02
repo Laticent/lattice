@@ -6,22 +6,11 @@ import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Capture the LIVE ProseMirror view the component builds. There is no other handle
-// on it from out here — PM hangs only a `pmViewDesc` off the DOM, and that desc does
-// not carry a back-reference to its view. The real view is what matters: the
-// caret→preview publish lives in `dispatchTransaction`, so a stub would test nothing.
-let liveView: EditorView | null = null;
-vi.mock('prosemirror-view', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('prosemirror-view')>();
-	class CapturingView extends actual.EditorView {
-		constructor(...args: ConstructorParameters<typeof actual.EditorView>) {
-			super(...args);
-			liveView = this as unknown as EditorView;
-		}
-	}
-	return { ...actual, EditorView: CapturingView };
-});
+// Capture the LIVE ProseMirror view the component builds: the caret→preview publish lives in
+// `dispatchTransaction`, so a stub would test nothing.
+vi.mock('prosemirror-view', async (original) => (await import('../../test/live-view')).capturing(await original<typeof import('prosemirror-view')>()));
 
+import { caretBehind, live } from '../../test/live-view';
 import { type ComposeHandle, ComposeView, collapseKey } from './ComposeView';
 
 // #1288 — Compose had no sync with the preview in EITHER direction: moving the caret
@@ -37,8 +26,8 @@ function mount(onCursorSlide?: (i: number) => void) {
 }
 
 function theView(): EditorView {
-	if (!liveView) throw new Error('no live ProseMirror view — the editor fell back to its inert handle');
-	return liveView;
+	if (!live.view) throw new Error('no live ProseMirror view — the editor fell back to its inert handle');
+	return live.view;
 }
 
 /** Put the caret inside slide `index` the way a click would: a plain selection transaction. */
@@ -50,7 +39,7 @@ function moveCaretInto(view: EditorView, index: number): void {
 }
 
 beforeEach(() => {
-	liveView = null;
+	live.view = null;
 });
 
 /** The index of the slide the caret currently sits in, read off the live editor. */
@@ -499,7 +488,7 @@ describe('Compose delete takes a slide’s notes with it', () => {
 // slide the hub holds (by identity), not the old index.
 describe('ComposeView — keeps the author on their slide', () => {
 	beforeEach(() => {
-		liveView = null;
+		live.view = null;
 	});
 	const slideOf = (v: EditorView) => v.state.selection.$from.index(0);
 	const blockOf = (v: EditorView) => v.state.selection.$from.parent.textContent;
@@ -518,7 +507,7 @@ describe('ComposeView — keeps the author on their slide', () => {
 	it('a caret line that matches no block lands on the slide, and a slide out of range falls back to the start', () => {
 		render(<ComposeView source={DECK} onChange={() => {}} focusAtMount={() => ({ slide: 1, line: 'not on this slide' })} />);
 		expect(slideOf(theView())).toBe(1);
-		liveView = null;
+		live.view = null;
 		render(<ComposeView source={DECK} onChange={() => {}} focusAtMount={() => ({ slide: 9, line: null })} />);
 		expect(slideOf(theView())).toBe(0);
 	});
@@ -550,7 +539,7 @@ describe('ComposeView: the empty state when an outside change lands', () => {
 		expect(seen.at(-1)?.blank).toBe(true);
 		const pm = v.container.querySelector('.ProseMirror') as HTMLElement;
 		pm.focus();
-		expect(liveView?.hasFocus()).toBe(true);
+		expect(live.view?.hasFocus()).toBe(true);
 		v.rerender(<ComposeView source={'## Hello\n\nA line.'} onChange={() => {}} emptyStart onEmpty={onEmpty} />);
 		await Promise.resolve();
 		expect(v.container.querySelector('h2')?.textContent).toBe('Hello');
@@ -673,7 +662,8 @@ describe('ComposeView: what the author typed just before an outside change, and 
 		return [one, last, mine].join('\n\n---\n\n');
 	};
 	const LINES = { text: 'the caret line', bullet: '- a bullet\n- the caret line', heading: '## the caret line', bold: 'some **the caret line**' };
-	const THEIRS: Record<string, (deck: string) => string> = {
+	type Change = (deck: string) => string;
+	const THEIRS: Record<string, Change | Change[]> = {
 		'moves the slide': swap,
 		'moves it and writes on it': (d) => swap(d.replace('# Mine', '# Mine THEIRS')),
 		'writes above on this slide': (d) => d.replace('# Mine', '# Mine THEIRS'),
@@ -681,6 +671,8 @@ describe('ComposeView: what the author typed just before an outside change, and 
 		'writes behind this line': (d) => d.replace(/caret line(\**)/, 'caret line$1 THEIRS'),
 		'adds a line below': (d) => d.replace(/(# Mine[\s\S]*?)(\n\n---)/, '$1\n\nTHEIRS$2'),
 		'writes on another slide': (d) => d.replace('body one', 'body one THEIRS'),
+		'writes behind this line, then in the title': [(d) => d.replace(/caret line(\**)/, 'caret line$1 THEIRS'), (d) => d.replace('# Mine', '# Mine too')],
+		'writes behind this line, then moves the slide': [(d) => d.replace(/caret line(\**)/, 'caret line$1 THEIRS'), swap],
 	};
 	for (const [kind, body] of Object.entries(LINES))
 		for (const [what, theirs] of Object.entries(THEIRS))
@@ -694,17 +686,15 @@ describe('ComposeView: what the author typed just before an outside change, and 
 				const show = () => v.rerender(<ComposeView source={deck} onChange={onChange} />);
 				const view = theView();
 				view.dom.focus();
-				let end = -1;
-				view.state.doc.descendants((n, p) => {
-					if (n.isTextblock && n.textContent.endsWith('the caret line')) end = p + 1 + n.content.size;
-				});
-				view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end)));
+				caretBehind(view, 'the caret line');
 				if (key === 'space') view.dispatch(view.state.tr.insertText(' '));
 				else if (kind === 'bullet') splitListItem(view.state.schema.nodes.list_item)(view.state, view.dispatch);
 				else splitBlock(view.state, view.dispatch);
 				show();
-				deck = theirs(deck);
-				show();
+				for (const change of [theirs].flat()) {
+					deck = change(deck);
+					show();
+				}
 				view.dispatch(view.state.tr.insertText('NEXT'));
 				const mine = deck.split('\n\n---\n\n').find((s) => s.includes('# Mine'))?.replaceAll('**', '').replace(/ +/g, ' ');
 				expect(mine, 'the next word is not on its slide, behind the space or on the new line').toMatch(key === 'space' ? /the caret line( THEIRS)? NEXT/ : /the caret line( THEIRS)?\n+(- )?NEXT/);

@@ -1,64 +1,70 @@
-// What the author has just typed that Markdown cannot hold yet: a space at the end of a line, and a new, empty line.
+// What the author has just typed that Markdown cannot hold yet: a space at the end of a line, a new and empty line.
 // Another writer's change rebuilds the slide from its text, where neither is, and the author's next word would stick to
 // the last one ("secondthird") or join the line above. So they are taken out of the old deck before the caret is placed in
 // the new one, which then compares like with like, and put back at the caret.
-import type { Node as PMNode } from 'prosemirror-model';
-import { Selection, TextSelection, type Transaction } from 'prosemirror-state';
-import { Transform } from 'prosemirror-transform';
+//
+// ONE RULE, no list of cases: of the spaces and line breaks around the caret, the most that can go with the slide's text
+// staying what the session holds. After the first change their words can stand behind the author's space ("line ␣ theirs"):
+// a space that Markdown could hold, and that is still in nobody's text but this editor's.
+import { type Node as PMNode, Slice } from 'prosemirror-model';
+import { type Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import { ReplaceStep } from 'prosemirror-transform';
+import { deckToDoc, type EmitBaseline, serializeSlideNode } from './deck-doc';
 
-/** A pill or a line break reads as this, so a space beside one is told from a space at the end of the line. */
-const LEAF = '\ufffc';
+/** More than anyone leaves between two words; past it, the rest stays where the text has it. */
+const REACH = 24;
 
 export type Unwritten = { doc: PMNode; sel: TextSelection; putBack: (tr: Transaction) => void };
 
-/** `doc` and the caret in it without what Markdown cannot hold there, or null when it holds all of it. */
-export function takeUnwritten(doc: PMNode, sel: Selection): Unwritten | null {
+/** Places in `slide` from `from` on, one way, with nothing but spaces and the ends of blocks between. Only places for a caret. */
+function blanks(slide: PMNode, from: number, step: 1 | -1): number[] {
+	const out = [from];
+	for (let at = from + step; at > 0 && at < slide.content.size && Math.abs(at - from) <= REACH; at += step) {
+		const [a, b] = step < 0 ? [at, at + 1] : [at - 1, at];
+		if (slide.textBetween(a, b, undefined, 'x').trim()) break;
+		if (slide.resolve(at).parent.isTextblock) out.push(at);
+	}
+	return out;
+}
+
+/** `doc` and the caret in it without what the session's text (`baseline`) does not hold there, or null when it holds all of it. */
+export function takeUnwritten(doc: PMNode, sel: Selection, baseline: EmitBaseline): Unwritten | null {
 	if (!(sel instanceof TextSelection) || !sel.empty) return null;
-	const { $head } = sel;
-	return $head.parent.content.size ? spaceAtEnd(doc, sel) : emptyLine(doc, sel);
-}
-
-function spaceAtEnd(doc: PMNode, { $head }: TextSelection): Unwritten | null {
-	const line = $head.parent;
-	const typed = line.textBetween(0, $head.parentOffset, undefined, LEAF);
-	const rest = line.textBetween($head.parentOffset, line.content.size, undefined, LEAF);
-	const space = /\s+$/.exec(typed)?.[0];
-	if (!space || space.length === typed.length || (rest && !rest.startsWith(LEAF))) return null;
-	const marks = $head.marks();
-	const at = $head.pos - space.length;
-	const without = new Transform(doc).delete(at, $head.pos).doc;
-	return {
-		doc: without,
-		sel: TextSelection.create(without, at),
-		putBack: (tr) => {
-			const { $head: $at } = tr.selection;
-			const before = $at.parent.isTextblock ? $at.parent.textBetween(0, $at.parentOffset, undefined, LEAF) : '';
-			if (!before || /\s$/.test(before)) return;
-			tr.insert($at.pos, doc.type.schema.text(space, marks));
-			tr.setSelection(TextSelection.create(tr.doc, $at.pos + space.length));
-		},
-	};
-}
-
-function emptyLine(doc: PMNode, { $head }: TextSelection): Unwritten | null {
-	const d = $head.depth;
-	const line = $head.parent;
-	// The first paragraph of a slide, a list item or a cell is in the text, or is filled in again.
-	if (line.type.name !== 'paragraph' || d < 2 || !$head.index(d - 1)) return null;
-	const without = new Transform(doc).delete($head.before(d), $head.after(d)).doc;
-	const above = Selection.findFrom(without.resolve($head.before(d)), -1, true);
-	if (!(above instanceof TextSelection) || above.$head.depth < d || above.$head.start(d - 1) !== $head.start(d - 1)) return null;
-	return {
-		doc: without,
-		sel: above,
-		putBack: (tr) => {
-			const { $head: $at } = tr.selection;
-			if ($at.depth < d) return;
-			const index = $at.indexAfter(d - 1);
-			if (!$at.node(d - 1).canReplaceWith(index, index, line.type)) return;
-			const pos = $at.after(d);
-			tr.insert(pos, line.type.create(line.attrs));
-			tr.setSelection(TextSelection.create(tr.doc, pos + 1));
-		},
-	};
+	const i = sel.$head.index(0);
+	const slide = doc.child(i);
+	if (baseline.nodes[i] !== slide || slide.attrs.locked) return null;
+	const start = sel.$head.start(1);
+	const caret = sel.head - start;
+	const before = blanks(slide, caret, -1);
+	const after = blanks(slide, caret, 1);
+	const read = deckToDoc(baseline.raws[i]);
+	if (read.childCount !== 1) return null;
+	const stored = read.child(0);
+	const text = serializeSlideNode(stored);
+	// As the text reads, where that is the same words: a space typed inside bold stands behind it once it is read again.
+	const as = (shown: PMNode) => doc.copy(doc.content.replaceChild(i, stored.content.size === shown.content.size && stored.textContent === shown.textContent ? slide.copy(stored.content) : shown));
+	// The most first; of two alike, the one behind the author's own words.
+	const runs = before.flatMap((a) => after.map((b) => [a, b])).filter(([a, b]) => b > a).sort(([a, b], [c, d]) => d - c - (b - a) || a - c);
+	for (const [a, b] of runs) {
+		let without: PMNode;
+		try {
+			without = slide.replace(a, b, Slice.empty);
+		} catch {
+			continue; // the two places are in different lists: not one run
+		}
+		if (serializeSlideNode(without) !== text) continue;
+		const run = slide.slice(a, b);
+		const old = as(without);
+		return {
+			doc: old,
+			sel: TextSelection.create(old, start + a),
+			putBack: (tr) => {
+				const at = tr.selection.head;
+				if (!tr.selection.empty || !tr.selection.$head.parent.isTextblock || tr.maybeStep(new ReplaceStep(at, at, run)).failed) return;
+				tr.setSelection(TextSelection.create(tr.doc, at + caret - a));
+			},
+		};
+	}
+	const old = as(slide);
+	return { doc: old, sel: TextSelection.create(old, sel.head), putBack: () => {} };
 }
