@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: vetrina-tours
 state: working
-updated: 2027-01-02T02:28:53Z
+updated: 2027-01-02T03:08:59Z
 budget: 0 agent runs (Opus)
 goal: Studio tours work on every screen
 waits_on: "#4907"
@@ -36,11 +36,11 @@ None.
    - done when: the verdict is GOOD and the page is made.
    - evidence: the run link and the page.
    - verify: every row prints pass
-3. **P1 · Record the changed lines, then the card**
-   - why: a changed line has no recorded voice yet.
-   - where: the Tours desk records, 23 lines, 1,912 characters.
-   - done when: `--check` is clean and the card is posted.
-   - evidence: the check's output, count and cost sent to the Tours desk.
+3. **P1 · Settle the wording, then the card**
+   - why: the 23 changed lines are recorded, but a fact check of every tour line is running (owner: no line may confuse the Studio's settings with the deck's).
+   - where: `docs/src/components/studio/tours/lines.ts`; the table comes from the Tours desk, which records again what changes.
+   - done when: every wrong line is fixed and recorded, `--check` is clean and the card is posted.
+   - evidence: the table, and the check's output.
    - verify: `npm run queue:precheck`
 
 ## Gotchas met
