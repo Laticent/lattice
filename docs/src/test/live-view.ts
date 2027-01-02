@@ -1,7 +1,7 @@
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 
-/** The ProseMirror view a component built last. Nothing outside holds it: the DOM has only its `pmViewDesc`. */
+/** The ProseMirror view that was built last. Nothing outside holds it: the DOM has only its `pmViewDesc`. */
 export const live: { view: EditorView | null } = { view: null };
 
 /** `prosemirror-view` with every view it builds kept in `live`, for `vi.mock('prosemirror-view', async (original) => capturing(await original()))`. */
