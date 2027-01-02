@@ -9,6 +9,7 @@ import {
 	ttsPriceLabel,
 } from '@/components/studio/ai/tts-catalog.js';
 import { Badge } from '@/components/ui/badge';
+import { focusSearch } from '@/components/ui/focus-return';
 import { modelDisplayName } from '@/lib/model-name';
 import { cn } from '@/lib/utils';
 import type { OrVoiceModel } from './read-aloud';
@@ -65,7 +66,7 @@ export function TtsModelPicker({
 					onClick={() => {
 						const next = !open;
 						setOpen(next);
-						if (next) requestAnimationFrame(() => searchRef.current?.focus());
+						if (next) requestAnimationFrame(() => focusSearch(searchRef.current));
 					}}
 					className="flex w-full items-center gap-2 px-3 py-2.5 text-left disabled:opacity-50"
 				>

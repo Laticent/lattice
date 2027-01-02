@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { motionSettled } from './barriers';
+import { expectCutout, reserveCutout, SIDE_INSET, turnedClear } from './side-cutout';
 import { CHROME, deckSwitcher, expect, expectNotice, gotoStudio, livePreview, noNotice, noticeTexts, openSettings, setEditorContent, settingsSection, shareExport, test, waitForStudioPaint } from './studio-fixture';
 
 // The Library's photo detail dialog, driven on the real Studio: open a card, edit description, credit,
@@ -1084,6 +1085,28 @@ async function openHarbourDetails(page: Page, size?: { width: number; height: nu
 	await motionSettled(page, '[role="dialog"]');
 	return page.locator('[data-media-detail="harbour"]');
 }
+
+test('the details of a photo keep clear of a sideways phone camera', async ({ page }) => {
+	await openHarbourDetails(page, { width: 390, height: 700 });
+	await turnedClear(page, '[data-media-detail="harbour"]');
+});
+
+// Held sideways, the black runs to every edge, and the picture and the close button stay out of the camera's strips.
+test('the full-screen picture and its close button keep clear of a sideways phone camera', async ({ page }) => {
+	const dialog = await openHarbourDetails(page, { width: 390, height: 700 });
+	await dialog.getByRole('button', { name: 'Show the picture full screen' }).click();
+	const full = page.locator('[data-media-detail-full]');
+	await expect(full).toBeVisible();
+	await reserveCutout(page);
+	await page.setViewportSize({ width: 874, height: 338 });
+	await expectCutout(page);
+	await expect.poll(() => full.boundingBox()).toEqual({ x: 0, y: 0, width: 874, height: 338 });
+	for (const part of [full.locator('img'), full.getByRole('button', { name: 'Close' })]) {
+		const box = await part.boundingBox();
+		expect(box?.x).toBeGreaterThanOrEqual(SIDE_INSET);
+		expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(874 - SIDE_INSET);
+	}
+});
 
 // TAP THE PICTURE TO SEE IT FULL SCREEN (the owner, 2026-12-14, "Whole, but shorter": "Tap it to see it full screen"). The
 // pinned frame is small on purpose; a tap shows the picture as large as the screen allows, and a tap closes it again with the

@@ -9,6 +9,7 @@ import {
 	rowTitle,
 	shortName,
 } from '@/components/studio/ai/or-catalog.js';
+import { focusSearch } from '@/components/ui/focus-return';
 import { modelDisplayName } from '@/lib/model-name';
 import { notify } from '@/lib/notify';
 import { CURATED, curate } from '@/lib/provider-registry.js';
@@ -211,7 +212,7 @@ export function ModelPicker({ status }: { status: MastroStatus }) {
 					onClick={() => {
 						const next = !open;
 						setOpen(next);
-						if (next) requestAnimationFrame(() => searchRef.current?.focus());
+						if (next) requestAnimationFrame(() => focusSearch(searchRef.current));
 					}}
 					className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
 				>

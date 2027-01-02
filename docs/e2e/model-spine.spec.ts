@@ -1,6 +1,7 @@
 import type { BrowserContext, Locator } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
+import { expectCutout, reserveCutout, SIDE_INSET } from './side-cutout';
 import { expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, pressAcrossPopoverClose, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
@@ -283,7 +284,48 @@ test('@webkit-phone turned sideways with the chat open, the cost and Library pan
 	await page.getByRole('button', { name: 'Attach from your Library' }).click();
 	await fitsTheScreen(panel, 'the Library panel');
 });
+// The camera's strip, at either side: the Library panel opens at the chat's left edge and lay 50 px into it (#4859).
+// Chromium only: no other browser can set the strips.
+test('@mobile turned sideways with the chat open, its panels keep clear of the camera', async ({ page }) => {
+	const panel = await chatOnItsSide(page);
+	// The strips come after the turn, and under an open panel: no `resize` says so, and the panel has to move all the same.
+	const library = page.getByRole('button', { name: 'Attach from your Library' });
+	const nearest = () => panel.evaluate((el) => Math.min(...[el.getBoundingClientRect().left, innerWidth - el.getBoundingClientRect().right].map((side) => Math.round(side))));
+	await library.click();
+	await expect.poll(nearest).toBeLessThan(SIDE_INSET);
+	await reserveCutout(page);
+	await expectCutout(page);
+	await expect.poll(nearest).toBeGreaterThanOrEqual(SIDE_INSET);
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	for (const opener of [page.getByTestId('chat-model-chip-name'), page.getByRole('button', { name: /^Chat metrics:/ }), library]) {
+		await opener.click();
+		await expect(panel).toBeVisible();
+		await expect.poll(nearest).toBeGreaterThanOrEqual(SIDE_INSET);
+		await page.keyboard.press('Escape');
+		await expect(panel).toHaveCount(0, { timeout: 15_000 });
+	}
+});
 
+// Settings opens its lists in place, so nothing takes focus for them: on touch the keyboard must not rise over the list,
+// and with a mouse the search is ready to type in. The chat's menu above has the same rule (focus-return.ts).
+test('@webkit-phone @webkit-tablet @gecko a model list opened in Settings leaves a touch keyboard down', async ({ page }) => {
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await mockOpenRouter(page);
+	await gotoStudio(page);
+	const { chat } = await openWorkspaceAi(page);
+	await chat.getByRole('button', { name: /Change/ }).click();
+	const opener = page.getByRole('button', { name: /^Test Model/, expanded: false });
+	await opener.click();
+	const search = page.getByRole('searchbox', { name: 'Search OpenRouter models' });
+	await expect(search).toBeVisible();
+	if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) return expect(search).toBeFocused();
+	// The focus was asked for one frame after the press: look two frames later.
+	await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+	await expect(search).not.toBeFocused();
+	await search.click();
+	await expect(search).toBeFocused();
+});
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every source: a saved provider and the on-device models', async ({ page }) => {
 	// The key store logs every path that removes a key or refuses to (`[feybon-key] …`). WebKit once
 	// read "needs a key" here after the source switch (followups 3079-p2): a failure carries the trace.

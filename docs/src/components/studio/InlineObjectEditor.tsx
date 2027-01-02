@@ -135,8 +135,17 @@ export function InlineObjectEditorHost({
 	// Every change this editor makes applies at once; Done or a tap outside keeps them, Escape takes them back (Pentimento §4).
 	const session = usePanelSession(beginSession, editLabel(entry));
 	const held = React.useRef(false);
+	const boxRef = React.useRef<HTMLDivElement>(null);
 	const holdOpen = React.useCallback((v: boolean) => {
 		held.current = v;
+		// A popover stands above every panel, so this one covered the edge of the picker it had opened: at 820 px, the grid's
+		// first column of icons. While a picker is open it lies under it and its dimming. Radix reads the plane once, as the
+		// popover mounts, and keeps it on the box's wrapper, so it is set there. It comes back up once the picker has slid away.
+		const box = boxRef.current;
+		const wrapper = box?.parentElement;
+		if (!box || !wrapper) return;
+		wrapper.style.transition = v ? '' : 'z-index 0s var(--dur-sheet)';
+		wrapper.style.zIndex = v ? 'calc(var(--z-modal) - 1)' : getComputedStyle(box).zIndex;
 	}, []);
 	const openRef = React.useRef(open);
 	openRef.current = open;
@@ -290,6 +299,7 @@ export function InlineObjectEditorHost({
 		<Popover open onOpenChange={(o) => !o && !held.current && close()}>
 			<PopoverAnchor virtualRef={anchorRef} />
 			<PopoverContent
+				ref={boxRef}
 				align="start"
 				collisionPadding={8}
 				hideWhenDetached

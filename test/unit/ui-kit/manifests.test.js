@@ -17,14 +17,14 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 38 components and 13 helpers. Adding a file here means writing its manifest. */
+/** The kit: 38 components and 14 helpers. Adding a file here means writing its manifest. */
 const KIT = [
 	'app-menu', 'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
 	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'persistent-surface', 'pill-tabs', 'popover', 'radio-group', 'resizable',
 	'scroll-area', 'select', 'separator', 'settings-window', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
-	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'tap-wobble', 'toast-reach', 'touch-overlay', 'touch-overlay-phone', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
+	'focus-return', 'keep-mounted', 'keyboard-inset', 'screen-edge', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'tap-wobble', 'toast-reach', 'touch-overlay', 'touch-overlay-phone', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
 ];
 
 /** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */

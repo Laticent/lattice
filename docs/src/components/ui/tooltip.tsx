@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 import * as React from "react"
 
+import { useEdgePadding } from "@/components/ui/screen-edge"
 import { cn } from "@/lib/utils"
 
 // The one hover/focus hint primitive. Replaces native `title=` on icon-only
@@ -49,14 +50,17 @@ function TooltipTrigger({
 function TooltipContent({
   className,
   sideOffset = 6,
+  collisionPadding,
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+  const edge = useEdgePadding(collisionPadding)
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
+        collisionPadding={edge}
         className={cn(
           // lx-ui carries the scoped reset into the Radix portal (mounted
           // outside the island root). Keep first — same as popover-content.

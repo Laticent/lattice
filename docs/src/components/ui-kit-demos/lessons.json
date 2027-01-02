@@ -768,6 +768,10 @@
     "name": "Keyboard Inset",
     "line": "Measures the on-screen keyboard."
   },
+  "screen-edge": {
+    "name": "Screen Edge",
+    "line": "Keeps menus clear of a phone's camera."
+  },
   "swipe-dismiss-hook": {
     "name": "Swipe to Close",
     "line": "Closes a phone sheet with a swipe."

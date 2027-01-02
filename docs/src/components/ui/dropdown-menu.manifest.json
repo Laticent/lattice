@@ -53,6 +53,7 @@
       "react"
     ],
     "ui": [
+      "screen-edge",
       "tap-away"
     ]
   },

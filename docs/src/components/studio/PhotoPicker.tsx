@@ -17,6 +17,7 @@
 import { Images, Plus } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { focusSearch } from '@/components/ui/focus-return';
 import { PanelBody, PanelDock, PanelEmpty, PanelHeader, PanelSearch, PanelSheet } from '@/components/ui/panel';
 import { notify } from '@/lib/notify';
 import { useIsPhone } from '@/lib/use-breakpoint';
@@ -110,7 +111,7 @@ export function PhotoPicker({ open, onOpenChange, onPick, onOpenLibrary }: { ope
 	}, [open]);
 
 	React.useEffect(() => {
-		if (open && !phone) requestAnimationFrame(() => searchRef.current?.focus());
+		if (open && !phone) requestAnimationFrame(() => focusSearch(searchRef.current));
 		if (!open) setQuery('');
 	}, [open, phone]);
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { caretWithin, FOCUS_RETURN, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, returnTarget, tappedLauncher } from '@/components/ui/focus-return';
+import { caretWithin, FOCUS_RETURN, focusLauncher, focusSearch, raisesTouchKeyboard, resetLastInput, returnFocus, returnTarget, tappedLauncher } from '@/components/ui/focus-return';
 
 const real = window.matchMedia;
 const pointer = (fine: boolean) => {
@@ -23,6 +23,26 @@ describe('raisesTouchKeyboard', () => {
 		expect(raisesTouchKeyboard(field)).toBe(false);
 		document.dispatchEvent(new Event('pointerdown'));
 		expect(raisesTouchKeyboard(field)).toBe(true);
+	});
+	it('focusSearch focuses a search as its panel opens for a mouse or a key, and not for a tap', () => {
+		const field = document.body.appendChild(el('<input type="search">'));
+		try {
+			pointer(false);
+			document.dispatchEvent(new Event('pointerdown'));
+			focusSearch(field);
+			expect(document.activeElement).not.toBe(field);
+			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+			focusSearch(field);
+			expect(document.activeElement).toBe(field);
+			field.blur();
+			document.dispatchEvent(new Event('pointerdown'));
+			pointer(true);
+			focusSearch(field);
+			expect(document.activeElement).toBe(field);
+			focusSearch(null);
+		} finally {
+			field.remove();
+		}
 	});
 	it("prosemirror-view's focus check still uses a 20 ms timer (the e2e editorFocusSettled orders after it)", async () => {
 		const { readFileSync } = await import('node:fs');

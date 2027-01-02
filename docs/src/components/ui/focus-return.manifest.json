@@ -32,6 +32,7 @@
     "finePointer",
     "focusBoxOverField",
     "focusLauncher",
+    "focusSearch",
     "isTextField",
     "raisesTouchKeyboard",
     "resetLastInput",
@@ -63,6 +64,11 @@
       "name": "focusLauncher(launcher)",
       "type": "function",
       "description": "Focuses the launcher if it is still in the page; false when it is gone."
+    },
+    {
+      "name": "focusSearch(field)",
+      "type": "function",
+      "description": "Focuses a panel's search field as it opens, except where that would raise a touch screen's keyboard over the list."
     },
     {
       "name": "caretWithin(el)",

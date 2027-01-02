@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia } from './compose-insert';
-import { caretSettled, editorFocusSettled, expect, expectNotice, gotoStudio, persistedSource, pressNotice, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
+import { caretSettled, editorFocusSettled, expect, expectNotice, expectUnder, gotoStudio, persistedSource, pressNotice, pressSettled, setEditorContent, setMode, studioRedo, studioUndo, test, waitForStudioPaint } from './studio-fixture';
 
 /** The saved deck text. The store keeps it JSON-encoded, so decode it before comparing bytes. */
 async function savedDeck(page: Page): Promise<string> {
@@ -379,6 +379,14 @@ test.describe('compose pill editor', () => {
 		await expect(editor(page).getByRole('button', { name: 'Change icon (api)' })).toBeVisible();
 		await editor(page).getByRole('button', { name: 'Remove' }).click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
+	});
+
+	test('on an upright tablet the pill editor lies under the icon grid it opens', async ({ page }) => {
+		await page.setViewportSize({ width: 820, height: 1180 });
+		await openDeckInCompose(page);
+		await chip(page, 'SHIPPED').click();
+		await editor(page).getByRole('button', { name: 'Add an icon' }).click();
+		await expectUnder(editor(page), page.getByRole('dialog', { name: 'Insert an icon' }));
 	});
 
 	test('a circle with a long label says it is crowded', async ({ page }) => {
