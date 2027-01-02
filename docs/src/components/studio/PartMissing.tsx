@@ -4,7 +4,7 @@ import { ChunkLoadFallback } from '../ErrorBoundary.tsx';
 import { deckVaultSettled, onSourceWriteError, shellWritesHeld } from './studio-store';
 
 // When the browser last refused a save. An unsaved deck is saved once more as the Studio goes down (use-local-save.ts), so only a
-// refusal from that moment on counts: an older one was made good since.
+// refusal from that moment on is about that save. An older refusal for another deck is not named here.
 let refusedAt = Number.NEGATIVE_INFINITY;
 onSourceWriteError(() => {
 	refusedAt = Date.now();
